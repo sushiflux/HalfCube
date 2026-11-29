@@ -3,7 +3,7 @@
 // sketch away under the editor. So the history counts its own steps: every document change that does not come from undo
 // or redo is a step of the sketch, and undo stops when none is left. A commit that joins an open undo group (one user
 // action made of several commits) is part of a step that is counted already.
-import type { ChangeKind } from "../../document/index.ts";
+import type { ChangeKind } from "../document/index.ts";
 
 export interface HistoryStore {
   /** What the change was that the listeners are told about now. */

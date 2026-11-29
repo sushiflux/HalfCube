@@ -171,6 +171,8 @@ export class DimensionTool extends BaseTool {
     }
     const { kind, refs } = plan;
     const label = { x: at[0], y: at[1] };
+    // A command is running (its undo group is open): this click is ignored, like any input while the program is busy.
+    if (this.ctx.editor.grouping) return;
     this.working = true;
     let group: UndoGroup | null = null;
     let handedOver = false;

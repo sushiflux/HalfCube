@@ -3,6 +3,9 @@
 #include "model/payload.hpp"
 #include "sketch/sketch_freedom.hpp"
 
+#include <BRep_Tool.hxx>
+#include <TopoDS.hxx>
+
 #include <algorithm>
 #include <cmath>
 #include <chrono>
@@ -227,6 +230,9 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     checkDocument(doc);
     const std::set<std::string> previewed = command.previewFeatures ? std::set<std::string>(command.previewFeatures->begin(), command.previewFeatures->end())
                                                                     : std::set<std::string>{};
+    const DisplayAccuracy accuracy = displayAccuracyOf(command.displayAccuracy);
+    revision_ = command.revision;
+    bodyStep_.clear();
 
     Answer<protocol::ModelResult> out;
     protocol::ModelResult& m = out.message;
@@ -276,8 +282,12 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
         const auto& ef = std::get<protocol::ExtrudeFeature>(doc.timeline[i]);
         present.insert(ef.id);
         const SketchStep& source = sketches_.at(ef.profile.sketch);
-        const std::string key = "extrude\n" + source.key + "\n" + ef.profile.region + "\n" + ef.extent + "\n" + exact(ef.distance.value) + "\n" +
-                                ef.id + "\n" + ef.body;
+        // The display accuracy is part of the key: a cached mesh of another quality must never be returned, and the mesh key
+        // (the hash of this key) must change with it, or the UI would keep the old mesh. Normal adds nothing, so the keys
+        // of existing documents stay as they were.
+        std::string key = "extrude\n" + source.key + "\n" + ef.profile.region + "\n" + ef.extent + "\n" + exact(ef.distance.value) + "\n" +
+                          ef.id + "\n" + ef.body;
+        if (accuracy != DisplayAccuracy::Normal) key += std::string("\naccuracy ") + nameOf(accuracy);
         auto it = extrudes_.find(ef.id);
         if (it != extrudes_.end() && it->second.key == key) {
             it->second.status.cached = true;
@@ -314,7 +324,7 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
                 step.status.problem = result.problem;
                 if (result.body) {
                     step.status.state = "ok";
-                    MeshedBody meshed = meshBody(*result.body, ef.body, ef.id, shortHash(key));
+                    MeshedBody meshed = meshBody(*result.body, ef.body, ef.id, shortHash(key), accuracy);
                     meshMs += meshed.meshMs;
                     encodeMs += meshed.encodeMs;
                     step.body = std::move(result.body);
@@ -338,6 +348,7 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
         if (!ef) continue;
         const ExtrudeStep& step = extrudes_.at(ef->id);
         if (!step.mesh) continue;
+        bodyStep_[ef->body] = ef->id;  // a later step that changes the body wins
         protocol::BodyResult body = step.mesh->info;
         body.preview = previewed.count(ef->id) > 0;
         const std::int64_t shift = w.addBlock(step.mesh->block);
@@ -358,6 +369,71 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     m.timings.meshMs = meshMs;
     m.timings.encodeMs = encodeMs;
     m.timings.rebuildMs = std::max(0.0, m.timings.totalMs - meshMs - encodeMs);
+    return out;
+}
+
+const Model::ExtrudeStep* Model::builtBody(const std::string& bodyId) const {
+    const auto owner = bodyStep_.find(bodyId);
+    if (owner == bodyStep_.end()) return nullptr;
+    const auto step = extrudes_.find(owner->second);
+    if (step == extrudes_.end() || !step->second.body || !step->second.mesh) return nullptr;
+    return &step->second;
+}
+
+Answer<protocol::SurfaceCurvatureResult> Model::surfaceCurvature(const protocol::AnalysisSurfaceCurvatureCommand& command, const CancelCheck& cancelled) const {
+    const auto t0 = Clock::now();
+    const ExtrudeStep* step = builtBody(command.body);
+    if (!step)
+        throw EngineError(protocol::err::kUnknownBody,
+                          "analysis.surfaceCurvature: body " + command.body + " was not built by the last model.sync (revision " + std::to_string(revision_) +
+                              "): its step failed, the body does not exist, or no model.sync came first. Only built bodies can be analysed.");
+    // fine and veryFine only (the protocol enum); normal is no analysis level.
+    const DisplayAccuracy accuracy = displayAccuracyOf(command.accuracy);
+    SurfaceAnalysis a = analyseSurface(*step->body, command.faces ? &*command.faces : nullptr, accuracy, cancelled);
+
+    Answer<protocol::SurfaceCurvatureResult> out;
+    protocol::SurfaceCurvatureResult& m = out.message;
+    m.body = command.body;
+    m.meshKey = step->mesh->info.meshKey;
+    m.revision = revision_;
+    m.accuracy = command.accuracy;
+    m.faces = std::move(a.faces);
+    m.missingFaces = std::move(a.missingFaces);
+    m.mesh = a.mesh;
+    PayloadWriter w;
+    const std::int64_t shift = w.addBlock(a.block);
+    for (protocol::BufferRef* ref : {&m.mesh.positions, &m.mesh.normals, &m.mesh.indices, &m.mesh.triangleFace, &m.mesh.k1, &m.mesh.k2}) ref->offset += shift;
+    out.payload = std::move(w.bytes());
+    m.meshMs = a.meshMs;
+    m.timeMs = msSince(t0);
+    return out;
+}
+
+Answer<protocol::EdgeCombResult> Model::edgeComb(const protocol::AnalysisEdgeCombCommand& command, const CancelCheck& cancelled) const {
+    const auto t0 = Clock::now();
+    Answer<protocol::EdgeCombResult> out;
+    protocol::EdgeCombResult& m = out.message;
+    std::vector<CombEdge> edges;
+    for (const protocol::BodyEdgeRef& ref : command.edges) {
+        const ExtrudeStep* step = builtBody(ref.body);
+        const Named* named = step ? findNamed(step->body->edges, ref.edge) : nullptr;
+        if (!named || BRep_Tool::Degenerated(TopoDS::Edge(named->shape))) {
+            m.missing.push_back(ref);
+            continue;
+        }
+        edges.push_back({ref.body, step->mesh->info.meshKey, ref.edge, TopoDS::Edge(named->shape)});
+    }
+    EdgeCombAnalysis a = sampleEdgeComb(edges, command.teeth, cancelled);
+    m.revision = revision_;
+    m.spacing = a.spacing;
+    m.totalLength = a.totalLength;
+    m.curves = std::move(a.curves);
+    m.samples = a.samples;
+    PayloadWriter w;
+    const std::int64_t shift = w.addBlock(a.block);
+    for (protocol::BufferRef* ref : {&m.samples.points, &m.samples.directions, &m.samples.curvature}) ref->offset += shift;
+    out.payload = std::move(w.bytes());
+    m.timeMs = msSince(t0);
     return out;
 }
 

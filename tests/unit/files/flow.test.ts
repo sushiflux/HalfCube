@@ -1,0 +1,534 @@
+// The file flow with a fake bridge, a fake engine and a scripted asker: New, Open, Save, Save as, the close question, the lock
+// questions, every failure with its code, and the restore of a recovery entry. The user stays where he was; nothing is replaced
+// before he decided; a failure never loses changes.
+import { describe, expect, it } from "vitest";
+import { createEmptyDocument } from "../../../app/src/document/create.ts";
+import { DocumentCheckFailure } from "../../../app/src/files/file-engine.ts";
+import type { FileSaveResult } from "../../../app/src/files/types.ts";
+import { edit, engineError, holder, newDoc, opened, rig, saved } from "./flow-helpers.ts";
+
+describe("new document", () => {
+  it("a clean document is replaced without a question, the file is let go", async () => {
+    const r = rig();
+    r.bridge.saveResults.push(saved("tok-1"));
+    await r.flow.save(); // gives the document a file
+    r.bridge.release.mockClear();
+    expect(await r.flow.newDocument()).toBe("done");
+    expect(r.asker.kinds()).toEqual([]);
+    expect(r.bridge.release).toHaveBeenCalledWith("tok-1");
+    expect(r.flow.getState().token).toBeNull();
+    expect(r.store.getSnapshot().documentId).toBe("00000000-0000-4000-8000-0000000000ff");
+    expect(r.host.prepared).toBe(1);
+  });
+
+  it("an unsaved document asks first: Abbrechen keeps everything", async () => {
+    const r = rig();
+    edit(r.store);
+    r.asker.save.push("cancel");
+    expect(await r.flow.newDocument()).toBe("cancelled");
+    expect(r.store.getSnapshot().settings.lengthUnit).toBe("cm");
+    expect(r.store.isDirty).toBe(true);
+    expect(r.host.prepared).toBe(0);
+    expect(r.asker.asked[0]).toMatchObject({ kind: "save", context: "new", name: "Unbenannt" });
+  });
+
+  it("Nicht speichern replaces the document and starts a new autosave entry", async () => {
+    const r = rig();
+    edit(r.store);
+    r.asker.save.push("discard");
+    expect(await r.flow.newDocument()).toBe("done");
+    expect(r.store.isDirty).toBe(false);
+    expect(r.store.getSnapshot().settings.lengthUnit).toBe("mm");
+    expect(r.autosave.ids).toEqual(["rec-2"]);
+    expect(r.autosave.entryExists).toEqual([false]); // a fresh id: no entry on disk yet
+  });
+
+  it("Speichern saves first, then replaces; a cancelled file dialog keeps the document", async () => {
+    const r = rig();
+    edit(r.store);
+    r.asker.save.push("save", "save");
+    r.bridge.saveResults.push({ kind: "cancelled" });
+    expect(await r.flow.newDocument()).toBe("cancelled");
+    expect(r.store.isDirty).toBe(true);
+    r.bridge.saveResults.push(saved());
+    expect(await r.flow.newDocument()).toBe("done");
+    expect(r.bridge.save).toHaveBeenCalledTimes(2);
+    expect(r.store.getSnapshot().settings.lengthUnit).toBe("mm");
+  });
+});
+
+describe("save", () => {
+  it("a new document asks the main process for a file (no token), packs with the thumbnail, marks exactly that snapshot saved", async () => {
+    const r = rig();
+    edit(r.store);
+    const snapshot = r.store.getSnapshot();
+    r.bridge.saveResults.push(saved("tok-1", "Halter.hcube"));
+    expect(await r.flow.save()).toBe("done");
+    expect(r.bridge.save.mock.calls[0]![0]).toMatchObject({ token: null, saveAs: false, suggestedName: "Unbenannt.hcube" });
+    expect(r.engine.pack).toHaveBeenCalledWith(snapshot, new Uint8Array([1, 2, 3]));
+    expect(r.store.isDirty).toBe(false);
+    expect(r.flow.getState()).toMatchObject({ token: "tok-1", displayName: "Halter.hcube" });
+    expect(r.flow.name).toBe("Halter.hcube");
+  });
+
+  it("edits made while the file is written keep the document unsaved; the user is not moved (no replace, no prepare)", async () => {
+    const r = rig();
+    edit(r.store);
+    r.bridge.saveResults.push(saved());
+    r.bridge.save.mockImplementationOnce(async () => {
+      edit(r.store, "in"); // typed while the write runs
+      return saved();
+    });
+    await r.flow.save();
+    expect(r.store.isDirty).toBe(true);
+    expect(r.host.prepared).toBe(0);
+    expect(r.store.getSnapshot().settings.lengthUnit).toBe("in");
+  });
+
+  it("a second save writes to the same token without a dialog", async () => {
+    const r = rig();
+    r.bridge.saveResults.push(saved("tok-1"), saved("tok-1"));
+    await r.flow.save();
+    edit(r.store);
+    await r.flow.save();
+    expect(r.bridge.save.mock.calls[1]![0]).toMatchObject({ token: "tok-1", saveAs: false });
+    expect(r.bridge.release).not.toHaveBeenCalled();
+  });
+
+  it("save as asks for a new file and lets go of the old token", async () => {
+    const r = rig();
+    r.bridge.saveResults.push(saved("tok-1", "a.hcube"), saved("tok-9", "b.hcube"));
+    await r.flow.save();
+    await r.flow.saveAs();
+    expect(r.bridge.save.mock.calls[1]![0]).toMatchObject({ token: "tok-1", saveAs: true });
+    expect(r.bridge.release).toHaveBeenCalledWith("tok-1");
+    expect(r.flow.getState().token).toBe("tok-9");
+  });
+
+  it("save as with a token (a command) writes to that file without a dialog", async () => {
+    const r = rig();
+    r.bridge.saveResults.push(saved("tok-5", "c.hcube"));
+    await r.flow.saveAs({ token: "tok-5" });
+    expect(r.bridge.save.mock.calls[0]![0]).toMatchObject({ token: "tok-5", saveAs: false });
+  });
+
+  it("a thumbnail that cannot be read is left out and logged; a picture the engine refuses is retried without", async () => {
+    const r = rig();
+    r.host.thumbnail = new Error("canvas tainted");
+    r.bridge.saveResults.push(saved());
+    expect(await r.flow.save()).toBe("done");
+    expect(r.engine.pack).toHaveBeenCalledWith(r.store.getSnapshot(), undefined);
+    expect(r.logs.join("\n")).toContain("canvas tainted");
+
+    const s = rig();
+    s.engine.pack.mockRejectedValueOnce(engineError("limit_exceeded", "thumbnail too large", { limit: { what: "thumbnailBytes", actual: 3_000_000, allowed: 2_097_152 } }));
+    s.bridge.saveResults.push(saved());
+    expect(await s.flow.save()).toBe("done");
+    expect(s.engine.pack).toHaveBeenCalledTimes(2);
+    expect(s.engine.pack.mock.calls[1]![1]).toBeUndefined();
+  });
+
+  it("the engine cannot pack: HC-FILE-015, nothing is written, the document stays unsaved", async () => {
+    const r = rig();
+    edit(r.store);
+    r.engine.pack.mockRejectedValue(new Error("The engine is not running."));
+    expect(await r.flow.save()).toBe("failed");
+    expect(r.asker.problems()).toEqual(["HC-FILE-015"]);
+    expect(r.bridge.save).not.toHaveBeenCalled();
+    expect(r.store.isDirty).toBe(true);
+  });
+
+  it("a failed write shows its code and keeps the changes: no space, no permission, in use, invalid name, other", async () => {
+    for (const code of ["HC-FILE-010", "HC-FILE-011", "HC-FILE-012", "HC-FILE-013", "HC-FILE-014"] as const) {
+      const r = rig();
+      edit(r.store);
+      r.bridge.saveResults.push({ kind: "error", error: { code, systemCode: "EX", systemText: "simulated", path: "C:\\work\\part.hcube" } });
+      expect(await r.flow.save()).toBe("failed");
+      expect(r.asker.problems()).toEqual([code]);
+      expect(r.store.isDirty).toBe(true);
+    }
+  });
+
+  it("a lock the main process could not create gives the quiet notice HC-FILE-030, once", async () => {
+    const r = rig();
+    r.bridge.saveResults.push(saved("tok-1", "part.hcube", "unavailable"), saved("tok-1", "part.hcube", "unavailable"));
+    await r.flow.save();
+    await r.flow.save();
+    const notices = r.notices.getNotices();
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatchObject({ code: "HC-FILE-030", key: "lock-unavailable" });
+    expect(r.asker.kinds()).toEqual([]);
+  });
+
+  it("a locked target asks: Trotzdem speichern writes with force, Abbrechen releases the new token and writes nothing", async () => {
+    const r = rig();
+    const lockedTarget: FileSaveResult = { kind: "locked", token: "tok-lock", displayName: "x.hcube", displayPath: "C:\\work\\x.hcube", holder };
+    r.bridge.saveResults.push(lockedTarget, saved("tok-lock", "x.hcube"));
+    r.asker.lock.push("force");
+    expect(await r.flow.save()).toBe("done");
+    expect(r.asker.asked[0]).toMatchObject({ kind: "lock", action: "save", name: "x.hcube", holder });
+    expect(r.bridge.save.mock.calls[1]![0]).toMatchObject({ token: "tok-lock", saveAs: false, force: true });
+
+    const c = rig();
+    edit(c.store);
+    c.bridge.saveResults.push(lockedTarget);
+    c.asker.lock.push("cancel");
+    expect(await c.flow.save()).toBe("cancelled");
+    expect(c.bridge.release).toHaveBeenCalledWith("tok-lock");
+    expect(c.bridge.save).toHaveBeenCalledTimes(1);
+    expect(c.store.isDirty).toBe(true);
+  });
+
+  it("operations run one after the other", async () => {
+    const r = rig();
+    edit(r.store);
+    r.bridge.saveResults.push(saved("tok-1"), saved("tok-1"));
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    r.engine.pack.mockImplementationOnce(async () => {
+      await gate;
+      return new Uint8Array([1]);
+    });
+    const first = r.flow.save();
+    const second = r.flow.save();
+    await Promise.resolve();
+    expect(r.bridge.save).not.toHaveBeenCalled();
+    release();
+    await Promise.all([first, second]);
+    expect(r.bridge.save).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("open", () => {
+  it("a cancelled file dialog changes nothing", async () => {
+    const r = rig();
+    expect(await r.flow.open()).toBe("cancelled");
+    expect(r.host.prepared).toBe(0);
+  });
+
+  it("an unsaved document asks first (context open); Abbrechen opens no dialog", async () => {
+    const r = rig();
+    edit(r.store);
+    r.asker.save.push("cancel");
+    expect(await r.flow.open()).toBe("cancelled");
+    expect(r.bridge.open).not.toHaveBeenCalled();
+    expect(r.asker.asked[0]).toMatchObject({ kind: "save", context: "open" });
+  });
+
+  it("reads the file through the engine, replaces the document as clean, keeps the token and name, restarts the autosave", async () => {
+    const r = rig();
+    const doc = { ...newDoc("00000000-0000-4000-8000-0000000000aa"), settings: { lengthUnit: "in" as const, lengthDecimals: 3, angleDecimals: 3 } };
+    r.bridge.openResults.push(opened("tok-2", "other.hcube"));
+    r.engine.unpacks.push({ doc, savedAt: "2026-11-26T09:30:00.000Z", writtenBy: "v2026.11.10.4.7806" });
+    expect(await r.flow.open()).toBe("done");
+    expect(r.store.getSnapshot().documentId).toBe("00000000-0000-4000-8000-0000000000aa");
+    expect(r.store.isDirty).toBe(false);
+    expect(r.flow.getState()).toMatchObject({ token: "tok-2", displayName: "other.hcube" });
+    expect(r.flow.getState().lastSavedAt?.toISOString()).toBe("2026-11-26T09:30:00.000Z");
+    expect(r.autosave.ids).toEqual(["rec-2"]);
+    expect(r.host.prepared).toBe(1);
+  });
+
+  it("opens the file of a token without a dialog (a command)", async () => {
+    const r = rig();
+    r.bridge.openResults.push(opened("tok-7"));
+    r.engine.unpacks.push({ doc: newDoc() });
+    await r.flow.open({ token: "tok-7" });
+    expect(r.bridge.open.mock.calls[0]![0]).toMatchObject({ token: "tok-7" });
+  });
+
+  it("the old file is let go when another is opened", async () => {
+    const r = rig();
+    r.bridge.saveResults.push(saved("tok-1"));
+    await r.flow.save();
+    r.bridge.openResults.push(opened("tok-2"));
+    r.engine.unpacks.push({ doc: newDoc() });
+    await r.flow.open();
+    expect(r.bridge.release).toHaveBeenCalledWith("tok-1");
+  });
+
+  it("every engine refusal becomes its code, the token is released and the document is untouched", async () => {
+    const cases: [ReturnType<typeof engineError> | DocumentCheckFailure | Error, string][] = [
+      [engineError("not_a_project_file", "no manifest"), "HC-FILE-003"],
+      [engineError("damaged_project_file", "digest mismatch"), "HC-FILE-004"],
+      [new DocumentCheckFailure(["timeline[0] is wrong"]), "HC-FILE-004"],
+      [engineError("newer_format", "format 3 written by v2027.1.1.1.1", { fileFormat: 3 }), "HC-FILE-005"],
+      [engineError("refused_structure", "entry name .."), "HC-FILE-006"],
+      [engineError("limit_exceeded", "too large", { limit: { what: "historyBytes", actual: 13_000_000, allowed: 12_582_912 } }), "HC-FILE-006"],
+      [new Error("The engine is not running."), "HC-FILE-016"],
+    ];
+    for (const [error, code] of cases) {
+      const r = rig();
+      r.bridge.openResults.push(opened("tok-2"));
+      r.engine.unpacks.push(error);
+      expect(await r.flow.open()).toBe("failed");
+      expect(r.asker.problems()).toEqual([code]);
+      expect(r.bridge.release).toHaveBeenCalledWith("tok-2");
+      expect(r.host.prepared).toBe(0);
+      expect(r.store.getSnapshot().documentId).toBe("00000000-0000-4000-8000-000000000001");
+    }
+  });
+
+  it("a newer file names its format, what this version reads and the writing version", async () => {
+    const r = rig();
+    r.bridge.openResults.push(opened());
+    r.engine.unpacks.push(engineError("newer_format", "The file has format version 3; this HalfCube reads up to version 1. It was saved by a newer HalfCube (v2027.1.1.1.1); update HalfCube to open it.", { fileFormat: 3 }));
+    await r.flow.open();
+    const prompt = r.asker.asked.find((p) => p.kind === "problem");
+    expect(prompt).toMatchObject({ problem: { code: "HC-FILE-005", fileFormat: 3, supportedFormat: 1, writtenBy: "v2027.1.1.1.1" } });
+  });
+
+  it("a read error of the main process is shown with its system code", async () => {
+    const r = rig();
+    r.bridge.openResults.push({ kind: "error", error: { code: "HC-FILE-001", systemCode: "EACCES", systemText: "permission denied", path: "C:\\work\\x.hcube" } });
+    expect(await r.flow.open()).toBe("failed");
+    expect(r.asker.asked[0]).toMatchObject({ kind: "problem", problem: { code: "HC-FILE-001", systemCode: "EACCES", name: "x.hcube" } });
+  });
+
+  it("a locked file asks: Trotzdem öffnen continues with force, Abbrechen releases", async () => {
+    const lockedFile = { kind: "locked" as const, token: "tok-l", displayName: "x.hcube", displayPath: "C:\\work\\x.hcube", holder };
+    const r = rig();
+    r.bridge.openResults.push(lockedFile, opened("tok-l", "x.hcube"));
+    r.engine.unpacks.push({ doc: newDoc() });
+    r.asker.lock.push("force");
+    expect(await r.flow.open()).toBe("done");
+    expect(r.bridge.open.mock.calls[1]![0]).toMatchObject({ token: "tok-l", force: true });
+
+    const c = rig();
+    c.bridge.openResults.push(lockedFile);
+    c.asker.lock.push("cancel");
+    expect(await c.flow.open()).toBe("cancelled");
+    expect(c.bridge.release).toHaveBeenCalledWith("tok-l");
+    expect(c.host.prepared).toBe(0);
+  });
+
+  it("a lock that could not be created gives the quiet notice", async () => {
+    const r = rig();
+    r.bridge.openResults.push(opened("tok-2", "x.hcube", "unavailable"));
+    r.engine.unpacks.push({ doc: newDoc() });
+    await r.flow.open();
+    expect(r.notices.getNotices().map((n) => n.code)).toEqual(["HC-FILE-030"]);
+  });
+});
+
+describe("the close question", () => {
+  it("is yes at once when nothing is unsaved", async () => {
+    const r = rig();
+    expect(await r.flow.closeRequest()).toBe(true);
+    expect(r.asker.kinds()).toEqual([]);
+  });
+
+  it("asks with the context close: Nicht speichern allows, Abbrechen keeps the window open, Speichern saves first", async () => {
+    const r = rig();
+    edit(r.store);
+    r.asker.save.push("discard");
+    expect(await r.flow.closeRequest()).toBe(true);
+    expect(r.asker.asked[0]).toMatchObject({ kind: "save", context: "close" });
+
+    r.asker.save.push("cancel");
+    expect(await r.flow.closeRequest()).toBe(false);
+
+    r.asker.save.push("save");
+    r.bridge.saveResults.push(saved());
+    expect(await r.flow.closeRequest()).toBe(true);
+    expect(r.store.isDirty).toBe(false);
+  });
+
+  it("stays open when saving fails or the file dialog is cancelled (the changes are not lost)", async () => {
+    const r = rig();
+    edit(r.store);
+    r.asker.save.push("save");
+    r.bridge.saveResults.push({ kind: "error", error: { code: "HC-FILE-011", systemCode: "EPERM", systemText: "denied", path: "C:\\x.hcube" } });
+    expect(await r.flow.closeRequest()).toBe(false);
+    r.asker.save.push("save");
+    r.bridge.saveResults.push({ kind: "cancelled" });
+    expect(await r.flow.closeRequest()).toBe(false);
+  });
+});
+
+describe("an error nobody expected", () => {
+  it("the bridge failing itself is shown with its system text, never silent, and the document is untouched", async () => {
+    const r = rig();
+    edit(r.store);
+    r.bridge.save.mockRejectedValueOnce(Object.assign(new Error("Error invoking remote method"), { code: "ERR_IPC" }));
+    expect(await r.flow.save()).toBe("failed");
+    expect(r.asker.asked[0]).toMatchObject({ kind: "problem", problem: { code: "HC-FILE-014", systemCode: "ERR_IPC", systemText: "Error invoking remote method" } });
+    expect(r.store.isDirty).toBe(true);
+
+    r.bridge.open.mockRejectedValueOnce(new Error("no handler"));
+    expect(await r.flow.open()).toBe("failed");
+  });
+
+  it("a failing operation does not block the next one, and a close question that failed keeps the window open", async () => {
+    const r = rig();
+    edit(r.store);
+    r.asker.save.push("save", "discard");
+    r.bridge.save.mockRejectedValueOnce(new Error("ipc down"));
+    expect(await r.flow.closeRequest()).toBe(false);
+    expect(await r.flow.closeRequest()).toBe(true);
+  });
+});
+
+describe("identity across a reload", () => {
+  it("the file and the unsaved state are remembered and come back", async () => {
+    const r = rig();
+    r.bridge.saveResults.push(saved("tok-1", "Halter.hcube"));
+    await r.flow.save();
+    edit(r.store);
+    const identity = r.stored.value;
+    expect(identity).toMatchObject({ file: { token: "tok-1", displayName: "Halter.hcube" }, dirty: true });
+
+    const again = rig({ identity });
+    expect(again.flow.getState()).toMatchObject({ token: "tok-1", displayName: "Halter.hcube" });
+    expect(again.store.isDirty).toBe(true);
+    expect(again.flow.documentRecoveryId).toBe((identity as { recoveryId: string }).recoveryId);
+    // The id came from the earlier page: an entry of it may exist, so the autosave must delete it when the document is saved.
+    expect(again.flow.inheritedEntry).toBe(true);
+    expect(r.flow.inheritedEntry).toBe(false);
+  });
+
+  it("a clean document without a file stores nothing", () => {
+    const r = rig();
+    expect(r.stored.value).toBeNull();
+  });
+});
+
+describe("recovery", () => {
+  const entry = (id: string, autosavedAt: string, original: "none" | "present" | "missing" = "none") => ({
+    id,
+    displayName: original === "none" ? "Unbenannt" : "Halter.hcube",
+    autosavedAt,
+    original,
+    savedAt: original === "present" ? "2026-11-27T08:00:00.000Z" : null,
+    originalChanged: false,
+    size: 100,
+  });
+
+  it("no entries: no dialog", async () => {
+    const r = rig();
+    await r.flow.checkRecovery();
+    expect(r.asker.kinds()).toEqual([]);
+  });
+
+  it("entries open the dialog, newest first; Verwerfen deletes one, the dialog ends with the last", async () => {
+    const r = rig();
+    r.bridge.recovery.list.mockResolvedValue({ kind: "listed", entries: [entry("a", "2026-11-27T09:00:00.000Z"), entry("b", "2026-11-27T10:00:00.000Z")] });
+    const done = r.flow.checkRecovery();
+    await Promise.resolve();
+    await Promise.resolve();
+    const model = r.asker.recoveries[0]!;
+    expect(model.getState().entries.map((e) => e.id)).toEqual(["b", "a"]);
+    model.discard("b");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(r.bridge.recovery.discard).toHaveBeenCalledWith("b");
+    expect(model.getState().entries.map((e) => e.id)).toEqual(["a"]);
+    expect(model.getState().open).toBe(true);
+    model.discard("a");
+    await done;
+    expect(model.getState().open).toBe(false);
+  });
+
+  it("Später entscheiden closes and keeps every entry", async () => {
+    const r = rig();
+    r.bridge.recovery.list.mockResolvedValue({ kind: "listed", entries: [entry("a", "2026-11-27T09:00:00.000Z")] });
+    const done = r.flow.checkRecovery();
+    await Promise.resolve();
+    await Promise.resolve();
+    r.asker.recoveries[0]!.later();
+    await done;
+    expect(r.bridge.recovery.discard).not.toHaveBeenCalled();
+  });
+
+  it("restoring opens the document as unsaved, with the entry's id and the original file", async () => {
+    const r = rig();
+    r.bridge.restoreResults.push({
+      kind: "restored",
+      id: "a",
+      displayName: "Halter.hcube",
+      bytes: new Uint8Array([1]),
+      original: { token: "tok-o", displayName: "Halter.hcube", displayPath: "C:\\work\\Halter.hcube", lock: "held" },
+      originalGone: false,
+    });
+    r.engine.unpacks.push({ doc: { ...newDoc("00000000-0000-4000-8000-0000000000bb"), settings: { lengthUnit: "cm", lengthDecimals: 3, angleDecimals: 3 } } });
+    expect(await r.flow.restoreEntry("a")).toBe("done");
+    expect(r.store.isDirty).toBe(true);
+    expect(r.store.getSnapshot().settings.lengthUnit).toBe("cm");
+    expect(r.flow.getState()).toMatchObject({ token: "tok-o", displayName: "Halter.hcube" });
+    expect(r.flow.documentRecoveryId).toBe("a");
+    expect(r.autosave.ids).toEqual(["a"]);
+    // The entry "a" is on disk already: saving the restored document must delete it (review 1.1, finding 3).
+    expect(r.autosave.entryExists).toEqual([true]);
+    // Undo cannot make a restored document clean.
+    edit(r.store, "mm");
+    r.store.undo();
+    expect(r.store.isDirty).toBe(true);
+  });
+
+  it("a document without an original comes back as Unbenannt", async () => {
+    const r = rig();
+    r.bridge.restoreResults.push({ kind: "restored", id: "a", displayName: "Unbenannt", bytes: new Uint8Array([1]), original: null, originalGone: true });
+    r.engine.unpacks.push({ doc: newDoc() });
+    await r.flow.restoreEntry("a");
+    expect(r.flow.getState().token).toBeNull();
+    expect(r.flow.name).toBe("Unbenannt");
+    expect(r.store.isDirty).toBe(true);
+  });
+
+  it("a locked original asks; Abbrechen releases it and restores nothing", async () => {
+    const r = rig();
+    r.bridge.restoreResults.push({ kind: "locked", id: "a", token: "tok-l", displayName: "Halter.hcube", displayPath: "C:\\work\\Halter.hcube", holder });
+    r.asker.lock.push("cancel");
+    expect(await r.flow.restoreEntry("a")).toBe("cancelled");
+    expect(r.bridge.release).toHaveBeenCalledWith("tok-l");
+    expect(r.host.prepared).toBe(0);
+  });
+
+  it("Trotzdem öffnen continues with the token and force", async () => {
+    const r = rig();
+    r.bridge.restoreResults.push(
+      { kind: "locked", id: "a", token: "tok-l", displayName: "Halter.hcube", displayPath: "C:\\work\\Halter.hcube", holder },
+      { kind: "restored", id: "a", displayName: "Halter.hcube", bytes: new Uint8Array([1]), original: { token: "tok-l", displayName: "Halter.hcube", displayPath: "C:\\work\\Halter.hcube", lock: "held" }, originalGone: false },
+    );
+    r.engine.unpacks.push({ doc: newDoc() });
+    r.asker.lock.push("force");
+    expect(await r.flow.restoreEntry("a")).toBe("done");
+    expect(r.bridge.recovery.restore.mock.calls[1]![0]).toEqual({ id: "a", token: "tok-l", force: true });
+  });
+
+  it("a damaged entry shows its problem and changes nothing; an entry that cannot be restored shows HC-FILE-021", async () => {
+    const r = rig();
+    r.bridge.restoreResults.push({ kind: "restored", id: "a", displayName: "Unbenannt", bytes: new Uint8Array([1]), original: null, originalGone: false });
+    r.engine.unpacks.push(engineError("damaged_project_file", "digest mismatch"));
+    expect(await r.flow.restoreEntry("a")).toBe("failed");
+    expect(r.asker.problems()).toEqual(["HC-FILE-004"]);
+
+    const s = rig();
+    expect(await s.flow.restoreEntry("zzz")).toBe("failed");
+    expect(s.asker.problems()).toEqual(["HC-FILE-021"]);
+  });
+
+  it("restoring over an unsaved document asks about it first (context restore)", async () => {
+    const r = rig();
+    edit(r.store);
+    r.asker.save.push("cancel");
+    expect(await r.flow.restoreEntry("a")).toBe("cancelled");
+    expect(r.bridge.recovery.restore).not.toHaveBeenCalled();
+    expect(r.asker.asked[0]).toMatchObject({ kind: "save", context: "restore" });
+  });
+
+  it("a recovery list that cannot be read shows HC-FILE-021", async () => {
+    const r = rig();
+    r.bridge.recovery.list.mockResolvedValue({ kind: "error", error: { code: "HC-FILE-021", systemCode: "EACCES", systemText: "denied", path: "" } });
+    await r.flow.checkRecovery();
+    expect(r.asker.problems()).toEqual(["HC-FILE-021"]);
+  });
+});
+
+describe("a document that is empty and untouched", () => {
+  it("is not dirty and has no file", () => {
+    const r = rig();
+    expect(r.store.isDirty).toBe(false);
+    expect(r.flow.canSave).toBe(true); // a document without a file can be saved
+    expect(createEmptyDocument({ rootName: "x" }).timeline).toEqual([]);
+  });
+});

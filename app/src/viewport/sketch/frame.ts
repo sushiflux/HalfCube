@@ -2,7 +2,7 @@
 // the projection between screen pixels and sketch coordinates, and the camera view that looks straight onto it.
 // Pure functions (no three.js, no DOM), tested in Node.
 import type { SketchView } from "../../model/editors.ts";
-import { cameraBasis, DEFAULT_FOV_Y, fitBounds, HALF_PI, pixelsPerWorld, screenRay, worldToScreen, type Lens, type ViewState } from "../camera.ts";
+import { cameraBasis, DEFAULT_FOV_Y, fitBounds, HALF_PI, pixelsPerWorld, pixelsPerWorldAt, screenRay, withProjection, worldToScreen, type Lens, type ViewState } from "../camera.ts";
 import { add, clamp, dot, normalize, scale, sub, type Bounds, type Vec3 } from "../math.ts";
 import { rayPlane } from "../picking.ts";
 
@@ -46,9 +46,9 @@ export function worldToSketch(frame: Frame3, p: Vec3): [number, number] {
 // --- looking onto the plane -------------------------------------------------------------------------------------------
 
 /**
- * The turntable view whose eye sits on the plane's normal, with the sketch's u axis to the right and v up on the screen.
- * The turntable camera cannot roll, so a plane whose u axis is not horizontal (a tilted face) gets the nearest view: eye on
- * the normal, u as close to the right as the camera allows. Target and distance are kept unless given.
+ * The upright view whose eye sits on the plane's normal, with the sketch's u axis to the right and v up on the screen.
+ * It is never rolled, so a plane whose u axis is not horizontal (a tilted face) gets the nearest upright view: eye on the
+ * normal, u as close to the right as an upright camera allows. Target and distance are kept unless given, the projection always.
  */
 export function viewLookingOnto(frame: Frame3, base: ViewState, target?: Vec3, distance?: number): ViewState {
   const n = normalize(frame.normal);
@@ -61,7 +61,7 @@ export function viewLookingOnto(frame: Frame3, base: ViewState, target?: Vec3, d
   } else {
     azimuth = Math.atan2(n[0], -n[1]);
   }
-  return { target: target ?? base.target, azimuth, elevation: clamp(elevation, -HALF_PI, HALF_PI), distance: distance ?? base.distance };
+  return withProjection({ target: target ?? base.target, azimuth, elevation: clamp(elevation, -HALF_PI, HALF_PI), distance: distance ?? base.distance }, base.projection ?? "perspective");
 }
 
 /** How far the screen's right and up directions are from the sketch's u and v for a view: both 1 when they agree. */
@@ -138,7 +138,7 @@ export const defaultLens = (width: number, height: number): Lens => ({ fovY: DEF
 /** World point at a depth of the sketch plane's middle, used for the size of pixel-sized markers: mm per pixel at a point. */
 export function mmPerPixelAt(view: ViewState, lens: Lens, p: Vec3, basis = cameraBasis(view)): number {
   const depth = Math.max(1e-6, dot(sub(p, basis.eye), basis.forward));
-  return 1 / pixelsPerWorld(lens, depth);
+  return 1 / pixelsPerWorldAt(view, lens, depth);
 }
 
 export const addScaled = (a: Vec3, b: Vec3, s: number): Vec3 => add(a, scale(b, s));

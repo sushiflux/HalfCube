@@ -1,24 +1,48 @@
 // Error type of the engine and the cancellation check shared by long-running work.
 #pragma once
 
+#include <cstdint>
 #include <functional>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace hc {
 
+// Which size limit was exceeded (error field "limit" with code limit_exceeded); what is a LimitDetail.what value.
+struct LimitInfo {
+    std::string what;
+    double actual = 0.0;
+    double allowed = 0.0;
+};
+
 // A failure with a stable protocol error code (protocol::err::*) and a complete message written by the engine.
-// detail carries raw technical text (exception type and text) when there is one.
+// detail carries raw technical text (exception type and text) when there is one. limit and fileFormat fill the
+// optional error fields of the same names.
 class EngineError : public std::runtime_error {
 public:
     EngineError(std::string code, const std::string& message, std::string detail = {});
 
     const std::string& code() const noexcept { return code_; }
     const std::string& detail() const noexcept { return detail_; }
+    const std::optional<LimitInfo>& limit() const noexcept { return limit_; }
+    const std::optional<std::int64_t>& fileFormat() const noexcept { return fileFormat_; }
+
+    EngineError& withLimit(LimitInfo limit) {
+        limit_ = std::move(limit);
+        return *this;
+    }
+    EngineError& withFileFormat(std::int64_t format) {
+        fileFormat_ = format;
+        return *this;
+    }
 
 private:
     std::string code_;
     std::string detail_;
+    std::optional<LimitInfo> limit_;
+    std::optional<std::int64_t> fileFormat_;
 };
 
 // "Type: text" of the exception currently being handled (OCCT Standard_Failure, std::exception or unknown).

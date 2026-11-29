@@ -5,6 +5,7 @@ export type { NewDocumentOptions } from "./create.ts";
 export { DocumentStore } from "./store.ts";
 export type { ChangeKind, DocumentListener, DocumentStoreOptions, UndoGroup } from "./store.ts";
 export { deg, formatQuantity, mm, parseQuantity } from "./quantity.ts";
+export { angleNumberText, lengthNumberText, liveLengthText, unitLabelOf } from "./display.ts";
 export type { ParseOptions, QuantityErrorCode, QuantityKind, QuantityParse } from "./quantity.ts";
 export { assertValidDocument, canonicalDocument, documentProblems, serializeDocument } from "./validate.ts";
 export { geometryOf, labelPlacement, labelPosition } from "./dimension-label.ts";
@@ -17,3 +18,101 @@ export { angleRays, measuredSegment } from "./dimension-label.ts";
 export type { MeasuredSegment, UV } from "./dimension-label.ts";
 export { angleSectorAt, linesParallel } from "./angle-sector.ts";
 export type { AngleSector } from "./angle-sector.ts";
+export {
+  DEFAULT_ANGLE_DECIMALS,
+  DEFAULT_LENGTH_DECIMALS,
+  DEFAULT_LENGTH_UNIT,
+  LENGTH_UNITS,
+  MAX_DECIMALS,
+  angleDecimalsOf,
+  isLengthUnit,
+  lengthDecimalsOf,
+  lengthUnitInfo,
+  lengthUnitOf,
+  lengthUnitOfSuffix,
+  mmToUnit,
+  unitToMm,
+} from "./units.ts";
+export type { LengthUnitInfo } from "./units.ts";
+export { MAX_PARAMETER_NAME_LENGTH, addParameter, parameterNameError, removeParameter, renameParameter, setParameterValue } from "./parameters.ts";
+export type { ParameterNameError, ParameterResult, RemoveResult } from "./parameters.ts";
+export { changeDocumentSettings } from "./settings.ts";
+export type { SettingsPatch, SettingsResult } from "./settings.ts";
+export { MAX_NAMED_VIEWS, VIEW_KEYS, defaultViewName, isViewKey, poseProblems, samePose, saveViewOnKey, viewOnKey, viewProblems, viewsOf } from "./views.ts";
+export type { SaveViewOptions, SaveViewResult, ViewKey } from "./views.ts";
+export { cameraLooksAlong, sameStartView, setStartView, startViewOf, startViewOfCamera, startViewProblems } from "./start-view.ts";
+export type { SetStartViewResult } from "./start-view.ts";
+export {
+  TRANSPARENCY_MAX,
+  TRANSPARENCY_MIN,
+  TRANSPARENCY_QUICK,
+  TRANSPARENCY_STEP,
+  allBodies,
+  bodyIdsOfComponent,
+  isTransparencyValue,
+  opacityOfTransparency,
+  resolveTransparencyTargets,
+  setBodyTransparency,
+  snapTransparency,
+  summarizeTransparency,
+  transparencyMap,
+  transparencyOf,
+  withBodyTransparency,
+} from "./body-transparency.ts";
+export type { ResolvedTargets, SetTransparencyResult, TransparencySummary, TransparencyTargets } from "./body-transparency.ts";
+export {
+  ORIGIN_AXES,
+  ORIGIN_PART_IDS,
+  ORIGIN_PLANES,
+  isOriginPartShown,
+  originHiddenOf,
+  originHiddenProblems,
+  originPartId,
+  originPartOf,
+  originVisibilityOf,
+  setOriginPartHidden,
+  withOriginPart,
+} from "./origin-hidden.ts";
+export type { OriginAxisName, OriginPart, OriginVisibility, SetOriginHiddenResult } from "./origin-hidden.ts";
+export {
+  ANALYSIS_KINDS,
+  MAX_ANALYSES,
+  MAX_ANALYSIS_NAME_LENGTH,
+  analysesOf,
+  analysisIssues,
+  analysisNameIssue,
+  analysisProblems,
+  nextAnalysisName,
+} from "./analysis-rules.ts";
+export type { AnalysisIssue, IssueField } from "./analysis-rules.ts";
+export {
+  drawnCurvesOf,
+  entriesToHideWhenShowing,
+  isColouring,
+  isStructuralGap,
+  isSurfaceTarget,
+  pruneAnalyses,
+  resolveCombTarget,
+  resolveSurfaceTarget,
+  sketchStepOf,
+  targetGaps,
+} from "./analysis-targets.ts";
+export type { PruneResult, ResolveOptions, ResolvedCombTarget, ResolvedSurfaceTarget, SketchCurveRef, TargetGap } from "./analysis-targets.ts";
+export {
+  COMB_DEFAULTS,
+  CURVATURE_MAP_DEFAULTS,
+  DEFAULT_CURVATURE_RANGE,
+  DEFAULT_MANUAL_BOUND,
+  ZEBRA_DEFAULTS,
+  createAnalysis,
+  curvatureKindPatch,
+  defaultRangeFor,
+  defaultSettings,
+  defaultSurfaceTarget,
+  deleteAnalysis,
+  renameAnalysis,
+  setAnalysisTarget,
+  setAnalysisVisible,
+  updateAnalysisSettings,
+} from "./analyses.ts";
+export type { AnalysisEditFailure, AnalysisEdited, AnalysisSettingsPatch, CombSettings, CurvatureMapSettings, NewAnalysis, ZebraSettings } from "./analyses.ts";

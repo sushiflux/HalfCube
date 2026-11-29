@@ -1,4 +1,4 @@
-// The steps the update views trigger. One overlay at a time, as in the mockup: opening the update window, "Was ist neu" or the
+// The steps the update views trigger. One overlay at a time: opening the update window, "Was ist neu" or the
 // settings from "Über HalfCube" closes that view first, and closing the new one leaves the work area, not the old view.
 import { aboutStore } from "../about/state.ts";
 import type { SettingsTab } from "../screens/main/url-state.ts";

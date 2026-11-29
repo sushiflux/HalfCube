@@ -10,8 +10,10 @@
 import type { Reply } from "../engine/client.ts";
 import type { ModelResult } from "../engine/generated/protocol.ts";
 import type { WatchdogClock } from "../engine/watchdog.ts";
+import { sameModelComponents } from "../document/body-transparency.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
+import { defaultDisplayAccuracy, type DisplayAccuracy, type DisplayAccuracySource } from "./display-accuracy.ts";
 import type { ModelView } from "./editors.ts";
 import { MODEL_SYNC_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
 import { LatestOnly, type LatestResult } from "./latest-only.ts";
@@ -28,10 +30,32 @@ interface SyncRequest {
   document: HalfCubeDocument;
   purpose: "commit" | "preview";
   features: string[];
+  accuracy: DisplayAccuracy;
 }
 
 export interface ModelSyncOptions {
   clock?: WatchdogClock;
+  /**
+   * The display accuracy (settings choice). Sent with every model.sync; a change of the level sends the current state
+   * again at once, because the engine meshes a step again when the level differs from its cached mesh. Default "normal".
+   */
+  displayAccuracy?: DisplayAccuracySource;
+}
+
+/** Top-level document fields the engine's model never reads: a commit that changes only these needs no model.sync. */
+const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "analyses", "originHidden", "startView", "nextId"]);
+
+/** True when both documents give the engine the same input (snapshots share every unchanged subtree). The display-only `transparency` of the bodies does not count. */
+function sameModelInput(a: HalfCubeDocument, b: HalfCubeDocument): boolean {
+  if (a === b) return true;
+  const x = a as unknown as Record<string, unknown>;
+  const y = b as unknown as Record<string, unknown>;
+  for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) {
+    if (MODEL_FREE_FIELDS.has(key) || x[key] === y[key]) continue;
+    if (key === "components" && sameModelComponents(a.components, b.components)) continue;
+    return false;
+  }
+  return true;
 }
 
 const EMPTY_VIEW: ModelView = {
@@ -50,8 +74,9 @@ export class ModelSync {
   private revision = 0;
   private holds = 0;
   private preview: ModelPreview | null = null;
-  /** Document and purpose of the last submitted request, to skip sending the same state twice. */
-  private last: { document: HalfCubeDocument; purpose: string } | null = null;
+  /** Document, purpose and accuracy of the last submitted request, to skip sending the same state twice. */
+  private last: { document: HalfCubeDocument; purpose: string; accuracy: DisplayAccuracy } | null = null;
+  private readonly accuracySource: DisplayAccuracySource | undefined;
   private readonly lane: LatestOnly<SyncRequest, Reply<"model.sync">>;
   private readonly unsubscribe: (() => void)[] = [];
   private readonly link: EngineLink;
@@ -60,6 +85,7 @@ export class ModelSync {
   constructor(link: EngineLink, store: DocumentStore, options: ModelSyncOptions = {}) {
     this.link = link;
     this.store = store;
+    this.accuracySource = options.displayAccuracy;
     this.lane = new LatestOnly<SyncRequest, Reply<"model.sync">>({
       clock: options.clock,
       send: (r) =>
@@ -69,6 +95,8 @@ export class ModelSync {
             revision: ++this.revision,
             document: r.document,
             purpose: r.purpose,
+            // Left out at the default, so a request at the default level is byte-identical to one of an older client.
+            ...(r.accuracy === defaultDisplayAccuracy ? {} : { displayAccuracy: r.accuracy }),
             ...(r.purpose === "preview" ? { previewFeatures: r.features } : {}),
           },
           { timeoutMs: MODEL_SYNC_TIMEOUT_MS },
@@ -76,6 +104,18 @@ export class ModelSync {
       cancel: (id) => link.cancel(id),
     });
     this.unsubscribe.push(store.subscribe(() => void this.sync()));
+    if (this.accuracySource) {
+      // The source may notify on every settings change; only a change of this level sends the state again.
+      let known = this.displayAccuracy;
+      this.unsubscribe.push(
+        this.accuracySource.subscribe(() => {
+          const now = this.displayAccuracy;
+          if (now === known) return;
+          known = now;
+          void this.sync(true);
+        }),
+      );
+    }
     this.unsubscribe.push(
       link.onReady(() => {
         this.last = null; // a new engine knows nothing: send the current state again
@@ -93,6 +133,11 @@ export class ModelSync {
       this.listeners.delete(listener);
     };
   };
+
+  /** The level the next request goes out with. */
+  get displayAccuracy(): DisplayAccuracy {
+    return this.accuracySource?.get() ?? defaultDisplayAccuracy;
+  }
 
   /** Last revision sent (keeps counting across engine restarts). */
   get lastRevision(): number {
@@ -127,17 +172,25 @@ export class ModelSync {
   sync(force = false): Promise<LatestResult<Reply<"model.sync">>> {
     const committed = this.store.getSnapshot();
     if (!this.preview && this.holds > 0) return Promise.resolve({ kind: "superseded" });
+    const accuracy = this.displayAccuracy;
     const request: SyncRequest = this.preview
-      ? { document: this.preview.build(committed), purpose: "preview", features: this.preview.features }
-      : { document: committed, purpose: "commit", features: [] };
-    if (!force && this.last && this.last.document === request.document && this.last.purpose === request.purpose) {
+      ? { document: this.preview.build(committed), purpose: "preview", features: this.preview.features, accuracy }
+      : { document: committed, purpose: "commit", features: [], accuracy };
+    // Skipped when nothing the engine reads has changed: the same snapshot again, or a commit that only saved a camera view.
+    if (
+      !force &&
+      this.last &&
+      this.last.purpose === request.purpose &&
+      this.last.accuracy === request.accuracy &&
+      sameModelInput(this.last.document, request.document)
+    ) {
       return Promise.resolve({ kind: "superseded" });
     }
     if (!this.link.isReady()) {
       this.last = null; // sent when the engine is ready
       return Promise.resolve({ kind: "failed", error: new Error("The engine is not ready; the model is rebuilt as soon as it is.") });
     }
-    this.last = { document: request.document, purpose: request.purpose };
+    this.last = { document: request.document, purpose: request.purpose, accuracy: request.accuracy };
     this.update({ pending: true });
     const result = this.lane.submit(request);
     void result.then((r) => this.apply(r));

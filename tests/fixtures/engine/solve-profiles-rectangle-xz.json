@@ -1,7 +1,7 @@
 {
   "name": "solve-profiles-rectangle-xz",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -239,8 +239,8 @@
         "z": 0
       }
     },
-    "profilesMs": 0.3351,
-    "timeMs": 0.5605
+    "profilesMs": 0.2954,
+    "timeMs": 0.453
   },
   "payload": "solve-profiles-rectangle-xz.bin"
 }

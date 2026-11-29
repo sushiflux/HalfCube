@@ -22,6 +22,25 @@
 
 namespace hc::model {
 
+// How finely curved faces and edges are cut for display: the maximum chord deviation (mm) and the maximum angle (deg)
+// between neighbouring segments of a triangulation. Both only go to OCCT's mesher; the geometry itself is never changed
+// by them, and no mesh format of our own exists besides the buffers of the reply.
+struct MeshQuality {
+    double deflection;
+    double angleDeg;
+};
+
+// The levels of the protocol field model.sync.displayAccuracy. Normal is what the engine always used (the values of the
+// kernel test), so the meshes and mesh keys of existing documents stay exactly as they were.
+enum class DisplayAccuracy { Normal, Fine, VeryFine };
+
+MeshQuality meshQuality(DisplayAccuracy accuracy);
+// The protocol name ("normal", "fine", "veryFine") of a level.
+const char* nameOf(DisplayAccuracy accuracy);
+// The level of a protocol name; throws EngineError(bad_message) for anything else (the protocol reader checks the enum
+// already, so this only guards against a protocol that grew a level this engine does not know).
+DisplayAccuracy displayAccuracyOf(const std::string& name);
+
 struct ProfileFace {
     TopoDS_Face face;
     std::vector<std::pair<std::string, TopoDS_Edge>> edges;       // curve id -> edge, in loop order
@@ -36,7 +55,8 @@ ProfileFace buildProfileFace(const RegionInfo& region, const sketch::Sketch& sol
 // Triangles of a region in sketch coordinates: (u, v) pairs and indices, counter-clockwise seen from the normal.
 // loops: the outline of every loop (the outer loop first, then the holes in the order of region.holes) as (u, v)
 // pairs, the first point not repeated at the end; outer loops counter-clockwise, holes clockwise. Circles are cut by
-// the same mesher as the fill, so their points are corner points of the triangles.
+// the same mesher as the fill, so their points are corner points of the triangles. The sketch always uses the Normal
+// quality: the accuracy setting is for bodies, sketch.solve does not carry it.
 struct RegionTriangles {
     std::vector<float> uv;
     std::vector<std::uint32_t> indices;
@@ -93,10 +113,10 @@ struct MeshedBody {
     double meshMs = 0.0;
     double encodeMs = 0.0;
 };
-MeshedBody meshBody(const BodyShape& body, const std::string& bodyId, const std::string& featureId, const std::string& meshKey);
+// The kind of surface a face lies on, as BodyFace.surface names it (plane, cylinder, cone, sphere, torus, bspline, other).
+const char* surfaceKindOf(const TopoDS_Face& face);
 
-// Chord deviation (mm) and angle (deg) of every triangulation, as in the kernel test.
-inline constexpr double kMeshDeflection = 0.05;
-inline constexpr double kMeshAngleDeg = 20.0;
+MeshedBody meshBody(const BodyShape& body, const std::string& bodyId, const std::string& featureId, const std::string& meshKey,
+                    DisplayAccuracy accuracy = DisplayAccuracy::Normal);
 
 } // namespace hc::model

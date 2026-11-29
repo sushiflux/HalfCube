@@ -271,6 +271,8 @@ strong, b { font-weight: 650; }
 .content blockquote { margin: 3.5mm 0 4.5mm; padding: 3mm 4mm; border-left: 3px solid var(--blue); background: var(--soft);
   color: var(--ink-2); border-radius: 0 6px 6px 0; }
 .content blockquote.callout { break-inside: auto; }
+/* A callout may run over a page break, but its label never stays alone at the bottom of a page. */
+.callout-head { break-after: avoid; }
 .content blockquote p:last-child, .content blockquote ul:last-child, .content blockquote ol:last-child { margin-bottom: 0; }
 .callout-head { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.2mm; font-size: 7.4pt; font-weight: 750;
   text-transform: uppercase; letter-spacing: 0.14em; }

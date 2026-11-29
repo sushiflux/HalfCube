@@ -179,6 +179,16 @@ describe("undo groups in the sketch editor", () => {
     expect(second.store.grouping).toBe(false);
   });
 
+  it("grouping tells a gesture that any group is open, its own or another's", async () => {
+    const { store, editor } = await open();
+    expect(editor.grouping).toBe(false);
+    const foreign = store.beginGroup(); // for instance the group of a running command
+    expect(editor.grouping).toBe(true);
+    expect(() => editor.beginGroup()).toThrow(/already open/);
+    foreign.close();
+    expect(editor.grouping).toBe(false);
+  });
+
   it("a finished editor refuses a new group with a clear message", async () => {
     const { editor } = await open();
     await editor.finish();

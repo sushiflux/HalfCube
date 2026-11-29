@@ -6,7 +6,8 @@
 // into a light surface with an accent line) and "tag" (filled labels with a leader line to the geometry). Everything is an
 // overlay (absolute, no layout space), so showing, hiding or resizing a field moves nothing else.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { DimensionKind } from "../../document/types.ts";
+import { liveLengthText, unitLabelOf } from "../../document/display.ts";
+import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { quantityErrorText, type SketchView } from "../../model/index.ts";
 import type { FieldLook } from "../../prefs/settings.ts";
@@ -18,16 +19,9 @@ import type { SketchLayer, SketchLayerOptions } from "../../viewport/sketch/type
 import { constraintGlyph } from "../main/timeline-model.ts";
 import { clampSpot, messageSpot, placeFields, type FieldSpot, type Size } from "./field-layout.ts";
 import { dimensionName } from "../../document/parameter-names.ts";
-import { describeElement, dimensionLabelName, dimensionValueText } from "./describe.ts";
-import { formatLive, formatNumber } from "./geometry.ts";
+import { describeElement, dimensionLabelName, dimensionText, dimensionValueText } from "./describe.ts";
+import { formatLive } from "./geometry.ts";
 import type { DimEditState, SessionState, SketchSession } from "./session.ts";
-
-/** The text of a dimension label: "60", "30°", "Ø40", "R5"; a reference dimension in brackets. */
-export function dimensionText(kind: DimensionKind, value: number, decimalComma: boolean, reference: boolean): string {
-  const n = formatNumber(value, decimalComma);
-  const text = kind === "angle" ? `${n}°` : kind === "diameter" ? `Ø${n}` : kind === "radius" ? `R${n}` : n;
-  return reference ? `(${text})` : text;
-}
 
 function useLayerVersion(layer: SketchLayer): number {
   const version = useRef(0);
@@ -52,10 +46,12 @@ export interface SketchOverlayProps {
   state: SessionState;
   options: SketchLayerOptions;
   decimalComma: boolean;
+  /** The document settings: the unit and decimals of every length shown here. */
+  settings: DocumentSettings;
   look: FieldLook;
 }
 
-export function SketchOverlay({ layer, session, view, state, options, decimalComma, look }: SketchOverlayProps) {
+export function SketchOverlay({ layer, session, view, state, options, decimalComma, settings, look }: SketchOverlayProps) {
   const { t } = useI18n();
   useLayerVersion(layer);
   const [box, boxRef] = useBox();
@@ -65,7 +61,7 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
   const constraints = new Map(view.constraints.map((c) => [c.id, c]));
   const dimName = (id: string): string => {
     const d = dimensions.get(id);
-    return d ? `${dimensionLabelName(t, d)} ${t(`sketch.dim.${d.kind}`)} ${dimensionText(d.kind, d.driving ? d.value.value : (d.measured ?? d.value.value), decimalComma, !d.driving)}` : t("sketch.element.dimension");
+    return d ? `${dimensionLabelName(t, d)} ${t(`sketch.dim.${d.kind}`)} ${dimensionText(d.kind, d.driving ? d.value.value : (d.measured ?? d.value.value), decimalComma, !d.driving, settings)}` : t("sketch.element.dimension");
   };
   const dimAnchors = layer.dimensionAnchors();
   return (
@@ -77,7 +73,7 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
             const reference = !d.driving;
             const bad = d.state !== "ok";
             // The tooltip names the dimension: its automatic name and its value, "d3 · 40 mm".
-            const tip = t("sketch.dim.tip", { name: dimensionLabelName(t, d), value: dimensionValueText(d, decimalComma) });
+            const tip = t("sketch.dim.tip", { name: dimensionLabelName(t, d), value: dimensionValueText(d, decimalComma, settings) });
             return (
               <span key={a.id} className="pointer-events-none absolute flex size-0" style={{ left: a.x, top: a.y }}>
               <Tip label={tip} className="after:mt-3">
@@ -106,7 +102,7 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
                   selected.has(a.id) && "after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-selection",
                 )}
               >
-                {dimensionText(d.kind, reference ? (d.measured ?? d.value.value) : d.value.value, decimalComma, reference)}
+                {dimensionText(d.kind, reference ? (d.measured ?? d.value.value) : d.value.value, decimalComma, reference, settings)}
               </button>
               </Tip>
               </span>
@@ -127,7 +123,7 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
                 data-overlay=""
                 data-testid={`constraint-${a.id}`}
                 data-kind={c.kind}
-                aria-label={describeElement(t, view, id, decimalComma)}
+                aria-label={describeElement(t, view, id, decimalComma, settings)}
                 aria-pressed={selected.has(id)}
                 onClick={() => session.select([id])}
                 style={{ left: a.x, top: a.y }}
@@ -142,14 +138,15 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
             );
           })
         : null}
-      {state.ghost ? <Ghost layer={layer} state={state} decimalComma={decimalComma} look={look} /> : null}
-      {state.typed ? <DrawFields layer={layer} session={session} typed={state.typed} box={box} decimalComma={decimalComma} look={look} /> : null}
+      {state.ghost ? <Ghost layer={layer} state={state} decimalComma={decimalComma} settings={settings} look={look} /> : null}
+      {state.typed ? <DrawFields layer={layer} session={session} typed={state.typed} box={box} decimalComma={decimalComma} settings={settings} look={look} /> : null}
       {state.dimEdit ? (
         <DimBox
           key={`${state.dimEdit.id ?? "new"}:${state.dimEdit.at.join(",")}`}
           layer={layer}
           session={session}
           edit={state.dimEdit}
+          settings={settings}
           look={look}
           anchor={editingId ? (dimAnchors.find((a) => a.id === editingId) ?? null) : null}
           box={box}
@@ -159,7 +156,7 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
   );
 }
 
-function Ghost({ layer, state, decimalComma, look }: { layer: SketchLayer; state: SessionState; decimalComma: boolean; look: FieldLook }) {
+function Ghost({ layer, state, decimalComma, settings, look }: { layer: SketchLayer; state: SessionState; decimalComma: boolean; settings: DocumentSettings; look: FieldLook }) {
   const g = state.ghost;
   if (!g) return null;
   const at = layer.toScreen(g.at[0], g.at[1]);
@@ -176,7 +173,7 @@ function Ghost({ layer, state, decimalComma, look }: { layer: SketchLayer; state
           : cx(dimText, "text-[14px] text-fg")
       }
     >
-      {dimensionText(g.dimKind, g.value, decimalComma, false)}
+      {dimensionText(g.dimKind, g.value, decimalComma, false, settings)}
     </span>
   );
 }
@@ -264,6 +261,7 @@ function DrawFields({
   typed,
   box,
   decimalComma,
+  settings,
   look,
 }: {
   layer: SketchLayer;
@@ -271,11 +269,13 @@ function DrawFields({
   typed: NonNullable<SessionState["typed"]>;
   box: Size;
   decimalComma: boolean;
+  settings: DocumentSettings;
   look: FieldLook;
 }) {
   const { t } = useI18n();
   const size = FIELD_SIZE[look];
-  const shown = typed.fields.map((f) => (f.locked ? f.text : formatLive(f.live, decimalComma)));
+  // What follows the pointer is shown in the document unit; what the user typed stays exactly as typed.
+  const shown = typed.fields.map((f) => (f.locked ? f.text : f.kind === "angle" ? formatLive(f.live, decimalComma) : liveLengthText(f.live, settings, decimalComma)));
   const activeField = typed.fields.find((f) => f.id === typed.active);
   const refs = useFocusField(typed.typing, typed.active, shown, activeField?.locked ?? false);
   const anchors = look === "dimension" ? layer.liveAnchors() : [];
@@ -328,7 +328,7 @@ function DrawFields({
                 else refs.current.delete(f.id);
               }}
               label={t(`sketch.typed.${f.id as "length"}`)}
-              unit={f.kind === "angle" ? "°" : "mm"}
+              unit={f.kind === "angle" ? "°" : unitLabelOf(settings)}
               {...(f.id === "diameter" ? { prefix: "Ø" } : {})}
               look={look}
               value={shown[i]!}
@@ -370,6 +370,7 @@ function DimBox({
   edit,
   anchor,
   box,
+  settings,
   look,
 }: {
   layer: SketchLayer;
@@ -377,6 +378,7 @@ function DimBox({
   edit: DimEditState;
   anchor: { x: number; y: number } | null;
   box: Size;
+  settings: DocumentSettings;
   look: FieldLook;
 }) {
   const { t } = useI18n();
@@ -399,7 +401,7 @@ function DimBox({
             }
           }}
           label={t("sketch.overlay.inputLabel", { name })}
-          unit={edit.unit === "deg" ? "°" : "mm"}
+          unit={edit.unit === "deg" ? "°" : unitLabelOf(settings)}
           {...(edit.dimKind === "diameter" ? { prefix: "Ø" } : edit.dimKind === "radius" ? { prefix: "R" } : {})}
           look={look}
           value={edit.text}

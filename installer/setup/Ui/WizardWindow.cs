@@ -93,7 +93,7 @@ public sealed class PageCanvas(Control host, float scale, Palette palette)
 }
 
 /// <summary>
-/// The designed window of the setup and the uninstaller (mockup variant B): a night-blue brand panel on the left (logo, wordmark,
+/// The designed window of the setup and the uninstaller: a night-blue brand panel on the left (logo, wordmark,
 /// steps, version, "made with" line), a light or dark content area on the right with kicker, title and the page, and an action bar.
 /// Borderless with its own title strip (drag, light/dark switch, minimise, close), rounded corners and the system shadow on Windows 11.
 /// Pages change with a short slide-and-fade (off when Windows' animations are off). Every position is a fixed design unit (96-dpi
@@ -181,7 +181,7 @@ public class WizardWindow : Form
         Next = new HcButton { Kind = HcButtonKind.Primary, Name = "btnNext" };
         Cancel = new HcButton { Kind = HcButtonKind.Ghost, Name = "btnCancel" };
         Hint = new HcText { Points = 9.5f, Color = p => p.Muted, Name = "lblHint", Align = TextFormatFlags.Left | TextFormatFlags.VerticalCenter };
-        // The primary button never changes size between states; Back and Cancel sit to its left in the order of the mockup
+        // The primary button never changes size between states; Back and Cancel sit to its left in the order
         // (Back, Cancel, Next) and only the visible ones are laid out, so the primary action always keeps its place.
         ShowFooterButtons(back: false, cancel: true);
         PlaceInContent(Hint, ContentLeft, WindowHeight - FooterHeight + 17, WindowWidth - 48 - NextWidth - 16 - ContentLeft, 42);
@@ -405,7 +405,7 @@ public class WizardWindow : Form
         var side = new Rectangle(0, 0, Px(SideWidth), ClientSize.Height);
         Brand.PaintNight(g, side);
 
-        // The logo as a large, faint mark in the lower right corner (mockup: 300 high, 7 % opacity, partly outside the panel)
+        // The logo as a large, faint mark in the lower right corner (300 high, 7 % opacity, partly outside the panel)
         {
             var state = g.Save();
             g.SetClip(side);
@@ -415,7 +415,7 @@ public class WizardWindow : Form
             g.Restore(state);
         }
 
-        // Logo and wordmark (the mockup's 40-unit logo and 27-unit wordmark)
+        // Logo and wordmark (a 40-unit logo and a 27-unit wordmark)
         var logoHeight = Px(40);
         var logoWidth = (int)Math.Round(logoHeight * Branding.LogoAspect);
         Branding.DrawLogo(g, new RectangleF(Px(30), Px(30), logoWidth, logoHeight));

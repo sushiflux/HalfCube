@@ -4,7 +4,7 @@
 // file, and a check that no engine process is left behind when it is closed. Keyboard, focus and clicks of the tests go
 // through the DevTools protocol and Playwright's focus emulation, never through the operating system's focus.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,6 +17,11 @@ export interface ElectronOptions {
   colorMode?: "light" | "dark";
   /** Extra environment for this launch. */
   env?: Record<string, string>;
+  /**
+   * A folder that already is (or becomes) the program's user data folder instead of a fresh one: for a test that ends the program
+   * on purpose and starts it again on the same data (crash recovery). The caller removes it; close() leaves it alone.
+   */
+  userDataFolder?: string;
 }
 
 export interface LaunchedElectron {
@@ -27,7 +32,9 @@ export interface LaunchedElectron {
   userData: string;
   /** Console errors and uncaught page errors since the launch. */
   errors: string[];
-  /** Closes the program, removes its folder, and throws when an engine process of it survived. */
+  /** Ends the program from outside the way a crash does (the whole process tree, no chance to clean up). */
+  kill(): Promise<void>;
+  /** Closes the program, removes its folder (unless it was handed in), and throws when an engine process of it survived. */
   close(): Promise<void>;
 }
 
@@ -60,7 +67,9 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
   if (!existsSync(mainFile)) throw new Error(`${mainFile} does not exist; the desktop bundle was not built (tests/e2e/support/prepare.ts).`);
   const electronExe = createRequire(import.meta.url)("electron") as string;
 
-  const userData = mkdtempSync(join(tmpdir(), "halfcube-e2e-"));
+  const ownsFolder = options.userDataFolder === undefined;
+  const userData = options.userDataFolder ?? mkdtempSync(join(tmpdir(), "halfcube-e2e-"));
+  mkdirSync(userData, { recursive: true });
   const choices = join(userData, "setup-choices.json");
   writeFileSync(choices, JSON.stringify({ version: 1, language: options.language ?? "en", colorMode: options.colorMode ?? "light" }));
 
@@ -88,7 +97,7 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
   const focusable = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.isFocusable()));
   if (focusable.some(Boolean)) {
     await app.close().catch(() => undefined);
-    rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    if (ownsFolder) rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     throw new Error(`The program's window can be activated (isFocusable: ${focusable.join(", ")}); HALFCUBE_WINDOW=inactive must create it with focusable: false (desktop/src/main.ts).`);
   }
   const errors: string[] = [];
@@ -104,6 +113,13 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
     pid,
     userData,
     errors,
+    async kill() {
+      // /T takes the engine process with it; the program gets no chance to remove its locks or its markers.
+      spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"]);
+      const deadline = Date.now() + 10_000;
+      while (processAlive(pid) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 100));
+      if (processAlive(pid)) throw new Error(`The program (pid ${pid}) did not end after taskkill.`);
+    },
     async close() {
       const engines = engineChildren(pid);
       await app.close().catch(() => undefined);
@@ -120,7 +136,7 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
       for (const p of [pid, launcherPid]) {
         if (p !== undefined && processAlive(p)) spawnSync("taskkill", ["/PID", String(p), "/T", "/F"]);
       }
-      rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      if (ownsFolder) rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
       if (survivors.length > 0) throw new Error(`Engine process(es) ${survivors.join(", ")} survived the end of the program (parent ${pid}); killed by the test.`);
     },
   };

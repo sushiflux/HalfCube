@@ -8,6 +8,7 @@ import { Button } from "../../ui/Button.tsx";
 import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
+import { AnalysisMenuButton } from "./AnalysisMenu.tsx";
 
 export type ToolbarTab = "body" | "sketch";
 
@@ -74,9 +75,12 @@ export interface ToolbarProps {
   finishing: boolean;
   /** The sketch tools with their groups, shown in the sketch tab. */
   sketchTools: ReactNode;
+  /** The menu button "Analyse" of the group "Prüfen": whether its menu is open, and the call that opens it under the button. */
+  analysisMenuOpen: boolean;
+  onAnalysisMenu: (anchor: DOMRect) => void;
 }
 
-export function Toolbar({ tab, engineReady, pickingPlane, onSketch, extruding, extrudeUnavailable, onExtrude, onFinishSketch, finishing, sketchTools }: ToolbarProps) {
+export function Toolbar({ tab, engineReady, pickingPlane, onSketch, extruding, extrudeUnavailable, onExtrude, onFinishSketch, finishing, sketchTools, analysisMenuOpen, onAnalysisMenu }: ToolbarProps) {
   const t = useT();
   const sketching = tab === "sketch";
   const later = t("main.toolbar.notYet");
@@ -146,6 +150,9 @@ export function Toolbar({ tab, engineReady, pickingPlane, onSketch, extruding, e
             </Group>
             <Group name={t("main.toolbar.groupModify")}>
               <Tool glyph="fnFillet" label={t("main.toolbar.fillet")} testId="tool-fillet" unavailable={later} />
+            </Group>
+            <Group name={t("main.toolbar.groupInspect")}>
+              <AnalysisMenuButton open={analysisMenuOpen} onOpen={onAnalysisMenu} />
             </Group>
           </>
         )}

@@ -1,8 +1,13 @@
 // Checks a document against its JSON Schema (generated from the protocol source) and writes it with a fixed key
 // order (the order of the type description), so the same document always gives the same text: stable files,
 // readable diffs, and an engine cache key that does not depend on how an object was built.
+import { analysisProblems } from "./analysis-rules.ts";
 import { DOCUMENT_SCHEMA } from "./generated/document-schema.ts";
 import type { HalfCubeDocument } from "./types.ts";
+import { componentsTransparencyProblems } from "./body-transparency.ts";
+import { originHiddenProblems } from "./origin-hidden.ts";
+import { startViewProblems } from "./start-view.ts";
+import { viewProblems } from "./views.ts";
 
 interface Schema {
   $ref?: string;
@@ -90,10 +95,32 @@ function check(value: unknown, schema: Schema, path: string, out: string[]): voi
   }
 }
 
-/** Every schema violation of the document with its path ("document.timeline[1].distance.value ..."); empty = valid. */
+/**
+ * Every violation of the document with its path ("document.timeline[1].distance.value ..."); empty = valid. The schema first;
+ * the rules it cannot say (one view per key, a camera that can be set, analysis entries that point at things that exist) only for a
+ * document that matches it.
+ */
 export function documentProblems(doc: unknown): string[] {
   const out: string[] = [];
   check(doc, ROOT, "document", out);
+  if (out.length === 0) {
+    out.push(...viewProblems((doc as HalfCubeDocument).views ?? []));
+    out.push(...originHiddenProblems((doc as HalfCubeDocument).originHidden));
+    out.push(...startViewProblems((doc as HalfCubeDocument).startView));
+    out.push(...componentsTransparencyProblems((doc as HalfCubeDocument).components));
+    out.push(...analysisProblems(doc as HalfCubeDocument));
+  }
+  return out;
+}
+
+/**
+ * Schema violations of one analysis entry alone (types, enums, numeric limits, the target kinds its kind allows), with paths below
+ * `path`. For an edit that must answer a refusal instead of letting the store throw; the rules between entries and the document
+ * are analysisIssues' job.
+ */
+export function analysisSchemaProblems(analysis: unknown, path: string): string[] {
+  const out: string[] = [];
+  check(analysis, { $ref: "#/$defs/Analysis" }, path, out);
   return out;
 }
 

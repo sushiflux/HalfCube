@@ -4,7 +4,7 @@ using HalfCube.Setup.Ui;
 namespace HalfCube.Setup;
 
 /// <summary>
-/// The designed uninstaller (mockup variant B, last three pages): says what is removed and what stays (cancel is preselected),
+/// The designed uninstaller (last three pages): says what is removed and what stays (cancel is preselected),
 /// removes with real progress and ends with what is still there. Velopack does the removal underneath; never a Windows message box.
 /// </summary>
 internal sealed class UninstallWindow : WizardWindow
@@ -282,7 +282,7 @@ internal sealed class UninstallWindow : WizardWindow
         }
     }
 
-    /// <summary>A card with a coloured bar on its left edge: red for what goes, green for what stays (the mockup's "krow").</summary>
+    /// <summary>A card with a coloured bar on its left edge: red for what goes, green for what stays.</summary>
     private sealed class KeepCard : HcControl
     {
         public string Description { get; set; } = string.Empty;

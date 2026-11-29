@@ -2,10 +2,10 @@
   "$comment": "Single source of the HalfCube engine message protocol. protocol/generate.mjs turns it into TypeScript (app/src/engine/generated/protocol.ts), C++ (engine/src/generated/protocol.hpp) and JSON Schema (protocol/engine-protocol.schema.json). Edit only this file, then run: node protocol/generate.mjs",
   "protocol": {
     "name": "halfcube-engine",
-    "version": 3,
+    "version": 4,
     "doc": "A message is a UTF-8 JSON header plus an optional binary payload. Commands go from the client to the engine and carry a client-chosen request id; every engine message that answers a command carries that id as replyTo. Desktop: the engine is a child process, both directions use length-prefixed frames on stdin/stdout."
   },
-  "$commentDocument": "documentTypes describe the stored HalfCube document (history.json in a .hcube file, and the document of model.sync); generate.mjs also writes protocol/document.schema.json from them. Lengths are stored in mm and angles in degrees, as the user means them. Ids are a kind letter plus a number from the document counter nextId (p point, l line, c circle, k constraint, d dimension, f timeline step, b body, s sketch step), unique in the whole document and never reused. Ids starting with @ are fixed references of every sketch: @origin (the origin point), @axisU and @axisV (the sketch axes as fixed lines); they are not stored. Lists are only appended to or shortened, never reordered: the solver creates its parameters in list order.",
+  "$commentDocument": "documentTypes describe the stored HalfCube document (history.json in a .hcube file, and the document of model.sync); generate.mjs also writes protocol/document.schema.json from them. Lengths are stored in mm and angles in degrees, as the user means them. Ids are a kind letter plus a number from the document counter nextId (p point, l line, c circle, k constraint, d dimension, f timeline step, b body, s sketch step, v saved view, a analysis), unique in the whole document and never reused. Ids starting with @ are fixed references of every sketch: @origin (the origin point), @axisU and @axisV (the sketch axes as fixed lines); they are not stored. Lists are only appended to or shortened, never reordered: the solver creates its parameters in list order.",
   "constants": [
     { "name": "frameMagic", "type": "u32", "value": "0x31454348", "doc": "First four bytes of every stdio frame: 'H' 'C' 'E' '1' (frame format 1), read as a little-endian u32." },
     { "name": "framePrefixBytes", "type": "u32", "value": 16, "doc": "Frame prefix: u32 magic, u32 header bytes, u32 payload bytes, u32 reserved (0); all little-endian. Header and payload follow." },
@@ -18,6 +18,18 @@
     { "name": "pingIntervalMs", "type": "u32", "value": 1000, "doc": "Desktop supervisor: interval between pings to the native engine." },
     { "name": "pingTimeoutMs", "type": "u32", "value": 5000, "doc": "Desktop supervisor: the native engine is stopped when a ping stays unanswered this long. The native engine answers pings while it computes." },
     { "name": "protocolId", "type": "string", "value": "d60beafbc03237e2", "doc": "Identifies this message protocol. hello carries it in both directions and each side refuses a peer that names a different one: the version number alone is the same in unrelated builds, and a program must never talk to an engine whose messages mean something else. It stays the same for the whole protocol line; a breaking change raises the protocol version." },
+    { "name": "documentFormatId", "type": "string", "value": "22c91ccdb377a33b", "doc": "Identifies the .hcube container: files are recognised by this value in manifest.json (field format), not by their extension. A ZIP without it, or with another value, is not a HalfCube file (HC-FILE-003). It must never change once a version has been published, or older files would no longer be recognised." },
+    { "name": "historyDigestContext", "type": "string", "value": "cfeed3c23839ab8f", "doc": "Domain separation for the history digest; the geometry cache is only trusted when the digest matches. manifest.json (field historyDigest) holds SHA-256 over this value, a zero byte and the canonical history.json text, as 64 lowercase hex characters. It must never change once a version has been published, or older files would no longer verify." },
+    { "name": "maxProjectFileBytes", "type": "u32", "value": 268435456, "doc": "Largest .hcube file the engine opens (256 MiB). Checked before anything is read from it." },
+    { "name": "maxProjectEntries", "type": "u32", "value": 1000, "doc": "Largest number of entries (files) inside a .hcube container." },
+    { "name": "maxManifestBytes", "type": "u32", "value": 65536, "doc": "Largest unpacked manifest.json (64 KiB)." },
+    { "name": "maxHistoryBytes", "type": "u32", "value": 12582912, "doc": "Largest unpacked history.json (12 MiB); also the largest history document.pack accepts." },
+    { "name": "maxThumbnailBytes", "type": "u32", "value": 2097152, "doc": "Largest thumbnail PNG inside a .hcube container (2 MiB)." },
+    { "name": "maxThumbnailPixels", "type": "u32", "value": 1024, "doc": "Largest width and largest height of the thumbnail in pixels." },
+    { "name": "maxUnpackedBytes", "type": "u32", "value": 536870912, "doc": "Largest total size of all entries of a .hcube container after unpacking (512 MiB)." },
+    { "name": "maxCompressionRatio", "type": "u32", "value": 1000, "doc": "Largest ratio of unpacked to packed size accepted for one entry; a higher ratio is treated as a decompression bomb." },
+    { "name": "maxJsonDepth", "type": "u32", "value": 64, "doc": "Deepest nesting of arrays and objects accepted in manifest.json and history.json." },
+    { "name": "maxEntryNameBytes", "type": "u32", "value": 255, "doc": "Longest entry name (UTF-8 bytes) inside a .hcube container." },
     { "name": "nativeExecutable", "type": "string", "value": "halfcube-engine", "doc": "File name of the native engine without extension (.exe on Windows)." }
   ],
   "errors": [
@@ -31,6 +43,12 @@
     { "code": "stale_revision", "doc": "model.sync named a revision that is not greater than the last one this engine accepted." },
     { "code": "bad_document", "doc": "The document of model.sync or the sketch of sketch.solve does not match the document format or refers to something that does not exist. The message names the path, e.g. document.timeline[1].distance.value." },
     { "code": "unsupported_document", "doc": "The document has a format version newer than this engine reads (helloResult.documentFormat)." },
+    { "code": "not_a_project_file", "doc": "document.unpack: the bytes are no HalfCube project: not a ZIP container, no manifest.json, or its format field is missing or is not documentFormatId (HC-FILE-003)." },
+    { "code": "damaged_project_file", "doc": "document.unpack: the file is a HalfCube project but broken: truncated or corrupt container, a failed checksum, a manifest or history.json that is not valid JSON or lacks required fields, or a history.json that does not match its historyDigest." },
+    { "code": "newer_format", "doc": "document.unpack: the file names a format version newer than this engine reads; fileFormat holds the version of the file, helloResult.documentFormat the one this engine reads. The file is refused, there is no read-only mode (HC-FILE-005)." },
+    { "code": "refused_structure", "doc": "document.unpack: the container is built in a way the engine does not read and never will, e.g. an entry name with a path outside the container (\"..\", absolute, drive letters, backslashes), duplicate entry names, an encrypted or multi-volume ZIP, an unsupported compression method, or an entry that is not a plain file. The message names the entry." },
+    { "code": "limit_exceeded", "doc": "A size limit was exceeded while packing or unpacking (the limit constants maxProjectFileBytes ... maxEntryNameBytes). limit names which, what was found and what is allowed." },
+    { "code": "unknown_body", "doc": "analysis.surfaceCurvature named a body that the last model.sync did not build (its step failed, it does not exist, or no model.sync came first). The message names the body and the revision." },
     { "code": "internal", "doc": "An unexpected failure inside the engine; detail holds the raw exception text." }
   ],
   "problems": [
@@ -194,7 +212,8 @@
         "id": { "type": "string" },
         "name": { "type": "string" },
         "createdBy": { "type": "string", "doc": "Id of the timeline step that creates the body." },
-        "visible": { "type": "boolean" }
+        "visible": { "type": "boolean" },
+        "transparency": { "type": "integer", "minimum": 5, "maximum": 90, "optional": true, "doc": "How see-through the body is drawn, in percent: a whole number from 5 to 90 in steps of 5 (the view's opacity is 1 - transparency / 100). Absent: 0, opaque; the field is only written while it is above 0, so a body has exactly one stored form per value. Display only: the engine does not read it, and it never decides what can be picked." }
       }
     },
     "Component": {
@@ -210,14 +229,178 @@
       "fields": {
         "id": { "type": "string" },
         "name": { "type": "string" },
-        "value": { "ref": "Quantity" }
+        "value": { "ref": "Quantity" },
+        "expression": { "type": "string", "optional": true, "doc": "The text the user typed for the value (for example \"40 mm\" or \"1.5 in\"), shown again when the parameter is edited. In format 1 it is only a plain quantity text; formulas come with roadmap 2.4. value is what counts; the engine does not read expression. Absent in documents from before it existed (readers show value)." }
       }
     },
     "DocumentSettings": {
-      "doc": "Settings stored with the document.",
+      "doc": "Settings stored with the document. They decide how quantities are shown and typed; every stored quantity stays in mm and degrees whatever they say. The engine does not read them.",
       "fields": {
-        "lengthUnit": { "type": "string", "const": "mm" }
+        "lengthUnit": { "type": "string", "enum": ["mm", "cm", "m", "in", "ft"], "doc": "Unit lengths are shown in and a number without a unit is typed in. Stored lengths stay in mm." },
+        "lengthDecimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 3, "doc": "Decimals shown for lengths (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed." },
+        "angleDecimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 3, "doc": "Decimals shown for angles (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed." }
       }
+    },
+    "Vec3": {
+      "doc": "A point or direction in model coordinates (mm), right-handed, Z up.",
+      "fields": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" }
+      }
+    },
+    "ViewPose": {
+      "doc": "A camera as plain world data (mm, right-handed, Z up): what a saved view stores. The engine does not read it.",
+      "fields": {
+        "target": { "ref": "Vec3", "doc": "The point the camera looks at." },
+        "eye": { "ref": "Vec3", "doc": "Where the camera is; never equal to target." },
+        "up": { "ref": "Vec3", "doc": "Direction that points up on the screen; not parallel to eye - target. Readers normalise it, so it need not be a unit vector." },
+        "projection": { "type": "string", "enum": ["perspective", "orthographic"] },
+        "orthoHeight": { "type": "number", "minimum": 0, "doc": "Visible height of the orthographic view in mm (greater than 0). Kept for a perspective pose too, so switching the projection after recalling the view gives the same size." }
+      }
+    },
+    "NamedView": {
+      "doc": "A saved camera view of the document. The ten places of the digit keys (Ctrl + digit saves, the digit alone jumps there) are the views whose key is set; a view without a key is a named view that a later list in the browser tree shows. At most one view per key. The engine does not read the views.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter v plus a number from the document counter nextId (v12); unique, never reused." },
+        "name": { "type": "string", "doc": "As the user sees it (not empty). The default for a digit key is \"View 3\" / \"Ansicht 3\", written in the language the program had when it was saved." },
+        "key": { "type": "string", "nullable": true, "enum": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], "doc": "The digit key the view is on, or null. At most one view per key." },
+        "pose": { "ref": "ViewPose" }
+      }
+    },
+    "StartView": {
+      "doc": "The viewing direction the Home button of the 3D view returns to, set by the user with \"Aktuelle Ansicht als Startansicht festlegen\". The view then looks along it and is fitted to everything; the projection is not part of it. Absent: the standard isometric direction (from the front, the right and above). The engine does not read it.",
+      "fields": {
+        "direction": { "ref": "Vec3", "doc": "From the target towards the eye (the way the eye lies from what is looked at); not the zero vector. Readers normalise it, so it need not be a unit vector." },
+        "up": { "ref": "Vec3", "doc": "Direction that points up on the screen; not the zero vector and not parallel to direction. Readers normalise it, so it need not be a unit vector." }
+      }
+    },
+    "OriginHidden": {
+      "doc": "What the user has hidden with the eyes of the browser node Ursprung (the eye of the node and the eye of each origin plane and axis below it). A part that is not listed is shown. The document keeps this field only while something is hidden; absent means the whole origin is shown. The engine does not read it.",
+      "fields": {
+        "origin": { "type": "boolean", "optional": true, "doc": "true: the node Ursprung is hidden, so its point, planes, axes and direction marks are. Absent: false." },
+        "planes": { "type": "array", "optional": true, "items": { "type": "string", "enum": ["xy", "xz", "yz"] }, "doc": "The origin planes that are hidden by their own eye, in the order XY, XZ, YZ without repeats. Absent: none." },
+        "axes": { "type": "array", "optional": true, "items": { "type": "string", "enum": ["x", "y", "z"] }, "doc": "The origin axes that are hidden by their own eye, in the order X, Y, Z without repeats. Absent: none." }
+      }
+    },
+    "BodyFaceRef": {
+      "doc": "A face of a body by its persistent name (BodyFace.name, e.g. f12:side:l7).",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of the body." },
+        "face": { "type": "string", "doc": "Persistent face name." }
+      }
+    },
+    "BodyEdgeRef": {
+      "doc": "An edge of a body by its persistent name (BodyEdge.name, e.g. f12:start:c3).",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of the body." },
+        "edge": { "type": "string", "doc": "Persistent edge name." }
+      }
+    },
+    "ComponentSurfaceTarget": {
+      "doc": "Every body of one component, with all its occurrences. The entry keeps this component when another one is activated.",
+      "fields": {
+        "kind": { "type": "string", "const": "component" },
+        "component": { "type": "string", "doc": "Id of the component." }
+      }
+    },
+    "AllBodiesSurfaceTarget": {
+      "doc": "Every visible body of the document.",
+      "fields": {
+        "kind": { "type": "string", "const": "allBodies" }
+      }
+    },
+    "FacesSurfaceTarget": {
+      "doc": "Chosen faces, by body and persistent face name. A name the current geometry no longer has is kept and shown as missing; it is never guessed.",
+      "fields": {
+        "kind": { "type": "string", "const": "faces" },
+        "faces": { "type": "array", "items": { "ref": "BodyFaceRef" }, "doc": "Not empty." }
+      }
+    },
+    "SurfaceTarget": {
+      "doc": "What a zebra or curvature map analysis colours.",
+      "union": { "tag": "kind", "variants": ["ComponentSurfaceTarget", "AllBodiesSurfaceTarget", "FacesSurfaceTarget"] }
+    },
+    "EdgesCombTarget": {
+      "doc": "Chosen edges of bodies, by body and persistent edge name. A name the current geometry no longer has is kept and shown as missing.",
+      "fields": {
+        "kind": { "type": "string", "const": "edges" },
+        "edges": { "type": "array", "items": { "ref": "BodyEdgeRef" }, "doc": "Not empty." }
+      }
+    },
+    "SketchCurvesCombTarget": {
+      "doc": "Chosen curves (lines, circles) of one sketch. The comb belongs to that sketch: it goes when the sketch goes.",
+      "fields": {
+        "kind": { "type": "string", "const": "sketchCurves" },
+        "sketch": { "type": "string", "doc": "Id of the sketch step." },
+        "curves": { "type": "array", "items": { "type": "string" }, "doc": "Ids of curves of that sketch; not empty." }
+      }
+    },
+    "SketchCombTarget": {
+      "doc": "Every curve of one sketch that is not a construction curve. The comb belongs to that sketch: it goes when the sketch goes.",
+      "fields": {
+        "kind": { "type": "string", "const": "sketch" },
+        "sketch": { "type": "string", "doc": "Id of the sketch step." }
+      }
+    },
+    "CombTarget": {
+      "doc": "What a curvature comb is drawn on.",
+      "union": { "tag": "kind", "variants": ["EdgesCombTarget", "SketchCurvesCombTarget", "SketchCombTarget"] }
+    },
+    "CurvatureRange": {
+      "doc": "The values the colour bar of a curvature map spans. auto: chosen from the values of the target each time (min and max are then not used, but kept so switching back to manual brings them back); manual: from min to max, values outside are clamped to the end colours. 1/mm, Gaussian curvature 1/mm^2; min less than max.",
+      "fields": {
+        "mode": { "type": "string", "enum": ["auto", "manual"] },
+        "min": { "type": "number" },
+        "max": { "type": "number" }
+      }
+    },
+    "ZebraAnalysis": {
+      "doc": "Zebra stripes: the reflection of a striped environment on the target faces shows where faces meet smoothly. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "zebra" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty), e.g. Zebra 1." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Of the visible zebra and curvature map entries only one colours a body at a time." },
+        "target": { "ref": "SurfaceTarget" },
+        "direction": { "type": "string", "enum": ["horizontal", "vertical", "diagonal"] },
+        "spacing": { "type": "number", "minimum": 6, "maximum": 28, "doc": "Distance between two stripes in degrees of the reflected direction." },
+        "fixedTo": { "type": "string", "enum": ["environment", "view"], "doc": "environment: the stripes stay in place when the view turns; view: they turn with it." },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"], "doc": "How finely the target faces are cut for the analysis (analysis.surfaceCurvature accuracy); never coarser than fine." },
+        "showEdges": { "type": "boolean", "doc": "Draw the body edges over the stripes." }
+      }
+    },
+    "CurvatureMapAnalysis": {
+      "doc": "Curvature map: the target faces are coloured by their curvature at every mesh point (values from the engine, computed from the surface itself). Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "curvatureMap" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Of the visible zebra and curvature map entries only one colours a body at a time." },
+        "target": { "ref": "SurfaceTarget" },
+        "curvature": { "type": "string", "enum": ["gaussian", "mean", "max"], "doc": "gaussian K = k1 k2 (1/mm^2), mean H = (k1 + k2) / 2, max = max(|k1|, |k2|) (both 1/mm); k1 and k2 positive where the face is convex seen from outside." },
+        "range": { "ref": "CurvatureRange" },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"], "doc": "How finely the target faces are cut for the analysis; never coarser than fine." },
+        "showEdges": { "type": "boolean", "doc": "Draw the body edges over the colours." }
+      }
+    },
+    "CurvatureCombAnalysis": {
+      "doc": "Curvature comb: teeth along curves whose length is the curvature at that point, evenly spaced by arc length (never denser where the curvature is high). Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "curvatureComb" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Combs draw lines, not colours, so any number of them can be visible." },
+        "target": { "ref": "CombTarget" },
+        "teeth": { "type": "integer", "minimum": 2, "maximum": 1000, "doc": "Number of teeth over the whole target, spread evenly by arc length over all its curves." },
+        "lengthScale": { "type": "number", "minimum": 0.001, "maximum": 100000, "doc": "Tooth length in mm per 1/mm of curvature." },
+        "envelope": { "type": "boolean", "doc": "Draw the line through the tooth tips." },
+        "side": { "type": "string", "enum": ["outside", "inside"], "doc": "outside: teeth point away from the centre of curvature; inside: towards it." }
+      }
+    },
+    "Analysis": {
+      "doc": "An analysis entry of the browser node Analyses, told apart by kind.",
+      "union": { "tag": "kind", "variants": ["ZebraAnalysis", "CurvatureMapAnalysis", "CurvatureCombAnalysis"] }
     },
     "HalfCubeDocument": {
       "doc": "A HalfCube document: the timeline with its sketches and extrusions plus the components with their bodies.",
@@ -229,7 +412,11 @@
         "nextParameter": { "type": "integer", "minimum": 0, "optional": true, "doc": "Next free number of the automatic names d0, d1, d2, ... that dimensions carry (Dimension.number), one counter for the whole document so a name is unique across all sketches and later steps; never goes down, also not after undo. Absent: 0 (documents from before the names; readers number their dimensions in creation order and raise it). Never read by the engine." },
         "parameters": { "type": "array", "items": { "ref": "Parameter" } },
         "components": { "type": "array", "items": { "ref": "Component" } },
-        "timeline": { "type": "array", "items": { "ref": "Feature" } }
+        "timeline": { "type": "array", "items": { "ref": "Feature" } },
+        "views": { "type": "array", "optional": true, "items": { "ref": "NamedView" }, "doc": "Saved camera views (the digit keys and, later, named views), in the order they were first saved. Absent: none. The engine does not read them." },
+        "analyses": { "type": "array", "optional": true, "items": { "ref": "Analysis" }, "doc": "Analysis entries (zebra, curvature map, curvature comb) in the order they were made. Absent: none. The engine does not read them." },
+        "originHidden": { "ref": "OriginHidden", "optional": true, "doc": "The parts of the origin the user has hidden with the eyes of the browser node Ursprung (OriginHidden). Absent: the whole origin is shown. The engine does not read it." },
+        "startView": { "ref": "StartView", "optional": true, "doc": "The start view of the 3D view (StartView): the direction the Home button returns to. Absent: the standard isometric direction. The engine does not read it." }
       }
     }
   },
@@ -280,6 +467,14 @@
         "maxRequestId": { "type": "integer", "minimum": 1 }
       }
     },
+    "LimitDetail": {
+      "doc": "Which size limit of a project file was exceeded (error code limit_exceeded). The UI builds the translated text from these three values.",
+      "fields": {
+        "what": { "type": "string", "enum": ["fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes"], "doc": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name." },
+        "actual": { "type": "number", "minimum": 0, "doc": "What was found (bytes, pixels, a count, a ratio or a depth, as what says). When the engine stopped at the limit without reading further, the first value past it." },
+        "allowed": { "type": "number", "minimum": 0, "doc": "The limit (the matching constant)." }
+      }
+    },
     "KernelSelftestStep": {
       "doc": "One modelling operation of the kernel self-test with its validity and plausibility check.",
       "fields": {
@@ -292,14 +487,6 @@
         "solidCount": { "type": "integer", "minimum": 0 },
         "timeMs": { "type": "number", "minimum": 0 },
         "problem": { "type": "string", "optional": true, "doc": "Why the step failed; missing when it passed." }
-      }
-    },
-    "Vec3": {
-      "doc": "A point or direction in model coordinates (mm), right-handed, Z up.",
-      "fields": {
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "z": { "type": "number" }
       }
     },
     "PlaneFrame": {
@@ -483,6 +670,55 @@
         "encodeMs": { "type": "number", "minimum": 0 },
         "totalMs": { "type": "number", "minimum": 0 }
       }
+    },
+    "CurvatureFace": {
+      "doc": "A face of an analysis mesh: its triangles and its own vertices (vertices are not shared between faces).",
+      "fields": {
+        "name": { "type": "string", "doc": "Persistent face name." },
+        "surface": { "type": "string", "enum": ["plane", "cylinder", "cone", "sphere", "torus", "bspline", "other"] },
+        "triangleStart": { "type": "integer", "minimum": 0 },
+        "triangleCount": { "type": "integer", "minimum": 0 },
+        "vertexStart": { "type": "integer", "minimum": 0 },
+        "vertexCount": { "type": "integer", "minimum": 0 },
+        "estimatedVertices": { "type": "integer", "minimum": 0, "doc": "Vertices where the surface has no defined curvature (a singular point such as a cone apex or a sphere pole): their k1 and k2 are the mean of the defined values at the vertices that share a triangle with them, or 0 when none of those has one. Their normal is the one meshBody would give (the mean of the triangle normals there)." }
+      }
+    },
+    "CurvatureMesh": {
+      "doc": "Triangle mesh of the analysed faces in the payload, in model coordinates. positions, normals: Float32 x, y, z per vertex; normals are unit vectors pointing out of the material, taken from the surface at each vertex exactly like the body mesh of model.sync. k1, k2: Float32 per vertex, the principal curvatures in 1/mm with k1 >= k2, positive where the face is convex seen from outside (the centre of curvature lies inside the material, like on a ball), negative where it is concave (a hole); a plane has 0 and 0. Never NaN or infinite. indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces. No parameter-space data of the faces is sent.",
+      "fields": {
+        "vertexCount": { "type": "integer", "minimum": 0 },
+        "triangleCount": { "type": "integer", "minimum": 0 },
+        "positions": { "ref": "BufferRef" },
+        "normals": { "ref": "BufferRef" },
+        "indices": { "ref": "BufferRef" },
+        "triangleFace": { "ref": "BufferRef" },
+        "k1": { "ref": "BufferRef" },
+        "k2": { "ref": "BufferRef" }
+      }
+    },
+    "CombCurve": {
+      "doc": "One edge of an edge comb: its samples are sampleCount entries from sampleStart in the sample buffers, in the direction of the edge from start to end, the first at start and the last at end.",
+      "fields": {
+        "body": { "type": "string" },
+        "edge": { "type": "string", "doc": "Persistent edge name." },
+        "meshKey": { "type": "string", "doc": "meshKey of the body this comb was computed on; when it differs from the body the UI shows, the comb is out of date." },
+        "length": { "type": "number", "minimum": 0, "doc": "Arc length in mm." },
+        "closed": { "type": "boolean", "doc": "The edge ends where it starts (a full circle); the last sample then repeats the first." },
+        "start": { "ref": "Vec3" },
+        "end": { "ref": "Vec3" },
+        "sampleStart": { "type": "integer", "minimum": 0 },
+        "sampleCount": { "type": "integer", "minimum": 2 },
+        "estimatedSamples": { "type": "integer", "minimum": 0, "doc": "Samples where the curve has no defined curvature: their value and direction are those of the nearest sample of the same edge that has one, or 0 and a zero vector when none has." }
+      }
+    },
+    "CombSamples": {
+      "doc": "Samples of a curvature comb in the payload. points: Float32 x, y, z on the curve; directions: Float32 x, y, z, the unit vector from the point towards the centre of curvature, or 0, 0, 0 where the curve is straight; curvature: Float32 per sample, 1/mm, never negative (a space curve has no sign; the direction says where the centre is). Never NaN or infinite.",
+      "fields": {
+        "sampleCount": { "type": "integer", "minimum": 0 },
+        "points": { "ref": "BufferRef" },
+        "directions": { "ref": "BufferRef" },
+        "curvature": { "ref": "BufferRef" }
+      }
     }
   },
   "commands": {
@@ -542,9 +778,44 @@
         "revision": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "doc": "Greater than every revision this engine accepted before (the client keeps counting across engine restarts); otherwise stale_revision." },
         "document": { "ref": "HalfCubeDocument" },
         "purpose": { "type": "string", "enum": ["commit", "preview"], "doc": "commit: the accepted document. preview: a dialog is open, its values are not accepted yet." },
-        "previewFeatures": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Steps that are being previewed; bodies they build or change are marked preview." }
+        "previewFeatures": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Steps that are being previewed; bodies they build or change are marked preview." },
+        "displayAccuracy": { "type": "string", "enum": ["normal", "fine", "veryFine"], "default": "normal", "doc": "How finely curved faces and edges are cut into triangles and line segments for display (the engine maps the level to chord deviation and angle). It never changes the geometry, its checks or its volume. A step is meshed again when the level differs from the one its cached mesh was made with, and its mesh key changes with the level (normal keeps the keys it always had)." }
       },
       "reply": "modelResult"
+    },
+    "document.pack": {
+      "doc": "Builds a .hcube container (ZIP with manifest.json, history.json and an optional thumbnail) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business.",
+      "payloadIn": { "doc": "The parts named by history and thumbnail, each starting at a multiple of payloadAlignment: the UTF-8 text of history.json and, optionally, the PNG of the thumbnail. history.json is hashed exactly as given, so the caller must send the canonical text." },
+      "fields": {
+        "history": { "ref": "BufferRef", "doc": "The canonical history.json text (UTF-8) inside the payload; at most maxHistoryBytes." },
+        "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none." }
+      },
+      "reply": "documentPackResult"
+    },
+    "document.unpack": {
+      "doc": "Reads a .hcube container and returns what is in it: the manifest facts, the history.json text and the thumbnail. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.",
+      "payloadIn": { "doc": "The .hcube file bytes, as named by file." },
+      "fields": {
+        "file": { "ref": "BufferRef", "doc": "The container inside the payload; at most maxProjectFileBytes." }
+      },
+      "reply": "documentUnpackResult"
+    },
+    "analysis.surfaceCurvature": {
+      "doc": "Mesh, normals and principal curvatures of faces of one body of the last model.sync, for the zebra and the curvature map. The faces are cut on a copy of the body with only the chord deviation and the angle of the accuracy level, so the body and its display mesh stay exactly as they are. Curvatures come from the surface itself at every mesh vertex.",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body." },
+        "faces": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Persistent face names; absent = every face of the body. Names the body does not have are listed in missingFaces and skipped." },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"], "default": "fine", "doc": "Same chord deviation and angle as the display accuracy of the same name. There is no normal level: it lets zebra stripes shift by up to half a stripe on doubly curved faces." }
+      },
+      "reply": "surfaceCurvatureResult"
+    },
+    "analysis.edgeComb": {
+      "doc": "Curvature comb of edges of bodies of the last model.sync: samples evenly spaced by arc length over all listed edges together (the same spacing on every edge, never denser where the curvature is high), each edge sampled from its start to its end. Curvatures come from the curve itself.",
+      "fields": {
+        "edges": { "type": "array", "items": { "ref": "BodyEdgeRef" }, "doc": "Edges by body and persistent name. Edges of bodies the last model.sync did not build, and names a body does not have, are listed in missing and skipped." },
+        "teeth": { "type": "integer", "minimum": 1, "maximum": 100000, "doc": "Number of intervals over the total length of all found edges: spacing = total length / teeth. Each edge gets round(length / spacing) intervals, at least 1 (an open edge) or 4 (a closed edge), so it has one sample more than intervals." }
+      },
+      "reply": "edgeCombResult"
     },
     "diagnostics.crash": {
       "doc": "Test only: ends the engine on purpose (the process dies). Used to test the desktop supervisor and its restart of the engine.",
@@ -662,6 +933,51 @@
         "timings": { "ref": "ModelTimings" }
       }
     },
+    "documentPackResult": {
+      "doc": "Answer to document.pack. The .hcube bytes are in the payload.",
+      "fields": {
+        "file": { "ref": "BufferRef", "doc": "The container inside the payload." },
+        "formatVersion": { "type": "integer", "minimum": 1, "doc": "Format version written to the manifest (constant documentFormat)." },
+        "historyDigest": { "type": "string", "doc": "The digest written to the manifest: 64 lowercase hex characters (see historyDigestContext)." }
+      }
+    },
+    "documentUnpackResult": {
+      "doc": "Answer to document.unpack. history.json and the thumbnail are in the payload.",
+      "fields": {
+        "formatVersion": { "type": "integer", "minimum": 1, "doc": "Format version the manifest names; never newer than helloResult.documentFormat (newer files are refused with newer_format)." },
+        "writtenBy": { "type": "string", "optional": true, "doc": "Version of the program that wrote the file (manifest field), for messages; absent when the manifest has none." },
+        "savedAt": { "type": "string", "optional": true, "doc": "When the file was written, UTC, ISO 8601 (manifest field); absent when the manifest has none." },
+        "historyDigest": { "type": "string", "doc": "The digest stored in the manifest. The engine has checked it against the history.json text; a mismatch is damaged_project_file." },
+        "history": { "ref": "BufferRef", "doc": "The history.json text (UTF-8) inside the payload; at most maxHistoryBytes. The engine does not check it against the document schema." },
+        "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "The thumbnail PNG inside the payload; absent when the file has none." }
+      }
+    },
+    "surfaceCurvatureResult": {
+      "doc": "Answer to analysis.surfaceCurvature. The mesh buffers are in the payload.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body as the last model.sync returned it; when it differs from the body the UI shows, the answer is out of date." },
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose body was analysed." },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"] },
+        "faces": { "type": "array", "items": { "ref": "CurvatureFace" }, "doc": "In the order of the request (absent faces: the order of the body's faces in modelResult)." },
+        "missingFaces": { "type": "array", "items": { "type": "string" }, "doc": "Requested face names the body does not have." },
+        "mesh": { "ref": "CurvatureMesh" },
+        "meshMs": { "type": "number", "minimum": 0 },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "edgeCombResult": {
+      "doc": "Answer to analysis.edgeComb. The sample buffers are in the payload.",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were used." },
+        "spacing": { "type": "number", "minimum": 0, "doc": "Target distance between two samples along the curves, mm (total length / teeth); 0 when no edge was found." },
+        "totalLength": { "type": "number", "minimum": 0, "doc": "Sum of the arc lengths of all found edges, mm." },
+        "curves": { "type": "array", "items": { "ref": "CombCurve" }, "doc": "In the order of the request." },
+        "missing": { "type": "array", "items": { "ref": "BodyEdgeRef" }, "doc": "Requested edges that were not found." },
+        "samples": { "ref": "CombSamples" },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
     "hangResult": {
       "doc": "Answer to diagnostics.hang in busy mode.",
       "fields": {
@@ -677,7 +993,9 @@
         "code": { "type": "string", "enumFrom": "errors" },
         "message": { "type": "string", "doc": "Complete, specific cause written by the engine." },
         "detail": { "type": "string", "optional": true, "doc": "Raw technical text (exception type and text), when there is one." },
-        "command": { "type": "string", "optional": true, "doc": "Type of the failed command, when known." }
+        "command": { "type": "string", "optional": true, "doc": "Type of the failed command, when known." },
+        "limit": { "ref": "LimitDetail", "optional": true, "doc": "Only with limit_exceeded: which limit, what was found, what is allowed." },
+        "fileFormat": { "type": "integer", "minimum": 1, "optional": true, "doc": "Only with newer_format: the format version the file names." }
       }
     }
   }

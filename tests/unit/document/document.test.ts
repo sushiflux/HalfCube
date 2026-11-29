@@ -42,8 +42,8 @@ describe("DocumentStore", () => {
 
   it("refuses an invalid document with the path of the problem", () => {
     const store = new DocumentStore(empty());
-    expect(() => store.commit((d) => ({ ...d, settings: { lengthUnit: "in" } }) as unknown as HalfCubeDocument)).toThrow(
-      /document\.settings\.lengthUnit must be "mm"/,
+    expect(() => store.commit((d) => ({ ...d, settings: { lengthUnit: "yd" } }) as unknown as HalfCubeDocument)).toThrow(
+      /document\.settings\.lengthUnit must be one of "mm", "cm", "m", "in", "ft"/,
     );
     expect(store.canUndo).toBe(false);
   });
@@ -114,7 +114,7 @@ describe("DocumentStore undo groups", () => {
     const store = new DocumentStore(empty());
     const group = store.beginGroup();
     store.commit(rename("a"));
-    expect(() => store.commit((d) => ({ ...d, settings: { lengthUnit: "in" } }) as unknown as HalfCubeDocument)).toThrow(/lengthUnit/);
+    expect(() => store.commit((d) => ({ ...d, settings: { lengthUnit: "yd" } }) as unknown as HalfCubeDocument)).toThrow(/lengthUnit/);
     store.commit(rename("b"));
     group.close();
     expect(store.getSnapshot().components[0]!.name).toBe("b");
@@ -260,5 +260,33 @@ describe("document schema", () => {
     expect(Object.keys(canonicalDocument(reordered).timeline[1]!)).toEqual([
       "id", "type", "name", "component", "profile", "extent", "distance", "operation", "body",
     ]);
+  });
+
+  it("accepts documents from before the display settings and the parameter expression (still format 1)", () => {
+    const old = { ...empty(), settings: { lengthUnit: "mm" }, parameters: [{ id: "k1", name: "width", value: { value: 40, unit: "mm" } }] };
+    expect(documentProblems(old)).toEqual([]);
+    expect(canonicalDocument(old as unknown as HalfCubeDocument).format).toBe(1);
+  });
+
+  it("accepts every length unit, a parameter expression and decimals from 0 to 6; refuses the rest with the path", () => {
+    for (const lengthUnit of ["mm", "cm", "m", "in", "ft"]) {
+      expect(documentProblems({ ...empty(), settings: { lengthUnit, lengthDecimals: 0, angleDecimals: 6 } })).toEqual([]);
+    }
+    const withExpression = { ...empty(), parameters: [{ id: "k1", name: "width", value: { value: 25.4, unit: "mm" }, expression: "1 in" }] };
+    expect(documentProblems(withExpression)).toEqual([]);
+    expect(Object.keys(canonicalDocument(withExpression as unknown as HalfCubeDocument).parameters[0]!)).toEqual(["id", "name", "value", "expression"]);
+    expect(documentProblems({ ...empty(), settings: { lengthUnit: "mm", lengthDecimals: 7 } })).toEqual([
+      "document.settings.lengthDecimals must be at most 6, got 7.",
+    ]);
+    expect(documentProblems({ ...empty(), settings: { lengthUnit: "mm", angleDecimals: 1.5 } })).toEqual([
+      "document.settings.angleDecimals must be an integer, got 1.5.",
+    ]);
+    expect(documentProblems({ ...withExpression, parameters: [{ ...withExpression.parameters[0]!, expression: 3 }] })).toEqual([
+      "document.parameters[0].expression must be of type string, got 3.",
+    ]);
+  });
+
+  it("a new document names its display settings", () => {
+    expect(empty().settings).toEqual({ lengthUnit: "mm", lengthDecimals: 3, angleDecimals: 3 });
   });
 });

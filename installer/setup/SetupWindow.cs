@@ -5,7 +5,7 @@ using HalfCube.Setup.Ui;
 namespace HalfCube.Setup;
 
 /// <summary>
-/// The designed setup (mockup variant B): Welcome (with the language) → Licence → Location → Installing (real progress) → Done. Every
+/// The designed setup: Welcome (with the language) → Licence → Location → Installing (real progress) → Done. Every
 /// message has its room from the start (rigid layout); errors are shown completely in a scrolling, copyable slot. When HalfCube is
 /// installed already the setup says so, replaces it (projects and settings stay) and offers the uninstaller on the first page.
 /// </summary>
@@ -463,7 +463,7 @@ internal sealed partial class SetupWindow : WizardWindow
             }
         }
 
-        /// <summary>The mockup's small bar next to the space line: the share of the drive the program needs.</summary>
+        /// <summary>The small bar next to the space line: the share of the drive the program needs.</summary>
         private sealed class SpaceBar : HcControl
         {
             private long _needed;
@@ -488,7 +488,7 @@ internal sealed partial class SetupWindow : WizardWindow
             }
         }
 
-        /// <summary>A line with the green shield and a muted note (the mockup's "your projects stay" row).</summary>
+        /// <summary>A line with the green shield and a muted note.</summary>
         private sealed class NoteRow : HcControl
         {
             protected override void OnPaint(PaintEventArgs e)

@@ -1,7 +1,7 @@
 {
   "name": "sync-rectangle-preview",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -190,7 +190,7 @@
   "reply": {
     "type": "modelResult",
     "replyTo": null,
-    "revision": 4,
+    "revision": 6,
     "purpose": "preview",
     "outcome": "ok",
     "steps": [
@@ -198,13 +198,13 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.1714
+        "ms": 0.2111
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 2.1103,
+        "ms": 2.1935,
         "check": {
           "valid": true,
           "volume": 48000,
@@ -363,10 +363,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 1.3032000000000004,
-      "meshMs": 0.7666,
-      "encodeMs": 0.25329999999999997,
-      "totalMs": 2.3231
+      "rebuildMs": 1.5144999999999997,
+      "meshMs": 0.6917,
+      "encodeMs": 0.2392,
+      "totalMs": 2.4454
     }
   },
   "payload": "sync-rectangle-preview.bin"

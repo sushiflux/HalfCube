@@ -1,4 +1,4 @@
-// The tab "Updates" of the settings dialog (mockup "geteilt-einstellungen"): the channel (read-only, set by the installer), the
+// The tab "Updates" of the settings dialog: the channel (read-only, set by the installer), the
 // installed version, "Jetzt nach Updates suchen" with its result, how often HalfCube checks by itself (a vertical segmented choice
 // with a help text) and "Was ist neu". A program without an updater shows what makes sense there: the version, a note and
 // "Was ist neu".

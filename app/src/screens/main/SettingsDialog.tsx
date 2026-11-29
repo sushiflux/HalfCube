@@ -1,15 +1,22 @@
-// The settings dialog skeleton (every setting lives here and nowhere in the work area). Three areas as a segmented tab
-// bar (display, sketch, updates), the active one in the URL (`?settings=display|sketch|updates`). A choice applies and is stored the moment it is made; there is
-// no save button, and nothing in the window moves. Colour theme, light or dark and the language have their own stores; the
-// rest goes through the settings store, where the sketch settings wait for the sketch tools (step U2).
+// The settings dialog (every setting lives here and nowhere in the work area). Six areas as a segmented tab bar (display,
+// 3D view, graphics, navigation, sketch, updates), the active one in the URL (`?settings=display|view|graphics|navigation|sketch|updates`). A choice
+// applies and is stored the moment it is made; there is no save button, and nothing in the window moves. Colour theme, light or
+// dark and the language have their own stores; the rest goes through the settings store. The start values of the navigation
+// bar (display style, projection, grid, orbit kind) set the state of a new window; the bar itself only switches the open window.
+// The graphics tab is the opposite: its choices apply to the open view at once.
 import { i18n, useI18n } from "../../i18n/runtime.ts";
 import type { Language } from "../../i18n/types.ts";
 import { settingsStore, useSettings } from "../../prefs/settings-runtime.ts";
 import { themeStore, useTheme } from "../../theme/runtime.ts";
 import { getTheme, themeKeys, type Mode, type ThemeKey } from "../../theme/themes.ts";
 import { Dialog } from "../../ui/Dialog.tsx";
+import { Glyph } from "../../ui/Glyph.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
+import { Toggle } from "../../ui/Toggle.tsx";
 import { UpdatesSettings } from "../../updates/UpdatesSettings.tsx";
+import type { DisplayStyle, OrbitMode, Projection } from "../../viewport/types.ts";
+import { GraphicsSettingsTab } from "./GraphicsSettings.tsx";
+import { displayEntries, orbitEntries, projectionEntries } from "./nav-menu-model.ts";
 import { Row } from "./SettingsRow.tsx";
 import type { SettingsTab } from "./url-state.ts";
 
@@ -48,6 +55,9 @@ export function SettingsDialog({ tab, onTab, onClose }: SettingsDialogProps) {
           onChange={onTab}
           options={[
             { value: "display", label: t("main.settings.tabDisplay"), testId: "settings-tab-display" },
+            { value: "view", label: t("main.settings.tabView"), testId: "settings-tab-view" },
+            { value: "graphics", label: t("main.settings.tabGraphics"), testId: "settings-tab-graphics" },
+            { value: "navigation", label: t("main.settings.tabNavigation"), testId: "settings-tab-navigation" },
             { value: "sketch", label: t("main.settings.tabSketch"), testId: "settings-tab-sketch" },
             { value: "updates", label: t("main.settings.tabUpdates"), testId: "settings-tab-updates" },
           ]}
@@ -119,6 +129,100 @@ export function SettingsDialog({ tab, onTab, onClose }: SettingsDialogProps) {
                   ]}
                 />
               </Row>
+            </>
+          ) : shown === "view" ? (
+            <>
+              <Row label={t("main.settings.bodyDisplay")} testId="setting-start-display">
+                <Segmented<DisplayStyle>
+                  orientation="vertical"
+                  label={t("main.settings.bodyDisplay")}
+                  value={settings.startDisplayStyle}
+                  onChange={(v) => settingsStore.set("startDisplayStyle", v)}
+                  options={displayEntries.map((entry) => ({
+                    value: entry.value,
+                    testId: `start-display-${entry.value}`,
+                    label: (
+                      <>
+                        <span className="text-[18px]">
+                          <Glyph name={entry.glyph} />
+                        </span>
+                        {t(entry.label)}
+                      </>
+                    ),
+                  }))}
+                  className="min-w-[300px]"
+                />
+              </Row>
+              <Row label={t("main.settings.projection")} testId="setting-start-projection">
+                <Segmented<Projection>
+                  label={t("main.settings.projection")}
+                  value={settings.startProjection}
+                  onChange={(v) => settingsStore.set("startProjection", v)}
+                  options={projectionEntries.map((entry) => ({ value: entry.value, label: t(entry.label), testId: `start-projection-${entry.value}` }))}
+                />
+              </Row>
+              <Row label={t("main.settings.gridStart")} testId="setting-start-grid">
+                <div className="flex min-h-9 items-center">
+                  <Toggle
+                    checked={settings.startGrid === "on"}
+                    onChange={(on) => settingsStore.set("startGrid", on ? "on" : "off")}
+                    label={settings.startGrid === "on" ? t("main.settings.on") : t("main.settings.off")}
+                    aria-label={t("main.settings.gridStart")}
+                    testId="start-grid"
+                  />
+                </div>
+              </Row>
+              <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.viewNote")}</p>
+            </>
+          ) : shown === "graphics" ? (
+            <GraphicsSettingsTab />
+          ) : shown === "navigation" ? (
+            <>
+              <Row label={t("main.settings.inputDevice")} testId="setting-input-device">
+                <Segmented
+                  label={t("main.settings.inputDevice")}
+                  value={settings.inputDevice}
+                  onChange={(v) => settingsStore.set("inputDevice", v)}
+                  options={[
+                    { value: "mouse", label: t("main.settings.inputMouse"), testId: "input-mouse" },
+                    { value: "touchpad", label: t("main.settings.inputTouchpad"), testId: "input-touchpad" },
+                  ]}
+                />
+                <p className="mt-1.5 min-h-9 text-[12.5px] leading-[1.4] text-muted" data-testid="input-device-help">
+                  {settings.inputDevice === "mouse" ? t("main.settings.inputMouseHelp") : t("main.settings.inputTouchpadHelp")}
+                </p>
+              </Row>
+              <Row label={t("main.settings.orbitAtPointer")} testId="setting-orbit-at-pointer">
+                <div className="flex min-h-9 items-center">
+                  <Toggle
+                    checked={settings.orbitAtPointer === "on"}
+                    onChange={(on) => settingsStore.set("orbitAtPointer", on ? "on" : "off")}
+                    label={settings.orbitAtPointer === "on" ? t("main.settings.on") : t("main.settings.off")}
+                    aria-label={t("main.settings.orbitAtPointer")}
+                    testId="orbit-at-pointer"
+                  />
+                </div>
+                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.orbitAtPointerHelp")}</p>
+              </Row>
+              <Row label={t("main.settings.orbitKind")} testId="setting-start-orbit">
+                <Segmented<OrbitMode>
+                  label={t("main.settings.orbitKind")}
+                  value={settings.startOrbitMode}
+                  onChange={(v) => settingsStore.set("startOrbitMode", v)}
+                  options={orbitEntries.map((entry) => ({
+                    value: entry.value,
+                    testId: `start-orbit-${entry.value}`,
+                    label: (
+                      <>
+                        <span className="text-[18px]">
+                          <Glyph name={entry.glyph} />
+                        </span>
+                        {t(entry.label)}
+                      </>
+                    ),
+                  }))}
+                />
+              </Row>
               <Row label={t("main.settings.wheelZoom")} testId="setting-wheel-zoom">
                 <Segmented
                   orientation="vertical"
@@ -131,6 +235,7 @@ export function SettingsDialog({ tab, onTab, onClose }: SettingsDialogProps) {
                   ]}
                 />
               </Row>
+              <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.navigationNote")}</p>
             </>
           ) : shown === "updates" ? (
             <UpdatesSettings />

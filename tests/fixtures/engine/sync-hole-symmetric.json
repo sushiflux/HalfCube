@@ -1,7 +1,7 @@
 {
   "name": "sync-hole-symmetric",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -230,13 +230,13 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.1541
+        "ms": 0.2156
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 3.3094,
+        "ms": 3.4705,
         "check": {
           "valid": true,
           "volume": 23214.601836602553,
@@ -411,10 +411,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 1.5522999999999996,
-      "meshMs": 1.3922,
-      "encodeMs": 0.5431999999999999,
-      "totalMs": 3.4877
+      "rebuildMs": 2.0934000000000004,
+      "meshMs": 1.1718,
+      "encodeMs": 0.4511,
+      "totalMs": 3.7163
     }
   },
   "payload": "sync-hole-symmetric.bin"

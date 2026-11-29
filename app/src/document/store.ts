@@ -9,7 +9,13 @@
 // Ids come from one counter for the whole document and are never reused. The counter therefore lives outside the
 // undo steps: undoing a line does not give its id back, and the next commit writes the higher counter into the
 // document. The numbers of the automatic dimension names (d0, d1 ...) work the same way, from a counter of their own
-// (newParameterNumber). Works with React's useSyncExternalStore: getSnapshot returns the same object until the next change.
+// (newParameterNumber).
+//
+// Saved state: the store remembers which snapshot was last saved (or loaded). isDirty is true while the current snapshot is
+// another object, so undoing back to the saved state makes the document clean again. A save is asynchronous, so
+// markSaved takes the snapshot that was serialized, not whatever the document is by the time the write ends. Dirty changes
+// are announced through subscribeDirty, not subscribe: the document did not change, and subscribe listeners (engine sync)
+// must not run for it. Works with React's useSyncExternalStore: getSnapshot returns the same object until the next change.
 import { nextParameterOf } from "./parameter-names.ts";
 import { documentProblems } from "./validate.ts";
 import type { IdKind, HalfCubeDocument } from "./types.ts";
@@ -56,12 +62,16 @@ export class DocumentStore {
   private changes = 0;
   private last: ChangeKind = "load";
   private openGroup: GroupState | null = null;
+  /** The snapshot that counts as saved; null when none does (a restored document that exists in no file yet). */
+  private saved: HalfCubeDocument | null;
+  private readonly dirtyListeners = new Set<DocumentListener>();
 
   constructor(initial: HalfCubeDocument, options: DocumentStoreOptions = {}) {
     this.maxUndo = options.maxUndo ?? 200;
     this.validate = options.validate ?? true;
     this.check(initial);
     this.doc = initial;
+    this.saved = initial;
     this.counter = initial.nextId;
     this.parameterCounter = nextParameterOf(initial);
   }
@@ -74,6 +84,40 @@ export class DocumentStore {
       this.listeners.delete(listener);
     };
   };
+
+  /** True while the document differs from the last saved (or loaded) state. Undo back to that state makes it false again. */
+  get isDirty(): boolean {
+    return this.doc !== this.saved;
+  }
+
+  /** Like subscribe, but only called when isDirty changes (a change that flips it, markSaved, load). */
+  subscribeDirty = (listener: DocumentListener): (() => void) => {
+    this.dirtyListeners.add(listener);
+    return () => {
+      this.dirtyListeners.delete(listener);
+    };
+  };
+
+  /**
+   * Marks a snapshot as saved: the one that was written (default: the current one). Pass the snapshot taken before an
+   * asynchronous save started, so edits made while the file was being written keep the document dirty. A snapshot that
+   * is no longer reachable by undo or redo leaves the document dirty.
+   */
+  markSaved(snapshot: HalfCubeDocument = this.doc): void {
+    const before = this.isDirty;
+    this.saved = snapshot;
+    if (this.isDirty !== before) this.notifyDirty();
+  }
+
+  /**
+   * Marks the document as having changes that exist in no file, without changing it: a document restored from an autosave
+   * entry. It stays dirty until markSaved or load; undo cannot make it clean.
+   */
+  markUnsaved(): void {
+    const before = this.isDirty;
+    this.saved = null;
+    if (this.isDirty !== before) this.notifyDirty();
+  }
 
   get canUndo(): boolean {
     return this.undoStack.length > 0;
@@ -209,7 +253,7 @@ export class DocumentStore {
     return true;
   }
 
-  /** Replaces the document without undo history (new or opened document). */
+  /** Replaces the document without undo history (new or opened document). The loaded state counts as saved. */
   load(doc: HalfCubeDocument): void {
     this.check(doc);
     this.undoStack.length = 0;
@@ -217,7 +261,7 @@ export class DocumentStore {
     this.counter = doc.nextId;
     this.parameterCounter = nextParameterOf(doc);
     this.openGroup = null;
-    this.set(doc, "load");
+    this.set(doc, "load", doc);
   }
 
   private check(doc: HalfCubeDocument): void {
@@ -226,10 +270,17 @@ export class DocumentStore {
     if (problems.length) throw new Error(`The document store refused an invalid document: ${problems.join(" ")}`);
   }
 
-  private set(doc: HalfCubeDocument, kind: ChangeKind): void {
+  private set(doc: HalfCubeDocument, kind: ChangeKind, saved?: HalfCubeDocument): void {
+    const dirtyBefore = this.isDirty;
     this.doc = doc;
+    if (saved) this.saved = saved;
     this.last = kind;
     this.changes++;
     for (const l of [...this.listeners]) l();
+    if (this.isDirty !== dirtyBefore) this.notifyDirty();
+  }
+
+  private notifyDirty(): void {
+    for (const l of [...this.dirtyListeners]) l();
   }
 }

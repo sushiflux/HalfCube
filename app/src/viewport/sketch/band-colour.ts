@@ -1,15 +1,24 @@
 // The colour of the inner band. The band is a light tint along the inside of the contour; the contour line must stay readable
 // against the tinted ground right beside it. A tint of the line colour itself is not enough in several themes (2.7:1 to 2.98:1
-// against a need of 3:1), so the band colour is searched per theme, mode and colour choice: same hue as
-// the line, saturation 0.6, the lightness that gives the line at least 3.5:1 (4.5:1 in high-contrast themes) against the
+// against a need of 3:1), so the band colour is searched per theme, mode and colour choice: the hue of the line's own theme colour
+// (read from the token, no hue of its own), saturation 0.6, the lightness that gives the line at least 3.5:1 (4.5:1 in high-contrast themes) against the
 // band's ground on both view colours and stands out most from the view. Pure functions, tested in Node.
 import { contrastRatio, parseHex } from "../../theme/contrast.ts";
+import { sharedOpacity } from "../../theme/themes.ts";
 
-/** Opacity of the band at full strength (inner-band look). */
-export const BAND_OPACITY = 0.34;
-/** Hue of the colour of "fully constrained": green (the default) and blue. */
-export const BAND_HUE = { green: 142, blue: 222 } as const;
+/** Opacity of the band at full strength (inner-band look): the value every theme starts from (theme opacity sketchBand). */
+export const BAND_OPACITY = sharedOpacity.sketchBand;
+/** Saturation of the searched band colour (a search parameter: the hue comes from the line colour, the lightness from the search). */
 const SATURATION = 0.6;
+
+/** Hue of a #rrggbb colour in degrees (0 for a grey). */
+export function hueOf(hex: string): number {
+  const [r, g, b] = parseHex(hex).map((c) => c / 255) as [number, number, number];
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (d === 0) return 0;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
 
 const toHex = (c: readonly number[]): string => `#${c.map((x) => Math.round(Math.min(255, Math.max(0, x))).toString(16).padStart(2, "0")).join("")}`;
 
@@ -32,16 +41,17 @@ const distance = (a: string, b: string): number => {
 };
 
 /**
- * The band colour for a line colour on the view colours of a theme (the two grounds of the 3D view).
- * `hue` is the hue of the line (BAND_HUE).
+ * The band colour for a line colour on the view colours of a theme (the two grounds of the 3D view), in the hue of the line.
+ * `opacity` is the opacity the band is drawn with (the theme's sketchBand).
  */
-export function bandColour(line: string, grounds: readonly string[], hue: number, highContrast: boolean): string {
+export function bandColour(line: string, grounds: readonly string[], highContrast: boolean, opacity: number = BAND_OPACITY): string {
   const need = highContrast ? 4.5 : 3.5;
+  const hue = hueOf(line);
   let best: { colour: string; spread: number } | null = null;
   let top: { colour: string; ratio: number } | null = null;
   for (let l = 6; l <= 94; l++) {
     const colour = hslToHex(hue, SATURATION, l / 100);
-    const tinted = grounds.map((g) => blend(colour, g, BAND_OPACITY));
+    const tinted = grounds.map((g) => blend(colour, g, opacity));
     const ratio = Math.min(...tinted.map((t) => contrastRatio(line, t)));
     const spread = Math.min(...tinted.map((t, i) => distance(t, grounds[i]!)));
     if (!top || ratio > top.ratio) top = { colour, ratio };

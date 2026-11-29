@@ -1,0 +1,54 @@
+{
+ "bodyId": "b-torus",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 9869.604401089357,
+ "area": 3947.841760435744,
+ "bbox": {
+  "min": {
+   "x": -25.0000001,
+   "y": -25.0000001,
+   "z": -5.0000001
+  },
+  "max": {
+   "x": 25.0000001,
+   "y": 25.0000001,
+   "z": 5.0000001
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "torus",
+   "triangleStart": 0,
+   "triangleCount": 5112
+  }
+ ],
+ "edges": [],
+ "mesh": {
+  "vertexCount": 2664,
+  "triangleCount": 5112,
+  "edgePointCount": 0,
+  "positions": {
+   "offset": 0,
+   "byteLength": 31968
+  },
+  "normals": {
+   "offset": 31968,
+   "byteLength": 31968
+  },
+  "indices": {
+   "offset": 63936,
+   "byteLength": 61344
+  },
+  "triangleFace": {
+   "offset": 125280,
+   "byteLength": 20448
+  },
+  "edgePoints": {
+   "offset": 145728,
+   "byteLength": 0
+  }
+ }
+}

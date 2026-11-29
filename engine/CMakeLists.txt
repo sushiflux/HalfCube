@@ -97,11 +97,15 @@ add_library(halfcube_engine_core STATIC
     src/core/engine.cpp
     src/core/errors.cpp
     src/core/frame.cpp
+    src/file/zip_writer.cpp
+    src/file/zip_reader.cpp
+    src/file/project_file.cpp
     src/kernel/shape_check.cpp
     src/kernel/kernel_selftest.cpp
     src/model/document.cpp
     src/model/profiles.cpp
     src/model/geometry.cpp
+    src/model/analysis.cpp
     src/model/model.cpp
     src/sketch/sketch.cpp
     src/sketch/sketch_solver.cpp
@@ -113,7 +117,8 @@ target_include_directories(halfcube_engine_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_BINARY_DIR}/generated")
 target_include_directories(halfcube_engine_core SYSTEM PUBLIC ${OpenCASCADE_INCLUDE_DIR})
-target_link_libraries(halfcube_engine_core PUBLIC ${HC_OCCT_LIBS} hc::json PRIVATE hc::planegcs)
+# hc::boost: Beast's zlib port (deflate and inflate of project files), Hash2 (SHA-256) and CRC, all header-only.
+target_link_libraries(halfcube_engine_core PUBLIC ${HC_OCCT_LIBS} hc::json PRIVATE hc::planegcs hc::boost)
 target_compile_options(halfcube_engine_core PRIVATE ${HC_WARNING_FLAGS} PUBLIC ${HC_PLATFORM_FLAGS})
 target_compile_definitions(halfcube_engine_core PRIVATE "HC_BUILD_TYPE=\"$<CONFIG>\""
     PUBLIC $<$<BOOL:${HALFCUBE_TEST_COMMANDS}>:HALFCUBE_TEST_COMMANDS=1>)
@@ -150,8 +155,15 @@ if(HALFCUBE_BUILD_TESTS)
         tests/unit/engine_test.cpp
         tests/unit/kernel_test.cpp
         tests/unit/sketch_solver_test.cpp
-        tests/unit/model_test.cpp)
-    target_link_libraries(halfcube-engine-tests PRIVATE halfcube_engine_core hc::doctest)
+        tests/unit/model_test.cpp
+        tests/unit/analysis_test.cpp
+        tests/unit/mesh_fixtures_test.cpp
+        tests/unit/project_file_test.cpp)
+    target_link_libraries(halfcube-engine-tests PRIVATE halfcube_engine_core hc::doctest hc::boost)
+    # Project files written by other ZIP tools, read by project_file_test.cpp.
+    target_compile_definitions(halfcube-engine-tests PRIVATE "HC_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures\"")
+    # Real display meshes read by the 3D view tests (tests/fixtures/meshes), written and checked by mesh_fixtures_test.cpp.
+    target_compile_definitions(halfcube-engine-tests PRIVATE "HC_MESH_FIXTURES_DIR=\"${HC_REPO_DIR}/tests/fixtures/meshes\"")
     target_compile_options(halfcube-engine-tests PRIVATE ${HC_WARNING_FLAGS})
     if(WIN32)
         add_custom_command(TARGET halfcube-engine-tests POST_BUILD

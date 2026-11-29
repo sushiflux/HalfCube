@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cameraBasis, DEFAULT_FOV_Y, defaultView, pixelsPerWorld, screenRay, type Lens, type ViewState } from "../../../app/src/viewport/camera.ts";
 import {
   DENSE_FULL_PX, DENSE_NONE_PX, densityFade, gridCamera, gridLayout, gridLevels, LEVEL_FADE_IN_FULL_PX, LEVEL_FADE_IN_START_PX, levelSpacing,
-  lineCoverage, MAX_GRID_LEVELS, pixelFootprint, REACH_FACTOR, reachFade,
+  lineCoverage, MAX_GRID_LEVELS, pixelFootprint, planeShift, REACH_FACTOR, reachFade,
 } from "../../../app/src/viewport/grid-math.ts";
 import { cross, dot, normalize, sub, type Vec3 } from "../../../app/src/viewport/math.ts";
 import { rayPlane } from "../../../app/src/viewport/picking.ts";
@@ -332,5 +332,58 @@ describe("pixel footprint on the plane", () => {
     const layout = gridLayout(view, lens, null);
     const camera = gridCamera(view, lens, null, layout, 1);
     expect(pixelFootprint(camera, 10, 10)[0]).toBe(Infinity);
+  });
+});
+
+describe("planeShift (the grid during a shifted rest frame)", () => {
+  const views: [string, ViewState][] = [
+    ["default", defaultView()],
+    ["grazing", { target: [0, 0, 0], azimuth: 0.7, elevation: 0.12, distance: 300 }],
+    ["panned far off", { target: [3000, -2000, 50], azimuth: 2.4, elevation: 0.5, distance: 40 }],
+    ["orthographic, turned", { target: [5, 3, 0], azimuth: 0.37, elevation: 0.9, distance: 150, projection: "orthographic" }],
+  ];
+  for (const [name, view] of views) {
+    for (const frame of [null, tilted]) {
+      for (const pixelRatio of [1, 1.5]) {
+        it(`finds the plane point the unshifted picture shows at the shifted pixel (${name}, ${frame ? "tilted plane" : "XY plane"}, ratio ${pixelRatio})`, () => {
+          const layout = gridLayout(view, lens, frame);
+          const camera = gridCamera(view, lens, frame, layout, pixelRatio);
+          const origin: Vec3 = frame ? frame.origin : [0, 0, 0];
+          const normal: Vec3 = frame ? frame.normal : [0, 0, 1];
+          const u: Vec3 = frame ? frame.u : [1, 0, 0];
+          const v: Vec3 = frame ? frame.v : [0, 1, 0];
+          const at = (x: number, y: number): [number, number] | null => {
+            const hit = rayPlane(screenRay(view, lens, x, y), origin, normal);
+            if (!hit) return null;
+            const rel = sub(hit.point, origin);
+            return [dot(rel, u) - layout.centerU, dot(rel, v) - layout.centerV];
+          };
+          let checked = 0;
+          for (const [sx, sy] of [[600, 400], [100, 700], [1100, 120], [300, 520]] as const) {
+            for (const jitter of [[0.125, -0.0625], [-0.1, 0.11]] as [number, number][]) {
+              const p = at(sx, sy);
+              // The picture moves by the shift (x right, y up, device pixels); the pixel at (sx, sy) then shows what the unshifted
+              // picture shows the shift to the left and down of it. The grid wants the point the unshifted picture has at (sx, sy):
+              // the one the shifted picture shows at (sx, sy) + shift.
+              const q = at(sx + jitter[0] / pixelRatio, sy - jitter[1] / pixelRatio);
+              if (!p || !q) continue;
+              const got = planeShift(camera, p[0], p[1], jitter);
+              const want = [q[0] - p[0], q[1] - p[1]];
+              const size = Math.hypot(want[0]!, want[1]!);
+              expect(size).toBeGreaterThan(0);
+              expect(Math.hypot(got[0] - want[0]!, got[1] - want[1]!) / size).toBeLessThan(0.01);
+              checked++;
+            }
+          }
+          expect(checked).toBeGreaterThan(0);
+        });
+      }
+    }
+  }
+
+  it("is no shift without a jitter", () => {
+    const view = defaultView();
+    const camera = gridCamera(view, lens, null, gridLayout(view, lens, null), 1);
+    expect(planeShift(camera, 10, -4, [0, 0]).map((x) => Math.abs(x))).toEqual([0, 0]);
   });
 });

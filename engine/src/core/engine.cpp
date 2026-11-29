@@ -2,9 +2,11 @@
 
 #include "core/errors.hpp"
 #include "diagnostics/test_commands.hpp"
+#include "file/project_file.hpp"
 #include "generated/branding.hpp"
 #include "kernel/kernel_selftest.hpp"
 #include "model/model.hpp"
+#include "model/payload.hpp"
 #include "halfcube/build_info.hpp"
 #include "sketch/sketch_solver.hpp"
 #include "sketch/solver_selftest.hpp"
@@ -12,6 +14,8 @@
 #include <Standard_Version.hxx>
 
 #include <cstdio>
+#include <optional>
+#include <span>
 
 #ifndef HC_BUILD_TYPE
 #define HC_BUILD_TYPE "unknown"
@@ -74,6 +78,20 @@ void checkDocumentFormat(const std::string& type, const Json& msg) {
                               std::to_string(protocol::kDocumentFormat) + ". It was saved by a newer " + std::string(branding::kName) + "; update " + std::string(branding::kName) + " to open it.");
 }
 
+// The bytes a BufferRef of a payload command names. Checked here and not at arrival, so the message can name the field.
+std::span<const std::uint8_t> payloadPart(const std::vector<std::uint8_t>& payload, const protocol::BufferRef& ref, const std::string& type,
+                                          const char* field) {
+    if (ref.offset % protocol::kPayloadAlignment != 0)
+        throw EngineError(err::kBadMessage, "Command \"" + type + "\": field \"" + field + "\" starts at offset " + std::to_string(ref.offset) +
+                                                ", which is not a multiple of " + std::to_string(protocol::kPayloadAlignment) + ".");
+    const auto size = static_cast<std::uint64_t>(payload.size());
+    if (static_cast<std::uint64_t>(ref.offset) > size || static_cast<std::uint64_t>(ref.byteLength) > size - static_cast<std::uint64_t>(ref.offset))
+        throw EngineError(err::kBadMessage, "Command \"" + type + "\": field \"" + field + "\" names bytes " + std::to_string(ref.offset) + " to " +
+                                                std::to_string(ref.offset + ref.byteLength) + ", past the end of the " + std::to_string(payload.size()) +
+                                                "-byte payload.");
+    return std::span<const std::uint8_t>(payload).subspan(static_cast<std::size_t>(ref.offset), static_cast<std::size_t>(ref.byteLength));
+}
+
 std::string compilerText() {
     return build::kCompiler;
 }
@@ -106,6 +124,23 @@ void Engine::sendError(std::optional<std::int64_t> replyTo, const char* code, co
     if (!detail.empty()) e.detail = detail;
     if (!command.empty()) e.command = command;
     sendJson(protocol::messageJson(e, replyTo));
+}
+
+void Engine::sendEngineError(std::optional<std::int64_t> replyTo, const EngineError& e, const std::string& command) {
+    protocol::ErrorMessage m;
+    m.code = e.code();
+    m.message = e.what();
+    if (!e.detail().empty()) m.detail = e.detail();
+    if (!command.empty()) m.command = command;
+    if (e.limit()) {
+        protocol::LimitDetail l;
+        l.what = e.limit()->what;
+        l.actual = e.limit()->actual;
+        l.allowed = e.limit()->allowed;
+        m.limit = l;
+    }
+    if (e.fileFormat()) m.fileFormat = *e.fileFormat();
+    sendJson(protocol::messageJson(m, replyTo));
 }
 
 void Engine::receive(std::string_view header, std::vector<std::uint8_t> payload) {
@@ -141,9 +176,13 @@ void Engine::receive(std::string_view header, std::vector<std::uint8_t> payload)
         sendError(id, err::kUnknownCommand, "Unknown command \"" + type + "\". This engine knows: " + knownCommandList() + ".", {}, type);
         return;
     }
-    if (!payload.empty()) {
+    if (!info->payloadIn && !payload.empty()) {
         sendError(id, err::kBadMessage,
                   "Command \"" + type + "\" takes no binary payload, but " + std::to_string(payload.size()) + " bytes arrived.", {}, type);
+        return;
+    }
+    if (info->payloadIn && payload.empty()) {
+        sendError(id, err::kBadMessage, "Command \"" + type + "\" needs a binary payload, but none arrived.", {}, type);
         return;
     }
     if (type == cmd::kHello) {
@@ -182,12 +221,12 @@ void Engine::receive(std::string_view header, std::vector<std::uint8_t> payload)
         sendError(id, fieldErrorCode(type, e), e.what(), {}, type);
         return;
     } catch (const EngineError& e) {
-        sendError(id, e.code().c_str(), e.what(), e.detail(), type);
+        sendEngineError(id, e, type);
         return;
     }
     {
         std::lock_guard<std::mutex> lk(m_);
-        queue_.push_back(Pending{id, type, std::move(msg), false});
+        queue_.push_back(Pending{id, type, std::move(msg), false, std::move(payload)});
     }
     cv_.notify_one();
 }
@@ -293,7 +332,7 @@ bool Engine::runNext(bool wait) {
     try {
         execute(p);
     } catch (const EngineError& e) {
-        sendError(p.id, e.code().c_str(), e.what(), e.detail(), p.type);
+        sendEngineError(p.id, e, p.type);
     } catch (const protocol::FieldError& e) {
         sendError(p.id, fieldErrorCode(p.type, e), e.what(), {}, p.type);
     } catch (...) {
@@ -350,6 +389,55 @@ void Engine::execute(const Pending& p) {
         lastRevision_ = c.revision;
         const auto answer = model_.sync(c, cancelled);
         replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kAnalysisSurfaceCurvature) {
+        protocol::AnalysisSurfaceCurvatureCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = model_.surfaceCurvature(c, cancelled);
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kAnalysisEdgeComb) {
+        protocol::AnalysisEdgeCombCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = model_.edgeComb(c, cancelled);
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kDocumentPack) {
+        protocol::DocumentPackCommand c;
+        protocol::parse(p.msg, c);
+        const auto history = payloadPart(p.payload, c.history, p.type, "history");
+        std::optional<std::span<const std::uint8_t>> thumbnail;
+        if (c.thumbnail) thumbnail = payloadPart(p.payload, *c.thumbnail, p.type, "thumbnail");
+        const file::PackedProject packed = file::packProject(history, thumbnail);
+        model::PayloadWriter payload;
+        protocol::DocumentPackResult r;
+        r.file = payload.add(packed.file);
+        r.formatVersion = protocol::kDocumentFormat;
+        r.historyDigest = packed.historyDigest;
+        replyWithPayload(id, r, payload.bytes());
+        return;
+    }
+    if (p.type == cmd::kDocumentUnpack) {
+        protocol::DocumentUnpackCommand c;
+        protocol::parse(p.msg, c);
+        // The size limit comes before anything of the file is looked at.
+        if (c.file.byteLength > static_cast<std::int64_t>(protocol::kMaxProjectFileBytes))
+            throw EngineError(err::kLimitExceeded, "The file is " + std::to_string(c.file.byteLength) + " bytes long; project files may have at most " +
+                                                       std::to_string(protocol::kMaxProjectFileBytes) + " bytes.")
+                .withLimit(LimitInfo{"fileBytes", static_cast<double>(c.file.byteLength), static_cast<double>(protocol::kMaxProjectFileBytes)});
+        const file::UnpackedProject project = file::unpackProject(payloadPart(p.payload, c.file, p.type, "file"));
+        model::PayloadWriter payload;
+        protocol::DocumentUnpackResult r;
+        r.formatVersion = project.formatVersion;
+        r.writtenBy = project.writtenBy;
+        r.savedAt = project.savedAt;
+        r.historyDigest = project.historyDigest;
+        r.history = payload.add(project.history);
+        if (project.thumbnail) r.thumbnail = payload.add(*project.thumbnail);
+        replyWithPayload(id, r, payload.bytes());
         return;
     }
 #if defined(HALFCUBE_TEST_COMMANDS)

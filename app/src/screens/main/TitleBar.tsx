@@ -1,6 +1,8 @@
 // The title row of the main window: logo and wordmark (the loading screen's logo flies to this spot), the document tab and,
 // on the right, undo, redo and the gear that opens the settings dialog. Settings never live anywhere else.
 import { aboutStore } from "../../about/state.ts";
+import { FileMenu, type FileMenuProps } from "../../files/FileMenu.tsx";
+import { PROJECT_FILE_EXTENSION } from "../../files/types.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { Logo, Wordmark } from "../../ui/Brand.tsx";
 import { cx } from "../../ui/cx.ts";
@@ -28,9 +30,12 @@ function BarButton({ label, glyph, onClick, disabled, testId, tip }: { label: st
 export interface TitleBarProps {
   /** The logo is shown once the loading screen's logo has arrived. */
   arrived: boolean;
+  /** The name of the document as the tab shows it: "Halter.hcube", or "Unbenannt" while it has no file. */
   documentName: string;
-  /** The document has changes that exist nowhere else (there is no file to save to yet, so every change counts). */
+  /** The document has changes that are in no file. The dot has its room even while it is hidden, so nothing moves. */
   unsaved: boolean;
+  /** The Datei menu; absent where there is no file service (the menu is then left out). */
+  fileMenu?: FileMenuProps | undefined;
   canUndo: boolean;
   canRedo: boolean;
   /** Why undo is not available although a sketch is open (its own steps are used up); shown as the button's tooltip. */
@@ -40,20 +45,32 @@ export interface TitleBarProps {
   onSettings: () => void;
 }
 
-export function TitleBar({ arrived, documentName, unsaved, canUndo, canRedo, undoLimit, onUndo, onRedo, onSettings }: TitleBarProps) {
+export function TitleBar({ arrived, documentName, unsaved, fileMenu, canUndo, canRedo, undoLimit, onUndo, onRedo, onSettings }: TitleBarProps) {
   const t = useT();
+  // The extension is shown muted behind the name.
+  const hasExtension = documentName.toLowerCase().endsWith(PROJECT_FILE_EXTENSION);
+  const baseName = hasExtension ? documentName.slice(0, -PROJECT_FILE_EXTENSION.length) : documentName;
   return (
-    <header className="flex h-10 flex-none items-stretch gap-3 border-b border-line bg-surface pl-3 pr-1.5" data-testid="titlebar">
+    <header className="relative z-20 flex h-10 flex-none items-stretch gap-3 border-b border-line bg-surface pl-3 pr-1.5" data-testid="titlebar">
       <div className="flex items-center gap-2.5">
         {/* The logo of the loading screen flies to this spot and is shown once it has arrived. */}
         <Logo size={24} source="small" data-handover-target="" className={cx(!arrived && "opacity-0")} />
         <Wordmark size={18} className={cx("transition-opacity duration-300", !arrived && "opacity-0")} />
       </div>
-      <div className="relative ml-1 flex items-center gap-2 border-x border-line bg-bg px-4 text-[13px] font-semibold" data-testid="document-tab">
-        <span>{documentName}</span>
-        {unsaved ? (
-          <span role="img" aria-label={t("main.title.unsaved")} data-testid="unsaved-dot" className="size-1.5 rounded-full bg-muted" />
-        ) : null}
+      {fileMenu ? <FileMenu {...fileMenu} /> : null}
+      <div className="relative ml-1 flex items-center gap-2 border-x border-line bg-bg px-4 text-[13px] font-semibold" data-testid="document-tab" data-unsaved={unsaved}>
+        <span data-testid="document-name" className="max-w-[36vw] min-w-0 truncate">
+          {baseName}
+          {hasExtension ? <span className="font-medium text-muted">{PROJECT_FILE_EXTENSION}</span> : null}
+        </span>
+        {/* Always there, only hidden while the document is saved: the tab keeps its width. */}
+        <span
+          role={unsaved ? "img" : undefined}
+          aria-label={unsaved ? t("files.tab.unsaved") : undefined}
+          aria-hidden={unsaved ? undefined : true}
+          data-testid="unsaved-dot"
+          className={cx("size-1.5 flex-none rounded-full bg-muted", !unsaved && "invisible")}
+        />
         <span aria-hidden="true" className="absolute right-0 -bottom-px left-0 h-0.5 bg-primary" />
       </div>
       <div className="flex-1" />

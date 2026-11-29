@@ -83,14 +83,19 @@
       "group": "engine",
       "from": { "kind": "manifest", "id": "boost" },
       "purpose": {
-        "de": "Hilfsbibliothek des Skizzen-Lösers (nur Kopfdateien)",
-        "en": "Helper library of the sketch solver (headers only)"
+        "de": "Hilfsbibliothek des Skizzen-Lösers und der Projektdateien: Packen und Entpacken, Prüfsummen (nur Kopfdateien)",
+        "en": "Helper library of the sketch solver and of the project files: packing and unpacking, checksums (headers only)"
       },
       "note": {
-        "de": "Die Lizenzdatei nennt keinen Inhaber; die Urheberzeilen stehen in den einzelnen Kopfdateien. Die Boost Software License verlangt den Hinweis nicht für Kopien, die nur in maschinenlesbarer Objektform vorliegen.",
-        "en": "The licence file names no holder; the copyright lines are in the individual headers. The Boost Software License does not require the notice for copies that exist only as machine-executable object code."
+        "de": "Die Lizenzdatei nennt keinen Inhaber; die Urheberzeilen stehen in den einzelnen Kopfdateien. Die Boost Software License verlangt den Hinweis nicht für Kopien, die nur in maschinenlesbarer Objektform vorliegen. Zum Packen und Entpacken der Projektdateien nutzt {product} die zlib-Umsetzung von Boost.Beast, ein abgeleitetes Werk von zlib (Jean-loup Gailly und Mark Adler, zlib-Lizenz); deren Hinweis steht am Ende des Lizenztextes.",
+        "en": "The licence file names no holder; the copyright lines are in the individual headers. The Boost Software License does not require the notice for copies that exist only as machine-executable object code. To pack and unpack project files, {product} uses Boost.Beast's port of zlib, a derivative work of zlib (Jean-loup Gailly and Mark Adler, zlib licence); its notice is at the end of the licence text."
       },
-      "copyright": { "licenseFiles": false }
+      "copyright": {
+        "licenseFiles": false,
+        "blocks": [
+          { "file": "engine/_deps/boost/boost/beast/zlib/inflate_stream.hpp", "start": "^// This is a derivative work based on Zlib", "end": "^\\*/$" }
+        ]
+      }
     },
     {
       "id": "nlohmann-json",

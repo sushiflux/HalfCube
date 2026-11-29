@@ -1,11 +1,13 @@
 // What the URL remembers, so a reload (F5) keeps the user exactly where they were: past the welcome screen (`screen=main`),
-// the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|sketch`) and the open "About
+// the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|view|graphics|navigation|sketch|updates`) and the open "About
 // HalfCube" view with its tab and chosen component (`about=info|licenses`, `item=occt`), the update views (`update=window|restart|error`)
-// "Was ist neu" (`news=1`) and "Alle Änderungen" (`changes=app|update`). The dev-only
+// "Was ist neu" (`news=1`) and "Alle Änderungen" (`changes=app|update`), and the open edit of a saved view in the tree
+// (`view=v3&viewop=rename|key|delete`: the inline rename, the key picker, the delete question) and the split of the 3D view
+// into several views (`views=four.top-perspective-front-right.k1`, view-layout.ts; absent = one view). The dev-only
 // parameters (theme, mode, lang, demo ...) are left untouched. Parsing and building are pure functions; only patchUrl
 // touches the address bar, with replaceState, so the back button does not collect a step for every click.
 
-export const settingsTabs = ["display", "sketch", "updates"] as const;
+export const settingsTabs = ["display", "view", "graphics", "navigation", "sketch", "updates"] as const;
 export type SettingsTab = (typeof settingsTabs)[number];
 
 export const aboutTabs = ["info", "licenses"] as const;
@@ -27,6 +29,14 @@ export function isUpdateView(value: unknown): value is UpdateView {
   return typeof value === "string" && (updateViews as readonly string[]).includes(value);
 }
 
+/** What is open on a saved view in the browser tree: its inline rename, the picker for its digit key, the question before deleting it. */
+export const viewOps = ["rename", "key", "delete"] as const;
+export type ViewOp = (typeof viewOps)[number];
+
+export function isViewOp(value: unknown): value is ViewOp {
+  return typeof value === "string" && (viewOps as readonly string[]).includes(value);
+}
+
 export interface UrlState {
   /** Set once the welcome screen was dealt with (any way); the main window is then shown at once. */
   screen?: "main";
@@ -43,12 +53,20 @@ export interface UrlState {
   news?: "1";
   /** "Alle Änderungen" is open, with the source of its entries. */
   changes?: ChangesSource;
+  /** Id of the saved view an edit is open on; only meaningful together with viewop. */
+  view?: string;
+  /** Which edit of that view is open. */
+  viewop?: ViewOp;
+  /** The multi-view layout as formatLayout writes it (checked here only for its characters; parseLayout validates it). */
+  views?: string;
 }
 
 export type UrlPatch = { [K in keyof UrlState]?: UrlState[K] | null };
 
 const sketchIdPattern = /^f[1-9]\d*$/;
 const itemIdPattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const viewIdPattern = /^v[1-9]\d*$/;
+const viewsPattern = /^[a-zA-Z]{2,8}\.[a-z-]{3,64}\.k[01]$/;
 
 export function isAboutTab(value: unknown): value is AboutTab {
   return typeof value === "string" && (aboutTabs as readonly string[]).includes(value);
@@ -77,13 +95,21 @@ export function parseUrlState(search: string): UrlState {
   if (q.get("news") === "1") out.news = "1";
   const changes = q.get("changes");
   if (isChangesSource(changes)) out.changes = changes;
+  const view = q.get("view");
+  const viewop = q.get("viewop");
+  if (view !== null && viewIdPattern.test(view) && isViewOp(viewop)) {
+    out.view = view;
+    out.viewop = viewop;
+  }
+  const views = q.get("views");
+  if (views !== null && viewsPattern.test(views)) out.views = views;
   return out;
 }
 
 /** The query string after applying the patch: null removes a key, undefined leaves it, everything else is kept. */
 export function applyUrlPatch(search: string, patch: UrlPatch): string {
   const q = new URLSearchParams(search);
-  for (const key of ["screen", "sketch", "settings", "about", "item", "update", "news", "changes"] as const) {
+  for (const key of ["screen", "sketch", "settings", "about", "item", "update", "news", "changes", "view", "viewop", "views"] as const) {
     const value = patch[key];
     if (value === undefined) continue;
     if (value === null) q.delete(key);

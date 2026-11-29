@@ -1,0 +1,54 @@
+{
+ "bodyId": "b-sphere",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 14137.16694115407,
+ "area": 2827.433388230814,
+ "bbox": {
+  "min": {
+   "x": -15.0,
+   "y": -15.0,
+   "z": -15.0
+  },
+  "max": {
+   "x": 15.0,
+   "y": 15.0,
+   "z": 15.0
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "sphere",
+   "triangleStart": 0,
+   "triangleCount": 3000
+  }
+ ],
+ "edges": [],
+ "mesh": {
+  "vertexCount": 1530,
+  "triangleCount": 3000,
+  "edgePointCount": 0,
+  "positions": {
+   "offset": 0,
+   "byteLength": 18360
+  },
+  "normals": {
+   "offset": 18368,
+   "byteLength": 18360
+  },
+  "indices": {
+   "offset": 36736,
+   "byteLength": 36000
+  },
+  "triangleFace": {
+   "offset": 72736,
+   "byteLength": 12000
+  },
+  "edgePoints": {
+   "offset": 84736,
+   "byteLength": 0
+  }
+ }
+}

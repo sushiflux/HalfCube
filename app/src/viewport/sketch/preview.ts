@@ -48,10 +48,10 @@ export function hintSegments(hints: readonly Hint[], mmPerPx: number): Seg[] {
   return out;
 }
 
-/** The polylines of the rubber band lines (a circle is one closed polyline), split by whether they are construction lines. */
-export function previewPolylines(preview: SketchPreview): { solid: UV[][]; construction: UV[][] } {
+/** The polylines of the rubber band lines (a circle is one closed polyline, subdivided for `pxPerMm`), split by whether they are construction lines. */
+export function previewPolylines(preview: SketchPreview, pxPerMm?: number): { solid: UV[][]; construction: UV[][] } {
   const solid: UV[][] = [], construction: UV[][] = [];
   for (const l of preview.lines ?? []) (l.construction ? construction : solid).push([l.a, l.b]);
-  for (const c of preview.circles ?? []) (c.construction ? construction : solid).push(tessellateArc(c.c, c.r, 0, Math.PI * 2));
+  for (const c of preview.circles ?? []) (c.construction ? construction : solid).push(tessellateArc(c.c, c.r, 0, Math.PI * 2, pxPerMm));
   return { solid, construction };
 }

@@ -79,7 +79,9 @@ export class ProfileLayer {
     this.clear();
     for (const data of profiles) {
       if (data.triangles.length === 0) continue;
-      const positions = profileWorldPositions(data.plane, data.triangles);
+      // Relative to the sketch plane's origin (the mesh's position): small numbers on the GPU far from the world origin too.
+      const o = data.plane.origin;
+      const positions = profileWorldPositions({ ...data.plane, origin: [0, 0, 0] }, data.triangles);
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
       const material = new THREE.MeshBasicMaterial({
@@ -93,6 +95,7 @@ export class ProfileLayer {
         polygonOffsetUnits: -2,
       });
       const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(o[0], o[1], o[2]);
       mesh.renderOrder = FILL_ORDER;
       mesh.frustumCulled = false;
       this.group.add(mesh);

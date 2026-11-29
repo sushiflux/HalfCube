@@ -1,0 +1,77 @@
+{
+ "bodyId": "b-cone-truncated",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 3665.1914291880917,
+ "area": 1364.1829574548635,
+ "bbox": {
+  "min": {
+   "x": -10.0,
+   "y": -10.0,
+   "z": 0.0
+  },
+  "max": {
+   "x": 10.0,
+   "y": 10.0,
+   "z": 20.0
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "cone",
+   "triangleStart": 0,
+   "triangleCount": 401
+  },
+  {
+   "name": "face2",
+   "surface": "plane",
+   "triangleStart": 401,
+   "triangleCount": 34
+  },
+  {
+   "name": "face3",
+   "surface": "plane",
+   "triangleStart": 435,
+   "triangleCount": 43
+  }
+ ],
+ "edges": [
+  {
+   "name": "edge1",
+   "pointStart": 0,
+   "pointCount": 37
+  },
+  {
+   "name": "edge3",
+   "pointStart": 37,
+   "pointCount": 46
+  }
+ ],
+ "mesh": {
+  "vertexCount": 329,
+  "triangleCount": 478,
+  "edgePointCount": 83,
+  "positions": {
+   "offset": 0,
+   "byteLength": 3948
+  },
+  "normals": {
+   "offset": 3952,
+   "byteLength": 3948
+  },
+  "indices": {
+   "offset": 7904,
+   "byteLength": 5736
+  },
+  "triangleFace": {
+   "offset": 13648,
+   "byteLength": 1912
+  },
+  "edgePoints": {
+   "offset": 15568,
+   "byteLength": 996
+  }
+ }
+}

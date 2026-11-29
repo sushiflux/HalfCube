@@ -1,0 +1,445 @@
+{
+ "bodyId": "b-box-fillet-all",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 5572.619358586173,
+ "area": 1880.7786842338603,
+ "bbox": {
+  "min": {
+   "x": -4.440892098500626e-16,
+   "y": -4.440892098500626e-16,
+   "z": -4.440892098500626e-16
+  },
+  "max": {
+   "x": 30.0,
+   "y": 20.0,
+   "z": 10.0
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "plane",
+   "triangleStart": 0,
+   "triangleCount": 2
+  },
+  {
+   "name": "face2",
+   "surface": "cylinder",
+   "triangleStart": 2,
+   "triangleCount": 18
+  },
+  {
+   "name": "face3",
+   "surface": "cylinder",
+   "triangleStart": 20,
+   "triangleCount": 18
+  },
+  {
+   "name": "face4",
+   "surface": "cylinder",
+   "triangleStart": 38,
+   "triangleCount": 18
+  },
+  {
+   "name": "face5",
+   "surface": "cylinder",
+   "triangleStart": 56,
+   "triangleCount": 18
+  },
+  {
+   "name": "face6",
+   "surface": "sphere",
+   "triangleStart": 74,
+   "triangleCount": 104
+  },
+  {
+   "name": "face7",
+   "surface": "sphere",
+   "triangleStart": 178,
+   "triangleCount": 104
+  },
+  {
+   "name": "face8",
+   "surface": "plane",
+   "triangleStart": 282,
+   "triangleCount": 2
+  },
+  {
+   "name": "face9",
+   "surface": "plane",
+   "triangleStart": 284,
+   "triangleCount": 2
+  },
+  {
+   "name": "face10",
+   "surface": "sphere",
+   "triangleStart": 286,
+   "triangleCount": 104
+  },
+  {
+   "name": "face11",
+   "surface": "plane",
+   "triangleStart": 390,
+   "triangleCount": 2
+  },
+  {
+   "name": "face12",
+   "surface": "sphere",
+   "triangleStart": 392,
+   "triangleCount": 104
+  },
+  {
+   "name": "face13",
+   "surface": "plane",
+   "triangleStart": 496,
+   "triangleCount": 2
+  },
+  {
+   "name": "face14",
+   "surface": "cylinder",
+   "triangleStart": 498,
+   "triangleCount": 18
+  },
+  {
+   "name": "face15",
+   "surface": "cylinder",
+   "triangleStart": 516,
+   "triangleCount": 18
+  },
+  {
+   "name": "face16",
+   "surface": "cylinder",
+   "triangleStart": 534,
+   "triangleCount": 18
+  },
+  {
+   "name": "face17",
+   "surface": "cylinder",
+   "triangleStart": 552,
+   "triangleCount": 18
+  },
+  {
+   "name": "face18",
+   "surface": "cylinder",
+   "triangleStart": 570,
+   "triangleCount": 18
+  },
+  {
+   "name": "face19",
+   "surface": "cylinder",
+   "triangleStart": 588,
+   "triangleCount": 18
+  },
+  {
+   "name": "face20",
+   "surface": "cylinder",
+   "triangleStart": 606,
+   "triangleCount": 18
+  },
+  {
+   "name": "face21",
+   "surface": "cylinder",
+   "triangleStart": 624,
+   "triangleCount": 18
+  },
+  {
+   "name": "face22",
+   "surface": "sphere",
+   "triangleStart": 642,
+   "triangleCount": 104
+  },
+  {
+   "name": "face23",
+   "surface": "sphere",
+   "triangleStart": 746,
+   "triangleCount": 104
+  },
+  {
+   "name": "face24",
+   "surface": "plane",
+   "triangleStart": 850,
+   "triangleCount": 2
+  },
+  {
+   "name": "face25",
+   "surface": "sphere",
+   "triangleStart": 852,
+   "triangleCount": 104
+  },
+  {
+   "name": "face26",
+   "surface": "sphere",
+   "triangleStart": 956,
+   "triangleCount": 104
+  }
+ ],
+ "edges": [
+  {
+   "name": "edge1",
+   "pointStart": 0,
+   "pointCount": 2
+  },
+  {
+   "name": "edge2",
+   "pointStart": 2,
+   "pointCount": 2
+  },
+  {
+   "name": "edge3",
+   "pointStart": 4,
+   "pointCount": 2
+  },
+  {
+   "name": "edge4",
+   "pointStart": 6,
+   "pointCount": 2
+  },
+  {
+   "name": "edge5",
+   "pointStart": 8,
+   "pointCount": 10
+  },
+  {
+   "name": "edge6",
+   "pointStart": 18,
+   "pointCount": 10
+  },
+  {
+   "name": "edge7",
+   "pointStart": 28,
+   "pointCount": 2
+  },
+  {
+   "name": "edge8",
+   "pointStart": 30,
+   "pointCount": 10
+  },
+  {
+   "name": "edge9",
+   "pointStart": 40,
+   "pointCount": 2
+  },
+  {
+   "name": "edge10",
+   "pointStart": 42,
+   "pointCount": 10
+  },
+  {
+   "name": "edge11",
+   "pointStart": 52,
+   "pointCount": 10
+  },
+  {
+   "name": "edge12",
+   "pointStart": 62,
+   "pointCount": 2
+  },
+  {
+   "name": "edge13",
+   "pointStart": 64,
+   "pointCount": 10
+  },
+  {
+   "name": "edge14",
+   "pointStart": 74,
+   "pointCount": 10
+  },
+  {
+   "name": "edge15",
+   "pointStart": 84,
+   "pointCount": 10
+  },
+  {
+   "name": "edge16",
+   "pointStart": 94,
+   "pointCount": 2
+  },
+  {
+   "name": "edge18",
+   "pointStart": 96,
+   "pointCount": 10
+  },
+  {
+   "name": "edge20",
+   "pointStart": 106,
+   "pointCount": 10
+  },
+  {
+   "name": "edge21",
+   "pointStart": 116,
+   "pointCount": 2
+  },
+  {
+   "name": "edge22",
+   "pointStart": 118,
+   "pointCount": 2
+  },
+  {
+   "name": "edge23",
+   "pointStart": 120,
+   "pointCount": 2
+  },
+  {
+   "name": "edge24",
+   "pointStart": 122,
+   "pointCount": 2
+  },
+  {
+   "name": "edge25",
+   "pointStart": 124,
+   "pointCount": 2
+  },
+  {
+   "name": "edge26",
+   "pointStart": 126,
+   "pointCount": 2
+  },
+  {
+   "name": "edge28",
+   "pointStart": 128,
+   "pointCount": 10
+  },
+  {
+   "name": "edge29",
+   "pointStart": 138,
+   "pointCount": 2
+  },
+  {
+   "name": "edge30",
+   "pointStart": 140,
+   "pointCount": 2
+  },
+  {
+   "name": "edge31",
+   "pointStart": 142,
+   "pointCount": 2
+  },
+  {
+   "name": "edge33",
+   "pointStart": 144,
+   "pointCount": 10
+  },
+  {
+   "name": "edge34",
+   "pointStart": 154,
+   "pointCount": 2
+  },
+  {
+   "name": "edge35",
+   "pointStart": 156,
+   "pointCount": 2
+  },
+  {
+   "name": "edge36",
+   "pointStart": 158,
+   "pointCount": 2
+  },
+  {
+   "name": "edge37",
+   "pointStart": 160,
+   "pointCount": 10
+  },
+  {
+   "name": "edge38",
+   "pointStart": 170,
+   "pointCount": 10
+  },
+  {
+   "name": "edge39",
+   "pointStart": 180,
+   "pointCount": 2
+  },
+  {
+   "name": "edge40",
+   "pointStart": 182,
+   "pointCount": 10
+  },
+  {
+   "name": "edge41",
+   "pointStart": 192,
+   "pointCount": 10
+  },
+  {
+   "name": "edge42",
+   "pointStart": 202,
+   "pointCount": 10
+  },
+  {
+   "name": "edge43",
+   "pointStart": 212,
+   "pointCount": 10
+  },
+  {
+   "name": "edge44",
+   "pointStart": 222,
+   "pointCount": 2
+  },
+  {
+   "name": "edge45",
+   "pointStart": 224,
+   "pointCount": 10
+  },
+  {
+   "name": "edge46",
+   "pointStart": 234,
+   "pointCount": 10
+  },
+  {
+   "name": "edge47",
+   "pointStart": 244,
+   "pointCount": 10
+  },
+  {
+   "name": "edge48",
+   "pointStart": 254,
+   "pointCount": 2
+  },
+  {
+   "name": "edge49",
+   "pointStart": 256,
+   "pointCount": 10
+  },
+  {
+   "name": "edge50",
+   "pointStart": 266,
+   "pointCount": 2
+  },
+  {
+   "name": "edge51",
+   "pointStart": 268,
+   "pointCount": 10
+  },
+  {
+   "name": "edge52",
+   "pointStart": 278,
+   "pointCount": 10
+  }
+ ],
+ "mesh": {
+  "vertexCount": 800,
+  "triangleCount": 1060,
+  "edgePointCount": 288,
+  "positions": {
+   "offset": 0,
+   "byteLength": 9600
+  },
+  "normals": {
+   "offset": 9600,
+   "byteLength": 9600
+  },
+  "indices": {
+   "offset": 19200,
+   "byteLength": 12720
+  },
+  "triangleFace": {
+   "offset": 31920,
+   "byteLength": 4240
+  },
+  "edgePoints": {
+   "offset": 36160,
+   "byteLength": 3456
+  }
+ }
+}

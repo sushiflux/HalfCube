@@ -1,0 +1,205 @@
+// Puts the file functions of the desktop program together for the running page: the flow, the autosave, the commands that
+// call them, and the close question. Created once per model (like the model itself) on first use; null where there is no
+// desktop bridge (unit tests, a page without the preload script), then the file commands stay unavailable.
+import { useSyncExternalStore } from "react";
+import { branding } from "../branding.ts";
+import { createEmptyDocument } from "../document/create.ts";
+import { i18n } from "../i18n/runtime.ts";
+import type { CommandResult } from "../commands/registry.ts";
+import type { FileService } from "../commands/workspace.ts";
+import type { Translate } from "../i18n/core.ts";
+import type { EngineSession } from "../engine/index.ts";
+import type { HalfCubeModelImpl } from "../model/index.ts";
+import { featureNames } from "../model/texts.ts";
+import { getDesktopBridge } from "../platform.ts";
+import { DocumentAutosave } from "./autosave-host.ts";
+import { createFileEngine } from "./file-engine.ts";
+import { FileFlow, noFile, type FileState, type IdentityStore, type StoredIdentity } from "./flow.ts";
+import { fileNotices, type NoticeStore } from "./notices.ts";
+import { filePrompts } from "./prompts.ts";
+
+export interface FileServices {
+  flow: FileFlow;
+  autosave: DocumentAutosave;
+  /** Runs a file command through the command registry (the same path a test or a later search takes). */
+  run(command: FileCommandId, source?: "ui" | "shortcut"): Promise<void>;
+}
+
+export type FileCommandId = "document.new" | "document.open" | "document.save" | "document.saveAs";
+
+/** How often a file command is tried again while a gesture's undo group is open, and the pause between the tries. */
+export const FILE_COMMAND_ATTEMPTS = 8;
+export const FILE_COMMAND_RETRY_MS = 120;
+/**
+ * Code of the quiet notice for a file command that did not run: another change was still in progress after several tries (a
+ * gesture's undo group), or the command answered with an unexpected failure. Nothing was changed. A notice only, never a
+ * problem dialog, so it is not part of FileErrorCode.
+ */
+export const FILE_COMMAND_CODE = "HC-FILE-040";
+/** Key of the quiet notice for a file command that did not run. */
+export const FILE_COMMAND_NOTICE_KEY = "file-command";
+
+const COMMAND_LABEL: Record<FileCommandId, "files.menu.new" | "files.menu.open" | "files.menu.save" | "files.menu.saveAs"> = {
+  "document.new": "files.menu.new",
+  "document.open": "files.menu.open",
+  "document.save": "files.menu.save",
+  "document.saveAs": "files.menu.saveAs",
+};
+
+export interface FileCommandDeps {
+  commands: { run(id: string, params: Record<string, unknown>, options: { source: "ui" | "shortcut" }): Promise<CommandResult> };
+  notices: Pick<NoticeStore, "show" | "clear">;
+  text: () => { t: Translate };
+  wait?: (ms: number) => Promise<void>;
+  log?: (line: string) => void;
+}
+
+/**
+ * Runs a file command through the registry. A command is refused ("busy") while another change is in progress (an open undo
+ * group lasts a moment): it is tried again shortly. A command that still does not run is never silent: a quiet notice says
+ * which one did not run and why (the registry's complete text is the copyable detail).
+ */
+export async function runFileCommand(deps: FileCommandDeps, command: FileCommandId, source: "ui" | "shortcut" = "ui"): Promise<void> {
+  const wait = deps.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  let last: CommandResult | null = null;
+  for (let attempt = 0; attempt < FILE_COMMAND_ATTEMPTS; attempt++) {
+    last = await deps.commands.run(command, {}, { source });
+    if (last.ok) {
+      deps.notices.clear(FILE_COMMAND_NOTICE_KEY);
+      return;
+    }
+    if (last.error.code !== "busy") break;
+    await wait(FILE_COMMAND_RETRY_MS);
+  }
+  if (last === null || last.ok) return;
+  const { t } = deps.text();
+  const { code, message } = last.error;
+  deps.log?.(`${command}: ${message}`);
+  const action = t(COMMAND_LABEL[command]).replace(/…$/, "");
+  // Shown every time: a notice the user closed earlier must not hide a later failure.
+  deps.notices.clear(FILE_COMMAND_NOTICE_KEY);
+  deps.notices.show({
+    key: FILE_COMMAND_NOTICE_KEY,
+    code: FILE_COMMAND_CODE,
+    headline: t(code === "busy" ? "files.notice.commandBusyTitle" : "files.notice.commandFailedTitle", { action }),
+    details: [
+      { kind: "text", text: t(code === "busy" ? "files.notice.commandBusyText" : "files.notice.commandFailedText", { action }) },
+      { kind: "code", text: message },
+    ],
+  });
+}
+
+const identityKey = `${branding.slug}.session.file`;
+
+/** The identity of the open document's file in the tab's session storage, so a reload of the page keeps it. */
+export function sessionIdentityStore(storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | undefined = safeSessionStorage()): IdentityStore {
+  return {
+    read() {
+      try {
+        const text = storage?.getItem(identityKey);
+        if (!text) return null;
+        const value = JSON.parse(text) as Partial<StoredIdentity> | null;
+        const file = value?.file;
+        const textOrNull = (x: unknown): string | null => (typeof x === "string" ? x : null);
+        if (!value || typeof value.recoveryId !== "string" || typeof value.dirty !== "boolean" || !file) return null;
+        return { file: { token: textOrNull(file.token), displayName: textOrNull(file.displayName), displayPath: textOrNull(file.displayPath) }, dirty: value.dirty, recoveryId: value.recoveryId };
+      } catch {
+        return null;
+      }
+    },
+    write(identity) {
+      try {
+        if (identity === null) storage?.removeItem(identityKey);
+        else storage?.setItem(identityKey, JSON.stringify(identity));
+      } catch {
+        // Storage refused: the file just is not found again after a reload.
+      }
+    },
+  };
+}
+
+function safeSessionStorage(): Storage | undefined {
+  try {
+    return typeof sessionStorage === "undefined" ? undefined : sessionStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+let cached: { model: HalfCubeModelImpl; session: EngineSession | null; services: FileServices | null; off: () => void } | undefined;
+
+export function getFileServices(model: HalfCubeModelImpl, session: EngineSession | null): FileServices | null {
+  if (cached && cached.model === model && cached.session === session) return cached.services;
+  cached?.off();
+  const bridge = getDesktopBridge()?.files;
+  if (!bridge || session === null) {
+    cached = { model, session, services: null, off: () => undefined };
+    return null;
+  }
+
+  const text = () => {
+    const { t, language } = i18n.getState();
+    return { t, language };
+  };
+  const engine = createFileEngine(() => session.client);
+  const holder: { flow?: FileFlow } = {};
+  const autosave = new DocumentAutosave({
+    store: model.document,
+    recovery: bridge.recovery,
+    engine,
+    notices: fileNotices,
+    getFile: () => ({ displayName: holder.flow?.name ?? "", token: holder.flow?.getState().token ?? null }),
+    text,
+    log: (line) => console.warn(line),
+  });
+  const flow = new FileFlow({
+    store: model.document,
+    bridge,
+    engine,
+    asker: filePrompts,
+    notices: fileNotices,
+    createDocument: () => createEmptyDocument({ rootName: featureNames(i18n.getState().t).root }),
+    text,
+    autosave,
+    identity: sessionIdentityStore(),
+    log: (line) => console.warn(line),
+  });
+  holder.flow = flow;
+  autosave.start(flow.documentRecoveryId, flow.inheritedEntry);
+
+  const service: FileService = {
+    newDocument: () => flow.newDocument(),
+    open: ({ token }) => flow.open({ token }),
+    save: () => flow.save(),
+    saveAs: ({ token }) => flow.saveAs({ token }),
+  };
+  model.commands.workspace.provideFiles(service);
+  // The window asks before it closes; the flow answers after the "save changes?" question.
+  const offClose = bridge.onCloseRequest(() => flow.closeRequest());
+
+  const services: FileServices = {
+    flow,
+    autosave,
+    run: (command, source = "ui") =>
+      runFileCommand({ commands: model.commands, notices: fileNotices, text, log: (line) => console.warn(line) }, command, source),
+  };
+  cached = {
+    model,
+    session,
+    services,
+    off: () => {
+      offClose();
+      model.commands.workspace.provideFiles(null);
+      autosave.stop();
+      flow.dispose();
+    },
+  };
+  return services;
+}
+
+/** The file state of the document for the title bar and the dialogs; the unsaved dot comes from the document store. */
+export function useFileState(flow: FileFlow | null): FileState {
+  return useSyncExternalStore(flow ? flow.subscribe : noSubscribe, flow ? flow.getState : () => noFile);
+}
+
+const noSubscribe = () => () => undefined;

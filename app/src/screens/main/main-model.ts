@@ -5,6 +5,7 @@ import { createEmptyDocument, type HalfCubeDocument } from "../../document/index
 import { createHalfCubeModel, featureNames, linkSession, type EngineLink, type HalfCubeModelImpl, type SketchEditor } from "../../model/index.ts";
 import type { EngineSession } from "../../engine/index.ts";
 import { i18n } from "../../i18n/runtime.ts";
+import { displayAccuracySource } from "../../prefs/settings-runtime.ts";
 import { currentVersion } from "../../version.ts";
 import type { SketchLayer } from "../../viewport/sketch/types.ts";
 import type { Viewport } from "../../viewport/types.ts";
@@ -47,6 +48,7 @@ export function getMainModel(session: EngineSession | null): HalfCubeModelImpl {
   const { t } = i18n.getState();
   const model = createHalfCubeModel(session ? linkSession(session) : offlineLink, loadSessionDocument() ?? newDocument(), {
     names: featureNames(t),
+    displayAccuracy: displayAccuracySource,
   });
   model.document.subscribe(() => saveSessionDocument(model.document.getSnapshot()));
   cached = { session, model };

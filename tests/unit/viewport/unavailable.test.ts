@@ -5,7 +5,7 @@ import { branding } from "../../../app/src/branding.ts";
 import { makeState } from "../../../app/src/i18n/core.ts";
 import type { Language } from "../../../app/src/i18n/types.ts";
 import { buildErrorText } from "../../../app/src/ui/errorText.ts";
-import { describeViewportFailure, probeGraphics } from "../../../app/src/viewport/unavailable.ts";
+import { describeViewportFailure, describeViewportLoadFailure, isModuleLoadError, moduleUrlOf, probeGraphics } from "../../../app/src/viewport/unavailable.ts";
 
 const raw = new TypeError(`can't access property "getSupportedExtensions", this.gl is null`);
 const rawLine = `TypeError: ${raw.message}`;
@@ -42,6 +42,72 @@ describe("describeViewportFailure", () => {
     expect(text.code).toBe("HC-VIEW-002");
     expect(text.headline).toBe("The 3D view could not start: the graphics interface reports an error");
     expect(text.blocks.map((b) => b.text).join("\n")).toContain("WebGPU: not available · WebGL 2: available");
+  });
+});
+
+describe("isModuleLoadError", () => {
+  it.each([
+    "Failed to fetch dynamically imported module: http://127.0.0.1:5313/src/viewport/three-viewport.ts",
+    "error loading dynamically imported module: http://x/a.js",
+    "Importing a module script failed.",
+    "Unable to preload CSS for /assets/a.css",
+    "Loading chunk 12 failed.",
+    "Loading CSS chunk 3 failed.",
+  ])("recognises %s", (message) => {
+    expect(isModuleLoadError(new TypeError(message))).toBe(true);
+  });
+
+  it("recognises a ChunkLoadError by name and a plain string", () => {
+    const error = new Error("boom");
+    error.name = "ChunkLoadError";
+    expect(isModuleLoadError(error)).toBe(true);
+    expect(isModuleLoadError("Failed to fetch dynamically imported module: x")).toBe(true);
+  });
+
+  it("leaves graphics failures and unknown values alone", () => {
+    expect(isModuleLoadError(raw)).toBe(false);
+    expect(isModuleLoadError(new Error("WebGPU adapter request failed"))).toBe(false);
+    expect(isModuleLoadError(null)).toBe(false);
+    expect(isModuleLoadError(undefined)).toBe(false);
+    expect(isModuleLoadError({ message: "Failed to fetch dynamically imported module" })).toBe(false);
+  });
+});
+
+describe("describeViewportLoadFailure", () => {
+  const url = "http://127.0.0.1:5313/src/viewport/three-viewport.ts";
+  const loadError = new TypeError(`Failed to fetch dynamically imported module: ${url}`);
+
+  it("reads the module address out of the message", () => {
+    expect(moduleUrlOf(loadError)).toBe(url);
+    expect(moduleUrlOf(new Error("Importing a module script failed."))).toBeNull();
+  });
+
+  it("gives HC-VIEW-004 in German without graphics advice", () => {
+    const text = describeViewportLoadFailure(loadError, makeState("de").t);
+    expect(text.code).toBe("HC-VIEW-004");
+    expect(text.headline).toBe("Die 3D-Ansicht konnte nicht geladen werden: Ein Programmteil ließ sich nicht laden");
+    const prose = text.blocks.filter((b) => b.kind === "text").map((b) => b.text).join("\n");
+    expect(prose).toContain(`Betroffener Programmteil: ${url}`);
+    expect(prose).toContain("Neu laden");
+    expect(prose).toContain(branding.name);
+    expect(prose).not.toContain("{");
+    expect(prose).not.toContain("Hardwarebeschleunigung");
+    expect(prose).not.toContain("WebGPU");
+    expect(text.blocks.filter((b) => b.kind === "code")).toEqual([{ kind: "code", text: `TypeError: ${loadError.message}` }]);
+  });
+
+  it("gives HC-VIEW-004 in English, copyable with the technical message", () => {
+    const text = describeViewportLoadFailure(loadError, makeState("en").t);
+    expect(text.headline).toBe("The 3D view could not be loaded: a program part could not be loaded");
+    expect(text.blocks.map((b) => b.text).join("\n")).toContain(`Affected program part: ${url}`);
+    const copy = buildErrorText({ headline: text.headline, code: text.code, blocks: text.blocks, version: "v1", environment: "Desktop win32", time: "t" });
+    expect(copy).toContain(`${text.headline} (HC-VIEW-004)`);
+    expect(copy).toContain(loadError.message);
+  });
+
+  it("omits the part line when the message names no address", () => {
+    const text = describeViewportLoadFailure(new TypeError("Importing a module script failed."), makeState("en").t);
+    expect(text.blocks.map((b) => b.text).join("\n")).not.toContain("Affected program part");
   });
 });
 

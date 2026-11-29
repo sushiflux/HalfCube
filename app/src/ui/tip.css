@@ -1,14 +1,16 @@
-/* Tooltip of Tip.tsx: drawn from data-tip, above everything, never taking layout space. */
+/* Tooltip of Tip.tsx: drawn from data-tip, above everything, never taking layout space.
+   .hc-tipbox gives the same tooltip to an element that has its own display (a row of the browser tree): it only needs data-tip,
+   data-align and data-side, and may narrow the tooltip with --hc-tip-max. */
 .hc-tip {
   position: relative;
   display: inline-flex;
 }
-.hc-tip::after {
+:is(.hc-tip, .hc-tipbox)::after {
   content: attr(data-tip);
   position: absolute;
   z-index: 60;
   width: max-content;
-  max-width: 260px;
+  max-width: var(--hc-tip-max, 260px);
   padding: 5px 9px;
   border: 1px solid var(--c-line-strong);
   border-radius: 4px;
@@ -18,37 +20,40 @@
   font-weight: 500;
   line-height: 1.35;
   text-align: left;
+  white-space: normal;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.16);
   opacity: 0;
   pointer-events: none;
 }
-.hc-tip[data-tip=""]::after {
+:is(.hc-tip, .hc-tipbox)[data-tip=""]::after {
   display: none;
 }
-.hc-tip[data-side="bottom"]::after {
+:is(.hc-tip, .hc-tipbox)[data-side="bottom"]::after {
   top: calc(100% + 6px);
 }
-.hc-tip[data-side="top"]::after {
+:is(.hc-tip, .hc-tipbox)[data-side="top"]::after {
   bottom: calc(100% + 6px);
 }
-.hc-tip[data-align="center"]::after {
+:is(.hc-tip, .hc-tipbox)[data-align="center"]::after {
   left: 50%;
   transform: translateX(-50%);
 }
-.hc-tip[data-align="start"]::after {
+:is(.hc-tip, .hc-tipbox)[data-align="start"]::after {
   left: 0;
 }
-.hc-tip[data-align="end"]::after {
+:is(.hc-tip, .hc-tipbox)[data-align="end"]::after {
   right: 0;
 }
-.hc-tip:hover::after,
-.hc-tip:focus-within::after {
+:is(.hc-tip, .hc-tipbox):hover::after,
+.hc-tip:focus-within::after,
+.hc-tipbox:focus-visible::after {
   opacity: 1;
   transition: opacity 0.1s linear 0.45s;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hc-tip:hover::after,
-  .hc-tip:focus-within::after {
+  :is(.hc-tip, .hc-tipbox):hover::after,
+  .hc-tip:focus-within::after,
+  .hc-tipbox:focus-visible::after {
     transition: none;
   }
 }

@@ -1,11 +1,26 @@
 // The browser tree as a flat list of rows, built from the document and the step states of the last rebuild. Pure and
 // testable. One component for now (the root); the structure already has the component as its top row, so more of them
-// slot in later. Origin planes and axes are fixed: they are not stored in the document.
+// slot in later. Origin planes and axes are fixed (they are always there); only whether they are shown is stored in the document
+// (OriginHidden), and a row says so with its eye.
 import type { StepStatus } from "../../engine/generated/protocol.ts";
-import type { HalfCubeDocument, OriginPlane } from "../../document/types.ts";
+import type { Analysis, HalfCubeDocument, NamedView, OriginPlane } from "../../document/types.ts";
+import { originVisibilityOf } from "../../document/origin-hidden.ts";
+import { transparencyOf } from "../../document/body-transparency.ts";
+import type { FitTarget } from "../../viewport/types.ts";
 
-export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "sketch" | "body";
+export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "sketch" | "body" | "settings" | "units" | "views" | "view" | "analyses" | "analysis";
 export type StepState = "ok" | "warning" | "error" | "skipped";
+
+/**
+ * The eye of a row: whether the thing is shown in the 3D view. A row has it only where hiding is possible (the origin and its planes and
+ * axes today; bodies and sketches follow with roadmap 3.7, by setting this field in buildTree and nothing else).
+ */
+export interface RowEye {
+  /** The row's own eye: on = shown. */
+  shown: boolean;
+  /** True when something above hides this row (the origin node hides its planes and axes): its eye is off, dimmed and cannot be switched. */
+  covered: boolean;
+}
 
 export interface TreeRow {
   /** Unique and stable, e.g. "component:root", "plane:xy", "sketch:f1", "folder:sketches". */
@@ -22,6 +37,22 @@ export interface TreeRow {
   featureId?: string;
   bodyId?: string;
   state?: StepState;
+  /** The saved view behind a "view" row. */
+  viewId?: string;
+  /** The number of views, on the "views" node, or of analysis entries, on the "analyses" node. */
+  count?: number;
+  /** The analysis entry behind an "analysis" row, its kind, and the small text after its name (what it points at). */
+  analysisId?: string;
+  analysisKind?: Analysis["kind"];
+  detail?: string;
+  /** The eye of the row (absent: the row cannot be hidden). */
+  eye?: RowEye;
+  /** The component behind a component row. */
+  componentId?: string;
+  /** On a body row: how see-through the body is, in percent (only while above 0; absent = opaque). */
+  transparency?: number;
+  /** On a collapsed row that holds bodies (the component, the folder "Körper"): some body below it is see-through, so the row shows the drop. */
+  transparentBelow?: boolean;
 }
 
 export interface TreeText {
@@ -40,7 +71,72 @@ export interface TreeInput {
   text: TreeText;
 }
 
+/** The row ids of the origin node and of the plane and axis rows below it, as the command origin.setHidden names them ("origin", "plane:xz", "axis:y"). */
+export const ORIGIN_ROW_ID = "origin";
+
 export const planeOrder: readonly OriginPlane[] = ["xy", "xz", "yz"];
+
+/** The row ids of the document settings node and its "Einheiten" row; they stand above the component and are not part of buildTree. */
+export const SETTINGS_ROW_ID = "settings";
+export const UNITS_ROW_ID = "units";
+
+/**
+ * The node "Dokumenteinstellungen" with its row "Einheiten" (E86): the document unit is chosen here, in the tree, and not only in the
+ * settings dialog (a deliberate exception). Open or closed, the node is the first row of the tree.
+ */
+export function settingsRows(expanded: boolean, text: { documentSettings: string; units: string }): TreeRow[] {
+  const rows: TreeRow[] = [{ id: SETTINGS_ROW_ID, kind: "settings", label: text.documentSettings, depth: 0, hasChildren: true, expanded }];
+  if (expanded) rows.push({ id: UNITS_ROW_ID, kind: "units", label: text.units, depth: 1, hasChildren: false, expanded: false });
+  return rows;
+}
+
+/** The row ids of the node "Ansichten" (the saved camera views of the document) and of one view in it. */
+export const VIEWS_ROW_ID = "views";
+export const viewRowId = (viewId: string): string => `view:${viewId}`;
+
+/**
+ * The node "Ansichten" and, when it is open, one row per saved view in the order they were saved. The node belongs to the document,
+ * not to a component, so it stands below the component rows and outside the active component's band. The row of the digit keys
+ * under the node is not a row of this list (it is a control, see ViewKeyStrip).
+ */
+export function viewRows(views: readonly NamedView[], expanded: boolean, text: { views: string }): TreeRow[] {
+  const rows: TreeRow[] = [{ id: VIEWS_ROW_ID, kind: "views", label: text.views, depth: 0, hasChildren: true, expanded, count: views.length }];
+  if (expanded) for (const v of views) rows.push({ id: viewRowId(v.id), kind: "view", label: v.name, depth: 1, hasChildren: false, expanded: false, viewId: v.id });
+  return rows;
+}
+
+/** The row ids of the node "Analysen" (the analysis entries of the document) and of one entry in it. */
+export const ANALYSES_ROW_ID = "analyses";
+export const analysisRowId = (id: string): string => `analysis:${id}`;
+
+/**
+ * The node "Analysen" and, when it is open, one row per entry in the order they were made. Like the views the node belongs to the document,
+ * not to a component. Each entry has the eye that shows and hides it; `detail` says what it points at (the window words it).
+ */
+export function analysisRows(entries: readonly Analysis[], expanded: boolean, text: { analyses: string }, detailOf: (entry: Analysis) => string): TreeRow[] {
+  const rows: TreeRow[] = [{ id: ANALYSES_ROW_ID, kind: "analyses", label: text.analyses, depth: 0, hasChildren: true, expanded, count: entries.length }];
+  if (expanded) {
+    for (const e of entries) {
+      rows.push({ id: analysisRowId(e.id), kind: "analysis", label: e.name, depth: 1, hasChildren: false, expanded: false, analysisId: e.id, analysisKind: e.kind, detail: detailOf(e), eye: { shown: e.visible, covered: false } });
+    }
+  }
+  return rows;
+}
+
+/**
+ * What "Zoom auf Auswahl" frames for the item selected in the tree: a body, a component that holds bodies or a sketch. Everything else
+ * (document settings, units, the origin and its parts, folders, views, analyses) has no extent in the view and gives null.
+ */
+export function fitTargetOfRow(row: TreeRow | undefined, doc: Pick<HalfCubeDocument, "components">): FitTarget | null {
+  if (!row) return null;
+  if (row.kind === "body" && row.bodyId) return { kind: "body", bodyId: row.bodyId };
+  if (row.kind === "sketch" && row.featureId) return { kind: "sketch", sketchId: row.featureId };
+  if (row.kind === "component" && row.componentId) {
+    const component = doc.components.find((c) => c.id === row.componentId);
+    return component && component.bodies.length > 0 ? { kind: "component", componentId: row.componentId } : null;
+  }
+  return null;
+}
 
 /** Rows that are open when the window starts. */
 export const initiallyExpanded: readonly string[] = ["component:root", "folder:sketches", "folder:bodies"];
@@ -53,13 +149,26 @@ export function buildTree({ doc, steps, expanded, text }: TreeInput): TreeRow[] 
   const sketches = doc.timeline.filter((f) => f.type === "sketch");
   const bodies = component?.bodies ?? [];
 
-  rows.push({ id: "component:root", kind: "component", label: component?.name ?? "", depth: 0, hasChildren: true, expanded: open("component:root") });
+  const anyTransparent = bodies.some((b) => transparencyOf(b) > 0);
+  const rootOpen = open("component:root");
+  rows.push({
+    id: "component:root",
+    kind: "component",
+    label: component?.name ?? "",
+    depth: 0,
+    hasChildren: true,
+    expanded: rootOpen,
+    ...(component ? { componentId: component.id } : {}),
+    ...(!rootOpen && anyTransparent ? { transparentBelow: true } : {}),
+  });
   if (!open("component:root")) return rows;
 
-  rows.push({ id: "origin", kind: "origin", label: text.origin, depth: 1, hasChildren: true, expanded: open("origin") });
+  const visibility = originVisibilityOf(doc);
+  const covered = !visibility.origin;
+  rows.push({ id: ORIGIN_ROW_ID, kind: "origin", label: text.origin, depth: 1, hasChildren: true, expanded: open("origin"), eye: { shown: visibility.origin, covered: false } });
   if (open("origin")) {
-    for (const plane of planeOrder) rows.push({ id: `plane:${plane}`, kind: "plane", label: text.planes[plane], depth: 2, hasChildren: false, expanded: false, plane });
-    for (const axis of ["x", "y", "z"] as const) rows.push({ id: `axis:${axis}`, kind: "axis", label: text.axes[axis], depth: 2, hasChildren: false, expanded: false, axis });
+    for (const plane of planeOrder) rows.push({ id: `plane:${plane}`, kind: "plane", label: text.planes[plane], depth: 2, hasChildren: false, expanded: false, plane, eye: { shown: visibility.planes[plane] && !covered, covered } });
+    for (const axis of ["x", "y", "z"] as const) rows.push({ id: `axis:${axis}`, kind: "axis", label: text.axes[axis], depth: 2, hasChildren: false, expanded: false, axis, eye: { shown: visibility.axes[axis] && !covered, covered } });
   }
 
   if (sketches.length > 0) {
@@ -73,11 +182,12 @@ export function buildTree({ doc, steps, expanded, text }: TreeInput): TreeRow[] 
   }
 
   if (bodies.length > 0) {
-    rows.push({ id: "folder:bodies", kind: "folder", label: text.bodies, depth: 1, hasChildren: true, expanded: open("folder:bodies") });
+    rows.push({ id: "folder:bodies", kind: "folder", label: text.bodies, depth: 1, hasChildren: true, expanded: open("folder:bodies"), ...(!open("folder:bodies") && anyTransparent ? { transparentBelow: true } : {}) });
     if (open("folder:bodies")) {
       for (const b of bodies) {
         const state = stateOf.get(b.createdBy);
-        rows.push({ id: `body:${b.id}`, kind: "body", label: b.name, depth: 2, hasChildren: false, expanded: false, bodyId: b.id, featureId: b.createdBy, ...(state ? { state } : {}) });
+        const percent = transparencyOf(b);
+        rows.push({ id: `body:${b.id}`, kind: "body", label: b.name, depth: 2, hasChildren: false, expanded: false, bodyId: b.id, featureId: b.createdBy, ...(state ? { state } : {}), ...(percent > 0 ? { transparency: percent } : {}) });
       }
     }
   }

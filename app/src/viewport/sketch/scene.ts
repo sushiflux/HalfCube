@@ -54,14 +54,14 @@ export function curveLineKind(construction: boolean, state: EntityState): LineKi
 /** The curve kinds that get a layer of their own, in drawing order. */
 export const curveKinds: readonly LineKind[] = ["construction", "sketchUnder", "sketchFull", "sketchOver"];
 
-/** Points of a curve as a polyline in the sketch (a circle repeats its first point). */
-export function curvePolyline(c: SceneCurve): UV[] {
-  return c.type === "line" ? [c.a, c.b] : tessellateArc(c.c, c.r, 0, Math.PI * 2);
+/** Points of a curve as a polyline in the sketch (a circle repeats its first point); circles follow `pxPerMm` (see tessellateArc). */
+export function curvePolyline(c: SceneCurve, pxPerMm?: number): UV[] {
+  return c.type === "line" ? [c.a, c.b] : tessellateArc(c.c, c.r, 0, Math.PI * 2, pxPerMm);
 }
 
 /** The world polyline of a curve, owned by `owner`. */
-export function curveWorldPolyline(frame: Frame3, c: SceneCurve, owner: number): Polyline {
-  return { owner, points: curvePolyline(c).map((p) => sketchToWorld(frame, p[0], p[1])) };
+export function curveWorldPolyline(frame: Frame3, c: SceneCurve, owner: number, pxPerMm?: number): Polyline {
+  return { owner, points: curvePolyline(c, pxPerMm).map((p) => sketchToWorld(frame, p[0], p[1])) };
 }
 
 export interface CurveSegments {
@@ -71,13 +71,13 @@ export interface CurveSegments {
   curveIndexes: number[];
 }
 
-/** The segments of all curves, one buffer per line kind. The owner of a segment is the curve's index in scene.curves. */
-export function curveSegments(frame: Frame3, scene: SketchScene): CurveSegments[] {
+/** The segments of all curves, one buffer per line kind. The owner of a segment is the curve's index in scene.curves. Circles follow `pxPerMm`. */
+export function curveSegments(frame: Frame3, scene: SketchScene, pxPerMm?: number): CurveSegments[] {
   const byKind = new Map<LineKind, { polylines: Polyline[]; indexes: number[] }>();
   scene.curves.forEach((c, i) => {
     const kind = curveLineKind(c.construction, c.state);
     const entry = byKind.get(kind) ?? { polylines: [], indexes: [] };
-    entry.polylines.push(curveWorldPolyline(frame, c, i));
+    entry.polylines.push(curveWorldPolyline(frame, c, i, pxPerMm));
     entry.indexes.push(i);
     byKind.set(kind, entry);
   });

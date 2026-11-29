@@ -8,7 +8,7 @@ test("the app starts and shows its version and platform in the status bar", asyn
   await app.open("?lang=en");
   await expect(page.getByTestId("version")).toHaveText(`HalfCube ${expectedVersionDisplay()}`);
   await expect(page.getByTestId("status-bar")).toHaveAttribute("data-platform", "desktop");
-  await expect(page).toHaveTitle("HalfCube");
+  await expect(page).toHaveTitle(/HalfCube$/);
 });
 
 test("the engine starts, passes its self-tests and the app moves on to the welcome screen", async ({ app }) => {

@@ -2,7 +2,7 @@
 // thing out of everything under the pointer. Pure functions (no three.js, no DOM), tested in Node.
 //
 // Picking uses pixel tolerances for lines, which is fine; it never aligns a point to the grid.
-import { cameraBasis, worldToScreen, type CameraBasis, type Lens, type Ray, type ViewState } from "./camera.ts";
+import { cameraBasis, isOrthographic, worldToScreen, type CameraBasis, type Lens, type Ray, type ViewState } from "./camera.ts";
 import type { SegmentBuffers } from "./geometry.ts";
 import { add, dot, scale, sub, type Bounds, type Vec3 } from "./math.ts";
 import type { EntityRef } from "./types.ts";
@@ -79,6 +79,18 @@ export function rayMesh(ray: Ray, positions: Float32Array, indices: Uint32Array)
   return best;
 }
 
+/** Every triangle of an indexed mesh the ray meets, nearest first (the hits of "Durch auswählen"). Linear in the triangle count. */
+export function rayMeshAll(ray: Ray, positions: Float32Array, indices: Uint32Array): MeshHit[] {
+  const hits: MeshHit[] = [];
+  const triangles = indices.length / 3;
+  for (let t = 0; t < triangles; t++) {
+    const i0 = indices[t * 3]! * 3, i1 = indices[t * 3 + 1]! * 3, i2 = indices[t * 3 + 2]! * 3;
+    const hit = rayTriangle(ray, positions[i0]!, positions[i0 + 1]!, positions[i0 + 2]!, positions[i1]!, positions[i1 + 1]!, positions[i1 + 2]!, positions[i2]!, positions[i2 + 1]!, positions[i2 + 2]!);
+    if (hit !== null) hits.push({ triangle: t, t: hit });
+  }
+  return hits.sort((a, b) => a.t - b.t);
+}
+
 // --- lines on the screen ----------------------------------------------------------------------------------------
 
 export interface SegmentHit {
@@ -106,6 +118,7 @@ const NEAR_DEPTH = 1e-3;
 export function nearestSegment(view: ViewState, lens: Lens, buffers: SegmentBuffers, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): SegmentHit | null {
   let best: SegmentHit | null = null;
   const p = buffers.positions;
+  const ortho = isOrthographic(view);
   for (let s = 0; s < buffers.segmentCount; s++) {
     let a: Vec3 = [p[s * 6]!, p[s * 6 + 1]!, p[s * 6 + 2]!];
     let b: Vec3 = [p[s * 6 + 3]!, p[s * 6 + 4]!, p[s * 6 + 5]!];
@@ -119,12 +132,40 @@ export function nearestSegment(view: ViewState, lens: Lens, buffers: SegmentBuff
     const { distance, s: along } = pointSegmentDistance2D(px, py, sa.x, sa.y, sb.x, sb.y);
     if (distance > tolerancePx) continue;
     if (best !== null && distance >= best.distancePx - 1e-9) continue;
-    // Position on the screen segment -> position on the 3D segment (perspective-correct).
-    const t = along * sa.depth / (sb.depth * (1 - along) + along * sa.depth);
+    // Position on the screen segment -> position on the 3D segment (perspective-correct; linear in orthographic).
+    const t = ortho ? along : along * sa.depth / (sb.depth * (1 - along) + along * sa.depth);
     const point = add(a, scale(sub(b, a), t));
     best = { segment: s, owner: buffers.owners[s]!, distancePx: distance, point, depth: sa.depth + (sb.depth - sa.depth) * t };
   }
   return best;
+}
+
+/**
+ * Every owner (edge or sketch entity) of a buffer that has a segment within `tolerancePx` of the pointer: the nearest segment of each,
+ * nearest on the screen first. Same projection and clipping as nearestSegment; used for the hit stack of "Durch auswählen".
+ */
+export function nearOwners(view: ViewState, lens: Lens, buffers: SegmentBuffers, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): SegmentHit[] {
+  const best = new Map<number, SegmentHit>();
+  const p = buffers.positions;
+  const ortho = isOrthographic(view);
+  for (let s = 0; s < buffers.segmentCount; s++) {
+    let a: Vec3 = [p[s * 6]!, p[s * 6 + 1]!, p[s * 6 + 2]!];
+    let b: Vec3 = [p[s * 6 + 3]!, p[s * 6 + 4]!, p[s * 6 + 5]!];
+    const za = dot(sub(a, basis.eye), basis.forward), zb = dot(sub(b, basis.eye), basis.forward);
+    if (za < NEAR_DEPTH && zb < NEAR_DEPTH) continue;
+    if (za < NEAR_DEPTH) a = add(a, scale(sub(b, a), (NEAR_DEPTH - za) / (zb - za)));
+    else if (zb < NEAR_DEPTH) b = add(b, scale(sub(a, b), (NEAR_DEPTH - zb) / (za - zb)));
+    const sa = worldToScreen(view, lens, a, basis), sb = worldToScreen(view, lens, b, basis);
+    if (!sa || !sb) continue;
+    const { distance, s: along } = pointSegmentDistance2D(px, py, sa.x, sa.y, sb.x, sb.y);
+    if (distance > tolerancePx) continue;
+    const owner = buffers.owners[s]!;
+    const known = best.get(owner);
+    if (known && distance >= known.distancePx - 1e-9) continue;
+    const t = ortho ? along : along * sa.depth / (sb.depth * (1 - along) + along * sa.depth);
+    best.set(owner, { segment: s, owner, distancePx: distance, point: add(a, scale(sub(b, a), t)), depth: sa.depth + (sb.depth - sa.depth) * t });
+  }
+  return [...best.values()].sort((x, y) => x.distancePx - y.distancePx);
 }
 
 // --- choosing one thing -----------------------------------------------------------------------------------------

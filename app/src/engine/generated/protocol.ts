@@ -3,7 +3,7 @@
 // A message is a UTF-8 JSON header plus an optional binary payload. Commands go from the client to the engine and carry a client-chosen request id; every engine message that answers a command carries that id as replyTo. Desktop: the engine is a child process, both directions use length-prefixed frames on stdin/stdout.
 
 /** Protocol version; hello must name exactly this one. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** First four bytes of every stdio frame: 'H' 'C' 'E' '1' (frame format 1), read as a little-endian u32. */
 export const FRAME_MAGIC = 0x31454348;
@@ -27,6 +27,30 @@ export const PING_INTERVAL_MS = 1000;
 export const PING_TIMEOUT_MS = 5000;
 /** Identifies this message protocol. hello carries it in both directions and each side refuses a peer that names a different one: the version number alone is the same in unrelated builds, and a program must never talk to an engine whose messages mean something else. It stays the same for the whole protocol line; a breaking change raises the protocol version. */
 export const PROTOCOL_ID = "d60beafbc03237e2";
+/** Identifies the .hcube container: files are recognised by this value in manifest.json (field format), not by their extension. A ZIP without it, or with another value, is not a HalfCube file (HC-FILE-003). It must never change once a version has been published, or older files would no longer be recognised. */
+export const DOCUMENT_FORMAT_ID = "22c91ccdb377a33b";
+/** Domain separation for the history digest; the geometry cache is only trusted when the digest matches. manifest.json (field historyDigest) holds SHA-256 over this value, a zero byte and the canonical history.json text, as 64 lowercase hex characters. It must never change once a version has been published, or older files would no longer verify. */
+export const HISTORY_DIGEST_CONTEXT = "cfeed3c23839ab8f";
+/** Largest .hcube file the engine opens (256 MiB). Checked before anything is read from it. */
+export const MAX_PROJECT_FILE_BYTES = 268435456;
+/** Largest number of entries (files) inside a .hcube container. */
+export const MAX_PROJECT_ENTRIES = 1000;
+/** Largest unpacked manifest.json (64 KiB). */
+export const MAX_MANIFEST_BYTES = 65536;
+/** Largest unpacked history.json (12 MiB); also the largest history document.pack accepts. */
+export const MAX_HISTORY_BYTES = 12582912;
+/** Largest thumbnail PNG inside a .hcube container (2 MiB). */
+export const MAX_THUMBNAIL_BYTES = 2097152;
+/** Largest width and largest height of the thumbnail in pixels. */
+export const MAX_THUMBNAIL_PIXELS = 1024;
+/** Largest total size of all entries of a .hcube container after unpacking (512 MiB). */
+export const MAX_UNPACKED_BYTES = 536870912;
+/** Largest ratio of unpacked to packed size accepted for one entry; a higher ratio is treated as a decompression bomb. */
+export const MAX_COMPRESSION_RATIO = 1000;
+/** Deepest nesting of arrays and objects accepted in manifest.json and history.json. */
+export const MAX_JSON_DEPTH = 64;
+/** Longest entry name (UTF-8 bytes) inside a .hcube container. */
+export const MAX_ENTRY_NAME_BYTES = 255;
 /** File name of the native engine without extension (.exe on Windows). */
 export const NATIVE_EXECUTABLE = "halfcube-engine";
 
@@ -42,6 +66,12 @@ export const ERROR_CODES = [
   "stale_revision",
   "bad_document",
   "unsupported_document",
+  "not_a_project_file",
+  "damaged_project_file",
+  "newer_format",
+  "refused_structure",
+  "limit_exceeded",
+  "unknown_body",
   "internal",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -207,6 +237,8 @@ export interface Body {
   /** Id of the timeline step that creates the body. */
   createdBy: string;
   visible: boolean;
+  /** How see-through the body is drawn, in percent: a whole number from 5 to 90 in steps of 5 (the view's opacity is 1 - transparency / 100). Absent: 0, opaque; the field is only written while it is above 0, so a body has exactly one stored form per value. Display only: the engine does not read it, and it never decides what can be picked. */
+  transparency?: number;
 }
 
 /** A component with its bodies. Only the top component root so far. */
@@ -221,12 +253,202 @@ export interface Parameter {
   id: string;
   name: string;
   value: Quantity;
+  /** The text the user typed for the value (for example "40 mm" or "1.5 in"), shown again when the parameter is edited. In format 1 it is only a plain quantity text; formulas come with roadmap 2.4. value is what counts; the engine does not read expression. Absent in documents from before it existed (readers show value). */
+  expression?: string;
 }
 
-/** Settings stored with the document. */
+/** Settings stored with the document. They decide how quantities are shown and typed; every stored quantity stays in mm and degrees whatever they say. The engine does not read them. */
 export interface DocumentSettings {
-  lengthUnit: "mm";
+  /** Unit lengths are shown in and a number without a unit is typed in. Stored lengths stay in mm. */
+  lengthUnit: "mm" | "cm" | "m" | "in" | "ft";
+  /** Decimals shown for lengths (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed. Default 3. */
+  lengthDecimals?: number;
+  /** Decimals shown for angles (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed. Default 3. */
+  angleDecimals?: number;
 }
+
+/** A point or direction in model coordinates (mm), right-handed, Z up. */
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/** A camera as plain world data (mm, right-handed, Z up): what a saved view stores. The engine does not read it. */
+export interface ViewPose {
+  /** The point the camera looks at. */
+  target: Vec3;
+  /** Where the camera is; never equal to target. */
+  eye: Vec3;
+  /** Direction that points up on the screen; not parallel to eye - target. Readers normalise it, so it need not be a unit vector. */
+  up: Vec3;
+  projection: "perspective" | "orthographic";
+  /** Visible height of the orthographic view in mm (greater than 0). Kept for a perspective pose too, so switching the projection after recalling the view gives the same size. */
+  orthoHeight: number;
+}
+
+/** A saved camera view of the document. The ten places of the digit keys (Ctrl + digit saves, the digit alone jumps there) are the views whose key is set; a view without a key is a named view that a later list in the browser tree shows. At most one view per key. The engine does not read the views. */
+export interface NamedView {
+  /** Kind letter v plus a number from the document counter nextId (v12); unique, never reused. */
+  id: string;
+  /** As the user sees it (not empty). The default for a digit key is "View 3" / "Ansicht 3", written in the language the program had when it was saved. */
+  name: string;
+  /** The digit key the view is on, or null. At most one view per key. */
+  key: "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | null;
+  pose: ViewPose;
+}
+
+/** The viewing direction the Home button of the 3D view returns to, set by the user with "Aktuelle Ansicht als Startansicht festlegen". The view then looks along it and is fitted to everything; the projection is not part of it. Absent: the standard isometric direction (from the front, the right and above). The engine does not read it. */
+export interface StartView {
+  /** From the target towards the eye (the way the eye lies from what is looked at); not the zero vector. Readers normalise it, so it need not be a unit vector. */
+  direction: Vec3;
+  /** Direction that points up on the screen; not the zero vector and not parallel to direction. Readers normalise it, so it need not be a unit vector. */
+  up: Vec3;
+}
+
+/** What the user has hidden with the eyes of the browser node Ursprung (the eye of the node and the eye of each origin plane and axis below it). A part that is not listed is shown. The document keeps this field only while something is hidden; absent means the whole origin is shown. The engine does not read it. */
+export interface OriginHidden {
+  /** true: the node Ursprung is hidden, so its point, planes, axes and direction marks are. Absent: false. */
+  origin?: boolean;
+  /** The origin planes that are hidden by their own eye, in the order XY, XZ, YZ without repeats. Absent: none. */
+  planes?: ("xy" | "xz" | "yz")[];
+  /** The origin axes that are hidden by their own eye, in the order X, Y, Z without repeats. Absent: none. */
+  axes?: ("x" | "y" | "z")[];
+}
+
+/** A face of a body by its persistent name (BodyFace.name, e.g. f12:side:l7). */
+export interface BodyFaceRef {
+  /** Id of the body. */
+  body: string;
+  /** Persistent face name. */
+  face: string;
+}
+
+/** An edge of a body by its persistent name (BodyEdge.name, e.g. f12:start:c3). */
+export interface BodyEdgeRef {
+  /** Id of the body. */
+  body: string;
+  /** Persistent edge name. */
+  edge: string;
+}
+
+/** Every body of one component, with all its occurrences. The entry keeps this component when another one is activated. */
+export interface ComponentSurfaceTarget {
+  kind: "component";
+  /** Id of the component. */
+  component: string;
+}
+
+/** Every visible body of the document. */
+export interface AllBodiesSurfaceTarget {
+  kind: "allBodies";
+}
+
+/** Chosen faces, by body and persistent face name. A name the current geometry no longer has is kept and shown as missing; it is never guessed. */
+export interface FacesSurfaceTarget {
+  kind: "faces";
+  /** Not empty. */
+  faces: BodyFaceRef[];
+}
+
+/** What a zebra or curvature map analysis colours. */
+export type SurfaceTarget = ComponentSurfaceTarget | AllBodiesSurfaceTarget | FacesSurfaceTarget;
+
+/** Chosen edges of bodies, by body and persistent edge name. A name the current geometry no longer has is kept and shown as missing. */
+export interface EdgesCombTarget {
+  kind: "edges";
+  /** Not empty. */
+  edges: BodyEdgeRef[];
+}
+
+/** Chosen curves (lines, circles) of one sketch. The comb belongs to that sketch: it goes when the sketch goes. */
+export interface SketchCurvesCombTarget {
+  kind: "sketchCurves";
+  /** Id of the sketch step. */
+  sketch: string;
+  /** Ids of curves of that sketch; not empty. */
+  curves: string[];
+}
+
+/** Every curve of one sketch that is not a construction curve. The comb belongs to that sketch: it goes when the sketch goes. */
+export interface SketchCombTarget {
+  kind: "sketch";
+  /** Id of the sketch step. */
+  sketch: string;
+}
+
+/** What a curvature comb is drawn on. */
+export type CombTarget = EdgesCombTarget | SketchCurvesCombTarget | SketchCombTarget;
+
+/** The values the colour bar of a curvature map spans. auto: chosen from the values of the target each time (min and max are then not used, but kept so switching back to manual brings them back); manual: from min to max, values outside are clamped to the end colours. 1/mm, Gaussian curvature 1/mm^2; min less than max. */
+export interface CurvatureRange {
+  mode: "auto" | "manual";
+  min: number;
+  max: number;
+}
+
+/** Zebra stripes: the reflection of a striped environment on the target faces shows where faces meet smoothly. Stored in the document; the engine does not read it. */
+export interface ZebraAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "zebra";
+  /** As the user sees it (not empty), e.g. Zebra 1. */
+  name: string;
+  /** The eye in the browser tree. Of the visible zebra and curvature map entries only one colours a body at a time. */
+  visible: boolean;
+  target: SurfaceTarget;
+  direction: "horizontal" | "vertical" | "diagonal";
+  /** Distance between two stripes in degrees of the reflected direction. */
+  spacing: number;
+  /** environment: the stripes stay in place when the view turns; view: they turn with it. */
+  fixedTo: "environment" | "view";
+  /** How finely the target faces are cut for the analysis (analysis.surfaceCurvature accuracy); never coarser than fine. */
+  accuracy: "fine" | "veryFine";
+  /** Draw the body edges over the stripes. */
+  showEdges: boolean;
+}
+
+/** Curvature map: the target faces are coloured by their curvature at every mesh point (values from the engine, computed from the surface itself). Stored in the document; the engine does not read it. */
+export interface CurvatureMapAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "curvatureMap";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. Of the visible zebra and curvature map entries only one colours a body at a time. */
+  visible: boolean;
+  target: SurfaceTarget;
+  /** gaussian K = k1 k2 (1/mm^2), mean H = (k1 + k2) / 2, max = max(|k1|, |k2|) (both 1/mm); k1 and k2 positive where the face is convex seen from outside. */
+  curvature: "gaussian" | "mean" | "max";
+  range: CurvatureRange;
+  /** How finely the target faces are cut for the analysis; never coarser than fine. */
+  accuracy: "fine" | "veryFine";
+  /** Draw the body edges over the colours. */
+  showEdges: boolean;
+}
+
+/** Curvature comb: teeth along curves whose length is the curvature at that point, evenly spaced by arc length (never denser where the curvature is high). Stored in the document; the engine does not read it. */
+export interface CurvatureCombAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "curvatureComb";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. Combs draw lines, not colours, so any number of them can be visible. */
+  visible: boolean;
+  target: CombTarget;
+  /** Number of teeth over the whole target, spread evenly by arc length over all its curves. */
+  teeth: number;
+  /** Tooth length in mm per 1/mm of curvature. */
+  lengthScale: number;
+  /** Draw the line through the tooth tips. */
+  envelope: boolean;
+  /** outside: teeth point away from the centre of curvature; inside: towards it. */
+  side: "outside" | "inside";
+}
+
+/** An analysis entry of the browser node Analyses, told apart by kind. */
+export type Analysis = ZebraAnalysis | CurvatureMapAnalysis | CurvatureCombAnalysis;
 
 /** A HalfCube document: the timeline with its sketches and extrusions plus the components with their bodies. */
 export interface HalfCubeDocument {
@@ -241,6 +463,14 @@ export interface HalfCubeDocument {
   parameters: Parameter[];
   components: Component[];
   timeline: Feature[];
+  /** Saved camera views (the digit keys and, later, named views), in the order they were first saved. Absent: none. The engine does not read them. */
+  views?: NamedView[];
+  /** Analysis entries (zebra, curvature map, curvature comb) in the order they were made. Absent: none. The engine does not read them. */
+  analyses?: Analysis[];
+  /** The parts of the origin the user has hidden with the eyes of the browser node Ursprung (OriginHidden). Absent: the whole origin is shown. The engine does not read it. */
+  originHidden?: OriginHidden;
+  /** The start view of the 3D view (StartView): the direction the Home button returns to. Absent: the standard isometric direction. The engine does not read it. */
+  startView?: StartView;
 }
 
 // ---------------------------------------------------------------- shared types
@@ -298,6 +528,16 @@ export interface Limits {
   maxRequestId: number;
 }
 
+/** Which size limit of a project file was exceeded (error code limit_exceeded). The UI builds the translated text from these three values. */
+export interface LimitDetail {
+  /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name. */
+  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes";
+  /** What was found (bytes, pixels, a count, a ratio or a depth, as what says). When the engine stopped at the limit without reading further, the first value past it. */
+  actual: number;
+  /** The limit (the matching constant). */
+  allowed: number;
+}
+
 /** One modelling operation of the kernel self-test with its validity and plausibility check. */
 export interface KernelSelftestStep {
   /** box, hole or fillet. */
@@ -314,13 +554,6 @@ export interface KernelSelftestStep {
   timeMs: number;
   /** Why the step failed; missing when it passed. */
   problem?: string;
-}
-
-/** A point or direction in model coordinates (mm), right-handed, Z up. */
-export interface Vec3 {
-  x: number;
-  y: number;
-  z: number;
 }
 
 /** Placement of a sketch plane in the model: a sketch point (u, v) lies at origin + u * u + v * v. normal = u x v. */
@@ -506,6 +739,58 @@ export interface ModelTimings {
   totalMs: number;
 }
 
+/** A face of an analysis mesh: its triangles and its own vertices (vertices are not shared between faces). */
+export interface CurvatureFace {
+  /** Persistent face name. */
+  name: string;
+  surface: "plane" | "cylinder" | "cone" | "sphere" | "torus" | "bspline" | "other";
+  triangleStart: number;
+  triangleCount: number;
+  vertexStart: number;
+  vertexCount: number;
+  /** Vertices where the surface has no defined curvature (a singular point such as a cone apex or a sphere pole): their k1 and k2 are the mean of the defined values at the vertices that share a triangle with them, or 0 when none of those has one. Their normal is the one meshBody would give (the mean of the triangle normals there). */
+  estimatedVertices: number;
+}
+
+/** Triangle mesh of the analysed faces in the payload, in model coordinates. positions, normals: Float32 x, y, z per vertex; normals are unit vectors pointing out of the material, taken from the surface at each vertex exactly like the body mesh of model.sync. k1, k2: Float32 per vertex, the principal curvatures in 1/mm with k1 >= k2, positive where the face is convex seen from outside (the centre of curvature lies inside the material, like on a ball), negative where it is concave (a hole); a plane has 0 and 0. Never NaN or infinite. indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces. No parameter-space data of the faces is sent. */
+export interface CurvatureMesh {
+  vertexCount: number;
+  triangleCount: number;
+  positions: BufferRef;
+  normals: BufferRef;
+  indices: BufferRef;
+  triangleFace: BufferRef;
+  k1: BufferRef;
+  k2: BufferRef;
+}
+
+/** One edge of an edge comb: its samples are sampleCount entries from sampleStart in the sample buffers, in the direction of the edge from start to end, the first at start and the last at end. */
+export interface CombCurve {
+  body: string;
+  /** Persistent edge name. */
+  edge: string;
+  /** meshKey of the body this comb was computed on; when it differs from the body the UI shows, the comb is out of date. */
+  meshKey: string;
+  /** Arc length in mm. */
+  length: number;
+  /** The edge ends where it starts (a full circle); the last sample then repeats the first. */
+  closed: boolean;
+  start: Vec3;
+  end: Vec3;
+  sampleStart: number;
+  sampleCount: number;
+  /** Samples where the curve has no defined curvature: their value and direction are those of the nearest sample of the same edge that has one, or 0 and a zero vector when none has. */
+  estimatedSamples: number;
+}
+
+/** Samples of a curvature comb in the payload. points: Float32 x, y, z on the curve; directions: Float32 x, y, z, the unit vector from the point towards the centre of curvature, or 0, 0, 0 where the curve is straight; curvature: Float32 per sample, 1/mm, never negative (a space curve has no sign; the direction says where the centre is). Never NaN or infinite. */
+export interface CombSamples {
+  sampleCount: number;
+  points: BufferRef;
+  directions: BufferRef;
+  curvature: BufferRef;
+}
+
 // ---------------------------------------------------------------- client -> engine
 
 /** First command of every connection. Compares the protocol version; every other command is refused before it. */
@@ -585,6 +870,52 @@ export interface ModelSyncCommand {
   purpose: "commit" | "preview";
   /** Steps that are being previewed; bodies they build or change are marked preview. */
   previewFeatures?: string[];
+  /** How finely curved faces and edges are cut into triangles and line segments for display (the engine maps the level to chord deviation and angle). It never changes the geometry, its checks or its volume. A step is meshed again when the level differs from the one its cached mesh was made with, and its mesh key changes with the level (normal keeps the keys it always had). Default "normal". */
+  displayAccuracy?: "normal" | "fine" | "veryFine";
+}
+
+/** Builds a .hcube container (ZIP with manifest.json, history.json and an optional thumbnail) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business. Carries a binary payload (send it with the request): The parts named by history and thumbnail, each starting at a multiple of payloadAlignment: the UTF-8 text of history.json and, optionally, the PNG of the thumbnail. history.json is hashed exactly as given, so the caller must send the canonical text. */
+export interface DocumentPackCommand {
+  type: "document.pack";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** The canonical history.json text (UTF-8) inside the payload; at most maxHistoryBytes. */
+  history: BufferRef;
+  /** A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none. */
+  thumbnail?: BufferRef;
+}
+
+/** Reads a .hcube container and returns what is in it: the manifest facts, the history.json text and the thumbnail. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business. Carries a binary payload (send it with the request): The .hcube file bytes, as named by file. */
+export interface DocumentUnpackCommand {
+  type: "document.unpack";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** The container inside the payload; at most maxProjectFileBytes. */
+  file: BufferRef;
+}
+
+/** Mesh, normals and principal curvatures of faces of one body of the last model.sync, for the zebra and the curvature map. The faces are cut on a copy of the body with only the chord deviation and the angle of the accuracy level, so the body and its display mesh stay exactly as they are. Curvatures come from the surface itself at every mesh vertex. */
+export interface AnalysisSurfaceCurvatureCommand {
+  type: "analysis.surfaceCurvature";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Id of a body the last model.sync built; otherwise unknown_body. */
+  body: string;
+  /** Persistent face names; absent = every face of the body. Names the body does not have are listed in missingFaces and skipped. */
+  faces?: string[];
+  /** Same chord deviation and angle as the display accuracy of the same name. There is no normal level: it lets zebra stripes shift by up to half a stripe on doubly curved faces. Default "fine". */
+  accuracy?: "fine" | "veryFine";
+}
+
+/** Curvature comb of edges of bodies of the last model.sync: samples evenly spaced by arc length over all listed edges together (the same spacing on every edge, never denser where the curvature is high), each edge sampled from its start to its end. Curvatures come from the curve itself. */
+export interface AnalysisEdgeCombCommand {
+  type: "analysis.edgeComb";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Edges by body and persistent name. Edges of bodies the last model.sync did not build, and names a body does not have, are listed in missing and skipped. */
+  edges: BodyEdgeRef[];
+  /** Number of intervals over the total length of all found edges: spacing = total length / teeth. Each edge gets round(length / spacing) intervals, at least 1 (an open edge) or 4 (a closed edge), so it has one sample more than intervals. */
+  teeth: number;
 }
 
 /** Test only: ends the engine on purpose (the process dies). Used to test the desktop supervisor and its restart of the engine. Only in engines built with test commands. */
@@ -615,6 +946,10 @@ export type Command =
   | DiagnosticsSolverSelftestCommand
   | SketchSolveCommand
   | ModelSyncCommand
+  | DocumentPackCommand
+  | DocumentUnpackCommand
+  | AnalysisSurfaceCurvatureCommand
+  | AnalysisEdgeCombCommand
   | DiagnosticsCrashCommand
   | DiagnosticsHangCommand;
 export type CommandType = Command["type"];
@@ -628,6 +963,10 @@ export const COMMAND_TYPES = [
   "diagnostics.solverSelftest",
   "sketch.solve",
   "model.sync",
+  "document.pack",
+  "document.unpack",
+  "analysis.surfaceCurvature",
+  "analysis.edgeComb",
   "diagnostics.crash",
   "diagnostics.hang",
 ] as const;
@@ -636,6 +975,11 @@ export const IMMEDIATE_COMMAND_TYPES = [
   "hello",
   "ping",
   "cancel",
+] as const;
+/** Commands that must arrive with a binary payload; every other command is refused when a payload arrives. */
+export const PAYLOAD_COMMAND_TYPES = [
+  "document.pack",
+  "document.unpack",
 ] as const;
 /** Only accepted by engines built with test commands. */
 export const TEST_COMMAND_TYPES = [
@@ -791,6 +1135,77 @@ export interface ModelResult {
   timings: ModelTimings;
 }
 
+/** Answer to document.pack. The .hcube bytes are in the payload. */
+export interface DocumentPackResult {
+  type: "documentPackResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The container inside the payload. */
+  file: BufferRef;
+  /** Format version written to the manifest (constant documentFormat). */
+  formatVersion: number;
+  /** The digest written to the manifest: 64 lowercase hex characters (see historyDigestContext). */
+  historyDigest: string;
+}
+
+/** Answer to document.unpack. history.json and the thumbnail are in the payload. */
+export interface DocumentUnpackResult {
+  type: "documentUnpackResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** Format version the manifest names; never newer than helloResult.documentFormat (newer files are refused with newer_format). */
+  formatVersion: number;
+  /** Version of the program that wrote the file (manifest field), for messages; absent when the manifest has none. */
+  writtenBy?: string;
+  /** When the file was written, UTC, ISO 8601 (manifest field); absent when the manifest has none. */
+  savedAt?: string;
+  /** The digest stored in the manifest. The engine has checked it against the history.json text; a mismatch is damaged_project_file. */
+  historyDigest: string;
+  /** The history.json text (UTF-8) inside the payload; at most maxHistoryBytes. The engine does not check it against the document schema. */
+  history: BufferRef;
+  /** The thumbnail PNG inside the payload; absent when the file has none. */
+  thumbnail?: BufferRef;
+}
+
+/** Answer to analysis.surfaceCurvature. The mesh buffers are in the payload. */
+export interface SurfaceCurvatureResult {
+  type: "surfaceCurvatureResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  body: string;
+  /** meshKey of the body as the last model.sync returned it; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey: string;
+  /** The model.sync revision whose body was analysed. */
+  revision: number;
+  accuracy: "fine" | "veryFine";
+  /** In the order of the request (absent faces: the order of the body's faces in modelResult). */
+  faces: CurvatureFace[];
+  /** Requested face names the body does not have. */
+  missingFaces: string[];
+  mesh: CurvatureMesh;
+  meshMs: number;
+  timeMs: number;
+}
+
+/** Answer to analysis.edgeComb. The sample buffers are in the payload. */
+export interface EdgeCombResult {
+  type: "edgeCombResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were used. */
+  revision: number;
+  /** Target distance between two samples along the curves, mm (total length / teeth); 0 when no edge was found. */
+  spacing: number;
+  /** Sum of the arc lengths of all found edges, mm. */
+  totalLength: number;
+  /** In the order of the request. */
+  curves: CombCurve[];
+  /** Requested edges that were not found. */
+  missing: BodyEdgeRef[];
+  samples: CombSamples;
+  timeMs: number;
+}
+
 /** Answer to diagnostics.hang in busy mode. */
 export interface HangResult {
   type: "hangResult";
@@ -813,6 +1228,10 @@ export interface ErrorMessage {
   detail?: string;
   /** Type of the failed command, when known. */
   command?: string;
+  /** Only with limit_exceeded: which limit, what was found, what is allowed. */
+  limit?: LimitDetail;
+  /** Only with newer_format: the format version the file names. */
+  fileFormat?: number;
 }
 
 export type EngineMessage =
@@ -824,6 +1243,10 @@ export type EngineMessage =
   | SolverSelftestResult
   | SketchSolveResult
   | ModelResult
+  | DocumentPackResult
+  | DocumentUnpackResult
+  | SurfaceCurvatureResult
+  | EdgeCombResult
   | HangResult
   | ErrorMessage;
 export type EngineMessageType = EngineMessage["type"];
@@ -838,6 +1261,10 @@ export interface CommandReplies {
   "diagnostics.solverSelftest": SolverSelftestResult;
   "sketch.solve": SketchSolveResult;
   "model.sync": ModelResult;
+  "document.pack": DocumentPackResult;
+  "document.unpack": DocumentUnpackResult;
+  "analysis.surfaceCurvature": SurfaceCurvatureResult;
+  "analysis.edgeComb": EdgeCombResult;
   "diagnostics.crash": never;
   "diagnostics.hang": HangResult;
 }
@@ -852,6 +1279,10 @@ export const REPLY_TYPES = {
   "diagnostics.solverSelftest": "solverSelftestResult",
   "sketch.solve": "sketchSolveResult",
   "model.sync": "modelResult",
+  "document.pack": "documentPackResult",
+  "document.unpack": "documentUnpackResult",
+  "analysis.surfaceCurvature": "surfaceCurvatureResult",
+  "analysis.edgeComb": "edgeCombResult",
   "diagnostics.crash": null,
   "diagnostics.hang": "hangResult",
 } as const satisfies Record<CommandType, EngineMessageType | null>;

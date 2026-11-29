@@ -1,7 +1,7 @@
 {
   "name": "solve-profiles-hole",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -322,8 +322,8 @@
         "z": 1
       }
     },
-    "profilesMs": 1.0426,
-    "timeMs": 1.273
+    "profilesMs": 1.0257,
+    "timeMs": 1.2116
   },
   "payload": "solve-profiles-hole.bin"
 }

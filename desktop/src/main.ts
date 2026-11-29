@@ -31,6 +31,8 @@ import { branding } from "../../app/src/branding.ts";
 import { currentVersion } from "../../app/src/version.ts";
 import { chooseDisplay, parseDisplayTarget, sameRect, windowRectOn, type DisplayInfo, type DisplayTarget, type Rect } from "./display-choice.ts";
 import { installEngineIpc } from "./engine-ipc.ts";
+import { installFiles } from "./files/files-main.ts";
+import { installRecovery } from "./recovery/recovery-main.ts";
 import { installExternalIpc } from "./external-ipc.ts";
 import { resolveEngineExecutable, sessionDataDir, setupChoicesPath } from "./engine-path.ts";
 import { showMinimizedNoActivate } from "./native-window.ts";
@@ -201,8 +203,12 @@ function createWindow(): BrowserWindow {
   });
   if (plan) placeOnDisplay(win, plan);
   win.removeMenu();
-  // The window title is "<name> <version>"; the page title must not replace it.
-  win.on("page-title-updated", (event) => event.preventDefault());
+  // The window title is the page title (the page writes "<document> ● – <product>", the dot while the document is unsaved) with the
+  // version behind it, so the version stays visible; the default page title "<product>" gives "<product> <version>".
+  win.on("page-title-updated", (event, title) => {
+    event.preventDefault();
+    win.setTitle(`${title} ${currentVersion().display}`);
+  });
   if (background) {
     // Diagnostics for background starts: any activation or restore of the window shows up in the log. With focusable
     // false a "focus" line before the user restored the window means Chromium activated it after all (a regression);
@@ -231,6 +237,9 @@ function createWindow(): BrowserWindow {
       // is a normal window that can be activated, and it takes the activation the user asked for.
       win.once("restore", () => {
         win.setFocusable(true);
+        // The native minimized show above bypasses Chromium's own show path, so Chromium still treats the window as hidden and its
+        // compositor presents no frames: the restored window would stay white. show() goes through Chromium and starts painting.
+        win.show();
         win.focus();
         log("Fenster vom Benutzer wiederhergestellt: ab jetzt ein normales Fenster.");
       });
@@ -336,7 +345,26 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     // A scheduled update is handed to the updater when the program ends (the engine is killed in the handler above).
     app.on("before-quit", () => updates.onBeforeQuit());
 
+    // Project files: open and save through native dialogs, the lock file, and the "may I close?" question to the page.
+    // The guard stops vetoing once the program quits (before-quit, e.g. the updater's restart); locks still ours go at the end.
+    const files = installFiles({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    app.on("before-quit", () => files.onBeforeQuit());
+    app.on("will-quit", () => files.onWillQuit());
+
+    // Autosave entries and the offer after a crash. A clean end removes this instance's entries.
+    const recovery = installRecovery({
+      files: files.service,
+      folder: join(app.getPath("userData"), "recovery"),
+      isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
+      log,
+    });
+    app.on("will-quit", () => recovery.onWillQuit());
+    // A window that closes without the page's decision (crashed page, no answer) keeps its autosave entries.
+    files.onKeepBackups((webContentsId) => recovery.keepBackups(webContentsId));
+
     mainWindow = createWindow();
+    files.attachWindow(mainWindow);
+    recovery.attachWindow(mainWindow);
   });
 
   app.on("window-all-closed", () => app.quit());

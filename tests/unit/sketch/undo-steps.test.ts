@@ -6,7 +6,7 @@ import { DocumentStore } from "../../../app/src/document/store.ts";
 import type { SketchData } from "../../../app/src/document/types.ts";
 import { sketchFeature } from "../../../app/src/model/doc-edit.ts";
 import { SketchEditorImpl } from "../../../app/src/model/sketch-editor.ts";
-import { SketchHistory } from "../../../app/src/screens/sketch/history.ts";
+import { SketchHistory } from "../../../app/src/model/sketch-history.ts";
 import { SketchSession, type RejectChoice, type Rejection } from "../../../app/src/screens/sketch/session.ts";
 import { document } from "../../fixtures/engine/cases.ts";
 import { solveLink, type SolveLinkOptions } from "../model/solve-link.ts";
@@ -181,6 +181,39 @@ describe("tools and undo steps (fake editor)", () => {
       await r.session.commitDimEdit();
       expect(fake.undoSteps).toBe(before + 1);
       expect(fake.calls.filter((c) => c.name === "beginGroup")).toHaveLength(1); // only the placing
+    });
+  });
+
+  describe("while a command's undo group is open (a command waits for the engine), the gestures that group ignore the input", () => {
+    it("a typed rectangle is not committed, nothing throws, and it commits once the group is closed", async () => {
+      r.session.setTool("rectangle");
+      await r.click(10, 10);
+      r.move(-5, 0);
+      r.session.key({ key: "6", ctrl: false, alt: false, meta: false, shift: false });
+      r.session.setTyped("width", "60");
+      r.session.nextTyped();
+      r.session.setTyped("height", "30");
+      const commands = fake.beginGroup(); // what a running command keeps open
+      await r.session.commitTyped();
+      expect(fake.calls.map((c) => c.name)).not.toContain("addRectangle");
+      expect(fake.undoSteps).toBe(0);
+      expect(fake.grouping).toBe(true); // the command's group is untouched
+      commands.close();
+      await r.session.commitTyped();
+      expect(fake.undoSteps).toBe(1);
+      expect(fake.grouping).toBe(false);
+    });
+
+    it("placing a dimension is ignored: no group is begun, nothing is joined", async () => {
+      const commands = fake.beginGroup();
+      r.session.setTool("dimension");
+      await r.click(20, 0);
+      await r.click(20, 8);
+      expect(fake.calls.filter((c) => c.name === "beginGroup")).toHaveLength(1); // only the command's
+      expect(fake.calls.map((c) => c.name)).not.toContain("addDimension");
+      expect(fake.undoSteps).toBe(0);
+      commands.close();
+      expect(fake.grouping).toBe(false);
     });
   });
 

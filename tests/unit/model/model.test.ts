@@ -4,6 +4,7 @@ import type { Reply } from "../../../app/src/engine/client.ts";
 import { EngineCrashedError } from "../../../app/src/engine/errors.ts";
 import { DocumentStore } from "../../../app/src/document/store.ts";
 import type { EngineLink } from "../../../app/src/model/engine-link.ts";
+import type { DisplayAccuracy, DisplayAccuracySource } from "../../../app/src/model/display-accuracy.ts";
 import { LatestOnly } from "../../../app/src/model/latest-only.ts";
 import { ModelSync } from "../../../app/src/model/model-sync.ts";
 import { document, rectangle } from "../../fixtures/engine/cases.ts";
@@ -105,7 +106,7 @@ describe("LatestOnly", () => {
 
 /** A link whose model.sync answers the test plays by hand. */
 function fakeLink() {
-  const requests: { revision: number; purpose: string; features?: string[]; answer: ReturnType<typeof deferred<Reply<"model.sync">>> }[] = [];
+  const requests: { revision: number; purpose: string; features?: string[]; displayAccuracy?: string; answer: ReturnType<typeof deferred<Reply<"model.sync">>> }[] = [];
   const listeners = new Set<() => void>();
   let ready = true;
   const link: EngineLink = {
@@ -114,9 +115,15 @@ function fakeLink() {
       listeners.add(l);
       return () => listeners.delete(l);
     },
-    request: ((command: { type: string; revision: number; purpose: string; previewFeatures?: string[] }) => {
+    request: ((command: { type: string; revision: number; purpose: string; previewFeatures?: string[]; displayAccuracy?: string }) => {
       const answer = deferred<Reply<"model.sync">>();
-      requests.push({ revision: command.revision, purpose: command.purpose, ...(command.previewFeatures ? { features: command.previewFeatures } : {}), answer });
+      requests.push({
+        revision: command.revision,
+        purpose: command.purpose,
+        ...(command.previewFeatures ? { features: command.previewFeatures } : {}),
+        ...(command.displayAccuracy ? { displayAccuracy: command.displayAccuracy } : {}),
+        answer,
+      });
       return { id: requests.length, reply: answer.promise };
     }) as unknown as EngineLink["request"],
     cancel: () => {},
@@ -161,6 +168,79 @@ describe("ModelSync", () => {
     expect(f.requests.map((r) => r.revision)).toEqual([1, 2, 3]);
   });
 
+  it("sends nothing for a commit that only saves a camera view, and resumes with the next real change", async () => {
+    const f = fakeLink();
+    const store = new DocumentStore(document(rectangle(3)));
+    const sync = new ModelSync(f.link, store);
+    f.answer(0);
+    await flush();
+    const pose = { target: { x: 0, y: 0, z: 0 }, eye: { x: 0, y: -100, z: 0 }, up: { x: 0, y: 0, z: 1 }, projection: "perspective" as const, orthoHeight: 60 };
+    store.commit((d) => ({ ...d, nextId: d.nextId + 1, views: [{ id: `v${d.nextId}`, name: "Ansicht 3", key: "3", pose }] }));
+    store.undo();
+    store.redo();
+    expect(f.requests).toHaveLength(1); // the engine never reads the views
+    expect(sync.getView().revision).toBe(1);
+    store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, name: "Halter" }] }));
+    expect(f.requests.map((r) => [r.revision, r.purpose])).toEqual([[1, "commit"], [2, "commit"]]);
+  });
+
+  it("sends nothing for a commit that only hides or shows a part of the origin (the eyes of the tree), through undo and redo as well", async () => {
+    const f = fakeLink();
+    const store = new DocumentStore(document(rectangle(3)));
+    const sync = new ModelSync(f.link, store);
+    f.answer(0);
+    await flush();
+    store.commit((d) => ({ ...d, originHidden: { origin: true, planes: ["xz"] } }));
+    store.commit((d) => ({ ...d, originHidden: { planes: ["xz"], axes: ["z"] } }));
+    store.undo();
+    store.undo();
+    store.redo();
+    expect(f.requests, "the engine never reads the eyes").toHaveLength(1);
+    expect(sync.getView().revision).toBe(1);
+    store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, name: "Halter" }] }));
+    expect(f.requests.map((r) => [r.revision, r.purpose])).toEqual([[1, "commit"], [2, "commit"]]);
+  });
+
+  it("sends nothing for a commit that only sets or clears the start view (the Home button), through undo and redo as well", async () => {
+    const f = fakeLink();
+    const store = new DocumentStore(document(rectangle(3)));
+    const sync = new ModelSync(f.link, store);
+    f.answer(0);
+    await flush();
+    store.commit((d) => ({ ...d, startView: { direction: { x: 0, y: -1, z: 0 }, up: { x: 0, y: 0, z: 1 } } }));
+    store.commit((d) => {
+      const rest = { ...d };
+      delete rest.startView;
+      return rest;
+    });
+    store.undo();
+    store.undo();
+    store.redo();
+    expect(f.requests, "the engine never reads the start view").toHaveLength(1);
+    expect(sync.getView().revision).toBe(1);
+    store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, name: "Halter" }] }));
+    expect(f.requests.map((r) => [r.revision, r.purpose])).toEqual([[1, "commit"], [2, "commit"]]);
+  });
+
+  it("sends nothing for a commit that only changes how see-through bodies are, through undo and redo as well, but sends a change of anything else in a body", async () => {
+    const f = fakeLink();
+    const base = document(rectangle(3));
+    const store = new DocumentStore({ ...base, components: [{ ...base.components[0]!, bodies: [{ id: "b1", name: "K", createdBy: "f1", visible: true }] }] });
+    const sync = new ModelSync(f.link, store);
+    f.answer(0);
+    await flush();
+    const setValue = (transparency: number) => store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, bodies: [{ ...d.components[0]!.bodies[0]!, transparency }] }] }));
+    setValue(50);
+    setValue(90);
+    store.undo();
+    store.undo();
+    store.redo();
+    expect(f.requests, "the engine never reads the value").toHaveLength(1);
+    expect(sync.getView().revision).toBe(1);
+    store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, bodies: [{ ...d.components[0]!.bodies[0]!, name: "Anders" }] }] }));
+    expect(f.requests.map((r) => [r.revision, r.purpose])).toEqual([[1, "commit"], [2, "commit"]]);
+  });
+
   it("sends a preview with its steps and returns to the committed state when it ends", async () => {
     const f = fakeLink();
     const store = new DocumentStore(document(rectangle(3)));
@@ -194,6 +274,103 @@ describe("ModelSync", () => {
     await flush();
     expect(sync.getView().error).toBeUndefined();
     expect(sync.getView().revision).toBe(3);
+  });
+});
+
+/** A display accuracy source the test changes by hand; it notifies on every call of set, also with the same value. */
+function accuracySource(initial: DisplayAccuracy = "normal") {
+  let level = initial;
+  const listeners = new Set<() => void>();
+  const source: DisplayAccuracySource = {
+    get: () => level,
+    subscribe: (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+  };
+  return {
+    source,
+    set: (v: DisplayAccuracy) => {
+      level = v;
+      for (const l of [...listeners]) l();
+    },
+  };
+}
+
+describe("ModelSync display accuracy", () => {
+  it("leaves the field out at normal and sends the level otherwise", () => {
+    const f = fakeLink();
+    new ModelSync(f.link, new DocumentStore(document(rectangle(3))), { displayAccuracy: accuracySource("fine").source });
+    expect(f.requests[0]).toMatchObject({ revision: 1, displayAccuracy: "fine" });
+
+    const g = fakeLink();
+    new ModelSync(g.link, new DocumentStore(document(rectangle(3))), { displayAccuracy: accuracySource().source });
+    expect(g.requests[0]).not.toHaveProperty("displayAccuracy");
+    const h = fakeLink();
+    new ModelSync(h.link, new DocumentStore(document(rectangle(3))));
+    expect(h.requests[0]).not.toHaveProperty("displayAccuracy");
+  });
+
+  it("sends the unchanged document again when the level changes, and not when the same level is announced", async () => {
+    const f = fakeLink();
+    const a = accuracySource();
+    const sync = new ModelSync(f.link, new DocumentStore(document(rectangle(3))), { displayAccuracy: a.source });
+    f.answer(0);
+    await flush();
+    a.set("normal"); // an unrelated settings change notifies the same way
+    expect(f.requests).toHaveLength(1);
+    a.set("veryFine");
+    expect(f.requests.map((r) => [r.revision, r.purpose, r.displayAccuracy])).toEqual([
+      [1, "commit", undefined],
+      [2, "commit", "veryFine"],
+    ]);
+    expect(sync.displayAccuracy).toBe("veryFine");
+    f.answer(1);
+    await flush();
+    a.set("normal");
+    expect(f.requests[2]).toMatchObject({ revision: 3, purpose: "commit" });
+    expect(f.requests[2]).not.toHaveProperty("displayAccuracy");
+  });
+
+  it("rebuilds an open preview at the new level, and a change during an open sketch is sent when the sketch ends", async () => {
+    const f = fakeLink();
+    const a = accuracySource();
+    const sync = new ModelSync(f.link, new DocumentStore(document(rectangle(3))), { displayAccuracy: a.source });
+    f.answer(0);
+    await flush();
+    void sync.setPreview({ build: (d) => d, features: ["f2"] });
+    f.answer(1);
+    await flush();
+    a.set("fine");
+    expect(f.requests[2]).toMatchObject({ purpose: "preview", features: ["f2"], displayAccuracy: "fine" });
+    f.answer(2);
+    await flush();
+    void sync.clearPreview();
+    f.answer(3);
+    await flush();
+
+    const release = sync.hold();
+    a.set("veryFine");
+    expect(f.requests).toHaveLength(4); // held: nothing sent yet
+    release();
+    expect(f.requests[4]).toMatchObject({ purpose: "commit", displayAccuracy: "veryFine" });
+  });
+
+  it("sends the level again with the state after an engine restart", () => {
+    const f = fakeLink();
+    new ModelSync(f.link, new DocumentStore(document(rectangle(3))), { displayAccuracy: accuracySource("fine").source });
+    f.setReady(false);
+    f.setReady(true);
+    expect(f.requests.at(-1)).toMatchObject({ displayAccuracy: "fine" });
+  });
+
+  it("stops listening when disposed", () => {
+    const f = fakeLink();
+    const a = accuracySource();
+    const sync = new ModelSync(f.link, new DocumentStore(document(rectangle(3))), { displayAccuracy: a.source });
+    sync.dispose();
+    a.set("fine");
+    expect(f.requests).toHaveLength(1);
   });
 });
 

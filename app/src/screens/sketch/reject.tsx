@@ -2,18 +2,20 @@
 // copy button (skill ui-regeln). For a dimension that contradicts the sketch the dialog offers "Als Referenzmaß anlegen" or
 // "Abbrechen"; everything else is an information box with one button.
 import { useCallback } from "react";
+import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
 import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
 import { rejectText } from "./reject-model.ts";
 import type { RejectChoice, Rejection } from "./session.ts";
 
-export function useSketchReject(): (rejection: Rejection) => Promise<RejectChoice> {
+/** `settings`: the document settings, so a value in the message is in the document unit. */
+export function useSketchReject(settings?: DocumentSettings): (rejection: Rejection) => Promise<RejectChoice> {
   const confirm = useConfirm();
   const { t, language } = useI18n();
   return useCallback(
     async (rejection) => {
-      const text = rejectText(t, rejection, language === "de");
+      const text = rejectText(t, rejection, language === "de", settings);
       const message = (
         <div data-testid="sketch-reject-dialog" data-code={text.code}>
           <ErrorNotice headline={text.title} code={text.code} details={text.blocks} defaultOpen />
@@ -31,6 +33,6 @@ export function useSketchReject(): (rejection: Rejection) => Promise<RejectChoic
       await confirm({ title: text.title, message, confirmLabel: t("common.close"), hideCancel: true });
       return "cancel";
     },
-    [confirm, t, language],
+    [confirm, t, language, settings],
   );
 }

@@ -6,7 +6,7 @@ using Microsoft.Win32;
 namespace HalfCube.Setup.Ui;
 
 /// <summary>
-/// The colours of the HalfCube installer (the mockup variant B tokens) for native windows, light
+/// The colours of the HalfCube installer for native windows, light
 /// and dark. Text/background pairs reach WCAG AA (4.5:1) on the surface they are used on, except the accent as text on its own soft
 /// tint, which is only used for large or bold labels.
 /// </summary>
@@ -58,7 +58,7 @@ public sealed record Palette(
 }
 
 /// <summary>
-/// The brand side panel of the setup (mockup ".night": deep blue gradient, two soft glows, a fading grid). It is fixed dark in both
+/// The brand side panel of the setup (deep blue gradient, two soft glows, a fading grid). It is fixed dark in both
 /// themes, so the white texts on it always reach 4.5:1.
 /// </summary>
 public static class Brand
@@ -119,7 +119,7 @@ public static class Brand
     }
 
     /// <summary>
-    /// The mockup's grid: a 48-unit grid with a 12-unit fine grid, masked so it is fully visible at the top, a third visible at 38 % of the
+    /// The grid: a 48-unit grid with a 12-unit fine grid, masked so it is fully visible at the top, a third visible at 38 % of the
     /// height and gone at 62 %. The lines are one device pixel wide.
     /// </summary>
     private static void PaintGrid(Graphics g, Rectangle bounds)
@@ -232,7 +232,7 @@ public static class Fonts
 
     /// <summary>
     /// A font of <paramref name="points"/> at 100 % scaled by <paramref name="scale"/>. <see cref="FontStyle.Bold"/> means Geist
-    /// SemiBold (weight 600, the weight of the mockup titles and labels); <paramref name="display"/> is kept for the titles.
+    /// SemiBold (weight 600, the weight of titles and labels); <paramref name="display"/> is kept for the titles.
     /// </summary>
     public static Font Get(float points, float scale, FontStyle style = FontStyle.Regular, bool display = false) =>
         Make(points, scale, style, FontRole.Text);

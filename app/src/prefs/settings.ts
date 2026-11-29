@@ -1,7 +1,10 @@
 // User settings that only the settings dialog changes (no setting control lives in the work area). Colour theme,
 // light or dark and the language have their own stores (theme/, i18n/); this is the rest. Values are validated when read,
 // so a stored value that no longer exists falls back to the default instead of breaking the window.
+import { defaultDisplayAccuracy, displayAccuracies, type DisplayAccuracy } from "../model/display-accuracy.ts";
+import { defaultGraphicsSettings, graphicsAllowed, type GraphicsSettings } from "./graphics-settings.ts";
 import { updateCheckModes, type UpdateCheckMode } from "../updates/schedule.ts";
+import { displayStyles, type DisplayStyle, type OrbitMode, type Projection } from "../viewport/types.ts";
 import type { Preferences } from "./preferences.ts";
 
 export const timelineLabelModes = ["icons", "names"] as const;
@@ -31,10 +34,25 @@ export const wheelZoomModes = ["down-out", "down-in"] as const;
 /** Which way the mouse wheel zooms: "down-out" = wheel down zooms out (default), "down-in" = wheel down zooms in. */
 export type WheelZoomSetting = (typeof wheelZoomModes)[number];
 
+export const inputDevices = ["mouse", "touchpad"] as const;
+/**
+ * The input device the navigation is set up for (the viewport's navigation preset). "mouse": the wheel zooms, the middle button
+ * pans. "touchpad": a two-finger swipe orbits, with Shift it pans, pinching zooms. Applies at once.
+ */
+export type InputDevice = (typeof inputDevices)[number];
+
+export const onOffValues = ["on", "off"] as const;
+/** A switch stored as text, like every other setting (the store keeps strings). */
+export type OnOff = (typeof onOffValues)[number];
+
+export const projections = ["perspective", "orthographic"] as const satisfies readonly Projection[];
+/** Free orbiting may roll the view; "turntable" keeps Z vertical (shown to the user as "fixed up axis"). */
+export const orbitModes = ["turntable", "free"] as const satisfies readonly OrbitMode[];
+
 /** How often HalfCube looks for updates by itself (desktop program only; Einstellungen › Updates). */
 export type UpdateCheckSetting = UpdateCheckMode;
 
-export interface UiSettings {
+export interface UiSettings extends GraphicsSettings {
   timelineLabels: TimelineLabelMode;
   axisLabels: AxisLabelSetting;
   wheelZoom: WheelZoomSetting;
@@ -42,6 +60,20 @@ export interface UiSettings {
   sketchColour: SketchColourMode;
   fieldLook: FieldLook;
   updateCheck: UpdateCheckSetting;
+  /** The input device of the navigation (applies at once). */
+  inputDevice: InputDevice;
+  /** An orbit that starts over a body turns around the surface point under the pointer, not around the view centre (applies at once). */
+  orbitAtPointer: OnOff;
+  // Start values of the navigation bar's switches: they set the state of a new window; the bar only changes the open window.
+  startDisplayStyle: DisplayStyle;
+  startProjection: Projection;
+  startOrbitMode: OrbitMode;
+  startGrid: OnOff;
+  /**
+   * How finely curved faces and edges are cut for display (the settings dialog's graphics tab). The model sends it
+   * to the engine with every model.sync and a change rebuilds the current state at once. Display only.
+   */
+  displayAccuracy: DisplayAccuracy;
 }
 
 export const defaultSettings: UiSettings = {
@@ -52,6 +84,15 @@ export const defaultSettings: UiSettings = {
   sketchColour: "green",
   fieldLook: "dimension",
   updateCheck: "start",
+  inputDevice: "mouse",
+  orbitAtPointer: "on",
+  startDisplayStyle: "shadedEdges",
+  startProjection: "perspective",
+  startOrbitMode: "turntable",
+  startGrid: "on",
+  displayAccuracy: defaultDisplayAccuracy,
+  // The graphics tab: the level, the level an own set started from, and the own set (graphics-settings.ts).
+  ...defaultGraphicsSettings,
 };
 
 const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
@@ -62,7 +103,15 @@ const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
   sketchColour: sketchColourModes,
   fieldLook: fieldLooks,
   updateCheck: updateCheckModes,
-};
+  inputDevice: inputDevices,
+  orbitAtPointer: onOffValues,
+  startDisplayStyle: displayStyles,
+  startProjection: projections,
+  startOrbitMode: orbitModes,
+  startGrid: onOffValues,
+  displayAccuracy: displayAccuracies,
+  ...graphicsAllowed,
+} as { [K in keyof UiSettings]: readonly UiSettings[K][] };
 
 export const settingKeys = Object.keys(defaultSettings) as (keyof UiSettings)[];
 
@@ -72,6 +121,8 @@ export interface SettingsStore {
   getState: () => UiSettings;
   subscribe: (listener: () => void) => () => void;
   set: <K extends keyof UiSettings>(key: K, value: UiSettings[K]) => void;
+  /** Several settings in one step (one notification), for choices that belong together; a value that is not allowed is skipped. */
+  setMany: (patch: Partial<UiSettings>) => void;
   /** Back to the defaults (the settings dialog's reset). */
   reset: () => void;
 }
@@ -103,6 +154,20 @@ export function createSettingsStore(preferences: Pick<Preferences, "get" | "set"
       if (!(allowed[key] as readonly string[]).includes(value) || state[key] === value) return;
       state = { ...state, [key]: value };
       preferences.set(preferenceKey(key), value);
+      emit();
+    },
+    setMany(patch) {
+      const next = { ...state } as Record<string, string>;
+      const changed: (keyof UiSettings)[] = [];
+      for (const key of Object.keys(patch) as (keyof UiSettings)[]) {
+        const value = patch[key];
+        if (value === undefined || !(allowed[key] as readonly string[]).includes(value) || state[key] === value) continue;
+        next[key] = value;
+        changed.push(key);
+      }
+      if (changed.length === 0) return;
+      state = next as unknown as UiSettings;
+      for (const key of changed) preferences.set(preferenceKey(key), next[key] as string);
       emit();
     },
     reset() {

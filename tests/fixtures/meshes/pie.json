@@ -1,0 +1,124 @@
+{
+ "bodyId": "b-pie",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 3351.0321638291125,
+ "area": 1492.8612573401895,
+ "bbox": {
+  "min": {
+   "x": -9.999999999999996,
+   "y": 0.0,
+   "z": 0.0
+  },
+  "max": {
+   "x": 20.0,
+   "y": 20.0,
+   "z": 8.0
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "plane",
+   "triangleStart": 0,
+   "triangleCount": 2
+  },
+  {
+   "name": "face2",
+   "surface": "cylinder",
+   "triangleStart": 2,
+   "triangleCount": 42
+  },
+  {
+   "name": "face3",
+   "surface": "plane",
+   "triangleStart": 44,
+   "triangleCount": 2
+  },
+  {
+   "name": "face4",
+   "surface": "plane",
+   "triangleStart": 46,
+   "triangleCount": 21
+  },
+  {
+   "name": "face5",
+   "surface": "plane",
+   "triangleStart": 67,
+   "triangleCount": 21
+  }
+ ],
+ "edges": [
+  {
+   "name": "edge1",
+   "pointStart": 0,
+   "pointCount": 2
+  },
+  {
+   "name": "edge2",
+   "pointStart": 2,
+   "pointCount": 2
+  },
+  {
+   "name": "edge3",
+   "pointStart": 4,
+   "pointCount": 2
+  },
+  {
+   "name": "edge4",
+   "pointStart": 6,
+   "pointCount": 2
+  },
+  {
+   "name": "edge5",
+   "pointStart": 8,
+   "pointCount": 2
+  },
+  {
+   "name": "edge6",
+   "pointStart": 10,
+   "pointCount": 22
+  },
+  {
+   "name": "edge7",
+   "pointStart": 32,
+   "pointCount": 22
+  },
+  {
+   "name": "edge8",
+   "pointStart": 54,
+   "pointCount": 2
+  },
+  {
+   "name": "edge9",
+   "pointStart": 56,
+   "pointCount": 2
+  }
+ ],
+ "mesh": {
+  "vertexCount": 98,
+  "triangleCount": 88,
+  "edgePointCount": 58,
+  "positions": {
+   "offset": 0,
+   "byteLength": 1176
+  },
+  "normals": {
+   "offset": 1184,
+   "byteLength": 1176
+  },
+  "indices": {
+   "offset": 2368,
+   "byteLength": 1056
+  },
+  "triangleFace": {
+   "offset": 3424,
+   "byteLength": 352
+  },
+  "edgePoints": {
+   "offset": 3776,
+   "byteLength": 696
+  }
+ }
+}

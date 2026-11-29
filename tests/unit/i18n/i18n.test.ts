@@ -68,6 +68,8 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "about.techElectron",
       // The update views: tab and section name, the link "Details", the date line of a check, the channel names and the label "Download" read the same in both.
       "main.settings.tabUpdates",
+      "main.settings.tabNavigation",
+      "main.settings.inputTouchpad",
       "updates.heading",
       "updates.showDetails",
       "updates.whenDate",
@@ -85,6 +87,21 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "sketch.shape.spline",
       // The graphics probe line of the 3D view's error: two technical names and two filled-in words.
       "viewport.probeLine",
+      // Shadow map sizes: a number and the unit "px", the same in both languages.
+      "main.settings.graphics.size1024",
+      "main.settings.graphics.size2048",
+      "main.settings.graphics.size4096",
+      // Words that are spelled the same in both languages.
+      "main.settings.graphics.standard",
+      "main.settings.graphics.accuracyNormal",
+      "main.settings.graphics.resolution1",
+      // The analysis displays: the word "Zebra" is the same in both languages, and two templates only arrange translated parts.
+      "main.analysis.kind.zebra",
+      "main.analysis.rowLabel",
+      "main.analysis.legend.in",
+      // Templates that only arrange already translated parts (a date and a time, a time and "vor 5 Minuten").
+      "files.when.other",
+      "files.when.sinceWithAgo",
     ]);
     const unexpected = same.map(([key]) => key).filter((key) => !allowed.has(key));
     expect(unexpected).toEqual([]);

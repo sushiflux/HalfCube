@@ -79,6 +79,7 @@ export function demo<T>(page: Page, path: string, args: unknown[] = []): Promise
 export interface DemoOptions {
   lang?: "de" | "en";
   renderer?: "auto" | "webgl2";
+  /** false hides the three origin planes (they are drawn by default). */
   planes?: boolean;
   preset?: "mouse" | "touchpad";
   labels?: "views" | "xyz";
@@ -91,7 +92,7 @@ export interface DemoOptions {
 export async function openDemo(app: AppUnderTest, options: DemoOptions = {}): Promise<void> {
   const q = new URLSearchParams({ demo: "viewport", lang: options.lang ?? "en" });
   if (options.renderer) q.set("renderer", options.renderer);
-  if (options.planes) q.set("planes", "1");
+  if (options.planes === false) q.set("planes", "0");
   if (options.preset) q.set("preset", options.preset);
   if (options.labels) q.set("labels", options.labels);
   if (options.theme) q.set("theme", options.theme);

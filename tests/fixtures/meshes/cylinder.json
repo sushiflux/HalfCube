@@ -1,0 +1,77 @@
+{
+ "bodyId": "b-cylinder",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 6283.185307179586,
+ "area": 1884.955592153876,
+ "bbox": {
+  "min": {
+   "x": -10.0,
+   "y": -10.0,
+   "z": 0.0
+  },
+  "max": {
+   "x": 10.0,
+   "y": 10.0,
+   "z": 20.0
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "cylinder",
+   "triangleStart": 0,
+   "triangleCount": 90
+  },
+  {
+   "name": "face2",
+   "surface": "plane",
+   "triangleStart": 90,
+   "triangleCount": 43
+  },
+  {
+   "name": "face3",
+   "surface": "plane",
+   "triangleStart": 133,
+   "triangleCount": 43
+  }
+ ],
+ "edges": [
+  {
+   "name": "edge1",
+   "pointStart": 0,
+   "pointCount": 46
+  },
+  {
+   "name": "edge3",
+   "pointStart": 46,
+   "pointCount": 46
+  }
+ ],
+ "mesh": {
+  "vertexCount": 182,
+  "triangleCount": 176,
+  "edgePointCount": 92,
+  "positions": {
+   "offset": 0,
+   "byteLength": 2184
+  },
+  "normals": {
+   "offset": 2192,
+   "byteLength": 2184
+  },
+  "indices": {
+   "offset": 4384,
+   "byteLength": 2112
+  },
+  "triangleFace": {
+   "offset": 6496,
+   "byteLength": 704
+  },
+  "edgePoints": {
+   "offset": 7200,
+   "byteLength": 1104
+  }
+ }
+}

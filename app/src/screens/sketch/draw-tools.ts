@@ -67,6 +67,10 @@ abstract class TwoPointTool extends BaseTool {
   }
 
   private async finish(): Promise<void> {
+    // A command is running (its undo group is open): the click or Enter is ignored and the rubber band stays, so the
+    // user can confirm again a moment later. Committing now would join the command's undo step, or the rectangle's own
+    // group would throw.
+    if (this.ctx.editor.grouping) return;
     this.working = true;
     try {
       await this.commit();
@@ -91,10 +95,13 @@ interface LineEnd {
 /** Chain of segments: every click ends one segment and starts the next. Esc ends the chain. */
 export class LineTool extends TwoPointTool {
   readonly id = "line" as const;
-  override readonly typed = new TypedFields([
-    { id: "length", kind: "length", sign: "positive" },
-    { id: "angle", kind: "angle", sign: "any" },
-  ]);
+  override readonly typed = new TypedFields(
+    [
+      { id: "length", kind: "length", sign: "positive" },
+      { id: "angle", kind: "angle", sign: "any" },
+    ],
+    () => this.ctx.settings?.(),
+  );
 
   prompt(): PromptId {
     return this.start ? "lineEnd" : "lineStart";
@@ -192,10 +199,13 @@ interface RectEnd {
 /** Two opposite corners; the editor adds the four lines with horizontal and vertical constraints. */
 export class RectangleTool extends TwoPointTool {
   readonly id = "rectangle" as const;
-  override readonly typed = new TypedFields([
-    { id: "width", kind: "length", sign: "positive" },
-    { id: "height", kind: "length", sign: "positive" },
-  ]);
+  override readonly typed = new TypedFields(
+    [
+      { id: "width", kind: "length", sign: "positive" },
+      { id: "height", kind: "length", sign: "positive" },
+    ],
+    () => this.ctx.settings?.(),
+  );
 
   prompt(): PromptId {
     return this.start ? "rectangleEnd" : "rectangleStart";
@@ -306,7 +316,7 @@ export class RectangleTool extends TwoPointTool {
 /** Centre first, then the size. The editor adds the diameter as a dimension. */
 export class CircleTool extends TwoPointTool {
   readonly id = "circle" as const;
-  override readonly typed = new TypedFields([{ id: "diameter", kind: "length", sign: "positive" }]);
+  override readonly typed = new TypedFields([{ id: "diameter", kind: "length", sign: "positive" }], () => this.ctx.settings?.());
 
   prompt(): PromptId {
     return this.start ? "circleSize" : "circleCentre";

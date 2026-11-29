@@ -9,7 +9,7 @@ lang: "en"
 
 # 1 About this handbook
 
-HalfCube is in early development. This handbook describes what the program can do today. It is not complete yet and grows with the program. So far it covers how HalfCube keeps itself up to date and which licence it is under.
+HalfCube is in early development. This handbook describes what the program can do today. It is not complete yet and grows with the program. So far it covers how HalfCube keeps itself up to date, how you save, open and recover files after a crash, and which licence it is under.
 
 # 2 Updates and “What’s new”
 
@@ -118,12 +118,12 @@ When the “i” shows the ring with a check mark, the update is ready. You have
 **Restart now:**
 
 1. Click **Restart now** in the card “Updates”. You also find the button in the window “Update”.
-2. If a design with steps in its timeline is open, a warning appears. HalfCube cannot save designs yet, so they are lost on restart. The warning names the design and the number of steps.
+2. If the open document has unsaved changes, a warning appears. For an update HalfCube restarts without asking, and the changes would be lost. The warning names the document and the number of steps in the timeline. Save first (see chapter 3) if you want to keep them.
 3. In the warning (see Figure 6), choose:
-   - **Discard and restart:** HalfCube closes, installs the update and starts again. The open design is gone.
+   - **Discard and restart:** HalfCube closes, installs the update and starts again. The unsaved changes are gone.
    - **Install on quit:** You keep working. The update is installed as soon as you quit HalfCube.
    - **Cancel:** Nothing happens. You keep working.
-4. If no design with steps is open, no warning appears. HalfCube restarts at once.
+4. If the document has no unsaved changes, no warning appears. HalfCube restarts at once.
 
 ![The warning before the restart](bilder/update-neustart-warnung.png)
 
@@ -136,7 +136,7 @@ When the “i” shows the ring with a check mark, the update is ready. You have
 You can change your mind: click **Cancel scheduled install** in the card “Updates”. The update then stays “ready”.
 
 > [!TIP]
-> As long as HalfCube cannot save designs, the open design is lost on restart. If you are in the middle of something, choose “Install on quit”.
+> Save your document before you restart. Or choose “Install on quit”: when you quit, HalfCube asks whether you want to save.
 
 ## 2.7 If you have not updated for a while
 
@@ -215,11 +215,191 @@ At the top, the window says how many versions it contains. Below, every version 
 
 If you open the window from “What’s new”, it shows all versions of your channel that are built into HalfCube. It needs no internet connection for that. If you open it from the window “Update”, it shows the versions from the description of the new update.
 
-# 3 Licence and bundled components
+# 3 Files: saving, opening, recovering
+
+A **document** is what you work on in HalfCube: sketches, bodies, dimensions and the unit. You save it in a **project file**. It has the extension `.hcube`. This chapter shows how to save and open project files, what happens to your work after a crash, and what the messages mean.
+
+## 3.1 The most important points
+
+- All file commands are in the **File** menu at the left of the title bar.
+- A dot on the document tab shows that there are **unsaved changes**.
+- HalfCube backs up your work **automatically** in the background. After a crash it offers to restore it at the next start.
+- If someone else has the same file open, HalfCube warns you.
+- HalfCube does not open a file from a newer HalfCube version. It shows a message with an error code instead.
+
+## 3.2 The “File” menu
+
+Click **File** in the title bar, to the right of the name HalfCube. Figure 10 shows the menu.
+
+![The “File” menu](bilder/datei-menue.png)
+
+| Entry | Shortcut | What happens |
+|---|---|---|
+| New | Ctrl+N | Creates a new, empty document. |
+| Open… | Ctrl+O | Opens a project file that you choose in the file window. |
+| Save | Ctrl+S | Saves the document to its file. If it has none yet, you are asked for a name and a place. The entry is grey when there is nothing to save. |
+| Save as… | Ctrl+Shift+S | Saves the document under a new name or in a new place. The document then belongs to the new file. |
+
+On the welcome screen you can also open a file with **Open project**.
+
+**To save for the first time:**
+
+1. Choose **File › Save** or press Ctrl+S.
+2. In the “Save project” window, choose a folder and a name. The file type is “HalfCube project” (`.hcube`).
+3. Confirm with **Save**. The name appears on the document tab.
+
+**To open a file:**
+
+1. Choose **File › Open…** or press Ctrl+O.
+2. In the “Open project” window, choose the file.
+3. Confirm with **Open**.
+
+HalfCube recognises its files by their content, not by their extension. A renamed file can still be opened.
+
+> [!NOTE]
+> HalfCube saves **safely**: it first writes a new version next to the file and replaces the old one only when the new one is complete. If saving is interrupted, the existing file stays intact.
+
+## 3.3 The dot on the document tab
+
+The document tab shows the file name. A document without a file is called “Untitled”. A **dot** appears after the name as soon as you have changed something that is not saved yet. It disappears after saving. Figure 11 shows the tab with the dot. If you point at it with the mouse, you read “Unsaved changes”.
+
+![The document tab with the dot for unsaved changes](bilder/datei-tab-punkt.png)
+
+## 3.4 The unit of the document
+
+Every document has a **length unit**: millimetres, centimetres, metres, inches or feet. It decides in which unit you see and enter lengths. The unit belongs to the document and is saved with it. New documents start with millimetres.
+
+To change it:
+
+1. In the **Browser** on the left, open the entry **Document settings** if it is closed.
+2. In the row **Units**, click the selection field. Figure 12 shows the open list.
+3. Choose a unit. The tick marks the chosen one.
+
+![The unit of the document in the browser](bilder/datei-einheiten.png)
+
+The dimensions of your body do not change. Only the display and the input change to the other unit. For example, 25.4 millimetres become 1 inch. Changing the unit counts as a change to the document: the dot appears on the tab, and you save it with the rest.
+
+> [!NOTE]
+> This is the only setting you find in the browser instead of in the settings. It belongs to the document, not to the program.
+
+## 3.5 “Save changes?”
+
+HalfCube asks before unsaved changes could be lost: with **New**, with **Open…** and when you close the window. Figure 13 shows the question.
+
+![The question “Save changes?”](bilder/datei-speichern-fragen.png)
+
+The question names the document and says what happens next: a new document, the choice of a file, or HalfCube closing. You have three choices:
+
+- **Save:** The document is saved, then it carries on. If it has no file yet, HalfCube asks for a name and a place. If you cancel that window, it does **not** carry on and your changes stay.
+- **Don’t save:** The changes are lost. This cannot be undone.
+- **Cancel:** Nothing happens. The Esc key does the same.
+
+## 3.6 “File is already open”
+
+When you open a file, HalfCube creates a small, hidden **lock file** next to it. It is named like the project file, with `~$` in front and `.lock` at the end. It tells other HalfCube sessions: this file is open right now. HalfCube removes it again when you close the file.
+
+The lock **prevents nothing**. It only warns. If you want to open a file that someone else has open, you see the message in Figure 14. It names the file, the user, the computer and the time.
+
+![The warning “File is already open”](bilder/datei-bereits-geoeffnet.png)
+
+- **Cancel** (preselected): The file stays closed. This is usually right.
+- **Open anyway:** You open the file anyway. Then both sides can save and overwrite each other’s changes.
+
+**When does “Open anyway” make sense?** When the lock is stale. This happens when HalfCube crashed on the other computer and the lock file stayed behind. If in doubt, ask whether the file is really open there.
+
+A stale lock from **your own** computer, for example after a crash, is taken over by HalfCube without asking.
+
+The same warning appears when you save and the file has been locked elsewhere in the meantime. There the button is **Save anyway**.
+
+If HalfCube cannot create a lock file, for example in a read-only folder or on a network share, a notice with the code HC-FILE-030 appears. You can keep working and saving. But others who open the file at the same time are not warned.
+
+## 3.7 After a crash: restoring
+
+While you work, HalfCube backs up your document **automatically**:
+
+- The backup is made as soon as you have changed nothing for three seconds. If you work without a pause, it is made after one minute at the latest.
+- A backup is made only if there are unsaved changes.
+- Your project file stays untouched. The backup lies in the HalfCube data folder on your computer.
+- When you save or discard the changes, HalfCube deletes the backup.
+
+If you close HalfCube normally, no backup stays behind. If HalfCube crashes or is ended abruptly, for example by a power cut, it shows the window in Figure 15 at the next start.
+
+![The window “HalfCube did not close properly”](bilder/datei-wiederherstellung.png)
+
+Each backup has a row with the name of the document, the time of the backup and, if there is a file, the time of the saved file, otherwise “Never saved”. You choose:
+
+- **Restore:** The document opens with all its changes. It counts as unsaved. Save it afterwards.
+- **Discard:** HalfCube asks first. If you confirm with **Discard**, the backup is deleted for good.
+- **Decide later:** Nothing happens. The backup stays and HalfCube asks again at the next start.
+- **Restore** (bottom right): restores the document. With several backups the button reads **Restore newest** and brings the most recent backup into this window.
+
+Two notes in the row:
+
+- “The saved file no longer exists”: The document comes back as “Untitled”. Save it with **Save as…**.
+- “The saved file was changed since the backup was made”: The file on the disk is newer than the backup. If you save the restored document into the same file, you overwrite those changes. If in doubt, choose **Save as…**.
+
+A window shows one document. If there are several backups, you restore one in this window. The others are kept and offered again at the next start.
+
+> [!TIP]
+> Still save regularly. The automatic backup is a safety net for emergencies, not a replacement for saving.
+
+If HalfCube cannot back up, for example because there is no space, the notice “Automatic backup not possible” (HC-FILE-020) appears. Your document is unchanged in the program. Save it with Ctrl+S. HalfCube tries the backup again after a minute.
+
+## 3.8 Error messages when saving and opening
+
+Each message names the file and an error code. **Copy** puts the whole text on the clipboard so that you can pass it on. A failure **never** leaves a file half overwritten: the existing file stays unchanged, and your changes stay in the program. Figure 16 shows the message for a file from a newer version as an example.
+
+![Message for a file from a newer HalfCube version](bilder/datei-fehler-neuere-version.png)
+
+**When opening**
+
+| Code | What happened? | What can you do? |
+|---|---|---|
+| HC-FILE-001 | The file could not be read. | Check that it still exists, that you may read it and that no other program locks it. |
+| HC-FILE-002 | The file is larger than 256 MiB. | HalfCube opens files only up to this size. The message names the size of the file. |
+| HC-FILE-003 | The file is not a HalfCube project file. | Check that it is the right file. |
+| HC-FILE-004 | The file is damaged: cut off, altered, or the checksum does not match. | Restore it from a backup. |
+| HC-FILE-005 | The file comes from a newer HalfCube version. | Update HalfCube. The message names the file format of the file, the highest readable format and, if known, the version that wrote it. |
+| HC-FILE-006 | HalfCube refused the file because its structure or a size does not meet the rules. | Open only files from sources you trust. The message names the limit that was exceeded. |
+| HC-FILE-016 | The calculation unit of HalfCube (the “engine”) did not read the file. | Wait a moment and open the file again. |
+
+In each of these cases the file stays unchanged and is not opened.
+
+**When saving**
+
+| Code | What happened? | What can you do? |
+|---|---|---|
+| HC-FILE-010 | There is not enough space on the drive. | Free some space or choose **Save as…** on another drive. |
+| HC-FILE-011 | You have no permission to write at this place, or it is read-only. | Choose **Save as…** for another place. |
+| HC-FILE-012 | The file name or path is not valid or too long, or the folder no longer exists. | Choose **Save as…** with another name or place. |
+| HC-FILE-013 | Another program is using the file, also after several tries. | Close the other program and save again. |
+| HC-FILE-014 | The system refused to write for another reason. | Try again or choose another place. The message names the system code. |
+| HC-FILE-015 | The engine could not pack the document. Nothing was written. | Try again. If that does not help, restart HalfCube and report the error with the copied text. |
+
+**Notices in the background**
+
+| Code | Meaning |
+|---|---|
+| HC-FILE-020 | The automatic backup failed (see section 3.7). |
+| HC-FILE-021 | A backup could not be read, restored or deleted. It is kept where possible. |
+| HC-FILE-030 | The lock file could not be created (see section 3.6). |
+| HC-FILE-040 | A file command was not run because another change is still in progress, for example an open dimension field. Finish the input with Enter or Esc and try again. The document is unchanged. |
+
+> [!NOTE]
+> Next to a project file there can be a file whose name starts with `~` and ends with `.tmp`. It stays behind if HalfCube was ended abruptly while saving. Your actual file is not affected. You can delete the `.tmp` file.
+
+## 3.9 What is stored where
+
+- **Project files** lie where you save them, also on a network drive. HalfCube stores them nowhere else and sends them nowhere.
+- The **lock file** lies next to the project file. It holds your user name, the name of your computer and the time of opening. It disappears when you close the file.
+- The **automatic backups** lie in the HalfCube data folder on your computer and do not leave it.
+- HalfCube does not send documents to the internet.
+
+# 4 Licence and bundled components
 
 HalfCube does not consist of its own code alone. It contains **components** from other projects, for example for the geometry. Each component has its own **licence**. A licence is the permission of the author to use a work under certain conditions. This chapter tells you which licence HalfCube is under, which components belong to it and where to find the full texts.
 
-## 3.1 The licence of HalfCube
+## 4.1 The licence of HalfCube
 
 HalfCube is provided under the **PolyForm Shield License 1.0.0**. The licence permits free use, private and commercial, and changes for your own use. For example, you can sell parts you designed with HalfCube. Offering products that compete with HalfCube is excluded. There is no warranty.
 
@@ -228,13 +408,13 @@ The source code of HalfCube is public. Still, HalfCube does not call itself “o
 > [!NOTE]
 > This is a plain summary, not legal advice. The licence text decides.
 
-## 3.2 Where to find the texts
+## 4.2 Where to find the texts
 
 All licences are inside HalfCube itself. You do not need an internet connection for this.
 
 1. Click the “i” in the title bar. The window “About HalfCube” opens on the tab **Info**.
 2. The section **Licence** holds the summary. Click **Show licence text** to read the full text of the PolyForm Shield License.
-3. Click **View NOTICE file** to read the file `NOTICE`. It contains the required notices, the additional permission for the bundled libraries (see section 3.3) and the note about the earlier versions under the GPL.
+3. Click **View NOTICE file** to read the file `NOTICE`. It contains the required notices, the additional permission for the bundled libraries (see section 4.3) and the note about the earlier versions under the GPL.
 4. Click **Source code on GitHub** to open the public source code.
 
 All components are on the tab **Licences**:
@@ -246,7 +426,7 @@ All components are on the tab **Licences**:
 
 The list shows only the components that are in the version you use.
 
-## 3.3 The most important components
+## 4.3 The most important components
 
 | Component | What HalfCube uses it for | Licence |
 |---|---|---|
@@ -265,6 +445,6 @@ HalfCube makes use of, and is based on facilities provided by, the **Open CASCAD
 
 The LGPL allows you to change the bundled libraries and to use HalfCube with the changed version. The file `NOTICE` adds a permission for this: you may change HalfCube for your own use, and you may reverse engineer it as far as that is needed to debug such changes. You find the source code through **Source code on GitHub**.
 
-## 3.4 Name and logo
+## 4.4 Name and logo
 
-The name “HalfCube” and the logo are not part of the licence of the code. How you may use them is described in the file `TRADEMARKS.md` in the public source code (see section 3.2, step 4).
+The name “HalfCube” and the logo are not part of the licence of the code. How you may use them is described in the file `TRADEMARKS.md` in the public source code (see section 4.2, step 4).

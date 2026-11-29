@@ -7,6 +7,7 @@
 
 #include "core/errors.hpp"
 #include "generated/protocol.hpp"
+#include "model/analysis.hpp"
 #include "model/document.hpp"
 #include "model/geometry.hpp"
 #include "model/profiles.hpp"
@@ -35,6 +36,11 @@ class Model {
 public:
     Answer<protocol::ModelResult> sync(const protocol::ModelSyncCommand& command, const CancelCheck& cancelled);
 
+    // Analysis data of bodies built by the last sync (zebra and curvature map; curvature comb). They read the cached
+    // bodies and never change them or their display meshes.
+    Answer<protocol::SurfaceCurvatureResult> surfaceCurvature(const protocol::AnalysisSurfaceCurvatureCommand& command, const CancelCheck& cancelled) const;
+    Answer<protocol::EdgeCombResult> edgeComb(const protocol::AnalysisEdgeCombCommand& command, const CancelCheck& cancelled) const;
+
     // For tests: number of cached steps.
     std::size_t cachedSteps() const { return sketches_.size() + extrudes_.size(); }
 
@@ -54,8 +60,13 @@ private:
         std::optional<MeshedBody> mesh;
     };
 
+    // The step whose result a body is, for the bodies the last sync built (body id -> step id); and that sync's revision.
+    const ExtrudeStep* builtBody(const std::string& bodyId) const;
+
     std::map<std::string, SketchStep> sketches_;
     std::map<std::string, ExtrudeStep> extrudes_;
+    std::map<std::string, std::string> bodyStep_;
+    std::int64_t revision_ = 0;
 };
 
 } // namespace hc::model

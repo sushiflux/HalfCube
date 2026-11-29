@@ -1,7 +1,10 @@
 // Reads values the user types (dimension input, extrude distance) and stores them the way the document does:
-// lengths in mm, angles in degrees. "40", "40 mm", "4 cm", "1.5 in", "30°", "30 deg" and German decimal commas
-// ("12,5") are accepted. The error codes are translated by the UI (i18n keys quantity.error.*).
-import type { Quantity } from "./types.ts";
+// lengths in mm, angles in degrees. "40", "40 mm", "4 cm", "1.5 in", "5\"", "2 ft", "2'", "30°", "30 deg" and German
+// decimal commas ("12,5") are accepted. A length without a unit means the document unit (ParseOptions.settings), mm
+// when none is given. Formulas ("2*3 mm") are not read here. The error codes are translated by the UI (i18n keys
+// quantity.error.*).
+import type { DocumentSettings, Quantity } from "./types.ts";
+import { angleDecimalsOf, lengthDecimalsOf, lengthUnitInfo, lengthUnitOf, lengthUnitOfSuffix, mmToUnit, unitToMm } from "./units.ts";
 
 export type QuantityKind = "length" | "angle";
 
@@ -21,12 +24,16 @@ export type QuantityParse =
 export interface ParseOptions {
   /** "positive": > 0 (lengths, diameters). "nonZero": any sign but not 0 (extrude distance). Default: any value. */
   sign?: "positive" | "nonZero" | "any";
+  /** The document settings: their lengthUnit is what a length without a unit means. Absent: mm. */
+  settings?: Pick<DocumentSettings, "lengthUnit">;
 }
 
-/** Factors to mm. */
-const LENGTH_UNITS: Record<string, number> = { mm: 1, cm: 10, m: 1000, in: 25.4, '"': 25.4 };
 /** Factors to degrees. */
-const ANGLE_UNITS: Record<string, number> = { "°": 1, deg: 1, rad: 180 / Math.PI };
+const ANGLE_UNITS = new Map<string, number>([
+  ["°", 1],
+  ["deg", 1],
+  ["rad", 180 / Math.PI],
+]);
 
 /** Largest absolute length (mm) and angle (deg) accepted: 100 m and ten turns. */
 const MAX_LENGTH_MM = 100_000;
@@ -35,8 +42,8 @@ const MAX_ANGLE_DEG = 3600;
 const NUMBER = /^([+-]?)(\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE]([+-]?\d+))?/;
 
 /**
- * Parses a typed value. Without a unit the document unit is meant (mm or deg). The result is rounded to 12
- * significant digits so that "4 cm" is exactly 40 and "1.5 in" exactly 38.1.
+ * Parses a typed value. Without a unit the document unit is meant (options.settings; mm when absent; degrees for
+ * angles). The result is rounded to 12 significant digits so that "4 cm" is exactly 40 and "1.5 in" exactly 38.1.
  */
 export function parseQuantity(input: string, kind: QuantityKind, options: ParseOptions = {}): QuantityParse {
   const text = input.trim();
@@ -50,17 +57,20 @@ export function parseQuantity(input: string, kind: QuantityKind, options: ParseO
   const rest = text.slice(whole.length).trim().toLowerCase();
   // A second separator right after the number ("1.2.3", "1,2.5") is a malformed number, not a unit.
   if (/^[.,\d]/.test(rest)) return { ok: false, error: "notANumber", text: input };
-  const own = kind === "length" ? LENGTH_UNITS : ANGLE_UNITS;
-  const other = kind === "length" ? ANGLE_UNITS : LENGTH_UNITS;
-  let factor = 1;
-  if (rest !== "") {
-    const f = own[rest];
-    if (f === undefined) {
-      return { ok: false, error: other[rest] !== undefined ? "wrongUnit" : "unknownUnit", text: input, unit: rest };
+  let value: number;
+  if (kind === "length") {
+    if (rest === "") {
+      value = unitToMm(number, lengthUnitOf(options.settings));
+    } else {
+      const unit = lengthUnitOfSuffix(rest);
+      if (unit === undefined) return { ok: false, error: ANGLE_UNITS.has(rest) ? "wrongUnit" : "unknownUnit", text: input, unit: rest };
+      value = unitToMm(number, unit);
     }
-    factor = f;
+  } else {
+    const factor = rest === "" ? 1 : ANGLE_UNITS.get(rest);
+    if (factor === undefined) return { ok: false, error: lengthUnitOfSuffix(rest) !== undefined ? "wrongUnit" : "unknownUnit", text: input, unit: rest };
+    value = Number((number * factor).toPrecision(12));
   }
-  const value = Number((number * factor).toPrecision(12));
   const limit = kind === "length" ? MAX_LENGTH_MM : MAX_ANGLE_DEG;
   if (Math.abs(value) > limit) return { ok: false, error: "tooLarge", text: input };
   const rule = options.sign ?? "any";
@@ -69,11 +79,19 @@ export function parseQuantity(input: string, kind: QuantityKind, options: ParseO
   return { ok: true, value: { value: value === 0 ? 0 : value, unit: kind === "length" ? "mm" : "deg" } };
 }
 
-/** Text for an input field: up to 6 decimals, no trailing zeros, the unit after a space ("12.5 mm", "30°"). */
-export function formatQuantity(q: Quantity, decimalComma = false): string {
-  const n = Number(q.value.toFixed(6)).toString();
+/**
+ * Text for an input field and labels. With the document settings: lengths in the document unit, rounded to the
+ * settings' decimals (at most; no trailing zeros), "1.5 in", "12.5 mm", "30°". Without settings (older callers): mm
+ * with up to 6 decimals. Only what is shown changes, never the stored value.
+ */
+export function formatQuantity(q: Quantity, decimalComma = false, settings?: DocumentSettings): string {
+  const isAngle = q.unit === "deg";
+  const unit = lengthUnitOf(settings);
+  const decimals = settings ? (isAngle ? angleDecimalsOf(settings) : lengthDecimalsOf(settings)) : 6;
+  const shownValue = isAngle || !settings ? q.value : mmToUnit(q.value, unit);
+  const n = Number(shownValue.toFixed(decimals)).toString();
   const shown = decimalComma ? n.replace(".", ",") : n;
-  return q.unit === "deg" ? `${shown}°` : `${shown} mm`;
+  return isAngle ? `${shown}°` : `${shown} ${lengthUnitInfo(settings ? unit : "mm").label}`;
 }
 
 export const mm = (value: number): Quantity => ({ value, unit: "mm" });

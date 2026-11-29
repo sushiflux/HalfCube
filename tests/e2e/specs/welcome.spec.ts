@@ -81,10 +81,10 @@ test.describe("welcome screen", () => {
     // Page 2: the focus moved to the first action.
     await expect(second.getByRole("button", { name: /New project/ })).toBeFocused();
 
-    await second.getByRole("button", { name: /Open or import/ }).click();
+    await second.getByRole("button", { name: /Open project/ }).click();
     const info = page.getByRole("dialog", { name: "Not available yet" });
     await expect(info).toBeVisible();
-    await expect(info).toContainText("Opening projects and importing files is not possible in this version yet.");
+    await expect(info).toContainText("Opening files is not possible in this view because no file service runs here");
     await expect(info.getByRole("button")).toHaveText(["OK"]);
 
     // Esc closes the info dialog only; the welcome screen stays.
@@ -123,9 +123,9 @@ test.describe("welcome screen", () => {
     await expect(welcome).toBeVisible();
     await expect(welcome.getByText("Frühphase.")).toBeVisible();
     await welcome.getByRole("button", { name: "Weiter" }).click();
-    await page.getByRole("dialog", { name: "Womit möchtest du anfangen?" }).getByRole("button", { name: /Öffnen oder importieren/ }).click();
+    await page.getByRole("dialog", { name: "Womit möchtest du anfangen?" }).getByRole("button", { name: /Projekt öffnen/ }).click();
     const info = page.getByRole("dialog", { name: "Noch nicht verfügbar" });
-    await expect(info).toContainText("Projekte öffnen und Dateien importieren geht in dieser Version noch nicht");
+    await expect(info).toContainText("Dateien öffnen geht in dieser Ansicht nicht, weil hier kein Dateidienst läuft");
     await info.getByRole("button", { name: "OK" }).click();
     await expect(info).toHaveCount(0);
   });

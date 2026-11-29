@@ -1,0 +1,103 @@
+{
+ "bodyId": "b-half-disc",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 2827.4333882308138,
+ "area": 1323.8494654884787,
+ "bbox": {
+  "min": {
+   "x": -15.0,
+   "y": 0.0,
+   "z": 0.0
+  },
+  "max": {
+   "x": 15.0,
+   "y": 15.0,
+   "z": 8.0
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "plane",
+   "triangleStart": 0,
+   "triangleCount": 2
+  },
+  {
+   "name": "face2",
+   "surface": "cylinder",
+   "triangleStart": 2,
+   "triangleCount": 56
+  },
+  {
+   "name": "face3",
+   "surface": "plane",
+   "triangleStart": 58,
+   "triangleCount": 27
+  },
+  {
+   "name": "face4",
+   "surface": "plane",
+   "triangleStart": 85,
+   "triangleCount": 27
+  }
+ ],
+ "edges": [
+  {
+   "name": "edge1",
+   "pointStart": 0,
+   "pointCount": 2
+  },
+  {
+   "name": "edge2",
+   "pointStart": 2,
+   "pointCount": 2
+  },
+  {
+   "name": "edge3",
+   "pointStart": 4,
+   "pointCount": 2
+  },
+  {
+   "name": "edge4",
+   "pointStart": 6,
+   "pointCount": 2
+  },
+  {
+   "name": "edge5",
+   "pointStart": 8,
+   "pointCount": 29
+  },
+  {
+   "name": "edge6",
+   "pointStart": 37,
+   "pointCount": 29
+  }
+ ],
+ "mesh": {
+  "vertexCount": 120,
+  "triangleCount": 112,
+  "edgePointCount": 66,
+  "positions": {
+   "offset": 0,
+   "byteLength": 1440
+  },
+  "normals": {
+   "offset": 1440,
+   "byteLength": 1440
+  },
+  "indices": {
+   "offset": 2880,
+   "byteLength": 1344
+  },
+  "triangleFace": {
+   "offset": 4224,
+   "byteLength": 448
+  },
+  "edgePoints": {
+   "offset": 4672,
+   "byteLength": 792
+  }
+ }
+}

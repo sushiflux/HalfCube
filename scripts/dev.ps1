@@ -184,7 +184,11 @@ function Start-Web {
     }
     if (-not (Test-PortFree $port)) { throw "Port $port ist weiterhin belegt. Mit dev.ps1 stop beenden oder -Ausweichport verwenden." }
     $log = Join-Path $run 'web.log'
-    $p = Start-Detached "node `"$viteJs`" --config vite.config.ts --port $port --strictPort" $log
+    # --force: Vite reuses its dependency cache whenever lockfile and config are unchanged, so imports added since the cache was
+    # written (new three.js addons, say) are found only at runtime. Vite then re-optimizes while the page loads and answers the
+    # page's requests with 504 "Outdated Optimize Dep"; the dynamic import of the viewport fails and the view stays empty.
+    # Forcing the dependency scan at every dev start rules that out.
+    $p = Start-Detached "node `"$viteJs`" --config vite.config.ts --port $port --strictPort --force" $log
     $p.Id | Set-Content (Join-Path $run 'web.pid')
     $script:url = "http://127.0.0.1:$port/"
     for ($i = 0; $i -lt 75; $i++) {

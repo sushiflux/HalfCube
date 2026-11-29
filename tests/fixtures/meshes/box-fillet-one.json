@@ -1,0 +1,166 @@
+{
+ "bodyId": "b-box-fillet-one",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 5965.66370614359,
+ "area": 2175.964594300514,
+ "bbox": {
+  "min": {
+   "x": -8.881784197001252e-16,
+   "y": -8.881784197001252e-16,
+   "z": 0.0
+  },
+  "max": {
+   "x": 30.0,
+   "y": 20.0,
+   "z": 10.0
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "plane",
+   "triangleStart": 0,
+   "triangleCount": 2
+  },
+  {
+   "name": "face2",
+   "surface": "plane",
+   "triangleStart": 2,
+   "triangleCount": 11
+  },
+  {
+   "name": "face3",
+   "surface": "cylinder",
+   "triangleStart": 13,
+   "triangleCount": 18
+  },
+  {
+   "name": "face4",
+   "surface": "plane",
+   "triangleStart": 31,
+   "triangleCount": 2
+  },
+  {
+   "name": "face5",
+   "surface": "plane",
+   "triangleStart": 33,
+   "triangleCount": 11
+  },
+  {
+   "name": "face6",
+   "surface": "plane",
+   "triangleStart": 44,
+   "triangleCount": 2
+  },
+  {
+   "name": "face7",
+   "surface": "plane",
+   "triangleStart": 46,
+   "triangleCount": 2
+  }
+ ],
+ "edges": [
+  {
+   "name": "edge1",
+   "pointStart": 0,
+   "pointCount": 2
+  },
+  {
+   "name": "edge2",
+   "pointStart": 2,
+   "pointCount": 2
+  },
+  {
+   "name": "edge3",
+   "pointStart": 4,
+   "pointCount": 2
+  },
+  {
+   "name": "edge4",
+   "pointStart": 6,
+   "pointCount": 2
+  },
+  {
+   "name": "edge5",
+   "pointStart": 8,
+   "pointCount": 10
+  },
+  {
+   "name": "edge6",
+   "pointStart": 18,
+   "pointCount": 2
+  },
+  {
+   "name": "edge7",
+   "pointStart": 20,
+   "pointCount": 2
+  },
+  {
+   "name": "edge8",
+   "pointStart": 22,
+   "pointCount": 2
+  },
+  {
+   "name": "edge9",
+   "pointStart": 24,
+   "pointCount": 10
+  },
+  {
+   "name": "edge10",
+   "pointStart": 34,
+   "pointCount": 2
+  },
+  {
+   "name": "edge11",
+   "pointStart": 36,
+   "pointCount": 2
+  },
+  {
+   "name": "edge12",
+   "pointStart": 38,
+   "pointCount": 2
+  },
+  {
+   "name": "edge13",
+   "pointStart": 40,
+   "pointCount": 2
+  },
+  {
+   "name": "edge14",
+   "pointStart": 42,
+   "pointCount": 2
+  },
+  {
+   "name": "edge15",
+   "pointStart": 44,
+   "pointCount": 2
+  }
+ ],
+ "mesh": {
+  "vertexCount": 62,
+  "triangleCount": 48,
+  "edgePointCount": 46,
+  "positions": {
+   "offset": 0,
+   "byteLength": 744
+  },
+  "normals": {
+   "offset": 752,
+   "byteLength": 744
+  },
+  "indices": {
+   "offset": 1504,
+   "byteLength": 576
+  },
+  "triangleFace": {
+   "offset": 2080,
+   "byteLength": 192
+  },
+  "edgePoints": {
+   "offset": 2272,
+   "byteLength": 552
+  }
+ }
+}

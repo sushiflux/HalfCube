@@ -175,6 +175,12 @@ export interface SketchEditor {
    * open joins it, a drag included, so keep the group to one action.
    */
   beginGroup(): UndoGroup;
+  /**
+   * True while any undo group of the document is open: a gesture's own, or the one a command keeps open while it waits
+   * for the engine. A gesture that wants a group of its own checks this first and ignores the input when it is true
+   * (beginGroup would throw, and committing into someone else's group would merge two actions into one undo step).
+   */
+  readonly grouping: boolean;
   /** beginGroup() for a sequence of awaited edits: closes the group when the action settles, also on a throw. */
   group<T>(action: () => Promise<T>): Promise<T>;
   /** Ends sketch mode; the model is rebuilt with the sketch. Not an undo step. Closes an open group. */

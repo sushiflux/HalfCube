@@ -1,5 +1,9 @@
 // HalfCubeModel: the one object the UI uses for modelling. It owns the document store, keeps the engine's model in
 // step (ModelSync) and opens the sketch and extrude editors.
+import { AnalysisService } from "./analysis-service.ts";
+import { createCommands } from "../commands/index.ts";
+import type { DisplayAccuracySource } from "./display-accuracy.ts";
+import type { CommandRegistry } from "../commands/registry.ts";
 import type { WatchdogClock } from "../engine/watchdog.ts";
 import { DocumentStore } from "../document/store.ts";
 import type { Body, ExtrudeFeature, OriginPlane, HalfCubeDocument, Quantity, SketchFeature } from "../document/types.ts";
@@ -23,19 +27,37 @@ export interface HalfCubeModelOptions {
   clock?: WatchdogClock;
   /** Default 10 mm. */
   defaultDistance?: Quantity;
+  /** The display accuracy (settings choice); default "normal". See ModelSyncOptions. */
+  displayAccuracy?: DisplayAccuracySource;
 }
 
 export class HalfCubeModelImpl implements HalfCubeModel {
   readonly document: DocumentStore;
   readonly sync: ModelSync;
+  /** Asks the engine for the meshes and comb samples of the analysis displays. */
+  readonly analysis: AnalysisService;
   private readonly link: EngineLink;
   private readonly opts: HalfCubeModelOptions;
+  private commandRegistry: CommandRegistry | null = null;
 
   constructor(link: EngineLink, document: HalfCubeDocument | DocumentStore, options: HalfCubeModelOptions) {
     this.link = link;
     this.opts = options;
+    this.analysis = new AnalysisService(link);
     this.document = document instanceof DocumentStore ? document : new DocumentStore(document);
-    this.sync = new ModelSync(link, this.document, options.clock ? { clock: options.clock } : {});
+    this.sync = new ModelSync(link, this.document, {
+      ...(options.clock ? { clock: options.clock } : {}),
+      ...(options.displayAccuracy ? { displayAccuracy: options.displayAccuracy } : {}),
+    });
+  }
+
+  /**
+   * The command interface on this model, made on first use. The dev channel's test hook reaches it as
+   * window.__halfcube.model.commands.
+   */
+  get commands(): CommandRegistry {
+    this.commandRegistry ??= createCommands(this);
+    return this.commandRegistry;
   }
 
   getModelView = (): ModelView => this.sync.getView();
@@ -108,6 +130,7 @@ export class HalfCubeModelImpl implements HalfCubeModel {
   }
 
   dispose(): void {
+    this.commandRegistry?.dispose();
     this.sync.dispose();
   }
 

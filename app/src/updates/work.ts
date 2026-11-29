@@ -1,5 +1,5 @@
-// The work that a restart would lose. HalfCube cannot save designs yet, so every step of the timeline of the open design counts. The
-// main window reports it here; the restart flow of the update asks.
+// The work that a restart would lose: the unsaved changes of the open document (the update restart does not ask the file flow
+// to save first, so it warns). The main window reports them here while the document is unsaved; the restart flow of the update asks.
 import { useSyncExternalStore } from "react";
 
 export interface DesignWork {

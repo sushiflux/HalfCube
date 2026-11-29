@@ -1,6 +1,7 @@
 // The words of a refused sketch edit: what the user did, why the engine refused, which constraints are involved, and the
 // technical lines for the copy button. Complete sentences, never cut (skill ui-regeln). Pure: text in, text out.
 import { formatQuantity } from "../../document/index.ts";
+import type { DocumentSettings } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { problemText } from "../../model/index.ts";
 import type { ErrorBlock } from "../../ui/errorText.ts";
@@ -15,7 +16,7 @@ export interface RejectText {
   offerReference: boolean;
 }
 
-export function rejectText(t: Translate, rejection: Rejection, decimalComma: boolean): RejectText {
+export function rejectText(t: Translate, rejection: Rejection, decimalComma: boolean, settings?: DocumentSettings): RejectText {
   const { action, outcome, view } = rejection;
   if (outcome.reason === "engine") {
     return {
@@ -39,7 +40,7 @@ export function rejectText(t: Translate, rejection: Rejection, decimalComma: boo
   const { problem } = outcome;
   const dimension = action.kind === "dimension" ? action.dimension : null;
   const name = dimension
-    ? `${dimensionKindLabel(t, dimension.dimKind)}${dimension.value ? ` ${formatQuantity(dimension.value, decimalComma)}` : ""}`
+    ? `${dimensionKindLabel(t, dimension.dimKind)}${dimension.value ? ` ${formatQuantity(dimension.value, decimalComma, settings)}` : ""}`
     : "";
   // A constraint or dimension the sketch does not know is the proposed one itself (the engine named it while solving): say so in words.
   // Every other element is named like in the sketch (Rechteck 1, d3 · 40 mm), never by its id.
@@ -48,7 +49,7 @@ export function rejectText(t: Translate, rejection: Rejection, decimalComma: boo
       if (dimension && id.startsWith("d")) return t("sketch.reject.thisDimension", { name });
       if (!dimension && action.kind === "constraint" && id.startsWith("k")) return t("sketch.reject.thisConstraint");
     }
-    return describeElement(t, view, id, decimalComma);
+    return describeElement(t, view, id, decimalComma, settings);
   };
   // The engine's own sentence names ids too (k3, d16): the technical lines say the same words as the rest of the dialog.
   const engineText = problem.message.replace(/\b[plckdfs]\d+\b/g, describe);

@@ -94,6 +94,37 @@ std::map<std::string, Vec3d> groupPositions(const sketch::Sketch& s, const Frame
 
 } // namespace
 
+// Measured on OCCT 8.0.2 (see the roadmap entry "Feinere Rundungen"): for small circles the angle decides (a 2 mm hole
+// gets 36, 72 and 144 segments per full circle), for large circles the deflection. Each level halves the angle and
+// lowers the deflection, so the cost grows about 2x (Fine) and 4x to 10x (VeryFine) in triangles and mesh time.
+const char* surfaceKindOf(const TopoDS_Face& face) {
+    return surfaceKind(face);
+}
+
+MeshQuality meshQuality(DisplayAccuracy accuracy) {
+    switch (accuracy) {
+    case DisplayAccuracy::Normal: return {0.05, 20.0};
+    case DisplayAccuracy::Fine: return {0.02, 10.0};
+    case DisplayAccuracy::VeryFine: return {0.005, 5.0};
+    }
+    return {0.05, 20.0};
+}
+
+const char* nameOf(DisplayAccuracy accuracy) {
+    switch (accuracy) {
+    case DisplayAccuracy::Normal: return "normal";
+    case DisplayAccuracy::Fine: return "fine";
+    case DisplayAccuracy::VeryFine: return "veryFine";
+    }
+    return "normal";
+}
+
+DisplayAccuracy displayAccuracyOf(const std::string& name) {
+    for (const DisplayAccuracy a : {DisplayAccuracy::Normal, DisplayAccuracy::Fine, DisplayAccuracy::VeryFine})
+        if (name == nameOf(a)) return a;
+    throw EngineError(protocol::err::kBadMessage, "The field \"displayAccuracy\" names \"" + name + "\", which is no level this engine knows (normal, fine, veryFine).");
+}
+
 ProfileFace buildProfileFace(const RegionInfo& region, const sketch::Sketch& solved, const Frame& frame) {
     ProfileFace pf;
     const auto positions = groupPositions(solved, frame);
@@ -145,7 +176,8 @@ RegionTriangles triangulateRegion(const RegionInfo& region, const sketch::Sketch
     // On the xy frame the model coordinates are the sketch coordinates.
     const Frame flat{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
     const ProfileFace pf = buildProfileFace(region, solved, flat);
-    BRepMesh_IncrementalMesh mesher(pf.face, kMeshDeflection, false, kMeshAngleDeg * std::numbers::pi / 180.0, false);
+    const MeshQuality sketchQuality = meshQuality(DisplayAccuracy::Normal);
+    BRepMesh_IncrementalMesh mesher(pf.face, sketchQuality.deflection, false, sketchQuality.angleDeg * std::numbers::pi / 180.0, false);
     RegionTriangles out;
     TopLoc_Location loc;
     const occ::handle<Poly_Triangulation>& tri = BRep_Tool::Triangulation(pf.face, loc);
@@ -206,7 +238,7 @@ RegionTriangles triangulateRegion(const RegionInfo& region, const sketch::Sketch
                 // The mesher left no polygon on this edge: cut the circle with the same chord deviation and angle.
                 const sketch::Circle* ci = solved.circle(c.id);
                 const sketch::Point* m = solved.point(ci->center);
-                const double step = std::min(2.0 * std::acos(std::max(0.0, 1.0 - kMeshDeflection / ci->radius)), kMeshAngleDeg * std::numbers::pi / 180.0);
+                const double step = std::min(2.0 * std::acos(std::max(0.0, 1.0 - sketchQuality.deflection / ci->radius)), sketchQuality.angleDeg * std::numbers::pi / 180.0);
                 const int n = std::max(8, static_cast<int>(std::ceil(2.0 * std::numbers::pi / step)));
                 ring.clear();
                 for (int j = 0; j < n; ++j) {
@@ -339,10 +371,11 @@ ExtrudeOutcome extrudeRegion(const RegionInfo& region, const sketch::Sketch& sol
     return out;
 }
 
-MeshedBody meshBody(const BodyShape& body, const std::string& bodyId, const std::string& featureId, const std::string& meshKey) {
+MeshedBody meshBody(const BodyShape& body, const std::string& bodyId, const std::string& featureId, const std::string& meshKey, DisplayAccuracy accuracy) {
     MeshedBody out;
     auto t0 = Clock::now();
-    BRepMesh_IncrementalMesh mesher(body.shape, kMeshDeflection, false, kMeshAngleDeg * std::numbers::pi / 180.0, false);
+    const MeshQuality quality = meshQuality(accuracy);
+    BRepMesh_IncrementalMesh mesher(body.shape, quality.deflection, false, quality.angleDeg * std::numbers::pi / 180.0, false);
     out.meshMs = msSince(t0);
     t0 = Clock::now();
 

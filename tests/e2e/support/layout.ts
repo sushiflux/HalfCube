@@ -39,6 +39,35 @@ async function readOnce(page: Page, targets: Targets): Promise<LayoutSnapshot> {
   return { boxes, ...widths };
 }
 
+/**
+ * Waits until nothing on the page moves or fades any more: fonts loaded, CSS and Web animations finished, and the inline
+ * opacity and transform values (Motion animates through them, opacity also with reduced motion) the same twice in a row.
+ * For pictures: two dialogs that cross-fade must never be captured half way.
+ */
+export async function settleMotion(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
+  });
+  const read = () =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>("[style]"), (el) => `${el.style.opacity}|${el.style.transform}`).join(";"),
+    );
+  let previous = await read();
+  await expect
+    .poll(
+      async () => {
+        const next = await read();
+        const same = next === previous;
+        previous = next;
+        return same;
+      },
+      { message: "the page never stopped animating", intervals: [120, 120, 250], timeout: 10_000 },
+    )
+    .toBe(true);
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+}
+
 /** Waits for fonts and running animations to finish, then reads the layout once it is the same two reads in a row. */
 export async function snapshot(page: Page, targets: Targets): Promise<LayoutSnapshot> {
   await page.evaluate(async () => {

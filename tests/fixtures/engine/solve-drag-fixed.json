@@ -1,7 +1,7 @@
 {
   "name": "solve-drag-fixed",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -259,8 +259,8 @@
         "z": 1
       }
     },
-    "profilesMs": 0.3978,
-    "timeMs": 0.6137
+    "profilesMs": 0.3036,
+    "timeMs": 0.5101
   },
   "payload": "solve-drag-fixed.bin"
 }

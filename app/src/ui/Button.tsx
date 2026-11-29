@@ -6,10 +6,11 @@ import { cx } from "./cx.ts";
  * - primary: the main action of a view or group (only one filled button per group)
  * - create: makes something new
  * - destructive: deletes or discards
+ * - destructiveOutline: the destructive choice next to a filled main action ("Nicht speichern" beside "Speichern"): destructive colour on a frame, never filled
  * - neutral: everything else (outlined)
  * - quiet: frameless text button for list actions and toolbars
  */
-export type ButtonVariant = "primary" | "create" | "destructive" | "neutral" | "quiet";
+export type ButtonVariant = "primary" | "create" | "destructive" | "destructiveOutline" | "neutral" | "quiet";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -25,6 +26,7 @@ const variants: Record<ButtonVariant, string> = {
   primary: "border-primary bg-primary text-on-primary font-semibold",
   create: "border-create bg-create text-on-create font-semibold",
   destructive: "border-destructive bg-destructive text-on-destructive font-semibold",
+  destructiveOutline: "border-destructive bg-transparent text-destructive font-medium hover:bg-destructive/10",
   neutral: "border-line-strong bg-transparent text-fg font-medium hover:bg-surface-2",
   quiet: "border-transparent bg-transparent text-muted font-medium hover:text-fg",
 };

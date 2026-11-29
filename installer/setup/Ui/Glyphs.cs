@@ -3,7 +3,7 @@ using System.Drawing.Drawing2D;
 namespace HalfCube.Setup.Ui;
 
 /// <summary>
-/// Small line icons for the setup windows (round caps and joins, the look of the Tabler outline set that the mockup uses), drawn as
+/// Small line icons for the setup windows (round caps and joins, the look of the Tabler outline set), drawn as
 /// vectors so they stay sharp at every scale. Each takes the box to draw into and the colour. Coordinates are on a 24 x 24 grid.
 /// </summary>
 public static class Glyphs

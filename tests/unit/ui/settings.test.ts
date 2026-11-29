@@ -15,8 +15,34 @@ function memoryPreferences(initial: Record<string, string> = {}) {
 }
 
 describe("settings store", () => {
-  it("starts with the decided defaults: inner band, green, symbols only, view initials, wheel down zooms out, dimension-line fields, update check at every start", () => {
-    expect(defaultSettings).toEqual({ timelineLabels: "icons", axisLabels: "views", wheelZoom: "down-out", sketchFill: "band", sketchColour: "green", fieldLook: "dimension", updateCheck: "start" });
+  it("starts with the decided defaults: inner band, green, symbols only, view initials, wheel down zooms out, dimension-line fields, update check at every start, mouse navigation with orbit about the pointer, the navigation bar starting shaded with visible edges, perspective, fixed up axis, grid on, display accuracy normal", () => {
+    expect(defaultSettings).toEqual({
+      timelineLabels: "icons",
+      axisLabels: "views",
+      wheelZoom: "down-out",
+      sketchFill: "band",
+      sketchColour: "green",
+      fieldLook: "dimension",
+      updateCheck: "start",
+      inputDevice: "mouse",
+      orbitAtPointer: "on",
+      startDisplayStyle: "shadedEdges",
+      startProjection: "perspective",
+      startOrbitMode: "turntable",
+      startGrid: "on",
+      displayAccuracy: "normal",
+      // The graphics tab: level High, and the own set starts equal to it.
+      graphicsQuality: "high",
+      graphicsBase: "high",
+      graphicsToneMapping: "on",
+      graphicsGroundShadow: "on",
+      graphicsShadowMapSize: "2048",
+      graphicsEnvironment: "on",
+      graphicsResolutionScale: "1",
+      graphicsRestSamples: "32",
+      graphicsAmbientOcclusion: "on",
+      graphicsReflections: "off",
+    });
     expect(createSettingsStore(memoryPreferences().prefs).getState()).toEqual(defaultSettings);
   });
 

@@ -1,0 +1,219 @@
+// What the commands work on besides the document: the open sketch editor, the interactive dialog that holds the model
+// preview, and the services the commands need from outside (the file service of the desktop program).
+//
+// The workspace is the single owner of the open sketch. The UI opens and finishes sketches through the sketch commands
+// and reads the open editor from here (sketch, getState / subscribe), so a sketch opened by a command, a shortcut or a test
+// is the sketch the UI shows, and the UI's tools and the commands always act on the same editor. There is never a second
+// editor on the same document.
+//
+// Undo inside an open sketch reaches back only as far as the steps made in the sketch (model/sketch-history.ts, the one
+// implementation of that counting); outside a sketch undo and redo are the document's.
+import type { DocumentStore } from "../document/store.ts";
+import type { ViewPose } from "../document/types.ts";
+import type { SketchEditor } from "../model/editors.ts";
+import { SketchHistory } from "../model/sketch-history.ts";
+
+/**
+ * What the file commands (document.new, open, save, saveAs) call. The desktop program provides it once the file service
+ * exists; until then those commands are unavailable. The page never names a file path: token is the opaque value the main
+ * process issued after its own file dialog (absent: the main process shows the dialog).
+ */
+export interface FileService {
+  newDocument(): Promise<unknown>;
+  open(params: { token?: string }): Promise<unknown>;
+  save(): Promise<unknown>;
+  saveAs(params: { token?: string }): Promise<unknown>;
+}
+
+/**
+ * What the view commands (view.save, view.recall) need from the 3D view: the camera as plain document data. The window provides it
+ * while its viewport exists; without it the commands that need the camera are unavailable. Setting the pose never changes the document.
+ */
+export interface CameraService {
+  /** The camera now (during a transition: where it is heading). */
+  getPose(): ViewPose;
+  /** Moves the camera to the pose, smoothly when animate is true (the viewport leaves out the motion when the user asked for less of it). */
+  setPose(pose: ViewPose, animate: boolean): void;
+}
+
+/** An interactive dialog of the UI that owns the model preview while it is open (the extrude dialog). */
+export type DialogKind = "extrude";
+
+/** What an interactive dialog uses to tell the commands that it is open (CommandWorkspace implements it). */
+export interface DialogOwner {
+  /**
+   * Claims the model preview for a dialog. Returns the release function, or null when the dialog must not open now: another
+   * dialog is open, a sketch is open, or an undo group is open (a command waits for the engine, or a gesture is in
+   * progress); the UI then ignores the input, like any input while the program is busy.
+   */
+  claimDialog(kind: DialogKind): (() => void) | null;
+}
+
+export interface WorkspaceState {
+  /** The id of the open sketch, or null. */
+  sketch: string | null;
+  /** The interactive dialog that owns the model preview, or null. While one is open, commands answer busy. */
+  dialog: DialogKind | null;
+  /** Undo and redo as the commands see them (inside a sketch only its own steps). */
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+interface OpenSketch {
+  editor: SketchEditor;
+  history: SketchHistory;
+  off: () => void;
+}
+
+export class CommandWorkspace implements DialogOwner {
+  private readonly store: DocumentStore;
+  private open: OpenSketch | null = null;
+  private dialogClaim: { kind: DialogKind } | null = null;
+  private state: WorkspaceState;
+  /** The editor the listeners were last told about (a new editor on the same sketch is a change too). */
+  private stateEditor: SketchEditor | null = null;
+  private readonly listeners = new Set<() => void>();
+  private readonly offStore: () => void;
+  private fileService: FileService | null = null;
+  private cameraService: CameraService | null = null;
+
+  constructor(store: DocumentStore) {
+    this.store = store;
+    this.state = this.compute();
+    // canUndo and canRedo of the document change with every change of it.
+    this.offStore = store.subscribe(() => this.refresh());
+  }
+
+  getState = (): WorkspaceState => this.state;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  /** The open sketch editor, or null. Stable between changes (usable as a useSyncExternalStore snapshot). */
+  get sketch(): SketchEditor | null {
+    return this.open?.editor ?? null;
+  }
+
+  /** The interactive dialog that owns the model preview, or null. */
+  get dialog(): DialogKind | null {
+    return this.dialogClaim?.kind ?? null;
+  }
+
+  get files(): FileService | null {
+    return this.fileService;
+  }
+
+  get camera(): CameraService | null {
+    return this.cameraService;
+  }
+
+  /** Sets (or removes, with null) the camera the view commands use. */
+  provideCamera(service: CameraService | null): void {
+    this.cameraService = service;
+    this.refresh();
+  }
+
+  /** Sets (or removes, with null) the file service the file commands use. */
+  provideFiles(service: FileService | null): void {
+    this.fileService = service;
+    this.refresh();
+  }
+
+  /**
+   * Makes an open sketch editor the workspace's sketch; its undo starts at this moment. Replaces an earlier one without
+   * finishing it (the sketch commands never do that: sketch.create and sketch.edit need no open sketch).
+   */
+  attachSketch(editor: SketchEditor): void {
+    this.release();
+    const history = new SketchHistory(this.store);
+    this.open = { editor, history, off: history.subscribe(() => this.refresh()) };
+    this.refresh();
+  }
+
+  /** Forgets the sketch editor without finishing it (after it was finished elsewhere). */
+  detachSketch(): void {
+    this.release();
+    this.refresh();
+  }
+
+  /**
+   * Finishes the open sketch and forgets it: what sketch.finish does, and what the file flow does before another document
+   * replaces this one. Does nothing without an open sketch. The editor is forgotten even when finishing throws.
+   */
+  async finishSketch(): Promise<SketchEditor | null> {
+    const open = this.open;
+    if (!open) return null;
+    try {
+      await open.editor.finish();
+    } finally {
+      // A sketch attached while this one was finishing stays.
+      if (this.open === open) this.detachSketch();
+    }
+    return open.editor;
+  }
+
+  claimDialog(kind: DialogKind): (() => void) | null {
+    if (this.dialogClaim || this.open || this.store.grouping) return null;
+    const claim = { kind };
+    this.dialogClaim = claim;
+    this.refresh();
+    return () => {
+      if (this.dialogClaim !== claim) return;
+      this.dialogClaim = null;
+      this.refresh();
+    };
+  }
+
+  get canUndo(): boolean {
+    return this.open ? this.open.history.getState().canUndo : this.store.canUndo;
+  }
+
+  get canRedo(): boolean {
+    return this.open ? this.open.history.getState().canRedo : this.store.canRedo;
+  }
+
+  undo(): boolean {
+    const done = this.open ? this.open.history.undo() : this.store.undo();
+    this.refresh();
+    return done;
+  }
+
+  redo(): boolean {
+    const done = this.open ? this.open.history.redo() : this.store.redo();
+    this.refresh();
+    return done;
+  }
+
+  dispose(): void {
+    this.release();
+    this.dialogClaim = null;
+    this.offStore();
+    this.listeners.clear();
+  }
+
+  private release(): void {
+    const open = this.open;
+    if (!open) return;
+    this.open = null;
+    open.off();
+    open.history.dispose();
+  }
+
+  private compute(): WorkspaceState {
+    return { sketch: this.open?.editor.sketchId ?? null, dialog: this.dialog, canUndo: this.canUndo, canRedo: this.canRedo };
+  }
+
+  private refresh(): void {
+    const next = this.compute();
+    const s = this.state;
+    const editor = this.sketch;
+    if (editor === this.stateEditor && next.sketch === s.sketch && next.dialog === s.dialog && next.canUndo === s.canUndo && next.canRedo === s.canRedo) return;
+    this.state = next;
+    this.stateEditor = editor;
+    for (const l of [...this.listeners]) l();
+  }
+}

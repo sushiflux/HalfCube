@@ -1,26 +1,23 @@
-// The ground grid and the origin axes. The grid is one large quad in the grid plane (the XY plane, or the sketch plane while a
+// The ground grid. The grid is one large quad in the grid plane (the XY plane, or the sketch plane while a
 // sketch is shown) whose fragment shader draws the lines analytically: anti-aliased lines of a fixed width in pixels, a fine
-// up to five nested levels of lines (every line of a coarser level is also a line of the finer ones), the X and Y axes as two more
-// lines. There is no lattice of line geometry, so the grid has no edge and nothing is rebuilt while the zoom changes: the spacing,
+// up to five nested levels of lines (every line of a coarser level is also a line of the finer ones). There is no lattice of line geometry, so the grid has no edge and nothing is rebuilt while the zoom changes: the spacing,
 // opacity and look of each level are uniforms that follow the zoom continuously (see gridLevels), so zooming in subdivides the cells
 // without a switch. Lines of a level also fade out where they would be closer than a few pixels (far away, at grazing angles) and the
 // whole grid fades out at the quad's far end, so no moire and no edge show.
 // The lines are anti-aliased from their distance in device pixels (per axis, from the camera, not from screen derivatives) and are
 // blended with the colour factors only: the canvas alpha must stay 1 (see the blend setup below), or thin lines break into dots.
-// The axes are a quiet reference (axis-style.ts): thin and pale at rest, thicker and in full colour under the pointer, fading out with
-// the distance from the origin and hidden together with the grid. The Z axis is a vertical line through the origin made of bands of
-// different opacity (a line material has one opacity), so it fades like the other two. The grid is display only: it never snaps or catches anything.
+// In the rest image (accumulation.ts) every frame is shifted by a fraction of a pixel; the shader undoes the shift for its lines
+// (setJitter, planeShift in grid-math.ts), so they look the same at rest as while moving.
+// The origin axes are not drawn here any more (three-axes.ts). The grid is display only: it never snaps or catches anything.
 import * as THREE from "three/webgpu";
-import { abs, cameraPosition, clamp, dot, float, floor, length, max, min, mix, positionLocal, positionWorld, select, smoothstep, uniform, vec2, vec3, vec4 } from "three/tsl";
+import { abs, clamp, dot, float, floor, length, max, mix, positionLocal, positionWorld, select, smoothstep, uniform, vec2, vec3, vec4 } from "three/tsl";
 import type { Lens, ViewState } from "./camera.ts";
-import { axesShown, axisFade, axisFadeRange, axisLook, AXIS_FADE_END, type AxisIndex } from "./axis-style.ts";
-import { DENSE_FULL_PX, DENSE_NONE_PX, gridCamera, gridLayout, MAX_GRID_LEVELS, REACH_FADE_START } from "./grid-math.ts";
+import { FACE_OFFSET_FACTOR, FACE_OFFSET_UNITS, GRID_DEPTH_SLOT } from "./depth.ts";
+import { setDepthSlot } from "./three-depth-bias.ts";
+import { DENSE_FULL_PX, DENSE_NONE_PX, gridCamera, gridLayout, MAX_GRID_LEVELS, REACH_FADE_START, type GridLayout } from "./grid-math.ts";
+import type { Vec3 } from "./math.ts";
 import type { Frame3 } from "./sketch/frame.ts";
-import { LineLayer } from "./three-lines.ts";
 import type { ViewportStyle } from "./style.ts";
-
-/** The Z axis is drawn in this many bands (per direction) of different opacity. */
-const Z_BANDS = 14;
 
 /** Smallest pixel footprint the shader divides by (a plane seen exactly edge-on has none). */
 const EPS = 1e-9;
@@ -41,16 +38,15 @@ export class GridView {
   private readonly gridGroup = new THREE.Group();
   private readonly quad: THREE.Mesh;
   private readonly material = new THREE.NodeMaterial();
-  /** The Z axis as bands from the origin outwards (both directions in each), each with its own opacity. */
-  private zBands: { layer: LineLayer; fade: number }[] = [];
-  private zKey = "";
-  private axisHover: AxisIndex | null = null;
   private styled: ViewportStyle | null = null;
   private frame: Frame3 | null = null;
-  /** Distance from the eye out to which the grid is drawn (for the far plane), 0 while nothing is shown. */
+  /** The layout of the frame being drawn (layoutFor), so the depth range and the uniforms use the same one. */
+  private layout: GridLayout | null = null;
+  /** Distance from the eye (in orthographic: from the middle of the view) out to which the grid is drawn, for the depth range. */
   reach = 0;
+  /** The quad's middle in the world (for the depth range of the orthographic camera). */
+  centerWorld: readonly [number, number, number] = [0, 0, 0];
   gridVisible = true;
-  originVisible = true;
 
   private readonly u = {
     half: uniform(1),
@@ -60,25 +56,23 @@ export class GridView {
     forward: uniform(new THREE.Vector3(0, 0, -1)),
     stepX: uniform(new THREE.Vector3(1, 0, 0)),
     stepY: uniform(new THREE.Vector3(0, 1, 0)),
+    /** 1 in the orthographic projection: the footprint of a pixel is then orthoPerPixel everywhere. */
+    ortho: uniform(0),
+    orthoPerPixel: uniform(new THREE.Vector2(1, 1)),
+    /** Orthographic: the move of the hit on the plane (mm) for one device pixel to the right and one upward (GridCamera.orthoMove). */
+    orthoMoveX: uniform(new THREE.Vector2(0, 0)),
+    orthoMoveY: uniform(new THREE.Vector2(0, 0)),
+    /** The sub-pixel shift of the current rest frame (device pixels, x right, y up; 0 otherwise), undone for the lines (planeShift). */
+    jitter: uniform(new THREE.Vector2(0, 0)),
+    /** The world point the far fade is measured from (the eye; in orthographic the middle of the view on the plane). */
+    fadeFrom: uniform(new THREE.Vector3()),
     /** The levels of lines: spacing (mm), opacity and look (0 = fine line, 1 = coarse line), finest first. */
     levels: Array.from({ length: MAX_GRID_LEVELS }, () => ({ spacing: uniform(1), opacity: uniform(0), major: uniform(0), coarser: uniform(0) })),
     gridOn: uniform(1),
-    axesOn: uniform(1),
     minorColor: uniform(new THREE.Vector3()),
     majorColor: uniform(new THREE.Vector3()),
-    axisXColor: uniform(new THREE.Vector3()),
-    axisYColor: uniform(new THREE.Vector3()),
     minorWidth: uniform(1),
     majorWidth: uniform(1),
-    axisXWidth: uniform(1),
-    axisYWidth: uniform(1),
-    axisXOpacity: uniform(1),
-    axisYOpacity: uniform(1),
-    axisXBoost: uniform(1),
-    axisYBoost: uniform(1),
-    /** Distances from the origin (mm) where the axes start to fade and are gone. */
-    fadeStart: uniform(1),
-    fadeEnd: uniform(2),
   };
 
   constructor() {
@@ -86,14 +80,22 @@ export class GridView {
     // Plane coordinates relative to the quad's middle (mm) and what one pixel is worth along each of them (mm per device
     // pixel). The footprint is worked out from the camera, not from screen-space derivatives: those are one value per
     // 2 x 2 pixels and make thin lines break up near the horizon. The same formula is pixelFootprint in grid-math.ts.
-    const local = positionLocal.xy.mul(u.half);
-    const q = vec3(local.x.sub(u.eye.x), local.y.sub(u.eye.y), u.eye.z.negate());
+    const fragment = positionLocal.xy.mul(u.half);
+    const q = vec3(fragment.x.sub(u.eye.x), fragment.y.sub(u.eye.y), u.eye.z.negate());
     const qn = select(q.z.lessThan(0), float(-1), float(1)).mul(max(abs(q.z), 1e-6));
     const depth = dot(q, u.forward);
     const along = (step: Color3) => step.sub(q.mul(step.z.div(qn))).mul(depth);
     const moveX = along(u.stepX);
     const moveY = along(u.stepY);
-    const perPixel = vec2(max(length(vec2(moveX.x, moveY.x)), EPS), max(length(vec2(moveX.y, moveY.y)), EPS));
+    const perspectivePerPixel = vec2(max(length(vec2(moveX.x, moveY.x)), EPS), max(length(vec2(moveX.y, moveY.y)), EPS));
+    // Orthographic: parallel rays, so one pixel covers the same on the whole plane (gridCamera works it out on the CPU).
+    const perPixel = select(u.ortho.greaterThan(0.5), max(u.orthoPerPixel, vec2(EPS, EPS)), perspectivePerPixel);
+    // During a rest frame the picture is shifted by a fraction of a pixel; the lines are drawn where the unshifted picture has them
+    // (planeShift in grid-math.ts), so the rest image keeps their analytic anti-aliasing instead of blurring it. Only bodies in front
+    // of the grid still cut it with their shifted, smoothed edges.
+    const shiftOrtho = u.orthoMoveX.mul(u.jitter.x).add(u.orthoMoveY.mul(u.jitter.y));
+    const shiftPerspective = moveX.xy.mul(u.jitter.x).add(moveY.xy.mul(u.jitter.y));
+    const local = fragment.add(select(u.ortho.greaterThan(0.5), shiftOrtho, shiftPerspective));
 
     // Share of a pixel that a line of `width` px covers when its centre is `distancePx` away (lineCoverage in grid-math.ts). A line
     // thinner than one pixel is drawn one pixel wide and paler by the same ratio: that keeps it unbroken instead of dashed.
@@ -118,12 +120,8 @@ export class GridView {
       };
       return max(across(local.x, perPixel.x), across(local.y, perPixel.y));
     };
-    // A single line through the plane origin, `at` being the quad centre's coordinate along the line's normal.
-    const axis = (v: Num, at: Num, pp: Num, width: Num) => coverage(abs(v.add(at)).div(pp), width);
-
-    // 1 near the origin, 0 at the end of the fade (axisFade in axis-style.ts), by the distance along the axis.
-    const alongFade = (along: Num, boost: Num) => min(float(1), float(1).sub(smoothstep(u.fadeStart, u.fadeEnd, abs(along))).mul(boost));
-    const eyeDistance = length(positionWorld.sub(cameraPosition));
+    // positionWorld is relative to the render origin (the eye, camera-relative rendering), and so is fadeFrom.
+    const eyeDistance = length(positionWorld.sub(u.fadeFrom));
     const farFade = float(1).sub(smoothstep(u.reach.mul(REACH_FADE_START), u.reach, eyeDistance));
 
     // Finest level first, so the coarser lines lie over the finer ones. Each level looks like a fine line, a coarse line or
@@ -133,11 +131,8 @@ export class GridView {
         color: mix(u.minorColor, u.majorColor, lv.major) as Color3,
         alpha: level(lv.spacing, mix(u.minorWidth, u.majorWidth, lv.major), lv.coarser).mul(lv.opacity).mul(u.gridOn),
       })),
-      // The X axis is the line v = 0, the Y axis the line u = 0.
-      { color: u.axisXColor, alpha: axis(local.y, u.center.y, perPixel.y, u.axisXWidth).mul(u.axesOn).mul(u.axisXOpacity).mul(alongFade(local.x.add(u.center.x), u.axisXBoost)) },
-      { color: u.axisYColor, alpha: axis(local.x, u.center.x, perPixel.x, u.axisYWidth).mul(u.axesOn).mul(u.axisYOpacity).mul(alongFade(local.y.add(u.center.y), u.axisYBoost)) },
     ];
-    // Lay the levels over each other (the axes on top), then take the fade towards the far end.
+    // Lay the levels over each other, then take the fade towards the far end.
     let colour: Color3 = vec3(0, 0, 0);
     let alpha: Num = float(0);
     for (const layer of layers) {
@@ -161,6 +156,12 @@ export class GridView {
     // much paler than their coverage (about coverage cubed) and the soft edge of a thin line all but vanishes, so it breaks into dots.
     m.blendSrcAlpha = THREE.ZeroFactor;
     m.blendDstAlpha = THREE.OneFactor;
+    // Behind every body face (depth.ts: the slope part of the face offset, and the grid's depth slot, set by setReversedDepth):
+    // a face lying in the grid plane covers the grid instead of mixing with it.
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = FACE_OFFSET_FACTOR;
+    m.polygonOffsetUnits = FACE_OFFSET_UNITS;
+    setDepthSlot(m, GRID_DEPTH_SLOT, true);
 
     const geometry = new THREE.PlaneGeometry(2, 2);
     this.quad = new THREE.Mesh(geometry, m);
@@ -169,6 +170,11 @@ export class GridView {
     this.gridGroup.matrixAutoUpdate = false;
     this.gridGroup.add(this.quad);
     this.group.add(this.gridGroup);
+  }
+
+  /** Which depth buffer the renderer has (the grid's depth slot is pushed back the way that buffer needs, depth.ts). */
+  setReversedDepth(reversed: boolean): void {
+    setDepthSlot(this.material, GRID_DEPTH_SLOT, reversed);
   }
 
   /** Puts the grid into a plane (the sketch plane); null puts it back into the XY plane. The world axes are then left to the sketch layer. */
@@ -188,31 +194,36 @@ export class GridView {
     this.gridGroup.matrixWorldNeedsUpdate = true;
   }
 
-  /** True while the axes are drawn: with the grid, not in a sketch plane, and when the origin is shown. */
-  get axesVisible(): boolean {
-    return axesShown(this.gridVisible, this.originVisible, this.frame !== null);
+  /** The unit normal of the grid plane (+Z, or the sketch plane's normal). */
+  get normal(): readonly [number, number, number] {
+    return this.frame ? this.frame.normal : [0, 0, 1];
   }
 
-  /** The axis the pointer is on (0 X, 1 Y, 2 Z) or null; it is drawn thicker and in its full colour. Returns true when that changed. */
-  setAxisHover(axis: AxisIndex | null): boolean {
-    if (this.axisHover === axis) return false;
-    this.axisHover = axis;
-    this.styled = null;
-    this.zKey = "";
-    return true;
+  /** True while a sketch plane is shown: the grid lies in the sketch plane then, and the origin's own planes and axes are not drawn. */
+  get inSketchPlane(): boolean {
+    return this.frame !== null;
   }
 
-  /** Sets what depends on the view: spacing, the quad's place and size, the axes. Cheap: only uniforms and a transform change. */
-  update(view: ViewState, lens: Lens, style: ViewportStyle, pixelRatio: number): void {
-    const showAxes = this.axesVisible;
-    // The axes show only with the grid, so the grid decides whether anything of this is drawn.
+  /** Works out the layout for this view (spacing, place, reach); the reach and the centre are read for the depth range before update. */
+  layoutFor(view: ViewState, lens: Lens): void {
+    this.layout = gridLayout(view, lens, this.frame);
+    this.reach = this.layout.reach;
+    this.centerWorld = this.layout.centerWorld;
+  }
+
+  /**
+   * Sets what depends on the view: spacing, the quad's place and size, the axes. Cheap: only uniforms and a transform change.
+   * `origin` is the render origin (the eye) the world is drawn relative to.
+   */
+  update(view: ViewState, lens: Lens, style: ViewportStyle, pixelRatio: number, origin: Vec3 = [0, 0, 0]): void {
     const shown = this.gridVisible;
     this.group.visible = shown;
-    this.updateZAxis(style, view.distance, showAxes);
     // The reach also sets the far plane of the camera: it is kept while the grid is hidden, so that switching the grid on and off does
     // not change the depth range (and with it the depth precision of everything else that is drawn).
-    const layout = gridLayout(view, lens, this.frame);
+    const layout = this.layout ?? gridLayout(view, lens, this.frame);
+    this.layout = null;
     this.reach = layout.reach;
+    this.centerWorld = layout.centerWorld;
     if (!shown) return;
 
     const u = this.u;
@@ -232,11 +243,14 @@ export class GridView {
     u.forward.value.set(...camera.forward);
     u.stepX.value.set(...camera.stepX);
     u.stepY.value.set(...camera.stepY);
+    u.ortho.value = camera.orthoFootprint ? 1 : 0;
+    if (camera.orthoFootprint) u.orthoPerPixel.value.set(camera.orthoFootprint[0], camera.orthoFootprint[1]);
+    if (camera.orthoMove) {
+      u.orthoMoveX.value.set(camera.orthoMove[0][0], camera.orthoMove[0][1]);
+      u.orthoMoveY.value.set(camera.orthoMove[1][0], camera.orthoMove[1][1]);
+    }
+    u.fadeFrom.value.set(layout.fadeFrom[0] - origin[0], layout.fadeFrom[1] - origin[1], layout.fadeFrom[2] - origin[2]);
     u.gridOn.value = this.gridVisible ? 1 : 0;
-    u.axesOn.value = showAxes ? 1 : 0;
-    const fade = axisFadeRange(view.distance);
-    u.fadeStart.value = fade.start;
-    u.fadeEnd.value = fade.end;
     this.quad.position.set(layout.centerU, layout.centerV, 0);
     this.quad.scale.set(layout.half, layout.half, 1);
     // The geometry is a square of side 2: the vertex positions the shader reads are -1..1 and it scales them by `half`.
@@ -246,73 +260,28 @@ export class GridView {
     }
   }
 
+  /** The sub-pixel shift of the frame about to be drawn (device pixels, x right, y up; [0, 0] outside the rest image). */
+  setJitter(jitterPx: readonly [number, number]): void {
+    this.u.jitter.value.set(jitterPx[0], jitterPx[1]);
+  }
+
   /** Colours and widths into the uniforms. */
   private applyStyle(style: ViewportStyle): void {
     const l = style.lines;
     const u = this.u;
     setRgb(u.minorColor.value, l.gridMinor.color);
     setRgb(u.majorColor.value, l.gridMajor.color);
-    setRgb(u.axisXColor.value, l.axisX.color);
-    setRgb(u.axisYColor.value, l.axisY.color);
     u.minorWidth.value = l.gridMinor.width;
     u.majorWidth.value = l.gridMajor.width;
-    const x = axisLook(l.axisX, this.axisHover === 0), y = axisLook(l.axisY, this.axisHover === 1);
-    u.axisXWidth.value = x.width;
-    u.axisYWidth.value = y.width;
-    u.axisXOpacity.value = x.opacity;
-    u.axisYOpacity.value = y.opacity;
-    u.axisXBoost.value = x.fadeBoost;
-    u.axisYBoost.value = y.fadeBoost;
-  }
-
-  /**
-   * The Z axis runs through the origin in both directions, out to the end of its fade, in bands of different opacity: band i covers the
-   * stretch from i/N to (i+1)/N of that length (each in both directions) and has the opacity the fade has in its middle. The bands are
-   * built once; their length follows the zoom through the scale of the group, and the fade keeps the same shape at every zoom.
-   */
-  private updateZAxis(style: ViewportStyle, viewDistance: number, shown: boolean): void {
-    if (this.zBands.length === 0) {
-      const bands = Z_BANDS;
-      for (let i = 0; i < bands; i++) {
-        const a = i / bands, b = (i + 1) / bands;
-        const layer = new LineLayer({ positions: new Float32Array([0, 0, a, 0, 0, b, 0, 0, -a, 0, 0, -b]) }, { renderOrder: 12 });
-        this.group.add(layer.group);
-        // The same opacity as the shader's fade at this distance from the origin, in units of the view distance.
-        const middle = ((i + 0.5) / bands) * AXIS_FADE_END;
-        this.zBands.push({ layer, fade: axisFade(middle, 1) });
-      }
-      this.zKey = "";
-    }
-    for (const band of this.zBands) band.layer.visible = shown && band.fade > 0.01;
-    if (!shown) return;
-    const z = style.lines.axisZ;
-    const hovered = this.axisHover === 2;
-    const key = `${z.color}|${z.width}|${hovered}`;
-    if (key !== this.zKey) {
-      this.zKey = key;
-      const look = axisLook(z, hovered);
-      for (const band of this.zBands) {
-        band.layer.applyStyle({ ...z, width: look.width });
-        band.layer.setOpacity(look.opacity * Math.min(1, band.fade * look.fadeBoost));
-      }
-    }
-    // The length of the whole axis, from the origin to the end of the fade, in mm.
-    for (const band of this.zBands) band.layer.group.scale.set(1, 1, axisFadeRange(viewDistance).end);
   }
 
   /** Forces the style to be applied again at the next update (after a style change). */
   invalidate(): void {
-    this.zKey = "";
     this.styled = null;
   }
 
   dispose(): void {
     this.quad.geometry.dispose();
     this.material.dispose();
-    for (const band of this.zBands) {
-      band.layer.group.removeFromParent();
-      band.layer.dispose();
-    }
-    this.zBands = [];
   }
 }

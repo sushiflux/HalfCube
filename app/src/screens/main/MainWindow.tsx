@@ -2,35 +2,52 @@
 // the left, the 3D view with its context bar, axis navigator and navigation bar in the middle, the timeline at the bottom
 // and the status bar. It talks to the model layer only (HalfCubeModel, SketchEditor); never to the engine client.
 //
+// The open sketch belongs to the command workspace (commands/workspace.ts): the window opens and finishes sketches through
+// the sketch commands and shows whatever sketch the workspace has open, also one a command or a test opened. Undo inside a
+// sketch is the workspace's too, so there is one editor and one undo count per sketch.
+//
 // Where the user is stays in the URL (screen, open sketch, settings dialog), so a reload (F5) brings them back to the same
 // place; the working document survives in the tab's session storage (autosave.ts).
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { EngineSession } from "../../engine/index.ts";
+import { branding } from "../../branding.ts";
+import { FILE_COMMAND, fileShortcut, worksInTextFields } from "../../files/menu-model.ts";
+import { getFileServices, useFileState } from "../../files/host.ts";
 import { useI18n } from "../../i18n/runtime.ts";
-import type { OriginPlane, SketchFeature } from "../../document/types.ts";
-import { problemText, type SketchEditor } from "../../model/index.ts";
-import { useSettings } from "../../prefs/settings-runtime.ts";
+import type { LengthUnit, OriginPlane, SketchFeature } from "../../document/types.ts";
+import { problemText } from "../../model/index.ts";
+import { effectiveGraphics } from "../../prefs/graphics-settings.ts";
+import { settingsStore, useSettings } from "../../prefs/settings-runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { keysBelongToTarget } from "../../ui/typing-target.ts";
 import { constraintLabel, describeDocumentId, dimensionLabel, describeSketchData } from "../sketch/describe.ts";
-import { SketchHistory } from "../sketch/history.ts";
 import { shapeName } from "../sketch/shape-name.ts";
 import { useSketchReject } from "../sketch/reject.tsx";
 import { SketchSession } from "../sketch/session.ts";
 import { SketchMode } from "../sketch/SketchMode.tsx";
 import { SketchToolbar } from "../sketch/SketchToolbar.tsx";
 import type { SketchLayer, SketchLayerOptions } from "../../viewport/sketch/types.ts";
-import { ViewportView } from "../../viewport/ViewportView.tsx";
-import type { EntityRef, Viewport } from "../../viewport/index.ts";
+import { useGroupSnapshot, ViewportView, type PaneOverlayInfo } from "../../viewport/ViewportView.tsx";
+import type { EntityRef } from "../../viewport/index.ts";
+import type { ViewGroup } from "../../viewport/view-group.ts";
+import { SINGLE_LAYOUT, formatLayout, layoutsEqual, parseLayout, type ViewLayout } from "../../viewport/view-layout.ts";
+import { OriginAxisLabels } from "../../viewport/OriginAxisLabels.tsx";
+import { OriginHoverTip } from "../../viewport/OriginHoverTip.tsx";
+import { AnalysisLegend } from "./AnalysisLegend.tsx";
+import { AnalysisMenu } from "./AnalysisMenu.tsx";
 import { BrowserTree } from "./BrowserTree.tsx";
 import { ContextBar } from "./ContextBar.tsx";
 import type { CommittedStep } from "./extrude-command.ts";
 import { signedDistance } from "./extrude-form.ts";
 import { ExtrudePanel, PickProfileHint } from "./ExtrudePanel.tsx";
-import { useDocument, useExtrudeCommand, useModelView, useProfileCatalogue, useSketchView } from "./hooks.ts";
+import { useDocument, useExtrudeCommand, useModelView, useOpenSketch, useProfileCatalogue, useSketchView, useWorkspaceState } from "./hooks.ts";
 import { getMainModel, type DevHooks } from "./main-model.ts";
-import { NavBar, type DisplayStyle, type DragMode } from "./NavBar.tsx";
+import { NavBar, type DisplayStyle, type DragMode, type OrbitMode, type Projection } from "./NavBar.tsx";
+import { SelectionOverlay } from "./SelectionOverlay.tsx";
+import { filterEntries } from "./select-bar-model.ts";
+import { selectNamesOf, summarizeSelection } from "./select-labels.ts";
+import { useSelection } from "./use-selection.ts";
 import { useReportFailure, type Failure } from "./report.tsx";
 import { SettingsDialog } from "./SettingsDialog.tsx";
 import { StatusBar } from "./StatusBar.tsx";
@@ -40,7 +57,16 @@ import { choosePreselect, profileNumber } from "./profile-catalogue.ts";
 import { buildTimeline, problemSteps, type TimelineText } from "./timeline-model.ts";
 import { TitleBar } from "./TitleBar.tsx";
 import { Toolbar } from "./Toolbar.tsx";
-import { buildTree, initiallyExpanded, type TreeRow, type TreeText } from "./tree-model.ts";
+import { buildTree, fitTargetOfRow, initiallyExpanded, SETTINGS_ROW_ID, type TreeRow, type TreeText } from "./tree-model.ts";
+import { unitShort } from "./unit-labels.ts";
+import { useOriginEyes } from "./use-origin-eyes.ts";
+import { useBodyTransparency } from "./use-body-transparency.tsx";
+import { opacityOfTransparency, transparencyOf } from "../../document/body-transparency.ts";
+import { useAnalyses } from "./use-analyses.tsx";
+import { useViews } from "./use-views.ts";
+import { useStartView } from "./use-start-view.ts";
+import { viewStatus } from "../../viewport/pane-chrome.ts";
+import { viewStatusReserve, viewStatusText } from "./view-status.ts";
 import { patchUrl, readUrlState, isSettingsTab, type SettingsTab } from "./url-state.ts";
 import { OPEN_SETTINGS_EVENT } from "../../updates/actions.ts";
 import { workStore } from "../../updates/work.ts";
@@ -58,8 +84,8 @@ export interface MainWindowProps {
 }
 
 const DRAG_SENSITIVITY_ZOOM = 0.01;
-const noSubscribe = () => () => undefined;
-const noHistory = { canUndo: false, canRedo: false };
+/** How long a save waits for the picture of the view before it writes the file without one. */
+const THUMBNAIL_WAIT_MS = 2000;
 
 export function MainWindow({ session, engineReady, arrived, overlay }: MainWindowProps) {
   const { t, language } = useI18n();
@@ -72,19 +98,36 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const model = useMemo(() => getMainModel(session), [session]);
   const doc = useDocument(model);
   const modelView = useModelView(model);
+  const workspace = model.commands.workspace;
+  const workspaceState = useWorkspaceState(workspace);
 
-  const [viewport, setViewport] = useState<Viewport | null>(null);
-  const [editor, setEditor] = useState<SketchEditor | null>(null);
+  // The 3D view: one or (multi-view) up to four views behind one Viewport; camera commands act on the active one.
+  const [viewport, setViewport] = useState<ViewGroup | null>(null);
+  // The layout of the views survives a reload through the address bar (never the document): read once, written on every change.
+  const [initialLayout] = useState<ViewLayout>(() => parseLayout(readUrlState().views) ?? SINGLE_LAYOUT);
+  const onLayout = useCallback((layout: ViewLayout) => patchUrl({ views: layoutsEqual(layout, SINGLE_LAYOUT) ? null : formatLayout(layout) }), []);
+  const viewSnap = useGroupSnapshot(viewport, initialLayout);
+  // Tests and diagnosis can force the WebGL2 fallback of the 3D view with ?renderer=webgl2 (read once, when the window opens).
+  const [renderer] = useState<"auto" | "webgl2">(() => (new URLSearchParams(window.location.search).get("renderer") === "webgl2" ? "webgl2" : "auto"));
+  /** The sketch the command workspace has open, whoever opened it. */
+  const editor = useOpenSketch(workspace);
   const sketchView = useSketchView(editor);
   const [pickingPlane, setPickingPlane] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(() => readUrlState().settings ?? null);
 
-  const [treeExpanded, setTreeExpanded] = useState<ReadonlySet<string>>(() => new Set(initiallyExpanded));
+  const [treeExpanded, setTreeExpanded] = useState<ReadonlySet<string>>(() => new Set([...initiallyExpanded, SETTINGS_ROW_ID]));
   const [timelineExpanded, setTimelineExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const [selectedTreeId, setSelectedTreeId] = useState<string | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [selectedSubId, setSelectedSubId] = useState<string | null>(null);
+
+  // ---- the file functions: the Datei menu, the shortcuts, the document's name and unsaved dot -----------------------------------
+
+  const files = useMemo(() => getFileServices(model, session), [model, session]);
+  const fileState = useFileState(files?.flow ?? null);
+  const dirty = useSyncExternalStore(model.document.subscribeDirty, () => model.document.isDirty);
+  const documentName = fileState.displayName ?? t("main.title.untitled");
 
   const catalogue = useProfileCatalogue(model, doc, editor?.sketchId ?? null, engineReady);
   const onExtrudeCommitted = useCallback((step: CommittedStep) => {
@@ -92,17 +135,79 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     setSelectedTreeId(`body:${step.bodyId}`);
     setSelectedSubId(null);
   }, []);
-  const { command: extrude, state: extrudeState } = useExtrudeCommand(model, language === "de", onExtrudeCommitted);
+  const { command: extrude, state: extrudeState } = useExtrudeCommand(model, workspace, language === "de", onExtrudeCommitted);
   const extruding = extrudeState.phase !== "idle";
 
+  // What the file flow needs from this window: the picture of the view for the file's thumbnail, and ending what is open
+  // (a sketch, a running command) before another document replaces this one. Neither ever throws.
+  useEffect(() => {
+    if (!files) return;
+    return files.flow.attachHost({
+      thumbnail: async (maxSide) => {
+        if (!viewport) return null;
+        // A frame that never comes (a minimised window) must not keep a save waiting.
+        const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), THUMBNAIL_WAIT_MS));
+        return Promise.race([viewport.capture(maxSide), timeout]);
+      },
+      prepareReplace: async () => {
+        if (extrude.active) extrude.cancel();
+        // Directly on the workspace, not through sketch.finish: this runs inside a file command, and the registry runs one
+        // command after the other, so a nested command would wait for the one that waits for it.
+        try {
+          await workspace.finishSketch();
+        } catch (error) {
+          console.warn("The open sketch could not be finished before the document was replaced.", error);
+        }
+        setPickingPlane(false);
+        setSelectedTreeId(null);
+        setSelectedStepId(null);
+        setSelectedSubId(null);
+      },
+    });
+  }, [files, viewport, extrude, workspace]);
+
+  // Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S, from anywhere in the window. Save also works while a text field has the focus (it
+  // types nothing); New and Open leave typing alone. A dialog on top keeps its keys (the page behind is inert then).
+  useEffect(() => {
+    if (!files) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat) return;
+      const key = fileShortcut(event);
+      if (!key) return;
+      if (document.getElementById("root")?.hasAttribute("inert")) return;
+      if (keysBelongToTarget(event.target) && !worksInTextFields(key)) return;
+      event.preventDefault();
+      void files.run(FILE_COMMAND[key], "shortcut");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [files]);
+
   const [navMode, setNavMode] = useState<DragMode | null>(null);
-  const [display, setDisplay] = useState<DisplayStyle>("shaded");
-  const [grid, setGrid] = useState(true);
+  // The navigation bar's switches only change this window. They start from the settings dialog's start values, read once when the
+  // window opens (a later change of a start value applies to the next window, not to this one).
+  const [display, setDisplay] = useState<DisplayStyle>(() => settingsStore.getState().startDisplayStyle);
+  const [projection, setProjection] = useState<Projection>(() => settingsStore.getState().startProjection);
+  const [orbitMode, setOrbitMode] = useState<OrbitMode>(() => settingsStore.getState().startOrbitMode);
+  const [grid, setGrid] = useState(() => settingsStore.getState().startGrid === "on");
   const [showConstraints, setShowConstraints] = useState(true);
   const [showDimensions, setShowDimensions] = useState(true);
   const [sketchSession, setSketchSession] = useState<SketchSession | null>(null);
-  const [history, setHistory] = useState<SketchHistory | null>(null);
-  const rejectSketch = useSketchReject();
+  // Ctrl + digit saves the camera view on a key, the digit alone jumps there (not while a sketch tool takes digits as typed values).
+  const sketchSessionRef = useRef(sketchSession);
+  useEffect(() => {
+    sketchSessionRef.current = sketchSession;
+  }, [sketchSession]);
+  const sketchToolRunning = useCallback(() => sketchSessionRef.current?.getState().inProgress ?? false, []);
+  const { statusMessage, show: showStatus, tree: viewsNode } = useViews({ model, doc, viewport, sketchToolRunning, report });
+  // The start view of the document: the 3D view's Home goes there; the menu of the Home button sets and resets it.
+  const homeMenu = useStartView({ model, doc, viewport, show: showStatus, report });
+  // The analysis displays: the entries of the node "Analysen", their properties, the "Analyse" menu and what the 3D view draws for them.
+  const selectedSketchId = doc.timeline.some((f) => f.id === selectedStepId && f.type === "sketch") ? selectedStepId : null;
+  const analyses = useAnalyses({ model, doc, modelView, viewport, display, onDisplay: setDisplay, show: showStatus, report, selectedSketchId });
+  // The eyes of the node "Ursprung": what the document hides is given to the 3D view, a click on an eye is a command.
+  const originEyes = useOriginEyes({ model, doc, viewport, show: showStatus, report });
+  const rejectSketch = useSketchReject(doc.settings);
   const rejectRef = useRef(rejectSketch);
   useEffect(() => {
     rejectRef.current = rejectSketch;
@@ -143,10 +248,10 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       // The names the sketch itself shows (Rechteck 1, Linie 3, d3 · 40 mm), never an internal id.
       shape: (kind, number) => shapeName(t, { kind, number }),
       constructionNamed: (name) => t("main.timeline.subConstructionNamed", { name }),
-      dimension: (d) => dimensionLabel(t, d, language === "de"),
+      dimension: (d) => dimensionLabel(t, d, language === "de", doc.settings),
       constraint: (sketch, kind, refs) => constraintLabel(t, describeSketchData(sketch), kind, refs),
     }),
-    [t, language],
+    [t, language, doc.settings],
   );
 
   const pickingOrigin = pickingPlane;
@@ -179,28 +284,47 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   // ---- the sketch: start, open, finish ----------------------------------------------------------------------------
 
-  const enterSketch = useCallback(
-    (opened: SketchEditor) => {
-      setEditor(opened);
+  // Whoever opened the sketch (the plane pick, the tree, a command, a test, the reload), the window goes into sketch mode for
+  // it: the sketch is selected and a navigation mode ends. The view turns to the sketch plane once the layer has the sketch
+  // (see the session effect).
+  useEffect(() => {
+    let shown = workspace.sketch;
+    return workspace.subscribe(() => {
+      const opened = workspace.sketch;
+      if (opened === shown) return;
+      shown = opened;
+      if (!opened) return;
       setSelectedStepId(opened.sketchId);
       setSelectedTreeId(`sketch:${opened.sketchId}`);
       setNavMode(null);
-      // The view turns to the sketch plane once the layer has the sketch (see the session effect).
+      setPickingPlane(false);
+    });
+  }, [workspace]);
+
+  /**
+   * Runs a command for an action of the window. A failure is shown with the window's own error code; "busy" (a gesture or
+   * a dialog is in progress) ignores the input, like any input while the program is busy. Never throws.
+   */
+  const runCommand = useCallback(
+    async (id: string, params: Record<string, unknown>, failure: (error: Error) => Failure): Promise<boolean> => {
+      const answer = await model.commands.run(id, params);
+      if (answer.ok) return true;
+      if (answer.error.code === "busy") {
+        console.warn(answer.error.message);
+        return false;
+      }
+      void report(failure(new Error(answer.error.message)));
+      return false;
     },
-    [],
+    [model, report],
   );
 
   const startSketch = useCallback(
     async (plane: OriginPlane) => {
       setPickingPlane(false);
-      try {
-        enterSketch(await model.startSketch(plane));
-      } catch (error) {
-        const failure: Failure = { title: t("main.errors.sketchStartTitle"), code: "HC-MAIN-001", text: t("main.errors.sketchStartText"), error };
-        void report(failure);
-      }
+      await runCommand("sketch.create", { plane }, (error) => ({ title: t("main.errors.sketchStartTitle"), code: "HC-MAIN-001", text: t("main.errors.sketchStartText"), error }));
     },
-    [model, enterSketch, report, t],
+    [runCommand, t],
   );
 
   const openSketch = useCallback(
@@ -209,13 +333,9 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       const feature = model.document.getSnapshot().timeline.find((f) => f.id === featureId);
       if (!feature || feature.type !== "sketch") return;
       setPickingPlane(false);
-      try {
-        enterSketch(await model.editSketch(featureId));
-      } catch (error) {
-        void report({ title: t("main.errors.sketchEditTitle"), code: "HC-MAIN-002", error });
-      }
+      await runCommand("sketch.edit", { sketch: featureId }, (error) => ({ title: t("main.errors.sketchEditTitle"), code: "HC-MAIN-002", error }));
     },
-    [editor, extrude, model, enterSketch, report, t],
+    [editor, extrude, model, runCommand, t],
   );
 
   // ---- the extrude command: start, edit ------------------------------------------------------------------------------
@@ -255,14 +375,11 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     if (!editor || finishing) return;
     setFinishing(true);
     try {
-      await editor.finish();
-      setEditor(null);
-    } catch (error) {
-      void report({ title: t("main.errors.sketchFinishTitle"), code: "HC-MAIN-003", error });
+      await runCommand("sketch.finish", {}, (error) => ({ title: t("main.errors.sketchFinishTitle"), code: "HC-MAIN-003", error }));
     } finally {
       setFinishing(false);
     }
-  }, [editor, finishing, report, t]);
+  }, [editor, finishing, runCommand, t]);
 
   // A reload while a sketch was open: open it again once the engine answers. A failure is shown in our own dialog (with the id from
   // the address and the technical error under the details) and the page starts without the sketch.
@@ -274,10 +391,14 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     if (restored || restoreStarted.current || !id || !engineReady || !viewport) return;
     restoreStarted.current = true;
     const feature = model.document.getSnapshot().timeline.find((f) => f.id === id);
-    const opening =
-      feature && feature.type === "sketch"
-        ? model.editSketch(id).then(enterSketch)
-        : Promise.reject(new Error(`The sketch "${id}" from the address is not in the document.`));
+    const opening: Promise<void> =
+      workspace.sketch?.sketchId === id
+        ? Promise.resolve() // still open in the workspace (the window was built again without a reload)
+        : feature && feature.type === "sketch"
+          ? model.commands.run("sketch.edit", { sketch: id }).then((answer) => {
+              if (!answer.ok) throw new Error(answer.error.message);
+            })
+          : Promise.reject(new Error(`The sketch "${id}" from the address is not in the document.`));
     opening.then(
       () => setRestored(true),
       (error: unknown) => {
@@ -290,7 +411,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         );
       },
     );
-  }, [restored, sketchFromUrl, engineReady, viewport, model, enterSketch, report, t]);
+  }, [restored, sketchFromUrl, engineReady, viewport, model, workspace, report, t]);
 
   // The session of the open sketch: tools, selection, typed values and the messages of refused edits.
   useEffect(() => {
@@ -301,22 +422,19 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       options: optionsRef.current,
       reject: (rejection) => rejectRef.current(rejection),
       decimalComma: languageRef.current === "de",
+      // The unit and decimals of the document, read at every use: changing the unit while a sketch is open applies at once.
+      settings: () => model.document.getSnapshot().settings,
     });
     setSketchSession(opened);
     layer.alignToSketch(true);
-    const owned = new SketchHistory(model.document);
-    setHistory(owned);
     return () => {
       opened.dispose();
-      owned.dispose();
       setSketchSession(null);
-      setHistory(null);
     };
   }, [editor, layer, model]);
   useEffect(() => {
     sketchSession?.setOptions(layerOptions);
   }, [sketchSession, layerOptions]);
-  const historyState = useSyncExternalStore(history ? history.subscribe : noSubscribe, history ? history.getState : () => noHistory);
 
   // Dev channel only: the open editor and the 3D view are reachable for the end-to-end tests next to the model (see main-model.ts).
   useEffect(() => {
@@ -339,13 +457,17 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     patchUrl({ settings: settingsTab });
   }, [settingsTab]);
 
-  // What a restart for an update would lose: HalfCube cannot save yet, so every step of the timeline counts (updates/work.ts).
-  const untitled = t("main.title.untitled");
+  // What a restart for an update would lose: the unsaved changes of the document (updates/work.ts).
   const stepCount = doc.timeline.length;
   useEffect(() => {
-    workStore.set({ name: untitled, steps: stepCount });
-  }, [untitled, stepCount]);
+    workStore.set(dirty ? { name: documentName, steps: stepCount } : null);
+  }, [dirty, documentName, stepCount]);
   useEffect(() => () => workStore.set(null), []);
+
+  // The window title follows the document: name, a dot while it is unsaved, the product name (the main process puts the version behind it).
+  useEffect(() => {
+    document.title = `${documentName}${dirty ? " ●" : ""} – ${branding.name}`;
+  }, [documentName, dirty]);
 
   // The update views ask for a settings tab ("Einstellungen für Updates"); the dialog's state lives here.
   useEffect(() => {
@@ -359,25 +481,34 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   // ---- choosing the plane of a new sketch ------------------------------------------------------------------------------
 
+  // While a plane is chosen the planes are drawn stronger (and come back when the origin or a plane is hidden), and only they can be picked.
+  useEffect(() => {
+    if (!viewport) return;
+    viewport.setPlaneChoice(pickingPlane);
+    return () => viewport.setPlaneChoice(false);
+  }, [viewport, pickingPlane]);
   useEffect(() => {
     if (!viewport || !pickingPlane) return;
-    viewport.setOriginPlanesVisible(true);
     viewport.setPickKinds(["plane"]);
-    const off = viewport.on("pick", (pick) => {
-      if (pick?.ref.kind === "plane") void startSketch(pick.ref.plane);
-    });
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setPickingPlane(false);
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      off();
       window.removeEventListener("keydown", onKey);
-      viewport.setOriginPlanesVisible(false);
       viewport.setPickKinds(null);
       viewport.setHover(null);
     };
-  }, [viewport, pickingPlane, startSketch]);
+  }, [viewport, pickingPlane]);
+  // A click on an origin plane starts a sketch there, also at rest (the planes are always drawn while the origin is shown). A body, a
+  // profile or a sketch line under the pointer wins over the plane (the view's own pick order), so only a click on the plane itself gets here.
+  // Not while a sketch is open (the planes are not drawn then) or an extrusion is under way (it picks its profiles).
+  useEffect(() => {
+    if (!viewport || editor || extruding) return;
+    return viewport.on("pick", (pick) => {
+      if (pick?.ref.kind === "plane") void startSketch(pick.ref.plane);
+    });
+  }, [viewport, editor, extruding, startSketch]);
 
   const hoverPlane = useCallback(
     (plane: OriginPlane | null) => {
@@ -389,9 +520,16 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   // ---- what the 3D view shows ------------------------------------------------------------------------------------------
 
+  // The component each body belongs to, so the filter "Komponente" can select by it. A key (not the map) decides when the bodies are
+  // given to the view again: a change of the document that leaves the components alone must not upload them anew.
+  const componentKey = JSON.stringify(doc.components.map((c) => [c.id, c.bodies.map((b) => b.id)]));
   useEffect(() => {
-    viewport?.setBodies(committedBodies(modelView));
-  }, [viewport, modelView]);
+    const componentOf = new Map<string, string>();
+    for (const [id, bodies] of JSON.parse(componentKey) as [string, string[]][]) for (const b of bodies) componentOf.set(b, id);
+    // The document's see-through values are read from the store at this moment (a change of one alone never uploads the bodies again).
+    const stored = new Map(model.document.getSnapshot().components.flatMap((c) => c.bodies).map((b) => [b.id, opacityOfTransparency(transparencyOf(b))]));
+    viewport?.setBodies(committedBodies(modelView, componentOf, (id) => stored.get(id)));
+  }, [viewport, modelView, componentKey, model]);
 
   useEffect(() => {
     if (!viewport) return;
@@ -433,6 +571,29 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     if (!viewport || !extruding) return;
     viewport.setSelection(pickedProfile ? [entityOf(pickedProfile)] : []);
   }, [viewport, extruding, pickedProfile, catalogue, offerOnly]);
+
+  // ---- selecting in the 3D view: click, frame, freehand loop, brush, filters, "Durch auswählen" ----------------------------------------
+
+  // The view's mouse belongs to the selection only while nothing else uses it: no open sketch, no command that picks (the extrusion, the plane
+  // of a new sketch, the targets of an analysis). A navigation mode of the bar catches the left button before the view sees it.
+  const analysisPicking = Boolean(analyses.properties?.pickMode);
+  const selectEnabled = !editor && !extruding && !pickingPlane && !analysisPicking;
+  const selectionContent = useMemo(() => ({ modelView, doc }), [modelView, doc]);
+  const selection = useSelection({ viewport, enabled: selectEnabled, content: selectionContent });
+  // The context menu of bodies and components (tree and view): the slider, the preview in every view, the one undo step.
+  const bodyTransparency = useBodyTransparency({ model, doc, viewport, modelRevision: modelView, enabled: selectEnabled, selection: selection.selection, select: selection.select, show: showStatus, report });
+  const selectNames = useMemo(() => selectNamesOf(doc), [doc]);
+  const selectionText = useMemo(() => summarizeSelection(selection.selection, selectNames, t), [selection.selection, selectNames, t]);
+  const selectNote = useMemo(() => {
+    const parts: string[] = [];
+    if (Object.values(selection.filter).some((on) => !on)) {
+      const kinds = filterEntries.filter((e) => selection.filter[e.key]).map((e) => t(e.label)).join(", ") || t("main.select.filterNone");
+      parts.push(t("main.select.statusFilter", { kinds }));
+    }
+    if (selection.through) parts.push(t("main.select.statusThrough"));
+    if (selection.tool === "paint") parts.push(t("main.select.statusBrush", { size: selection.brush }));
+    return parts.length > 0 ? parts.join(" · ") : null;
+  }, [selection.filter, selection.through, selection.tool, selection.brush, t]);
 
   // The arrow shows the dialog's distance and is dragged with the mouse; it is replaced, not cleared and set again, so a drag goes on.
   const symmetric = extrudeState.form.extent === "symmetric";
@@ -476,15 +637,52 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     viewport?.setGridVisible(grid);
   }, [viewport, grid]);
   useEffect(() => {
-    viewport?.setHiddenEdgesVisible(display === "shadedHidden");
+    viewport?.setDisplayStyle(display);
   }, [viewport, display]);
   useEffect(() => {
-    viewport?.setOriginVisible(true);
-  }, [viewport]);
-
+    viewport?.setProjection(projection, false);
+  }, [viewport, projection]);
+  // The projection belongs to each view: the bar shows the one of the active view (another view, or a layout change, may differ).
+  const activeSlot = viewSnap.active;
+  const viewLayout = viewSnap.layout;
+  const activeLocked = viewSnap.panes[activeSlot]?.locked ?? false;
+  // The status bar's line about the active view; its room is reserved for the longest text of the language.
+  const activeTitle = viewSnap.panes[activeSlot]?.title ?? "perspective";
+  const paneTotal = viewSnap.panes.length;
+  const viewReserve = useMemo(() => viewStatusReserve(t), [t]);
+  const viewLine = viewport ? { text: viewStatusText(t, viewStatus({ title: activeTitle, slot: activeSlot, count: paneTotal, locked: activeLocked })), reserve: viewReserve } : null;
+  // Layouts with several views (and one view shown alone) have a header of 30 px over every view: what the window draws at the top of the
+  // view area keeps below it.
+  const headerRows = paneTotal > 1 || viewSnap.solo !== null;
+  // (State adjusted while rendering, when the views, the active one or the layout changed.)
+  const [seenViews, setSeenViews] = useState({ viewport, activeSlot, viewLayout, activeLocked });
+  if (seenViews.viewport !== viewport || seenViews.activeSlot !== activeSlot || seenViews.viewLayout !== viewLayout || seenViews.activeLocked !== activeLocked) {
+    setSeenViews({ viewport, activeSlot, viewLayout, activeLocked });
+    if (viewport) setProjection(viewport.getProjection());
+    // A coupled view cannot orbit: the orbit drag mode ends when such a view becomes the active one.
+    if (activeLocked && navMode === "orbit") setNavMode(null);
+  }
+  useEffect(() => {
+    viewport?.setOrbitMode(orbitMode, false);
+  }, [viewport, orbitMode]);
+  // The navigation settings that apply at once (the input device itself goes to the view as a prop).
+  const orbitAtPointer = settings.orbitAtPointer === "on";
+  useEffect(() => {
+    viewport?.setOrbitAroundPointer(orbitAtPointer);
+  }, [viewport, orbitAtPointer]);
+  // The graphics options (settings tab "Grafik"): the level or the own set, applied to the open view by ViewportView whenever they change.
+  const graphics = useMemo(() => effectiveGraphics(settings), [settings]);
   // ---- navigation modes: a drag with the left button orbits, pans or zooms while a mode is on -----------------------------
 
-  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  // `orbit`: the drag is an orbit that was announced to the view (beginOrbit), so it is ended there (endOrbit) however the drag stops.
+  const drag = useRef<{ id: number; x: number; y: number; orbit: boolean } | null>(null);
+  const endDrag = (event: { pointerId: number; currentTarget: Element }) => {
+    const d = drag.current;
+    if (!d || d.id !== event.pointerId) return;
+    drag.current = null;
+    if (d.orbit) viewport?.endOrbit();
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  };
   useEffect(() => {
     if (!navMode) return;
     const onKey = (event: KeyboardEvent) => {
@@ -504,6 +702,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   };
 
   const selectRow = (row: TreeRow) => {
+    analyses.node.onSelect(null);
     setSelectedTreeId(row.id);
     setSelectedStepId(row.featureId ?? null);
     setSelectedSubId(null);
@@ -515,6 +714,11 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     const step = steps.find((s) => s.featureId === selectedStepId);
     return step?.label ?? null;
   }, [rows, steps, selectedTreeId, selectedStepId]);
+
+  // "Zoom auf Auswahl": what is selected in the view wins; otherwise the item selected in the tree, when it has an extent in the view.
+  const treeRow = rows.find((r) => r.id === selectedTreeId);
+  const treeFitTarget = fitTargetOfRow(treeRow, doc);
+  const fitSelectionReason = selection.selection.length > 0 || treeFitTarget ? null : treeRow ? t("main.nav.fitSelectionNoExtent") : t("main.nav.fitSelectionNone");
 
   const showProblems = () => {
     const failures: Failure[] = failed.map((s) => {
@@ -537,21 +741,18 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     void report(failures);
   };
 
-  // Inside a sketch undo and redo reach back only as far as the steps made in it (history.ts); outside it is the document's.
-  const canUndo = editor ? historyState.canUndo : !extruding && model.document.canUndo;
-  const canRedo = editor ? historyState.canRedo : !extruding && model.document.canRedo;
+  // Inside a sketch undo and redo reach back only as far as the steps made in it; outside it is the document's. The workspace
+  // counts both (the same counting the edit.undo and edit.redo commands use).
+  const canUndo = !extruding && workspaceState.canUndo;
+  const canRedo = !extruding && workspaceState.canRedo;
   const undo = useCallback(() => {
     if (extrude.active) return; // a running extrusion is confirmed or cancelled first
-    if (history) {
-      if (history.undo()) sketchSession?.resetTool();
-    } else model.undo();
-  }, [history, sketchSession, model, extrude]);
+    if (workspace.undo()) sketchSession?.resetTool();
+  }, [workspace, sketchSession, extrude]);
   const redo = useCallback(() => {
     if (extrude.active) return;
-    if (history) {
-      if (history.redo()) sketchSession?.resetTool();
-    } else model.redo();
-  }, [history, sketchSession, model, extrude]);
+    if (workspace.redo()) sketchSession?.resetTool();
+  }, [workspace, sketchSession, extrude]);
   const undoRef = useRef(undo);
   const redoRef = useRef(redo);
   useEffect(() => {
@@ -573,14 +774,62 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // The unit of the document is chosen in the tree (E86): the settings command makes it one undo step.
+  const changeUnit = useCallback(
+    (lengthUnit: LengthUnit) => {
+      void model.commands.run("document.setUnits", { lengthUnit }).then((result) => {
+        if (!result.ok) void report({ title: t("main.errors.unitsTitle"), code: "HC-MAIN-008", text: t("main.errors.unitsText"), error: new Error(result.error.message) });
+      });
+    },
+    [model, report, t],
+  );
+
   const sketchLabel = editingFeature ? { name: editingFeature.name, planeLabel: planeLabels[editingFeature.plane.plane] } : null;
+
+  // What each view of the 3D view draws over its canvas: the tags of the origin axes (not where a sketch is open, the origin is not drawn
+  // there) and, in the view the sketch was opened in, the sketch mode with its prompt, palette and input. The sketch mode measures in
+  // its parent, the cell, so its coordinates are those of that view's canvas.
+  const sketchSlot = viewSnap.sketchSlot ?? viewSnap.active;
+  const paneOverlay = (pane: PaneOverlayInfo): ReactNode => {
+    const sketchHere = editor !== null && pane.slot === sketchSlot;
+    return (
+      <>
+        <OriginAxisLabels viewport={pane.viewport} labels={settings.axisLabels} visible={grid && !sketchHere && originEyes.visibility.origin} axes={originEyes.visibility.axes} />
+        {sketchHere && sketchView && layer && sketchSession && sketchLabel ? (
+          <SketchMode
+            session={sketchSession}
+            layer={layer}
+            view={sketchView}
+            options={layerOptions}
+            name={sketchLabel.name}
+            planeLabel={sketchLabel.planeLabel}
+            colour={settings.sketchColour}
+            fieldLook={settings.fieldLook}
+            settings={doc.settings}
+            onShowConstraints={setShowConstraints}
+            onShowDimensions={setShowDimensions}
+            onFinish={() => void finishSketch()}
+            finishing={finishing}
+          />
+        ) : null}
+      </>
+    );
+  };
 
   return (
     <div className="flex h-full flex-col bg-bg text-fg" data-testid="main-window" aria-label={t("main.windowLabel")}>
       <TitleBar
         arrived={arrived}
-        documentName={t("main.title.untitled")}
-        unsaved={model.document.changeCount > 0}
+        documentName={documentName}
+        unsaved={dirty}
+        fileMenu={
+          files
+            ? {
+                availability: { available: true, canSave: dirty || fileState.token === null },
+                onRun: (key) => void files.run(FILE_COMMAND[key]),
+              }
+            : undefined
+        }
         canUndo={canUndo}
         canRedo={canRedo}
         undoLimit={editor ? t("main.title.undoAtSketchStart") : extruding ? t("main.title.undoInCommand") : undefined}
@@ -602,6 +851,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         onFinishSketch={() => void finishSketch()}
         finishing={finishing}
         sketchTools={<SketchToolbar session={sketchSession} />}
+        analysisMenuOpen={analyses.menuAnchor !== null}
+        onAnalysisMenu={analyses.openMenu}
       />
       <div className="relative flex min-h-0 flex-1" data-testid="work-area">
         <BrowserTree
@@ -615,19 +866,50 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
           onOpenSketch={(id) => void openSketch(id)}
           onOpenBody={openExtrude}
           onHoverPlane={hoverPlane}
+          onTransparencyMenu={bodyTransparency.openForRow}
+          onToggleEye={(row) => (row.kind === "analysis" && row.analysisId ? analyses.setVisible(row.analysisId, !row.eye?.shown) : void originEyes.toggle(row))}
+          hoveredId={originEyes.hoveredId}
+          views={viewsNode}
+          analyses={{
+            ...analyses.node,
+            onSelect: (id) => {
+              analyses.node.onSelect(id);
+              if (id) {
+                setSelectedTreeId(null);
+                setSelectedStepId(null);
+                setSelectedSubId(null);
+              }
+            },
+          }}
+          properties={analyses.properties}
+          documentSettings={{
+            unit: doc.settings.lengthUnit,
+            expanded: treeExpanded.has(SETTINGS_ROW_ID),
+            onToggle: () => setTreeExpanded((s) => toggle(s, SETTINGS_ROW_ID)),
+            onChangeUnit: changeUnit,
+            // The extrude field holds a number in the unit it opened with: the unit waits until the command is confirmed or cancelled.
+            unitDisabledReason: extruding ? t("main.title.undoInCommand") : undefined,
+          }}
         />
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <ContextBar componentName={componentName} sketch={sketchLabel} />
           <div
             className={cx("relative min-h-0 flex-1", navMode && "cursor-grab")}
+            style={{ "--view-top": headerRows ? "30px" : "0px" } as CSSProperties}
             data-nav-mode={navMode ?? undefined}
+            data-view-area=""
             onPointerDownCapture={(event) => {
               if (!navMode || !viewport || event.button !== 0) return;
               if ((event.target as Element).closest("[data-testid='axis-navigator'],[data-overlay]")) return;
               event.preventDefault();
               event.stopPropagation();
+              // The press stops here, before the view under it sees it: that view becomes the active one the drag acts on.
+              viewport.activateAt(event.clientX, event.clientY);
               event.currentTarget.setPointerCapture(event.pointerId);
-              drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+              // The orbit turns around the point under the pointer (or the view centre), chosen once at the press like the view's own drags.
+              const orbit = navMode === "orbit";
+              if (orbit) viewport.beginOrbit(event.clientX, event.clientY);
+              drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, orbit };
             }}
             onPointerMove={(event) => {
               const d = drag.current;
@@ -640,22 +922,34 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
               else if (navMode === "pan") viewport.panBy(dx, dy);
               else if (navMode === "zoom") viewport.zoomBy(Math.exp(dy * DRAG_SENSITIVITY_ZOOM));
             }}
-            onPointerUp={(event) => {
-              if (drag.current?.id !== event.pointerId) return;
-              drag.current = null;
-              if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-            }}
-            onPointerCancel={() => {
-              drag.current = null;
-            }}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
           >
-            <ViewportView className="h-full w-full" axisLabels={settings.axisLabels} wheelZoom={settings.wheelZoom} onViewport={setViewport} />
+            <ViewportView
+              className="h-full w-full"
+              axisLabels={settings.axisLabels}
+              wheelZoom={settings.wheelZoom}
+              navigationPreset={settings.inputDevice}
+              displayStyle={display}
+              projection={projection}
+              orbitMode={orbitMode}
+              orbitAroundPointer={orbitAtPointer}
+              graphics={graphics}
+              renderer={renderer}
+              onViewport={setViewport}
+              initialLayout={initialLayout}
+              onLayout={onLayout}
+              paneOverlay={paneOverlay}
+              homeMenu={homeMenu}
+            />
+            {viewport ? <OriginHoverTip viewport={viewport} /> : null}
+            {viewport ? <SelectionOverlay dragStore={selection.dragStore} hitStore={selection.hitStore} names={selectNames} onCycleHit={selection.cycleHit} /> : null}
             {pickingPlane ? (
               <div
                 role="status"
                 data-overlay=""
                 data-testid="pick-plane-hint"
-                className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
+                className="absolute top-[calc(var(--view-top,0px)+0.75rem)] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
               >
                 <span className="text-[16px] text-primary">
                   <Glyph name="plane" />
@@ -667,23 +961,51 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
             ) : null}
             {extrudeState.phase === "pick" ? <PickProfileHint /> : null}
             {extrudeState.phase === "dialog" ? <ExtrudePanel command={extrude} state={extrudeState} profileLabel={extrudeProfileLabel} doc={doc} /> : null}
-            {editor && sketchView && layer && sketchSession && sketchLabel ? (
-              <SketchMode
-                session={sketchSession}
-                layer={layer}
-                view={sketchView}
-                options={layerOptions}
-                name={sketchLabel.name}
-                planeLabel={sketchLabel.planeLabel}
-                colour={settings.sketchColour}
-                fieldLook={settings.fieldLook}
-                onShowConstraints={setShowConstraints}
-                onShowDimensions={setShowDimensions}
-                onFinish={() => void finishSketch()}
-                finishing={finishing}
-              />
-            ) : null}
-            <NavBar mode={navMode} onMode={setNavMode} onFit={() => viewport?.fitAll()} display={display} onDisplay={setDisplay} grid={grid} onGrid={setGrid} />
+            {analyses.legend ? <AnalysisLegend legend={analyses.legend} decimalComma={language === "de"} /> : null}
+            <NavBar
+              mode={navMode}
+              onMode={setNavMode}
+              orbitMode={orbitMode}
+              onOrbitMode={setOrbitMode}
+              onFit={() => viewport?.fitAll()}
+              hasSelection={fitSelectionReason === null}
+              fitSelectionReason={fitSelectionReason}
+              onFitSelection={() => {
+                if (!viewport) return;
+                const framed = selection.selection.length > 0 ? viewport.zoomToSelection() : treeFitTarget ? viewport.zoomToTarget(treeFitTarget) : false;
+                if (!framed) showStatus({ text: t("main.nav.fitSelectionEmpty"), tone: "warning" });
+              }}
+              display={display}
+              onDisplay={setDisplay}
+              projection={projection}
+              onProjection={(p) => {
+                // A coupled view stays orthographic (its direction is held); the bar keeps showing that.
+                if (!viewport?.activeLocked()) setProjection(p);
+              }}
+              grid={grid}
+              onGrid={setGrid}
+              select={{
+                tool: selection.tool,
+                onTool: selection.setTool,
+                onNextTool: selection.nextTool,
+                filter: selection.filter,
+                onToggleFilter: selection.toggleFilter,
+                onResetFilters: selection.resetFilters,
+                through: selection.through,
+                onThrough: selection.setThrough,
+                filterMenuToken: selection.filterMenuToken,
+                unavailable: !selectEnabled,
+              }}
+              views={{
+                layout: viewLayout,
+                solo: viewSnap.solo,
+                active: activeSlot,
+                activeLocked,
+                onKind: (kind) => viewport?.setLayoutKind(kind),
+                onCoupled: (on) => viewport?.setCoupled(on),
+                disabledReason: editor ? t("viewport.multi.sketchOpen") : undefined,
+              }}
+            />
           </div>
         </div>
         {overlay}
@@ -710,7 +1032,9 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         onOpenExtrude={openExtrude}
       />
       <StatusBar
-        selection={selectedLabel}
+        view={viewLine}
+        selection={selectionText ?? selectedLabel}
+        selectNote={selectNote}
         editing={
           editingFeature
             ? t("main.status.sketchOpen", { name: editingFeature.name })
@@ -718,10 +1042,14 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
               ? t("main.status.stepOpen", { name: extrudeState.name })
               : null
         }
+        message={statusMessage}
         problemCount={failed.length}
         onProblems={showProblems}
+        unit={unitShort(t, doc.settings.lengthUnit)}
       />
       <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} />
+      {bodyTransparency.menu}
+      {analyses.menuAnchor ? <AnalysisMenu anchor={analyses.menuAnchor} onClose={analyses.closeMenu} onPick={(kind) => void analyses.create(kind)} unavailable={analyses.unavailable} /> : null}
     </div>
   );
 }

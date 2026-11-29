@@ -4,6 +4,7 @@
 // mm with the current scale, so the graphics are rebuilt when the zoom changes. Pure functions, tested in Node.
 import { angleRays, measuredSegment } from "../../document/dimension-label.ts";
 import type { SketchDimensionView } from "../../model/editors.ts";
+import { arcSteps } from "../geometry.ts";
 import type { SketchScene, UV } from "./scene.ts";
 import type { LiveDimension } from "./types.ts";
 
@@ -108,9 +109,12 @@ function linear(id: string, label: UV, a: UV, b: UV, n: UV, offA: number, offB: 
   return { id, label, segments, arrows, angle: Math.atan2(t[1], t[0]), driving, problem };
 }
 
-/** An arc around `centre` from angle a0 to a0 + sweep (counter-clockwise), as short segments. */
-export function arcSegments(centre: UV, radius: number, a0: number, sweep: number): Seg[] {
-  const steps = Math.max(4, Math.ceil(Math.abs(sweep) / (Math.PI / 48)));
+/**
+ * An arc around `centre` from angle a0 to a0 + sweep (counter-clockwise), as short segments. With `mmPerPx` (the scale the graphics are
+ * built for) the subdivision keeps the screen-space error within ARC_TOLERANCE_PX; without it the step is 3.75 degrees.
+ */
+export function arcSegments(centre: UV, radius: number, a0: number, sweep: number, mmPerPx?: number): Seg[] {
+  const steps = Math.max(4, mmPerPx === undefined ? Math.ceil(Math.abs(sweep) / (Math.PI / 48)) : arcSteps(Math.abs(radius) / mmPerPx, sweep));
   const out: Seg[] = [];
   let prev: UV = [centre[0] + radius * Math.cos(a0), centre[1] + radius * Math.sin(a0)];
   for (let i = 1; i <= steps; i++) {
@@ -138,7 +142,7 @@ export function lineIntersection(a: { a: UV; b: UV }, b: { a: UV; b: UV }): UV |
  */
 function angular(id: string, label: UV, vertex: UV, a1: number, sweep: number, radius: number, reach1: number, reach2: number, mmPerPx: number, driving: boolean, problem: boolean): DimensionGraphic {
   const gap = GAP_PX * mmPerPx, over = OVERSHOOT_PX * mmPerPx;
-  const segments = Math.abs(sweep) < 1e-3 ? [] : arcSegments(vertex, radius, a1, sweep);
+  const segments = Math.abs(sweep) < 1e-3 ? [] : arcSegments(vertex, radius, a1, sweep, mmPerPx);
   // A line that ends before the arc is extended to it, so the arc always touches something.
   const ray = (angle: number, reach: number) => {
     const dir: UV = [Math.cos(angle), Math.sin(angle)];

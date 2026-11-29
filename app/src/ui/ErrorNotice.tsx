@@ -6,6 +6,7 @@ import { currentVersion } from "../version.ts";
 import { CopyButton } from "./CopyButton.tsx";
 import { cx } from "./cx.ts";
 import { buildErrorText, metaLine, type ErrorBlock } from "./errorText.ts";
+import { Glyph } from "./Glyph.tsx";
 import { IconChevronRight, StepIcon } from "./icons.tsx";
 import { ScrollArea } from "./ScrollArea.tsx";
 
@@ -24,6 +25,8 @@ export interface ErrorNoticeProps {
   /** When it happened; defaults to the moment the notice first appears. */
   occurredAt?: Date;
   className?: string;
+  /** error (default): a failure, red accent. notice: something the user should know that blocks nothing (calm primary accent, an info icon, announced politely). */
+  tone?: "error" | "notice";
   /** Height limit of the details box in CSS length units; the box scrolls with an overlay thumb beyond that. */
   detailsMaxHeight?: string;
 }
@@ -41,6 +44,7 @@ export function ErrorNotice({
   defaultOpen = false,
   occurredAt,
   className,
+  tone = "error",
   detailsMaxHeight = "min(32vh, 220px)",
 }: ErrorNoticeProps) {
   const { t, language } = useI18n();
@@ -65,7 +69,7 @@ export function ErrorNotice({
 
   return (
     <div
-      role="alert"
+      role={tone === "notice" ? "status" : "alert"}
       data-error-code={code}
       className={cx(
         "selectable relative overflow-hidden rounded-card border border-line bg-surface py-4 pr-[18px] pl-[21px] text-left text-fg shadow-card",
@@ -73,9 +77,15 @@ export function ErrorNotice({
       )}
     >
       {/* Accent line: thin, straight, flush on the left edge over the full height. */}
-      <span className="absolute top-0 bottom-0 left-0 w-[3px] bg-destructive" aria-hidden="true" />
+      <span className={cx("absolute top-0 bottom-0 left-0 w-[3px]", tone === "notice" ? "bg-primary" : "bg-destructive")} aria-hidden="true" />
       <div className="flex items-start gap-2.5">
-        <StepIcon state="failed" className="mt-[2px]" />
+        {tone === "notice" ? (
+          <span className="mt-[2px] inline-grid size-4 flex-none place-items-center text-[16px] text-primary">
+            <Glyph name="info" />
+          </span>
+        ) : (
+          <StepIcon state="failed" className="mt-[2px]" />
+        )}
         <div className="min-w-0 text-[15px] leading-[1.4] font-semibold break-words">
           {headline} <span className="mono text-[13px] font-medium whitespace-nowrap text-muted">({code})</span>
         </div>

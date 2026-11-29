@@ -1,7 +1,7 @@
 {
   "name": "solve-mixed",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -231,8 +231,8 @@
         "z": 1
       }
     },
-    "profilesMs": 0.0129,
-    "timeMs": 0.2161
+    "profilesMs": 0.0177,
+    "timeMs": 0.3508
   },
   "payload": null
 }

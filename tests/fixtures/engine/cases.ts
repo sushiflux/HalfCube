@@ -209,5 +209,8 @@ export const ENGINE_CASES: EngineCase[] = [
   { name: "sync-rectangle", command: sync(document(rectangle(3))) },
   { name: "sync-disc-xz", command: sync(document(disc(), { plane: "xz", region: "c1", distance: 5 })) },
   { name: "sync-hole-symmetric", command: sync(document(rectangleWithHole(), { region: "l1,l2,l3,l4|c1", extent: "symmetric" })) },
+  // Display accuracy: the same part cut finer (a 5 mm hole gets 72 and 144 segments instead of 36).
+  { name: "sync-hole-fine", command: sync(document(rectangleWithHole(), { region: "l1,l2,l3,l4|c1" }), { displayAccuracy: "fine" }) },
+  { name: "sync-hole-very-fine", command: sync(document(rectangleWithHole(), { region: "l1,l2,l3,l4|c1" }), { displayAccuracy: "veryFine" }) },
   { name: "sync-rectangle-preview", command: sync(document(rectangle(3), { distance: -20 }), { purpose: "preview", previewFeatures: ["f2"] }) },
 ];

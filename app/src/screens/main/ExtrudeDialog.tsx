@@ -4,6 +4,8 @@
 // distance has two lines reserved, problems of the engine come as a notice laid over the view under the window (never inside it).
 // Enter confirms, Esc cancels (handled for the whole command in MainWindow); the field has the keyboard from the first moment.
 import { useEffect, useRef, type ReactNode } from "react";
+import { unitLabelOf } from "../../document/display.ts";
+import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { quantityErrorText } from "../../model/index.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -20,9 +22,11 @@ export interface ExtrudeDialogProps {
   state: ExtrudeState;
   /** "Fläche 1 · Skizze1", or null while no area is chosen. */
   profileLabel: string | null;
+  /** The document settings: the unit drawn behind the distance. */
+  settings: DocumentSettings;
 }
 
-export function ExtrudeDialog({ command, state, profileLabel }: ExtrudeDialogProps) {
+export function ExtrudeDialog({ command, state, profileLabel, settings }: ExtrudeDialogProps) {
   const { t, language } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   // The field has the keyboard from the first moment: typing a distance is what the dialog is for.
@@ -134,7 +138,7 @@ export function ExtrudeDialog({ command, state, profileLabel }: ExtrudeDialogPro
           <ValueField
             value={form.text}
             onChange={(text) => command.setText(text)}
-            unit="mm"
+            unit={unitLabelOf(settings)}
             label={symmetric ? t("main.extrude.thicknessLabel") : t("main.extrude.distanceLabel")}
             look="dimension"
             active

@@ -3,12 +3,13 @@
 // field, dispose, the colour lines, the updateFill method and its call); the inner band (band.ts) stays as the fallback. The
 // fill is never drawn while a drag skips the regions. The rule which regions get it is filledProfiles() below.
 import type { SketchView } from "../../model/editors.ts";
+import { sharedOpacity } from "../../theme/themes.ts";
 import type { Frame3 } from "./frame.ts";
 import { FlatMesh } from "./three-flat.ts";
 import { mergeMeshes } from "./ribbon.ts";
 
-/** Opacity of the full fill (25 %). The theme token opacity.profileFill is not used. */
-export const PROFILE_FILL_OPACITY = 0.25;
+/** Opacity of the full fill (25 %): the value every theme starts from (theme opacity sketchFill, which the layer passes in). */
+export const PROFILE_FILL_OPACITY = sharedOpacity.sketchFill;
 
 /**
  * The regions that get the fill: those whose outer loop is fully determined (per loop). The holes are cut
@@ -19,7 +20,7 @@ export function filledProfiles(profiles: readonly SketchView["profiles"][number]
 }
 
 export class ProfileFill {
-  private readonly flat = new FlatMesh({ renderOrder: 18, opacity: PROFILE_FILL_OPACITY });
+  private readonly flat = new FlatMesh({ renderOrder: 18, translucent: true });
   get mesh() {
     return this.flat.mesh;
   }
@@ -28,7 +29,7 @@ export class ProfileFill {
     this.flat.setColour(color);
   }
 
-  /** The opacity to blend with: PROFILE_FILL_OPACITY corrected for the renderer's linear blending (see linearAlpha). */
+  /** The opacity to blend with: the style's fill opacity corrected for the renderer's linear blending (see linearAlpha). */
   setOpacity(opacity: number): void {
     this.flat.setOpacity(opacity);
   }

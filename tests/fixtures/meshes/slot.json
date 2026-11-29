@@ -1,0 +1,145 @@
+{
+ "bodyId": "b-slot",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 2271.238898038469,
+ "area": 1305.575191894877,
+ "bbox": {
+  "min": {
+   "x": 0.0,
+   "y": 0.0,
+   "z": 0.0
+  },
+  "max": {
+   "x": 40.0,
+   "y": 10.0,
+   "z": 6.0
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "plane",
+   "triangleStart": 0,
+   "triangleCount": 2
+  },
+  {
+   "name": "face2",
+   "surface": "cylinder",
+   "triangleStart": 2,
+   "triangleCount": 36
+  },
+  {
+   "name": "face3",
+   "surface": "plane",
+   "triangleStart": 38,
+   "triangleCount": 2
+  },
+  {
+   "name": "face4",
+   "surface": "cylinder",
+   "triangleStart": 40,
+   "triangleCount": 36
+  },
+  {
+   "name": "face5",
+   "surface": "plane",
+   "triangleStart": 76,
+   "triangleCount": 36
+  },
+  {
+   "name": "face6",
+   "surface": "plane",
+   "triangleStart": 112,
+   "triangleCount": 36
+  }
+ ],
+ "edges": [
+  {
+   "name": "edge1",
+   "pointStart": 0,
+   "pointCount": 2
+  },
+  {
+   "name": "edge2",
+   "pointStart": 2,
+   "pointCount": 2
+  },
+  {
+   "name": "edge3",
+   "pointStart": 4,
+   "pointCount": 2
+  },
+  {
+   "name": "edge4",
+   "pointStart": 6,
+   "pointCount": 2
+  },
+  {
+   "name": "edge5",
+   "pointStart": 8,
+   "pointCount": 2
+  },
+  {
+   "name": "edge6",
+   "pointStart": 10,
+   "pointCount": 19
+  },
+  {
+   "name": "edge7",
+   "pointStart": 29,
+   "pointCount": 19
+  },
+  {
+   "name": "edge8",
+   "pointStart": 48,
+   "pointCount": 2
+  },
+  {
+   "name": "edge9",
+   "pointStart": 50,
+   "pointCount": 2
+  },
+  {
+   "name": "edge10",
+   "pointStart": 52,
+   "pointCount": 2
+  },
+  {
+   "name": "edge11",
+   "pointStart": 54,
+   "pointCount": 19
+  },
+  {
+   "name": "edge12",
+   "pointStart": 73,
+   "pointCount": 19
+  }
+ ],
+ "mesh": {
+  "vertexCount": 160,
+  "triangleCount": 148,
+  "edgePointCount": 92,
+  "positions": {
+   "offset": 0,
+   "byteLength": 1920
+  },
+  "normals": {
+   "offset": 1920,
+   "byteLength": 1920
+  },
+  "indices": {
+   "offset": 3840,
+   "byteLength": 1776
+  },
+  "triangleFace": {
+   "offset": 5616,
+   "byteLength": 592
+  },
+  "edgePoints": {
+   "offset": 6208,
+   "byteLength": 1104
+  }
+ }
+}

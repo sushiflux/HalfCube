@@ -1,5 +1,5 @@
 // The axis navigator (no cube): shows the orientation of the view. Click an axis end to look from
-// it, click the same end again to see the opposite side, drag to orbit, the small house button returns to the start view.
+// it, click the same end again to see the opposite side, drag to orbit. The Home button beside it is HomeButton.tsx.
 // Letters: only the filled discs carry the view initials (O, H, R / T, Bk, R); the hollow rings show theirs, and the full
 // view name, only under the pointer. Layout and colours come from navigator-model.ts. The turn and tip arrows around it
 // are in NavigatorArrows.tsx.
@@ -9,6 +9,8 @@ import { useTheme } from "../theme/runtime.ts";
 import { getTheme } from "../theme/themes.ts";
 import { axisKeys, oppositeAxis, standardViewOf, viewNameOfAxis, type AxisKey, type ViewState } from "./camera.ts";
 import { cx } from "../ui/cx.ts";
+import { Glyph } from "../ui/Glyph.tsx";
+import { Tip } from "../ui/Tip.tsx";
 import { ARROW_BAND, NavigatorArrows } from "./NavigatorArrows.tsx";
 import { discColours, endLabel, navigatorEnds, navigatorMetrics, type AxisLabelMode } from "./navigator-model.ts";
 import type { Viewport } from "./types.ts";
@@ -39,12 +41,17 @@ export interface AxisNavigatorProps {
   /** Edge length in CSS pixels. */
   size?: number;
   className?: string;
+  /**
+   * The view holds its direction (a coupled standard view of the multi-view): the navigator is shown greyed with a lock and
+   * explains why in its own tooltip; clicks, drags and the arrows do nothing.
+   */
+  locked?: boolean;
 }
 
 /** A drag shorter than this many pixels is a click. */
 const CLICK_SLOP = 4;
 
-export function AxisNavigator({ viewport, labels = "views", size = 128, className }: AxisNavigatorProps) {
+export function AxisNavigator({ viewport, labels = "views", size = 128, className, locked = false }: AxisNavigatorProps) {
   const { t } = useI18n();
   const { theme, mode } = useTheme();
   const tokens = getTheme(theme).tokens[mode];
@@ -73,14 +80,14 @@ export function AxisNavigator({ viewport, labels = "views", size = 128, classNam
   };
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || locked) return;
     press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, key: keyAt(e.target) };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
     const p = press.current;
     if (!p || p.id !== e.pointerId) {
-      setHovered(keyAt(e.target));
+      setHovered(locked ? null : keyAt(e.target));
       return;
     }
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
@@ -103,7 +110,7 @@ export function AxisNavigator({ viewport, labels = "views", size = 128, classNam
     if (!p.moved && p.key) viewport.alignToAxis(p.key);
   };
   const onKeyDown = (e: KeyboardEvent<SVGGElement>, key: AxisKey) => {
-    if (e.key === "Enter" || e.key === " ") {
+    if ((e.key === "Enter" || e.key === " ") && !locked) {
       e.preventDefault();
       viewport.alignToAxis(key);
     }
@@ -114,19 +121,21 @@ export function AxisNavigator({ viewport, labels = "views", size = 128, classNam
 
   return (
     <div
-      className={cx("pointer-events-none", className)}
+      className={cx("pointer-events-none relative", className)}
       style={{ width: box, height: box }}
       data-testid="axis-navigator"
       data-labels={labels}
       data-aligned={standardViewOf(goal) !== null}
+      data-locked={locked || undefined}
     >
-      <div className="pointer-events-auto absolute" style={{ left: ARROW_BAND, top: ARROW_BAND, width: size, height: size }}>
+      <div className={cx("pointer-events-auto absolute", locked && "opacity-45")} style={{ left: ARROW_BAND, top: ARROW_BAND, width: size, height: size }}>
         <svg
           width={size}
           height={size}
           viewBox={`0 0 ${size} ${size}`}
           role="group"
-          aria-label={t("viewport.navigatorLabel")}
+          aria-label={locked ? t("viewport.multi.lockedNavigator") : t("viewport.navigatorLabel")}
+          aria-disabled={locked || undefined}
           className="block touch-none select-none"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -145,7 +154,7 @@ export function AxisNavigator({ viewport, labels = "views", size = 128, classNam
             const len = Math.hypot(end.x - c, end.y - c);
             const ux = len > 0.01 ? (end.x - c) / len : 0, uy = len > 0.01 ? (end.y - c) / len : 0;
             const name = viewName(end.key);
-            const common = { "data-axis": end.key, "data-testid": `nav-end-${end.key}`, "data-view": viewNameOfAxis[end.key], role: "button", tabIndex: 0, "aria-label": name, className: "cursor-pointer focus-visible:outline-2 focus-visible:outline-primary" } as const;
+            const common = { "data-axis": end.key, "data-testid": `nav-end-${end.key}`, "data-view": viewNameOfAxis[end.key], role: "button", tabIndex: locked ? -1 : 0, "aria-label": name, "aria-disabled": locked || undefined, className: locked ? "cursor-default" : "cursor-pointer focus-visible:outline-2 focus-visible:outline-primary" } as const;
             if (end.positive) {
               const d = discColours(tokens[end.axis === "x" ? "axisX" : end.axis === "y" ? "axisY" : "axisZ"], tokens.surface, tokens.text, highContrast);
               return (
@@ -173,20 +182,6 @@ export function AxisNavigator({ viewport, labels = "views", size = 128, classNam
             );
           })}
         </svg>
-        <button
-          type="button"
-          onClick={() => viewport.goHome()}
-          title={t("viewport.home")}
-          aria-label={t("viewport.home")}
-          data-testid="nav-home"
-          className="absolute top-0 left-0 grid size-6 place-items-center rounded-ctl text-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M5 12l-2 0l9 -9l9 9l-2 0" />
-            <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
-            <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
-          </svg>
-        </button>
         {hoveredEnd && !dragging ? (
           <div
             role="tooltip"
@@ -198,7 +193,23 @@ export function AxisNavigator({ viewport, labels = "views", size = 128, classNam
           </div>
         ) : null}
       </div>
-      <NavigatorArrows viewport={viewport} goal={goal} box={box} />
+      {locked ? null : <NavigatorArrows viewport={viewport} goal={goal} box={box} />}
+      {locked ? (
+        // The lock and its reason sit in the middle of the navigator at full strength (the navigator itself is greyed).
+        <div className="pointer-events-auto absolute" style={{ left: ARROW_BAND + size / 2 - 12, top: ARROW_BAND + size / 2 - 12 }}>
+          <Tip label={t("viewport.multi.lockedTip")} align="end">
+            <span
+              data-testid="nav-locked"
+              tabIndex={0}
+              role="img"
+              aria-label={t("viewport.multi.lockedTip")}
+              className="grid size-6 place-items-center rounded-full border border-muted bg-surface text-[14px] text-fg focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <Glyph name="lock" />
+            </span>
+          </Tip>
+        </div>
+      ) : null}
     </div>
   );
 }

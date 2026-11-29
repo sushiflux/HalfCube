@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { CDPSession, Locator, Page } from "@playwright/test";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
+import { settleMotion } from "../support/layout.ts";
 import { repoRoot } from "../support/paths.ts";
 
 const languages = ["de", "en"] as const;
@@ -46,7 +47,7 @@ async function openMain(app: AppUnderTest, cdp: CDPSession, lang: Lang, search: 
 
 /** Waits until fonts are loaded and two frames were drawn, so dialogs and marks are in their final state. */
 async function settle(page: Page): Promise<void> {
-  await page.evaluate(() => document.fonts.ready.then(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
+  await settleMotion(page);
 }
 
 /** The picture of a rectangle of the page in device pixels (scale 2), through the DevTools protocol. */

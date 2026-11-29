@@ -11,9 +11,187 @@ export type ColourTokens = Record<ColourTokenName, string>;
 export const lineTypeNames = ["sketchUnder","sketchFull","sketchOver","construction","centre","dimLine","constraint","projected","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","selection","hover","error"] as const;
 export type LineTypeName = (typeof lineTypeNames)[number];
 
-/** Fill opacities that differ per theme. */
-export const opacityNames = ["profileFill","plane","selection","hover"] as const;
+/**
+ * Fill opacities (0..1, encoded as in CSS) of the 3D view, per theme:
+ * - profileFill, profileHover, profileSelected: the pickable profiles of a command (extrude) at rest, hovered and selected;
+ * - plane, selection, hover: the origin planes and the fill of a selected or hovered face or region;
+ * - sketchFill: the full fill of determined regions (E56, 25 %); sketchBand: the inner band of determined regions (34 %);
+ * - halo: the band on a hovered or selected sketch line and the halo of a point;
+ * - previewFill: the translucent body of a command's preview;
+ * - axisRest: the origin axes at rest (full opacity under the pointer).
+ */
+export const opacityNames = ["profileFill","profileHover","profileSelected","plane","selection","hover","sketchFill","sketchBand","halo","previewFill","axisRest"] as const;
 export type OpacityName = (typeof opacityNames)[number];
+
+/**
+ * Design values of the 3D view that are sizes and factors rather than colours (K 2.6.1): the renderer reads them from the theme
+ * and owns none of its own. Sizes are CSS pixels and stay the same on the screen at every zoom; they are the same in light and dark,
+ * except the lighting, which has a set per mode.
+ */
+export interface ViewportDesign {
+  /** Sketch points: radius of the disc and stroke width of the ring around it. */
+  pointRadius: number;
+  pointStroke: number;
+  /** The halo of a hovered or selected point (radius) and the band on a hovered or selected sketch line (full width). */
+  pointHaloRadius: number;
+  haloWidth: number;
+  /** The inner band along determined loops ("narrow" look). */
+  bandWidth: number;
+  /** The origin cross of a sketch: length of each arm and the line weight (drawn in the bodyEdge colour). */
+  originCrossSize: number;
+  originCrossWeight: number;
+  /** A tool's guide lines (weight and dash pattern) and its hint strokes (weight); both in the primary colour. */
+  guideWeight: number;
+  guideDash: string;
+  hintWeight: number;
+  /** Dash pattern of the edges of a command's preview body (weight: bodyEdge, colour: primary). */
+  previewEdgeDash: string;
+  /** Origin axes: share of their line weight at rest, factor under the pointer, and how much steeper the fade is under the pointer. */
+  axisRestWidthFactor: number;
+  axisHoverWidthFactor: number;
+  axisHoverFadeBoost: number;
+  /**
+   * The dashed part of an axis (the positive half behind the plane edge and the whole negative half): the dash pattern in px, its
+   * width as a share of the solid part's, and the opacity of the negative half as a share of the positive one at rest and under the
+   * pointer.
+   */
+  axisDash: string;
+  axisDashWidthFactor: number;
+  axisNegativeOpacity: number;
+  axisNegativeHoverOpacity: number;
+  /**
+   * The origin planes in their three states, as factors of the theme's plane values: the fill opacity is the theme's plane opacity
+   * times planeChooseFactor / planeHoverFactor (at most planeFillMax), the frame is the plane weight times the width factor, drawn
+   * with the opacity given. At rest the planes are quiet; while a plane is chosen for a new sketch they are stronger; under the pointer
+   * the plane that would be chosen is the strongest.
+   */
+  planeChooseFactor: number;
+  planeHoverFactor: number;
+  planeFillMax: number;
+  planeRestLineOpacity: number;
+  planeChooseWidthFactor: number;
+  planeChooseLineOpacity: number;
+  planeHoverWidthFactor: number;
+  planeHoverLineOpacity: number;
+  /** The origin point: radius of the dark disc and width of the light ring around it (CSS px), and the ring's opacity. */
+  originPointRadius: number;
+  originPointHaloWidth: number;
+  originPointHaloOpacity: number;
+  /** The extrude arrow: shaft width, head length and radius, the halo beyond it, how much the head grows and the shaft widens under the pointer. */
+  handleWidth: number;
+  handleHeadLength: number;
+  handleHeadRadius: number;
+  handleHalo: number;
+  handleHoverGrow: number;
+  handleHoverExtraWidth: number;
+  /** Light and shadow of the shaded bodies, per mode (the only design values that differ between light and dark). */
+  lighting: Record<Mode, ViewportLighting>;
+}
+
+/**
+ * How the bodies of the 3D view are lit (strengths are three.js light intensities; the light colours are neutral, the surfaces take
+ * their colours from the theme tokens). The graphics options (E91) switch the environment light, the tone curve and the ground
+ * shadow; their strengths are here.
+ */
+export interface ViewportLighting {
+  /** Sky light from above, and the share of it that comes from below (a neutral grey). */
+  sky: number;
+  skyGround: number;
+  /** The key light that travels with the camera (from the upper left of the view). */
+  key: number;
+  /** Surface roughness of bodies, 0 (mirror) to 1 (matt). */
+  roughness: number;
+  /**
+   * Environment light (RoomEnvironment) and what the sky and key light keep beside it while it is on. Measured 2026-11-28 in the
+   * program (Präzision light, a box seen from front right): with these values the lit top, front and right faces stay within 4 of
+   * 255 per channel of their colours without the environment, so switching it on changes shading on curved faces, not the colours.
+   */
+  environment: number;
+  environmentSky: number;
+  environmentKey: number;
+  /** Multiplier of the lit colour before the tone curve (1 = colours as lit). */
+  exposure: number;
+  /** Ground shadow: opacity of its core, the share of the view colour its colour keeps (0 would be black), edge softness in texels. */
+  shadowOpacity: number;
+  shadowTint: number;
+  shadowRadius: number;
+  /**
+   * Ambient occlusion (graphics option): the share of the soft light (sky and environment, never the key light) that a fully
+   * enclosed point loses, 0 .. 1, and the reach of the occlusion as a share of the camera distance (so it has the same size on the
+   * screen at every zoom).
+   */
+  aoStrength: number;
+  aoRadius: number;
+  /**
+   * Reflections (graphics option): how much of the reflected picture a body face and the ground show at most (0 .. 1, falling off
+   * towards a head-on view and with the distance), and how far a reflected ray reaches as a share of the bodies' size.
+   */
+  reflectionBody: number;
+  reflectionGround: number;
+  reflectionReach: number;
+}
+
+/** The viewport design values every theme starts from. */
+export const viewportDesign: ViewportDesign = {
+  pointRadius: 4.6,
+  pointStroke: 1.8,
+  pointHaloRadius: 9,
+  haloWidth: 7,
+  bandWidth: 6,
+  originCrossSize: 8,
+  originCrossWeight: 1.2,
+  guideWeight: 1,
+  guideDash: "5 4",
+  hintWeight: 1.4,
+  previewEdgeDash: "5 3",
+  axisRestWidthFactor: 0.7,
+  axisHoverWidthFactor: 1.5,
+  axisHoverFadeBoost: 1.6,
+  axisDash: "7 5",
+  axisDashWidthFactor: 0.85,
+  axisNegativeOpacity: 0.55,
+  axisNegativeHoverOpacity: 0.85,
+  planeChooseFactor: 1.7,
+  planeHoverFactor: 2.8,
+  planeFillMax: 0.5,
+  planeRestLineOpacity: 0.8,
+  planeChooseWidthFactor: 1.5,
+  planeChooseLineOpacity: 0.95,
+  planeHoverWidthFactor: 2.4,
+  planeHoverLineOpacity: 1,
+  originPointRadius: 4.2,
+  originPointHaloWidth: 2.3,
+  originPointHaloOpacity: 0.9,
+  handleWidth: 2,
+  handleHeadLength: 20,
+  handleHeadRadius: 8,
+  handleHalo: 1.75,
+  handleHoverGrow: 1.25,
+  handleHoverExtraWidth: 1,
+  lighting: {
+    // Sky 1.5, key 1.6 and roughness 0.62 are the values the view was lit with before they moved into the theme.
+    light: {
+      sky: 1.5, skyGround: 0.45, key: 1.6, roughness: 0.62, environment: 0.15, environmentSky: 1, environmentKey: 0.9, exposure: 1, shadowOpacity: 0.32, shadowTint: 0.3, shadowRadius: 3,
+      aoStrength: 0.8, aoRadius: 0.035, reflectionBody: 0.04, reflectionGround: 0.02, reflectionReach: 0.6,
+    },
+    dark: {
+      sky: 1.5, skyGround: 0.45, key: 1.6, roughness: 0.62, environment: 0.15, environmentSky: 1, environmentKey: 0.9, exposure: 1, shadowOpacity: 0.5, shadowTint: 0.15, shadowRadius: 3,
+      aoStrength: 0.8, aoRadius: 0.035, reflectionBody: 0.005, reflectionGround: 0.002, reflectionReach: 0.6,
+    },
+  },
+};
+
+/** The opacities that are the same in every theme today (the others are set per theme below). */
+export const sharedOpacity = {
+  profileFill: 0.2,
+  profileHover: 0.34,
+  profileSelected: 0.5,
+  sketchFill: 0.25,
+  sketchBand: 0.34,
+  halo: 0.4,
+  previewFill: 0.34,
+  axisRest: 0.65,
+} as const satisfies Partial<Record<OpacityName, number>>;
 
 export const themeKeys = ["praezision","skizze","graphit","blaupause","kontrast","farbsicher","daemmerung"] as const;
 export type ThemeKey = (typeof themeKeys)[number];
@@ -32,6 +210,8 @@ export interface Theme {
   colourSafe: boolean;
   weights: Record<LineTypeName, number>;
   dashes: Record<LineTypeName, string>;
+  /** Sizes and factors of the 3D view (points, halos, bands, the extrude arrow, the axes). */
+  viewport: ViewportDesign;
   opacity: Record<OpacityName, number>;
   tokens: Record<Mode, ColourTokens>;
 }
@@ -74,7 +254,8 @@ export const themes: readonly Theme[] = [
       hover: "",
       error: "",
     },
-    opacity: { profileFill: 0.1, plane: 0.1, selection: 0.22, hover: 0.14 },
+    viewport: viewportDesign,
+    opacity: { plane: 0.1, selection: 0.22, hover: 0.14, ...sharedOpacity },
     tokens: {
       light: {
         bg: "#f5f7f9",
@@ -205,7 +386,8 @@ export const themes: readonly Theme[] = [
       hover: "",
       error: "",
     },
-    opacity: { profileFill: 0.1, plane: 0.1, selection: 0.22, hover: 0.14 },
+    viewport: viewportDesign,
+    opacity: { plane: 0.1, selection: 0.22, hover: 0.14, ...sharedOpacity },
     tokens: {
       light: {
         bg: "#f2f6f8",
@@ -336,7 +518,8 @@ export const themes: readonly Theme[] = [
       hover: "",
       error: "",
     },
-    opacity: { profileFill: 0.1, plane: 0.1, selection: 0.22, hover: 0.14 },
+    viewport: viewportDesign,
+    opacity: { plane: 0.1, selection: 0.22, hover: 0.14, ...sharedOpacity },
     tokens: {
       light: {
         bg: "#e8e8ea",
@@ -467,7 +650,8 @@ export const themes: readonly Theme[] = [
       hover: "",
       error: "",
     },
-    opacity: { profileFill: 0.1, plane: 0.12, selection: 0.22, hover: 0.14 },
+    viewport: viewportDesign,
+    opacity: { plane: 0.12, selection: 0.22, hover: 0.14, ...sharedOpacity },
     tokens: {
       light: {
         bg: "#dde8f3",
@@ -598,7 +782,8 @@ export const themes: readonly Theme[] = [
       hover: "",
       error: "",
     },
-    opacity: { profileFill: 0.16, plane: 0.14, selection: 0.34, hover: 0.22 },
+    viewport: viewportDesign,
+    opacity: { plane: 0.14, selection: 0.34, hover: 0.22, ...sharedOpacity },
     tokens: {
       light: {
         bg: "#ececec",
@@ -729,7 +914,8 @@ export const themes: readonly Theme[] = [
       hover: "6 3",
       error: "2 2",
     },
-    opacity: { profileFill: 0.1, plane: 0.1, selection: 0.26, hover: 0.14 },
+    viewport: viewportDesign,
+    opacity: { plane: 0.1, selection: 0.26, hover: 0.14, ...sharedOpacity },
     tokens: {
       light: {
         bg: "#f4f5f7",
@@ -860,7 +1046,8 @@ export const themes: readonly Theme[] = [
       hover: "",
       error: "",
     },
-    opacity: { profileFill: 0.1, plane: 0.1, selection: 0.2, hover: 0.14 },
+    viewport: viewportDesign,
+    opacity: { plane: 0.1, selection: 0.2, hover: 0.14, ...sharedOpacity },
     tokens: {
       light: {
         bg: "#d5dbe5",

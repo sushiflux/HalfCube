@@ -7,14 +7,16 @@ export interface ToggleProps {
   label?: ReactNode;
   disabled?: boolean;
   className?: string;
+  /** Names the switch for screen readers; wins over the visible label (a visible "On" / "Off" does not say what is switched). */
   "aria-label"?: string;
+  testId?: string;
 }
 
 /**
  * On/off switch with the dedicated tokens --c-toggle-on (green) and --c-toggle-off (red). The thumb also carries a
  * symbol (check or dash), so the state never depends on colour alone.
  */
-export function Toggle({ checked, onChange, label, disabled, className, "aria-label": ariaLabel }: ToggleProps) {
+export function Toggle({ checked, onChange, label, disabled, className, "aria-label": ariaLabel, testId }: ToggleProps) {
   const labelId = useId();
   return (
     <span className={cx("inline-flex items-center gap-3", className)}>
@@ -22,8 +24,9 @@ export function Toggle({ checked, onChange, label, disabled, className, "aria-la
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-labelledby={label ? labelId : undefined}
-        aria-label={label ? undefined : ariaLabel}
+        aria-labelledby={label && !ariaLabel ? labelId : undefined}
+        aria-label={ariaLabel}
+        data-testid={testId}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cx(

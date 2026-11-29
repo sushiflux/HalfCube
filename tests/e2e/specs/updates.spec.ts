@@ -383,11 +383,11 @@ test.describe("the restart", () => {
     await makeSketch(page);
     await icon(page).click();
     await page.getByTestId("update-slot-restart").click();
-    const warn = page.getByRole("alertdialog", { name: "Neu starten und Entwurf verwerfen?" });
+    const warn = page.getByRole("alertdialog", { name: "Neu starten und Änderungen verwerfen?" });
     await expect(warn).toBeVisible();
     expect(query(page, "update")).toBe("restart");
-    await expect(page.getByTestId("restart-warning")).toContainText("Unbenanntes Teil");
-    await expect(page.getByTestId("restart-warning")).toContainText("allen 2 Schritten");
+    await expect(page.getByTestId("restart-warning")).toContainText("Unbenannt");
+    await expect(page.getByTestId("restart-warning")).toContainText("2 Schritte");
     await expect(page.getByTestId("restart-cancel")).toBeFocused();
     await expect(page.getByTestId("restart-on-exit")).toHaveText("Beim Beenden installieren");
     await expect(page.getByTestId("restart-discard")).toHaveText("Verwerfen und neu starten");
@@ -404,7 +404,7 @@ test.describe("the restart", () => {
     await makeSketch(page);
     await icon(page).click();
     await page.getByTestId("update-slot-restart").click();
-    await expect(page.getByTestId("restart-warning")).toContainText("dem einen Schritt");
+    await expect(page.getByTestId("restart-warning")).toContainText("ein Schritt");
     await page.getByTestId("restart-on-exit").click();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(icon(page)).toHaveAttribute("data-update-icon", "exit");
@@ -434,7 +434,7 @@ test.describe("the restart", () => {
     await page.getByTestId("update-slot-restart").click();
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("alertdialog", { name: "Neu starten und Entwurf verwerfen?" })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole("alertdialog", { name: "Neu starten und Änderungen verwerfen?" })).toBeVisible({ timeout: 60_000 });
   });
 });
 

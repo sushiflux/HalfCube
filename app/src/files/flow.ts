@@ -1,0 +1,506 @@
+// The file flow: new, open, save, save as, the close question and the restore of a recovery entry, on top of the desktop file
+// bridge (the main process moves bytes and keeps the lock file) and the engine (packs and reads the container). It owns what
+// the page knows about the document's file (token, name, last saved) and talks to the user only through `Asker` (questions)
+// and `NoticeStore` (quiet notices). No React, no DOM: the dialogs and the menu are views over it.
+//
+// Rules the flow keeps:
+// - Nothing is replaced before the user has decided about unsaved changes, and a cancelled file dialog changes nothing.
+// - A save packs the snapshot taken at the start, marks exactly that snapshot saved, and leaves the user where he was.
+// - Every failure is shown (a problem dialog), the document stays as it was, and a failed save never loses changes.
+// - One operation at a time: a second one waits for the first (also the close question).
+import { isCommandError } from "../engine/errors.ts";
+import type { DocumentStore } from "../document/store.ts";
+import type { HalfCubeDocument } from "../document/types.ts";
+import type { Translate } from "../i18n/core.ts";
+import type { Language } from "../i18n/types.ts";
+import { fileNotices, type NoticeStore } from "./notices.ts";
+import { DocumentCheckFailure, type FileEngine, type UnpackedDocument } from "./file-engine.ts";
+import { problemFromBridge, problemFromDocumentCheck, problemFromPack, problemFromUnpack, type FileProblem } from "./problem.ts";
+import type { Asker, SaveContext } from "./prompts.ts";
+import { RecoveryDialogModel } from "./recovery-model.ts";
+import type { DialogLabels, FileErrorCode, FilesBridge, RecoveryBridge, RecoveryEntryInfo } from "./types.ts";
+import { PROJECT_FILE_EXTENSION } from "./types.ts";
+
+/** What an operation ended with. "failed" means a problem was shown. */
+export type FileOutcome = "done" | "cancelled" | "failed";
+
+/** What the page knows about the file of the open document. */
+export interface FileState {
+  /** The opaque token of the bound file; null for a document that was never saved or opened. */
+  token: string | null;
+  /** "Halter.hcube"; null while untitled. */
+  displayName: string | null;
+  /** For display only (the page never sends a path anywhere). */
+  displayPath: string | null;
+  /** When the document was saved or opened; null when it never was. */
+  lastSavedAt: Date | null;
+}
+
+export const noFile: FileState = { token: null, displayName: null, displayPath: null, lastSavedAt: null };
+
+/** The part of the page that knows about the open sketch and the 3D view; attached by the main window. */
+export interface FileHost {
+  /** The current view as a PNG whose longer side is at most `maxSide` pixels; null when it cannot be read. */
+  thumbnail?: (maxSide: number) => Promise<Uint8Array | null>;
+  /** Ends what is open before the document is replaced (a sketch, a running command); never throws. */
+  prepareReplace?: () => Promise<void>;
+}
+
+/** Writes the entry of the open document to the recovery folder; the flow tells it when the document is another one. */
+export interface AutosaveControl {
+  /**
+   * Stops the old entry's writer, waits for a running write, deletes that entry, and starts one for `id`. `entryExists`:
+   * the entry of `id` is on disk already (a restored backup), so it must go when the document is saved.
+   */
+  replace(id: string, options?: { entryExists?: boolean }): Promise<void>;
+}
+
+/** Where the page keeps the identity of the file across a reload (session storage). */
+export interface IdentityStore {
+  read(): StoredIdentity | null;
+  write(identity: StoredIdentity | null): void;
+}
+
+export interface StoredIdentity {
+  file: Pick<FileState, "token" | "displayName" | "displayPath">;
+  dirty: boolean;
+  recoveryId: string;
+}
+
+export interface FileFlowDeps {
+  store: DocumentStore;
+  bridge: Pick<FilesBridge, "open" | "save" | "release"> & { recovery: RecoveryBridge };
+  engine: FileEngine;
+  asker: Asker;
+  notices?: NoticeStore;
+  /** A fresh empty document (New). */
+  createDocument: () => HalfCubeDocument;
+  /** The language and the translate function at this moment (they change while the program runs). */
+  text: () => { t: Translate; language: Language };
+  autosave?: AutosaveControl;
+  identity?: IdentityStore;
+  newRecoveryId?: () => string;
+  now?: () => Date;
+  log?: (line: string) => void;
+}
+
+/** The longest side of the thumbnail in the file. */
+export const THUMBNAIL_MAX_SIDE = 512;
+
+const baseName = (name: string): string => (name.toLowerCase().endsWith(PROJECT_FILE_EXTENSION) ? name.slice(0, -PROJECT_FILE_EXTENSION.length) : name);
+
+export class FileFlow {
+  private readonly deps: FileFlowDeps;
+  private state: FileState = noFile;
+  private recoveryId: string;
+  private host: FileHost = {};
+  private chain: Promise<unknown> = Promise.resolve();
+  private readonly listeners = new Set<() => void>();
+  private readonly offDirty: () => void;
+
+  constructor(deps: FileFlowDeps) {
+    this.deps = deps;
+    const stored = deps.identity?.read() ?? null;
+    this.recoveryId = stored?.recoveryId ?? (deps.newRecoveryId ?? defaultRecoveryId)();
+    this.inheritedEntry = stored !== null;
+    if (stored) {
+      // After a reload of the page the document comes back from the session; so does its file and whether it was unsaved.
+      this.state = { ...stored.file, lastSavedAt: null };
+      if (stored.dirty) deps.store.markUnsaved();
+    }
+    this.offDirty = deps.store.subscribeDirty(() => this.persist());
+    this.persist();
+  }
+
+  // ---- state -------------------------------------------------------------------------------------------------------
+
+  getState = (): FileState => this.state;
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  /** The id of the open document's autosave entry. */
+  get documentRecoveryId(): string {
+    return this.recoveryId;
+  }
+
+  /** True when the document kept its id across a reload of the page, so an entry of it may be on disk already. */
+  readonly inheritedEntry: boolean;
+
+  /** Whether "Speichern" has something to do: unsaved changes, or a document that has no file yet. */
+  get canSave(): boolean {
+    return this.deps.store.isDirty || this.state.token === null;
+  }
+
+  /** The name the tab and the dialogs use. */
+  get name(): string {
+    return this.state.displayName ?? this.deps.text().t("main.title.untitled");
+  }
+
+  /** The window attaches what the flow cannot know (the 3D view, the open sketch). Returns the detach function. */
+  attachHost(host: FileHost): () => void {
+    this.host = host;
+    return () => {
+      if (this.host === host) this.host = {};
+    };
+  }
+
+  dispose(): void {
+    this.offDirty();
+    this.listeners.clear();
+  }
+
+  // ---- the operations (each waits for the one before) ------------------------------------------------------------------
+
+  /** New: a fresh untitled document. Asks about unsaved changes first. */
+  newDocument(): Promise<FileOutcome> {
+    return this.run("HC-FILE-014", async () => {
+      if (!(await this.confirmReplace("new"))) return "cancelled";
+      await this.host.prepareReplace?.();
+      await this.replaceWith(this.deps.createDocument(), { file: noFile, dirty: false });
+      return "done";
+    });
+  }
+
+  /** Open: asks about unsaved changes, then a file dialog (or the file of `token`), then reads it. */
+  open(options: { token?: string | undefined } = {}): Promise<FileOutcome> {
+    return this.run("HC-FILE-001", async () => {
+      if (!(await this.confirmReplace("open"))) return "cancelled";
+      return this.openFile(options.token);
+    });
+  }
+
+  /** Save: to the bound file; a document without a file asks for one. */
+  save(): Promise<FileOutcome> {
+    return this.run("HC-FILE-014", async () => outcomeOfSave(await this.doSave(false, undefined)));
+  }
+
+  /** Save as: always asks for a file (or uses the file of `token`). */
+  saveAs(options: { token?: string | undefined } = {}): Promise<FileOutcome> {
+    return this.run("HC-FILE-014", async () => outcomeOfSave(await this.doSave(true, options.token)));
+  }
+
+  /**
+   * The answer to "may this window close?": true when there is nothing unsaved, the changes were saved, or the user chose
+   * not to save; false when he cancelled or saving failed (the problem is shown).
+   */
+  closeRequest(): Promise<boolean> {
+    return this.run("HC-FILE-014", async () => ((await this.confirmReplace("close")) ? "done" : "cancelled")).then((r) => r === "done");
+  }
+
+  /** The entries a crashed HalfCube left behind. Shows the recovery dialog when there are any; never throws. */
+  async checkRecovery(): Promise<void> {
+    let entries: readonly RecoveryEntryInfo[];
+    try {
+      const listed = await this.deps.bridge.recovery.list();
+      if (listed.kind === "error") {
+        this.log(`Wiederherstellung: Liste der Sicherungen nicht lesbar (${listed.error.code}: ${listed.error.systemText})`);
+        await this.showProblem(problemFromBridge({ ...listed.error, code: "HC-FILE-021" }, this.name));
+        return;
+      }
+      entries = listed.entries;
+    } catch (error) {
+      this.log(`Wiederherstellung: Liste der Sicherungen nicht lesbar (${error instanceof Error ? error.message : String(error)})`);
+      return;
+    }
+    if (entries.length === 0) return;
+    const model = new RecoveryDialogModel(entries, {
+      restore: (id) => this.restoreEntry(id),
+      discard: (id) => this.discardEntry(id),
+    });
+    await this.deps.asker.ask<"recovery">({ kind: "recovery", model });
+  }
+
+  /** Restores one recovery entry into this window. The restored document is unsaved. */
+  restoreEntry(id: string): Promise<FileOutcome> {
+    return this.run("HC-FILE-021", async () => {
+      const { bridge } = this.deps;
+      if (!(await this.confirmReplace("restore"))) return "cancelled";
+      let reply = await bridge.recovery.restore({ id });
+      while (reply.kind === "locked") {
+        const choice = await this.deps.asker.ask<"lock">({ kind: "lock", action: "restore", name: reply.displayName, path: reply.displayPath, holder: reply.holder });
+        if (choice === "cancel") {
+          await bridge.release(reply.token);
+          return "cancelled";
+        }
+        reply = await bridge.recovery.restore({ id, token: reply.token, force: true });
+      }
+      if (reply.kind === "error") {
+        await this.showProblem(problemFromBridge({ ...reply.error, code: "HC-FILE-021" }, this.name));
+        return "failed";
+      }
+      const name = reply.original?.displayName ?? this.deps.text().t("main.title.untitled");
+      let unpacked: UnpackedDocument;
+      try {
+        unpacked = await this.deps.engine.unpack(reply.bytes);
+      } catch (error) {
+        if (reply.original) await bridge.release(reply.original.token);
+        await this.showProblem(this.unpackProblem(error, name));
+        return "failed";
+      }
+      await this.host.prepareReplace?.();
+      const original = reply.original;
+      await this.replaceWith(unpacked.doc, {
+        file: original ? { token: original.token, displayName: original.displayName, displayPath: original.displayPath, lastSavedAt: null } : noFile,
+        dirty: true,
+        recoveryId: id,
+      });
+      if (original?.lock === "unavailable") this.lockNotice(original.displayName);
+      if (reply.originalError) this.deps.notices?.show(this.restoreOriginalNotice(reply.originalError.systemText));
+      return "done";
+    });
+  }
+
+  /** Deletes one recovery entry (the user chose "Verwerfen"). Shows a problem when the main process cannot. */
+  async discardEntry(id: string): Promise<FileOutcome> {
+    try {
+      const result = await this.deps.bridge.recovery.discard(id);
+      if (result.kind === "error") {
+        await this.showProblem(problemFromBridge({ ...result.error, code: "HC-FILE-021" }, this.name));
+        return "failed";
+      }
+      return "done";
+    } catch (error) {
+      await this.showProblem({ code: "HC-FILE-021", name: this.name, systemText: error instanceof Error ? error.message : String(error) });
+      return "failed";
+    }
+  }
+
+  // ---- internals ---------------------------------------------------------------------------------------------------------
+
+  /**
+   * Runs an operation after the one before. An error nobody expected (the bridge itself failing) is shown as a problem with this
+   * code and the system text, and the operation ends as "failed" (a close question: "no", so the window stays open and nothing is lost).
+   */
+  private run<T extends FileOutcome>(code: FileErrorCode, job: () => Promise<T>): Promise<T | "failed"> {
+    const guarded = async (): Promise<T | "failed"> => {
+      try {
+        return await job();
+      } catch (error) {
+        this.log(`Dateivorgang fehlgeschlagen (${code}): ${error instanceof Error ? error.message : String(error)}`);
+        await this.showProblem({ code, name: this.name, systemCode: errorCodeOf(error), systemText: error instanceof Error ? error.message : String(error) });
+        return "failed";
+      }
+    };
+    const next = this.chain.then(guarded, guarded);
+    this.chain = next;
+    return next;
+  }
+
+  private log(line: string): void {
+    this.deps.log?.(line);
+  }
+
+  private get notices(): NoticeStore {
+    return this.deps.notices ?? fileNotices;
+  }
+
+  private showProblem(problem: FileProblem): Promise<void> {
+    return this.deps.asker.ask<"problem">({ kind: "problem", problem });
+  }
+
+  /** True when the document may be replaced now (nothing unsaved, saved, or the user chose not to save). */
+  private async confirmReplace(context: SaveContext): Promise<boolean> {
+    if (!this.deps.store.isDirty) return true;
+    const answer = await this.deps.asker.ask<"save">({ kind: "save", name: this.name, lastSavedAt: this.state.lastSavedAt, context });
+    if (answer === "cancel") return false;
+    if (answer === "discard") return true;
+    return (await this.doSave(false, undefined)) === "saved";
+  }
+
+  private async openFile(token: string | undefined): Promise<FileOutcome> {
+    const { bridge, engine } = this.deps;
+    const labels = this.dialogLabels();
+    let result = await bridge.open({ ...(token !== undefined ? { token } : {}), labels: labels.open });
+    while (result.kind === "locked") {
+      const choice = await this.deps.asker.ask<"lock">({ kind: "lock", action: "open", name: result.displayName, path: result.displayPath, holder: result.holder });
+      if (choice === "cancel") {
+        await bridge.release(result.token);
+        return "cancelled";
+      }
+      result = await bridge.open({ token: result.token, force: true, labels: labels.open });
+    }
+    if (result.kind === "cancelled") return "cancelled";
+    if (result.kind === "error") {
+      await this.showProblem(problemFromBridge(result.error, baseNameOf(result.error.path) ?? this.name));
+      return "failed";
+    }
+    let unpacked: UnpackedDocument;
+    try {
+      unpacked = await engine.unpack(result.bytes);
+    } catch (error) {
+      await bridge.release(result.token);
+      await this.showProblem(this.unpackProblem(error, result.displayName, result.displayPath));
+      return "failed";
+    }
+    await this.host.prepareReplace?.();
+    await this.replaceWith(unpacked.doc, {
+      file: { token: result.token, displayName: result.displayName, displayPath: result.displayPath, lastSavedAt: validDate(unpacked.savedAt) ?? this.now() },
+      dirty: false,
+    });
+    if (result.lock === "unavailable") this.lockNotice(result.displayName);
+    return "done";
+  }
+
+  private unpackProblem(error: unknown, name: string, path?: string): FileProblem {
+    if (error instanceof DocumentCheckFailure) return problemFromDocumentCheck(error.problems, name, path);
+    return problemFromUnpack(error, name, this.deps.engine.supportedFormat(), path);
+  }
+
+  /** Saves the document as it is now. Returns what happened; problems are shown here. */
+  private async doSave(saveAs: boolean, token: string | undefined): Promise<"saved" | "cancelled" | "failed"> {
+    const { bridge, engine, store } = this.deps;
+    // Everything below belongs to this snapshot: edits made while the file is written keep the document unsaved.
+    const snapshot = store.getSnapshot();
+    const before = this.state;
+    const name = this.name;
+    const labels = this.dialogLabels();
+
+    let thumbnail: Uint8Array | undefined;
+    try {
+      thumbnail = (await this.host.thumbnail?.(THUMBNAIL_MAX_SIDE)) ?? undefined;
+    } catch (error) {
+      this.log(`Vorschaubild nicht lesbar, es wird ohne gespeichert: ${error instanceof Error ? error.message : String(error)}`);
+    }
+
+    let bytes: Uint8Array;
+    try {
+      try {
+        bytes = await engine.pack(snapshot, thumbnail);
+      } catch (error) {
+        // A picture must never keep the work from being saved: one more try without it, unless the engine is gone.
+        if (thumbnail === undefined || !isCommandError(error)) throw error;
+        this.log(`Packen mit Vorschaubild abgelehnt (${error.code}), es wird ohne gespeichert: ${error.message}`);
+        bytes = await engine.pack(snapshot);
+      }
+    } catch (error) {
+      await this.showProblem(problemFromPack(error, name));
+      return "failed";
+    }
+
+    // Save as without a token asks the main process for a file (its dialog); with a token it writes to that file.
+    const suggestedName = `${baseName(name)}${PROJECT_FILE_EXTENSION}`;
+    let result = await bridge.save({ token: token ?? before.token, saveAs: saveAs && token === undefined, bytes, suggestedName, labels: labels.save });
+    while (result.kind === "locked") {
+      const choice = await this.deps.asker.ask<"lock">({ kind: "lock", action: "save", name: result.displayName, path: result.displayPath, holder: result.holder });
+      if (choice === "cancel") {
+        // The token of a locked target that was never bound is released; the document's own file stays as it is.
+        if (result.token !== before.token) await bridge.release(result.token);
+        return "cancelled";
+      }
+      result = await bridge.save({ token: result.token, saveAs: false, bytes, force: true, labels: labels.save });
+    }
+    if (result.kind === "cancelled") return "cancelled";
+    if (result.kind === "error") {
+      await this.showProblem(problemFromBridge(result.error, baseNameOf(result.error.path) ?? name));
+      return "failed";
+    }
+
+    // Saved. A save under a new file hands back a new token; the old one is let go.
+    if (before.token !== null && before.token !== result.token) await bridge.release(before.token);
+    this.setState({ token: result.token, displayName: result.displayName, displayPath: result.displayPath, lastSavedAt: this.now() });
+    store.markSaved(snapshot);
+    if (result.lock === "unavailable") this.lockNotice(result.displayName);
+    return "saved";
+  }
+
+  /** Puts a document into the window: the old file is let go, the autosave entry of the old document goes, the new one starts. */
+  private async replaceWith(doc: HalfCubeDocument, next: { file: FileState; dirty: boolean; recoveryId?: string }): Promise<void> {
+    const { store, bridge } = this.deps;
+    const oldToken = this.state.token;
+    if (oldToken !== null && oldToken !== next.file.token) {
+      try {
+        await bridge.release(oldToken);
+      } catch (error) {
+        this.log(`Datei konnte nicht freigegeben werden: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    const recoveryId = next.recoveryId ?? (this.deps.newRecoveryId ?? defaultRecoveryId)();
+    store.load(doc);
+    if (next.dirty) store.markUnsaved();
+    this.recoveryId = recoveryId;
+    this.setState(next.file);
+    this.persist();
+    try {
+      // An id that was handed in (a restored backup) has an entry on disk already; a fresh id has none yet.
+      await this.deps.autosave?.replace(recoveryId, { entryExists: next.recoveryId !== undefined });
+    } catch (error) {
+      this.log(`Autosave konnte nicht umgestellt werden: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  private setState(next: FileState): void {
+    this.state = next;
+    this.persist();
+    for (const l of [...this.listeners]) l();
+  }
+
+  private persist(): void {
+    this.deps.identity?.write(this.state.token === null && !this.deps.store.isDirty ? null : {
+      file: { token: this.state.token, displayName: this.state.displayName, displayPath: this.state.displayPath },
+      dirty: this.deps.store.isDirty,
+      recoveryId: this.recoveryId,
+    });
+  }
+
+  private now(): Date {
+    return (this.deps.now ?? (() => new Date()))();
+  }
+
+  private dialogLabels(): { open: DialogLabels; save: DialogLabels } {
+    const { t } = this.deps.text();
+    const filterName = t("files.nativeDialog.filterName");
+    return { open: { title: t("files.nativeDialog.openTitle"), filterName }, save: { title: t("files.nativeDialog.saveTitle"), filterName } };
+  }
+
+  private lockNotice(name: string): void {
+    const { t } = this.deps.text();
+    this.notices.show({
+      key: "lock-unavailable",
+      code: "HC-FILE-030",
+      headline: t("files.notice.lockUnavailableTitle"),
+      details: [{ kind: "text", text: t("files.notice.lockUnavailableText", { name }) }],
+    });
+  }
+
+  private restoreOriginalNotice(systemText: string) {
+    const { t } = this.deps.text();
+    return {
+      key: "restore-original",
+      code: "HC-FILE-021",
+      headline: t("files.notice.restoreOriginalTitle"),
+      details: [{ kind: "text" as const, text: t("files.notice.restoreOriginalText") }, ...(systemText ? [{ kind: "code" as const, text: systemText }] : [])],
+    };
+  }
+}
+
+/** The operating system code of an error that carries one ("ENOENT"), or undefined. */
+function errorCodeOf(error: unknown): string | undefined {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" ? code : undefined;
+}
+
+function outcomeOfSave(result: "saved" | "cancelled" | "failed"): FileOutcome {
+  return result === "saved" ? "done" : result;
+}
+
+function validDate(iso: string | undefined): Date | null {
+  if (iso === undefined) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** The last part of a path, for a headline when only a path is known. */
+function baseNameOf(path: string): string | undefined {
+  if (path === "") return undefined;
+  const parts = path.split(/[\\/]/);
+  return parts[parts.length - 1] || undefined;
+}
+
+function defaultRecoveryId(): string {
+  return globalThis.crypto.randomUUID();
+}

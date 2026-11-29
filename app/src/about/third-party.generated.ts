@@ -163,19 +163,21 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
   {
     "id": "boost",
     "group": "engine",
-    "name": "Boost (headers: graph, math constants and their dependencies)",
+    "name": "Boost (headers: graph, math constants, Beast zlib port, Hash2 SHA-2, CRC and their dependencies)",
     "version": "1.92.0",
     "license": "BSL-1.0",
-    "copyright": [],
+    "copyright": [
+      "Copyright (C) 1995-2022 Jean-loup Gailly and Mark Adler"
+    ],
     "source": "https://www.boost.org/",
     "purpose": {
-      "de": "Hilfsbibliothek des Skizzen-Lösers (nur Kopfdateien)",
-      "en": "Helper library of the sketch solver (headers only)"
+      "de": "Hilfsbibliothek des Skizzen-Lösers und der Projektdateien: Packen und Entpacken, Prüfsummen (nur Kopfdateien)",
+      "en": "Helper library of the sketch solver and of the project files: packing and unpacking, checksums (headers only)"
     },
     "textFile": "licenses/boost.txt",
     "note": {
-      "de": "Die Lizenzdatei nennt keinen Inhaber; die Urheberzeilen stehen in den einzelnen Kopfdateien. Die Boost Software License verlangt den Hinweis nicht für Kopien, die nur in maschinenlesbarer Objektform vorliegen.",
-      "en": "The licence file names no holder; the copyright lines are in the individual headers. The Boost Software License does not require the notice for copies that exist only as machine-executable object code."
+      "de": "Die Lizenzdatei nennt keinen Inhaber; die Urheberzeilen stehen in den einzelnen Kopfdateien. Die Boost Software License verlangt den Hinweis nicht für Kopien, die nur in maschinenlesbarer Objektform vorliegen. Zum Packen und Entpacken der Projektdateien nutzt HalfCube die zlib-Umsetzung von Boost.Beast, ein abgeleitetes Werk von zlib (Jean-loup Gailly und Mark Adler, zlib-Lizenz); deren Hinweis steht am Ende des Lizenztextes.",
+      "en": "The licence file names no holder; the copyright lines are in the individual headers. The Boost Software License does not require the notice for copies that exist only as machine-executable object code. To pack and unpack project files, HalfCube uses Boost.Beast's port of zlib, a derivative work of zlib (Jean-loup Gailly and Mark Adler, zlib licence); its notice is at the end of the licence text."
     }
   },
   {

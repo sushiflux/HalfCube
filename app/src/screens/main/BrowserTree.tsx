@@ -1,12 +1,26 @@
 // The browser tree docked on the left. The active component's whole subtree is one band; with one component that is
 // every row, and the structure is ready for more. Keyboard: arrows move, Right/Left open and close, Enter activates.
 import { useRef, type KeyboardEvent } from "react";
+import type { LengthUnit } from "../../document/types.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import type { OriginPlane } from "../../document/types.ts";
-import type { TreeRow, TreeRowKind } from "./tree-model.ts";
+import { analysisRows, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
+import type { AnalysesNodeProps, AnalysisPropertiesProps } from "./analyses-node-props.ts";
+import { AnalysesNodeRow, AnalysisContextMenu, AnalysisRow } from "./AnalysisTree.tsx";
+import { AnalysisProperties } from "./AnalysisProperties.tsx";
+import { RowEyeButton } from "./RowEye.tsx";
+import { TransparencyMark } from "./TransparencyMark.tsx";
+import { UnitSelect } from "./UnitSelect.tsx";
+import { unitName, unitShort } from "./unit-labels.ts";
+import { ViewContextMenu, ViewKeyPicker } from "./ViewPopovers.tsx";
+import type { ViewsNodeProps } from "./views-node-props.ts";
+import { ViewKeyStrip, ViewRow, ViewsNodeRow } from "./ViewsNode.tsx";
+
+/** Rows with the context menu of the see-through value: a body and a component. */
+const hasMenu = (row: TreeRow): boolean => (row.kind === "body" && row.bodyId !== undefined) || (row.kind === "component" && row.componentId !== undefined);
 
 const rowGlyph: Record<TreeRowKind, GlyphName> = {
   component: "component",
@@ -16,7 +30,23 @@ const rowGlyph: Record<TreeRowKind, GlyphName> = {
   folder: "folder",
   sketch: "pencil",
   body: "body",
+  settings: "document",
+  units: "ruler",
+  views: "folder",
+  view: "camera",
+  analyses: "fnAnalysis",
+  analysis: "fnZebra",
 };
+
+/** The node "Dokumenteinstellungen" above the component: the document unit is chosen in its row "Einheiten" (E86). */
+export interface DocumentSettingsNode {
+  unit: LengthUnit;
+  expanded: boolean;
+  onToggle: () => void;
+  onChangeUnit: (unit: LengthUnit) => void;
+  /** Why the unit cannot be changed right now (a running command), or absent. */
+  unitDisabledReason?: string | undefined;
+}
 
 export interface BrowserTreeProps {
   rows: readonly TreeRow[];
@@ -33,11 +63,32 @@ export interface BrowserTreeProps {
   /** Double-click on a body edits the extrusion that made it. */
   onOpenBody: (featureId: string) => void;
   onHoverPlane: (plane: OriginPlane | null) => void;
+  /** The eye of a row was clicked (or V pressed on the row): show or hide what it stands for. Only rows with an eye can call it. */
+  onToggleEye?: ((row: TreeRow) => void) | undefined;
+  /** The menu of a body row or a component row was asked for (right button, menu key, Shift + F10); x and y are window coordinates. */
+  onTransparencyMenu?: ((row: TreeRow, at: { x: number; y: number }) => void) | undefined;
+  /** The id of the row whose thing the pointer is on in the 3D view (an origin plane or axis), or null: that row is marked. */
+  hoveredId?: string | null | undefined;
+  /** The document settings node; absent: the tree starts with the component. */
+  documentSettings?: DocumentSettingsNode | undefined;
+  /** The node "Ansichten" with the saved camera views; absent: the tree has none. */
+  views?: ViewsNodeProps | undefined;
+  /** The node "Analysen" with the analysis entries; absent: the tree has none. */
+  analyses?: AnalysesNodeProps | undefined;
+  /** The properties of the selected analysis entry, shown under the tree; absent or null: none. */
+  properties?: AnalysisPropertiesProps | null | undefined;
 }
 
-export function BrowserTree({ rows, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOpenSketch, onOpenBody, onHoverPlane }: BrowserTreeProps) {
+export function BrowserTree({ rows: documentRows, documentSettings, views, analyses, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, hoveredId }: BrowserTreeProps) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
+  // The settings rows stand above the document's own rows; keys and focus treat them as rows of the same list.
+  const settings = documentSettings ? settingsRows(documentSettings.expanded, { documentSettings: t("main.tree.documentSettings"), units: t("main.tree.units") }) : [];
+  // The saved views belong to the document, not to a component: their node stands below the component rows, outside its band.
+  const viewList = views ? viewRows(views.views, views.expanded, { views: t("main.tree.views") }) : [];
+  const analysisList = analyses ? analysisRows(analyses.entries, analyses.expanded, { analyses: t("main.tree.analyses") }, analyses.detailOf) : [];
+  const rows = [...settings, ...documentRows, ...viewList, ...analysisList];
+  const toggleRow = (row: TreeRow) => (row.kind === "views" ? views?.onToggle() : row.kind === "analyses" ? analyses?.onToggle() : onToggle(row.id));
 
   const focusRow = (id: string | undefined) => {
     if (!id) return;
@@ -45,12 +96,43 @@ export function BrowserTree({ rows, selectedId, pickingPlane, editingFeatureId, 
   };
 
   const activate = (row: TreeRow) => {
+    if (row.kind === "settings") {
+      documentSettings?.onToggle();
+      return;
+    }
+    if (row.kind === "views") {
+      views?.onToggle();
+      return;
+    }
+    if (row.kind === "view") {
+      if (row.viewId) views?.onJump(row.viewId);
+      return;
+    }
+    if (row.kind === "analyses") {
+      analyses?.onToggle();
+      return;
+    }
+    if (row.kind === "analysis") {
+      if (row.analysisId) analyses?.onSelect(row.analysisId);
+      return;
+    }
+    if (row.kind === "units") {
+      // The select field of the row opens (it is an own component; the tree reaches it through the page).
+      const field = container.current?.querySelector<HTMLButtonElement>("[data-testid='units-select']");
+      field?.focus();
+      field?.click();
+      return;
+    }
     if (row.kind === "plane" && row.plane && pickingPlane) onPickPlane(row.plane);
     else onSelect(row);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>, row: TreeRow, index: number) => {
-    switch (event.key) {
+    // Keys of a control inside the row (the unit field) are its own.
+    if (event.target !== event.currentTarget) return;
+    // Shift + F10 is the other way to the context menu.
+    const key = event.key === "F10" && event.shiftKey ? "ContextMenu" : event.key;
+    switch (key) {
       case "ArrowDown":
         event.preventDefault();
         focusRow(rows[index + 1]?.id);
@@ -62,7 +144,7 @@ export function BrowserTree({ rows, selectedId, pickingPlane, editingFeatureId, 
       case "ArrowRight":
         if (row.hasChildren && !row.expanded) {
           event.preventDefault();
-          onToggle(row.id);
+          toggleRow(row);
         } else if (row.expanded) {
           event.preventDefault();
           focusRow(rows[index + 1]?.id);
@@ -71,7 +153,7 @@ export function BrowserTree({ rows, selectedId, pickingPlane, editingFeatureId, 
       case "ArrowLeft":
         if (row.hasChildren && row.expanded) {
           event.preventDefault();
-          onToggle(row.id);
+          toggleRow(row);
         }
         break;
       case "Enter":
@@ -81,18 +163,71 @@ export function BrowserTree({ rows, selectedId, pickingPlane, editingFeatureId, 
         break;
       case "F2":
         break;
+      case "ContextMenu":
+        if (hasMenu(row)) {
+          event.preventDefault();
+          const rect = event.currentTarget.getBoundingClientRect();
+          onTransparencyMenu?.(row, { x: rect.left + 60, y: rect.bottom });
+        }
+        break;
+      case "v":
+      case "V":
+        // The keyboard way to the eye of the row (the eye button itself is not in the tab order, like the chevron).
+        if (row.eye && !row.eye.covered && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          event.preventDefault();
+          onToggleEye?.(row);
+        }
+        break;
     }
   };
 
   return (
     <aside aria-label={t("main.tree.label")} className="flex min-h-0 w-[252px] flex-none flex-col border-r border-line bg-surface min-[1100px]:w-[280px]" data-testid="browser-tree">
       <div className="flex h-[38px] flex-none items-center border-b border-line px-3.5 text-[13px] font-semibold">{t("main.tree.label")}</div>
-      <ScrollArea className="flex-1" viewportClassName="py-1">
+      <ScrollArea className="min-h-[96px] flex-1" viewportClassName="py-1">
         <div ref={container} role="tree" aria-label={t("main.tree.label")}>
           {rows.map((row, index) => {
+            if (row.kind === "settings" || row.kind === "units") {
+              return (
+                <SettingsRow
+                  key={row.id}
+                  row={row}
+                  index={index}
+                  tabbable={selectedId === null && index === 0}
+                  node={documentSettings!}
+                  onActivate={() => activate(row)}
+                  onKeyDown={(e) => onKeyDown(e, row, index)}
+                  separatorBelow={row === settings[settings.length - 1]}
+                />
+              );
+            }
+            if (row.kind === "views" && views) {
+              return (
+                <div key={row.id}>
+                  <div aria-hidden="true" className="my-1 h-px bg-line" />
+                  <ViewsNodeRow row={row} node={views} tabbable={false} onKeyDown={(e) => onKeyDown(e, row, index)} onActivate={() => activate(row)} />
+                  {row.expanded ? <ViewKeyStrip node={views} /> : null}
+                </div>
+              );
+            }
+            if (row.kind === "view" && views) {
+              return <ViewRow key={row.id} row={row} node={views} tabbable={false} onKeyDown={(e) => onKeyDown(e, row, index)} onActivate={() => activate(row)} />;
+            }
+            if (row.kind === "analyses" && analyses) {
+              return (
+                <div key={row.id}>
+                  <div aria-hidden="true" className="my-1 h-px bg-line" />
+                  <AnalysesNodeRow row={row} node={analyses} onKeyDown={(e) => onKeyDown(e, row, index)} onActivate={() => activate(row)} />
+                </div>
+              );
+            }
+            if (row.kind === "analysis" && analyses) {
+              return <AnalysisRow key={row.id} row={row} node={analyses} tabbable={false} onKeyDown={(e) => onKeyDown(e, row, index)} onToggleEye={() => onToggleEye?.(row)} />;
+            }
             const selected = row.id === selectedId;
             const editing = row.featureId !== undefined && row.featureId === editingFeatureId && (row.kind === "sketch" || row.kind === "body");
             const pickable = pickingPlane && row.kind === "plane";
+            const marked = hoveredId === row.id;
             return (
               <div
                 key={row.id}
@@ -104,6 +239,7 @@ export function BrowserTree({ rows, selectedId, pickingPlane, editingFeatureId, 
                 data-row-id={row.id}
                 data-testid={`tree-row-${row.id}`}
                 data-state={row.state}
+                data-transparency={row.transparency}
                 onClick={() => activate(row)}
                 onDoubleClick={() => {
                   if (row.kind === "sketch" && row.featureId) onOpenSketch(row.featureId);
@@ -111,15 +247,24 @@ export function BrowserTree({ rows, selectedId, pickingPlane, editingFeatureId, 
                   else if (row.hasChildren) onToggle(row.id);
                 }}
                 onKeyDown={(e) => onKeyDown(e, row, index)}
+                onContextMenu={(e) => {
+                  // No menu of the browser; a body or a component row has the menu of the see-through value.
+                  e.preventDefault();
+                  if (!hasMenu(row)) return;
+                  onSelect(row);
+                  onTransparencyMenu?.(row, { x: e.clientX, y: e.clientY });
+                }}
                 onPointerEnter={() => row.kind === "plane" && pickingPlane && row.plane && onHoverPlane(row.plane)}
                 onPointerLeave={() => row.kind === "plane" && onHoverPlane(null)}
                 style={{ paddingLeft: 10 + row.depth * 18 }}
                 className={cx(
                   "relative flex h-7 cursor-pointer items-center gap-1.5 pr-2 text-[13px] whitespace-nowrap",
                   "before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[3px] before:bg-primary before:content-['']",
-                  pickable ? "bg-surface hover:shadow-[inset_0_0_0_1px_var(--c-primary)]" : selected ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-line-strong)]" : "bg-primary-soft hover:bg-surface-2",
-                  editing ? "font-semibold" : "font-medium",
+                  pickable ? "bg-surface hover:shadow-[inset_0_0_0_1px_var(--c-primary)]" : marked ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-primary)]" : selected ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-line-strong)]" : "bg-primary-soft hover:bg-surface-2",
+                  editing || marked ? "font-semibold" : "font-medium",
                 )}
+                data-marked={marked ? "true" : undefined}
+                aria-keyshortcuts={row.eye && !row.eye.covered ? "V" : undefined}
               >
                 {row.hasChildren ? (
                   <button
@@ -149,17 +294,123 @@ export function BrowserTree({ rows, selectedId, pickingPlane, editingFeatureId, 
                 <span className={cx("text-[16px]", editing ? "text-primary" : "text-muted")}>
                   <Glyph name={rowGlyph[row.kind]} />
                 </span>
-                <span className="min-w-0 flex-1 overflow-hidden">{row.label}</span>
+                <span className={cx("min-w-0 flex-1 overflow-hidden", row.eye?.covered && "opacity-55")}>{row.label}</span>
                 {row.state === "error" || row.state === "warning" ? (
                   <span role="img" aria-label={t("main.tree.stepFailed")} className={cx("text-[15px]", row.state === "error" ? "text-error" : "text-fg")}>
                     <Glyph name="warning" />
                   </span>
                 ) : null}
+                <TransparencyMark row={row} />
+                {row.eye ? <RowEyeButton row={row} onToggle={() => onToggleEye?.(row)} /> : null}
               </div>
             );
           })}
         </div>
       </ScrollArea>
+      {properties ? <AnalysisProperties {...properties} /> : null}
+      {views?.menu ? <ViewMenuHost node={views} /> : null}
+      {analyses?.menu ? <AnalysisMenuHost node={analyses} /> : null}
+      {views?.open?.kind === "key" ? <ViewPickerHost node={views} /> : null}
     </aside>
   );
+}
+
+/**
+ * The two rows above the component. They are plain rows (no band): the node opens and closes (when closed it shows the unit as a
+ * small chip), the row "Einheiten" carries the select field. A thin line separates them from the component below.
+ */
+function SettingsRow({
+  row,
+  index,
+  tabbable,
+  node,
+  onActivate,
+  onKeyDown,
+  separatorBelow,
+}: {
+  row: TreeRow;
+  index: number;
+  tabbable: boolean;
+  node: DocumentSettingsNode;
+  onActivate: () => void;
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+  separatorBelow: boolean;
+}) {
+  const t = useT();
+  const isNode = row.kind === "settings";
+  return (
+    <>
+      <div
+        role="treeitem"
+        aria-level={row.depth + 1}
+        aria-selected={false}
+        aria-expanded={isNode ? row.expanded : undefined}
+        tabIndex={tabbable ? 0 : -1}
+        data-row-id={row.id}
+        data-testid={`tree-row-${row.id}`}
+        onClick={isNode ? onActivate : undefined}
+        onKeyDown={onKeyDown}
+        style={{ paddingLeft: 10 + row.depth * 18 }}
+        className={cx(
+          "relative flex h-7 items-center gap-1.5 bg-transparent pr-2 text-[13px] font-medium whitespace-nowrap",
+          isNode && "cursor-pointer hover:bg-surface-2",
+        )}
+        data-index={index}
+      >
+        {isNode ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={row.expanded ? t("main.tree.collapse") : t("main.tree.expand")}
+            onClick={(e) => {
+              e.stopPropagation();
+              onActivate();
+            }}
+            className="inline-grid size-[18px] cursor-pointer place-items-center rounded-sm text-[14px] text-muted hover:text-fg"
+          >
+            <Glyph name={row.expanded ? "chevronDown" : "chevronRight"} />
+          </button>
+        ) : (
+          <span aria-hidden="true" className="inline-block size-[18px]" />
+        )}
+        <span className="text-[16px] text-muted">
+          <Glyph name={rowGlyph[row.kind]} />
+        </span>
+        <span className="min-w-0 flex-1 overflow-hidden">{row.label}</span>
+        {isNode && !row.expanded ? (
+          <span
+            role="img"
+            aria-label={t("main.tree.unitChip", { unit: unitName(t, node.unit) })}
+            data-testid="units-chip"
+            className="mono inline-flex h-5 items-center gap-1 rounded-ctl border border-line bg-bg px-[7px] text-[11.5px] font-semibold text-fg"
+          >
+            <span className="text-[13px] text-muted">
+              <Glyph name="ruler" />
+            </span>
+            {unitShort(t, node.unit)}
+          </span>
+        ) : null}
+        {!isNode ? <UnitSelect value={node.unit} onChange={node.onChangeUnit} disabledReason={node.unitDisabledReason} /> : null}
+      </div>
+      {separatorBelow ? <div aria-hidden="true" className="my-1 h-px bg-line" /> : null}
+    </>
+  );
+}
+
+/** The context menu of the view the node says it is open for (nothing when that view is gone). */
+function ViewMenuHost({ node }: { node: ViewsNodeProps }) {
+  const view = node.views.find((v) => v.id === node.menu?.id);
+  return view ? <ViewContextMenu node={node} view={view} /> : null;
+}
+
+/** The context menu of the analysis entry the node says it is open for (nothing when that entry is gone). */
+function AnalysisMenuHost({ node }: { node: AnalysesNodeProps }) {
+  const entry = node.entries.find((a) => a.id === node.menu?.id);
+  return entry ? <AnalysisContextMenu node={node} entry={entry} /> : null;
+}
+
+/** The key picker of the view the node says it is open for. */
+function ViewPickerHost({ node }: { node: ViewsNodeProps }) {
+  const view = node.views.find((v) => v.id === node.open?.id);
+  return view ? <ViewKeyPicker node={node} view={view} /> : null;
 }

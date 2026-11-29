@@ -86,7 +86,9 @@ export class DesktopTransport implements EngineTransport {
   send(header: string, payload?: ArrayBuffer | null): void {
     if (!this.port || this.dead) throw new Error("The engine connection is closed.");
     const message: ToMain = { kind: "msg", header, payload: payload ?? null };
-    this.port.postMessage(message, payload ? [payload] : []);
+    // Copied, not transferred: Electron's MessagePortMain can only receive transferred ports, so a transferred
+    // ArrayBuffer arrives in the main process as an empty message and the request never gets an answer.
+    this.port.postMessage(message);
   }
 
   kill(): void {

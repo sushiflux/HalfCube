@@ -2,7 +2,7 @@
 // editor. Tools are plain TypeScript (no React, no DOM), so each one is unit-tested with a fake layer and a fake editor.
 // The tool never solves anything: it hands points and values to the editor and shows what the editor answers.
 import type { UndoGroup } from "../../document/store.ts";
-import type { DimensionKind, Quantity, Vec2 } from "../../document/types.ts";
+import type { DimensionKind, DocumentSettings, Quantity, Vec2 } from "../../document/types.ts";
 import type { EditOutcome, PointInput, SketchEditor, SketchView } from "../../model/index.ts";
 import type { LiveDimension, SketchHit, SketchPreview } from "../../viewport/sketch/types.ts";
 import type { P } from "./geometry.ts";
@@ -67,6 +67,8 @@ export interface ToolContext {
   /** Tells the user something short and calm in the hint bar (replaces the prompt until the next click or key). */
   notify(id: NoticeId): void;
   pxPerMm(): number;
+  /** The document settings (the unit a typed length means); absent where a tool runs without a document, then mm. */
+  settings?(): DocumentSettings | undefined;
 }
 
 /** A dimension whose value the user is about to type. */

@@ -1,8 +1,8 @@
 // The sketch session: everything about one open sketch that is not drawing. It owns the active tool, the selection, the
 // typed values and the dimension value box, turns pointer and key events into tool calls, hands the layer what to draw and
 // reports refused edits. Plain TypeScript with the editor and the layer injected, so the whole flow runs in unit tests.
-import { parseQuantity, type QuantityKind, type QuantityParse } from "../../document/index.ts";
-import type { DimensionKind } from "../../document/types.ts";
+import { angleNumberText, lengthNumberText, parseQuantity, type QuantityKind, type QuantityParse } from "../../document/index.ts";
+import type { DimensionKind, DocumentSettings } from "../../document/types.ts";
 import type { EditOutcome, SketchEditor, SketchView } from "../../model/index.ts";
 import type { LiveDimension, LiveDimensionItem, SketchLayer, SketchLayerOptions, SketchPreview } from "../../viewport/sketch/types.ts";
 import { constraintFromSelection } from "./constraint-tool.ts";
@@ -29,6 +29,8 @@ export interface SessionDeps {
   reject: (rejection: Rejection) => Promise<RejectChoice>;
   /** German decimal comma in the value boxes. */
   decimalComma: boolean;
+  /** The document settings now (read at every use, so a changed unit applies at once); absent: mm. */
+  settings?: () => DocumentSettings;
 }
 
 export interface TypedFieldState {
@@ -82,6 +84,8 @@ export interface SessionState {
 
 interface DimEdit extends DimensionEdit {
   text: string;
+  /** The text the box opened with: while the text is still this one, the value is the original, never a re-read rounded number. */
+  shown: string;
   /** The value in the sketch when editing started (null: the dimension is not in the sketch yet). */
   original: number | null;
 }
@@ -122,6 +126,7 @@ export class SketchSession {
       selection: () => this.selected,
       setSelection: (ids) => this.select(ids),
       pxPerMm: () => deps.layer.pxPerMm(),
+      settings: () => deps.settings?.(),
     };
     this.tool = createTool("select", this.context);
     this.off = deps.editor.subscribe(() => this.onView());
@@ -202,7 +207,12 @@ export class SketchSession {
 
   private parseDim(edit: DimEdit): QuantityParse | null {
     if (edit.text.trim() === "") return null;
-    return parseQuantity(edit.text, dimQuantity(edit.dimKind), { sign: dimSign(edit.dimKind) });
+    // Untouched text is not read again: a value shown rounded (40 mm as 1.575 in) must not change by pressing Enter.
+    if (edit.id && edit.original !== null && edit.text === edit.shown) {
+      return { ok: true, value: { value: edit.original, unit: dimQuantity(edit.dimKind) === "angle" ? "deg" : "mm" } };
+    }
+    const settings = this.deps.settings?.();
+    return parseQuantity(edit.text, dimQuantity(edit.dimKind), { sign: dimSign(edit.dimKind), ...(settings ? { settings } : {}) });
   }
 
   private publish(): void {
@@ -426,9 +436,12 @@ export class SketchSession {
     this.cancelDimEdit();
     const view = this.deps.editor.getView();
     const existing = edit.id ? view.dimensions.find((d) => d.id === edit.id) : undefined;
+    const settings = this.deps.settings?.();
+    const shown = !settings ? formatNumber(edit.initial, this.deps.decimalComma) : edit.dimKind === "angle" ? angleNumberText(edit.initial, settings, this.deps.decimalComma) : lengthNumberText(edit.initial, settings, this.deps.decimalComma);
     this.edit = {
       ...edit,
-      text: formatNumber(edit.initial, this.deps.decimalComma),
+      text: shown,
+      shown,
       original: existing ? existing.value.value : null,
     };
     this.publish();

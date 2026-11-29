@@ -9,14 +9,14 @@
 // hundreds of curves costs a few small buffers per change and nothing else.
 import type * as THREE from "three/webgpu";
 import type { SketchView } from "../../model/editors.ts";
-import { cameraBasis, pixelsPerWorld, type Lens, type ViewState } from "../camera.ts";
-import { buildSegments, type Polyline } from "../geometry.ts";
+import { cameraBasis, pixelsPerWorld, pixelsPerWorldAt, type Lens, type ViewState } from "../camera.ts";
+import { arcScaleOfLevel, buildSegments, largestPixelScale, nextArcLevel, type Polyline } from "../geometry.ts";
 import { emptyBounds, expandBounds, type Bounds, type Vec3 } from "../math.ts";
 import type { LineKind, LineStyle, ViewportStyle } from "../style.ts";
 import { LineLayer } from "../three-lines.ts";
 import { constraintAnchors as placeConstraintAnchors, dimensionAnchors as placeDimensionAnchors } from "./anchors.ts";
-import { BAND_WIDTH_PX, bandOfLoops, determinedLoops } from "./band.ts";
-import { BAND_OPACITY, linearAlpha } from "./band-colour.ts";
+import { bandOfLoops, determinedLoops } from "./band.ts";
+import { linearAlpha } from "./band-colour.ts";
 import { arrowTriangle, dimensionGraphic, dimensionGraphics, liveDimensionGraphic, type DimensionGraphic, type Seg } from "./dimensions.ts";
 import { focusedView, frameOfView, framesEqual, fittedViewOnto, makeProjector, sketchToWorld, type Frame3, type SketchProjector } from "./frame.ts";
 import { pickSketch } from "./pick.ts";
@@ -25,7 +25,7 @@ import { mergeMeshes, ribbonOfPolyline, type RibbonMesh } from "./ribbon.ts";
 import { buildScene, curveKinds, curvePolyline, curveSegments, emptyScene, fullColour, sketchExtent, type CurveSegments, type SketchScene, type UV } from "./scene.ts";
 import { DiscSet } from "./three-discs.ts";
 import { FlatMesh } from "./three-flat.ts";
-import { filledProfiles, PROFILE_FILL_OPACITY, ProfileFill } from "./three-profile-fill.ts"; // profile fill
+import { filledProfiles, ProfileFill } from "./three-profile-fill.ts"; // profile fill
 import type { LiveTone, ScreenAnchor, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "./types.ts";
 
 /** What the layer needs from the viewport that owns it. */
@@ -43,14 +43,7 @@ export interface SketchHost {
 // Render order: the grid is at 10 to 12, body edges below 20.
 const ORDER = { fill: 18, band: 19, regionHighlight: 19, halo: 20, axes: 21, curves: 22, dimensions: 23, points: 24, origin: 25, preview: 26 } as const;
 
-/** Width of the translucent band on a hovered or selected line, CSS pixels. */
-export const HALO_WIDTH_PX = 7;
-export const HALO_OPACITY = 0.4;
-export { BAND_OPACITY };
-const POINT_RADIUS_PX = 4.6;
-const POINT_STROKE_PX = 1.8;
-const POINT_HALO_RADIUS_PX = 9;
-const ORIGIN_CROSS_PX = 8;
+// Every size in pixels (points, halos, the band, the origin cross) and every opacity comes from the ViewportStyle (style.sketch).
 
 const DEFAULT_OPTIONS: SketchLayerOptions = { highlight: "band", colour: "green", showConstraints: true, showDimensions: true };
 
@@ -86,6 +79,8 @@ export class ThreeSketchLayer implements SketchLayer {
   private scaleKey = "";
   private projectorMemo: { key: string; projector: SketchProjector } | null = null;
   private axisReach = 1;
+  /** The tessellation level of the circles (see nextArcLevel); null while no sketch is shown. */
+  private arcLevel: number | null = null;
   private listeners = new Set<() => void>();
   private notifyPending = false;
   private disposed = false;
@@ -99,15 +94,15 @@ export class ThreeSketchLayer implements SketchLayer {
   private readonly dimProblemLines = LineLayer.empty({ renderOrder: ORDER.dimensions, polygonOffset: true });
   private readonly dimArrows = new FlatMesh({ renderOrder: ORDER.dimensions });
   private readonly dimProblemArrows = new FlatMesh({ renderOrder: ORDER.dimensions });
-  private readonly band = new FlatMesh({ renderOrder: ORDER.band, opacity: BAND_OPACITY });
+  private readonly band = new FlatMesh({ renderOrder: ORDER.band, translucent: true });
   private readonly fill = new ProfileFill(); // profile fill
   private readonly regionSelected = new FlatMesh({ renderOrder: ORDER.regionHighlight });
   private readonly regionHover = new FlatMesh({ renderOrder: ORDER.regionHighlight });
-  private readonly haloSelected = new FlatMesh({ renderOrder: ORDER.halo, opacity: HALO_OPACITY });
-  private readonly haloHover = new FlatMesh({ renderOrder: ORDER.halo, opacity: HALO_OPACITY });
-  private readonly pointHalos = new DiscSet({ renderOrder: ORDER.halo, opacity: HALO_OPACITY });
+  private readonly haloSelected = new FlatMesh({ renderOrder: ORDER.halo, translucent: true });
+  private readonly haloHover = new FlatMesh({ renderOrder: ORDER.halo, translucent: true });
+  private readonly pointHalos = new DiscSet({ renderOrder: ORDER.halo, translucent: true });
   private readonly pointDiscs = new DiscSet({ renderOrder: ORDER.points });
-  private readonly pointRings = new DiscSet({ renderOrder: ORDER.points + 0.5, ringInner: (POINT_RADIUS_PX + POINT_STROKE_PX / 2 - POINT_STROKE_PX) / (POINT_RADIUS_PX + POINT_STROKE_PX / 2) });
+  private readonly pointRings = new DiscSet({ renderOrder: ORDER.points + 0.5, ring: true });
   private readonly previewSolid = LineLayer.empty({ renderOrder: ORDER.preview, polygonOffset: true }, true);
   private readonly previewConstruction = LineLayer.empty({ renderOrder: ORDER.preview, polygonOffset: true }, true);
   private readonly previewGuides = LineLayer.empty({ renderOrder: ORDER.preview, polygonOffset: true }, true);
@@ -158,6 +153,7 @@ export class ThreeSketchLayer implements SketchLayer {
       this.scene = emptyScene();
       this.curveSegs = [];
       this.graphics = [];
+      this.arcLevel = null;
       for (const l of this.curveLayers.values()) l.replaceGeometry({ positions: new Float32Array(0) });
       for (const l of [this.axisU, this.axisV, this.originCross, this.dimLines, this.dimProblemLines, ...Object.values(this.liveLines)]) l.replaceGeometry({ positions: new Float32Array(0) });
       this.liveGraphics = [];
@@ -170,7 +166,8 @@ export class ThreeSketchLayer implements SketchLayer {
       if (!framesEqual(this.frame, frame)) this.host.setGridFrame(frame);
       this.frame = frame;
       this.scene = buildScene(view);
-      this.curveSegs = curveSegments(frame, this.scene);
+      this.arcLevel = nextArcLevel(this.arcLevel, this.arcScaleNow(frame));
+      this.curveSegs = curveSegments(frame, this.scene, arcScaleOfLevel(this.arcLevel));
       this.applyStyles();
       this.updateCurveLayers(frame);
       this.updatePointItems();
@@ -317,7 +314,7 @@ export class ThreeSketchLayer implements SketchLayer {
         if (!layer.dashed) continue;
         const c = layer.center;
         const depth = Math.max(1e-3, (c.x - basis.eye[0]) * basis.forward[0] + (c.y - basis.eye[1]) * basis.forward[1] + (c.z - basis.eye[2]) * basis.forward[2]);
-        layer.updateDashScale(pixelsPerWorld(lens, depth));
+        layer.updateDashScale(pixelsPerWorldAt(view, lens, depth));
       }
     }
     if (this.notifyPending) {
@@ -340,7 +337,7 @@ export class ThreeSketchLayer implements SketchLayer {
   private projector(): SketchProjector | null {
     if (!this.frame) return null;
     const v = this.host.getView(), lens = this.host.getLens();
-    const key = [v.target[0], v.target[1], v.target[2], v.azimuth, v.elevation, v.distance, lens.width, lens.height, lens.fovY, this.contentVersion].join("|");
+    const key = [v.target[0], v.target[1], v.target[2], v.azimuth, v.elevation, v.roll ?? 0, v.projection ?? "perspective", v.distance, lens.width, lens.height, lens.fovY, this.contentVersion].join("|");
     if (this.projectorMemo?.key !== key) this.projectorMemo = { key, projector: makeProjector(v, lens, this.frame) };
     return this.projectorMemo.projector;
   }
@@ -364,14 +361,14 @@ export class ThreeSketchLayer implements SketchLayer {
     const vKind = this.frame ? axisKindOf(this.frame.v) : "axisY";
     this.axisU.applyStyle(s.lines[uKind]);
     this.axisV.applyStyle(s.lines[vKind]);
-    this.originCross.applyStyle({ ...s.lines.bodyEdge, width: 1.2 });
+    this.originCross.applyStyle(s.sketch.originCross);
     this.dimLines.applyStyle(s.lines.dimLine);
     this.dimProblemLines.applyStyle({ ...s.lines.sketchOver, width: s.lines.dimLine.width });
     const preview = s.sketch.preview;
     this.previewSolid.applyStyle({ color: preview, width: s.lines.sketchUnder.width, dash: [] });
     this.previewConstruction.applyStyle({ color: preview, width: s.lines.construction.width, dash: s.lines.construction.dash });
-    this.previewGuides.applyStyle({ color: preview, width: 1, dash: [5, 4] });
-    this.previewHints.applyStyle({ color: preview, width: 1.4, dash: [] });
+    this.previewGuides.applyStyle(s.sketch.guide);
+    this.previewHints.applyStyle(s.sketch.hint);
     const liveColour: Record<LiveTone, string> = { active: s.sketch.preview, quiet: s.sketch.liveQuiet, invalid: s.sketch.liveInvalid };
     for (const tone of Object.keys(liveColour) as LiveTone[]) {
       this.liveLines[tone].applyStyle({ color: liveColour[tone], width: s.lines.dimLine.width, dash: [] });
@@ -388,17 +385,20 @@ export class ThreeSketchLayer implements SketchLayer {
     this.haloSelected.setColour(s.lines.selection.color);
     this.haloHover.setColour(s.lines.hover.color);
     // Translucent parts keep the intended look (encoded colours mixed) on the renderer's linear blending.
-    this.haloSelected.setOpacity(linearAlpha(s.lines.selection.color, s.background, HALO_OPACITY));
-    this.haloHover.setOpacity(linearAlpha(s.lines.hover.color, s.background, HALO_OPACITY));
-    this.pointHalos.setOpacity(linearAlpha(s.lines.selection.color, s.background, HALO_OPACITY));
+    this.haloSelected.setOpacity(linearAlpha(s.lines.selection.color, s.background, s.sketch.haloOpacity));
+    this.haloHover.setOpacity(linearAlpha(s.lines.hover.color, s.background, s.sketch.haloOpacity));
+    this.pointHalos.setOpacity(linearAlpha(s.lines.selection.color, s.background, s.sketch.haloOpacity));
+    // The ring of a point: its stroke lies inside the outer radius (the radius plus half the stroke).
+    const outer = s.sketch.pointRadiusPx + s.sketch.pointStrokePx / 2;
+    this.pointRings.setRingInner((outer - s.sketch.pointStrokePx) / outer);
   }
 
   private updateFillColour(): void {
     const s = this.host.getStyle();
     this.fill.setColour(this.fullColourNow()); // profile fill
-    this.fill.setOpacity(linearAlpha(this.fullColourNow(), s.background, PROFILE_FILL_OPACITY)); // profile fill
+    this.fill.setOpacity(linearAlpha(this.fullColourNow(), s.background, s.sketch.fillOpacity)); // profile fill
     this.band.setColour(s.sketch.band[this.options.colour]);
-    this.band.setOpacity(linearAlpha(s.sketch.band[this.options.colour], s.background, BAND_OPACITY));
+    this.band.setOpacity(linearAlpha(s.sketch.band[this.options.colour], s.background, s.sketch.bandOpacity));
   }
 
   // --- content that changes with the sketch ---------------------------------------------------------------------------------
@@ -413,7 +413,7 @@ export class ThreeSketchLayer implements SketchLayer {
 
   private updatePointItems(): void {
     const s = this.host.getStyle();
-    const outer = POINT_RADIUS_PX + POINT_STROKE_PX / 2;
+    const outer = s.sketch.pointRadiusPx + s.sketch.pointStrokePx / 2;
     const stroke = (state: string) => (state === "full" ? this.fullColourNow() : state === "over" ? s.lines.sketchOver.color : s.lines.sketchUnder.color);
     // A point that is not fully determined is hollow (the colour of the view inside); determined and conflicting points are filled.
     this.pointRings.set(this.scene.points.map((p) => ({ u: p.u, v: p.v, radiusPx: outer, color: stroke(p.state) })));
@@ -432,10 +432,41 @@ export class ThreeSketchLayer implements SketchLayer {
 
   // --- content that depends on the scale -----------------------------------------------------------------------------------
 
+  /** The largest pixel scale any part of the sketch is seen at now (over its extent; the view middle for an empty sketch). */
+  /** The largest pixel scale at which a circle of the sketch is seen (the box around the circles only, like finished sketches). */
+  private arcScaleNow(frame: Frame3): number {
+    let b = empty();
+    for (const c of this.scene.curves) {
+      if (c.type !== "circle") continue;
+      for (const du of [-c.r, c.r]) for (const dv of [-c.r, c.r]) b = expandBounds(b, sketchToWorld(frame, c.c[0] + du, c.c[1] + dv));
+    }
+    return largestPixelScale(this.host.getView(), this.host.getLens(), b);
+  }
+
+  /**
+   * Tessellates the circles again when the zoom has moved the scale past their level (see nextArcLevel): zoomed in they never look
+   * faceted, and orbiting or small zoom steps rebuild nothing.
+   */
+  private updateArcLevel(frame: Frame3): void {
+    if (this.scene.curves.every((c) => c.type !== "circle")) return;
+    const next = nextArcLevel(this.arcLevel, this.arcScaleNow(frame));
+    if (next === this.arcLevel) return;
+    this.arcLevel = next;
+    this.curveSegs = curveSegments(frame, this.scene, arcScaleOfLevel(next));
+    this.updateCurveLayers(frame);
+    this.highlightDirty = true;
+  }
+
+  /** The level the circles are tessellated for now (null without a sketch); for the tests. */
+  get arcTessellationLevel(): number | null {
+    return this.arcLevel;
+  }
+
   /** Rebuilds what is sized in pixels when the scale (or the content) changed. Returns the projector, null without a sketch. */
   private ensureScale(): SketchProjector | null {
     const proj = this.projector();
     if (!proj || !this.view || !this.frame) return proj;
+    this.updateArcLevel(this.frame);
     const lens = this.host.getLens();
     const diagMm = Math.hypot(lens.width, lens.height) * proj.mmPerPx;
     const mid = proj.toSketch(lens.width / 2, lens.height / 2) ?? { u: 0, v: 0 };
@@ -445,6 +476,7 @@ export class ThreeSketchLayer implements SketchLayer {
     this.scaleKey = key;
     const frame = this.frame, view = this.view;
     const mm = proj.mmPerPx;
+    const s = this.host.getStyle();
 
     // Dimensions.
     this.graphics = this.options.showDimensions ? dimensionGraphics(view.dimensions, this.scene, mm) : [];
@@ -461,12 +493,12 @@ export class ThreeSketchLayer implements SketchLayer {
     const L = this.axisReach;
     this.axisU.replaceGeometry(toLayerGeometry(frame, [[[-L, 0], [L, 0]]]));
     this.axisV.replaceGeometry(toLayerGeometry(frame, [[[0, -L], [0, L]]]));
-    const c = ORIGIN_CROSS_PX * mm;
+    const c = s.sketch.originCrossPx * mm;
     this.originCross.replaceGeometry(toLayerGeometry(frame, [[[-c, 0], [c, 0]], [[0, -c], [0, c]]]));
 
     // The highlight of determined regions: the band is sized in pixels, the fill was built with the sketch.
     if (this.options.highlight === "band") {
-      const mesh = bandOfLoops(determinedLoops(this.shownProfiles(view)), BAND_WIDTH_PX * mm);
+      const mesh = bandOfLoops(determinedLoops(this.shownProfiles(view)), s.sketch.bandWidthPx * mm);
       this.band.set(frame, mesh.positions, mesh.indices);
     } else {
       this.band.clear();
@@ -490,7 +522,7 @@ export class ThreeSketchLayer implements SketchLayer {
 
   private rebuildPreview(frame: Frame3, mm: number): void {
     const p = this.preview;
-    const lines = p ? previewPolylines(p) : { solid: [], construction: [] };
+    const lines = p ? previewPolylines(p, 1 / mm) : { solid: [], construction: [] };
     // The dimension that is being placed: the graphics of a real dimension, drawn in the preview colour.
     const placing = p?.dimension
       ? dimensionGraphic(
@@ -516,8 +548,8 @@ export class ThreeSketchLayer implements SketchLayer {
     this.previewConstruction.replaceGeometry(toLayerGeometry(frame, lines.construction));
     this.previewGuides.replaceGeometry(toLayerGeometry(frame, (p?.guides ?? []).map((g) => [g.a, g.b])));
     this.previewHints.replaceGeometry(toLayerGeometry(frame, segPolylines(hintSegments(p?.hints ?? [], mm))));
-    const colour = this.host.getStyle().sketch.preview;
-    this.previewPoints.set((p?.points ?? []).map((q) => ({ u: q[0], v: q[1], radiusPx: POINT_RADIUS_PX, color: colour })));
+    const s = this.host.getStyle();
+    this.previewPoints.set((p?.points ?? []).map((q) => ({ u: q[0], v: q[1], radiusPx: s.sketch.pointRadiusPx, color: s.sketch.preview })));
   }
 
   // --- hover and selection --------------------------------------------------------------------------------------------------
@@ -527,8 +559,9 @@ export class ThreeSketchLayer implements SketchLayer {
     const frame = this.frame, view = this.view;
     if (!frame || !view) return;
     const mm = proj.mmPerPx;
-    const half = (HALO_WIDTH_PX / 2) * mm;
     const s = this.host.getStyle();
+    const half = (s.sketch.haloWidthPx / 2) * mm;
+    const arcScale = this.arcLevel === null ? undefined : arcScaleOfLevel(this.arcLevel);
 
     const hoverId = this.hover === null ? null : hitId(this.hover);
     const ids = [...this.selection];
@@ -546,13 +579,13 @@ export class ThreeSketchLayer implements SketchLayer {
       for (const id of group.ids) {
         const curve = this.scene.curveById.get(id);
         if (curve) {
-          const r = ribbonOfPolyline(curvePolyline(curve), curve.type === "circle", half);
+          const r = ribbonOfPolyline(curvePolyline(curve, arcScale), curve.type === "circle", half);
           if (r) ribbons.push(r);
           continue;
         }
         const point = this.scene.pointById.get(id);
         if (point) {
-          discs.push({ u: point.u, v: point.v, radiusPx: POINT_HALO_RADIUS_PX, color: group.colour });
+          discs.push({ u: point.u, v: point.v, radiusPx: s.sketch.pointHaloRadiusPx, color: group.colour });
           continue;
         }
         const dim = this.graphics.find((g) => g.id === id);
@@ -568,7 +601,7 @@ export class ThreeSketchLayer implements SketchLayer {
           regions.push({ positions: profile.fill.positions, indices: profile.fill.indices });
           continue;
         }
-        if (id === "@origin") discs.push({ u: 0, v: 0, radiusPx: POINT_HALO_RADIUS_PX, color: group.colour });
+        if (id === "@origin") discs.push({ u: 0, v: 0, radiusPx: s.sketch.pointHaloRadiusPx, color: group.colour });
         else if (id === "@axisU" || id === "@axisV") {
           const L = this.axisReach;
           const r = ribbonOfPolyline(id === "@axisU" ? [[-L, 0], [L, 0]] : [[0, -L], [0, L]], false, half);

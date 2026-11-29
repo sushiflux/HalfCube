@@ -1,0 +1,156 @@
+// The words of every file failure: a specific headline with the file name and the code, sentences that say what it means, the
+// cause under the details, complete in German and English (the type system already guarantees the same keys in both).
+import { describe, expect, it } from "vitest";
+import { makeState } from "../../../app/src/i18n/core.ts";
+import type { Language } from "../../../app/src/i18n/types.ts";
+import { buildErrorText } from "../../../app/src/ui/errorText.ts";
+import { limitValue, problemFromBridge, problemFromPack, problemFromUnpack, problemText, type FileProblem } from "../../../app/src/files/problem.ts";
+import { formatAgo, formatBytes, formatSince, formatWhen } from "../../../app/src/files/when.ts";
+import type { FileErrorCode } from "../../../app/src/files/types.ts";
+import { engineError } from "./flow-helpers.ts";
+
+const text = (language: Language, problem: FileProblem) => {
+  const state = makeState(language);
+  return problemText(state.t, language, problem);
+};
+
+const ALL: FileErrorCode[] = [
+  "HC-FILE-001",
+  "HC-FILE-002",
+  "HC-FILE-003",
+  "HC-FILE-004",
+  "HC-FILE-005",
+  "HC-FILE-006",
+  "HC-FILE-010",
+  "HC-FILE-011",
+  "HC-FILE-012",
+  "HC-FILE-013",
+  "HC-FILE-014",
+  "HC-FILE-015",
+  "HC-FILE-016",
+  "HC-FILE-020",
+  "HC-FILE-021",
+  "HC-FILE-030",
+];
+
+describe("problemText", () => {
+  it("has a headline, sentences and the code for every code, in both languages, with no placeholder left over", () => {
+    for (const language of ["de", "en"] as const) {
+      for (const code of ALL) {
+        const out = text(language, { code, name: "Halter.hcube", systemCode: "EX", systemText: "simulated", path: "C:\\work\\Halter.hcube", size: 300_000_000, maxSize: 268_435_456, fileFormat: 3, supportedFormat: 1 });
+        expect(out.code).toBe(code);
+        expect(out.headline.length).toBeGreaterThan(10);
+        expect(out.text.length).toBeGreaterThan(20);
+        expect(`${out.headline} ${out.text}`).not.toMatch(/[{}]/);
+        // the sentences come first under the details
+        expect(out.details[0]).toEqual({ kind: "text", text: out.text });
+      }
+    }
+  });
+
+  it("names the file in the headline of every code that is about one file", () => {
+    for (const code of ALL.filter((c) => !["HC-FILE-020", "HC-FILE-021", "HC-FILE-030"].includes(c))) {
+      expect(text("de", { code, name: "Halter.hcube" }).headline).toContain("Halter.hcube");
+    }
+  });
+
+  it("HC-FILE-002 names the size found and the size allowed", () => {
+    const out = text("de", { code: "HC-FILE-002", name: "x.hcube", size: 300_000_000, maxSize: 268_435_456 });
+    expect(out.text).toContain("286");
+    expect(out.text).toContain("256 MiB");
+  });
+
+  it("HC-FILE-005 names the file's format, what this version reads and the writing version; an update helps", () => {
+    const out = text("de", { code: "HC-FILE-005", name: "x.hcube", fileFormat: 3, supportedFormat: 1, writtenBy: "v2027.1.1.1.1" });
+    expect(out.text).toContain("Dateiformat 3");
+    expect(out.text).toContain("bis 1");
+    expect(out.text).toContain("v2027.1.1.1.1");
+    expect(out.text).toMatch(/Aktualisiere/);
+    const en = text("en", { code: "HC-FILE-005", name: "x.hcube", fileFormat: 3, supportedFormat: 1 });
+    expect(en.text).toContain("file format 3");
+    expect(en.text).not.toContain("written by");
+    expect(en.text).toMatch(/Update/);
+  });
+
+  it("HC-FILE-006 names the limit with what was found and what is allowed, or says the structure is refused", () => {
+    const limit = text("de", { code: "HC-FILE-006", name: "x.hcube", limit: { what: "historyBytes", actual: 13_000_000, allowed: 12_582_912 } });
+    expect(limit.text).toContain("Größe der Verlaufsdatei");
+    expect(limit.text).toContain("12 MiB");
+    expect(limit.details.some((b) => b.text.includes("historyBytes"))).toBe(true);
+    const structure = text("en", { code: "HC-FILE-006", name: "x.hcube", engineMessage: "entry name '..' leaves the container" });
+    expect(structure.text).toContain("built in a way");
+    expect(structure.details.some((b) => b.text.includes("entry name"))).toBe(true);
+  });
+
+  it("puts the path, the system code, the system text and the engine's message under the details, and copies them with the code", () => {
+    const out = text("de", { code: "HC-FILE-011", name: "x.hcube", path: "C:\\work\\x.hcube", systemCode: "EPERM", systemText: "operation not permitted" });
+    const all = out.details.map((b) => b.text).join("\n");
+    expect(all).toContain("C:\\work\\x.hcube");
+    expect(all).toContain("EPERM");
+    expect(all).toContain("operation not permitted");
+    const copied = buildErrorText({ headline: out.headline, code: out.code, blocks: out.details, version: "v1", environment: "Desktop win32", time: "now" });
+    expect(copied).toContain("(HC-FILE-011)");
+    expect(copied).toContain("EPERM");
+  });
+
+  it("limit values are written in their own unit", () => {
+    expect(limitValue("fileBytes", 268_435_456, "en")).toBe("256 MiB");
+    expect(limitValue("thumbnailPixels", 1024, "en")).toBe("1,024 px");
+    expect(limitValue("compressionRatio", 1000, "de")).toBe("1.000 : 1");
+    expect(limitValue("entries", 1000, "en")).toBe("1,000");
+  });
+});
+
+describe("what the engine's errors become", () => {
+  it("maps the project file codes", () => {
+    const of = (error: Error) => problemFromUnpack(error, "x.hcube", 1, "C:\\x.hcube");
+    expect(of(engineError("not_a_project_file", "no manifest")).code).toBe("HC-FILE-003");
+    expect(of(engineError("damaged_project_file", "digest")).code).toBe("HC-FILE-004");
+    expect(of(engineError("newer_format", "m", { fileFormat: 7 }))).toMatchObject({ code: "HC-FILE-005", fileFormat: 7, supportedFormat: 1 });
+    expect(of(engineError("refused_structure", "m")).code).toBe("HC-FILE-006");
+    expect(of(engineError("limit_exceeded", "m", { limit: { what: "entries", actual: 1001, allowed: 1000 } }))).toMatchObject({ code: "HC-FILE-006", limit: { what: "entries" } });
+    expect(of(engineError("internal", "boom")).code).toBe("HC-FILE-016");
+    expect(of(new Error("not running")).code).toBe("HC-FILE-016");
+  });
+
+  it("packing: any failure is HC-FILE-015 with the engine's message", () => {
+    expect(problemFromPack(engineError("limit_exceeded", "history too large", { limit: { what: "historyBytes", actual: 1, allowed: 1 } }), "x")).toMatchObject({ code: "HC-FILE-015", engineMessage: "history too large" });
+    expect(problemFromPack(new Error("offline"), "x")).toMatchObject({ code: "HC-FILE-015", engineMessage: "Error: offline" });
+  });
+
+  it("a bridge error keeps its code and system details", () => {
+    expect(problemFromBridge({ code: "HC-FILE-013", systemCode: "EBUSY", systemText: "busy", path: "C:\\x" }, "x")).toMatchObject({ code: "HC-FILE-013", systemCode: "EBUSY", path: "C:\\x" });
+    expect(problemFromBridge({ code: "HC-FILE-001", systemCode: "", systemText: "", path: "" }, "x")).toMatchObject({ systemCode: undefined, path: undefined });
+  });
+});
+
+describe("times and sizes in the dialogs", () => {
+  const now = new Date(2026, 10, 27, 14, 0, 0);
+  const t = makeState("de").t;
+  const en = makeState("en").t;
+
+  it("today, yesterday and a date, in the language", () => {
+    expect(formatWhen(new Date(2026, 10, 27, 13, 5), now, "de", t)).toBe("heute, 13:05");
+    expect(formatWhen(new Date(2026, 10, 26, 9, 5), now, "de", t)).toBe("gestern, 09:05");
+    expect(formatWhen(new Date(2026, 10, 20, 17, 40), now, "de", t)).toBe("20.11.2026, 17:40");
+    expect(formatWhen(new Date(2026, 10, 27, 13, 5), now, "en", en)).toMatch(/^today, /);
+  });
+
+  it("how long ago", () => {
+    expect(formatAgo(new Date(now.getTime() - 52 * 60_000), now, "de")).toBe("vor 52 Minuten");
+    expect(formatAgo(new Date(now.getTime() - 3 * 3_600_000), now, "en")).toBe("3 hours ago");
+    expect(formatAgo(new Date(now.getTime() + 5_000), now, "de")).toBe("jetzt");
+  });
+
+  it("since: the time and how long ago; unreadable or missing gives null", () => {
+    expect(formatSince(new Date(now.getTime() - 52 * 60_000).toISOString(), now, "de", t)).toMatch(/^heute, 13:08 \(vor 52 Minuten\)$/);
+    expect(formatSince(null, now, "de", t)).toBeNull();
+    expect(formatSince("not a date", now, "de", t)).toBeNull();
+  });
+
+  it("sizes in binary units", () => {
+    expect(formatBytes(512, "en")).toBe("512 B");
+    expect(formatBytes(1536, "en")).toBe("1.5 KiB");
+    expect(formatBytes(268_435_456, "de")).toBe("256 MiB");
+  });
+});

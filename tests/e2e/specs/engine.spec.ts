@@ -2,6 +2,7 @@
 // harness page (tests/e2e/harness) runs the product's own engine session in the page; the tests read what it reports. The
 // program version and the numbers of both self-tests go into the test annotations (HTML and JSON report) and into an attachment.
 import type { TestInfo } from "@playwright/test";
+import { PROTOCOL_VERSION } from "../../../app/src/engine/generated/protocol.ts";
 import type { HarnessResult } from "../harness/main.ts";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 
@@ -75,7 +76,8 @@ test("the engine starts and passes the kernel and solver self-tests of the norma
   expect(result.startup.problem).toBeUndefined();
   expect(result.startup.phase).toBe("ready");
   expect(result.startup.engine).toBe("halfcube-engine");
-  expect(result.startup.protocol).toBe(3);
+  // The protocol version the page was built for (protocol/engine-protocol.json): the engine must answer with exactly it.
+  expect(result.startup.protocol).toBe(PROTOCOL_VERSION);
   expect(result.startup.steps.map((s) => `${s.id}:${s.state}`)).toEqual(["engine:done", "kernel:done", "solver:done"]);
   // The loading screen follows these lines: one step after the other, never two at once.
   expect(result.stream).toEqual([

@@ -3,9 +3,10 @@
 // clockwise, so the inside of the region is always on the left of the direction of travel. The strip is built in sketch
 // coordinates from the width in mm, which the layer derives from the zoom, so it stays about six pixels wide on the screen.
 // Pure functions, tested in Node.
+import { viewportDesign } from "../../theme/themes.ts";
 
-/** Width of the band on the screen, CSS pixels ("narrow" look). */
-export const BAND_WIDTH_PX = 6;
+/** Width of the band on the screen, CSS pixels ("narrow" look): the value every theme starts from (the layer uses the theme's). */
+export const BAND_WIDTH_PX = viewportDesign.bandWidth;
 /** Largest miter length in widths: sharper corners are cut off instead of shooting out. */
 const MITER_LIMIT = 3;
 

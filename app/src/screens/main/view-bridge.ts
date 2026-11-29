@@ -33,9 +33,20 @@ export function bodyData(body: BodyView): BodyData {
   };
 }
 
-/** Bodies of the committed model; previews of a running command go through the viewport's preview channel (step U3). */
-export function committedBodies(view: ModelView): BodyData[] {
-  return view.bodies.filter((b) => !b.preview).map(bodyData);
+/**
+ * Bodies of the committed model; previews of a running command go through the viewport's preview channel (step U3). `componentOf` names the
+ * component a body belongs to, so the filter "Komponente" can select by it. `opacityOf` gives the opacity the document says (a see-through body
+ * starts with it, so a view that is made later never shows it opaque for a moment).
+ */
+export function committedBodies(view: ModelView, componentOf?: ReadonlyMap<string, string>, opacityOf?: (bodyId: string) => number | undefined): BodyData[] {
+  return view.bodies
+    .filter((b) => !b.preview)
+    .map((b) => {
+      const data = bodyData(b);
+      const component = componentOf?.get(b.id);
+      const opacity = opacityOf?.(b.id);
+      return { ...data, ...(component === undefined ? {} : { component }), ...(opacity === undefined || opacity >= 1 ? {} : { opacity }) };
+    });
 }
 
 /**

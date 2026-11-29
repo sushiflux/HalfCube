@@ -1,7 +1,7 @@
 {
   "name": "solve-drag-sizes",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -250,8 +250,8 @@
         "z": 1
       }
     },
-    "profilesMs": 0.4253,
-    "timeMs": 0.746
+    "profilesMs": 0.3183,
+    "timeMs": 0.5241
   },
   "payload": "solve-drag-sizes.bin"
 }

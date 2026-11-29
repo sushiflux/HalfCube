@@ -1,0 +1,161 @@
+{
+ "bodyId": "b-plate-hole",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 18571.68146928204,
+ "area": 6494.247779607694,
+ "bbox": {
+  "min": {
+   "x": 0.0,
+   "y": 0.0,
+   "z": 0.0
+  },
+  "max": {
+   "x": 60.0,
+   "y": 40.0,
+   "z": 8.0
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "plane",
+   "triangleStart": 0,
+   "triangleCount": 2
+  },
+  {
+   "name": "face2",
+   "surface": "plane",
+   "triangleStart": 2,
+   "triangleCount": 2
+  },
+  {
+   "name": "face3",
+   "surface": "plane",
+   "triangleStart": 4,
+   "triangleCount": 2
+  },
+  {
+   "name": "face4",
+   "surface": "plane",
+   "triangleStart": 6,
+   "triangleCount": 2
+  },
+  {
+   "name": "face5",
+   "surface": "cylinder",
+   "triangleStart": 8,
+   "triangleCount": 72
+  },
+  {
+   "name": "face6",
+   "surface": "plane",
+   "triangleStart": 80,
+   "triangleCount": 40
+  },
+  {
+   "name": "face7",
+   "surface": "plane",
+   "triangleStart": 120,
+   "triangleCount": 40
+  }
+ ],
+ "edges": [
+  {
+   "name": "edge1",
+   "pointStart": 0,
+   "pointCount": 2
+  },
+  {
+   "name": "edge2",
+   "pointStart": 2,
+   "pointCount": 2
+  },
+  {
+   "name": "edge3",
+   "pointStart": 4,
+   "pointCount": 2
+  },
+  {
+   "name": "edge4",
+   "pointStart": 6,
+   "pointCount": 2
+  },
+  {
+   "name": "edge5",
+   "pointStart": 8,
+   "pointCount": 2
+  },
+  {
+   "name": "edge6",
+   "pointStart": 10,
+   "pointCount": 2
+  },
+  {
+   "name": "edge7",
+   "pointStart": 12,
+   "pointCount": 2
+  },
+  {
+   "name": "edge8",
+   "pointStart": 14,
+   "pointCount": 2
+  },
+  {
+   "name": "edge9",
+   "pointStart": 16,
+   "pointCount": 2
+  },
+  {
+   "name": "edge10",
+   "pointStart": 18,
+   "pointCount": 2
+  },
+  {
+   "name": "edge11",
+   "pointStart": 20,
+   "pointCount": 2
+  },
+  {
+   "name": "edge12",
+   "pointStart": 22,
+   "pointCount": 2
+  },
+  {
+   "name": "edge14",
+   "pointStart": 24,
+   "pointCount": 37
+  },
+  {
+   "name": "edge15",
+   "pointStart": 61,
+   "pointCount": 37
+  }
+ ],
+ "mesh": {
+  "vertexCount": 170,
+  "triangleCount": 160,
+  "edgePointCount": 98,
+  "positions": {
+   "offset": 0,
+   "byteLength": 2040
+  },
+  "normals": {
+   "offset": 2048,
+   "byteLength": 2040
+  },
+  "indices": {
+   "offset": 4096,
+   "byteLength": 1920
+  },
+  "triangleFace": {
+   "offset": 6016,
+   "byteLength": 640
+  },
+  "edgePoints": {
+   "offset": 6656,
+   "byteLength": 1176
+  }
+ }
+}

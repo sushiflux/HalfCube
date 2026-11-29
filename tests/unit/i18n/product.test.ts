@@ -28,7 +28,7 @@ describe("{product} in the catalogues", () => {
 
   it("does not collide with the {name} parameter some messages take", () => {
     const text = makeState("de").t("updates.restart.message", { name: "Gehäuse", steps: "3 Schritte" });
-    expect(text).toContain(`${branding.name} kann Entwürfe noch nicht speichern`);
+    expect(text).toContain(`${branding.name} startet neu, ohne zu fragen`);
     expect(text).toContain("„Gehäuse“");
   });
 

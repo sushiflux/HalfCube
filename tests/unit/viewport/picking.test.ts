@@ -3,7 +3,7 @@ import { boxBody, cylinderBody } from "../../../app/src/dev/viewport-sample.ts";
 import { DEFAULT_FOV_Y, screenRay, worldToScreen, type Lens, type ViewState } from "../../../app/src/viewport/camera.ts";
 import { bodyEdgeSegments, buildFaceIndex, buildSegments } from "../../../app/src/viewport/geometry.ts";
 import type { Vec3 } from "../../../app/src/viewport/math.ts";
-import { choosePick, nearestSegment, pointSegmentDistance2D, rayHitsBounds, rayMesh, rayPlane, rayTriangle, type PickCandidate } from "../../../app/src/viewport/picking.ts";
+import { choosePick, nearestSegment, nearOwners, pointSegmentDistance2D, rayHitsBounds, rayMesh, rayMeshAll, rayPlane, rayTriangle, type PickCandidate } from "../../../app/src/viewport/picking.ts";
 
 const lens: Lens = { fovY: DEFAULT_FOV_Y, width: 1000, height: 600 };
 const home: ViewState = { target: [0, 0, 10], azimuth: Math.PI / 4, elevation: 0.6, distance: 220 };
@@ -80,6 +80,29 @@ describe("ray against a body", () => {
   });
 });
 
+describe("every surface along a ray (Durch auswählen)", () => {
+  const box = boxBody("box", [-40, -25, 0], [40, 25, 20]);
+
+  it("a ray through the box meets the top and the bottom, nearest first", () => {
+    const hits = rayMeshAll(ray([10, 5, 100], [0, 0, -1]), box.positions, box.indices);
+    expect(hits.map((h) => box.faceIds[h.triangle])).toEqual([1, 0]);
+    expect(hits[0]!.t).toBeCloseTo(80, 6);
+    expect(hits[1]!.t).toBeCloseTo(100, 6);
+  });
+
+  it("two boxes in a row give four hits in the order of their distance", () => {
+    const far = boxBody("far", [-40, -25, -60], [40, 25, -40]);
+    const all = [box, far].flatMap((b) => rayMeshAll(ray([7, 3, 100], [0, 0, -1]), b.positions, b.indices).map((h) => h.t)).sort((a, b) => a - b);
+    expect(all.map((t) => Math.round(t))).toEqual([80, 100, 140, 160]);
+  });
+
+  it("is empty beside the box and agrees with rayMesh on the nearest hit", () => {
+    expect(rayMeshAll(ray([100, 100, 100], [0, 0, -1]), box.positions, box.indices)).toEqual([]);
+    const r = ray([0, -100, 10], [0, 1, 0]);
+    expect(rayMeshAll(r, box.positions, box.indices)[0]!.t).toBeCloseTo(rayMesh(r, box.positions, box.indices)!.t, 9);
+  });
+});
+
 describe("lines on the screen", () => {
   it("distance from a point to a segment, with the position along it", () => {
     expect(pointSegmentDistance2D(5, 3, 0, 0, 10, 0)).toEqual({ distance: 3, s: 0.5 });
@@ -100,6 +123,17 @@ describe("lines on the screen", () => {
     expect(hit.point[0]).toBeCloseTo(40, 3);
     expect(hit.point[1]).toBeCloseTo(-25, 3);
     expect(hit.depth).toBeGreaterThan(0);
+  });
+
+  it("nearOwners lists each edge near the pointer once, nearest first, and none beyond the tolerance", () => {
+    // The corner at x = 40, y = -25, z = 0 is where three edges meet.
+    const corner = worldToScreen(home, lens, [40, -25, 0])!;
+    const near = nearOwners(home, lens, edges, corner.x + 1, corner.y + 1, 6);
+    const owners = near.map((h) => h.owner);
+    expect(new Set(owners).size).toBe(owners.length);
+    expect(owners.length).toBeGreaterThanOrEqual(2);
+    expect(near.map((h) => h.distancePx)).toEqual([...near.map((h) => h.distancePx)].sort((a, b) => a - b));
+    expect(nearOwners(home, lens, edges, corner.x + 400, corner.y, 6)).toEqual([]);
   });
 
   it("finds nothing beyond the tolerance", () => {
@@ -144,6 +178,8 @@ describe("choosing one thing", () => {
       : kind === "edge" ? { kind, bodyId: "b", edgeId: 2 } as const
       : kind === "sketch" ? { kind, sketchId: "s", entityId: 3 } as const
       : kind === "profile" ? { kind, sketchId: "s", regionId: "r" } as const
+      : kind === "body" ? { kind, bodyId: "b" } as const
+      : kind === "component" ? { kind, componentId: "c" } as const
       : { kind, plane: "xy" } as const;
     return { ref, point: [0, 0, 0], depth, distancePx: 0 };
   };

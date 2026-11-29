@@ -53,7 +53,7 @@ export function Dialog({
       className={cx("flex flex-col rounded-card border border-line bg-surface text-fg shadow-dialog", widths[size])}
     >
       <div className="flex items-start gap-3 px-5 pt-4 pb-1">
-        <h2 id={titleId} className="min-w-0 flex-1 pt-1 text-base leading-snug font-semibold">
+        <h2 id={titleId} className="min-w-0 flex-1 pt-1 text-base leading-snug font-semibold [overflow-wrap:anywhere]">
           {title}
         </h2>
         {showClose ? (

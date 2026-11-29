@@ -97,10 +97,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.22;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
   --wm-half: #16476e;
   --wm-cube: #1f75ae;
 }
@@ -195,10 +202,17 @@
     --d-hover: none;
     --w-error: 3;
     --d-error: none;
-    --o-profile-fill: 0.1;
+    --o-profile-fill: 0.2;
+    --o-profile-hover: 0.34;
+    --o-profile-selected: 0.5;
     --o-plane: 0.1;
     --o-selection: 0.22;
     --o-hover: 0.14;
+    --o-sketch-fill: 0.25;
+    --o-sketch-band: 0.34;
+    --o-halo: 0.4;
+    --o-preview-fill: 0.34;
+    --o-axis-rest: 0.65;
     --wm-half: #ffffff;
     --wm-cube: #4cd1e0;
   }
@@ -303,10 +317,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.22;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="praezision"][data-mode="dark"] {
@@ -398,10 +419,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.22;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="skizze"][data-mode="light"] {
@@ -493,10 +521,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.22;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="skizze"][data-mode="dark"] {
@@ -588,10 +623,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.22;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="graphit"][data-mode="light"] {
@@ -683,10 +725,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.22;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="graphit"][data-mode="dark"] {
@@ -778,10 +827,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.22;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="blaupause"][data-mode="light"] {
@@ -873,10 +929,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.12;
   --o-selection: 0.22;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="blaupause"][data-mode="dark"] {
@@ -968,10 +1031,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.12;
   --o-selection: 0.22;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="kontrast"][data-mode="light"] {
@@ -1063,10 +1133,17 @@
   --d-hover: none;
   --w-error: 4.5;
   --d-error: none;
-  --o-profile-fill: 0.16;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.14;
   --o-selection: 0.34;
   --o-hover: 0.22;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="kontrast"][data-mode="dark"] {
@@ -1158,10 +1235,17 @@
   --d-hover: none;
   --w-error: 4.5;
   --d-error: none;
-  --o-profile-fill: 0.16;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.14;
   --o-selection: 0.34;
   --o-hover: 0.22;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="farbsicher"][data-mode="light"] {
@@ -1253,10 +1337,17 @@
   --d-hover: 6 3;
   --w-error: 3.6;
   --d-error: 2 2;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.26;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="farbsicher"][data-mode="dark"] {
@@ -1348,10 +1439,17 @@
   --d-hover: 6 3;
   --w-error: 3.6;
   --d-error: 2 2;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.26;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="daemmerung"][data-mode="light"] {
@@ -1443,10 +1541,17 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.2;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }
 
 :root[data-theme="daemmerung"][data-mode="dark"] {
@@ -1538,8 +1643,15 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
-  --o-profile-fill: 0.1;
+  --o-profile-fill: 0.2;
+  --o-profile-hover: 0.34;
+  --o-profile-selected: 0.5;
   --o-plane: 0.1;
   --o-selection: 0.2;
   --o-hover: 0.14;
+  --o-sketch-fill: 0.25;
+  --o-sketch-band: 0.34;
+  --o-halo: 0.4;
+  --o-preview-fill: 0.34;
+  --o-axis-rest: 0.65;
 }

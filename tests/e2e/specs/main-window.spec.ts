@@ -203,15 +203,17 @@ test("the navigation bar: drag modes, fit, display style and grid toggle", async
   await grid.click();
   await expect(grid).toHaveAttribute("aria-pressed", "true");
 
-  // The display menu: shaded, or shaded with hidden edges; the choice shows in the button's name.
+  // The display menu: the start style is shaded with visible edges (the old "shaded" drew the edges; "shaded" is now the style
+  // without edges); the choice shows in the button's name. The full menu is tested in main-window-navigation.spec.ts.
   const display = page.getByTestId("nav-display");
-  await expect(display).toHaveAccessibleName("Display: Shaded");
+  await expect(display).toHaveAccessibleName("Display: Shaded with visible edges, Perspective");
   await display.click();
   await expect(page.getByTestId("nav-display-menu")).toBeVisible();
-  await expect(page.getByTestId("nav-display-shaded")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("nav-display-shadedEdges")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("nav-display-shaded")).toHaveAttribute("aria-checked", "false");
   await page.getByTestId("nav-display-shadedHidden").click();
   await expect(page.getByTestId("nav-display-menu")).toHaveCount(0);
-  await expect(display).toHaveAccessibleName("Display: Shaded with hidden edges");
+  await expect(display).toHaveAccessibleName("Display: Shaded with hidden edges, Perspective");
   await display.click();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("nav-display-menu")).toHaveCount(0);
@@ -332,8 +334,9 @@ test("the wheel zoom direction is a setting: the default zooms out when the whee
   const d2 = await wheel(-200);
   expect(d2, "wheel up zooms in by default").toBeLessThan(d1);
 
-  // The setting is in the settings dialog, display tab, and nowhere else.
+  // The setting is in the settings dialog, navigation tab, and nowhere else.
   await page.getByTestId("settings-button").click();
+  await page.getByTestId("settings-tab-navigation").click();
   await expect(page.getByTestId("setting-wheel-zoom")).toBeVisible();
   await expect(page.getByTestId("wheel-zoom-down-out")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("wheel-zoom-down-out")).toHaveText("Wheel down: zoom out");
@@ -362,6 +365,7 @@ test("the wheel zoom direction is a setting: the default zooms out when the whee
   const r1 = await wheel(200);
   expect(r1, "wheel down still zooms in after a reload").toBeLessThan(r0);
   await page.getByTestId("settings-button").click();
+  await page.getByTestId("settings-tab-navigation").click();
   await expect(page.getByTestId("wheel-zoom-down-in")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("wheel-zoom-down-out")).toHaveAttribute("aria-checked", "false");
   expect(app.errors).toEqual([]);
@@ -370,7 +374,7 @@ test("the wheel zoom direction is a setting: the default zooms out when the whee
 for (const lang of ["en", "de"] as const) {
   test(`the wheel zoom setting is worded for a non-technical user (${lang === "de" ? "German" : "English"})`, async ({ app }) => {
     const { page } = app;
-    await openMain(app, `lang=${lang}&settings=display`);
+    await openMain(app, `lang=${lang}&settings=navigation`);
     await expect(page.getByTestId("settings-dialog")).toBeVisible();
     const text = lang === "de"
       ? { label: "Zoomrichtung des Mausrads", out: "Mausrad nach unten: herauszoomen", in: "Mausrad nach unten: hineinzoomen" }

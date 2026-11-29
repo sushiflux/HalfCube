@@ -2,6 +2,7 @@
 // floating palette and the HTML overlay of dimensions and constraints. It sits inside the view's container (the element the
 // layer measures its coordinates in); left button without Alt belongs to the tools, everything else still navigates.
 import { useCallback, useEffect, useState } from "react";
+import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { SketchView } from "../../model/index.ts";
 import type { FieldLook } from "../../prefs/settings.ts";
@@ -83,13 +84,15 @@ export interface SketchModeProps {
   planeLabel: string;
   colour: SketchFullColour;
   fieldLook: FieldLook;
+  /** The document settings: the unit and decimals of the lengths shown in the sketch. */
+  settings: DocumentSettings;
   onShowConstraints: (on: boolean) => void;
   onShowDimensions: (on: boolean) => void;
   onFinish: () => void;
   finishing: boolean;
 }
 
-export function SketchMode({ session, layer, view, options, name, planeLabel, colour, fieldLook, onShowConstraints, onShowDimensions, onFinish, finishing }: SketchModeProps) {
+export function SketchMode({ session, layer, view, options, name, planeLabel, colour, fieldLook, settings, onShowConstraints, onShowDimensions, onFinish, finishing }: SketchModeProps) {
   const { t, language } = useI18n();
   const state = useSessionState(session);
   // The element the layer measures in is the parent of this component's root.
@@ -120,7 +123,7 @@ export function SketchMode({ session, layer, view, options, name, planeLabel, co
         </span>
         <span>{state.notice ? t(`sketch.notice.${state.notice}`) : t(`sketch.prompt.${state.prompt}`)}</span>
       </div>
-      <SketchOverlay layer={layer} session={session} view={view} state={state} options={options} decimalComma={language === "de"} look={fieldLook} />
+      <SketchOverlay layer={layer} session={session} view={view} state={state} options={options} decimalComma={language === "de"} settings={settings} look={fieldLook} />
       {/* The palette keeps its size; what is still missing is a box of its own below it, so nothing moves when that list changes. */}
       <div className="pointer-events-none absolute top-[152px] right-3 bottom-3 z-[3] flex w-[236px] flex-col gap-2">
         <SketchPalette

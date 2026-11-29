@@ -145,21 +145,60 @@ describe("the extrude command: preview, profiles and arrow", () => {
 
 describe("the renderer owns no colour", () => {
   const dir = join(__dirname, "../../../app/src/viewport");
-  const rendererFiles = readdirSync(dir).filter((f) => f.startsWith("three-") && f.endsWith(".ts"));
+  // Every TypeScript file of the 3D view and of the sketch layer. Left out: the HTML axis navigator's model, which picks black or white
+  // text by contrast (arithmetic towards the two ends, not a look of its own).
+  const notRenderer = new Set(["navigator-model.ts"]);
+  const rendererFiles = [
+    ...readdirSync(dir).filter((f) => f.endsWith(".ts") && !notRenderer.has(f)),
+    ...readdirSync(join(dir, "sketch")).filter((f) => f.endsWith(".ts")).map((f) => `sketch/${f}`),
+  ];
+  // The fully-constrained colour choice of the settings dialog is called "green" or "blue": option names, not colours.
+  const optionNames = [/colour: "green"/g, /choice === "blue"/g, /"green" \| "blue"/g];
+  const codeOf = (file: string) => {
+    let code = readFileSync(join(dir, file), "utf8")
+      .split("\n")
+      .filter((line) => !line.trim().startsWith("//") && !line.trim().startsWith("*"))
+      .join("\n");
+    for (const o of optionNames) code = code.replace(o, "");
+    return code;
+  };
 
-  it("has renderer files to check", () => {
-    expect(rendererFiles).toEqual(expect.arrayContaining(["three-viewport.ts", "three-lines.ts", "three-grid.ts"]));
+  it("has renderer files to check, the sketch layer and the rest pipeline included", () => {
+    expect(rendererFiles).toEqual(expect.arrayContaining(["three-viewport.ts", "three-lines.ts", "three-grid.ts", "silhouette.ts", "display-style.ts", "sketch/three-sketch-layer.ts", "sketch/band-colour.ts", "sketch/dimensions.ts", "accumulation.ts", "three-quality.ts", "graphics.ts"]));
   });
 
   it("contains no colour literal: no #rgb, no 0xrrggbb, no named CSS colour", () => {
     const patterns = [/#[0-9a-fA-F]{3,8}\b/, /0x[0-9a-fA-F]{6}\b/, /["'](white|black|red|green|blue|gray|grey|orange|yellow|cyan|magenta)["']/i];
-    const offenders = rendererFiles.filter((file) => {
-      const code = readFileSync(join(dir, file), "utf8")
-        .split("\n")
-        .filter((line) => !line.trim().startsWith("//") && !line.trim().startsWith("*"))
-        .join("\n");
-      return patterns.some((p) => p.test(code));
-    });
+    const offenders = rendererFiles.filter((file) => patterns.some((p) => p.test(codeOf(file))));
     expect(offenders).toEqual([]);
+  });
+
+  it("contains no translucency of its own: every opacity below 1 comes from the theme", () => {
+    const patterns = [/opacity\s*[:=]\s*0?\.\d/i, /setOpacity\(\s*0?\.\d/, /OPACITY\s*=\s*0?\.\d/];
+    const offenders = rendererFiles.filter((file) => patterns.some((p) => p.test(codeOf(file))));
+    expect(offenders).toEqual([]);
+  });
+
+  // A colour given as hue, saturation and lightness numbers is a colour too: hsl() strings, a call of hslToHex with a literal hue,
+  // or a constant or field named after a hue that holds a number.
+  const huePatterns = [/hsla?\(\s*\d/i, /hslToHex\(\s*\d/, /\b[A-Z_]*HUE[A-Z_]*\s*=\s*[{\d]/, /\bhue\s*[:=]\s*\d/i, /\b(green|blue|red)\s*:\s*\d{1,3}\b/];
+
+  it("contains no fixed hue: the hue of a derived colour comes from a theme colour", () => {
+    const offenders = rendererFiles.filter((file) => huePatterns.some((p) => p.test(codeOf(file))));
+    expect(offenders).toEqual([]);
+  });
+
+  it("the hue guard catches a fixed hue", () => {
+    for (const bad of ["export const BAND_HUE = { green: 142, blue: 222 } as const;", "const hue = 142;", "hslToHex(222, 0.6, l)", `"hsl(142 60% 40%)"`]) {
+      expect(huePatterns.some((p) => p.test(bad)), `${bad}`).toBe(true);
+    }
+    expect(huePatterns.some((p) => p.test("const hue = hueOf(line);")), "derived hue").toBe(false);
+  });
+
+  it("the guard catches what it is meant to catch", () => {
+    const colour = /#[0-9a-fA-F]{3,8}\b/;
+    expect(colour.test(`color: "#1f75ae"`)).toBe(true);
+    expect(/opacity\s*[:=]\s*0?\.\d/i.test("opacity: 0.4")).toBe(true);
+    expect(/["'](white|black|red|green|blue|gray|grey|orange|yellow|cyan|magenta)["']/i.test(`new Color("red")`)).toBe(true);
   });
 });

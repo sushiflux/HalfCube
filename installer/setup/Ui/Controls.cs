@@ -246,7 +246,7 @@ public sealed class HcText : HcControl
 
     private const TextFormatFlags GlyphFlags = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
 
-    /// <summary>Capital letters with the mockup's letter spacing of 0.16 em (one line).</summary>
+    /// <summary>Capital letters with a letter spacing of 0.16 em (one line).</summary>
     private void DrawTracked(Graphics g, string text)
     {
         var font = TextFont;
@@ -507,7 +507,7 @@ public sealed class HcChoice : HcControl
         Draw.StrokeRounded(g, card, U(6), Selected ? P.Accent : _hover ? P.BorderStrong : P.Border, Math.Max(1f, U(1)));
         if (Selected)
         {
-            // The mockup's 3-unit accent bar on the left edge (a shape, so the choice is not shown by colour alone)
+            // A 3-unit accent bar on the left edge (a shape, so the choice is not shown by colour alone)
             var state = g.Save();
             using var clip = Draw.Rounded(card, U(6));
             g.SetClip(clip);
@@ -603,7 +603,7 @@ public sealed class HcProgress : HcControl
             g.FillPath(solid, path);
             return;
         }
-        // The mockup's fill: from a deep blue to the accent colour
+        // The fill: from a deep blue to the accent colour
         var start = P.IsDark ? Palette.Hex("#1f75ae") : Palette.Hex("#16476e");
         using var brush = new LinearGradientBrush(fill, start, P.Accent, 0f);
         g.FillPath(brush, path);

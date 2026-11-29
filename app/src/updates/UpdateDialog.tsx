@@ -1,7 +1,7 @@
-// The update window (mockup variant 2): installed and new version side by side with their channel badges, the download size, how
+// The update window: installed and new version side by side with their channel badges, the download size, how
 // many versions are skipped, a scrolling preview of the entries since the installed version, "Später" and the main action. The
 // progress runs inside it. It opens only from the update slot or the dot's slot ("Update anzeigen", "Fortschritt anzeigen"), so
-// only when an update really exists. The update downloads by itself in the background (owner decision, like Fusion), so the window
+// only when an update really exists. The update downloads by itself in the background, so the window
 // shows the progress and, when the download is done, "Jetzt neu starten". The restart warning comes after the click on that button,
 // never by itself when the download ends. Only after a failed download the window offers "Erneut versuchen".
 import { useId, useMemo, useRef, type ReactNode } from "react";

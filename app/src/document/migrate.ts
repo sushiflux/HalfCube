@@ -1,5 +1,5 @@
-// Converts documents of earlier states of the working format. There are no saved files yet; the only documents of an
-// earlier state are the ones a running session keeps in its tab's session storage (screens/main/autosave.ts).
+// Converts documents of earlier states of the working format from before project files existed. Only a running
+// session's tab storage can still hold one (screens/main/autosave.ts); saved .hcube files start at format 1.
 import { geometryOf, labelPlacement } from "./dimension-label.ts";
 import { numberDimensions } from "./parameter-names.ts";
 import { numberShapes, reconcileForms } from "./shape-names.ts";

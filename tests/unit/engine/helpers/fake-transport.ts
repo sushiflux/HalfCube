@@ -7,6 +7,8 @@ export interface SentCommand {
   id: number;
   type: string;
   raw: Record<string, unknown>;
+  /** The binary payload that came with the command, or null. */
+  payload: ArrayBuffer | null;
 }
 
 export class FakeTransport implements EngineTransport {
@@ -25,10 +27,10 @@ export class FakeTransport implements EngineTransport {
     return this.startError ? Promise.reject(this.startError) : Promise.resolve();
   }
 
-  send(header: string): void {
+  send(header: string, payload?: ArrayBuffer | null): void {
     if (this.killed) throw new Error("The fake engine was killed.");
     const raw = JSON.parse(header) as Record<string, unknown>;
-    const cmd: SentCommand = { id: raw.id as number, type: raw.type as string, raw };
+    const cmd: SentCommand = { id: raw.id as number, type: raw.type as string, raw, payload: payload ?? null };
     this.sent.push(cmd);
     this.autoReply?.(cmd, this);
   }

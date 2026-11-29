@@ -16,9 +16,10 @@ export interface DiscItem {
 
 export interface DiscOptions {
   renderOrder: number;
-  /** Ring: the inner radius as a fraction of the outer one. Without it the set draws filled discs. */
-  ringInner?: number;
-  opacity?: number;
+  /** Draws rings instead of filled discs; their inner radius (a fraction of the outer one) is set with setRingInner, from the style. */
+  ring?: boolean;
+  /** Blended: the opacity is set with setOpacity (from the style). */
+  translucent?: boolean;
 }
 
 const SEGMENTS = 28;
@@ -28,7 +29,8 @@ export class DiscSet {
   private mesh: THREE.InstancedMesh | null = null;
   private capacity = 0;
   private items: DiscItem[] = [];
-  private readonly geometry: THREE.BufferGeometry;
+  private geometry: THREE.BufferGeometry;
+  private ringInner = -1;
   private readonly material: THREE.MeshBasicMaterial;
   private readonly matrix = new THREE.Matrix4();
   private readonly colour = new THREE.Color();
@@ -37,13 +39,11 @@ export class DiscSet {
 
   constructor(options: DiscOptions) {
     this.options = options;
-    this.geometry = options.ringInner !== undefined ? new THREE.RingGeometry(options.ringInner, 1, SEGMENTS) : new THREE.CircleGeometry(1, SEGMENTS);
-    const translucent = options.opacity !== undefined && options.opacity < 1;
+    this.geometry = options.ring === true ? new THREE.RingGeometry(0.5, 1, SEGMENTS) : new THREE.CircleGeometry(1, SEGMENTS);
     this.material = new THREE.MeshBasicMaterial({
       color: new THREE.Color().setScalar(1),
       side: THREE.DoubleSide,
-      transparent: translucent,
-      opacity: options.opacity ?? 1,
+      transparent: options.translucent === true,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
@@ -52,9 +52,23 @@ export class DiscSet {
     this.group.visible = false;
   }
 
+  /** The inner radius of the rings as a fraction of the outer one (a ring set only); the geometry is rebuilt when it changes. */
+  setRingInner(fraction: number): void {
+    if (this.options.ring !== true || fraction === this.ringInner) return;
+    this.ringInner = fraction;
+    const next = new THREE.RingGeometry(Math.min(0.999, Math.max(0, fraction)), 1, SEGMENTS);
+    if (this.mesh) this.mesh.geometry = next;
+    this.geometry.dispose();
+    this.geometry = next;
+  }
+
   setOpacity(opacity: number): void {
     this.material.opacity = opacity;
-    this.material.transparent = opacity < 1;
+    const transparent = opacity < 1;
+    if (this.material.transparent !== transparent) {
+      this.material.transparent = transparent;
+      this.material.needsUpdate = true;
+    }
   }
 
   get count(): number {
@@ -93,13 +107,17 @@ export class DiscSet {
     if (!mesh || this.items.length === 0) return;
     const basis = cameraBasis(view);
     const m = this.matrix;
+    // The instances are placed relative to the sketch plane's origin, which is the mesh's position: far from the world origin the
+    // float32 instance matrices then hold small numbers (camera-relative rendering, render-origin.ts).
+    const o = frame.origin;
+    mesh.position.set(o[0], o[1], o[2]);
     this.items.forEach((it, i) => {
       const p = sketchToWorld(frame, it.u, it.v);
       const s = it.radiusPx * mmPerPixelAt(view, lens, p, basis);
       m.set(
-        frame.u[0] * s, frame.v[0] * s, frame.normal[0] * s, p[0],
-        frame.u[1] * s, frame.v[1] * s, frame.normal[1] * s, p[1],
-        frame.u[2] * s, frame.v[2] * s, frame.normal[2] * s, p[2],
+        frame.u[0] * s, frame.v[0] * s, frame.normal[0] * s, p[0] - o[0],
+        frame.u[1] * s, frame.v[1] * s, frame.normal[1] * s, p[1] - o[1],
+        frame.u[2] * s, frame.v[2] * s, frame.normal[2] * s, p[2] - o[2],
         0, 0, 0, 1,
       );
       mesh.setMatrixAt(i, m);

@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { CrashPage } from "./CrashPage.tsx";
+import { runCrashHook } from "./crash-hook.ts";
 
 interface State {
   error: Error | null;
@@ -23,7 +24,17 @@ function safeString(value: unknown): string {
  * Wraps the app root: instead of a white page, the crash page. A class component because React has no hook for this.
  * It catches render and lifecycle errors only; event handlers and async code need their own handling.
  */
-export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
+export interface ErrorBoundaryProps {
+  children: ReactNode;
+  /**
+   * Called once when the boundary catches an error, before the crash page shows. The program uses it to tell the main process
+   * that this page can no longer answer questions (closing the window must not wait for a dialog that no longer exists).
+   * A failure inside it is ignored: the crash page must always appear.
+   */
+  onCrash?: () => void;
+}
+
+export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   override state: State = { error: null, componentStack: undefined };
 
   static getDerivedStateFromError(error: unknown): Partial<State> {
@@ -31,6 +42,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   }
 
   override componentDidCatch(error: unknown, info: ErrorInfo): void {
+    runCrashHook(this.props.onCrash, (hookError) => console.error(hookError));
     this.setState({ error: toError(error), componentStack: info.componentStack ?? undefined });
     console.error(error);
   }

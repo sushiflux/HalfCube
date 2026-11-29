@@ -79,13 +79,13 @@
     },
     {
       "id": "boost",
-      "name": "Boost (headers: graph, math constants and their dependencies)",
+      "name": "Boost (headers: graph, math constants, Beast zlib port, Hash2 SHA-2, CRC and their dependencies)",
       "version": "1.92.0",
       "license": "BSL-1.0",
       "source": "https://www.boost.org/",
       "shipped": true,
       "usedIn": ["engine-native"],
-      "linkage": "Header-only, compiled into the engine (used by planegcs).",
+      "linkage": "Header-only, compiled into the engine (planegcs uses graph and math constants; the project file code uses Beast's zlib port for packing and unpacking, Hash2 for SHA-256 and CRC for the ZIP checksums).",
       "licenseFiles": ["engine/_deps/boost/LICENSE_1_0.txt"],
       "fetch": {
         "kind": "archive",

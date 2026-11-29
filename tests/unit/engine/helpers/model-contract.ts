@@ -12,7 +12,10 @@ import type { ModelView, SketchView } from "../../../../app/src/model/editors.ts
 import { HalfCubeModelImpl } from "../../../../app/src/model/halfcube-model.ts";
 import type { SketchData } from "../../../../app/src/document/types.ts";
 import { documentProblems } from "../../../../app/src/document/validate.ts";
-import { chain, document, ENGINE_CASES, rectangle, stress } from "../../../fixtures/engine/cases.ts";
+import { DocumentStore } from "../../../../app/src/document/store.ts";
+import type { DisplayAccuracy, DisplayAccuracySource } from "../../../../app/src/model/display-accuracy.ts";
+import { ModelSync } from "../../../../app/src/model/model-sync.ts";
+import { chain, document, ENGINE_CASES, rectangle, rectangleWithHole, stress } from "../../../fixtures/engine/cases.ts";
 import { answerDifferences, loadRecording } from "../../../fixtures/engine/recording.ts";
 import { describeUnless } from "./builds.ts";
 import { startEngine, type EngineLocation, type TestEngine } from "./harness.ts";
@@ -120,6 +123,47 @@ export function defineModelContract(label: string, where: EngineLocation, skip: 
       );
       expect(median(times.solve!)).toBeLessThan(50);
       expect(median(times.sync!)).toBeLessThan(200);
+    });
+
+    it("ModelSync: a change of the display accuracy rebuilds the unchanged document with finer curves and another mesh key", async () => {
+      const own = await startEngine(where);
+      try {
+        let level: DisplayAccuracy = "normal";
+        const listeners = new Set<() => void>();
+        const source: DisplayAccuracySource = {
+          get: () => level,
+          subscribe: (l) => {
+            listeners.add(l);
+            return () => listeners.delete(l);
+          },
+        };
+        const doc = document(rectangleWithHole(), { region: "l1,l2,l3,l4|c1" });
+        const sync = new ModelSync(testLink(own), new DocumentStore(doc), { displayAccuracy: source });
+        const shown = (revision: number) =>
+          until(sync.subscribe, sync.getView, (v) => v.revision >= revision && !v.pending && v.bodies.length === 1, `revision ${revision}`);
+        const normal = (await shown(1)).bodies[0]!;
+        const holeSegments = (b: typeof normal) => b.edges.find((x) => x.name === "f2:start:c1")!.pointCount - 1;
+        const bodies: (typeof normal)[] = [];
+        for (const [rev, next] of [[2, "fine"], [3, "veryFine"], [4, "normal"]] as const) {
+          level = next;
+          for (const l of [...listeners]) l();
+          bodies.push((await shown(rev)).bodies[0]!);
+        }
+        const [fine, veryFine, back] = bodies as [typeof normal, typeof normal, typeof normal];
+        for (const finer of [fine, veryFine]) {
+          expect(finer.meshKey).not.toBe(normal.meshKey);
+          expect(finer.mesh.indices.length).toBeGreaterThan(normal.mesh.indices.length);
+          expect(holeSegments(finer)).toBeGreaterThan(holeSegments(normal));
+          expect(finer.volume).toBeCloseTo(normal.volume, 9);
+        }
+        expect(veryFine.mesh.indices.length).toBeGreaterThan(fine.mesh.indices.length);
+        // Back to normal: the mesh of the first answer again, not the finer one a cached shape might still carry.
+        expect(back.meshKey).toBe(normal.meshKey);
+        expect(back.mesh.indices.length).toBe(normal.mesh.indices.length);
+        sync.dispose();
+      } finally {
+        await own.client.stop();
+      }
     });
 
     it("refuses an old revision with stale_revision", async () => {

@@ -1,6 +1,6 @@
 // Preload script (sandboxed, context-isolated). Exposes the smallest possible bridge: static facts, one call to
 // (re)start the engine, the installer's first-start choices, and two calls that open something outside the window
-// (an https address, the Chromium licence file), and the updater calls (app/src/updates/types.ts). Engine messages never pass through this script; they
+// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts) and the file calls (app/src/files/types.ts). Engine messages never pass through this script; they
 // travel on a MessagePort that is handed straight to the page, so no generic IPC channel is reachable from the page.
 import { contextBridge, ipcRenderer } from "electron";
 import {
@@ -12,6 +12,27 @@ import {
   type EnginePortEnvelope,
   type StartEngineResult,
 } from "../../app/src/engine/bridge.ts";
+import { createCloseResponder } from "../../app/src/files/close-responder.ts";
+import {
+  IPC_FILES_CLOSE_ACK,
+  IPC_FILES_CLOSE_ANSWER,
+  IPC_FILES_CLOSE_QUERY,
+  IPC_FILES_OPEN,
+  IPC_FILES_RELEASE,
+  IPC_FILES_SAVE,
+  IPC_RECOVERY_DISCARD,
+  IPC_RECOVERY_LIST,
+  IPC_RECOVERY_RESTORE,
+  IPC_RECOVERY_WRITE,
+  type FileOpenResult,
+  type FileSaveResult,
+  type FilesBridge,
+  type RecoveryBridge,
+  type RecoveryDiscardResult,
+  type RecoveryListResult,
+  type RecoveryRestoreResult,
+  type RecoveryWriteResult,
+} from "../../app/src/files/types.ts";
 import type { DesktopBridge, OpenResult } from "../../app/src/platform.ts";
 import type { SetupChoices } from "../../app/src/setup-choices.ts";
 import {
@@ -43,6 +64,31 @@ const updates: UpdatesBridge = {
   setInstallOnExit: (on) => ipcRenderer.invoke(IPC_UPDATES_ON_EXIT, on === true) as Promise<UpdateState>,
 };
 
+// The close question: the main process asks, the page's handler (if any) decides; the rules are in close-responder.ts.
+const closeResponder = createCloseResponder({
+  ack: (requestId) => ipcRenderer.send(IPC_FILES_CLOSE_ACK, requestId),
+  answer: (requestId, allow, keepBackups) => ipcRenderer.send(IPC_FILES_CLOSE_ANSWER, requestId, allow, keepBackups),
+});
+ipcRenderer.on(IPC_FILES_CLOSE_QUERY, (_event, requestId: string) => closeResponder.onQuery(requestId));
+
+// Thin wrapper over the crash recovery channels; the main process checks the sender and the arguments again.
+const recovery: RecoveryBridge = {
+  list: () => ipcRenderer.invoke(IPC_RECOVERY_LIST) as Promise<RecoveryListResult>,
+  write: (request) => ipcRenderer.invoke(IPC_RECOVERY_WRITE, request) as Promise<RecoveryWriteResult>,
+  restore: (request) => ipcRenderer.invoke(IPC_RECOVERY_RESTORE, request) as Promise<RecoveryRestoreResult>,
+  discard: (id) => ipcRenderer.invoke(IPC_RECOVERY_DISCARD, id) as Promise<RecoveryDiscardResult>,
+};
+
+// Thin wrapper over the file channels; the main process checks the sender and the arguments again.
+const files: FilesBridge = {
+  open: (request) => ipcRenderer.invoke(IPC_FILES_OPEN, request) as Promise<FileOpenResult>,
+  save: (request) => ipcRenderer.invoke(IPC_FILES_SAVE, request) as Promise<FileSaveResult>,
+  release: (token) => ipcRenderer.invoke(IPC_FILES_RELEASE, token) as Promise<void>,
+  onCloseRequest: (handler) => closeResponder.setHandler(handler),
+  markCrashed: () => closeResponder.markCrashed(),
+  recovery,
+};
+
 const bridge: DesktopBridge = {
   kind: "electron",
   os: process.platform,
@@ -57,6 +103,7 @@ const bridge: DesktopBridge = {
   openExternal: (url) => ipcRenderer.invoke(IPC_OPEN_EXTERNAL, url) as Promise<OpenResult>,
   openChromiumLicences: () => ipcRenderer.invoke(IPC_OPEN_CHROMIUM_LICENCES) as Promise<OpenResult>,
   updates,
+  files,
 };
 
 contextBridge.exposeInMainWorld("desktopBridge", bridge);

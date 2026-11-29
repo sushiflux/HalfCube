@@ -26,7 +26,8 @@ test("the program starts inactive, shows its version in the title, runs one engi
     if (!win) throw new Error("no window");
     return { title: win.getTitle(), visible: win.isVisible(), focused: win.isFocused(), minimized: win.isMinimized(), count: BrowserWindow.getAllWindows().length };
   });
-  expect(window.title).toBe(`HalfCube ${expectedVersionDisplay()}`);
+  // The title follows the document: its name, then the product with the version ("Untitled – HalfCube v..."); a dot marks unsaved changes.
+  expect(window.title).toBe(`Untitled – HalfCube ${expectedVersionDisplay()}`);
   expect(window.count).toBe(1);
   expect(window.visible, "shown (inactive), so the page renders").toBe(true);
   expect(window.focused, "HALFCUBE_WINDOW=inactive: the window must not take the focus").toBe(false);

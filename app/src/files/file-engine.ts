@@ -1,0 +1,73 @@
+// The two engine calls the file flow needs, on bytes only: pack a document into the bytes of a .hcube file, and read such bytes
+// back into a document. The engine checks the container (structure, limits, digest, format version); the document inside is
+// then checked against the document schema here, because the engine does not read the history.
+import type { EngineClient } from "../engine/client.ts";
+import { EngineNotRunningError } from "../engine/errors.ts";
+import { PAYLOAD_ALIGNMENT } from "../engine/generated/protocol.ts";
+import { documentProblems } from "../document/validate.ts";
+import type { HalfCubeDocument } from "../document/types.ts";
+import { packDocument } from "./pack.ts";
+
+export interface UnpackedDocument {
+  doc: HalfCubeDocument;
+  /** When the file was written (manifest), ISO 8601; absent when the manifest has none. */
+  savedAt?: string | undefined;
+  /** The program version that wrote the file; absent when unknown. */
+  writtenBy?: string | undefined;
+}
+
+/** The container was fine but its history is not a valid document. */
+export class DocumentCheckFailure extends Error {
+  readonly problems: readonly string[];
+  constructor(problems: readonly string[]) {
+    super(`The history inside the project file is not a valid document: ${problems.slice(0, 3).join(" ")}`);
+    this.name = "DocumentCheckFailure";
+    this.problems = problems;
+  }
+}
+
+export interface FileEngine {
+  /** Packs the document as it is now (the history text is made before the first await). Throws the engine's error. */
+  pack(doc: HalfCubeDocument, thumbnail?: Uint8Array): Promise<Uint8Array>;
+  /** Reads the bytes of a .hcube file. Throws the engine's error, or DocumentCheckFailure. */
+  unpack(bytes: Uint8Array): Promise<UnpackedDocument>;
+  /** The highest document format version the engine reads (for the "newer file" message), when it is running. */
+  supportedFormat(): number | undefined;
+}
+
+type ClientLike = Pick<EngineClient, "request"> & { hello: { documentFormat: number } | null };
+
+const alignUp = (n: number): number => Math.ceil(n / PAYLOAD_ALIGNMENT) * PAYLOAD_ALIGNMENT;
+
+/** The file engine on the running engine client; `getClient` returns null while there is no engine (demo scenes). */
+export function createFileEngine(getClient: () => ClientLike | null): FileEngine {
+  const client = (): ClientLike => getClient() ?? fail();
+  return {
+    pack: (doc, thumbnail) => packDocument(client(), doc, thumbnail),
+    async unpack(bytes) {
+      const c = client();
+      // The buffer is handed over to the transport, so it gets its own copy and the caller's bytes stay usable.
+      const payload = new Uint8Array(alignUp(bytes.byteLength));
+      payload.set(bytes, 0);
+      const { message, payload: answer } = await c.request({ type: "document.unpack", file: { offset: 0, byteLength: bytes.byteLength } }, { payload: payload.buffer }).reply;
+      const { offset, byteLength } = message.history;
+      if (!answer || offset < 0 || byteLength <= 0 || offset + byteLength > answer.byteLength) {
+        throw new Error("The engine's answer to document.unpack carries no valid history.json.");
+      }
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(answer, offset, byteLength)));
+      } catch (error) {
+        throw new DocumentCheckFailure([`history.json is not readable JSON: ${error instanceof Error ? error.message : String(error)}`]);
+      }
+      const problems = documentProblems(parsed);
+      if (problems.length > 0) throw new DocumentCheckFailure(problems);
+      return { doc: parsed as HalfCubeDocument, savedAt: message.savedAt, writtenBy: message.writtenBy };
+    },
+    supportedFormat: () => getClient()?.hello?.documentFormat,
+  };
+}
+
+function fail(): never {
+  throw new EngineNotRunningError("The engine is not running, so the file cannot be packed or read.");
+}

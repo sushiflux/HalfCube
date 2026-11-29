@@ -1,8 +1,9 @@
 // Names of sketch elements in messages, tooltips and labels: "Parallel: Rechteck 1, Linie 3", "d3 · 40 mm". Shapes carry their numbered
 // names (shape-name.ts), dimensions their automatic name d<number>; an internal element id (l4, k5, d12) is never part of a text.
 // The describer works on the small structural shape both the live view (SketchView) and a stored sketch (describeSketchData) have.
-import { formsOf, isDimension, parameterName, shapesOf, type Form, type Shape } from "../../document/index.ts";
-import type { DimensionKind, HalfCubeDocument, Quantity, SketchData } from "../../document/types.ts";
+import { angleNumberText, lengthNumberText } from "../../document/display.ts";
+import { formatQuantity, formsOf, isDimension, parameterName, shapesOf, type Form, type Shape } from "../../document/index.ts";
+import type { DimensionKind, DocumentSettings, HalfCubeDocument, Quantity, SketchData } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { formatNumber } from "./geometry.ts";
 import { refsText } from "./shape-name.ts";
@@ -40,11 +41,30 @@ export function describeSketchData(sketch: SketchData): DescribedSketch {
   };
 }
 
-/** "40 mm", "30°", "Ø40 mm", "R5 mm"; a reference dimension in brackets. */
-export function dimensionValueText(d: Pick<DescribedDimension, "kind" | "value" | "driving" | "measured">, decimalComma: boolean): string {
+/**
+ * The text of a dimension label: "60", "30°", "Ø40", "R5"; a reference dimension in brackets. With the document settings the length is
+ * in the document unit (no unit symbol: the label stays short) with the document's decimals.
+ */
+export function dimensionText(kind: DimensionKind, value: number, decimalComma: boolean, reference: boolean, settings?: DocumentSettings): string {
+  const n = settings ? (kind === "angle" ? angleNumberText(value, settings, decimalComma) : lengthNumberText(value, settings, decimalComma)) : formatNumber(value, decimalComma);
+  const text = kind === "angle" ? `${n}°` : kind === "diameter" ? `Ø${n}` : kind === "radius" ? `R${n}` : n;
+  return reference ? `(${text})` : text;
+}
+
+/**
+ * "40 mm", "30°", "Ø40 mm", "R5 mm"; a reference dimension in brackets. With the document settings the length is in the document
+ * unit and both numbers have the document's decimals ("1,575 in"); without them it is mm with up to three decimals.
+ */
+export function dimensionValueText(d: Pick<DescribedDimension, "kind" | "value" | "driving" | "measured">, decimalComma: boolean, settings?: DocumentSettings): string {
   const value = d.driving ? d.value.value : (d.measured ?? d.value.value);
-  const n = formatNumber(value, decimalComma);
-  const text = d.kind === "angle" ? `${n}°` : `${d.kind === "diameter" ? "Ø" : d.kind === "radius" ? "R" : ""}${n} mm`;
+  const prefix = d.kind === "diameter" ? "Ø" : d.kind === "radius" ? "R" : "";
+  let text: string;
+  if (settings) {
+    text = `${prefix}${formatQuantity({ value, unit: d.kind === "angle" ? "deg" : "mm" }, decimalComma, settings)}`;
+  } else {
+    const n = formatNumber(value, decimalComma);
+    text = d.kind === "angle" ? `${n}°` : `${prefix}${n} mm`;
+  }
   return d.driving ? text : `(${text})`;
 }
 
@@ -54,8 +74,8 @@ export function dimensionLabelName(t: Translate, d: Pick<DescribedDimension, "ki
 }
 
 /** "d3 · 40 mm": the text of a dimension in the timeline, in tooltips and in messages. */
-export function dimensionLabel(t: Translate, d: DescribedDimension, decimalComma: boolean): string {
-  return `${dimensionLabelName(t, d)} · ${dimensionValueText(d, decimalComma)}`;
+export function dimensionLabel(t: Translate, d: DescribedDimension, decimalComma: boolean, settings?: DocumentSettings): string {
+  return `${dimensionLabelName(t, d)} · ${dimensionValueText(d, decimalComma, settings)}`;
 }
 
 /** A constraint in words, with what it holds together: "Parallel: Rechteck 1, Linie 3". */
@@ -70,11 +90,11 @@ export function knowsConstraint(sketch: Pick<DescribedSketch, "constraints" | "d
   return sketch.constraints.some((c) => c.id === id) || sketch.dimensions.some((d) => d.id === id);
 }
 
-export function describeElement(t: Translate, sketch: DescribedSketch, id: string, decimalComma: boolean): string {
+export function describeElement(t: Translate, sketch: DescribedSketch, id: string, decimalComma: boolean, settings?: DocumentSettings): string {
   const constraint = sketch.constraints.find((c) => c.id === id);
   if (constraint) return constraintLabel(t, sketch, constraint.kind, constraint.refs);
   const dimension = sketch.dimensions.find((d) => d.id === id);
-  if (dimension) return dimensionLabel(t, dimension, decimalComma);
+  if (dimension) return dimensionLabel(t, dimension, decimalComma, settings);
   // A point, line or circle: the name of the shape that owns it; the fixed references and anything unknown by their kind word.
   return refsText(t, sketch, [id]);
 }
@@ -91,7 +111,7 @@ export function describeDocumentId(t: Translate, doc: HalfCubeDocument, id: stri
     if (f.type !== "sketch") continue;
     const s = f.sketch;
     const there = [...s.points, ...s.lines, ...s.circles, ...s.constraints].some((e) => e.id === id);
-    if (there) return describeElement(t, describeSketchData(s), id, decimalComma);
+    if (there) return describeElement(t, describeSketchData(s), id, decimalComma, doc.settings);
   }
   return refsText(t, { shapes: [], forms: [] }, [id]);
 }

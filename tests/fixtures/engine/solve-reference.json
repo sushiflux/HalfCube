@@ -1,7 +1,7 @@
 {
   "name": "solve-reference",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -258,8 +258,8 @@
         "z": 1
       }
     },
-    "profilesMs": 0.397,
-    "timeMs": 0.55
+    "profilesMs": 0.3568,
+    "timeMs": 0.51
   },
   "payload": "solve-reference.bin"
 }

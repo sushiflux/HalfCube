@@ -13,6 +13,8 @@
 //   node protocol/generate.mjs           write the files
 //   node protocol/generate.mjs --check   exit 1 when a generated file is missing or differs (for CI)
 //
+// A command may carry a binary payload in (payloadIn: { doc }); it then names the parts of the payload with BufferRef
+// fields. The engine refuses such a command without a payload and every other command with one.
 // Source sections: constants, errors (codes of the "error" message), problems (codes of sketch and step problems),
 // documentTypes (the stored document), types (shared protocol types), commands, messages.
 // A type is either a struct ({ fields }) or a tagged union ({ union: { tag, variants } }) whose variants are struct
@@ -152,6 +154,14 @@ for (const [n, c] of Object.entries(commands)) {
     if (fn === "type" || fn === "id") fail(`command ${n}: "${fn}" is reserved for the envelope`);
   }
   if (c.reply !== null && !messages[c.reply]) fail(`command ${n}: unknown reply message "${c.reply}"`);
+  if (c.payloadIn !== undefined) {
+    if (typeof c.payloadIn !== "object" || c.payloadIn === null || typeof c.payloadIn.doc !== "string" || c.payloadIn.doc === "") {
+      fail(`command ${n}: payloadIn must be an object with a doc text`);
+    }
+    if (!Object.values(c.fields).some((f) => f.ref === "BufferRef")) {
+      fail(`command ${n}: payloadIn needs at least one BufferRef field that names a part of the payload`);
+    }
+  }
 }
 for (const [n, m] of Object.entries(messages)) {
   for (const [fn, f] of Object.entries(m.fields)) {
@@ -256,7 +266,7 @@ function generateTs() {
 
   s += "// ---------------------------------------------------------------- client -> engine\n\n";
   for (const [name, c] of Object.entries(commands)) {
-    s += tsDoc(c.doc + (c.testOnly ? " Only in engines built with test commands." : ""));
+    s += tsDoc(c.doc + (c.testOnly ? " Only in engines built with test commands." : "") + (c.payloadIn ? ` Carries a binary payload (send it with the request): ${c.payloadIn.doc}` : ""));
     s += `export interface ${commandTsName(name)} {\n  type: ${JSON.stringify(name)};\n  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */\n  id: number;\n${tsFields(c.fields)}}\n\n`;
   }
   const cmdNames = Object.keys(commands);
@@ -264,6 +274,7 @@ function generateTs() {
   s += `export type CommandType = Command["type"];\n\n`;
   s += `export const COMMAND_TYPES = [\n${cmdNames.map((n) => `  ${JSON.stringify(n)},`).join("\n")}\n] as const;\n`;
   s += `/** Answered at once by the reader, even while another command runs (native engine). */\nexport const IMMEDIATE_COMMAND_TYPES = [\n${cmdNames.filter((n) => commands[n].immediate).map((n) => `  ${JSON.stringify(n)},`).join("\n")}\n] as const;\n`;
+  s += `/** Commands that must arrive with a binary payload; every other command is refused when a payload arrives. */\nexport const PAYLOAD_COMMAND_TYPES = [\n${cmdNames.filter((n) => commands[n].payloadIn).map((n) => `  ${JSON.stringify(n)},`).join("\n")}\n] as const;\n`;
   s += `/** Only accepted by engines built with test commands. */\nexport const TEST_COMMAND_TYPES = [\n${cmdNames.filter((n) => commands[n].testOnly).map((n) => `  ${JSON.stringify(n)},`).join("\n")}\n] as const;\n\n`;
 
   s += "// ---------------------------------------------------------------- engine -> client\n\n";
@@ -457,10 +468,10 @@ function generateHpp() {
   for (const n of Object.keys(messages)) s += `inline constexpr const char* ${cppConst(n)} = ${JSON.stringify(n)};\n`;
   s += `} // namespace msg\n\n`;
 
-  s += `struct CommandInfo {\n    const char* type;\n    bool immediate;  // answered at once by the reader, also while another command runs\n    bool testOnly;   // only in builds with test commands\n    const char* reply;  // type of the success answer, nullptr = none\n};\n\n`;
+  s += `struct CommandInfo {\n    const char* type;\n    bool immediate;  // answered at once by the reader, also while another command runs\n    bool testOnly;   // only in builds with test commands\n    bool payloadIn;  // must arrive with a binary payload; every other command is refused when one arrives\n    const char* reply;  // type of the success answer, nullptr = none\n};\n\n`;
   s += `inline constexpr CommandInfo kCommands[] = {\n`;
   for (const [n, c] of Object.entries(commands)) {
-    s += `    {${JSON.stringify(n)}, ${c.immediate ? "true" : "false"}, ${c.testOnly ? "true" : "false"}, ${c.reply === null ? "nullptr" : JSON.stringify(c.reply)}},\n`;
+    s += `    {${JSON.stringify(n)}, ${c.immediate ? "true" : "false"}, ${c.testOnly ? "true" : "false"}, ${c.payloadIn ? "true" : "false"}, ${c.reply === null ? "nullptr" : JSON.stringify(c.reply)}},\n`;
   }
   s += `};\n\n`;
 
@@ -474,7 +485,7 @@ function generateHpp() {
   s += `// ---------------------------------------------------------------- commands (fields without the envelope)\n\n`;
   for (const [name, c] of Object.entries(commands)) {
     s += cppDoc(c.doc, "");
-    s += `struct ${commandCppName(name)} {\n    static constexpr std::string_view kType = ${JSON.stringify(name)};\n    static constexpr bool kImmediate = ${c.immediate ? "true" : "false"};\n    static constexpr bool kTestOnly = ${c.testOnly ? "true" : "false"};\n${cppStructFields(c.fields)}};\n\n`;
+    s += `struct ${commandCppName(name)} {\n    static constexpr std::string_view kType = ${JSON.stringify(name)};\n    static constexpr bool kImmediate = ${c.immediate ? "true" : "false"};\n    static constexpr bool kTestOnly = ${c.testOnly ? "true" : "false"};\n    static constexpr bool kPayloadIn = ${c.payloadIn ? "true" : "false"};\n${cppStructFields(c.fields)}};\n\n`;
   }
   s += `// ---------------------------------------------------------------- engine messages (fields without the envelope)\n\n`;
   for (const [name, m] of Object.entries(messages)) {

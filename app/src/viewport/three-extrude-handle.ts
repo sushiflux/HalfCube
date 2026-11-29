@@ -5,16 +5,12 @@
 import * as THREE from "three/webgpu";
 import type { Lens, ViewState } from "./camera.ts";
 import { handleGeometry, handleIsValid, handleTip } from "./extrude-handle.ts";
-import { HANDLE_HALO_PX, type ViewportStyle } from "./style.ts";
+import type { ViewportStyle } from "./style.ts";
 import { LineLayer } from "./three-lines.ts";
 import type { ExtrudeHandle } from "./types.ts";
 
 const HALO_ORDER = 40;
 const ARROW_ORDER = 41;
-/** The head grows by this factor while the pointer is on the arrow or drags it. */
-export const HOVER_GROW = 1.25;
-/** The shaft is this many pixels wider while hovered. */
-const HOVER_EXTRA_WIDTH = 1;
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -84,11 +80,12 @@ export class ExtrudeHandleView {
     const s = this.style;
     if (!s) return;
     const color = this.hovered ? s.handle.hoverColor : s.handle.color;
-    const width = s.handle.width + (this.hovered ? HOVER_EXTRA_WIDTH : 0);
+    // Under the pointer (or while dragged) the shaft widens and the head grows by the style's amounts.
+    const width = s.handle.width + (this.hovered ? s.handle.hoverExtraWidth : 0);
     this.headMaterial.color.set(color);
     this.haloMaterial.color.set(s.handle.halo);
     this.shaft.applyStyle({ color, width, dash: [] });
-    this.haloShaft.applyStyle({ color: s.handle.halo, width: width + 2 * HANDLE_HALO_PX, dash: [] });
+    this.haloShaft.applyStyle({ color: s.handle.halo, width: width + 2 * s.handle.haloPx, dash: [] });
   }
 
   /** Puts the head at the tip with its constant screen size; called before every frame while an arrow is shown. */
@@ -96,7 +93,7 @@ export class ExtrudeHandleView {
     const h = this.handle;
     const s = this.style;
     if (!h || !s) return;
-    const grow = this.hovered ? HOVER_GROW : 1;
+    const grow = this.hovered ? s.handle.hoverGrow : 1;
     const g = handleGeometry(view, lens, h, s.handle.headLengthPx, s.handle.headRadiusPx, grow);
     const dir = new THREE.Vector3(...g.dir);
     const turn = new THREE.Quaternion().setFromUnitVectors(UP, dir);
@@ -105,7 +102,7 @@ export class ExtrudeHandleView {
     this.head.quaternion.copy(turn);
     // The halo head is the head grown by the halo width all round; its apex lies a little ahead of the tip so the outline is even.
     const wpp = g.length / (s.handle.headLengthPx * grow);
-    const halo = HANDLE_HALO_PX * wpp;
+    const halo = s.handle.haloPx * wpp;
     this.haloHead.position.set(g.tip[0] + dir.x * halo * 1.6, g.tip[1] + dir.y * halo * 1.6, g.tip[2] + dir.z * halo * 1.6);
     this.haloHead.scale.set(g.radius + halo, g.length + halo * 2.6, g.radius + halo);
     this.haloHead.quaternion.copy(turn);

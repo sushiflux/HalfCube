@@ -404,6 +404,10 @@ export class SketchEditorImpl implements SketchEditor {
     }, true);
   }
 
+  get grouping(): boolean {
+    return this.deps.store.grouping;
+  }
+
   beginGroup(): UndoGroup {
     if (this.finished) throw new Error("The sketch editor is finished.");
     const group = this.deps.store.beginGroup();

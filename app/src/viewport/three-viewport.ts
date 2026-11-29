@@ -1,23 +1,51 @@
 // The Viewport on three.js's WebGPURenderer: WebGPU when the renderer offers it, otherwise its WebGL2 backend, MSAA 4x.
 // Renders on demand: a frame is drawn only when something changed or moves, never in
-// an idle loop. All colours, weights and dashes come from the ViewportStyle.
+// an idle loop. All colours, weights, dashes, opacities and light strengths come from the ViewportStyle.
+//
+// Camera-relative rendering (render-origin.ts): everything in the world hangs under one group that is shifted by minus the eye
+// before every frame, so the camera always sits at the origin and float32 on the GPU only ever sees coordinates relative to the
+// eye. Buffers far from the world origin are stored relative to an anchor near their geometry. Picking stays in world coordinates.
+// Depth: a reversed float depth buffer and fixed offset rules against z-fighting (depth.ts).
+// Rest image, ambient occlusion and reflections (graphics options): while one of them is on, frames go through the rest pipeline
+// (three-quality.ts) and, at rest, sub-pixel shifted frames are averaged with equal weights (accumulation.ts); after the last sample
+// the view draws nothing until something changes.
 import * as THREE from "three/webgpu";
+import { lights } from "three/tsl";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import {
-  cameraBasis, DEFAULT_FOV_Y, defaultView, easeInOutCubic, fitBounds, focalPlanePoint, homeView, interpolateView,
-  orbitByPixels, panByPixels, pixelsPerWorld, screenRay, viewAfterAxisClick, viewAfterTip, viewAfterTurn, viewFromAxis, viewsAreEqual, worldToScreen, zoomAbout,
-  axisOfViewName, type AxisKey, type Lens, type StandardViewName, type TipDirection, type TurnDirection, type ViewState,
+  cameraBasis, DEFAULT_FOV_Y, defaultView, easeInOutCubic, fitBounds, focalPlanePoint, homeView, interpolateView, isOrthographic, levelView,
+  orbitInMode, orthographicDepthRange, panByPixels, pixelsPerWorldAt, poseOfView, screenRay, startDirectionView, tanHalfFov, viewAfterAxisClick, viewAfterTip, viewAfterTurn, viewFromAxis, viewOfPose,
+  viewsAreEqual, withProjection, withRoll, worldToScreen, zoomAbout,
+  axisOfViewName, type AxisKey, type Lens, type StandardViewName, type StartDirection, type TipDirection, type TurnDirection, type ViewState,
 } from "./camera.ts";
 import {
-  bodyBounds, bodyEdgeSegments, buildFaceIndex, copyTriangles, originPlaneFrame, planeNormal, planeToWorld, segmentBounds,
-  segmentsOfOwner, sketchSegments, trianglesBounds, validateBody, type SegmentBuffers,
+  arcScaleOfLevel, bodyBounds, bodyEdgeSegments, buildFaceIndex, copyTriangles, largestPixelScale, nextArcLevel, originPlaneFrame, planeNormal, planeToWorld, segmentBounds,
+  segmentsOfOwner, sketchArcBounds, sketchHasArcs, sketchSegments, trianglesBounds, validateBody, type SegmentBuffers,
 } from "./geometry.ts";
+import { DEFAULT_DISPLAY_STYLE, displayLook } from "./display-style.ts";
+import { MAX_CHAINED_CANDIDATES, SilhouetteDashPhases, silhouetteCandidates, silhouetteDashPhase, viewerOf, type SilhouetteCandidates, type SilhouetteViewer } from "./silhouette.ts";
 import { boundsCenter, boundsRadius, distance, dot, emptyBounds, expandBounds, isEmptyBounds, unionBounds, type Bounds, type Vec3 } from "./math.ts";
 import { classifyPointerDrag, classifyWheel, wheelDeltaInPixels, wheelZoomFactor, zoomEaseStep, type Modifiers, type NavigationPreset, type WheelZoomDirection } from "./navigation.ts";
-import { choosePick, nearestSegment, rayHitsBounds, rayMesh, rayPlane, type PickCandidate } from "./picking.ts";
+import { choosePick, nearestSegment, nearOwners, rayHitsBounds, rayMesh, rayMeshAll, rayPlane, type PickCandidate } from "./picking.ts";
+import { selectInScene, type SelectScene } from "./region-targets.ts";
+import type { Region } from "./region-select.ts";
+import { ALL_SELECT_FILTERS, cycleIndex, filteredRef, hitSignature, orderHits, surfaceRef, wantsSurfaces, type HitEntry, type SelectFilter } from "./select-model.ts";
 import { axisParameterAtPointer, distanceAfterDrag, hitHandle } from "./extrude-handle.ts";
-import { originPlaneHalf } from "./origin-planes.ts";
-import { axisDirections, axisFade, AXIS_HOVER_MIN_FADE, nearestAxis, type AxisIndex } from "./axis-style.ts";
+import { onOriginPlane, originPlaneCorners, originPlaneEdge } from "./origin-planes.ts";
+import { axisDirections, axisHoverable, nearestAxis, type AxisIndex } from "./axis-style.ts";
+import { axisDrawn, planeDrawn, pointDrawn, type OriginState } from "./origin-visibility.ts";
+import { OriginAxes } from "./three-axes.ts";
+import { DiscSet } from "./sketch/three-discs.ts";
+import { mmPerPixelAt } from "./sketch/frame.ts";
 import { linearAlpha } from "./sketch/band-colour.ts";
+import { bodyDepthSlot, FACE_OFFSET_FACTOR, FACE_OFFSET_UNITS, GRID_DEPTH_SLOT, perspectiveDepthRange } from "./depth.ts";
+import { setDepthSlot } from "./three-depth-bias.ts";
+import { aoRadiusMm, BASE_GRAPHICS, bodyOpacity, graphicsEqual, groundPlacement, needsRestPipeline, normalizeGraphics, reflectionReachMm, shadowFrustum, translucentOrder, type GraphicsOptions, type GroundPlacement } from "./graphics.ts";
+import { accumulationWeight, jitterNdc, REST_DELAY_MS, RestAccumulator, restJitter, type FramePlan } from "./accumulation.ts";
+import { PREPASS_LAYER, REFLECT_PROPERTY, RestPipeline } from "./three-quality.ts";
+import { rebase } from "./render-origin.ts";
+import { BodyMaterial, makeToneUniforms, type ToneUniforms } from "./three-body-material.ts";
+import { AnalysisView } from "./three-analysis.ts";
 import { ExtrudeHandleView } from "./three-extrude-handle.ts";
 import { ProfileLayer, profileKey } from "./three-profiles.ts";
 import type { LineKind, ViewportStyle } from "./style.ts";
@@ -26,11 +54,13 @@ import { LineLayer } from "./three-lines.ts";
 import { ThreeSketchLayer } from "./sketch/three-sketch-layer.ts";
 import type { SketchLayer } from "./sketch/types.ts";
 import {
-  planeIds, refKey, refsEqual, type BackendInfo, type BodyData, type EntityRef, type FrameStats, type PickKind, type PickResult,
-  type ExtrudeHandle, type PlaneFrame, type PlaneId, type PlanePoint, type PreviewData, type ProfileData, type SketchData, type Viewport, type ViewportEvents, type ViewportOptions,
+  planeIds, refKey, refsEqual, type BackendInfo, type BodyData, type CameraPose, type DirectionLock, type DisplayStyle, type EntityRef, type FitTarget, type FrameStats, type GraphicsEvent, type OrbitMode, type OriginHover, type OriginInfo, type OriginParts, type PickKind, type PickResult, type Projection,
+  type AnalysisContent, type AnalysisSurface, type ExtrudeHandle, type HitStackInfo, type RegionDragEvent, type PlaneFrame, type PlaneId, type PlanePoint, type PreviewData, type ProfileData, type RendererRequest, type SketchData, type PaneViewport, type ViewportEvents, type ViewportOptions,
 } from "./types.ts";
 
 const TRANSITION_MS = 240;
+const AXIS_NAMES = ["x", "y", "z"] as const;
+const axisIndexOf = (axis: "x" | "y" | "z"): AxisIndex => AXIS_NAMES.indexOf(axis) as AxisIndex;
 /** A click is a press and release that moved less than this many CSS pixels. */
 const CLICK_SLOP_PX = 4;
 const EDGE_PICK_PX = 5;
@@ -38,26 +68,87 @@ const SKETCH_PICK_PX = 6;
 /** Frame intervals longer than this are idle gaps, not frame times. */
 const IDLE_GAP_MS = 250;
 const MAX_FRAME_SAMPLES = 1200;
+/** Wheel events (a two-finger swipe) closer together than this belong to one gesture: the orbit pivot is chosen once for it. */
+const WHEEL_GESTURE_GAP_MS = 250;
+/** A device that is lost again this soon after it was restored is not restored a second time: the view shows HC-VIEW-003. */
+const RECOVERY_WINDOW_MS = 30_000;
+/** The device pixel ratio the view draws at is capped here (more costs fill rate and gains little). */
+const MAX_PIXEL_RATIO = 2;
 
-// Render order of the layers: solids first, then the lines drawn over them, then the highlights.
+const pixelRatioNow = (): number => Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+
+/** Exactly the same camera (any difference, however small, is a move: the rest image would no longer fit). */
+function sameView(a: ViewState, b: ViewState): boolean {
+  return a.target[0] === b.target[0] && a.target[1] === b.target[1] && a.target[2] === b.target[2] && a.azimuth === b.azimuth && a.elevation === b.elevation && a.distance === b.distance && (a.roll ?? 0) === (b.roll ?? 0) && (a.projection ?? "perspective") === (b.projection ?? "perspective");
+}
+
+/** The twelve edges of a box as segments, x0 y0 z0 x1 y1 z1 each. */
+function boxSegments(b: Bounds): Float32Array {
+  const [x0, y0, z0] = b.min;
+  const [x1, y1, z1] = b.max;
+  const c: Vec3[] = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+  const pairs = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]] as const;
+  const out = new Float32Array(pairs.length * 6);
+  pairs.forEach(([a, d], i) => out.set([...c[a]!, ...c[d]!], i * 6));
+  return out;
+}
+
+/** How strongly a material reflects (three-quality.ts reads it per material in its depth and normal pass). */
+function setReflect(material: THREE.Material, value: number): void {
+  (material as unknown as Record<string, number>)[REFLECT_PROPERTY] = value;
+}
+
+/** What the device-lost callback of three.js hands over. */
+interface LossInfo {
+  api: string;
+  message: string;
+  reason: string | null;
+}
+
+// Render order of the layers: solids first, then the lines drawn over them, then the highlights. Translucent bodies are drawn in
+// the transparent pass between the origin planes (1) and the face highlights (3), back to front (see translucentOrder).
 const ORDER = { hiddenEdges: 1, bodyEdges: 2, sketch: 20, preview: 21, highlight: 30 } as const;
+const TRANSLUCENT_ORDER_BASE = 1.5;
+const TRANSLUCENT_ORDER_STEP = 1e-3;
 
 interface BodyView {
   data: BodyData;
   geometry: THREE.BufferGeometry;
   mesh: THREE.Mesh;
-  ownMaterial: THREE.Material | null;
+  /** Every body has a material of its own: its colour, its opacity and its depth offset (depth.ts) are its own. */
+  material: BodyMaterial;
+  /** True when the body brings its own colour (BodyData.color); otherwise it follows the theme's body colour. */
+  ownColour: boolean;
+  /** 1 = opaque; below 1 the body is drawn translucent (setBodyOpacity). */
+  opacity: number;
   faceIndex: Map<number, Uint32Array>;
   bounds: Bounds;
   edges: SegmentBuffers | null;
   edgeLayer: LineLayer | null;
+  /** The same edges where a face is in front of them (it shares the edge layer's buffers). */
   hiddenLayer: LineLayer | null;
+  /** The outline of the curved faces (silhouette.ts), tested on the GPU every frame; and its part behind faces (shared buffers). */
+  silhouetteLayer: LineLayer | null;
+  silhouetteHiddenLayer: LineLayer | null;
+  /**
+   * Where the dashes of the outline run on along it for the current view (silhouette.ts, SilhouetteDashPhases): the candidates are kept
+   * for it, and the phases are made the first time a dashed outline is drawn, in pixels on the screen (`inPixels`; the layers then draw
+   * them with a scale of 1). `seenFrom` names the camera they were made for. Null for a body whose outline has too many candidates for it
+   * (its dashes then keep the static phase of the candidates, in mm).
+   */
+  silhouetteDash: { candidates: SilhouetteCandidates; phases: SilhouetteDashPhases | null; seenFrom: string | null; inPixels: boolean } | null;
+  preview: boolean;
+  /** The display mesh without the faces an analysis surface replaces (it shares the attributes of `geometry`); null while none is needed. */
+  holes: { key: string; geometry: THREE.BufferGeometry } | null;
 }
 
 interface SketchView {
   data: SketchData;
   layers: { kind: LineKind; buffers: SegmentBuffers; layer: LineLayer }[];
   bounds: Bounds;
+  /** Circles and arcs are tessellated for this zoom level (see nextArcLevel), taken over the box around them; null for a sketch without them. */
+  arcLevel: number | null;
+  arcBounds: Bounds;
 }
 
 interface PlaneView {
@@ -81,38 +172,56 @@ async function describeAdapter(): Promise<string | null> {
   }
 }
 
-export async function createThreeViewport(host: HTMLElement, options: ViewportOptions): Promise<Viewport> {
-  const t0 = performance.now();
-  const requested = options.renderer ?? "auto";
+function makeCanvas(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("data-viewport-canvas", "");
   canvas.style.display = "block";
   canvas.style.width = "100%";
   canvas.style.height = "100%";
   canvas.style.touchAction = "none";
+  return canvas;
+}
+
+/** A renderer on the canvas, initialised, and what it runs on. Throws when neither WebGPU nor WebGL2 starts. */
+async function createRenderer(canvas: HTMLCanvasElement, requested: RendererRequest): Promise<{ renderer: THREE.WebGPURenderer; info: BackendInfo }> {
+  const t0 = performance.now();
+  const adapterPromise = requested === "auto" ? describeAdapter() : Promise.resolve(null);
+  // A reversed float depth buffer on both backends (depth.ts); the WebGL 2 backend falls back to the normal one without
+  // EXT_clip_control (WebGLBackend.js), which BackendInfo.reversedDepth reports.
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: requested === "webgl2", reversedDepthBuffer: true });
+  renderer.setPixelRatio(pixelRatioNow());
+  await renderer.init();
+  // The ground shadow (graphics option) uses soft shadow maps; nothing casts a shadow until it is switched on.
+  renderer.shadowMap.enabled = true;
+  // PCF with a radius from the theme (WebGPURenderer has no PCFSoftShadowMap any more and would warn: Renderer.js 1031).
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const backendObject = renderer.backend as unknown as { isWebGPUBackend?: boolean; gl?: WebGL2RenderingContext };
+  const backend = backendObject.isWebGPUBackend ? "WebGPU" : "WebGL2";
+  let webglRenderer: string | null = null;
+  if (backend === "WebGL2" && backendObject.gl) {
+    const gl = backendObject.gl;
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    webglRenderer = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  }
+  const info: BackendInfo = {
+    backend,
+    requested,
+    forcedWebGL2: requested === "webgl2",
+    msaaSamples: renderer.samples,
+    adapter: backend === "WebGPU" ? await adapterPromise : null,
+    webglRenderer,
+    reversedDepth: renderer.reversedDepthBuffer === true,
+    initMs: performance.now() - t0,
+  };
+  return { renderer, info };
+}
+
+export async function createThreeViewport(host: HTMLElement, options: ViewportOptions): Promise<PaneViewport> {
+  const requested = options.renderer ?? "auto";
+  const canvas = makeCanvas();
   host.appendChild(canvas);
   try {
-    const adapterPromise = requested === "auto" ? describeAdapter() : Promise.resolve(null);
-    const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: requested === "webgl2" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    await renderer.init();
-    const backendObject = renderer.backend as unknown as { isWebGPUBackend?: boolean; gl?: WebGL2RenderingContext };
-    const backend = backendObject.isWebGPUBackend ? "WebGPU" : "WebGL2";
-    let webglRenderer: string | null = null;
-    if (backend === "WebGL2" && backendObject.gl) {
-      const gl = backendObject.gl;
-      const ext = gl.getExtension("WEBGL_debug_renderer_info");
-      webglRenderer = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    }
-    const info: BackendInfo = {
-      backend,
-      requested,
-      forcedWebGL2: requested === "webgl2",
-      msaaSamples: renderer.samples,
-      adapter: backend === "WebGPU" ? await adapterPromise : null,
-      webglRenderer,
-      initMs: performance.now() - t0,
-    };
+    const { renderer, info } = await createRenderer(canvas, requested);
     return new ThreeViewport(host, canvas, renderer, info, options);
   } catch (error) {
     canvas.remove();
@@ -120,11 +229,34 @@ export async function createThreeViewport(host: HTMLElement, options: ViewportOp
   }
 }
 
-class ThreeViewport implements Viewport {
+/** A frame copied by ThreeViewport.recordFrames (tests). */
+export interface RecordedFrame {
+  /** "motion", "rest", "present" or "direct" (no pipeline). */
+  kind: string;
+  /** Rest sample index (0 for other frames). */
+  sample: number;
+  width: number;
+  height: number;
+  /** RGBA, row by row from the top. */
+  pixels: Uint8ClampedArray;
+}
+
+class ThreeViewport implements PaneViewport {
   renderCount = 0;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+  private readonly perspectiveCamera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
+  private readonly orthographicCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1000);
+  /** Follows the active camera; carries the key light, so the lamp travels with the view in both projections. */
+  private readonly cameraRig = new THREE.Group();
+  /** Everything that has a place in the world; shifted by minus the eye before every frame (camera-relative rendering). */
+  private readonly world = new THREE.Group();
+  /** The eye the last frame was drawn from (world mm, 64-bit): the render origin. */
+  private renderOrigin: Vec3 = [0, 0, 0];
   private readonly grid = new GridView();
+  /** The origin axes (three-axes.ts) and the origin point: a ring in the view colour and a disc in the body-edge colour over it. */
+  private readonly axes = new OriginAxes(true);
+  private readonly originPointRing = new DiscSet({ renderOrder: 13, translucent: true, ring: true });
+  private readonly originPointDisc = new DiscSet({ renderOrder: 14 });
   private readonly bodyGroup = new THREE.Group();
   private readonly previewGroup = new THREE.Group();
   private readonly sketchGroup = new THREE.Group();
@@ -135,11 +267,45 @@ class ThreeViewport implements Viewport {
   private readonly sketchLayerImpl: ThreeSketchLayer;
   /** The pickable profiles of the extrude command (flat fills) and the drag arrow. */
   private readonly profileLayer = new ProfileLayer();
+  /** The coloured analysis surfaces and comb lines (three-analysis.ts). */
+  private readonly analysis: AnalysisView;
   private readonly handleView = new ExtrudeHandleView();
-  private readonly bodyMaterial: THREE.MeshStandardMaterial;
-  private readonly previewMaterial: THREE.MeshStandardMaterial;
+  private readonly previewMaterial: BodyMaterial;
+  /** The faces of the hidden-line styles: they write depth only, so they hide what is behind them and show nothing themselves. */
+  private readonly depthMaterial: THREE.MeshBasicMaterial;
   private readonly hemisphere: THREE.HemisphereLight;
   private readonly keyLight: THREE.DirectionalLight;
+  /** The lights of bodies and previews: sky and key light only (the ground-shadow light never lights a body). */
+  private readonly bodyLights: THREE.LightsNode;
+  private readonly tone: ToneUniforms = makeToneUniforms();
+
+  private graphics: GraphicsOptions = BASE_GRAPHICS;
+  /** The light straight above that casts the bodies' shadows onto the ground; fixed in the world, never a sun position. */
+  private readonly shadowLight = new THREE.DirectionalLight(new THREE.Color().setScalar(1), 1);
+  private readonly ground: THREE.Mesh;
+  private readonly groundMaterial: THREE.ShadowNodeMaterial;
+  private groundPlace: GroundPlacement | null = null;
+  /** Shadow maps rendered so far (tests: the map is rendered when the bodies change, not while the camera moves). */
+  private shadowRenders = 0;
+  private environmentTarget: THREE.RenderTarget | null = null;
+  /** The ground as the reflections see it: depth and an upward normal in the prepass layer only (it draws nothing on the screen). */
+  private readonly groundProxy: THREE.Mesh;
+  private readonly groundProxyMaterial: THREE.MeshBasicNodeMaterial;
+  /** Half the diagonal of the visible bodies' box (the reach of reflections is a share of it). */
+  private bodiesRadius = 0;
+  /** The rest pipeline while an option needs it (graphics.ts, needsRestPipeline); null = the view draws straight to the screen. */
+  private pipeline: RestPipeline | null = null;
+  private readonly rest = new RestAccumulator();
+  /** What the last frame was drawn from: another camera or render size makes the next frame a moving one. */
+  private lastDrawn: { view: ViewState; width: number; height: number } | null = null;
+  /** Starts the rest frames once the camera has stood still for REST_DELAY_MS. */
+  private restTimer: ReturnType<typeof setTimeout> | null = null;
+  /** A host-run orbit drag (beginOrbit .. endOrbit) is in progress. */
+  private hostOrbit = false;
+  /** Tests: what the last frame was. */
+  private lastFrameKind: FramePlan["kind"] | "direct" = "direct";
+  private readonly jitterMatrix = new THREE.Matrix4();
+  private readonly bufferSize = new THREE.Vector2();
 
   private style: ViewportStyle;
   private preset: NavigationPreset;
@@ -147,23 +313,51 @@ class ThreeViewport implements Viewport {
   private reducedMotion: boolean | "auto";
   private view: ViewState = defaultView();
   private lens: Lens = { fovY: DEFAULT_FOV_Y, width: 1, height: 1 };
+  /** A fixed pivot set by the host (setOrbitPivot); wins over the point under the pointer. */
   private orbitPivot: Vec3 | null = null;
+  private orbitAroundPointer: boolean;
+  /** The pivot of a host-run orbit drag (beginOrbit .. endOrbit). */
+  private gesturePivot: Vec3 | null = null;
+  /** A two-finger swipe (orbit by wheel events): its pivot and when its last event came. */
+  private wheelOrbit: { pivot: Vec3 | null; lastAt: number } | null = null;
   private animation: { from: ViewState; to: ViewState; start: number; duration: number } | null = null;
   /** Wheel zoom that is still to be applied: the logarithm of the distance factor left, about the world point under the pointer. */
   private zoomEase: { anchor: Vec3; pendingLn: number; lastAt: number } | null = null;
 
   private bodies: BodyView[] = [];
+  /** The surfaces of the analysis view (the faces they replace are left out of the bodies' display meshes). */
+  private analysisCovers: readonly AnalysisSurface[] = [];
   private sketches: SketchView[] = [];
   private previewBodies: BodyView[] = [];
   private previewSketches: SketchView[] = [];
   private planes: PlaneView[] = [];
   private highlightDisposables: { dispose(): void }[] = [];
-  private originPlanesVisible = false;
-  private hiddenEdgesVisible = false;
+  /** The eye of the node "Ursprung" (point, planes, axes) and of each plane and axis below it; all on at the start. */
+  private originVisible = true;
+  private partsShown: { planes: Record<PlaneId, boolean>; axes: [boolean, boolean, boolean] } = { planes: { xy: true, xz: true, yz: true }, axes: [true, true, true] };
+  /** A sketch plane is being chosen: the planes are drawn stronger and also while the origin or a plane is hidden. */
+  private planeChoice = false;
+  /** The plane or axis the pointer is on (events: originHover). */
+  private originHover: OriginHover | null = null;
+  private displayStyle: DisplayStyle = DEFAULT_DISPLAY_STYLE;
+  private projection: Projection;
+  private orbitMode: OrbitMode;
   private pickKinds: ReadonlySet<PickKind> | null = null;
 
   private selection: EntityRef[] = [];
   private hover: EntityRef | null = null;
+  /** The selection filters (setSelectFilter) and "Durch auswählen" (setSelectThrough). */
+  private selectFilter: SelectFilter = ALL_SELECT_FILTERS;
+  private selectThrough = false;
+  /** The hits under the pointer while "Durch auswählen" is on, the one that is shown, and where the pointer is (CSS px inside the canvas). */
+  private hitList: HitEntry[] = [];
+  private hitIndex = 0;
+  private hitSig = "";
+  private hitAt: { x: number; y: number } = { x: 0, y: 0 };
+  private hitWheel = 0;
+  /** A left-button drag selects a region (setRegionInput), and the drag that is running. */
+  private regionInput = false;
+  private regionDrag: { pointerId: number; start: { x: number; y: number } } | null = null;
   private highlightDirty = false;
 
   private rafId = 0;
@@ -171,44 +365,91 @@ class ThreeViewport implements Viewport {
   private fitted = false;
   /** True until the user or the host moves the camera: new content then fits the view by itself (opening a document). */
   private autoFit = true;
-  private readonly listeners: { [E in keyof ViewportEvents]: Set<ViewportEvents[E]> } = { hover: new Set(), pick: new Set(), view: new Set(), extrudeHandle: new Set() };
+  /** A held viewing direction (a coupled view of the multi-view): orbiting does nothing and every camera move keeps it, orthographic. */
+  private directionLock: DirectionLock | null = null;
+  /** The document's own start direction (Home returns to it); null = the standard isometric one. */
+  private startDirection: StartDirection | null = null;
+  private readonly listeners: { [E in keyof ViewportEvents]: Set<ViewportEvents[E]> } = { hover: new Set(), pick: new Set(), contextMenu: new Set(), view: new Set(), extrudeHandle: new Set(), graphics: new Set(), originHover: new Set(), regionDrag: new Set(), hits: new Set() };
   private idleWaiters: (() => void)[] = [];
+  private captures: { maxSide: number; resolve: (png: Uint8Array | null) => void }[] = [];
+  /** Tests: copies of the frames drawn from now on (recordFrames). */
+  private recorder: { left: number; maxSide: number; frames: RecordedFrame[]; resolve: (frames: RecordedFrame[]) => void } | null = null;
   private frameTimes: number[] = [];
   private cpuTimes: number[] = [];
   private lastFrameAt = 0;
 
-  private drag: { pointerId: number; action: "orbit" | "pan"; x: number; y: number } | null = null;
+  private drag: { pointerId: number; action: "orbit" | "pan"; x: number; y: number; pivot: Vec3 | null } | null = null;
   /** The extrude arrow is being dragged: the distance and the axis position at the grab, the last value sent and the newest pointer position. */
   private handleDrag: { pointerId: number; startDistance: number; grab: number; last: number; pending: { x: number; y: number } | null; raf: number } | null = null;
   private press: { pointerId: number; x: number; y: number; moved: boolean } | null = null;
   private hoverPending: { x: number; y: number } | null = null;
   private hoverRaf = 0;
   private readonly resizeObserver: ResizeObserver;
+  /** Ends every listener of the viewport; the canvas listeners also end with canvasAbort (a new canvas after a device loss). */
   private readonly abort = new AbortController();
+  private canvasAbort = new AbortController();
 
   private readonly host: HTMLElement;
-  readonly canvas: HTMLCanvasElement;
-  private readonly renderer: THREE.WebGPURenderer;
-  readonly backend: BackendInfo;
+  private canvasElement: HTMLCanvasElement;
+  private renderer: THREE.WebGPURenderer;
+  private backendInfo: BackendInfo;
+  private readonly requested: RendererRequest;
+  private readonly testHooks: boolean;
+  /** "lost" while a new renderer is being made (nothing is drawn), "failed" when that did not work (HC-VIEW-003). */
+  private graphicsState: "ok" | "lost" | "failed" = "ok";
+  private lastRecoveryAt = 0;
+  /** Test hook: the next recovery fails on purpose. */
+  private failNextRecovery = false;
+  private graphicsWaiters: ((outcome: "restored" | "failed") => void)[] = [];
 
   constructor(host: HTMLElement, canvas: HTMLCanvasElement, renderer: THREE.WebGPURenderer, backend: BackendInfo, options: ViewportOptions) {
     this.host = host;
-    this.canvas = canvas;
+    this.canvasElement = canvas;
     this.renderer = renderer;
-    this.backend = backend;
+    this.backendInfo = backend;
+    this.requested = options.renderer ?? "auto";
+    this.testHooks = options.testHooks === true;
     this.style = options.style;
     this.preset = options.navigationPreset ?? "mouse";
     this.wheelZoomDirection = options.wheelZoomDirection ?? "down-out";
     this.reducedMotion = options.reducedMotion ?? "auto";
+    this.projection = options.projection ?? "perspective";
+    this.orbitMode = options.orbitMode ?? "turntable";
+    this.orbitAroundPointer = options.orbitAroundPointer ?? true;
+    this.displayStyle = options.displayStyle ?? DEFAULT_DISPLAY_STYLE;
+    this.view = withProjection(this.view, this.projection);
 
-    // Neutral lights: only intensities, the colours of the surfaces come from the style.
-    this.hemisphere = new THREE.HemisphereLight(new THREE.Color().setScalar(1), new THREE.Color().setScalar(0.45), 1.5);
-    this.keyLight = new THREE.DirectionalLight(new THREE.Color().setScalar(1), 1.6);
+    // Neutral lights: the colours of the surfaces come from the style, the strengths from its lighting (applyStyle).
+    this.hemisphere = new THREE.HemisphereLight(new THREE.Color().setScalar(1), new THREE.Color().setScalar(1), 1);
+    this.keyLight = new THREE.DirectionalLight(new THREE.Color().setScalar(1), 1);
     this.keyLight.position.set(-0.5, 0.35, 1); // in camera space: from the upper left, the lamp travels with the camera
     this.keyLight.target.position.set(0, 0, -1);
-    this.camera.add(this.keyLight, this.keyLight.target);
-    this.scene.add(this.hemisphere, this.camera);
-    this.scene.add(this.bodyGroup, this.previewGroup, this.sketchGroup, this.planeGroup, this.highlightGroup, this.grid.group, this.sketchLayerGroup, this.profileLayer.group, this.handleView.group);
+    this.cameraRig.add(this.keyLight, this.keyLight.target);
+    this.bodyLights = lights([this.hemisphere, this.keyLight]);
+    this.scene.add(this.hemisphere, this.cameraRig, this.world);
+    this.analysis = new AnalysisView({
+      combStyles: () => ({ tooth: this.style.analysis.combTooth, envelope: this.style.analysis.combEnvelope }),
+      reversedDepth: () => this.backendInfo.reversedDepth,
+      bodyIndex: (id) => this.bodies.findIndex((b) => b.data.id === id),
+    });
+    this.world.add(this.analysis.group, this.bodyGroup, this.previewGroup, this.sketchGroup, this.planeGroup, this.highlightGroup, this.grid.group, this.axes.group, this.originPointRing.group, this.originPointDisc.group, this.sketchLayerGroup, this.profileLayer.group, this.handleView.group);
+
+    // The ground shadow: a square that shows nothing but the shadow, and its light. Both are added when the option is on.
+    this.groundMaterial = new THREE.ShadowNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: FACE_OFFSET_FACTOR, polygonOffsetUnits: FACE_OFFSET_UNITS });
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.groundMaterial);
+    this.ground.receiveShadow = true;
+    this.ground.frustumCulled = false;
+    // Drawn before the other translucent things (planes, highlights, translucent bodies) so they lie over the shadow.
+    this.ground.renderOrder = 0.5;
+    this.groundProxyMaterial = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+    this.groundProxy = new THREE.Mesh(this.ground.geometry, this.groundProxyMaterial);
+    this.groundProxy.frustumCulled = false;
+    this.groundProxy.layers.set(PREPASS_LAYER);
+    this.applyDepthSlots();
+    this.shadowLight.castShadow = true;
+    this.shadowLight.shadow.autoUpdate = false;
+    this.shadowLight.shadow.bias = 0;
+    this.shadowLight.shadow.normalBias = 0;
     this.sketchLayerImpl = new ThreeSketchLayer({
       group: this.sketchLayerGroup,
       getView: () => this.view,
@@ -216,47 +457,277 @@ class ThreeViewport implements Viewport {
       getStyle: () => this.style,
       requestRender: () => this.requestRender(),
       moveTo: (view, animate) => this.moveTo(view, animate),
-      setGridFrame: (frame) => this.grid.setFrame(frame),
+      setGridFrame: (frame) => {
+        this.grid.setFrame(frame);
+        this.applyOriginVisibility();
+      },
     });
 
-    this.bodyMaterial = this.makeBodyMaterial(this.style.body.left, false);
-    this.previewMaterial = this.makeBodyMaterial(this.style.preview.fill, true);
+    this.previewMaterial = this.makeBodyMaterial(this.style.preview.fill, true, 0);
+    // Pushed back like the shaded faces, so the edges on them still win.
+    this.depthMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 
-    const opts = { signal: this.abort.signal };
-    canvas.addEventListener("pointerdown", (e) => this.onPointerDown(e), opts);
-    canvas.addEventListener("pointermove", (e) => this.onPointerMove(e), opts);
-    canvas.addEventListener("pointerup", (e) => this.onPointerUp(e), opts);
-    canvas.addEventListener("pointercancel", (e) => this.endPointer(e), opts);
-    canvas.addEventListener("pointerleave", () => this.onPointerLeave(), opts);
-    canvas.addEventListener("wheel", (e) => this.onWheel(e), { passive: false, signal: this.abort.signal });
-    // Without this the middle button starts the browser's auto-scroll.
-    canvas.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }, opts);
-    canvas.addEventListener("contextmenu", (e) => e.preventDefault(), opts);
+    this.bindCanvas(canvas);
+    this.watchRenderer(renderer);
+    this.watchPixelRatio();
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
     this.applyStyle();
+    if (options.graphics) this.applyGraphics(normalizeGraphics(options.graphics));
     this.resize();
+  }
+
+  get canvas(): HTMLCanvasElement {
+    return this.canvasElement;
+  }
+
+  get backend(): BackendInfo {
+    return this.backendInfo;
+  }
+
+  /** The pointer and wheel listeners of a canvas; they end with canvasAbort (or with the viewport). */
+  private bindCanvas(canvas: HTMLCanvasElement): void {
+    this.canvasAbort = new AbortController();
+    const signal = AbortSignal.any([this.abort.signal, this.canvasAbort.signal]);
+    const opts = { signal };
+    canvas.addEventListener("pointerdown", (e) => this.onPointerDown(e), opts);
+    canvas.addEventListener("pointermove", (e) => this.onPointerMove(e), opts);
+    canvas.addEventListener("pointerup", (e) => this.onPointerUp(e), opts);
+    canvas.addEventListener("pointercancel", (e) => this.endPointer(e), opts);
+    canvas.addEventListener("pointerleave", (e) => this.onPointerLeave(e), opts);
+    canvas.addEventListener("wheel", (e) => this.onWheel(e), { passive: false, signal });
+    // Without this the middle button starts the browser's auto-scroll.
+    canvas.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); }, opts);
+    canvas.addEventListener("contextmenu", (e) => this.onContextMenu(e), opts);
   }
 
   // --- style ----------------------------------------------------------------------------------------------------
 
-  private makeBodyMaterial(color: string, preview: boolean): THREE.MeshStandardMaterial {
-    return new THREE.MeshStandardMaterial({
+  /** `index` is the body's place in the list: it picks its own depth offset, so coplanar faces of two bodies never flicker (depth.ts). */
+  private makeBodyMaterial(color: string, preview: boolean, index: number): BodyMaterial {
+    const material = new BodyMaterial(this.tone, this.bodyLights, {
       color,
-      roughness: 0.62,
+      roughness: this.style.lighting.roughness,
       metalness: 0,
       side: THREE.DoubleSide,
       transparent: preview,
-      opacity: preview ? 0.55 : 1,
+      // A preview's opacity comes from the style (applyStyle sets it before the first frame).
+      opacity: 1,
       depthWrite: !preview,
       // A body is pushed back a little so the edge lines lying on it are not eaten by it. A preview does not write depth and its
       // edges are lines that are not hidden by it, but its cap often lies exactly on a face of a body (extruding from a face):
       // it is pulled forward so that it wins over that face on every pixel instead of flickering with it.
       polygonOffset: true,
-      polygonOffsetFactor: preview ? -2 : 1,
-      polygonOffsetUnits: preview ? -2 : 1,
+      polygonOffsetFactor: preview ? -2 : FACE_OFFSET_FACTOR,
+      polygonOffsetUnits: preview ? -2 : FACE_OFFSET_UNITS,
     });
+    // Each body in its own depth slot, pushed back by it in the vertex shader; the preview stays in slot 0 (depth.ts).
+    if (!preview) setDepthSlot(material, bodyDepthSlot(index), this.backendInfo.reversedDepth);
+    setReflect(material, this.style.lighting.reflectionBody);
+    return material;
+  }
+
+  /** The depth slots of the grid, the ground and every body for the renderer's depth buffer (again after a recovery may change it). */
+  private applyDepthSlots(): void {
+    const reversed = this.backendInfo.reversedDepth;
+    this.grid.setReversedDepth(reversed);
+    this.axes.setReversedDepth(reversed);
+    setDepthSlot(this.groundMaterial, GRID_DEPTH_SLOT, reversed);
+    setDepthSlot(this.groundProxyMaterial, GRID_DEPTH_SLOT, reversed);
+    this.bodies.forEach((b, i) => {
+      if (!b.preview) setDepthSlot(b.material, bodyDepthSlot(i), reversed);
+    });
+  }
+
+  /** Opaque or translucent: a translucent body writes no depth and is drawn back faces first, then front faces (three.js does both passes). */
+  private applyBodyOpacity(b: BodyView): void {
+    if (b.preview) return;
+    const translucent = b.opacity < 1;
+    const m = b.material;
+    if (m.transparent !== translucent) {
+      m.transparent = translucent;
+      m.depthWrite = !translucent;
+      m.needsUpdate = true;
+    }
+    m.opacity = translucent ? linearAlpha(b.ownColour ? (b.data.color ?? this.style.body.left) : this.style.body.left, this.style.background, b.opacity) : 1;
+    if (!translucent) b.mesh.renderOrder = 0;
+    // The visible edges of a translucent body write depth, so its faces (drawn after them) do not tint them; the edges at its back
+    // lie behind its front faces and are seen through them, tinted.
+    b.edgeLayer?.setWritesDepth(translucent);
+    b.silhouetteLayer?.setWritesDepth(translucent);
+    this.updatePrepassLayer(b);
+  }
+
+  /** Opaque shaded bodies take part in the depth and normal pass of ambient occlusion and reflections. */
+  private updatePrepassLayer(b: BodyView): void {
+    const on = !b.preview && b.opacity >= 1 && displayLook(this.displayStyle).faces === "shaded";
+    if (on) b.mesh.layers.enable(PREPASS_LAYER);
+    else b.mesh.layers.disable(PREPASS_LAYER);
+  }
+
+  setBodyOpacity(bodyId: string, opacity: number): void {
+    const b = this.bodies.find((x) => x.data.id === bodyId);
+    if (!b) return;
+    const next = bodyOpacity(opacity);
+    if (next === b.opacity) return;
+    b.opacity = next;
+    this.applyBodyOpacity(b);
+    this.requestRender();
+  }
+
+  getBodyOpacity(bodyId: string): number | null {
+    return this.bodies.find((x) => x.data.id === bodyId)?.opacity ?? null;
+  }
+
+  // --- graphics options -----------------------------------------------------------------------------------------
+
+  setGraphics(options: Partial<GraphicsOptions>): void {
+    const next = normalizeGraphics(options, this.graphics);
+    if (graphicsEqual(next, this.graphics)) return;
+    this.applyGraphics(next);
+    this.requestRender();
+  }
+
+  getGraphics(): GraphicsOptions {
+    return { ...this.graphics };
+  }
+
+  private applyGraphics(next: GraphicsOptions): void {
+    const before = this.graphics;
+    this.graphics = next;
+    if (next.environment !== before.environment || (next.environment && !this.environmentTarget)) this.updateEnvironment();
+    if (next.resolutionScale !== before.resolutionScale) {
+      this.syncPixelRatio();
+      this.sketchLayerImpl?.cameraChanged();
+    }
+    if (next.shadowMapSize !== before.shadowMapSize) {
+      const shadow = this.shadowLight.shadow;
+      shadow.mapSize.set(next.shadowMapSize, next.shadowMapSize);
+      // three.js makes a new map at the new size on the next shadow render.
+      shadow.map?.dispose();
+      shadow.map = null;
+    }
+    this.applyLighting();
+    this.updateGround();
+    this.configureRest();
+    this.updatePipeline();
+  }
+
+  /** Rest frames for the options; ambient occlusion and reflections count only where faces are shaded (draw switches them off otherwise). */
+  private configureRest(): void {
+    const g = this.graphics;
+    const shaded = displayLook(this.displayStyle).faces === "shaded";
+    this.rest.configure(g.restSamples, (g.ambientOcclusion || g.reflections) && shaded);
+  }
+
+  /** Creates or frees the rest pipeline as the options need it; any change starts the rest image again. */
+  private updatePipeline(): void {
+    const want = needsRestPipeline(this.graphics) && this.graphicsState === "ok";
+    if (want && !this.pipeline) this.pipeline = new RestPipeline(this.renderer, this.scene);
+    else if (!want && this.pipeline) {
+      this.pipeline.dispose();
+      this.pipeline = null;
+    }
+    if (!this.pipeline) this.clearRestTimer();
+    this.rest.invalidate();
+  }
+
+  private clearRestTimer(): void {
+    if (this.restTimer !== null) clearTimeout(this.restTimer);
+    this.restTimer = null;
+  }
+
+  /** Light strengths, roughness and the tone curve from the style's lighting and the graphics options. */
+  private applyLighting(): void {
+    const l = this.style.lighting;
+    const env = this.graphics.environment && this.environmentTarget !== null;
+    this.hemisphere.intensity = env ? l.environmentSky : l.sky;
+    this.hemisphere.groundColor.setScalar(l.skyGround);
+    this.keyLight.intensity = env ? l.environmentKey : l.key;
+    this.scene.environmentIntensity = l.environment;
+    this.tone.enabled.value = this.graphics.toneMapping ? 1 : 0;
+    this.tone.exposure.value = l.exposure;
+    for (const b of this.bodies) {
+      b.material.roughness = l.roughness;
+      setReflect(b.material, l.reflectionBody);
+    }
+    setReflect(this.groundProxyMaterial, l.reflectionGround);
+    this.previewMaterial.roughness = l.roughness;
+    this.shadowLight.shadow.radius = l.shadowRadius;
+    // The shadow's colour is the view colour darkened (its hue stays the theme's), its strength the theme's.
+    this.groundMaterial.color.set(this.style.background).multiplyScalar(l.shadowTint);
+    this.groundMaterial.opacity = l.shadowOpacity;
+  }
+
+  /** The environment light: a generated room (RoomEnvironment, no image file) filtered once into an environment map, Z up. */
+  private updateEnvironment(): void {
+    this.environmentTarget?.dispose();
+    this.environmentTarget = null;
+    this.scene.environment = null;
+    if (!this.graphics.environment || this.graphicsState !== "ok") return;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const room = new RoomEnvironment();
+    try {
+      this.environmentTarget = pmrem.fromScene(room, 0.04);
+      this.scene.environment = this.environmentTarget.texture;
+      // The room is built Y-up; the view is Z-up: its ceiling lights come from above.
+      this.scene.environmentRotation.set(Math.PI / 2, 0, 0);
+    } catch (error) {
+      console.warn(`3D view: the environment light could not be made (${error instanceof Error ? error.message : String(error)}); the view stays without it.`);
+    } finally {
+      room.dispose();
+      pmrem.dispose();
+    }
+  }
+
+  /**
+   * The ground under the lowest point of the visible bodies (graphics.ts, groundPlacement) and the box of the shadow light around
+   * them. Shown while the option is on, there are bodies and the display style shades faces. The shadow map is rendered again only
+   * when this changes (new bodies, another style, the option): never because the camera moves.
+   */
+  private updateGround(): void {
+    const look = displayLook(this.displayStyle);
+    let bounds = emptyBounds();
+    for (const b of this.bodies) bounds = unionBounds(bounds, b.bounds);
+    this.bodiesRadius = isEmptyBounds(bounds) ? 0 : boundsRadius(bounds);
+    const shaded = look.faces === "shaded" && !isEmptyBounds(bounds);
+    const shadow = this.graphics.groundShadow && shaded;
+    // The reflections need the ground too (it mirrors the bodies), as a stand-in that only the depth and normal pass sees.
+    const mirror = this.graphics.reflections && shaded;
+    const place = shadow || mirror ? groundPlacement(bounds) : null;
+    this.groundPlace = place;
+    for (const b of this.bodies) b.mesh.castShadow = place !== null && shadow;
+    if (!place || !mirror) this.groundProxy.removeFromParent();
+    if (!place || !shadow) {
+      this.ground.removeFromParent();
+      this.shadowLight.removeFromParent();
+      this.shadowLight.target.removeFromParent();
+    }
+    if (!place) return;
+    if (mirror) {
+      if (!this.groundProxy.parent) this.world.add(this.groundProxy);
+      this.groundProxy.position.set(...place.center);
+      this.groundProxy.scale.set(place.half, place.half, 1);
+    }
+    if (!shadow) return;
+    if (!this.ground.parent) this.world.add(this.ground);
+    if (!this.shadowLight.parent) this.world.add(this.shadowLight, this.shadowLight.target);
+    this.ground.position.set(...place.center);
+    this.ground.scale.set(place.half, place.half, 1);
+    const f = shadowFrustum(bounds, place);
+    this.shadowLight.position.set(...f.position);
+    this.shadowLight.target.position.set(...f.target);
+    const cam = this.shadowLight.shadow.camera;
+    cam.up.set(...f.up);
+    cam.left = f.left;
+    cam.right = f.right;
+    cam.top = f.top;
+    cam.bottom = f.bottom;
+    cam.near = f.near;
+    cam.far = f.far;
+    cam.updateProjectionMatrix();
+    this.shadowLight.shadow.needsUpdate = true;
   }
 
   setStyle(style: ViewportStyle): void {
@@ -268,18 +739,21 @@ class ThreeViewport implements Viewport {
   private applyStyle(): void {
     const s = this.style;
     this.scene.background = new THREE.Color(s.background);
-    this.bodyMaterial.color.set(s.body.left);
     this.previewMaterial.color.set(s.preview.fill);
     this.previewMaterial.opacity = linearAlpha(s.preview.fill, s.background, s.preview.fillOpacity);
     for (const b of this.bodies) {
-      b.edgeLayer?.applyStyle(s.lines.bodyEdge);
-      b.hiddenLayer?.applyStyle(s.lines.hiddenEdge);
+      if (!b.ownColour) b.material.color.set(s.body.left);
+      this.applyBodyOpacity(b);
     }
-    for (const b of this.previewBodies) b.edgeLayer?.applyStyle(s.preview.edge);
+    for (const b of [...this.bodies, ...this.previewBodies]) this.styleBodyLines(b);
+    this.applyLighting();
     this.profileLayer.setStyle(s);
     this.handleView.setStyle(s);
+    this.analysis.restyle();
     for (const sk of [...this.sketches, ...this.previewSketches]) for (const l of sk.layers) l.layer.applyStyle(s.lines[l.kind]);
     this.grid.invalidate();
+    this.axes.invalidate();
+    this.styleOriginPoint();
     this.rebuildPlanes();
     this.highlightDirty = true;
     this.sketchLayerImpl?.styleChanged();
@@ -306,7 +780,9 @@ class ThreeViewport implements Viewport {
 
   setBodies(bodies: readonly BodyData[]): void {
     this.disposeBodies(this.bodies);
-    this.bodies = bodies.map((b) => this.makeBody(b, this.bodyGroup, false));
+    this.bodies = bodies.map((b, i) => this.makeBody(b, this.bodyGroup, false, i));
+    this.analysis.refreshDepthSlots();
+    this.updateGround();
     this.afterContentChange();
   }
 
@@ -314,6 +790,19 @@ class ThreeViewport implements Viewport {
     this.disposeSketches(this.sketches);
     this.sketches = sketches.map((s) => this.makeSketch(s, this.sketchGroup, ORDER.sketch));
     this.afterContentChange();
+  }
+
+  setAnalysis(content: AnalysisContent | null): void {
+    this.analysis.set(content);
+    this.analysisCovers = content?.surfaces ?? [];
+    for (const b of this.bodies) this.applyDisplayTo(b);
+    this.analysis.setSurfacesVisible(displayLook(this.displayStyle).faces === "shaded");
+    this.requestRender();
+  }
+
+  /** For the tests: what the analysis view draws right now. */
+  analysisInfo(): { surfaces: number; triangles: number; combSegments: number; hiddenBodies: string[] } {
+    return { ...this.analysis.info(), hiddenBodies: this.bodies.filter((b) => !b.mesh.visible).map((b) => b.data.id) };
   }
 
   setProfiles(profiles: readonly ProfileData[] | null): void {
@@ -338,29 +827,29 @@ class ThreeViewport implements Viewport {
   setPreview(preview: PreviewData | null): void {
     this.disposeBodies(this.previewBodies);
     this.disposeSketches(this.previewSketches);
-    this.previewBodies = (preview?.bodies ?? []).map((b) => this.makeBody(b, this.previewGroup, true));
+    this.previewBodies = (preview?.bodies ?? []).map((b, i) => this.makeBody(b, this.previewGroup, true, i));
     this.previewSketches = (preview?.sketches ?? []).map((s) => this.makeSketch(s, this.previewGroup, ORDER.preview));
     this.requestRender();
   }
 
-  private makeBody(data: BodyData, group: THREE.Group, preview: boolean): BodyView {
+  private makeBody(data: BodyData, group: THREE.Group, preview: boolean, index: number): BodyView {
     const problem = validateBody(data);
     if (problem) throw new Error(problem);
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(data.positions, 3));
+    const bounds = bodyBounds(data);
+    // Far from the origin the vertices go to the GPU relative to an anchor near the body (the engine's world data stays for picking).
+    const local = rebase(data.positions, bounds);
+    const [ax, ay, az] = local.anchor;
+    geometry.setAttribute("position", new THREE.BufferAttribute(local.positions, 3));
     geometry.setAttribute("normal", new THREE.BufferAttribute(data.normals, 3));
     geometry.setIndex(new THREE.BufferAttribute(data.indices, 1));
-    const bounds = bodyBounds(data);
-    geometry.boundingBox = new THREE.Box3(new THREE.Vector3(...bounds.min), new THREE.Vector3(...bounds.max));
+    geometry.boundingBox = new THREE.Box3(new THREE.Vector3(bounds.min[0] - ax, bounds.min[1] - ay, bounds.min[2] - az), new THREE.Vector3(bounds.max[0] - ax, bounds.max[1] - ay, bounds.max[2] - az));
     geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
-    let material: THREE.Material = preview ? this.previewMaterial : this.bodyMaterial;
-    let ownMaterial: THREE.MeshStandardMaterial | null = null;
     // A preview is drawn in the preview style whatever colour the body has: that is what tells it from the real bodies.
-    if (data.color && !preview) {
-      ownMaterial = this.makeBodyMaterial(data.color, preview);
-      material = ownMaterial;
-    }
+    const ownColour = !preview && data.color !== undefined;
+    const material = preview ? this.previewMaterial : this.makeBodyMaterial(data.color ?? this.style.body.left, false, index);
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(ax, ay, az);
     group.add(mesh);
     const edges = data.edges && data.edges.ids.length > 0 ? bodyEdgeSegments(data.edges) : null;
     let edgeLayer: LineLayer | null = null;
@@ -368,23 +857,113 @@ class ThreeViewport implements Viewport {
     if (edges && edges.segmentCount > 0) {
       const layerGeometry = { positions: edges.positions, distanceStart: edges.distanceStart, distanceEnd: edges.distanceEnd };
       edgeLayer = new LineLayer(layerGeometry, { renderOrder: ORDER.bodyEdges });
-      edgeLayer.applyStyle(preview ? this.style.preview.edge : this.style.lines.bodyEdge);
       group.add(edgeLayer.group);
       // A translucent preview shows its hidden edges through itself anyway; only real bodies get a layer for them.
       if (!preview) {
-        hiddenLayer = new LineLayer(layerGeometry, { renderOrder: ORDER.hiddenEdges, behindSolids: true });
-        hiddenLayer.applyStyle(this.style.lines.hiddenEdge);
-        hiddenLayer.visible = this.hiddenEdgesVisible;
+        hiddenLayer = LineLayer.sharing(edgeLayer, { renderOrder: ORDER.hiddenEdges, behindSolids: true });
         group.add(hiddenLayer.group);
       }
     }
-    return { data, geometry, mesh, ownMaterial, faceIndex: buildFaceIndex(data.faceIds), bounds, edges, edgeLayer, hiddenLayer };
+    // The outline of curved faces: the candidates are found once, the test runs on the GPU in every frame.
+    let silhouetteLayer: LineLayer | null = null;
+    let silhouetteHiddenLayer: LineLayer | null = null;
+    const candidates = silhouetteCandidates(data);
+    if (candidates.count > 0) {
+      const segmentGeometry = { positions: candidates.positions, normalsA: candidates.normalsA, normalsB: candidates.normalsB, ...silhouetteDashPhase(candidates.positions) };
+      silhouetteLayer = new LineLayer(segmentGeometry, { renderOrder: ORDER.bodyEdges, silhouette: true });
+      group.add(silhouetteLayer.group);
+      if (!preview) {
+        silhouetteHiddenLayer = LineLayer.sharing(silhouetteLayer, { renderOrder: ORDER.hiddenEdges, behindSolids: true, silhouette: true });
+        group.add(silhouetteHiddenLayer.group);
+      }
+    }
+    const silhouetteDash = silhouetteLayer && candidates.count <= MAX_CHAINED_CANDIDATES ? { candidates, phases: null, seenFrom: null, inPixels: false } : null;
+    const view: BodyView = { data, geometry, mesh, material, ownColour, opacity: preview ? 1 : bodyOpacity(data.opacity), faceIndex: buildFaceIndex(data.faceIds), bounds, edges, edgeLayer, hiddenLayer, silhouetteLayer, silhouetteHiddenLayer, silhouetteDash, preview, holes: null };
+    this.styleBodyLines(view);
+    this.applyBodyOpacity(view);
+    this.applyDisplayTo(view);
+    return view;
+  }
+
+  /** The line styles of a body's edges and outline: a preview draws both in its own dashed style, a body in the theme's line kinds. */
+  private styleBodyLines(b: BodyView): void {
+    const s = this.style;
+    b.edgeLayer?.applyStyle(b.preview ? s.preview.edge : s.lines.bodyEdge);
+    b.hiddenLayer?.applyStyle(s.lines.hiddenEdge);
+    b.silhouetteLayer?.applyStyle(b.preview ? s.preview.edge : s.lines.silhouette);
+    b.silhouetteHiddenLayer?.applyStyle(s.lines.hiddenEdge);
+  }
+
+  /**
+   * What the display style shows of a body (display-style.ts): the faces shaded, as depth only or not at all, and which of its line
+   * layers. Only visibility and the face material change: nothing is uploaded again. A preview keeps its own look in every style.
+   */
+  private applyDisplayTo(b: BodyView): void {
+    if (b.preview) {
+      if (b.edgeLayer) b.edgeLayer.visible = true;
+      if (b.silhouetteLayer) b.silhouetteLayer.visible = true;
+      return;
+    }
+    const look = displayLook(this.displayStyle);
+    // An analysis surface colours the faces it covers (only where faces are shaded): the body's own faces there are not drawn.
+    const covers = look.faces === "shaded" ? this.analysisCovers.filter((c) => c.bodyId === b.data.id) : [];
+    const whole = covers.some((c) => c.replacesFaces === null);
+    const replaced = whole ? null : [...new Set(covers.flatMap((c) => c.replacesFaces ?? []))];
+    const lines = !covers.some((c) => !c.showEdges);
+    this.useFacesWithout(b, replaced);
+    const nothingLeft = replaced !== null && replaced.length > 0 && b.mesh.geometry.index?.count === 0;
+    b.mesh.visible = look.faces !== "none" && !whole && !nothingLeft;
+    const material = look.faces === "depth" ? this.depthMaterial : b.material;
+    if (b.mesh.material !== material) b.mesh.material = material;
+    if (b.edgeLayer) b.edgeLayer.visible = look.edges && lines;
+    if (b.hiddenLayer) b.hiddenLayer.visible = look.hiddenEdges && lines;
+    if (b.silhouetteLayer) b.silhouetteLayer.visible = look.silhouettes && lines;
+    if (b.silhouetteHiddenLayer) b.silhouetteHiddenLayer.visible = look.silhouettes && look.hiddenEdges && lines;
+    this.updatePrepassLayer(b);
+  }
+
+  /**
+   * Draws the body's display mesh without the given faces (the ones an analysis surface replaces), or whole again (null). The mesh without
+   * them shares the vertex attributes of the whole one, only its index is its own; it is made once per set of faces.
+   */
+  private useFacesWithout(b: BodyView, faces: readonly number[] | null): void {
+    if (b.preview || faces === null || faces.length === 0) {
+      if (b.mesh.geometry !== b.geometry) b.mesh.geometry = b.geometry;
+      return;
+    }
+    const key = faces.join(",");
+    if (!b.holes || b.holes.key !== key) {
+      b.holes?.geometry.dispose();
+      const skip = new Set(faces);
+      const source = b.data.indices;
+      const ids = b.data.faceIds;
+      const kept = new Uint32Array(source.length);
+      let n = 0;
+      for (let t = 0; t < ids.length; t++) {
+        if (skip.has(ids[t]!)) continue;
+        kept[n++] = source[t * 3]!;
+        kept[n++] = source[t * 3 + 1]!;
+        kept[n++] = source[t * 3 + 2]!;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", b.geometry.getAttribute("position"));
+      geometry.setAttribute("normal", b.geometry.getAttribute("normal"));
+      geometry.setIndex(new THREE.BufferAttribute(kept.slice(0, n), 1));
+      geometry.boundingBox = b.geometry.boundingBox;
+      geometry.boundingSphere = b.geometry.boundingSphere;
+      b.holes = { key, geometry };
+    }
+    b.mesh.geometry = b.holes.geometry;
   }
 
   private makeSketch(data: SketchData, group: THREE.Group, order: number): SketchView {
     const layers: SketchView["layers"] = [];
+    // Circles and arcs are drawn for the zoom they are seen at (the box around them only).
+    const arcBounds = sketchArcBounds(data);
+    const arcLevel = sketchHasArcs(data) ? nextArcLevel(null, largestPixelScale(this.view, this.lens, arcBounds)) : null;
+    const segments = sketchSegments(data, arcLevel === null ? undefined : arcScaleOfLevel(arcLevel));
     let bounds = emptyBounds();
-    for (const [kind, buffers] of sketchSegments(data)) {
+    for (const [kind, buffers] of segments) {
       if (buffers.segmentCount === 0) continue;
       const layer = new LineLayer({ positions: buffers.positions, distanceStart: buffers.distanceStart, distanceEnd: buffers.distanceEnd }, { renderOrder: order });
       layer.applyStyle(this.style.lines[kind]);
@@ -392,15 +971,132 @@ class ThreeViewport implements Viewport {
       layers.push({ kind, buffers, layer });
       bounds = unionBounds(bounds, segmentBounds(buffers));
     }
-    return { data, layers, bounds };
+    return { data, layers, bounds, arcBounds, arcLevel };
+  }
+
+  /**
+   * Keeps circles and arcs of finished sketches below ARC_TOLERANCE_PX of chord error on screen. Runs before every frame but only
+   * re-tessellates when the zoom has moved a sketch to another level (nextArcLevel, with hysteresis), so orbiting at a constant
+   * distance uploads nothing. Returns true when a sketch changed.
+   */
+  private updateSketchTessellation(): boolean {
+    let changed = false;
+    for (const sk of [...this.sketches, ...this.previewSketches]) {
+      if (sk.arcLevel === null) continue;
+      const level = nextArcLevel(sk.arcLevel, largestPixelScale(this.view, this.lens, sk.arcBounds));
+      if (level === sk.arcLevel) continue;
+      sk.arcLevel = level;
+      const segments = sketchSegments(sk.data, arcScaleOfLevel(level));
+      for (const l of sk.layers) {
+        const buffers = segments.get(l.kind);
+        if (!buffers || buffers.segmentCount === 0) continue;
+        l.buffers = buffers;
+        l.layer.replaceGeometry({ positions: buffers.positions, distanceStart: buffers.distanceStart, distanceEnd: buffers.distanceEnd });
+      }
+      changed = true;
+    }
+    return changed;
+  }
+
+  /**
+   * For the tests: draws `frames` orbit steps back to back, without waiting for the screen, and waits until the GPU has finished
+   * them. The time per frame is what the GPU and the CPU need for one frame, also where it lies far below the screen's refresh
+   * interval (the orbit measured through animation frames stops at that interval).
+   */
+  async benchmarkFrames(frames: number, dxPx: number, mode: "motion" | "rest" = "motion"): Promise<{ frames: number; msPerFrame: number }> {
+    const backend = this.renderer.backend as unknown as { isWebGPUBackend?: boolean; gl?: WebGL2RenderingContext; device?: GPUDevice };
+    const finish = async (): Promise<void> => {
+      if (backend.isWebGPUBackend && backend.device) await backend.device.queue.onSubmittedWorkDone();
+      else if (backend.gl) backend.gl.readPixels(0, 0, 1, 1, backend.gl.RGBA, backend.gl.UNSIGNED_BYTE, new Uint8Array(4));
+    };
+    // "rest": one rest sample after the other at a standing camera (shift, effects, accumulation); "motion": orbit steps.
+    const count = Math.max(1, this.rest.frameCount);
+    const restPlan = (k: number): FramePlan => ({ kind: "rest", sample: k, jitter: restJitter(k, this.graphics.restSamples), weight: accumulationWeight(k), fade: 1, last: false, fromMotion: false });
+    const step = (i: number): void => {
+      if (mode === "rest" && this.pipeline) {
+        this.draw(restPlan(i % count));
+        return;
+      }
+      this.orbitWith(dxPx, 0, null);
+      this.draw(this.pipeline ? { kind: "motion", moved: true } : null);
+    };
+    step(0);
+    await finish();
+    const t0 = performance.now();
+    for (let i = 1; i <= frames; i++) step(i);
+    await finish();
+    return { frames, msPerFrame: (performance.now() - t0) / Math.max(1, frames) };
+  }
+
+  /**
+   * For the tests: copies each frame drawn from now on right after it is drawn (scaled to at most `maxSide` pixels on the longer
+   * side), with what kind of frame it was, until `count` frames are copied or nothing more will be drawn without a new change.
+   */
+  recordFrames(count: number, maxSide: number): Promise<RecordedFrame[]> {
+    this.recorder?.resolve(this.recorder.frames);
+    return new Promise((resolve) => {
+      this.recorder = { left: Math.max(1, count), maxSide, frames: [], resolve };
+    });
+  }
+
+  /** Copies the frame just drawn for recordFrames (the drawing buffer is cleared once the frame is handed to the screen). */
+  private recordFrame(kind: string, sample: number): void {
+    const rec = this.recorder;
+    if (!rec) return;
+    const source = this.canvas;
+    const scale = Math.min(1, rec.maxSide / Math.max(1, source.width, source.height));
+    const width = Math.max(1, Math.round(source.width * scale)), height = Math.max(1, Math.round(source.height * scale));
+    const out = document.createElement("canvas");
+    out.width = width;
+    out.height = height;
+    const context = out.getContext("2d", { willReadFrequently: true });
+    if (context) {
+      context.drawImage(source, 0, 0, width, height);
+      rec.frames.push({ kind, sample, width, height, pixels: context.getImageData(0, 0, width, height).data });
+    }
+    rec.left--;
+  }
+
+  /** Ends recordFrames once enough frames are copied or the view has settled. */
+  private finishRecording(): void {
+    const rec = this.recorder;
+    if (!rec || (rec.left > 0 && !this.settled())) return;
+    this.recorder = null;
+    rec.resolve(rec.frames);
+  }
+
+  /** For the tests: the state of the rest image and which passes the last frame drew. */
+  restInfo(): { pipeline: boolean; frames: number; samplesDone: number; moving: boolean; lastFrame: string; passes: Record<string, boolean> | null; waiting: boolean } {
+    return {
+      pipeline: this.pipeline !== null,
+      frames: this.rest.frameCount,
+      samplesDone: this.rest.samplesDone,
+      moving: this.rest.moving,
+      lastFrame: this.lastFrameKind,
+      passes: this.pipeline ? { ...this.pipeline.stats.last } : null,
+      waiting: this.restTimer !== null || this.rest.wantsMore,
+    };
+  }
+
+  /** For the tests: the depth buffer, where the ground is, how often its shadow map was rendered, the render origin and pixel ratio. */
+  graphicsInfo(): { reversedDepth: boolean; ground: { center: number[]; half: number } | null; shadowRenders: number; renderOrigin: number[]; pixelRatio: number } {
+    const g = this.groundPlace;
+    return { reversedDepth: this.backendInfo.reversedDepth, ground: g ? { center: [...g.center], half: g.half } : null, shadowRenders: this.shadowRenders, renderOrigin: [...this.renderOrigin], pixelRatio: this.renderer.getPixelRatio() };
+  }
+
+  /** Circles and arcs of a finished sketch are drawn for this zoom level (tests); null without arcs or for an unknown sketch. */
+  sketchArcLevel(sketchId: string): number | null {
+    return this.sketches.find((s) => s.data.id === sketchId)?.arcLevel ?? null;
   }
 
   private disposeBodies(list: BodyView[]): void {
     for (const b of list) {
       b.mesh.parent?.remove(b.mesh);
       b.geometry.dispose();
-      b.ownMaterial?.dispose();
-      for (const layer of [b.edgeLayer, b.hiddenLayer]) {
+      b.holes?.geometry.dispose();
+      if (!b.preview) b.material.dispose();
+      // The sharing layers first: they only draw the buffers their source owns.
+      for (const layer of [b.hiddenLayer, b.silhouetteHiddenLayer, b.edgeLayer, b.silhouetteLayer]) {
         if (!layer) continue;
         layer.group.parent?.remove(layer.group);
         layer.dispose();
@@ -436,6 +1132,8 @@ class ThreeViewport implements Viewport {
     switch (ref.kind) {
       case "plane": return true;
       case "face": return this.bodies.some((b) => b.data.id === ref.bodyId && b.faceIndex.has(ref.faceId));
+      case "body": return this.bodies.some((b) => b.data.id === ref.bodyId);
+      case "component": return this.bodies.some((b) => b.data.component === ref.componentId);
       case "edge": return this.bodies.some((b) => b.data.id === ref.bodyId && b.edges?.owners.includes(ref.edgeId));
       case "sketch": return this.sketches.some((s) => s.data.id === ref.sketchId && s.data.entities.some((e) => e.id === ref.entityId));
       case "profile": return this.profileLayer.has(ref.sketchId, ref.regionId);
@@ -444,40 +1142,288 @@ class ThreeViewport implements Viewport {
 
   setGridVisible(visible: boolean): void {
     this.grid.gridVisible = visible;
-    this.grid.setAxisHover(null);
-    this.requestRender();
+    this.applyOriginVisibility();
   }
 
   setOriginVisible(visible: boolean): void {
-    this.grid.originVisible = visible;
-    this.grid.setAxisHover(null);
-    this.requestRender();
+    this.originVisible = visible;
+    this.applyOriginVisibility();
   }
 
-  setOriginPlanesVisible(visible: boolean): void {
-    this.originPlanesVisible = visible;
-    this.rebuildPlanes();
-    if (!visible) {
-      const drop = (r: EntityRef | null) => r?.kind === "plane";
-      this.selection = this.selection.filter((r) => !drop(r));
-      if (drop(this.hover)) this.hover = null;
+  setOriginParts(parts: OriginParts): void {
+    this.partsShown = {
+      planes: { xy: parts.planes?.xy ?? true, xz: parts.planes?.xz ?? true, yz: parts.planes?.yz ?? true },
+      axes: [parts.axes?.x ?? true, parts.axes?.y ?? true, parts.axes?.z ?? true],
+    };
+    this.applyOriginVisibility();
+  }
+
+  setPlaneChoice(on: boolean): void {
+    this.planeChoice = on;
+    this.applyOriginVisibility();
+  }
+
+  /** The eyes, the grid, the plane choice and the open sketch in one value (origin-visibility.ts decides from it). */
+  private originState(): OriginState {
+    return { originVisible: this.originVisible, planes: this.partsShown.planes, axes: this.partsShown.axes, gridVisible: this.grid.gridVisible, planeChoice: this.planeChoice, inSketchPlane: this.grid.inSketchPlane };
+  }
+
+  /** True while the origin plane is drawn (and so can be hovered and picked). */
+  private planeDrawn(id: PlaneId): boolean {
+    return planeDrawn(this.originState(), id);
+  }
+
+  /** True while the origin axis is drawn. */
+  private axisDrawn(axis: AxisIndex): boolean {
+    return axisDrawn(this.originState(), axis);
+  }
+
+  private anyAxisDrawn(): boolean {
+    return this.axisDrawn(0) || this.axisDrawn(1) || this.axisDrawn(2);
+  }
+
+  /** Brings everything that depends on the eyes of the origin, the grid, the plane choice and the open sketch up to date. */
+  private applyOriginVisibility(): void {
+    for (const p of this.planes) {
+      const drawn = this.planeDrawn(p.id);
+      p.fill.visible = drawn;
+      p.outline.visible = drawn;
     }
+    this.axes.setShown([this.axisDrawn(0), this.axisDrawn(1), this.axisDrawn(2)]);
+    const point = pointDrawn(this.originState());
+    this.originPointRing.group.visible = point && this.originPointRing.count > 0;
+    this.originPointDisc.group.visible = point && this.originPointDisc.count > 0;
+    if (!this.anyAxisDrawn()) this.axes.setHover(null);
+    const dropPlane = (r: EntityRef | null) => r?.kind === "plane" && !this.planeDrawn(r.plane);
+    this.selection = this.selection.filter((r) => !dropPlane(r));
+    if (dropPlane(this.hover)) this.hover = null;
+    if (this.originHover && (this.originHover.kind === "plane" ? !this.planeDrawn(this.originHover.plane) : !this.axisDrawn(axisIndexOf(this.originHover.axis)))) this.setOriginHover(null);
     this.highlightDirty = true;
     this.requestRender();
   }
 
-  setHiddenEdgesVisible(visible: boolean): void {
-    this.hiddenEdgesVisible = visible;
-    for (const b of this.bodies) if (b.hiddenLayer) b.hiddenLayer.visible = visible;
+  originInfo(): OriginInfo {
+    const state = this.originState();
+    return {
+      edge: this.planeEdge(),
+      planes: { xy: planeDrawn(state, "xy"), xz: planeDrawn(state, "xz"), yz: planeDrawn(state, "yz") },
+      axes: [axisDrawn(state, 0), axisDrawn(state, 1), axisDrawn(state, 2)],
+      point: pointDrawn(state),
+      choice: this.planeChoice,
+      hover: this.originHover,
+    };
+  }
+
+  /** Tells the host which plane or axis the pointer is on (only when that changed). */
+  private setOriginHover(next: OriginHover | null): void {
+    const same = (a: OriginHover | null, b: OriginHover | null) => (a === null || b === null ? a === b : a.kind === b.kind && (a.kind === "plane" ? a.plane === (b as { plane: PlaneId }).plane : a.axis === (b as { axis: string }).axis));
+    if (same(this.originHover, next)) return;
+    this.originHover = next;
+    for (const l of this.listeners.originHover) l(next);
+  }
+
+  /** The disc and the ring of the origin point, in the colours of the style. Sizes are px; the place and the scale follow the camera in draw(). */
+  private styleOriginPoint(): void {
+    const o = this.style.originPoint;
+    this.originPointRing.set([{ u: 0, v: 0, radiusPx: o.haloRadiusPx, color: o.haloColor }]);
+    this.originPointRing.setRingInner(o.radiusPx / o.haloRadiusPx);
+    this.originPointRing.setOpacity(o.haloOpacity);
+    this.originPointDisc.set([{ u: 0, v: 0, radiusPx: o.radiusPx, color: o.color }]);
+    this.applyOriginVisibility();
+  }
+
+  setDisplayStyle(style: DisplayStyle): void {
+    if (style === this.displayStyle) return;
+    this.displayStyle = style;
+    for (const b of this.bodies) this.applyDisplayTo(b);
+    this.analysis.setSurfacesVisible(displayLook(style).faces === "shaded");
+    this.updateGround();
+    this.configureRest();
     this.requestRender();
+  }
+
+  getDisplayStyle(): DisplayStyle {
+    return this.displayStyle;
   }
 
   setPickKinds(kinds: readonly PickKind[] | null): void {
     this.pickKinds = kinds ? new Set(kinds) : null;
   }
 
+  /** What picking may return: the host's restriction (setPickKinds) when there is one, otherwise what the selection filters let through. */
   private allowed(kind: PickKind): boolean {
-    return this.pickKinds === null || this.pickKinds.has(kind);
+    if (this.pickKinds !== null) return this.pickKinds.has(kind);
+    if (kind === "face") return wantsSurfaces(this.selectFilter);
+    if (kind === "edge") return this.selectFilter.edge;
+    if (kind === "sketch") return this.selectFilter.sketch;
+    return true;
+  }
+
+  setSelectFilter(filter: SelectFilter): void {
+    this.selectFilter = { ...filter };
+    // What is under the pointer may be another thing now.
+    this.clearHits();
+    if (this.hover) {
+      this.hover = null;
+      for (const l of this.listeners.hover) l(null);
+    }
+    this.highlightDirty = true;
+    this.requestRender();
+  }
+
+  getSelectFilter(): SelectFilter {
+    return this.selectFilter;
+  }
+
+  setSelectThrough(on: boolean): void {
+    if (this.selectThrough === on) return;
+    this.selectThrough = on;
+    this.clearHits();
+    // Hidden things are drawn through the others while the option is on (rebuildHighlights).
+    this.highlightDirty = true;
+    this.requestRender();
+  }
+
+  getSelectThrough(): boolean {
+    return this.selectThrough;
+  }
+
+  private componentOf(bodyId: string): string | null {
+    return this.bodies.find((b) => b.data.id === bodyId)?.data.component ?? null;
+  }
+
+  /**
+   * What the selection works on: the committed bodies and finished sketches. Every body hides what is behind it, whatever its opacity: the
+   * transparency of a body never decides what can be selected.
+   */
+  private selectScene(): SelectScene {
+    return {
+      view: this.view,
+      lens: this.lens,
+      bodies: this.bodies.map((b) => ({ id: b.data.id, component: b.data.component ?? null, positions: b.data.positions, indices: b.data.indices, faces: b.faceIndex, edges: b.edges })),
+      sketches: this.sketches.map((s) => ({ id: s.data.id, buffers: s.layers.map((l) => l.buffers) })),
+      linesSeeThrough: displayLook(this.displayStyle).linesSeeThrough,
+    };
+  }
+
+  selectRegion(region: Region, options?: { through?: boolean; filter?: SelectFilter }): EntityRef[] {
+    return selectInScene(this.selectScene(), { region, filter: options?.filter ?? this.selectFilter, through: options?.through ?? this.selectThrough });
+  }
+
+  hitStack(clientX: number, clientY: number): HitEntry[] {
+    const rect = this.canvas.getBoundingClientRect();
+    return this.hitStackLocal(clientX - rect.left, clientY - rect.top);
+  }
+
+  /**
+   * Everything under the pointer, nearest first: every surface the line of sight passes through (a face, or its body or component when
+   * faces are not wanted), the edges and sketch lines within a few pixels. A thing behind a solid is marked hidden. The order is the
+   * distance from the camera along the line of sight and nothing else: no transparency value decides what is chosen.
+   */
+  private hitStackLocal(x: number, y: number): HitEntry[] {
+    const basis = cameraBasis(this.view);
+    const ray = screenRay(this.view, this.lens, x, y, basis);
+    const forward = (t: number) => t * dot(ray.dir, basis.forward);
+    const at = (t: number): Vec3 => [ray.origin[0] + ray.dir[0] * t, ray.origin[1] + ray.dir[1] * t, ray.origin[2] + ray.dir[2] * t];
+    const filter = this.selectFilter;
+    const epsilon = Math.max(this.view.distance * 2e-3, 1e-4);
+    const seeThrough = displayLook(this.displayStyle).linesSeeThrough;
+    const surfaces: { bodyId: string; faceId: number; component: string | null; point: Vec3; depth: number }[] = [];
+    for (const body of this.bodies) {
+      if (!rayHitsBounds(ray, body.bounds)) continue;
+      for (const hit of rayMeshAll(ray, body.data.positions, body.data.indices)) {
+        surfaces.push({ bodyId: body.data.id, faceId: body.data.faceIds[hit.triangle]!, component: body.data.component ?? null, point: at(hit.t), depth: forward(hit.t) });
+      }
+    }
+    // Every solid surface hides what is behind it, also when the filters do not let it be picked itself.
+    let solidDepth = Infinity;
+    for (const h of surfaces) solidDepth = Math.min(solidDepth, h.depth);
+    const entries: HitEntry[] = [];
+    for (const h of surfaces) {
+      const ref = surfaceRef(filter, h.bodyId, h.faceId, h.component);
+      if (ref) entries.push({ ref, point: h.point, depth: h.depth, distancePx: 0, hidden: h.depth > solidDepth + epsilon });
+    }
+    if (filter.edge) {
+      for (const body of this.bodies) {
+        if (!body.edges) continue;
+        for (const hit of nearOwners(this.view, this.lens, body.edges, x, y, EDGE_PICK_PX, basis)) {
+          entries.push({ ref: { kind: "edge", bodyId: body.data.id, edgeId: hit.owner }, point: hit.point, depth: hit.depth, distancePx: hit.distancePx, hidden: !seeThrough && hit.depth > solidDepth + epsilon });
+        }
+      }
+    }
+    if (filter.sketch) {
+      for (const sketch of this.sketches) {
+        for (const l of sketch.layers) {
+          for (const hit of nearOwners(this.view, this.lens, l.buffers, x, y, SKETCH_PICK_PX, basis)) {
+            entries.push({ ref: { kind: "sketch", sketchId: sketch.data.id, entityId: hit.owner }, point: hit.point, depth: hit.depth, distancePx: hit.distancePx, hidden: !seeThrough && hit.depth > solidDepth + epsilon });
+          }
+        }
+      }
+    }
+    return orderHits(entries, epsilon);
+  }
+
+  private clearHits(): void {
+    const had = this.hitList.length > 0;
+    this.hitList = [];
+    this.hitIndex = 0;
+    this.hitSig = "";
+    this.hitWheel = 0;
+    if (had) for (const l of this.listeners.hits) l(null);
+  }
+
+  private emitHits(): void {
+    const entry = this.hitList[this.hitIndex];
+    const info: HitStackInfo | null = entry ? { index: this.hitIndex, count: this.hitList.length, entry, x: this.hitAt.x, y: this.hitAt.y } : null;
+    for (const l of this.listeners.hits) l(info);
+  }
+
+  /** The hover while "Durch auswählen" is on: the shown hit of the stack under the pointer (the nearest one when the stack is new). */
+  private updateThroughHover(x: number, y: number): void {
+    const stack = this.hitStackLocal(x, y);
+    if (stack.length === 0) {
+      this.clearHits();
+      this.updateHover(this.pickLocal(x, y));
+      return;
+    }
+    const sig = hitSignature(stack);
+    if (sig !== this.hitSig) {
+      this.hitSig = sig;
+      this.hitIndex = 0;
+    }
+    this.hitList = stack;
+    this.hitAt = { x, y };
+    const entry = stack[this.hitIndex]!;
+    this.updateHover({ ref: entry.ref, point: entry.point, depth: entry.depth, distancePx: entry.distancePx });
+    this.emitHits();
+  }
+
+  cycleHit(delta: number): void {
+    if (this.hitList.length === 0) return;
+    this.hitIndex = cycleIndex(this.hitIndex, this.hitList.length, delta);
+    const entry = this.hitList[this.hitIndex]!;
+    this.updateHover({ ref: entry.ref, point: entry.point, depth: entry.depth, distancePx: entry.distancePx });
+    this.emitHits();
+    this.requestRender();
+  }
+
+  setRegionInput(on: boolean): void {
+    this.regionInput = on;
+    if (!on) this.cancelRegionDrag();
+  }
+
+  cancelRegionDrag(): void {
+    const d = this.regionDrag;
+    if (!d) return;
+    if (this.canvas.hasPointerCapture(d.pointerId)) this.canvas.releasePointerCapture(d.pointerId);
+    this.regionDrag = null;
+    this.press = null;
+    this.emitRegion("cancel", d.start, d.start, { shift: false, ctrl: false, alt: false }, "mouse");
+  }
+
+  private emitRegion(phase: RegionDragEvent["phase"], start: { x: number; y: number }, point: { x: number; y: number }, modifiers: Modifiers, pointerType: string): void {
+    const event: RegionDragEvent = { phase, start: [start.x, start.y], point: [point.x, point.y], modifiers, pointerType };
+    for (const l of this.listeners.regionDrag) l(event);
   }
 
   contentBounds(): Bounds {
@@ -489,20 +1435,21 @@ class ThreeViewport implements Viewport {
   // --- origin planes --------------------------------------------------------------------------------------------
 
   /**
-   * Half size of the origin planes in mm: a small marker around the origin whose size on the screen is constant, a sixth of the
-   * view's shorter side (origin-planes.ts). It follows the zoom and the window, never the content, so the planes cannot cover the model.
+   * Edge of the origin planes in mm: a small marker in the corner of the positive octant whose size on the screen is constant, a sixth
+   * of the view's shorter side (origin-planes.ts). It follows the zoom and the window, never the content or the grid, so the planes
+   * cannot cover the model. The axes are measured in the same edge (three-axes.ts).
    */
-  private planeHalf(): number {
-    return originPlaneHalf(this.view, this.lens);
+  private planeEdge(): number {
+    return originPlaneEdge(this.view, this.lens);
   }
 
-  /** The planes are built with edges of 2 units and scaled to their size now, before every frame: no geometry is rebuilt by a zoom. */
+  /** The planes are built with edges of 1 unit and scaled to their size now, before every frame: no geometry is rebuilt by a zoom. */
   private scalePlanes(): void {
     if (this.planes.length === 0) return;
-    const h = this.planeHalf();
+    const edge = this.planeEdge();
     for (const p of this.planes) {
-      p.fill.scale.setScalar(h);
-      p.outline.group.scale.setScalar(h);
+      p.fill.scale.setScalar(edge);
+      p.outline.group.scale.setScalar(edge);
     }
   }
 
@@ -515,14 +1462,14 @@ class ThreeViewport implements Viewport {
       p.outline.dispose();
     }
     this.planes = [];
-    if (!this.originPlanesVisible) return;
     for (const id of planeIds) {
       const frame = originPlaneFrame(id);
-      const corners = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map((c) => planeToWorld(frame, c));
+      // The square from the origin out to one edge in the plane's own axes (the edge is 1 here; scalePlanes sets the real size).
+      const corners = originPlaneCorners(1).map((c) => planeToWorld(frame, [c[0], c[1]]));
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(corners.flat()), 3));
       geometry.setIndex([0, 1, 2, 0, 2, 3]);
-      const fillMaterial = new THREE.MeshBasicMaterial({ color: this.style.lines.plane.color, transparent: true, opacity: this.style.opacity.plane, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      const fillMaterial = new THREE.MeshBasicMaterial({ color: this.style.lines.plane.color, transparent: true, opacity: this.style.plane.rest.fillOpacity, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
       const fill = new THREE.Mesh(geometry, fillMaterial);
       // Below everything else that is drawn translucent (face highlights, profiles, sketch lines): content lies over the planes.
       fill.renderOrder = 1;
@@ -537,16 +1484,29 @@ class ThreeViewport implements Viewport {
       this.applyPlaneState(view);
     }
     this.scalePlanes();
+    this.applyOriginVisibility();
   }
 
+  /**
+   * A plane is quiet at rest, stronger while a sketch plane is chosen, strongest under the pointer; a selected plane takes the selection
+   * look. All in the theme's plane colour (the look of the three states comes from the style, see ViewportStyle.plane).
+   */
   private applyPlaneState(p: PlaneView): void {
     const selected = this.selection.some((r) => r.kind === "plane" && r.plane === p.id);
     const hovered = this.hover?.kind === "plane" && this.hover.plane === p.id;
-    const kind: LineKind = selected ? "selection" : hovered ? "hover" : "plane";
-    const opacity = selected ? this.style.opacity.selection : hovered ? this.style.opacity.hover : this.style.opacity.plane;
-    p.fillMaterial.color.set(this.style.lines[kind].color);
-    p.fillMaterial.opacity = opacity;
-    p.outline.applyStyle(this.style.lines[kind]);
+    if (selected) {
+      p.fillMaterial.color.set(this.style.lines.selection.color);
+      p.fillMaterial.opacity = this.style.opacity.selection;
+      p.outline.applyStyle(this.style.lines.selection);
+      p.outline.setOpacity(1);
+      return;
+    }
+    const look = this.style.plane[hovered ? "hover" : this.planeChoice ? "choose" : "rest"];
+    const line = this.style.lines.plane;
+    p.fillMaterial.color.set(line.color);
+    p.fillMaterial.opacity = look.fillOpacity;
+    p.outline.applyStyle({ ...line, width: look.lineWidth });
+    p.outline.setOpacity(look.lineOpacity);
   }
 
   // --- camera ---------------------------------------------------------------------------------------------------
@@ -559,20 +1519,28 @@ class ThreeViewport implements Viewport {
     this.moveTo(view, animate);
   }
 
+  /** Moves the camera to a view, eased or at once. The view is taken in the viewport's projection (a caller's view may not carry one). */
   private moveTo(target: ViewState, animate: boolean): void {
     this.autoFit = false;
     this.zoomEase = null;
-    if (!animate || this.motionReduced() || viewsAreEqual(this.view, target)) {
+    const goal = this.held(withProjection(target, this.projection));
+    const from = withProjection(this.view, this.projection);
+    // A projection that changed with this move (a recalled pose) applies from the first frame on; the zoom value carries over.
+    if (from.projection !== this.view.projection) {
+      this.view = from;
+      this.sketchLayerImpl.cameraChanged();
+    }
+    if (!animate || this.motionReduced() || viewsAreEqual(from, goal)) {
       this.animation = null;
-      this.applyView(target);
+      this.applyView(goal);
       return;
     }
-    this.animation = { from: this.view, to: target, start: performance.now(), duration: TRANSITION_MS };
+    this.animation = { from, to: goal, start: performance.now(), duration: TRANSITION_MS };
     this.requestRender();
   }
 
   private applyView(view: ViewState): void {
-    this.view = view;
+    this.view = this.held(view);
     this.sketchLayerImpl.cameraChanged();
     for (const l of this.listeners.view) l(this.getView());
     this.requestRender();
@@ -602,7 +1570,21 @@ class ThreeViewport implements Viewport {
   }
 
   goHome(animate = true): void {
+    this.moveTo(this.fittedView(startDirectionView(this.animation?.to ?? this.view, this.startDirection)), animate);
+  }
+
+  goIsometric(animate = true): void {
     this.moveTo(this.fittedView(homeView(this.animation?.to ?? this.view)), animate);
+  }
+
+  setStartDirection(start: StartDirection | null): void {
+    this.startDirection = start ? { direction: [...start.direction], up: [...start.up] } : null;
+  }
+
+  showStartView(): void {
+    this.goHome(false);
+    // goHome counts as a move; a document that was just opened has not been moved by the user, so the content that arrives still fits.
+    this.followContent();
   }
 
   fitAll(animate = true): void {
@@ -619,24 +1601,44 @@ class ThreeViewport implements Viewport {
   zoomToSelection(animate = true): boolean {
     let bounds = emptyBounds();
     for (const ref of this.selection) bounds = unionBounds(bounds, this.boundsOfRef(ref));
+    return this.frameBounds(bounds, animate);
+  }
+
+  zoomToTarget(target: FitTarget, animate = true): boolean {
+    return this.frameBounds(this.boundsOfTarget(target), animate);
+  }
+
+  /** The one framing routine of "Zoom auf Auswahl": the box with a 25 % margin; false (and no move) when the box is empty. */
+  private frameBounds(bounds: Bounds, animate: boolean): boolean {
     if (isEmptyBounds(bounds)) return false;
     this.moveTo(fitBounds(this.animation?.to ?? this.view, this.lens, bounds, 1.25), animate);
     return true;
   }
 
+  private boundsOfTarget(target: FitTarget): Bounds {
+    if (target.kind === "sketch") return this.sketches.find((x) => x.data.id === target.sketchId)?.bounds ?? emptyBounds();
+    return this.boundsOfRef(target);
+  }
+
   private boundsOfRef(ref: EntityRef): Bounds {
     switch (ref.kind) {
       case "plane": {
-        const h = this.planeHalf();
+        const edge = this.planeEdge();
         const frame = originPlaneFrame(ref.plane);
         let b = emptyBounds();
-        for (const c of [[-h, -h], [h, h]] as const) b = expandBounds(b, planeToWorld(frame, c));
+        for (const c of [[0, 0], [edge, edge]] as const) b = expandBounds(b, planeToWorld(frame, c));
         return b;
       }
       case "face": {
         const body = this.bodies.find((x) => x.data.id === ref.bodyId);
         const tris = body?.faceIndex.get(ref.faceId);
         return body && tris ? trianglesBounds(body.data, tris) : emptyBounds();
+      }
+      case "body": return this.bodies.find((x) => x.data.id === ref.bodyId)?.bounds ?? emptyBounds();
+      case "component": {
+        let b = emptyBounds();
+        for (const x of this.bodies) if (x.data.component === ref.componentId) b = unionBounds(b, x.bounds);
+        return b;
       }
       case "edge": {
         const body = this.bodies.find((x) => x.data.id === ref.bodyId);
@@ -663,11 +1665,119 @@ class ThreeViewport implements Viewport {
     this.orbitPivot = point;
   }
 
+  setOrbitAroundPointer(on: boolean): void {
+    this.orbitAroundPointer = on;
+  }
+
+  getOrbitAroundPointer(): boolean {
+    return this.orbitAroundPointer;
+  }
+
+  /**
+   * The point an orbit that starts at this client point turns around: the host's fixed pivot; else, while orbitAroundPointer is on,
+   * the surface point of the body face under the pointer (the same CPU picking as hover); else none (the view target). Nothing is
+   * drawn at the point.
+   */
+  private pivotAt(clientX: number, clientY: number): Vec3 | null {
+    if (this.orbitPivot) return this.orbitPivot;
+    if (!this.orbitAroundPointer) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    const ray = screenRay(this.view, this.lens, clientX - rect.left, clientY - rect.top);
+    const hit = this.nearestSolid(ray);
+    return hit ? [ray.origin[0] + ray.dir[0] * hit.t, ray.origin[1] + ray.dir[1] * hit.t, ray.origin[2] + ray.dir[2] * hit.t] : null;
+  }
+
+  beginOrbit(clientX: number, clientY: number): void {
+    this.gesturePivot = this.pivotAt(clientX, clientY);
+    this.hostOrbit = true;
+  }
+
+  endOrbit(): void {
+    this.gesturePivot = null;
+    this.hostOrbit = false;
+  }
+
+  setProjection(projection: Projection, _animate = true): void {
+    // A held direction is a standard view: it stays orthographic.
+    if (projection === this.projection || this.directionLock) return;
+    this.projection = projection;
+    // The zoom value stays as it is, so the target keeps its size on the screen: the orthographic height is derived from the
+    // camera's own distance once, here, and from then on only zooming changes it.
+    if (this.animation) {
+      this.animation.from = withProjection(this.animation.from, projection);
+      this.animation.to = withProjection(this.animation.to, projection);
+    }
+    this.applyView(withProjection(this.view, projection));
+  }
+
+  getProjection(): Projection {
+    return this.projection;
+  }
+
+  setOrbitMode(mode: OrbitMode, animate = true): void {
+    this.orbitMode = mode;
+    if (mode !== "turntable") return;
+    // A turntable keeps Z vertical: a view the free orbit rolled is levelled (the eye stays, the picture turns upright).
+    const goal = this.animation?.to ?? this.view;
+    if (goal.roll) this.moveTo(levelView(goal), animate);
+  }
+
+  getOrbitMode(): OrbitMode {
+    return this.orbitMode;
+  }
+
+  setDirectionLock(lock: DirectionLock | null): void {
+    this.directionLock = lock ? { azimuth: lock.azimuth, elevation: lock.elevation } : null;
+    if (!lock) return;
+    // Held at once: a running transition ends, the view turns to the direction and goes orthographic (the zoom value stays).
+    this.projection = "orthographic";
+    this.animation = null;
+    this.zoomEase = null;
+    this.applyView(this.view);
+  }
+
+  getDirectionLock(): DirectionLock | null {
+    return this.directionLock ? { ...this.directionLock } : null;
+  }
+
+  /** The view with the held direction (upright, orthographic), or unchanged without a lock. */
+  private held(view: ViewState): ViewState {
+    const lock = this.directionLock;
+    if (!lock) return view;
+    return withProjection(withRoll({ ...view, azimuth: lock.azimuth, elevation: lock.elevation }, 0), "orthographic");
+  }
+
+  followContent(): void {
+    this.autoFit = true;
+  }
+
+  followsContent(): boolean {
+    return this.autoFit;
+  }
+
+  getCameraPose(): CameraPose {
+    return poseOfView(this.animation?.to ?? this.view, this.lens);
+  }
+
+  setCameraPose(pose: CameraPose, animate = true): void {
+    const view = viewOfPose(pose, this.lens);
+    // A pose without usable numbers (a damaged document) leaves the camera where it is.
+    if (!view) return;
+    if (!this.directionLock) this.projection = view.projection ?? "perspective";
+    this.moveTo(view, animate);
+  }
+
   orbitBy(dxPx: number, dyPx: number): void {
+    this.orbitWith(dxPx, dyPx, this.orbitPivot ?? this.gesturePivot);
+  }
+
+  /** One step of an orbit in the current mode, around the pivot (null = the view target). */
+  private orbitWith(dxPx: number, dyPx: number, pivot: Vec3 | null): void {
+    // A held direction does not turn (pan and zoom still work).
+    if (this.directionLock) return;
     this.autoFit = false;
     this.animation = null;
-    const next = orbitByPixels(this.view, dxPx, dyPx, this.orbitPivot ?? undefined);
-    this.applyView(next);
+    this.applyView(orbitInMode(this.orbitMode, this.view, dxPx, dyPx, pivot ?? undefined));
   }
 
   panBy(dxPx: number, dyPx: number): void {
@@ -732,21 +1842,101 @@ class ThreeViewport implements Viewport {
     return this.sketchLayerImpl;
   }
 
+  /** Something visible changed: draw a frame (the rest image starts again). */
   requestRender(): void {
+    this.rest.invalidate();
+    this.scheduleFrame();
+  }
+
+  /** A frame without a change of its own (a wait for idle, a capture, the next rest sample). */
+  private scheduleFrame(): void {
     if (this.disposed || this.rafId !== 0) return;
     this.rafId = requestAnimationFrame((now) => this.frame(now));
+  }
+
+  /** A drag that orbits or pans is held: the camera may move any moment, so the view stays at moving frames. */
+  private gestureActive(): boolean {
+    return this.drag !== null || this.hostOrbit;
+  }
+
+  /** The rest frames start when the camera has stood still for REST_DELAY_MS (checked again while a drag is held). */
+  private armRestTimer(): void {
+    this.clearRestTimer();
+    const wait = this.gestureActive() ? REST_DELAY_MS : Math.max(0, this.rest.restAt - performance.now()) + 1;
+    this.restTimer = setTimeout(() => {
+      this.restTimer = null;
+      if (this.disposed || !this.pipeline) return;
+      if (this.gestureActive()) {
+        this.armRestTimer();
+        return;
+      }
+      this.scheduleFrame();
+    }, wait);
+  }
+
+  /** Nothing more will be drawn without a new change: no rest frame is due (or a held drag keeps the view at moving frames). */
+  private settled(): boolean {
+    if (!this.pipeline) return true;
+    if (this.gestureActive()) return true;
+    return this.restTimer === null && !this.rest.wantsMore;
   }
 
   whenIdle(): Promise<void> {
     return new Promise((resolve) => {
       this.idleWaiters.push(resolve);
-      this.requestRender();
+      this.scheduleFrame();
     });
+  }
+
+  capture(maxSide: number): Promise<Uint8Array | null> {
+    return new Promise((resolve) => {
+      if (this.disposed) {
+        resolve(null);
+        return;
+      }
+      this.captures.push({ maxSide, resolve });
+      this.scheduleFrame();
+    });
+  }
+
+  /** Reads the canvas right after it was drawn (the drawing buffer is cleared after the frame is handed to the screen). */
+  private flushCaptures(): void {
+    const jobs = this.captures.splice(0);
+    const source = this.canvas;
+    for (const job of jobs) {
+      try {
+        const longest = Math.max(source.width, source.height);
+        if (longest === 0) {
+          job.resolve(null);
+          continue;
+        }
+        const scale = Math.min(1, job.maxSide / longest);
+        const out = document.createElement("canvas");
+        out.width = Math.max(1, Math.round(source.width * scale));
+        out.height = Math.max(1, Math.round(source.height * scale));
+        const context = out.getContext("2d");
+        if (!context) {
+          job.resolve(null);
+          continue;
+        }
+        context.drawImage(source, 0, 0, out.width, out.height);
+        out.toBlob((blob) => {
+          if (!blob) job.resolve(null);
+          else blob.arrayBuffer().then((buffer) => job.resolve(new Uint8Array(buffer)), () => job.resolve(null));
+        }, "image/png");
+      } catch {
+        job.resolve(null);
+      }
+    }
   }
 
   private frame(now: number): void {
     this.rafId = 0;
     if (this.disposed) return;
+    // Without a device nothing can be drawn; the recovery asks for a frame when the new renderer runs.
+    if (this.graphicsState !== "ok") return;
+    // A window moved to a monitor of another scale changes the ratio without a resize of the view.
+    if (this.syncPixelRatio()) this.sketchLayerImpl.cameraChanged();
     this.stepZoomEase(now);
     if (this.animation) {
       const a = this.animation;
@@ -760,11 +1950,18 @@ class ThreeViewport implements Viewport {
       }
     }
     this.runHoverPick();
+    // Highlights of sketch entities copy their segments, so they follow a new tessellation.
+    if (this.updateSketchTessellation() && [...this.selection, ...(this.hover ? [this.hover] : [])].some((r) => r.kind === "sketch")) this.highlightDirty = true;
     if (this.highlightDirty) this.rebuildHighlights();
     this.sketchLayerImpl.beforeRender();
 
     const t0 = performance.now();
-    this.draw();
+    const plan = this.planFrame(now);
+    this.draw(plan);
+    if (plan) this.rest.commit(plan, now);
+    this.lastFrameKind = plan ? plan.kind : "direct";
+    const size = this.renderer.getDrawingBufferSize(this.bufferSize);
+    this.lastDrawn = { view: this.getView(), width: size.x, height: size.y };
     const cpu = performance.now() - t0;
     if (this.lastFrameAt > 0 && now - this.lastFrameAt < IDLE_GAP_MS) {
       this.frameTimes.push(now - this.lastFrameAt);
@@ -775,59 +1972,253 @@ class ThreeViewport implements Viewport {
       }
     }
     this.lastFrameAt = now;
+    if (this.captures.length > 0) this.flushCaptures();
+    if (this.recorder) this.recordFrame(this.lastFrameKind, plan?.kind === "rest" ? plan.sample : 0);
 
     if (this.animation || this.zoomEase) {
       this.requestRender();
-    } else if (this.idleWaiters.length > 0) {
+      this.finishRecording();
+      return;
+    }
+    if (plan?.kind === "motion") this.armRestTimer();
+    else if (this.rest.wantsMore && this.pipeline) this.scheduleFrame();
+    if (this.idleWaiters.length > 0 && this.settled()) {
       const waiters = this.idleWaiters.splice(0);
       // One more animation frame, so the frame just drawn has been handed to the screen.
       requestAnimationFrame(() => { for (const w of waiters) w(); });
     }
+    this.finishRecording();
   }
 
-  private draw(): void {
-    const basis = cameraBasis(this.view);
-    const cam = this.camera;
-    cam.fov = (this.lens.fovY * 180) / Math.PI;
-    cam.aspect = this.lens.width / this.lens.height;
-    cam.position.set(...basis.eye);
-    const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...basis.right), new THREE.Vector3(...basis.up), new THREE.Vector3(-basis.forward[0], -basis.forward[1], -basis.forward[2]));
-    cam.quaternion.setFromRotationMatrix(m);
+  /** The plan of this frame for the rest pipeline (null = no pipeline, draw straight to the screen). */
+  private planFrame(now: number): FramePlan | null {
+    // Without rest frames (effects only, on a style without shaded faces) every frame is a plain one, drawn straight to the screen.
+    if (!this.pipeline || this.rest.frameCount === 0) return null;
+    const d = this.lastDrawn;
+    const size = this.renderer.getDrawingBufferSize(this.bufferSize);
+    const cameraMoved = !d || !sameView(d.view, this.view) || d.width !== size.x || d.height !== size.y;
+    return this.rest.plan({ cameraMoved, gesture: this.gestureActive(), now });
+  }
 
-    this.grid.update(this.view, this.lens, this.style, this.renderer.getPixelRatio());
-    // Depth range: from just in front of the target distance out to everything that is drawn.
-    const bounds = this.contentBounds();
-    const content = isEmptyBounds(bounds) ? 0 : distance(basis.eye, boundsCenter(bounds)) + boundsRadius(bounds);
-    // The grid fades out completely at its reach from the eye, so the far plane only has to lie just beyond that.
-    const far = Math.max(this.view.distance * 4, content * 1.2, this.grid.reach * 1.05);
-    cam.far = far;
-    cam.near = Math.min(this.view.distance * 0.05, Math.max(far / 40000, 1e-3));
+  private draw(plan: FramePlan | null = null): void {
+    const view = this.view;
+    const basis = cameraBasis(view);
+    const orientation = new THREE.Quaternion().setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(new THREE.Vector3(...basis.right), new THREE.Vector3(...basis.up), new THREE.Vector3(-basis.forward[0], -basis.forward[1], -basis.forward[2])),
+    );
+    // The grid's layout first: its reach sets the depth range. Its uniforms relative to the render origin follow below.
+    this.grid.layoutFor(view, this.lens);
+    // The ground lies under the content and reaches beyond it: the depth range must take it in, the fit of the view must not.
+    const content = this.contentBounds();
+    const bounds = this.groundPlace ? unionBounds(content, this.groundPlace.bounds) : content;
+    let cam: THREE.PerspectiveCamera | THREE.OrthographicCamera;
+    let eye: Vec3;
+    if (isOrthographic(view)) {
+      const o = this.orthographicCamera;
+      const range = orthographicDepthRange(view, bounds, this.grid.reach > 0 ? { center: this.grid.centerWorld, normal: this.grid.normal, reach: this.grid.reach } : null);
+      eye = range.eye;
+      const half = view.distance * tanHalfFov(this.lens);
+      const aspect = this.lens.width / Math.max(1, this.lens.height);
+      o.left = -half * aspect;
+      o.right = half * aspect;
+      o.top = half;
+      o.bottom = -half;
+      o.near = range.near;
+      o.far = range.far;
+      cam = o;
+    } else {
+      const p = this.perspectiveCamera;
+      p.fov = (this.lens.fovY * 180) / Math.PI;
+      p.aspect = this.lens.width / this.lens.height;
+      eye = basis.eye;
+      // Depth range: from just in front of the target distance out to everything that is drawn; the grid fades out completely at
+      // its reach from the eye, so the far plane only has to lie just beyond that (depth.ts).
+      const contentFar = isEmptyBounds(bounds) ? 0 : distance(basis.eye, boundsCenter(bounds)) + boundsRadius(bounds);
+      const range = perspectiveDepthRange({ viewDistance: view.distance, contentFar, gridReach: this.grid.reach, reversed: this.backendInfo.reversedDepth });
+      p.far = range.far;
+      p.near = range.near;
+      cam = p;
+    }
+    // Camera-relative: the camera stays at the origin and the world moves by minus the eye (64-bit arithmetic on the CPU).
+    this.renderOrigin = eye;
+    cam.position.set(0, 0, 0);
+    this.world.position.set(-eye[0], -eye[1], -eye[2]);
+    cam.quaternion.copy(orientation);
     cam.updateProjectionMatrix();
+    // A rest sample: the whole picture moves by a fraction of a pixel (a translation after the projection, accumulation.ts).
+    if (plan?.kind === "rest" && (plan.jitter[0] !== 0 || plan.jitter[1] !== 0)) {
+      const size = this.renderer.getDrawingBufferSize(this.bufferSize);
+      const [dx, dy] = jitterNdc(plan.jitter, size.x, size.y);
+      cam.projectionMatrix.premultiply(this.jitterMatrix.makeTranslation(dx, dy, 0));
+      cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    }
     cam.updateMatrixWorld(true);
+    // The key light travels with whichever camera draws.
+    this.cameraRig.position.set(0, 0, 0);
+    this.cameraRig.quaternion.copy(orientation);
+    this.cameraRig.updateMatrixWorld(true);
 
+    this.analysis.updateFrame({ right: basis.right, up: basis.up, forward: basis.forward });
+    this.grid.update(view, this.lens, this.style, this.renderer.getPixelRatio(), eye);
+    this.grid.setJitter(plan?.kind === "rest" ? plan.jitter : [0, 0]);
     this.updateDashScales(basis.eye);
-    this.handleView.update(this.view, this.lens);
+    this.updateOrigin(basis);
+    this.handleView.update(view, this.lens);
     this.scalePlanes();
-    this.renderer.render(this.scene, cam);
+    this.orderTranslucentBodies(eye);
+    this.updateShadowMatrix();
+    if (plan && this.pipeline) {
+      const l = this.style.lighting;
+      const shaded = displayLook(this.displayStyle).faces === "shaded";
+      const rest = plan.kind === "rest" ? plan : null;
+      this.pipeline.render({
+        camera: cam,
+        kind: plan.kind,
+        weight: rest ? rest.weight : 1,
+        fade: rest ? rest.fade : 1,
+        holdPrevious: rest !== null && rest.fromMotion && rest.sample === 0,
+        sample: rest ? rest.sample : 0,
+        ambientOcclusion: this.graphics.ambientOcclusion && shaded,
+        reflections: this.graphics.reflections && shaded,
+        aoStrength: l.aoStrength,
+        aoRadiusMm: aoRadiusMm(l.aoRadius, view.distance),
+        reflectionReachMm: reflectionReachMm(l.reflectionReach, this.bodiesRadius),
+      });
+    } else {
+      this.renderer.render(this.scene, cam);
+    }
     this.renderCount++;
   }
 
+  /**
+   * The shadow map is rendered only when the ground changes (updateGround), but the world moves with the eye every frame: the
+   * light's matrix is brought up to date here so the old map still lies where it was rendered (light and bodies moved together).
+   */
+  private updateShadowMatrix(): void {
+    if (!this.groundPlace) return;
+    const light = this.shadowLight;
+    light.updateWorldMatrix(true, false);
+    light.target.updateWorldMatrix(true, false);
+    if (light.shadow.needsUpdate) this.shadowRenders++;
+    light.shadow.updateMatrices(light);
+  }
+
+  /** Translucent bodies are drawn back to front from where the eye is (translucentOrder); opaque ones keep their order. */
+  private orderTranslucentBodies(eye: Vec3): void {
+    const translucent = this.bodies.filter((b) => b.opacity < 1 && b.mesh.visible);
+    if (translucent.length === 0) return;
+    const order = translucentOrder(translucent.map((b) => ({ bounds: b.bounds })), eye);
+    order.forEach((index, k) => { translucent[index]!.mesh.renderOrder = TRANSLUCENT_ORDER_BASE + k * TRANSLUCENT_ORDER_STEP; });
+  }
+
+  /** The origin axes (scaled to the plane edge, dashes in pixels) and the origin point (a fixed size on the screen, turned to the camera). */
+  private updateOrigin(basis: ReturnType<typeof cameraBasis>): void {
+    const edge = this.planeEdge();
+    const originDepth = Math.max(1e-3, distance(basis.eye, [0, 0, 0]));
+    this.axes.update(this.style, edge, pixelsPerWorldAt(this.view, this.lens, originDepth));
+    if (!this.originPointDisc.group.visible && !this.originPointRing.group.visible) return;
+    // The point is a flat disc facing the camera, a little in front of the origin: a face that passes through the origin (the bottom of a
+    // body on the XY plane) would otherwise cut it, as tilted as it may be seen. A body well in front of the origin still covers it.
+    const o: Vec3 = [0, 0, 0];
+    const ring = this.style.originPoint.haloRadiusPx;
+    const lift = 2.5 * ring * mmPerPixelAt(this.view, this.lens, o, basis);
+    const frame = { origin: [-basis.forward[0] * lift, -basis.forward[1] * lift, -basis.forward[2] * lift] as Vec3, u: basis.right, v: basis.up, normal: [-basis.forward[0], -basis.forward[1], -basis.forward[2]] as Vec3 };
+    this.originPointRing.update(frame, this.view, this.lens);
+    this.originPointDisc.update(frame, this.view, this.lens);
+  }
+
+  /**
+   * A dashed outline (the hidden part of it in the hidden-line styles, or the whole of it when its line style has dashes) gets dash phases
+   * that run on along the outline as it is seen now, measured in pixels on the screen. They depend on the camera and the size of the view,
+   * so nothing is done while those stand still (the frames of the rest image included), and nothing at all while the outline is solid.
+   */
+  private updateSilhouetteDashes(b: BodyView, viewer: SilhouetteViewer): void {
+    const dash = b.silhouetteDash;
+    if (!dash || !b.silhouetteLayer) return;
+    const look = displayLook(this.displayStyle);
+    // A preview keeps its own dashed outline in every style (applyDisplayTo); a body shows it only where the style does.
+    const dashed = b.preview ? b.silhouetteLayer.dashed : look.silhouettes && (b.silhouetteLayer.dashed || (look.hiddenEdges && b.silhouetteHiddenLayer?.dashed === true));
+    if (!dashed) return;
+    // The phases are in pixels, so they depend on the whole camera and the size of the view, not on the viewer alone.
+    const v = this.view, l = this.lens;
+    const camera = `${v.target.join(",")}|${v.azimuth}|${v.elevation}|${v.roll ?? 0}|${v.distance}|${v.projection ?? ""}|${l.width}|${l.height}|${l.fovY}`;
+    if (dash.seenFrom === camera) return;
+    dash.phases ??= new SilhouetteDashPhases(dash.candidates);
+    const basis = cameraBasis(v);
+    dash.phases.update(viewer, (x, y, z, out) => {
+      const s = worldToScreen(v, l, [x, y, z], basis);
+      if (!s) return false;
+      out[0] = s.x;
+      out[1] = s.y;
+      return true;
+    });
+    b.silhouetteLayer.setDashDistances(dash.phases.distanceStart, dash.phases.distanceEnd);
+    dash.seenFrom = camera;
+    dash.inPixels = true;
+  }
+
   private updateDashScales(eye: Vec3): void {
-    const scaleFor = (layer: LineLayer) => {
+    const scaleFor = (layer: LineLayer, inPixels = false) => {
       if (!layer.dashed) return;
+      // Phases that are already in pixels (an outline with its dashes worked out for this camera) need no scale.
+      if (inPixels) {
+        layer.updateDashScale(1);
+        return;
+      }
       const depth = Math.max(1e-3, distance(eye, [layer.center.x, layer.center.y, layer.center.z]));
-      layer.updateDashScale(pixelsPerWorld(this.lens, depth));
+      layer.updateDashScale(pixelsPerWorldAt(this.view, this.lens, depth));
     };
+    const viewer = viewerOf(this.view);
     for (const b of [...this.bodies, ...this.previewBodies]) {
+      this.updateSilhouetteDashes(b, viewer);
       if (b.edgeLayer) scaleFor(b.edgeLayer);
       if (b.hiddenLayer) scaleFor(b.hiddenLayer);
+      if (b.silhouetteLayer) scaleFor(b.silhouetteLayer, b.silhouetteDash?.inPixels === true);
+      if (b.silhouetteHiddenLayer) scaleFor(b.silhouetteHiddenLayer, b.silhouetteDash?.inPixels === true);
     }
     for (const s of [...this.sketches, ...this.previewSketches]) for (const l of s.layers) scaleFor(l.layer);
+  }
+
+  /**
+   * Draws at the device pixel ratio of the monitor the window is on now. Line widths (CSS pixels on the renderer's ratio) and the
+   * grid (device pixels from the ratio) follow by themselves; the camera is not touched. Returns true when the ratio changed.
+   */
+  /** The monitor's pixel ratio (capped at MAX_PIXEL_RATIO) times the render resolution of the graphics options (supersampling). */
+  private targetPixelRatio(): number {
+    return pixelRatioNow() * this.graphics.resolutionScale;
+  }
+
+  private syncPixelRatio(): boolean {
+    const ratio = this.targetPixelRatio();
+    if (ratio === this.renderer.getPixelRatio()) return false;
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(Math.max(1, this.host.clientWidth), Math.max(1, this.host.clientHeight), false);
+    this.grid.invalidate();
+    return true;
+  }
+
+  /** Listens for the next change of the device pixel ratio (the window moved to another monitor, or the system scale changed). */
+  private watchPixelRatio(): void {
+    if (typeof matchMedia !== "function" || this.disposed) return;
+    const query = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    query.addEventListener("change", () => {
+      if (this.disposed) return;
+      if (this.syncPixelRatio()) {
+        this.sketchLayerImpl.cameraChanged();
+        this.requestRender();
+      }
+      // A media query matches one ratio: the next change needs a query of its own.
+      this.watchPixelRatio();
+    }, { once: true, signal: this.abort.signal });
   }
 
   private resize(): void {
     const w = Math.max(1, this.host.clientWidth);
     const h = Math.max(1, this.host.clientHeight);
+    if (this.targetPixelRatio() !== this.renderer.getPixelRatio()) {
+      this.renderer.setPixelRatio(this.targetPixelRatio());
+      this.grid.invalidate();
+    }
     this.renderer.setSize(w, h, false);
     this.lens = { fovY: DEFAULT_FOV_Y, width: w, height: h };
     // The first real size decides the start view; later resizes keep the camera.
@@ -886,25 +2277,36 @@ class ThreeViewport implements Viewport {
         }
       }
     }
-    if (this.originPlanesVisible && this.allowed("plane")) {
-      const h = this.planeHalf();
+    if (this.allowed("plane")) {
+      const edge = this.planeEdge();
       for (const p of this.planes) {
+        if (!this.planeDrawn(p.id)) continue;
         const hit = rayPlane(ray, p.frame.origin, planeNormal(p.frame));
         if (!hit) continue;
-        const u = dot([hit.point[0] - p.frame.origin[0], hit.point[1] - p.frame.origin[1], hit.point[2] - p.frame.origin[2]], p.frame.xAxis);
-        const v = dot([hit.point[0] - p.frame.origin[0], hit.point[1] - p.frame.origin[1], hit.point[2] - p.frame.origin[2]], p.frame.yAxis);
-        if (Math.abs(u) > h || Math.abs(v) > h) continue;
+        const rel: Vec3 = [hit.point[0] - p.frame.origin[0], hit.point[1] - p.frame.origin[1], hit.point[2] - p.frame.origin[2]];
+        if (!onOriginPlane(dot(rel, p.frame.xAxis), dot(rel, p.frame.yAxis), edge)) continue;
         const depth = forward(hit.t);
         if (!cand.plane || depth < cand.plane.depth) cand.plane = { ref: { kind: "plane", plane: p.id }, point: hit.point, depth, distancePx: 0 };
       }
     }
     const epsilon = Math.max(this.view.distance * 2e-3, 1e-4);
+    // Without a pickable surface (filters) a plane behind a body must not be what a click on the body hits.
+    if (this.pickKinds === null && cand.plane && !cand.face && cand.plane.depth > solidDepth + epsilon) cand.plane = null;
     if (this.profileLayer.count > 0 && this.allowed("profile")) {
       const hit = this.profileLayer.pick(ray, epsilon);
       if (hit) cand.profile = { ref: { kind: "profile", sketchId: hit.sketchId, regionId: hit.regionId }, point: hit.point, depth: forward(hit.t), distancePx: 0 };
     }
-    const chosen = choosePick(cand, epsilon, solidDepth);
-    return chosen ? { ref: chosen.ref, point: chosen.point, depth: chosen.depth, distancePx: chosen.distancePx } : null;
+    // An origin axis lies along the edges of two planes: where the pointer is on one, the axis is what it is on, not the plane beside it.
+    if (cand.plane) {
+      const lineWins = (cand.sketch !== null && cand.sketch.depth <= solidDepth + epsilon) || (cand.edge !== null && cand.edge.depth <= solidDepth + epsilon);
+      if (!lineWins && this.axisAt(x, y, solidDepth, epsilon) !== null) cand.plane = null;
+    }
+    // See-through (wireframe): nothing hides a line, so edges and sketch lines behind a body count too; the face stays a candidate.
+    const chosen = choosePick(cand, epsilon, displayLook(this.displayStyle).linesSeeThrough ? Infinity : solidDepth);
+    if (!chosen) return null;
+    // At rest the filters decide what a surface hit is (face, body or component); a host that restricts the kinds gets the plain refs.
+    const ref = this.pickKinds === null ? filteredRef(this.selectFilter, chosen.ref, (id) => this.componentOf(id)) : chosen.ref;
+    return ref ? { ref, point: chosen.point, depth: chosen.depth, distancePx: chosen.distancePx } : null;
   }
 
   pointOnPlane(clientX: number, clientY: number, plane: PlaneId | PlaneFrame): PlanePoint | null {
@@ -969,27 +2371,54 @@ class ThreeViewport implements Viewport {
     if (this.hover && !this.selection.some((r) => refKey(r) === refKey(this.hover!))) items.push({ ref: this.hover, kind: "hover" });
     for (const { ref, kind } of items) {
       const style = this.style.lines[kind];
-      if (ref.kind === "face") {
-        const body = this.bodies.find((b) => b.data.id === ref.bodyId);
-        const tris = body?.faceIndex.get(ref.faceId);
-        if (!body || !tris) continue;
-        const copy = copyTriangles(body.data, tris);
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute("position", new THREE.BufferAttribute(copy.positions, 3));
-        const material = new THREE.MeshBasicMaterial({ color: style.color, transparent: true, opacity: this.style.opacity[kind], depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.renderOrder = 3;
-        this.highlightGroup.add(mesh);
-        this.highlightDisposables.push(geometry, material);
+      const onTop = this.selectThrough;
+      if (ref.kind === "face" || ref.kind === "body" || ref.kind === "component") {
+        for (const [body, tris] of this.trianglesOfRef(ref)) {
+          const copy = rebase(copyTriangles(body.data, tris).positions);
+          const geometry = new THREE.BufferGeometry();
+          geometry.setAttribute("position", new THREE.BufferAttribute(copy.positions, 3));
+          const material = new THREE.MeshBasicMaterial({ color: style.color, transparent: true, opacity: this.style.opacity[kind], depthWrite: false, depthTest: !onTop, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.position.set(...copy.anchor);
+          mesh.renderOrder = 3;
+          this.highlightGroup.add(mesh);
+          this.highlightDisposables.push(geometry, material);
+        }
+        // A component also shows the box around its bodies, in the selection or hover line style.
+        if (ref.kind === "component") {
+          const box = this.boundsOfRef(ref);
+          if (!isEmptyBounds(box)) {
+            const layer = new LineLayer({ positions: boxSegments(box) }, { renderOrder: ORDER.highlight, onTop });
+            layer.applyStyle(style);
+            this.highlightGroup.add(layer.group);
+            this.highlightDisposables.push(layer);
+          }
+        }
       } else if (ref.kind === "edge" || ref.kind === "sketch") {
         const positions = this.segmentsOfRef(ref);
         if (!positions || positions.length === 0) continue;
-        const layer = new LineLayer({ positions }, { renderOrder: ORDER.highlight });
+        const layer = new LineLayer({ positions }, { renderOrder: ORDER.highlight, onTop });
         layer.applyStyle(style);
         this.highlightGroup.add(layer.group);
         this.highlightDisposables.push(layer);
       }
     }
+  }
+
+  /** The triangles a face, body or component ref stands for, per body. */
+  private trianglesOfRef(ref: EntityRef): [BodyView, Uint32Array][] {
+    const whole = (b: BodyView): [BodyView, Uint32Array] => [b, Uint32Array.from({ length: b.data.indices.length / 3 }, (_, i) => i)];
+    if (ref.kind === "face") {
+      const body = this.bodies.find((b) => b.data.id === ref.bodyId);
+      const tris = body?.faceIndex.get(ref.faceId);
+      return body && tris ? [[body, tris]] : [];
+    }
+    if (ref.kind === "body") {
+      const body = this.bodies.find((b) => b.data.id === ref.bodyId);
+      return body ? [whole(body)] : [];
+    }
+    if (ref.kind === "component") return this.bodies.filter((b) => b.data.component === ref.componentId).map(whole);
+    return [];
   }
 
   private segmentsOfRef(ref: EntityRef): Float32Array | null {
@@ -1018,11 +2447,22 @@ class ThreeViewport implements Viewport {
     const action = classifyPointerDrag(this.preset, e.button, this.modifiers(e));
     if (action) {
       e.preventDefault();
-      this.drag = { pointerId: e.pointerId, action, x: e.clientX, y: e.clientY };
+      // The pivot is chosen once, at the press. The pointer is captured, so the drag goes on outside the canvas; it is never
+      // moved back into the view.
+      const pivot = action === "orbit" ? this.pivotAt(e.clientX, e.clientY) : null;
+      this.drag = { pointerId: e.pointerId, action, x: e.clientX, y: e.clientY, pivot };
       this.canvas.setPointerCapture(e.pointerId);
     } else if (e.button === 0) {
       this.press = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
     }
+  }
+
+  /** The right button: no menu of the browser; the host is told what lies under the pointer and where. */
+  private onContextMenu(e: MouseEvent): void {
+    e.preventDefault();
+    if (this.disposed || this.drag || this.regionDrag || this.handleDrag) return;
+    const result = this.clickPick(e.clientX, e.clientY);
+    for (const l of this.listeners.contextMenu) l(result, { x: e.clientX, y: e.clientY });
   }
 
   private onPointerMove(e: PointerEvent): void {
@@ -1038,11 +2478,20 @@ class ThreeViewport implements Viewport {
       const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
       this.drag.x = e.clientX;
       this.drag.y = e.clientY;
-      if (this.drag.action === "orbit") this.orbitBy(dx, dy);
+      if (this.drag.action === "orbit") this.orbitWith(dx, dy, this.drag.pivot);
       else this.panBy(dx, dy);
       return;
     }
+    if (this.regionDrag) {
+      if (e.pointerId === this.regionDrag.pointerId) this.emitRegion("move", this.regionDrag.start, this.localPoint(e), this.modifiers(e), e.pointerType);
+      return;
+    }
     if (this.press && e.pointerId === this.press.pointerId && Math.hypot(e.clientX - this.press.x, e.clientY - this.press.y) > CLICK_SLOP_PX) this.press.moved = true;
+    // A left press that moved on is a region when the host selects regions (a plain left drag never navigates).
+    if (this.regionInput && this.press?.moved && e.pointerId === this.press.pointerId) {
+      this.beginRegionDrag(e, this.press);
+      return;
+    }
     const rect = this.canvas.getBoundingClientRect();
     this.hoverPending = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     this.scheduleHoverPick();
@@ -1069,8 +2518,25 @@ class ThreeViewport implements Viewport {
     const onHandle = this.handleHitAt(x, y) !== null;
     this.setHandleHover(onHandle);
     // The pending position is already local to the canvas.
-    this.updateHover(onHandle ? null : this.pickLocal(x, y));
+    if (this.selectThrough && this.pickKinds === null && !onHandle) {
+      this.updateThroughHover(x, y);
+    } else {
+      this.clearHits();
+      this.updateHover(onHandle ? null : this.pickLocal(x, y));
+    }
     this.updateAxisHover(x, y, onHandle);
+  }
+
+  /**
+   * The origin axis the pointer is on: within a few pixels of it, still solid there (not faded out), nothing solid in front of it
+   * (`solidDepth`, mm in front of the camera, with the depth tolerance `epsilon`). The caller has left out the cases where a line wins.
+   */
+  private axisAt(x: number, y: number, solidDepth: number, epsilon: number): AxisIndex | null {
+    if (!this.anyAxisDrawn()) return null;
+    const hit = nearestAxis(this.view, this.lens, x, y, undefined, [this.axisDrawn(0), this.axisDrawn(1), this.axisDrawn(2)]);
+    if (!hit) return null;
+    if (!axisHoverable(dot(hit.point, axisDirections[hit.axis]!) / this.planeEdge())) return null;
+    return hit.depth <= solidDepth + epsilon ? hit.axis : null;
   }
 
   /**
@@ -1079,20 +2545,15 @@ class ThreeViewport implements Viewport {
    */
   private updateAxisHover(x: number, y: number, onHandle: boolean): void {
     let axis: AxisIndex | null = null;
-    if (this.grid.axesVisible && !onHandle && this.hover?.kind !== "sketch" && this.hover?.kind !== "edge") {
-      const hit = nearestAxis(this.view, this.lens, x, y);
-      if (hit) {
-        const along = Math.abs(dot(hit.point, axisDirections[hit.axis]!));
-        if (axisFade(along, this.view.distance) >= AXIS_HOVER_MIN_FADE) {
-          const basis = cameraBasis(this.view);
-          const ray = screenRay(this.view, this.lens, x, y, basis);
-          const solid = this.nearestSolid(ray);
-          const solidDepth = solid ? solid.t * dot(ray.dir, basis.forward) : Infinity;
-          if (hit.depth <= solidDepth + Math.max(this.view.distance * 2e-3, 1e-4)) axis = hit.axis;
-        }
-      }
+    if (!onHandle && this.hover?.kind !== "sketch" && this.hover?.kind !== "edge" && this.anyAxisDrawn()) {
+      const basis = cameraBasis(this.view);
+      const ray = screenRay(this.view, this.lens, x, y, basis);
+      const solid = displayLook(this.displayStyle).linesSeeThrough ? null : this.nearestSolid(ray);
+      const solidDepth = solid ? solid.t * dot(ray.dir, basis.forward) : Infinity;
+      axis = this.axisAt(x, y, solidDepth, Math.max(this.view.distance * 2e-3, 1e-4));
     }
-    if (this.grid.setAxisHover(axis)) this.requestRender();
+    if (this.axes.setHover(axis)) this.requestRender();
+    this.setOriginHover(this.hover?.kind === "plane" ? { kind: "plane", plane: this.hover.plane } : axis !== null ? { kind: "axis", axis: AXIS_NAMES[axis] } : null);
   }
 
   private onPointerUp(e: PointerEvent): void {
@@ -1104,15 +2565,57 @@ class ThreeViewport implements Viewport {
       this.endPointer(e);
       return;
     }
+    if (this.regionDrag && e.pointerId === this.regionDrag.pointerId) {
+      this.finishRegionDrag(e, "end");
+      return;
+    }
     const press = this.press;
     this.press = null;
     if (press && e.pointerId === press.pointerId && !press.moved && e.button === 0) {
-      const result = this.pick(e.clientX, e.clientY);
+      const result = this.clickPick(e.clientX, e.clientY);
       for (const l of this.listeners.pick) l(result, this.modifiers(e));
     }
   }
 
+  private localPoint(e: { clientX: number; clientY: number }): { x: number; y: number } {
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  /** The pick of a click: with "Durch auswählen" the hit that is shown (the nearest one when the pointer has not hovered here yet). */
+  private clickPick(clientX: number, clientY: number): PickResult | null {
+    if (!this.selectThrough || this.pickKinds !== null) return this.pick(clientX, clientY);
+    const { x, y } = this.localPoint({ clientX, clientY });
+    const stack = this.hitStackLocal(x, y);
+    if (stack.length === 0) return this.pickLocal(x, y);
+    const shown = hitSignature(stack) === this.hitSig ? Math.min(this.hitIndex, stack.length - 1) : 0;
+    const entry = stack[shown]!;
+    return { ref: entry.ref, point: entry.point, depth: entry.depth, distancePx: entry.distancePx };
+  }
+
+  private beginRegionDrag(e: PointerEvent, press: { x: number; y: number }): void {
+    const rect = this.canvas.getBoundingClientRect();
+    const start = { x: press.x - rect.left, y: press.y - rect.top };
+    this.regionDrag = { pointerId: e.pointerId, start };
+    this.canvas.setPointerCapture(e.pointerId);
+    // Nothing is hovered while a frame is drawn.
+    this.clearHits();
+    this.updateHover(null);
+    this.emitRegion("start", start, start, this.modifiers(e), e.pointerType);
+    this.emitRegion("move", start, this.localPoint(e), this.modifiers(e), e.pointerType);
+  }
+
+  private finishRegionDrag(e: PointerEvent, phase: "end" | "cancel"): void {
+    const d = this.regionDrag;
+    if (!d) return;
+    if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
+    this.regionDrag = null;
+    this.press = null;
+    this.emitRegion(phase, d.start, this.localPoint(e), this.modifiers(e), e.pointerType);
+  }
+
   private endPointer(e: PointerEvent): void {
+    if (this.regionDrag?.pointerId === e.pointerId) this.finishRegionDrag(e, "cancel");
     if (this.handleDrag?.pointerId === e.pointerId) this.endHandleDrag(e);
     if (this.drag?.pointerId === e.pointerId) {
       if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
@@ -1121,10 +2624,15 @@ class ThreeViewport implements Viewport {
     if (this.press?.pointerId === e.pointerId) this.press = null;
   }
 
-  private onPointerLeave(): void {
+  private onPointerLeave(e?: PointerEvent): void {
     this.hoverPending = null;
+    // The badge of "Durch auswählen" lies over the view: moving onto it keeps the hit that is shown (its arrows change it).
+    const onto = e?.relatedTarget;
+    if (this.hitList.length > 0 && onto instanceof Element && onto.closest("[data-hit-badge]")) return;
+    this.clearHits();
     if (!this.handleDrag) this.setHandleHover(false);
-    if (this.grid.setAxisHover(null)) this.requestRender();
+    if (this.axes.setHover(null)) this.requestRender();
+    this.setOriginHover(null);
     if (!this.drag && this.hover) {
       this.hover = null;
       this.highlightDirty = true;
@@ -1135,10 +2643,21 @@ class ThreeViewport implements Viewport {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
+    // Alt + wheel shows the next or the previous hit under the pointer ("Durch auswählen"); Ctrl + wheel stays the zoom.
+    if (e.altKey && !e.ctrlKey && this.selectThrough && this.hitList.length > 1 && this.pickKinds === null) {
+      const delta = wheelDeltaInPixels(Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX, e.deltaMode, this.lens.height);
+      this.hitWheel = Math.sign(this.hitWheel) === Math.sign(delta) ? this.hitWheel + delta : delta;
+      if (Math.abs(this.hitWheel) >= 40) {
+        this.cycleHit(this.hitWheel > 0 ? 1 : -1);
+        this.hitWheel = 0;
+      }
+      return;
+    }
     const mods = this.modifiers(e);
     const action = classifyWheel(this.preset, mods);
     const dx = wheelDeltaInPixels(e.deltaX, e.deltaMode, this.lens.height);
     const dy = wheelDeltaInPixels(e.deltaY, e.deltaMode, this.lens.height);
+    if (action !== "orbit") this.wheelOrbit = null;
     if (action === "zoom") {
       // Shift turns the wheel into a horizontal scroll in some browsers: take whichever axis moved.
       const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
@@ -1147,7 +2666,11 @@ class ThreeViewport implements Viewport {
       if (e.ctrlKey || this.motionReduced()) this.zoomBy(factor, e.clientX, e.clientY);
       else this.zoomEaseBy(factor, e.clientX, e.clientY);
     } else if (action === "orbit") {
-      this.orbitBy(-dx, -dy);
+      // A two-finger swipe is a stream of wheel events: its pivot is chosen at the first one, like at the press of a drag.
+      const now = performance.now();
+      if (!this.wheelOrbit || now - this.wheelOrbit.lastAt > WHEEL_GESTURE_GAP_MS) this.wheelOrbit = { pivot: this.pivotAt(e.clientX, e.clientY), lastAt: now };
+      else this.wheelOrbit.lastAt = now;
+      this.orbitWith(-dx, -dy, this.orbitPivot ?? this.wheelOrbit.pivot);
     } else {
       this.panBy(-dx, -dy);
     }
@@ -1234,6 +2757,140 @@ class ThreeViewport implements Viewport {
     this.setHandleHover(false);
   }
 
+  // --- device loss ----------------------------------------------------------------------------------------------------
+
+  /** Hears the loss of this renderer's GPU device (WebGPU) or context (WebGL 2), instead of three.js's default (an error log). */
+  private watchRenderer(renderer: THREE.WebGPURenderer): void {
+    renderer.onDeviceLost = (info: LossInfo) => {
+      if (renderer === this.renderer) this.onGraphicsLost({ api: info.api, message: info.message, reason: info.reason ?? null });
+    };
+  }
+
+  private emitGraphics(event: GraphicsEvent): void {
+    for (const l of this.listeners.graphics) l(event);
+  }
+
+  /**
+   * The device is gone (driver reset or update, GPU removed, too much memory, the system took it): stop drawing and recreate the
+   * renderer once. A device that is lost again shortly after it was restored is not restored again: the view reports the failure.
+   */
+  private onGraphicsLost(info: LossInfo): void {
+    if (this.disposed || this.graphicsState !== "ok") return;
+    this.graphicsState = "lost";
+    if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
+    this.cancelHandleDrag();
+    this.cancelRegionDrag();
+    this.clearHits();
+    this.drag = null;
+    this.press = null;
+    console.warn(`3D view: the ${info.api} device was lost (${info.message}${info.reason ? `, reason ${info.reason}` : ""}); recreating the renderer.`);
+    this.emitGraphics({ state: "lost", ...info });
+    const again = this.lastRecoveryAt > 0 && performance.now() - this.lastRecoveryAt < RECOVERY_WINDOW_MS;
+    if (again) {
+      this.failGraphics(new Error(`The graphics device was lost again ${Math.round((performance.now() - this.lastRecoveryAt) / 1000)} s after it had been restored.`), info);
+      return;
+    }
+    void this.recover(info);
+  }
+
+  /**
+   * A new canvas and a new renderer for the scene as it is. The scene graph keeps everything on the CPU side (the typed arrays of
+   * bodies, sketches, profiles, the preview, the arrow, the grid's uniforms), so the new renderer uploads it again by itself; the
+   * camera, the selection, the hover, the display style and the sketch layer's state are fields of the viewport and stay as they are.
+   */
+  private async recover(info: LossInfo): Promise<void> {
+    const oldRenderer = this.renderer;
+    const oldCanvas = this.canvasElement;
+    this.canvasAbort.abort();
+    this.clearRestTimer();
+    try {
+      this.pipeline?.dispose();
+    } catch {
+      // Its targets lived on the lost device.
+    }
+    this.pipeline = null;
+    // The old renderer lets go of the scene's objects (it drops its listeners on them); its GPU objects are gone with the device.
+    try {
+      await oldRenderer.dispose();
+    } catch {
+      // A lost device may fail to free what it no longer has; there is nothing left to free.
+    }
+    if (this.disposed) return;
+    // A canvas keeps the context it had (a lost WebGL context, a WebGPU context of the old device): the new renderer gets a new one.
+    const canvas = makeCanvas();
+    oldCanvas.replaceWith(canvas);
+    try {
+      if (this.failNextRecovery) {
+        this.failNextRecovery = false;
+        throw new Error("Test hook: the recovery of the renderer was made to fail on purpose.");
+      }
+      const { renderer, info: backend } = await createRenderer(canvas, this.requested);
+      if (this.disposed) {
+        void renderer.dispose();
+        return;
+      }
+      this.renderer = renderer;
+      this.canvasElement = canvas;
+      this.backendInfo = backend;
+      this.watchRenderer(renderer);
+      this.bindCanvas(canvas);
+      this.graphicsState = "ok";
+      this.lastRecoveryAt = performance.now();
+      this.grid.invalidate();
+      this.applyDepthSlots();
+      this.analysis.refreshDepthSlots();
+      // GPU-side results of the old device: the environment map and the shadow map are made again on the new one.
+      this.environmentTarget = null;
+      if (this.graphics.environment) this.updateEnvironment();
+      this.applyLighting();
+      this.shadowLight.shadow.map = null;
+      this.shadowLight.shadow.needsUpdate = true;
+      this.updatePipeline();
+      this.highlightDirty = true;
+      this.resize();
+      this.sketchLayerImpl.styleChanged();
+      this.emitGraphics({ state: "restored", backend });
+      for (const w of this.graphicsWaiters.splice(0)) w("restored");
+      this.requestRender();
+    } catch (error) {
+      this.canvasElement = canvas;
+      this.failGraphics(error instanceof Error ? error : new Error(String(error)), info);
+    }
+  }
+
+  /** The view stays empty: everyone waiting for a frame is let go, and the host is told (it shows HC-VIEW-003). */
+  private failGraphics(error: Error, info: LossInfo): void {
+    this.graphicsState = "failed";
+    for (const job of this.captures.splice(0)) job.resolve(null);
+    for (const w of this.idleWaiters.splice(0)) w();
+    this.emitGraphics({ state: "failed", error, ...info });
+    for (const w of this.graphicsWaiters.splice(0)) w("failed");
+  }
+
+  /**
+   * Test hook, dev channel only (ViewportOptions.testHooks): loses the graphics device on purpose and resolves with the outcome of
+   * the recovery. WebGL 2: the context is lost through WEBGL_lose_context, so the browser's own context-lost event takes the real
+   * path. WebGPU: the device is destroyed (the browser reports that as "destroyed", which three.js does not pass on), then the
+   * device-lost callback is called the way three.js calls it for a real loss. `failRecovery` makes the recovery fail.
+   */
+  debugLoseGraphics(options: { failRecovery?: boolean } = {}): Promise<"restored" | "failed"> {
+    if (!this.testHooks) return Promise.reject(new Error("debugLoseGraphics is a test hook of the dev channel."));
+    if (this.graphicsState !== "ok") return Promise.reject(new Error(`The graphics device is ${this.graphicsState} already.`));
+    this.failNextRecovery = options.failRecovery === true;
+    const outcome = new Promise<"restored" | "failed">((resolve) => this.graphicsWaiters.push(resolve));
+    const backend = this.renderer.backend as unknown as { isWebGPUBackend?: boolean; gl?: WebGL2RenderingContext; device?: GPUDevice };
+    if (backend.isWebGPUBackend && backend.device) {
+      backend.device.destroy();
+      this.onGraphicsLost({ api: "WebGPU", message: "Test hook: the device was destroyed on purpose.", reason: "unknown" });
+    } else {
+      const lose = backend.gl?.getExtension("WEBGL_lose_context");
+      if (!lose) return Promise.reject(new Error("WEBGL_lose_context is not available."));
+      lose.loseContext();
+    }
+    return outcome;
+  }
+
   // --- events, statistics, lifetime -----------------------------------------------------------------------------
 
   on<E extends keyof ViewportEvents>(event: E, listener: ViewportEvents[E]): () => void {
@@ -1259,8 +2916,12 @@ class ThreeViewport implements Viewport {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    for (const job of this.captures.splice(0)) job.resolve(null);
     if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
     if (this.hoverRaf !== 0) cancelAnimationFrame(this.hoverRaf);
+    this.clearRestTimer();
+    this.pipeline?.dispose();
+    this.pipeline = null;
     this.abort.abort();
     this.resizeObserver.disconnect();
     for (const d of this.highlightDisposables) d.dispose();
@@ -1272,6 +2933,7 @@ class ThreeViewport implements Viewport {
     this.sketchLayerImpl.dispose();
     if (this.handleDrag) this.cancelHandleDrag();
     this.profileLayer.dispose();
+    this.analysis.dispose();
     this.handleView.dispose();
     for (const p of this.planes) {
       p.fill.geometry.dispose();
@@ -1280,10 +2942,20 @@ class ThreeViewport implements Viewport {
     }
     this.planes = [];
     this.grid.dispose();
-    this.bodyMaterial.dispose();
+    this.axes.dispose();
+    this.originPointRing.dispose();
+    this.originPointDisc.dispose();
+    this.environmentTarget?.dispose();
+    this.environmentTarget = null;
+    this.shadowLight.shadow.dispose();
+    this.ground.geometry.dispose();
+    this.groundMaterial.dispose();
+    this.groundProxyMaterial.dispose();
     this.previewMaterial.dispose();
-    void this.renderer.dispose();
+    this.depthMaterial.dispose();
+    void Promise.resolve(this.renderer.dispose()).catch(() => undefined);
     this.canvas.remove();
     for (const w of this.idleWaiters.splice(0)) w();
+    for (const w of this.graphicsWaiters.splice(0)) w("failed");
   }
 }

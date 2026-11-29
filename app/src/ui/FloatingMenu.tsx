@@ -1,0 +1,196 @@
+// Our own menu that opens over everything at a place of the window: under a button (the menu of a view's name, the choices of the
+// Home button) or at the pointer (a right-click). Drawn into the page's body, so no cell or panel clips it. It places itself once its
+// size is known (flipping above a button near the bottom edge, never leaving the window), moves the focus to its first entry, and
+// is used with the keyboard: arrows, Home and End move, Enter and Space take an entry, Esc closes and gives the focus back to the
+// button, Tab closes. A press outside, a scroll anywhere or a resize close it without moving the focus.
+// The rows (MenuItem) are shared with the menus of the navigation bar: icon, name and an optional second line, a check mark and the
+// accent line on the left for the chosen one.
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { cx } from "./cx.ts";
+import { Glyph } from "./Glyph.tsx";
+import { nextMenuIndex } from "./menu-keys.ts";
+import { placeFloatingMenu } from "./menu-placement.ts";
+
+export type MenuAnchor = { el: HTMLElement } | { x: number; y: number };
+
+export interface FloatingMenuProps {
+  anchor: MenuAnchor;
+  /** Names the menu for screen readers. */
+  label: string;
+  width: number;
+  testId?: string;
+  /** The menu wants to close; `focusBack` is true when the focus should return to the button (Esc, Tab, an entry was taken). */
+  onClose: (focusBack: boolean) => void;
+  children: ReactNode;
+}
+
+const ITEMS = "[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]";
+
+export function FloatingMenu({ anchor, label, width, testId, onClose, children }: FloatingMenuProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
+  const closeRef = useRef(onClose);
+  const anchorRef = useRef(anchor);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+
+  // Placed once, when it is on the page and its size is known (it is hidden until then); it follows nothing afterwards.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const a = anchorRef.current;
+    const size = { width: el.offsetWidth, height: el.offsetHeight };
+    const win = { width: window.innerWidth, height: window.innerHeight };
+    if ("el" in a) {
+      const r = a.el.getBoundingClientRect();
+      setPlace(placeFloatingMenu({ left: r.left, top: r.top, bottom: r.bottom }, size, win));
+    } else {
+      setPlace(placeFloatingMenu(a, size, win));
+    }
+  }, []);
+
+  // The focus goes to the entry that is marked as the start (data-initial), else the chosen one, else the first.
+  useEffect(() => {
+    if (!place) return;
+    const items = Array.from(box.current?.querySelectorAll<HTMLElement>(ITEMS) ?? []);
+    (items.find((i) => i.hasAttribute("data-initial")) ?? items.find((i) => i.getAttribute("aria-checked") === "true") ?? items[0])?.focus();
+  }, [place]);
+
+  useEffect(() => {
+    const close = () => closeRef.current(false);
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (box.current?.contains(target)) return;
+      // A press on the button that opened the menu is its own click (it closes the menu); it must not close and reopen it.
+      const a = anchorRef.current;
+      if ("el" in a && a.el.contains(target)) return;
+      close();
+    };
+    window.addEventListener("resize", close);
+    document.addEventListener("scroll", close, true);
+    document.addEventListener("pointerdown", onDown, true);
+    return () => {
+      window.removeEventListener("resize", close);
+      document.removeEventListener("scroll", close, true);
+      document.removeEventListener("pointerdown", onDown, true);
+    };
+  }, []);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      onClose(true);
+      return;
+    }
+    if (event.key === "Tab") {
+      event.preventDefault();
+      onClose(true);
+      return;
+    }
+    const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(ITEMS));
+    const next = nextMenuIndex(event.key, items.indexOf(document.activeElement as HTMLElement), items.length);
+    if (next === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    items[next]?.focus();
+  };
+
+  return createPortal(
+    <div
+      ref={box}
+      role="menu"
+      aria-label={label}
+      data-testid={testId}
+      data-navbar-portal=""
+      onKeyDown={onKeyDown}
+      // A menu opened by a right-click or a press must not hand its own pointer events to the view below it.
+      onContextMenu={(event) => event.preventDefault()}
+      style={{ left: place?.left ?? 0, top: place?.top ?? 0, width, visibility: place ? "visible" : "hidden" }}
+      className="fixed z-[90] overflow-hidden rounded-ctl border border-muted bg-surface py-1 text-fg shadow-dialog"
+    >
+      {children}
+    </div>,
+    document.body,
+  );
+}
+
+export interface MenuItemProps {
+  role?: "menuitem" | "menuitemradio" | "menuitemcheckbox";
+  label: string;
+  /** A second, smaller line; for an entry that cannot be used it says why. */
+  hint?: string | undefined;
+  /** The icon in front of the name. */
+  icon?: ReactNode;
+  /** Chosen (radio) or ticked (check box): check mark and accent line. */
+  checked?: boolean;
+  /** The entry stays in place and stays reachable, but does nothing; its hint is the reason. */
+  disabled?: boolean;
+  /** The entry the focus starts on in a floating menu (the menus of the navigation bar use autoFocus). */
+  initial?: boolean;
+  autoFocus?: boolean;
+  testId?: string;
+  onSelect: () => void;
+}
+
+/** One row of a menu: shared by the floating menus and the menus of the navigation bar. */
+export function MenuItem({ role = "menuitem", label, hint, icon, checked, disabled, initial, autoFocus, testId, onSelect }: MenuItemProps) {
+  const isCheckbox = role === "menuitemcheckbox";
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={role === "menuitem" ? undefined : Boolean(checked)}
+      aria-disabled={disabled || undefined}
+      tabIndex={-1}
+      autoFocus={autoFocus}
+      data-initial={initial ? "" : undefined}
+      data-testid={testId}
+      onClick={() => !disabled && onSelect()}
+      className={cx(
+        "relative grid w-full grid-cols-[20px_1fr_16px] items-center gap-2 py-1 pr-2.5 pl-3 text-left text-[13px] hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+        hint ? "min-h-[46px]" : "min-h-8",
+        disabled ? "cursor-default" : "cursor-pointer",
+        checked && !isCheckbox ? "font-semibold" : "font-medium",
+      )}
+    >
+      {isCheckbox ? (
+        <span aria-hidden="true" className={cx("grid size-[15px] place-items-center rounded-[3px] border text-[12px]", checked ? "border-primary bg-primary text-on-primary" : "border-line-strong bg-surface text-transparent")}>
+          <Glyph name="check" />
+        </span>
+      ) : (
+        <span aria-hidden="true" className={cx("text-[20px]", checked ? "text-primary" : "text-muted", disabled && "opacity-60")}>
+          {icon}
+        </span>
+      )}
+      <span className={cx(disabled && "text-muted")}>
+        {label}
+        {hint ? <small className="block text-[11.5px] leading-[1.3] font-normal text-muted">{hint}</small> : null}
+      </span>
+      <span aria-hidden="true" className="text-[16px] text-primary">
+        {checked && !isCheckbox ? <Glyph name="check" /> : null}
+      </span>
+      {checked && !isCheckbox ? <span aria-hidden="true" className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" /> : null}
+    </button>
+  );
+}
+
+export function MenuSeparator() {
+  return <div role="separator" className="my-1 h-px bg-line" />;
+}
+
+/** A heading above a group of rows. */
+export function MenuHeading({ children }: { children: ReactNode }) {
+  return <div className="px-3 pt-1 pb-1.5 text-[11.5px] font-semibold text-muted">{children}</div>;
+}
+
+/** A line of explanation under the rows (not an entry). */
+export function MenuNote({ children, testId }: { children: ReactNode; testId?: string }) {
+  return (
+    <div data-testid={testId} className="border-t border-line px-3 pt-1.5 pb-1 text-[11.5px] leading-[1.35] text-muted">
+      {children}
+    </div>
+  );
+}

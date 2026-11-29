@@ -10,10 +10,16 @@
 // commits them as one undo step. This class adds what the dialog needs around it: the form (field text, direction, extent), live
 // validation of the typed value, the failure to show (a refused preview, a refused OK, an engine that did not answer) and the
 // area that is picked.
+//
+// While the command runs (pick or dialog) it holds the model preview: it claims it from the command workspace (DialogOwner),
+// so the commands answer busy instead of replacing the preview or committing under the open dialog, and it does not start
+// while the workspace refuses the claim (a sketch is open, a command waits for the engine).
+import type { DialogOwner } from "../../commands/workspace.ts";
 import type { Problem } from "../../engine/generated/protocol.ts";
 import type { QuantityParse } from "../../document/quantity.ts";
+import type { DocumentSettings } from "../../document/types.ts";
 import type { EditOutcome, ExtrudeEditor, ExtrudeExtent, ExtrudeParams, ExtrudeView } from "../../model/index.ts";
-import { checkDistance, distanceText, formFromHandle, formFromParams, signedDistance, type ExtrudeForm } from "./extrude-form.ts";
+import { checkDistance, distanceText, formFromHandle, formFromParams, signedDistance, type DistanceBaseline, type ExtrudeForm } from "./extrude-form.ts";
 import { sameProfile, type ProfileRef } from "./profile-catalogue.ts";
 
 export interface ExtrudeModelApi {
@@ -65,6 +71,8 @@ export interface CommittedStep {
 export interface ExtrudeCommandOptions {
   /** The decimal comma of the language: the field's text is written with it. */
   decimalComma: boolean;
+  /** The document settings now (read at every use): the unit the number in the field is in, and its decimals; absent: mm. */
+  settings?: () => DocumentSettings | undefined;
   /** The extrusion was committed (one undo step). */
   onCommitted?: (step: CommittedStep) => void;
 }
@@ -85,7 +93,7 @@ function sameFailure(a: CommandFailure | null, b: CommandFailure | null): boolea
   }
 }
 
-const idle = (form: ExtrudeForm): ExtrudeState => ({
+const idle = (form: ExtrudeForm, distance: QuantityParse): ExtrudeState => ({
   phase: "idle",
   mode: "create",
   featureId: null,
@@ -94,7 +102,7 @@ const idle = (form: ExtrudeForm): ExtrudeState => ({
   sketchId: null,
   profile: null,
   form,
-  distance: checkDistance(form.text),
+  distance,
   pending: false,
   confirming: false,
   failure: null,
@@ -112,11 +120,24 @@ export class ExtrudeCommand {
   private refused: CommandFailure | null = null;
   private refreshing = false;
   private again = false;
+  /** The text the field was filled with from a value (the default, an existing step, the handle) and that value. */
+  private baseline: DistanceBaseline | undefined;
+  private readonly dialogs: DialogOwner | null;
+  /** Gives the claimed model preview back; set while the command is not idle. */
+  private releaseDialog: (() => void) | null = null;
 
-  constructor(model: ExtrudeModelApi, options: ExtrudeCommandOptions) {
+  /** dialogs: where the command claims the model preview while it runs (absent: it claims nothing, for tests of the form alone). */
+  constructor(model: ExtrudeModelApi, options: ExtrudeCommandOptions, dialogs?: DialogOwner) {
     this.model = model;
     this.options = options;
-    this.state = idle(this.defaultForm());
+    this.dialogs = dialogs ?? null;
+    const form = this.defaultForm();
+    this.state = idle(form, this.distanceOf(form.text));
+  }
+
+  /** The typed text as a length in the document unit; text the program wrote itself keeps its exact value. */
+  private distanceOf(text: string): QuantityParse {
+    return checkDistance(text, this.options.settings?.(), this.baseline);
   }
 
   /** Replaces the options (the language changed, or the owner of the command has a new handler). */
@@ -143,23 +164,32 @@ export class ExtrudeCommand {
   /** Starts a new extrusion: with an area chosen beforehand the dialog opens at once, otherwise the command asks for one. */
   begin(preselected: ProfileRef | null): void {
     if (this.state.phase !== "idle") return;
+    if (!this.claim()) return;
     this.refused = null;
     const form = this.defaultForm();
-    this.set({ ...idle(form), phase: "pick" });
+    this.set({ ...idle(form, this.distanceOf(form.text)), phase: "pick" });
     if (preselected) this.pick(preselected);
   }
 
   /** Opens an existing extrusion for editing, with the values it has. */
   edit(featureId: string): void {
     if (this.state.phase !== "idle") return;
+    if (!this.claim()) return;
     this.refused = null;
-    const editor = this.model.editExtrude(featureId);
+    let editor: ExtrudeEditor;
+    try {
+      editor = this.model.editExtrude(featureId);
+    } catch (error) {
+      this.unclaim();
+      throw error;
+    }
     const view = editor.getView();
-    const form = formFromParams(view.params, this.options.decimalComma);
+    const form = formFromParams(view.params, this.options.decimalComma, this.options.settings?.());
+    this.baseline = { text: form.text, mm: Math.abs(view.params.distance.value) };
     this.attach(editor);
     const region = view.params.region;
     this.set({
-      ...idle(form),
+      ...idle(form, this.distanceOf(form.text)),
       phase: "dialog",
       mode: "edit",
       featureId: view.featureId,
@@ -186,7 +216,7 @@ export class ExtrudeCommand {
     if (s.phase === "dialog" && s.mode === "edit") return; // an existing step keeps its sketch
     // A new editor for the area of another sketch (or the first one): the typed values go with it.
     this.detach(true);
-    const distance = checkDistance(s.form.text);
+    const distance = this.distanceOf(s.form.text);
     const mm = distance.ok ? distance.value : { value: DEFAULT_MM, unit: "mm" as const };
     const editor = this.model.startExtrude({
       sketch: ref.sketchId,
@@ -222,7 +252,7 @@ export class ExtrudeCommand {
       const view = editor.getView();
       const done: CommittedStep = { featureId: view.featureId, bodyId: view.bodyId, mode: this.state.mode };
       this.detach(false);
-      this.set({ ...idle(this.state.form) });
+      this.set({ ...idle(this.state.form, this.distanceOf(this.state.form.text)) });
       this.options.onCommitted?.(done);
       return outcome;
     }
@@ -242,7 +272,7 @@ export class ExtrudeCommand {
     if (this.state.phase === "idle") return;
     this.detach(true);
     this.refused = null;
-    this.set({ ...idle(this.state.form) });
+    this.set({ ...idle(this.state.form, this.distanceOf(this.state.form.text)) });
   }
 
   // ------------------------------------------------------------------------------------------------ the form
@@ -253,7 +283,7 @@ export class ExtrudeCommand {
     if (s.phase === "idle" || s.confirming) return;
     this.refused = null;
     const form: ExtrudeForm = { ...s.form, text };
-    this.set({ form, distance: checkDistance(text) });
+    this.set({ form, distance: this.distanceOf(text) });
     this.send(form);
     this.refresh();
   }
@@ -284,8 +314,9 @@ export class ExtrudeCommand {
     const s = this.state;
     if (s.phase !== "dialog" || s.confirming) return;
     this.refused = null;
-    const form = formFromHandle(s.form, signed, this.options.decimalComma);
-    this.set({ form, distance: checkDistance(form.text) });
+    const form = formFromHandle(s.form, signed, this.options.decimalComma, this.options.settings?.());
+    this.baseline = { text: form.text, mm: Math.abs(signed) };
+    this.set({ form, distance: this.distanceOf(form.text) });
     this.send(form);
     this.refresh();
   }
@@ -308,7 +339,9 @@ export class ExtrudeCommand {
   // ------------------------------------------------------------------------------------------------ internals
 
   private defaultForm(): ExtrudeForm {
-    return { text: distanceText(DEFAULT_MM, this.options.decimalComma), reversed: false, extent: "oneSide" };
+    const text = distanceText(DEFAULT_MM, this.options.decimalComma, this.options.settings?.());
+    this.baseline = { text, mm: DEFAULT_MM };
+    return { text, reversed: false, extent: "oneSide" };
   }
 
   /** Sends the values to the editor: the extent when it changed, the distance only when the typed text is a valid length. */
@@ -317,7 +350,7 @@ export class ExtrudeCommand {
     if (!editor) return;
     const params: Partial<ExtrudeParams> = {};
     if (editor.getView().params.extent !== form.extent) params.extent = form.extent;
-    const distance = checkDistance(form.text);
+    const distance = this.distanceOf(form.text);
     if (distance.ok) params.distance = signedDistance(form, distance.value);
     if (Object.keys(params).length > 0) editor.set(params);
   }
@@ -385,6 +418,21 @@ export class ExtrudeCommand {
 
   private set(patch: Partial<ExtrudeState>): void {
     this.state = { ...this.state, ...patch };
+    // Back to idle (OK, Cancel, dispose): the preview belongs to nobody again, before the listeners hear of it.
+    if (this.state.phase === "idle") this.unclaim();
     for (const l of [...this.listeners]) l();
+  }
+
+  /** Claims the model preview for this run; false when the workspace refuses it (the input is ignored then). */
+  private claim(): boolean {
+    if (!this.dialogs) return true;
+    this.releaseDialog ??= this.dialogs.claimDialog("extrude");
+    return this.releaseDialog !== null;
+  }
+
+  private unclaim(): void {
+    const release = this.releaseDialog;
+    this.releaseDialog = null;
+    release?.();
   }
 }

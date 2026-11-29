@@ -1,7 +1,8 @@
 // What the viewport draws with: colours, line weights, dash patterns and fill opacities. The renderer owns no colour and
 // no weight of its own; everything comes from a ViewportStyle, which is derived from the active theme (K 2.6.1).
-import { getTheme, lineTypeNames, type LineTypeName, type Mode, type ThemeKey } from "../theme/themes.ts";
-import { BAND_HUE, bandColour } from "./sketch/band-colour.ts";
+import { getTheme, lineTypeNames, sharedOpacity, viewportDesign, type LineTypeName, type Mode, type OpacityName, type ThemeKey, type ViewportLighting } from "../theme/themes.ts";
+import { analysisStyle, type AnalysisStyle } from "./analysis-style.ts";
+import { bandColour } from "./sketch/band-colour.ts";
 
 /** The line kinds of the 3D view, named like the theme tokens (sketchUnder, bodyEdge, gridMajor, axisX, selection ...). */
 export type LineKind = LineTypeName;
@@ -22,16 +23,40 @@ export interface ViewportStyle {
   /** Surface colours of a body: lit from above, side, in shade. The base colour of the shaded body is `top`. */
   body: { top: string; left: string; right: string };
   lines: Record<LineKind, LineStyle>;
-  /** Fill opacities (0..1) of the origin planes, the selection and the hover highlight. */
-  opacity: { plane: number; selection: number; hover: number; profileFill: number };
+  /** Fill opacities (0..1, encoded as in CSS) of the theme (see opacityNames): origin planes, selection, hover, profiles, sketch fills. */
+  opacity: Record<OpacityName, number>;
   /**
-   * Colours of the sketch layer that are no line kind: the alternative colour of fully constrained geometry (token
-   * sketchFullBlue), the colour of a tool's rubber band (the theme's primary colour; there is no token of its own yet),
-   * the colours of the live dimensions of a shape being drawn (the other values, and a wrong value; the active one uses `preview`),
-   * the colour of dimension texts, and the colours of the inner band of determined regions (searched per theme and mode so the
-   * contour line stays readable on it, see sketch/band-colour.ts).
+   * The sketch layer's values that are no line kind: the alternative colour of fully constrained geometry (token sketchFullBlue),
+   * the colour of a tool's rubber band (the theme's primary colour), the colours of the live dimensions of a shape being drawn (the
+   * other values, and a wrong value in the error line colour; the active one uses `preview`), the colour of dimension texts, the
+   * colours of the inner band of determined regions (searched per theme and mode so the contour line stays readable on it, see
+   * sketch/band-colour.ts), and the auxiliary lines and pixel sizes of the layer (origin cross, guides, hints, points, halos, band).
    */
-  sketch: { fullBlue: string; preview: string; liveQuiet: string; liveInvalid: string; dimText: string; band: { green: string; blue: string } };
+  sketch: {
+    fullBlue: string;
+    preview: string;
+    liveQuiet: string;
+    liveInvalid: string;
+    dimText: string;
+    band: { green: string; blue: string };
+    /** Width of the inner band (CSS px) and its opacity; opacity of the full fill (E56). */
+    bandWidthPx: number;
+    bandOpacity: number;
+    fillOpacity: number;
+    /** The origin cross: its line, and the length of each arm in CSS px. */
+    originCross: LineStyle;
+    originCrossPx: number;
+    /** Guide lines and hint strokes of a tool preview. */
+    guide: LineStyle;
+    hint: LineStyle;
+    /** Sketch points: disc radius and ring stroke; the halo of a hovered or selected point. CSS px. */
+    pointRadiusPx: number;
+    pointStrokePx: number;
+    pointHaloRadiusPx: number;
+    /** The translucent band on a hovered or selected line (full width, CSS px) and its opacity (also of the point halos). */
+    haloWidthPx: number;
+    haloOpacity: number;
+  };
   /**
    * The preview of a command (the extrude body before OK): a translucent tint in the theme's primary colour with a dashed edge
    * in the same colour (extrude preview). The primary colour has at least 3:1 against the view colour and
@@ -51,25 +76,60 @@ export interface ViewportStyle {
   };
   /**
    * The extrude arrow: its colour at rest, its colour while hovered or dragged, the colour of the halo around it (the view colour:
-   * it keeps the arrow apart from the tinted preview it points through), and its head size in CSS pixels (constant on the screen).
+   * it keeps the arrow apart from the tinted preview it points through), its shaft width and head size in CSS pixels (constant on
+   * the screen), how far the halo reaches beyond it, and how much the head grows and the shaft widens under the pointer.
    */
-  handle: { color: string; hoverColor: string; halo: string; width: number; headLengthPx: number; headRadiusPx: number };
+  handle: {
+    color: string;
+    hoverColor: string;
+    halo: string;
+    width: number;
+    headLengthPx: number;
+    headRadiusPx: number;
+    haloPx: number;
+    hoverGrow: number;
+    hoverExtraWidth: number;
+  };
+  /** The origin axes: share of the line weight at rest and the opacity there; width factor and fade boost under the pointer. */
+  axis: AxisLookValues;
+  /** The dashed part of an origin axis (see ViewportDesign.axisDash). */
+  axisDashed: AxisDashedValues;
+  /** The origin planes in their three states, from the theme's plane values (see ViewportDesign.planeChooseFactor). */
+  plane: Record<PlaneState, PlaneLook>;
+  /** The origin point: a disc in the body-edge colour inside a ring in the view colour. Sizes in CSS px. */
+  originPoint: { radiusPx: number; haloRadiusPx: number; color: string; haloColor: string; haloOpacity: number };
+  /** Light strengths, surface roughness, exposure and the ground shadow of the shaded bodies, for the theme's mode. */
+  lighting: ViewportLighting;
+  /** The lines of the curvature comb (analysis-style.ts). */
+  analysis: AnalysisStyle;
 }
 
-/** Opacity of the translucent body of a preview (encoded, as in CSS). */
-export const PREVIEW_FILL_OPACITY = 0.34;
-/** Dashes of the preview's edges (5 3). */
-export const PREVIEW_EDGE_DASH: readonly number[] = [5, 3];
-/** Opacities of the profile fills at rest, hovered and selected. The hover and selection fills are stronger than the ones of body faces (theme opacity 0.14 and 0.22): a profile is a thin flat area. */
-export const PROFILE_REST_OPACITY = 0.2;
-export const PROFILE_HOVER_OPACITY = 0.34;
-export const PROFILE_SELECTED_OPACITY = 0.5;
-/** The extrude arrow: shaft width and head size in CSS pixels. */
-export const HANDLE_WIDTH_PX = 2;
-export const HANDLE_HEAD_LENGTH_PX = 20;
-export const HANDLE_HEAD_RADIUS_PX = 8;
-/** The halo around the arrow reaches this many pixels beyond it. */
-export const HANDLE_HALO_PX = 1.75;
+/** The three states of an origin plane: quiet at rest, stronger while a sketch plane is chosen, strongest under the pointer. */
+export type PlaneState = "rest" | "choose" | "hover";
+
+export interface PlaneLook {
+  /** Fill opacity (0..1, encoded as in CSS). */
+  fillOpacity: number;
+  /** Frame width (CSS px) and opacity. */
+  lineWidth: number;
+  lineOpacity: number;
+}
+
+/** The dashed part of an origin axis: pattern (px), width as a share of the solid part's, opacity of the negative half (rest, pointer). */
+export interface AxisDashedValues {
+  dash: readonly number[];
+  widthFactor: number;
+  negativeOpacity: number;
+  negativeHoverOpacity: number;
+}
+
+/** How the origin axes are drawn from their line style (see axis-style.ts). */
+export interface AxisLookValues {
+  restWidthFactor: number;
+  restOpacity: number;
+  hoverWidthFactor: number;
+  hoverFadeBoost: number;
+}
 
 /** "8 5" -> [8, 5]; "" and "none" -> []. Values that are not positive numbers are dropped. */
 export function parseDash(text: string): number[] {
@@ -80,13 +140,27 @@ export function parseDash(text: string): number[] {
   return parts.length % 2 === 1 ? [...parts, ...parts] : parts;
 }
 
+// The values every theme starts from, for code that has no style at hand (pure helpers and their tests). The renderer never
+// uses these: it reads the ViewportStyle of the active theme.
+export const PREVIEW_FILL_OPACITY = sharedOpacity.previewFill;
+export const PREVIEW_EDGE_DASH: readonly number[] = parseDash(viewportDesign.previewEdgeDash);
+export const PROFILE_REST_OPACITY = sharedOpacity.profileFill;
+export const PROFILE_HOVER_OPACITY = sharedOpacity.profileHover;
+export const PROFILE_SELECTED_OPACITY = sharedOpacity.profileSelected;
+export const HANDLE_WIDTH_PX = viewportDesign.handleWidth;
+export const HANDLE_HEAD_LENGTH_PX = viewportDesign.handleHeadLength;
+export const HANDLE_HEAD_RADIUS_PX = viewportDesign.handleHeadRadius;
+export const HANDLE_HALO_PX = viewportDesign.handleHalo;
+
 /** The viewport style of a theme in light or dark mode. */
 export function styleFromTheme(themeKey: ThemeKey, mode: Mode): ViewportStyle {
   const theme = getTheme(themeKey);
   const tokens = theme.tokens[mode];
+  const d = theme.viewport;
+  const o = theme.opacity;
   const lines = {} as Record<LineKind, LineStyle>;
   for (const kind of lineKinds) {
-    // Every line kind has a colour token of the same name, except "centre" which also has one ("centre") and the axes.
+    // Every line kind has a colour token of the same name.
     const color = (tokens as Record<string, string>)[kind];
     if (color === undefined) throw new Error(`The theme "${themeKey}" has no colour for the line kind "${kind}".`);
     lines[kind] = { color, width: theme.weights[kind], dash: parseDash(theme.dashes[kind]) };
@@ -95,25 +169,58 @@ export function styleFromTheme(themeKey: ThemeKey, mode: Mode): ViewportStyle {
     background: tokens.viewport,
     body: { top: tokens.faceTop, left: tokens.faceLeft, right: tokens.faceRight },
     lines,
-    opacity: { ...theme.opacity },
+    opacity: { ...o },
     sketch: {
       fullBlue: tokens.sketchFullBlue,
       preview: tokens.primary,
       liveQuiet: tokens.muted,
-      liveInvalid: tokens.error,
+      // A value that cannot be taken is drawn in the colour of the error line kind.
+      liveInvalid: lines.error.color,
       dimText: tokens.dimText,
       band: {
-        green: bandColour(tokens.sketchFull, [tokens.viewport, tokens.viewport2], BAND_HUE.green, theme.highContrast),
-        blue: bandColour(tokens.sketchFullBlue, [tokens.viewport, tokens.viewport2], BAND_HUE.blue, theme.highContrast),
+        green: bandColour(tokens.sketchFull, [tokens.viewport, tokens.viewport2], theme.highContrast, o.sketchBand),
+        blue: bandColour(tokens.sketchFullBlue, [tokens.viewport, tokens.viewport2], theme.highContrast, o.sketchBand),
       },
+      bandWidthPx: d.bandWidth,
+      bandOpacity: o.sketchBand,
+      fillOpacity: o.sketchFill,
+      originCross: { color: lines.bodyEdge.color, width: d.originCrossWeight, dash: [] },
+      originCrossPx: d.originCrossSize,
+      guide: { color: tokens.primary, width: d.guideWeight, dash: parseDash(d.guideDash) },
+      hint: { color: tokens.primary, width: d.hintWeight, dash: [] },
+      pointRadiusPx: d.pointRadius,
+      pointStrokePx: d.pointStroke,
+      pointHaloRadiusPx: d.pointHaloRadius,
+      haloWidthPx: d.haloWidth,
+      haloOpacity: o.halo,
     },
-    preview: { fill: tokens.primary, fillOpacity: PREVIEW_FILL_OPACITY, edge: { color: tokens.primary, width: theme.weights.bodyEdge, dash: PREVIEW_EDGE_DASH } },
+    preview: { fill: tokens.primary, fillOpacity: o.previewFill, edge: { color: tokens.primary, width: theme.weights.bodyEdge, dash: parseDash(d.previewEdgeDash) } },
     profile: {
-      rest: { color: tokens.profileFill, opacity: PROFILE_REST_OPACITY },
-      hover: { color: lines.hover.color, opacity: PROFILE_HOVER_OPACITY, outline: lines.hover },
-      selected: { color: lines.selection.color, opacity: PROFILE_SELECTED_OPACITY, outline: lines.selection },
+      rest: { color: tokens.profileFill, opacity: o.profileFill },
+      hover: { color: lines.hover.color, opacity: o.profileHover, outline: lines.hover },
+      selected: { color: lines.selection.color, opacity: o.profileSelected, outline: lines.selection },
     },
-    handle: { color: tokens.primary, hoverColor: lines.hover.color, halo: tokens.viewport, width: HANDLE_WIDTH_PX, headLengthPx: HANDLE_HEAD_LENGTH_PX, headRadiusPx: HANDLE_HEAD_RADIUS_PX },
+    handle: {
+      color: tokens.primary,
+      hoverColor: lines.hover.color,
+      halo: tokens.viewport,
+      width: d.handleWidth,
+      headLengthPx: d.handleHeadLength,
+      headRadiusPx: d.handleHeadRadius,
+      haloPx: d.handleHalo,
+      hoverGrow: d.handleHoverGrow,
+      hoverExtraWidth: d.handleHoverExtraWidth,
+    },
+    axis: { restWidthFactor: d.axisRestWidthFactor, restOpacity: o.axisRest, hoverWidthFactor: d.axisHoverWidthFactor, hoverFadeBoost: d.axisHoverFadeBoost },
+    axisDashed: { dash: parseDash(d.axisDash), widthFactor: d.axisDashWidthFactor, negativeOpacity: d.axisNegativeOpacity, negativeHoverOpacity: d.axisNegativeHoverOpacity },
+    plane: {
+      rest: { fillOpacity: o.plane, lineWidth: theme.weights.plane, lineOpacity: d.planeRestLineOpacity },
+      choose: { fillOpacity: Math.min(d.planeFillMax, o.plane * d.planeChooseFactor), lineWidth: theme.weights.plane * d.planeChooseWidthFactor, lineOpacity: d.planeChooseLineOpacity },
+      hover: { fillOpacity: Math.min(d.planeFillMax, o.plane * d.planeHoverFactor), lineWidth: theme.weights.plane * d.planeHoverWidthFactor, lineOpacity: d.planeHoverLineOpacity },
+    },
+    originPoint: { radiusPx: d.originPointRadius, haloRadiusPx: d.originPointRadius + d.originPointHaloWidth, color: lines.bodyEdge.color, haloColor: tokens.viewport, haloOpacity: d.originPointHaloOpacity },
+    lighting: { ...d.lighting[mode] },
+    analysis: analysisStyle(themeKey, mode),
   };
 }
 

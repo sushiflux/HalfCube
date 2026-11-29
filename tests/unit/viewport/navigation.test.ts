@@ -151,3 +151,29 @@ describe("wheel zoom easing", () => {
     expect(step).toEqual({ apply: 5e-5, remaining: 0 });
   });
 });
+
+describe("presets (E89)", () => {
+  const all = [none, { ...none, shift: true }, { ...none, ctrl: true }, { ...none, alt: true }, { ...none, shift: true, ctrl: true }];
+
+  it("touchpad: a two-finger swipe orbits, with Shift it pans, a pinch zooms, also when Shift is held with the pinch", () => {
+    expect(classifyWheel("touchpad", none)).toBe("orbit");
+    expect(classifyWheel("touchpad", { ...none, alt: true })).toBe("orbit");
+    expect(classifyWheel("touchpad", { ...none, shift: true })).toBe("pan");
+    expect(classifyWheel("touchpad", { ...none, ctrl: true })).toBe("zoom");
+    expect(classifyWheel("touchpad", { ...none, shift: true, ctrl: true })).toBe("zoom");
+  });
+
+  it("mouse: the wheel only ever zooms, whatever is held", () => {
+    for (const mods of all) expect(classifyWheel("mouse", mods)).toBe("zoom");
+  });
+
+  it("pointer drags are the same in both presets", () => {
+    for (const button of [0, 1, 2]) for (const mods of all) expect(classifyPointerDrag("touchpad", button, mods)).toBe(classifyPointerDrag("mouse", button, mods));
+  });
+
+  it("a pinch keeps its direction when the wheel direction is turned round, and spreading the fingers zooms in", () => {
+    // Chromium reports spreading as a negative deltaY with Ctrl.
+    expect(wheelZoomFactor(-10, true, "down-in")).toBe(wheelZoomFactor(-10, true, "down-out"));
+    expect(wheelZoomFactor(-10, true)).toBeLessThan(1);
+  });
+});

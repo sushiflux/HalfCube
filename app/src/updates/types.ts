@@ -5,7 +5,7 @@
 // preferences), shows the state (dot on the info icon, update slot in "Über HalfCube", update window) and asks for the
 // next step.
 //
-// Like Autodesk Fusion, an update that a check finds (automatic or manual) is downloaded by the main process at once, in
+// An update that a check finds (automatic or manual) is downloaded by the main process at once, in
 // the background: none/up-to-date -> downloading -> ready, without a click. The user only restarts (restartNow) or lets
 // it install when HalfCube closes. A newer update found while one is ready or scheduled is downloaded the same way; the
 // ready one stays the fallback until the newer one is verified and only then is replaced (the "install on exit" wish

@@ -2,6 +2,7 @@
 // other command and runs it. The native main (stdio frames, reader thread plus compute thread) drives this class.
 #pragma once
 
+#include "core/errors.hpp"
 #include "generated/protocol.hpp"
 #include "model/model.hpp"
 
@@ -54,6 +55,7 @@ private:
         std::string type;
         Json msg;
         bool cancelledWhileQueued = false;
+        std::vector<std::uint8_t> payload;  // only for commands that declare payloadIn
     };
 
     void handleHello(std::int64_t id, const Json& msg);
@@ -75,6 +77,8 @@ private:
     static void checkPayloadSize(std::size_t bytes, std::string_view message);
     void sendError(std::optional<std::int64_t> replyTo, const char* code, const std::string& message,
                    const std::string& detail = {}, const std::string& command = {});
+    // Like sendError, plus the optional fields limit and fileFormat the error carries.
+    void sendEngineError(std::optional<std::int64_t> replyTo, const EngineError& e, const std::string& command);
 
     Output& out_;
     EngineOptions opt_;

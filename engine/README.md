@@ -25,3 +25,7 @@ from source once per platform and reused from `engine/_build/`. `-TestCommands` 
 - C++ unit tests (doctest) run at the end of `build-windows.ps1` and with `build-linux.sh --test`.
 - `node engine/tests/drive-engine.mjs --native <exe> --out a.json` drives a built engine through the message
   interface and checks every answer against the JSON Schema.
+- Real display meshes for the 3D view's tests (`tests/fixtures/meshes/`): `engine/tests/unit/mesh_fixtures_test.cpp` builds shapes
+  with seams, poles, tangent faces and fillets that the sketch tools cannot make yet (sphere, torus, cone, filleted box, arcs in a
+  profile), meshes them with `meshBody` and compares the result with the committed files. After a deliberate change of the
+  tessellation, write them again with `HC_WRITE_MESH_FIXTURES=<repo>/tests/fixtures/meshes halfcube-engine-tests -tc="mesh fixtures*"`.

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { devParams } from "./dev/params.ts";
 import "./index.css";
+import { getDesktopBridge } from "./platform.ts";
 import { ErrorBoundary } from "./screens/crash/ErrorBoundary.tsx";
 // Choosing the theme and the language has to happen before the first render (it sets the attributes on <html>).
 import "./i18n/runtime.ts";
@@ -17,7 +18,7 @@ if (!container) throw new Error("The page has no #root element.");
 
 createRoot(container).render(
   <StrictMode>
-    <ErrorBoundary>
+    <ErrorBoundary onCrash={() => getDesktopBridge()?.files.markCrashed()}>
       {devParams().demo === "viewport" ? (
         <Suspense fallback={null}>
           <DemoViewport />

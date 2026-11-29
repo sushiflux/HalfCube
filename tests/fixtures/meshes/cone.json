@@ -1,0 +1,66 @@
+{
+ "bodyId": "b-cone",
+ "featureId": "f1",
+ "meshKey": "key",
+ "preview": false,
+ "volume": 2094.395102393195,
+ "area": 1016.640738463052,
+ "bbox": {
+  "min": {
+   "x": -10.0,
+   "y": -10.0,
+   "z": 0.0
+  },
+  "max": {
+   "x": 10.0,
+   "y": 10.0,
+   "z": 20.000000000000004
+  }
+ },
+ "faces": [
+  {
+   "name": "face1",
+   "surface": "cone",
+   "triangleStart": 0,
+   "triangleCount": 366
+  },
+  {
+   "name": "face2",
+   "surface": "plane",
+   "triangleStart": 366,
+   "triangleCount": 43
+  }
+ ],
+ "edges": [
+  {
+   "name": "edge3",
+   "pointStart": 0,
+   "pointCount": 46
+  }
+ ],
+ "mesh": {
+  "vertexCount": 258,
+  "triangleCount": 409,
+  "edgePointCount": 46,
+  "positions": {
+   "offset": 0,
+   "byteLength": 3096
+  },
+  "normals": {
+   "offset": 3104,
+   "byteLength": 3096
+  },
+  "indices": {
+   "offset": 6208,
+   "byteLength": 4908
+  },
+  "triangleFace": {
+   "offset": 11120,
+   "byteLength": 1636
+  },
+  "edgePoints": {
+   "offset": 12768,
+   "byteLength": 552
+  }
+ }
+}

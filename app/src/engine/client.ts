@@ -70,6 +70,11 @@ export interface RequestOptions {
   cancelSuperseded?: boolean;
   /** Called for every message the engine sends for this request before its final answer. Also restarts the time limit. */
   onProgress?: ProgressHandler;
+  /**
+   * The binary payload of a command that carries one (PAYLOAD_COMMAND_TYPES, e.g. document.unpack). The buffer is
+   * transferred to the transport, so the caller must not use it afterwards.
+   */
+  payload?: ArrayBuffer;
 }
 
 export interface EngineClientOptions {
@@ -243,7 +248,7 @@ export class EngineClient {
     });
     this.watch(id, type, label, options.timeoutMs);
     try {
-      transport.send(JSON.stringify({ ...command, id }));
+      transport.send(JSON.stringify({ ...command, id }), options.payload ?? null);
     } catch (e) {
       this.settleLocal(id, new EngineNotRunningError(`Sending ${label} to the engine failed: ${(e as Error).message}`));
     }

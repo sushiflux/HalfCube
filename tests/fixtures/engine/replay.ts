@@ -32,7 +32,7 @@ export function requestKey(command: CommandInput): string | null {
     return stable({ t: command.type, s: command.sketch, p: command.plane, d: command.diagnose ?? true, f: command.profiles ?? false, g: command.drag ?? null });
   }
   if (command.type === "model.sync") {
-    return stable({ t: command.type, d: command.document, p: command.purpose, f: command.previewFeatures ?? [] });
+    return stable({ t: command.type, d: command.document, p: command.purpose, f: command.previewFeatures ?? [], a: command.displayAccuracy ?? "normal" });
   }
   return null;
 }

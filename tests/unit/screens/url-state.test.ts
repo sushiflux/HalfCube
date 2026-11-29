@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyUrlPatch, parseUrlState } from "../../../app/src/screens/main/url-state.ts";
+import { applyUrlPatch, isSettingsTab, parseUrlState } from "../../../app/src/screens/main/url-state.ts";
 
 describe("parseUrlState", () => {
   it("reads the screen, the open sketch and the settings tab", () => {
@@ -15,6 +15,27 @@ describe("parseUrlState", () => {
 
   it("is not confused by the dev parameters", () => {
     expect(parseUrlState("?theme=graphit&mode=dark&lang=en&demo=welcome&settings=display")).toEqual({ settings: "display" });
+  });
+});
+
+describe("the tabs of the settings dialog in the address", () => {
+  it("knows all six tabs, the 3D view, graphics and navigation tabs included", () => {
+    for (const tab of ["display", "view", "graphics", "navigation", "sketch", "updates"]) expect(parseUrlState(`?settings=${tab}`)).toEqual({ settings: tab });
+    expect(isSettingsTab("navigation")).toBe(true);
+    expect(isSettingsTab("view")).toBe(true);
+    expect(isSettingsTab("graphics")).toBe(true);
+    expect(isSettingsTab("3d")).toBe(false);
+  });
+
+  it("writes the navigation tab and keeps the rest of the address", () => {
+    expect(applyUrlPatch("?screen=main&lang=en", { settings: "navigation" })).toBe("?screen=main&lang=en&settings=navigation");
+  });
+
+  it("writes the graphics tab, round-trips it and keeps the open sketch", () => {
+    const search = applyUrlPatch("?screen=main&sketch=f2&lang=de", { settings: "graphics" });
+    expect(search).toBe("?screen=main&sketch=f2&lang=de&settings=graphics");
+    expect(parseUrlState(search)).toEqual({ screen: "main", sketch: "f2", settings: "graphics" });
+    expect(parseUrlState("?settings=graphic")).toEqual({});
   });
 });
 

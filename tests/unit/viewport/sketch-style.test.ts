@@ -6,7 +6,7 @@ import { getTheme, modes, themeKeys } from "../../../app/src/theme/themes.ts";
 import { styleFromTheme } from "../../../app/src/viewport/style.ts";
 import { fullColour } from "../../../app/src/viewport/sketch/scene.ts";
 import { axisKindOf } from "../../../app/src/viewport/sketch/three-sketch-layer.ts";
-import { BAND_OPACITY, bandColour, BAND_HUE, linearAlpha } from "../../../app/src/viewport/sketch/band-colour.ts";
+import { BAND_OPACITY, bandColour, hueOf, linearAlpha } from "../../../app/src/viewport/sketch/band-colour.ts";
 import { PROFILE_FILL_OPACITY } from "../../../app/src/viewport/sketch/three-profile-fill.ts";
 
 const mix = (fg: string, bg: string, a: number): string => {
@@ -54,7 +54,7 @@ describe("sketch styles from the theme", () => {
         const t = theme.tokens[mode];
         for (const [name, colour] of [["green", t.sketchFull], ["blue", t.sketchFullBlue]] as const) {
           for (const ground of [t.viewport, t.viewport2]) {
-            const band = bandColour(colour, [t.viewport, t.viewport2], name === "green" ? BAND_HUE.green : BAND_HUE.blue, theme.highContrast);
+            const band = bandColour(colour, [t.viewport, t.viewport2], theme.highContrast);
             expect(styleFromTheme(key, mode).sketch.band[name]).toBe(band);
             const bandGround = mix(band, ground, BAND_OPACITY);
             const need = theme.highContrast ? 4.5 : 3;
@@ -65,6 +65,28 @@ describe("sketch styles from the theme", () => {
       }
     }
     expect(failures).toEqual([]);
+  });
+
+  it("the band takes its hue from the line's theme colour, not from a hue of its own (also for a theme colour that does not exist yet)", () => {
+    for (const key of themeKeys) {
+      for (const mode of modes) {
+        const t = getTheme(key).tokens[mode];
+        const band = styleFromTheme(key, mode).sketch.band;
+        for (const [name, line] of [["green", t.sketchFull], ["blue", t.sketchFullBlue]] as const) {
+          // The searched colour is rounded to #rrggbb, so its hue is that of the line within a few degrees.
+          const off = Math.abs(((hueOf(band[name]) - hueOf(line) + 540) % 360) - 180);
+          expect(off, `${key} ${mode} ${name}: band ${band[name]}, line ${line}`).toBeLessThanOrEqual(4);
+        }
+      }
+    }
+    for (const line of ["#b3261e", "#7b3fb8", "#c77700"]) {
+      const off = Math.abs(((hueOf(bandColour(line, ["#ffffff", "#f2f4f7"], false)) - hueOf(line) + 540) % 360) - 180);
+      expect(off, `${line}`).toBeLessThanOrEqual(4);
+    }
+    expect(hueOf("#ff0000")).toBe(0);
+    expect(hueOf("#00ff00")).toBe(120);
+    expect(hueOf("#0000ff")).toBe(240);
+    expect(hueOf("#808080")).toBe(0);
   });
 
   it("the fill of 25 % does not take the line below 3:1 either", () => {

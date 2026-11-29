@@ -1,8 +1,8 @@
 // Layout of the ground grid: which spacing it has, where the quad that carries it sits, and how far it reaches. Pure functions
 // (no three.js, no DOM), tested in Node. The lines themselves are drawn by a shader (three-grid.ts) that evaluates them per pixel,
 // so the grid has no edge: it covers the whole plane and only fades out far away, where lines would be too dense to draw cleanly.
-import { cameraBasis, pixelsPerWorld, tanHalfFov, type Lens, type ViewState } from "./camera.ts";
-import { dot, scale, sub, type Vec3 } from "./math.ts";
+import { cameraBasis, isOrthographic, pixelsPerWorld, tanHalfFov, type Lens, type ViewState } from "./camera.ts";
+import { add, dot, scale, sub, type Vec3 } from "./math.ts";
 import type { Frame3 } from "./sketch/frame.ts";
 
 /** The grid fades out completely at this many times the larger one of the zoom distance and the eye's height above the plane. */
@@ -80,31 +80,57 @@ export interface GridLayout {
   centerV: number;
   /** Half the side of the quad, mm. */
   half: number;
-  /** Distance from the eye beyond which nothing of the grid is drawn, mm. */
+  /** Distance from `fadeFrom` beyond which nothing of the grid is drawn, mm. */
   reach: number;
+  /**
+   * The world point the fade towards the far end is measured from: the eye in perspective; in orthographic (where the eye has no
+   * place of its own) the point of the plane in the middle of the view.
+   */
+  fadeFrom: Vec3;
+  /** The quad's middle in the world. */
+  centerWorld: Vec3;
 }
 
 /**
  * The grid of a plane for a view. The levels come from the zoom distance alone (`view.distance`), never from what the camera sees
  * of the plane. `frame` is the plane (null = the XY plane through the origin). The quad is centred under the eye, snapped to a
- * multiple of the coarsest spacing so it moves in whole steps while the pattern itself stays put in the world.
+ * multiple of the coarsest spacing so it moves in whole steps while the pattern itself stays put in the world. In orthographic the
+ * quad is centred on the point of the plane in the middle of the view, and the reach follows the zoom alone.
  */
 export function gridLayout(view: ViewState, lens: Lens, frame: Frame3 | null): GridLayout {
   const levels = gridLevels(pixelsPerWorld(lens, view.distance));
   const snap = levels[levels.length - 1]!.spacing;
-  const eye = cameraBasis(view).eye;
-  let eu = eye[0], ev = eye[1], height = eye[2];
-  if (frame) {
-    const rel = sub(eye, frame.origin);
-    eu = dot(rel, frame.u);
-    ev = dot(rel, frame.v);
-    height = dot(rel, frame.normal);
+  const basis = cameraBasis(view);
+  const origin: Vec3 = frame ? frame.origin : [0, 0, 0];
+  const normal: Vec3 = frame ? frame.normal : [0, 0, 1];
+  const toPlane = (p: Vec3): [number, number, number] => {
+    const rel = sub(p, origin);
+    return frame ? [dot(rel, frame.u), dot(rel, frame.v), dot(rel, frame.normal)] : [rel[0], rel[1], rel[2]];
+  };
+  const fromPlane = (u: number, v: number): Vec3 => (frame ? add(origin, add(scale(frame.u, u), scale(frame.v, v))) : [u, v, 0]);
+  let eu: number, ev: number, reach: number, fadeFrom: Vec3;
+  if (isOrthographic(view)) {
+    // The point of the plane on the viewing axis through the target (or the target's foot when the axis runs along the plane).
+    const [tu, tv, th] = toPlane(view.target);
+    const fn = dot(basis.forward, normal);
+    const f = frame ? [dot(basis.forward, frame.u), dot(basis.forward, frame.v)] : [basis.forward[0], basis.forward[1]];
+    const s = Math.abs(fn) > 1e-6 ? -th / fn : 0;
+    eu = tu + f[0]! * s;
+    ev = tv + f[1]! * s;
+    reach = REACH_FACTOR * view.distance;
+    fadeFrom = fromPlane(eu, ev);
+  } else {
+    const [pu, pv, height] = toPlane(basis.eye);
+    eu = pu;
+    ev = pv;
+    reach = REACH_FACTOR * Math.max(view.distance, Math.abs(height));
+    fadeFrom = basis.eye;
   }
-  const reach = REACH_FACTOR * Math.max(view.distance, Math.abs(height));
   // A point of the plane within `reach` of the eye is within `reach` of the eye's foot point; the snap moves the centre by less
   // than one snap step, so this half size always covers it.
   const half = reach + 2 * snap;
-  return { levels, snap, centerU: Math.round(eu / snap) * snap, centerV: Math.round(ev / snap) * snap, half, reach };
+  const centerU = Math.round(eu / snap) * snap, centerV = Math.round(ev / snap) * snap;
+  return { levels, snap, centerU, centerV, half, reach, fadeFrom, centerWorld: fromPlane(centerU, centerV) };
 }
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
@@ -150,7 +176,20 @@ export interface GridCamera {
   /** How the ray direction changes from one device pixel to the next, to the right and upward. */
   stepX: Vec3;
   stepY: Vec3;
+  /**
+   * Orthographic: what one device pixel covers on the plane along u and v (mm), the same everywhere on the plane; the shader then
+   * uses it instead of the perspective formula. Null in perspective. Very large (not infinite) when the plane is seen edge-on.
+   */
+  orthoFootprint: [number, number] | null;
+  /**
+   * Orthographic: how far the hit on the plane moves (u and v, mm) for one device pixel to the right and one upward, the same
+   * everywhere on the plane. Null in perspective (planeShift works it out per point there).
+   */
+  orthoMove: [[number, number], [number, number]] | null;
 }
+
+/** Stands in for an infinite footprint in a uniform (a plane seen exactly edge-on). */
+const HUGE_FOOTPRINT = 1e30;
 
 /**
  * The camera of `view` seen from the plane `frame` (null = XY) with the quad centred at (layout.centerU, layout.centerV).
@@ -165,16 +204,55 @@ export function gridCamera(view: ViewState, lens: Lens, frame: Frame3 | null, la
   const tanX = tanY * (lens.width / Math.max(1, lens.height));
   const stepX = scale(inFrame(b.right), (2 * tanX) / Math.max(1, lens.width * pixelRatio));
   const stepY = scale(inFrame(b.up), (2 * tanY) / Math.max(1, lens.height * pixelRatio));
-  return { eye: [eye[0] - layout.centerU, eye[1] - layout.centerV, eye[2]], forward: inFrame(b.forward), stepX, stepY };
+  const forward = inFrame(b.forward);
+  let orthoFootprint: [number, number] | null = null;
+  let orthoMove: [[number, number], [number, number]] | null = null;
+  if (isOrthographic(view)) {
+    // Parallel rays: a pixel step moves the ray's start by `step` (mm) and its hit on the plane by step - forward * step.n / forward.n.
+    const mmPerPx = (2 * view.distance * tanY) / Math.max(1, lens.height * pixelRatio);
+    const sx = scale(inFrame(b.right), mmPerPx), sy = scale(inFrame(b.up), mmPerPx);
+    if (Math.abs(forward[2]) < 1e-12) {
+      orthoFootprint = [HUGE_FOOTPRINT, HUGE_FOOTPRINT];
+      orthoMove = [[0, 0], [0, 0]];
+    } else {
+      const along = (s: Vec3): Vec3 => [s[0] - (forward[0] * s[2]) / forward[2], s[1] - (forward[1] * s[2]) / forward[2], 0];
+      const dx = along(sx), dy = along(sy);
+      orthoFootprint = [Math.min(HUGE_FOOTPRINT, Math.hypot(dx[0], dy[0])), Math.min(HUGE_FOOTPRINT, Math.hypot(dx[1], dy[1]))];
+      orthoMove = [[dx[0], dx[1]], [dy[0], dy[1]]];
+    }
+  }
+  return { eye: [eye[0] - layout.centerU, eye[1] - layout.centerV, eye[2]], forward, stepX, stepY, orthoFootprint, orthoMove };
+}
+
+/**
+ * Where the plane point (u, v) (relative to the quad's middle) would be if the picture were not shifted: the point that the
+ * unshifted projection shows at the pixel where the projection shifted by `jitterPx` (device pixels, x right, y up) shows (u, v).
+ * The grid evaluates its lines there during the rest image (accumulation.ts): its lines are anti-aliased analytically already, and
+ * without this the sub-pixel shifts would only blur them (a one-pixel line lost up to 20 levels of its core). First order in the
+ * shift, which is a fraction of a pixel. The shader (three-grid.ts) evaluates the same formula.
+ */
+export function planeShift(camera: GridCamera, u: number, v: number, jitterPx: readonly [number, number]): [number, number] {
+  if (camera.orthoMove) {
+    const [mx, my] = camera.orthoMove;
+    return [mx[0] * jitterPx[0] + my[0] * jitterPx[1], mx[1] * jitterPx[0] + my[1] * jitterPx[1]];
+  }
+  const q: Vec3 = [u - camera.eye[0], v - camera.eye[1], -camera.eye[2]];
+  if (Math.abs(q[2]) < 1e-12) return [0, 0];
+  const t = dot(q, camera.forward);
+  const along = (step: Vec3): [number, number] => [t * (step[0] - (q[0] * step[2]) / q[2]), t * (step[1] - (q[1] * step[2]) / q[2])];
+  const dx = along(camera.stepX);
+  const dy = along(camera.stepY);
+  return [dx[0] * jitterPx[0] + dy[0] * jitterPx[1], dx[1] * jitterPx[0] + dy[1] * jitterPx[1]];
 }
 
 /**
  * What one device pixel covers on the plane, in mm along u and v, at the plane point (u, v) given relative to the quad's middle.
  * The ray through that point has direction q = point - eye; its depth along the view is t = q . forward, and the point moves
  * with the pixel by t * (step - q * step.n / q.n) (the plane is n = 0). The shader (three-grid.ts) evaluates the same formula.
- * Infinite when the eye lies in the plane (the plane is seen edge-on).
+ * Infinite when the eye lies in the plane (the plane is seen edge-on). In orthographic it is the same everywhere (orthoFootprint).
  */
 export function pixelFootprint(camera: GridCamera, u: number, v: number): [number, number] {
+  if (camera.orthoFootprint) return camera.orthoFootprint[0] >= HUGE_FOOTPRINT ? [Infinity, Infinity] : [...camera.orthoFootprint];
   const q: Vec3 = [u - camera.eye[0], v - camera.eye[1], -camera.eye[2]];
   if (Math.abs(q[2]) < 1e-12) return [Infinity, Infinity];
   const t = dot(q, camera.forward);

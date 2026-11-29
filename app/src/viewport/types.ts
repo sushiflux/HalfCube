@@ -1,10 +1,13 @@
 // Public types of the 3D view: the scene content the document side hands in, what picking returns, and the Viewport
 // interface the rest of the app talks to. The implementation (three.js) stays behind it.
 import type { Bounds, Vec3 } from "./math.ts";
-import type { AxisKey, StandardViewName, TipDirection, TurnDirection, ViewState } from "./camera.ts";
+import type { AxisKey, OrbitMode, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
 import type { Modifiers, NavigationPreset, WheelZoomDirection } from "./navigation.ts";
 import type { LineKind, ViewportStyle } from "./style.ts";
 import type { SketchLayer } from "./sketch/types.ts";
+import type { GraphicsOptions } from "./graphics.ts";
+import type { HitEntry, SelectFilter } from "./select-model.ts";
+import type { Region } from "./region-select.ts";
 
 export type Vec2 = readonly [number, number];
 
@@ -18,19 +21,31 @@ export const planeIds: readonly PlaneId[] = ["xy", "xz", "yz"];
 export type EntityRef =
   | { kind: "plane"; plane: PlaneId }
   | { kind: "face"; bodyId: string; faceId: number }
+  /** A whole body (the filter "Körper"): selecting it marks every face of it. */
+  | { kind: "body"; bodyId: string }
+  /** A component (the filter "Komponente"): selecting it marks every body that belongs to it. */
+  | { kind: "component"; componentId: string }
   | { kind: "edge"; bodyId: string; edgeId: number }
   | { kind: "sketch"; sketchId: string; entityId: number }
   /** A closed region of a finished sketch, shown as a flat fill while a command (extrude) asks for a profile (see setProfiles). */
   | { kind: "profile"; sketchId: string; regionId: string };
 
+/** Something zoomToTarget can frame as a whole: a body, a component (its bodies) or a finished sketch. */
+export type FitTarget =
+  | { kind: "body"; bodyId: string }
+  | { kind: "component"; componentId: string }
+  | { kind: "sketch"; sketchId: string };
+
 export type PickKind = EntityRef["kind"];
 /** Every kind, in the order picking prefers them: lines first, then profiles (flat fills), then faces, then origin planes. */
-export const allPickKinds: readonly PickKind[] = ["sketch", "edge", "profile", "face", "plane"];
+export const allPickKinds: readonly PickKind[] = ["sketch", "edge", "profile", "face", "body", "component", "plane"];
 
 export function refKey(ref: EntityRef): string {
   switch (ref.kind) {
     case "plane": return `plane:${ref.plane}`;
     case "face": return `face:${ref.bodyId}:${ref.faceId}`;
+    case "body": return `body:${ref.bodyId}`;
+    case "component": return `component:${ref.componentId}`;
     case "edge": return `edge:${ref.bodyId}:${ref.edgeId}`;
     case "sketch": return `sketch:${ref.sketchId}:${ref.entityId}`;
     case "profile": return `profile:${ref.sketchId}:${ref.regionId}`;
@@ -62,6 +77,10 @@ export interface BodyData {
   edges?: BodyEdges;
   /** Overrides the theme's body colour, "#rrggbb" (component colours later). */
   color?: string;
+  /** 0..1, default 1 (opaque). Below 1 the body is drawn translucent; setBodyOpacity changes it without uploading the body again. */
+  opacity?: number;
+  /** The component the body belongs to (the filter "Komponente" selects by it); a body without one cannot be picked as a component. */
+  component?: string;
 }
 
 /** A plane in 3D: a point and two unit axes; the normal is xAxis x yAxis. */
@@ -127,6 +146,52 @@ export interface PreviewData {
   bodies?: readonly BodyData[];
 }
 
+// --- analysis displays -------------------------------------------------------------------------------------------
+
+/** How a surface analysis colours the faces it covers: zebra stripes (analysis-math.ts) or a curvature colour scale. */
+export type AnalysisLook =
+  | { kind: "zebra"; direction: "horizontal" | "vertical" | "diagonal"; /** Degrees between two stripes. */ spacingDeg: number; fixedTo: "environment" | "view" }
+  | {
+      kind: "curvature";
+      /** One value per vertex in the unit of the colour bar (1/mm or 1/mm^2). */
+      values: Float32Array;
+      /** The two ends of the colour bar: values outside show the colour of the end. */
+      range: { lo: number; hi: number };
+      /** A sequential scale (the maximum curvature) instead of the diverging one (Gaussian and mean). */
+      sequential: boolean;
+    };
+
+/**
+ * The faces of one body that an analysis colours: the engine's analysis mesh (finer than the display mesh), drawn with the colours of
+ * the analysis instead of the lit surface. The faces of the body it replaces are not drawn meanwhile (the whole body when replacesFaces is
+ * null). Never lit: neither the soft light, nor ambient occlusion, nor reflections, nor the tone curve change what it shows.
+ */
+export interface AnalysisSurface {
+  /** Unique among the surfaces (the entry and the body). */
+  key: string;
+  bodyId: string;
+  /** Engine face ids of the display mesh (BodyData.faceIds) that this surface replaces; null = every face of the body. */
+  replacesFaces: readonly number[] | null;
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+  look: AnalysisLook;
+  /** Draw the body's edges over the colours (false: the body shows no edge lines while this surface covers it). */
+  showEdges: boolean;
+}
+
+/** The lines of one curvature comb: the teeth and (when asked for) the line through their tips, x0 y0 z0 x1 y1 z1 per segment, world mm. */
+export interface AnalysisComb {
+  key: string;
+  teeth: Float32Array;
+  envelope: Float32Array | null;
+}
+
+export interface AnalysisContent {
+  surfaces: readonly AnalysisSurface[];
+  combs: readonly AnalysisComb[];
+}
+
 // --- picking ----------------------------------------------------------------------------------------------------
 
 export interface PickResult {
@@ -148,6 +213,61 @@ export interface PlanePoint {
 
 // --- the viewport -----------------------------------------------------------------------------------------------
 
+/**
+ * How bodies are drawn: the six display styles of the quick options. "Visible" edges are the
+ * ones no face of a body hides; "hidden" edges are drawn dashed in the hiddenEdge line style.
+ */
+export type DisplayStyle =
+  /** Faces only, no edges. */
+  | "shaded"
+  /** Faces, visible edges and hidden edges. */
+  | "shadedHidden"
+  /** Faces and visible edges (the start value). */
+  | "shadedEdges"
+  /** No faces; every edge drawn solid, the bodies are see-through. */
+  | "wireframe"
+  /** No faces; visible edges solid, hidden edges in the hiddenEdge style. */
+  | "wireframeHidden"
+  /** No faces; only the visible edges (hidden lines removed). */
+  | "wireframeVisible";
+/** In the order the display-style menu lists them. */
+export const displayStyles: readonly DisplayStyle[] = ["shaded", "shadedHidden", "shadedEdges", "wireframe", "wireframeHidden", "wireframeVisible"];
+
+/** Perspective or orthographic, and the two orbit modes (declared with the camera math in camera.ts). */
+export type { OrbitMode, Projection };
+
+/**
+ * A camera as plain world data, independent of how the viewport parametrises it internally: what a saved view (camera slot,
+ * named view) stores in the document.
+ */
+export interface CameraPose {
+  target: Vec3;
+  /**
+   * Where the eye is. In perspective the real eye; in orthographic the point at the camera's zoom distance on the viewing axis
+   * (only its direction from the target matters there: the rays are parallel).
+   */
+  eye: Vec3;
+  /** Unit vector pointing up on the screen; perpendicular to eye - target. Tilted when the view was rolled (free orbit). */
+  up: Vec3;
+  projection: Projection;
+  /**
+   * Visible height of the orthographic view in mm: a state value of the camera that only zooming (and fitting) changes; orbit
+   * and pan never recompute it. When the projection switches from perspective it is taken once from the camera's own eye-target
+   * distance (2 * distance * tan(fovY / 2)), never from a distance measured to the scene's geometry (no ray, no depth buffer, no bounds distance). Kept for a perspective pose too, so recalling it and switching gives the same
+   * size.
+   */
+  orthoHeight: number;
+}
+
+/** What happened to the graphics device (WebGPU) or context (WebGL 2) of the view. */
+export type GraphicsEvent =
+  /** The device or context is gone; the view is recreating its renderer (nothing is drawn meanwhile). */
+  | { state: "lost"; api: string; message: string; reason: string | null }
+  /** A new renderer runs and has everything again: content, camera, selection and display state. */
+  | { state: "restored"; backend: BackendInfo }
+  /** The view could not be brought back (HC-VIEW-003). `error` is what failed; the loss itself is in `api`, `message`, `reason`. */
+  | { state: "failed"; error: Error; api: string; message: string; reason: string | null };
+
 export type RendererRequest = "auto" | "webgl2";
 
 export interface BackendInfo {
@@ -162,6 +282,8 @@ export interface BackendInfo {
   adapter: string | null;
   /** WebGL renderer string, when WebGL2 is the active backend. */
   webglRenderer: string | null;
+  /** True when the depth buffer is reversed float (WebGPU always; WebGL 2 with EXT_clip_control), see depth.ts. */
+  reversedDepth: boolean;
   initMs: number;
 }
 
@@ -172,6 +294,64 @@ export interface ViewportOptions {
   wheelZoomDirection?: WheelZoomDirection;
   /** "auto" follows the operating system's reduced-motion setting; true = view changes are instant. */
   reducedMotion?: boolean | "auto";
+  /** Start projection (later the settings dialog's start value); default "perspective". */
+  projection?: Projection;
+  /** Start orbit mode; default "turntable". */
+  orbitMode?: OrbitMode;
+  /** Start display style (later the settings dialog's start value); default "shadedEdges". */
+  displayStyle?: DisplayStyle;
+  /** True (default): an orbit started over a body turns around the surface point under the pointer, otherwise around the view target. */
+  orbitAroundPointer?: boolean;
+  /** Start graphics options (graphics.ts); missing values are those of BASE_GRAPHICS (everything off, the look before E91). */
+  graphics?: Partial<GraphicsOptions>;
+  /**
+   * Dev channel only: offers `debugLoseGraphics` on the viewport object for the end-to-end tests (it destroys the GPU device or
+   * loses the WebGL context on purpose). ViewportView sets it from the build channel; never in a public build.
+   */
+  testHooks?: boolean;
+}
+
+/** The part of the origin the pointer is on: one of the planes, or one of the axes. */
+export type OriginHover = { kind: "plane"; plane: PlaneId } | { kind: "axis"; axis: "x" | "y" | "z" };
+
+/** What the view draws of the origin right now (Viewport.originInfo). */
+export interface OriginInfo {
+  /** The edge of an origin plane in mm at this zoom. */
+  edge: number;
+  planes: Record<PlaneId, boolean>;
+  axes: [boolean, boolean, boolean];
+  point: boolean;
+  /** A sketch plane is being chosen. */
+  choice: boolean;
+  hover: OriginHover | null;
+}
+
+/** Which origin planes and axes are shown (the eyes of the browser tree); a missing entry means shown. */
+export interface OriginParts {
+  planes?: Partial<Record<PlaneId, boolean>>;
+  axes?: Partial<Record<"x" | "y" | "z", boolean>>;
+}
+
+/**
+ * One step of a drag with the left button that selects a region (Viewport.setRegionInput): the press, the moves, the release (or the end
+ * by Esc or a lost pointer: "cancel"). Positions are CSS pixels inside the canvas. The host draws the frame and makes the region.
+ */
+export interface RegionDragEvent {
+  phase: "start" | "move" | "end" | "cancel";
+  start: Vec2;
+  point: Vec2;
+  modifiers: Modifiers;
+  /** "touch", "pen" or "mouse": a finger paints as thick as a mouse brush, the host may widen it. */
+  pointerType: string;
+}
+
+/** The hits under the pointer while "Durch auswählen" is on: which one is shown, how many there are, and where (CSS px inside the canvas). */
+export interface HitStackInfo {
+  index: number;
+  count: number;
+  entry: HitEntry;
+  x: number;
+  y: number;
 }
 
 export interface ViewportEvents {
@@ -179,8 +359,18 @@ export interface ViewportEvents {
   hover: (pick: PickResult | null) => void;
   /** A left click without dragging; the pick is null when it hit nothing. */
   pick: (pick: PickResult | null, modifiers: Modifiers) => void;
+  /**
+   * The context menu was asked for in the view (right button): the thing a click would pick at that place (null = nothing) and the place in
+   * window coordinates (clientX, clientY). The view itself shows no menu; the host decides what it offers.
+   */
+  contextMenu: (pick: PickResult | null, at: { x: number; y: number }) => void;
   /** The camera changed (also during a transition). */
   view: (view: ViewState) => void;
+  /**
+   * The origin plane or axis the pointer is on changed (null = none). A plane counts where it would be picked (a body, a profile or a
+   * sketch line in front wins), an axis where it is drawn thicker; the host names it in its own tooltip.
+   */
+  originHover: (hover: OriginHover | null) => void;
   /**
    * The user drags the extrude arrow. `distance` is the new signed length in mm (the value the handle had when the drag started
    * plus the pointer's travel along the arrow's axis). "start" and "end" carry the value at that moment; "move" fires at most once
@@ -188,6 +378,12 @@ export interface ViewportEvents {
    * the truth: whatever it passes to setExtrudeHandle afterwards replaces it. The camera never orbits during such a drag.
    */
   extrudeHandle: (distance: number, phase: "start" | "move" | "end") => void;
+  /** The graphics device was lost, and then either restored or not (see GraphicsEvent). */
+  graphics: (event: GraphicsEvent) => void;
+  /** A drag that selects a region (only while setRegionInput is on); a drag never ends in a pick. */
+  regionDrag: (event: RegionDragEvent) => void;
+  /** The hit shown under the pointer while "Durch auswählen" is on (null = none: the pointer is on nothing, left the view, or the option is off). */
+  hits: (info: HitStackInfo | null) => void;
 }
 
 export interface FrameStats {
@@ -229,15 +425,73 @@ export interface Viewport {
    * API with `{ kind: "profile", sketchId, regionId }`; a profile that is not in the list any more drops out of the selection.
    */
   setProfiles(profiles: readonly ProfileData[] | null): void;
+  /**
+   * The analysis displays: coloured surfaces (zebra, curvature map) and comb lines. Replaces the previous content (null or empty = none).
+   * A surface is drawn only while the display style shades the faces (a wireframe has no faces to colour); comb lines are always drawn.
+   */
+  setAnalysis(content: AnalysisContent | null): void;
   /** The drag arrow of the extrude command (null = none). Emits the `extrudeHandle` event while the user drags it. */
   setExtrudeHandle(handle: ExtrudeHandle | null): void;
   setGridVisible(visible: boolean): void;
+  /**
+   * The eye of the node "Ursprung": its point, its planes and its axes are drawn or not (the grid stays). Planes and axes show only while
+   * their own eye (setOriginParts) is on as well. No sketch plane is shown while a sketch is open: the origin is not drawn there.
+   */
   setOriginVisible(visible: boolean): void;
-  /** Shows the three origin planes; they can be hovered and picked only while shown ("choose a sketch plane"). */
-  setOriginPlanesVisible(visible: boolean): void;
-  setHiddenEdgesVisible(visible: boolean): void;
+  /** The eyes of the single planes and axes (a missing one is on). They matter only while the origin itself is shown. */
+  setOriginParts(parts: OriginParts): void;
+  /**
+   * A sketch plane is being chosen: the three planes are drawn stronger and also while the origin or a plane is hidden (hidden parts
+   * come back for the choice and go again after it). Picking stays with setPickKinds; the planes can be hovered and picked while shown.
+   */
+  setPlaneChoice(on: boolean): void;
+  /** What of the origin is drawn right now and how big the planes are (mm): for the host's tests and checks, not for drawing. */
+  originInfo(): OriginInfo;
+  /**
+   * The opacity of one body, 0..1 (1 = opaque); nothing is uploaded again. Translucent bodies are drawn back to front from the eye
+   * (graphics.ts, translucentOrder), their own visible edges stay crisp in front of their faces, and what lies behind them is seen
+   * through them, tinted. Unknown ids are ignored. setBodies starts every body with its BodyData.opacity.
+   */
+  setBodyOpacity(bodyId: string, opacity: number): void;
+  /** The opacity of a body (null for an unknown id). */
+  getBodyOpacity(bodyId: string): number | null;
+  /**
+   * Graphics options (E91): tone curve of lit bodies, environment light, ground shadow, shadow map size, render resolution. Missing
+   * values keep their current setting. Meant for the "Grafik" tab of the settings dialog only (E33), never for controls in the view.
+   */
+  setGraphics(options: Partial<GraphicsOptions>): void;
+  getGraphics(): GraphicsOptions;
+  /** How bodies are drawn (faces, visible and hidden edges); the start value is "shadedEdges". */
+  setDisplayStyle(style: DisplayStyle): void;
+  getDisplayStyle(): DisplayStyle;
   /** Which kinds of things picking may return (null = all). */
   setPickKinds(kinds: readonly PickKind[] | null): void;
+  /**
+   * The selection filters (Körper, Fläche, Kante, Komponente, Skizze): what a click, the hover and a region may return while no
+   * setPickKinds restriction is set. A surface hit turns into the most specific enabled kind (face, body, component). Origin planes
+   * are no part of the filters. Default: everything on.
+   */
+  setSelectFilter(filter: SelectFilter): void;
+  getSelectFilter(): SelectFilter;
+  /**
+   * "Durch auswählen": the hover and the click go through the hits under the pointer in the order of their distance from the camera, the
+   * nearest first (never a transparency threshold); Alt + wheel or cycleHit show the next one; a region also takes what is hidden.
+   */
+  setSelectThrough(on: boolean): void;
+  getSelectThrough(): boolean;
+  /** Shows the next (delta 1) or the previous (-1) hit of the stack under the pointer; wraps round. Does nothing without a stack. */
+  cycleHit(delta: number): void;
+  /** The hits under a client point, nearest first, filtered like a click; hidden ones are marked. Independent of setSelectThrough. */
+  hitStack(clientX: number, clientY: number): HitEntry[];
+  /** True: a drag with the left button (not Alt) starts a region and emits "regionDrag" instead of doing nothing; a click still picks. */
+  setRegionInput(on: boolean): void;
+  /** Ends a running region drag without a result (emits "cancel"). */
+  cancelRegionDrag(): void;
+  /**
+   * What the region selects (region-select.ts rules; coordinates CSS px inside the canvas): the refs of the enabled filter kinds in the
+   * order components, bodies, faces, edges, sketch lines. Only what is visible, unless `through` (default: setSelectThrough).
+   */
+  selectRegion(region: Region, options?: { through?: boolean; filter?: SelectFilter }): EntityRef[];
   /** Bounds of the content: bodies, sketches and preview. */
   contentBounds(): Bounds;
 
@@ -253,20 +507,60 @@ export interface Viewport {
   /** Tips to the neighbouring standard view in that screen direction, chained like turnView. Does nothing in a free view. */
   tipView(direction: TipDirection, animate?: boolean): void;
   showStandardView(name: StandardViewName, animate?: boolean): void;
-  /** Start view (front, right, above) fitted to everything. */
+  /** The start view fitted to everything: the document's own start direction (setStartDirection), else the isometric one (front, right, above). */
   goHome(animate?: boolean): void;
+  /** The standard isometric view (front, right, above) fitted to everything, whatever the start view of the document is. */
+  goIsometric(animate?: boolean): void;
+  /** The start view of the document that goHome returns to (null = the standard isometric one). Moves nothing. */
+  setStartDirection(start: StartDirection | null): void;
+  /**
+   * A document was opened (or a new one started): every free view turns to the start view at once (the document's own direction, else
+   * the isometric one) and, as a view the user has not moved yet, keeps fitting the content that arrives. A coupled view keeps its
+   * fixed direction and is only fitted again. Call it after setStartDirection of that document.
+   */
+  showStartView(): void;
   fitAll(animate?: boolean): void;
   /** Frames the selection; with an empty selection it does nothing and returns false. */
   zoomToSelection(animate?: boolean): boolean;
+  /** Frames a whole body, component or sketch of the content (the item selected in the browser tree), like zoomToSelection; false when it has no extent. */
+  zoomToTarget(target: FitTarget, animate?: boolean): boolean;
   /** Same effect as a drag of the mouse by these CSS pixels. */
   orbitBy(dxPx: number, dyPx: number): void;
   panBy(dxPx: number, dyPx: number): void;
   /** factor < 1 zooms in towards the given client point (or the view centre). */
   zoomBy(factor: number, clientX?: number, clientY?: number): void;
-  /** The point orbiting turns around; null = the view target (the centre of the view). */
+  /**
+   * A fixed point every orbit turns around (null = none: an orbit started over a body turns around the surface point under the
+   * pointer while orbitAroundPointer is on, otherwise around the view target).
+   */
   setOrbitPivot(point: Vec3 | null): void;
+  /** Whether an orbit started over a body turns around the surface point under the pointer (default true). Nothing marks the point. */
+  setOrbitAroundPointer(on: boolean): void;
+  getOrbitAroundPointer(): boolean;
+  /**
+   * For a host that runs its own orbit drag (the orbit mode of the navigation bar): call at the press with its client point, then
+   * orbitBy for the moves, then endOrbit. The pivot is chosen once, at the press, as for the viewport's own drags.
+   */
+  beginOrbit(clientX: number, clientY: number): void;
+  endOrbit(): void;
+  /** Perspective or orthographic; the target keeps its size on the screen when it changes (the switch itself is instant). */
+  setProjection(projection: Projection, animate?: boolean): void;
+  getProjection(): Projection;
+  /** Switching to "turntable" levels a rolled view (animated unless reduced motion or animate = false). */
+  setOrbitMode(mode: OrbitMode, animate?: boolean): void;
+  getOrbitMode(): OrbitMode;
+  /** The current camera (or, during a transition, where it is heading) as plain world data. */
+  getCameraPose(): CameraPose;
+  /** Moves the camera to a saved pose, including its projection; a pose with a tilted up vector is kept as it is in either orbit mode. */
+  setCameraPose(pose: CameraPose, animate?: boolean): void;
   /** Resolves when the camera has stopped moving and the frame after the last change has been drawn. */
   whenIdle(): Promise<void>;
+  /**
+   * The next drawn frame as a PNG whose longer side is at most maxSide pixels (never enlarged), for the thumbnail in a project file.
+   * Read inside the frame that draws it, because the drawing buffer is not kept. Null when the canvas cannot be read. It resolves
+   * only when a frame is drawn, so a caller that must not wait forever limits the wait itself.
+   */
+  capture(maxSide: number): Promise<Uint8Array | null>;
 
   // picking and selection
   pick(clientX: number, clientY: number): PickResult | null;
@@ -290,4 +584,26 @@ export interface Viewport {
   resetFrameStats(): void;
   /** Takes the canvas off the page and frees every GPU resource, listener and observer. */
   dispose(): void;
+}
+
+/** A viewing direction that a view keeps (a coupled standard view of the multi-view): radians, as in ViewState. */
+export interface DirectionLock {
+  azimuth: number;
+  elevation: number;
+}
+
+/**
+ * One view of the multi-view as view-group.ts drives it: a Viewport on a canvas of its own, plus what the group needs beyond the
+ * Viewport interface. The test hooks (restInfo, benchmarkFrames ...) are on the object too, untyped.
+ */
+export interface PaneViewport extends Viewport {
+  /**
+   * Holds the viewing direction (null releases it): orbiting does nothing (drag, touchpad, orbitBy), every other camera move keeps
+   * the direction and the view stays orthographic; pan and zoom work as before. Setting it turns the view at once.
+   */
+  setDirectionLock(lock: DirectionLock | null): void;
+  getDirectionLock(): DirectionLock | null;
+  /** New content fits the view again by itself until the user or the host moves the camera (as at the start). */
+  followContent(): void;
+  followsContent(): boolean;
 }

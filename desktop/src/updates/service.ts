@@ -334,7 +334,7 @@ export class UpdateService {
   // ---------------------------------------------------------------------------------------------------------------
 
   /**
-   * One check at a time: callers that arrive while one runs wait for the same answer. Like Autodesk Fusion, an update the
+   * One check at a time: callers that arrive while one runs wait for the same answer. An update the
    * check finds is downloaded at once, in the background; the user only restarts. The download starts in the same
    * synchronous step that ends the check, so no second check or retry can slip in between and start another one.
    */

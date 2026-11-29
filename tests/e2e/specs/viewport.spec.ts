@@ -579,17 +579,19 @@ test.describe("picking and highlight", () => {
   test("origin planes can be hovered and picked only while they are shown", async ({ app }) => {
     const { page } = app;
     await openDemo(app);
-    // The planes are a small marker around the origin (a sixth of the view's shorter side) and content wins over them: with the demo's
-    // bodies in the middle there is no free spot, so the scene is emptied first (what content does to them is tested further down).
+    // The planes are a small marker in the corner of the positive octant (a sixth of the view's shorter side) and content wins over them:
+    // with the demo bodies in the middle there is no free spot, so the scene is emptied first (what content does to them is tested further down).
     await demo<void>(page, "viewport.setBodies", [[]]);
     await demo<void>(page, "viewport.setSketches", [[]]);
-    await page.getByTestId("vp-planes").click();
     await idle(page);
+    const { edge } = await demo<{ edge: number }>(page, "viewport.originInfo");
 
-    // A point on each plane that is on the canvas and where that plane is the nearest thing under the pointer.
+    // A point on each plane that is on the canvas and where that plane is the nearest thing under the pointer. Away from the axes, which
+    // run along the plane edges and win within a few pixels.
     const find = async (plane: "xy" | "xz" | "yz") => {
-      for (const u of [-12, -6, -3, 3, 6, 12]) {
-        for (const v of [-12, -6, -3, 3, 6, 12]) {
+      for (const f of [0.5, 0.6, 0.4, 0.7, 0.3, 0.8]) {
+        for (const g of [0.5, 0.6, 0.4, 0.7, 0.3, 0.8]) {
+          const u = f * edge, v = g * edge;
           const p = await demo<{ x: number; y: number } | null>(page, "planePoint", [plane, u, v]);
           if (!p || !(await isOverCanvas(page, p))) continue;
           const hit = await demo<{ ref: Ref } | null>(page, "viewport.pick", [p.x, p.y]);
@@ -613,7 +615,7 @@ test.describe("picking and highlight", () => {
     expect(onPlane?.v).toBeCloseTo(found.xy.v, 1);
     expect(onPlane?.point[2]).toBeCloseTo(0, 6);
 
-    // Hidden planes can no longer be hovered, and drop out of the selection.
+    // Hidden planes (the button puts their eyes off) can no longer be hovered, and drop out of the selection.
     await page.getByTestId("vp-planes").click();
     await idle(page);
     expect(await demo<unknown[]>(page, "viewport.getSelection")).toHaveLength(0);
@@ -621,6 +623,13 @@ test.describe("picking and highlight", () => {
     await page.mouse.move(found.xy.p.x, found.xy.p.y);
     await idle(page);
     await expect(hoverText(app)).toHaveText("hover: none");
+    expect(await demo<unknown>(page, "viewport.pick", [found.xy.p.x, found.xy.p.y]), "a hidden plane is not picked").toBeNull();
+    // And back with the eye on.
+    await page.getByTestId("vp-planes").click();
+    await idle(page);
+    await page.mouse.move(found.xz.p.x + 1, found.xz.p.y);
+    await page.mouse.move(found.xz.p.x, found.xz.p.y);
+    await expect(hoverText(app)).toHaveText("hover: plane:xz");
     noErrors(app);
   });
 });
@@ -1620,12 +1629,13 @@ test.describe("extrude command", () => {
     await openExtrudeDemo(app, { distance: 0 });
     await setView(page, dragView);
     await demo<void>(page, "viewport.setPickKinds", [null]);
-    await demo<void>(page, "viewport.setOriginPlanesVisible", [true]);
+    // The origin planes are drawn (they are by default): a profile wins over them.
+    expect((await demo<{ planes: Record<string, boolean> }>(page, "viewport.originInfo")).planes).toEqual({ xy: true, xz: true, yz: true });
     const frame = await ex<{ x: number; y: number }>(page, "profilePoint", [frameRegion]);
     await page.mouse.move(frame.x, frame.y);
     await expect(hoverText(app)).toHaveText(`hover: ${frameRef}`);
     // Inside the hole and on the bare top face next to the profiles: the face of the box (the planes are put away, one would be in front).
-    await demo<void>(page, "viewport.setOriginPlanesVisible", [false]);
+    await demo<void>(page, "viewport.setOriginParts", [{ planes: { xy: false, xz: false, yz: false } }]);
     const hole = await clientOf(page, [-19, 0, 20]);
     await page.mouse.move(hole.x, hole.y);
     await expect(hoverText(app)).toHaveText("hover: face:box:1");
@@ -1961,12 +1971,12 @@ test("screenshots of the origin planes and axes", async ({ app }) => {
   mkdirSync(dir, { recursive: true });
   const host = page.getByTestId("viewport-host");
   for (const [mode, label] of [["light", "hell"], ["dark", "dunkel"]] as const) {
-    await openDemo(app, { mode, planes: true, panel: false });
+    await openDemo(app, { mode, panel: false });
     await demo<void>(page, "viewport.setGridVisible", [true]);
     await idle(page);
     await page.mouse.move(5, 5);
     await host.screenshot({ path: join(dir, `ebenen-${name}-${label}.png`) });
-    await demo<void>(page, "viewport.setOriginPlanesVisible", [false]);
+    await demo<void>(page, "viewport.setOriginParts", [{ planes: { xy: false, xz: false, yz: false } }]);
     await idle(page);
     await host.screenshot({ path: join(dir, `achsen-${name}-${label}.png`) });
     const z = await demo<{ x: number; y: number } | null>(page, "viewport.worldToClient", [[0, 0, 60]]);
@@ -2020,16 +2030,15 @@ test.describe("origin planes at a constant screen size", () => {
     await demo<void>(page, "viewport.setBodies", [[]]);
     await demo<void>(page, "viewport.setSketches", [[]]);
     await demo<void>(page, "viewport.setGridVisible", [false]);
-    await demo<void>(page, "viewport.setOriginVisible", [false]);
     const host = await hostSize(app);
     const expected = Math.min(host.width, host.height) / 6;
     const widths: number[] = [];
     for (const distance of [40, 300, 2500]) {
-      await demo<void>(page, "viewport.setOriginPlanesVisible", [false]);
+      await demo<void>(page, "viewport.setOriginParts", [{ planes: { xy: false, xz: false, yz: false } }]);
       await setView(page, topView(distance));
       await page.mouse.move(2, 2);
       const without = await shootHost(page);
-      await demo<void>(page, "viewport.setOriginPlanesVisible", [true]);
+      await demo<void>(page, "viewport.setOriginParts", [{}]);
       await idle(page);
       const withPlanes = await shootHost(page);
       const box = changedBox(without, withPlanes);
@@ -2039,11 +2048,14 @@ test.describe("origin planes at a constant screen size", () => {
       expect(box.x1 - box.x0).toBeLessThan(expected * 1.15);
       expect(box.y1 - box.y0, `height at distance ${distance}`).toBeGreaterThan(expected * 0.85);
       expect(box.y1 - box.y0).toBeLessThan(expected * 1.15);
-      // The pick area is the drawn area: the middle is the XY plane, a point twice the edge away is nothing.
+      // The pick area is the drawn area: from the origin up and to the right (X right, Y up in this view) is the XY plane, the same
+      // distance to the left is nothing, and so is a point beyond the edge.
       await demo<void>(page, "viewport.setPickKinds", [["plane"]]);
       const centre = await clientOf(page, [0, 0, 0]);
-      expect((await demo<{ ref: { plane: string } } | null>(page, "viewport.pick", [centre.x + 3, centre.y + 3]))?.ref.plane).toBe("xy");
-      expect(await demo<unknown>(page, "viewport.pick", [centre.x + expected * 0.9, centre.y])).toBeNull();
+      expect((await demo<{ ref: { plane: string } } | null>(page, "viewport.pick", [centre.x + 8, centre.y - 8]))?.ref.plane).toBe("xy");
+      expect((await demo<{ ref: { plane: string } } | null>(page, "viewport.pick", [centre.x + expected * 0.9, centre.y - expected * 0.5]))?.ref.plane).toBe("xy");
+      expect(await demo<unknown>(page, "viewport.pick", [centre.x - 8, centre.y + 8]), "the planes are not around the origin").toBeNull();
+      expect(await demo<unknown>(page, "viewport.pick", [centre.x + expected * 1.15, centre.y - expected * 0.5])).toBeNull();
       await demo<void>(page, "viewport.setPickKinds", [null]);
     }
     test.info().annotations.push({ type: "plane edge on screen (px)", description: `expected ${expected.toFixed(1)}, measured ${widths.map((w) => w.toFixed(1)).join(", ")}` });
@@ -2054,11 +2066,11 @@ test.describe("origin planes at a constant screen size", () => {
     const { page } = app;
     await openDemo(app, { panel: false });
     await page.mouse.move(2, 2);
-    await demo<void>(page, "viewport.setOriginPlanesVisible", [false]);
+    await demo<void>(page, "viewport.setOriginParts", [{ planes: { xy: false, xz: false, yz: false } }]);
     await demo<void>(page, "viewport.fitAll", [false]);
     await idle(page);
     const without = await shootHost(page);
-    await demo<void>(page, "viewport.setOriginPlanesVisible", [true]);
+    await demo<void>(page, "viewport.setOriginParts", [{}]);
     await idle(page);
     const withPlanes = await shootHost(page);
     const box = changedBox(without, withPlanes);
@@ -2073,7 +2085,7 @@ test.describe("origin planes at a constant screen size", () => {
 
   test("content wins where it overlaps a plane: sketch lines and faces keep hover, the plane is hovered only on its own free area", async ({ app }) => {
     const { page } = app;
-    await openDemo(app, { planes: true, panel: false });
+    await openDemo(app, { panel: false });
     await demo<void>(page, "viewport.setPickKinds", [null]);
     // The sketch circle (z = 40, centre -25 0, radius 15) lies under the area of the XY plane when seen from above.
     await setView(page, topView(900));
@@ -2084,15 +2096,16 @@ test.describe("origin planes at a constant screen size", () => {
     await setView(page, { target: [0, 0, 20], azimuth: HALF_PI, elevation: 0.5, distance: 900 });
     // Points on the box top where the pointer ray meets the YZ plane (x = 0, between the eye and the face) inside its area: the plane lies
     // in front of the face there. Wherever a face is under the pointer (looked at with the planes put away), the face is what is picked.
+    const planeEdge = (await demo<{ edge: number }>(page, "viewport.originInfo")).edge;
     let checked = 0;
     for (const [x, y] of [[-35, -18], [-30, 8], [-20, -8], [-15, 14], [-25, 2], [-10, -14], [-33, 20], [-12, -20], [-22, 20], [-28, -14], [-8, 4], [-18, 8]] as const) {
       const c = await clientOf(page, [x, y, 20]);
-      await demo<void>(page, "viewport.setOriginPlanesVisible", [false]);
+      await demo<void>(page, "viewport.setOriginParts", [{ planes: { xy: false, xz: false, yz: false } }]);
       const bare = await demo<{ ref: { kind: string } } | null>(page, "viewport.pick", [c.x, c.y]);
-      await demo<void>(page, "viewport.setOriginPlanesVisible", [true]);
+      await demo<void>(page, "viewport.setOriginParts", [{}]);
       if (bare?.ref.kind !== "face") continue; // a sketch line is there: it wins, as it should
       const onPlane = await demo<{ point: Vec3 } | null>(page, "viewport.pointOnPlane", [c.x, c.y, "yz"]);
-      if (!onPlane || Math.max(Math.abs(onPlane.point[1]), Math.abs(onPlane.point[2])) > 44) continue;
+      if (!onPlane || Math.min(onPlane.point[1], onPlane.point[2]) < 0 || Math.max(onPlane.point[1], onPlane.point[2]) > planeEdge) continue;
       expect((await demo<{ ref: { kind: string } } | null>(page, "viewport.pick", [c.x, c.y]))?.ref.kind, `at ${x}, ${y}`).toBe("face");
       checked++;
     }
@@ -2115,16 +2128,16 @@ test.describe("origin planes at a constant screen size", () => {
   test("a profile under the plane area is hovered, and with only planes allowed the plane area is what can be chosen", async ({ app }) => {
     const { page } = app;
     await openExtrudeDemo(app, { distance: 0, panel: false });
-    await demo<void>(page, "viewport.setOriginPlanesVisible", [true]);
     await demo<void>(page, "viewport.setPickKinds", [null]);
     await setView(page, { target: [0, 0, 20], azimuth: 0, elevation: HALF_PI, distance: 900 });
     const frame = await demo<{ x: number; y: number }>(page, "extrude.profilePoint", ["l1,l2,l3,l4|l5,l6,l7,l8"]);
     await page.mouse.move(frame.x, frame.y);
     await expect(page.getByTestId("viewport-hover")).toHaveText("hover: profile:s-top:l1,l2,l3,l4|l5,l6,l7,l8");
-    // "Choose a plane": only planes are allowed. The middle of the view is a plane, a point far from the origin is nothing.
+    // "Choose a plane": only planes are allowed. Next to the origin, up and to the right in this top view, is a plane, a point far from the
+    // origin is nothing.
     await demo<void>(page, "viewport.setPickKinds", [["plane"]]);
     const centre = await clientOf(page, [0, 0, 0]);
-    await page.mouse.move(centre.x + 3, centre.y + 3);
+    await page.mouse.move(centre.x + 8, centre.y - 8);
     await expect(page.getByTestId("viewport-hover")).toHaveText("hover: plane:xy");
     const far = await clientOf(page, [150, 150, 20]);
     await page.mouse.move(far.x, far.y);
@@ -2161,9 +2174,10 @@ test.describe("origin axes", () => {
     test(`the axes fade out with the distance from the origin and stay calm at rest (${mode})`, async ({ app }) => {
       const { page } = app;
       await openDemo(app, { mode, panel: false });
-      // Nothing in front of the axes: they are looked at on their own.
+      // Nothing in front of the axes: they are looked at on their own (without the planes, which are not what is measured here).
       await demo<void>(page, "viewport.setBodies", [[]]);
       await demo<void>(page, "viewport.setSketches", [[]]);
+      await demo<void>(page, "viewport.setOriginParts", [{ planes: { xy: false, xz: false, yz: false } }]);
       await setView(page, axisView);
       await page.mouse.move(2, 2);
       await demo<void>(page, "viewport.setOriginVisible", [true]);
@@ -2197,6 +2211,7 @@ test.describe("origin axes", () => {
     await openDemo(app, { mode: "light", panel: false });
     await demo<void>(page, "viewport.setBodies", [[]]);
     await demo<void>(page, "viewport.setSketches", [[]]);
+    await demo<void>(page, "viewport.setOriginParts", [{ planes: { xy: false, xz: false, yz: false } }]);
     await setView(page, axisView);
     await demo<void>(page, "viewport.setOriginVisible", [false]);
     await page.mouse.move(2, 2);
@@ -2205,7 +2220,9 @@ test.describe("origin axes", () => {
     await demo<void>(page, "viewport.setOriginVisible", [true]);
     await idle(page);
     const rest = await shootHost(page);
-    const z = await clientOf(page, [0, 0, 40]);
+    // In the solid part of the axis, a little way in from the plane edge (it is dashed and fading behind it).
+    const { edge } = await demo<{ edge: number }>(page, "viewport.originInfo");
+    const z = await clientOf(page, [0, 0, edge * 0.6]);
     await page.mouse.move(z.x + 1, z.y);
     await idle(page);
     const hovered = await shootHost(page);
@@ -2243,6 +2260,7 @@ test.describe("origin axes", () => {
     await openDemo(app, { mode: "light", panel: false });
     await demo<void>(page, "viewport.setBodies", [[]]);
     await demo<void>(page, "viewport.setSketches", [[]]);
+    await demo<void>(page, "viewport.setOriginParts", [{ planes: { xy: false, xz: false, yz: false } }]);
     await setView(page, axisView);
     await page.mouse.move(2, 2);
     const zPoint = await clientOf(page, [0, 0, 30]);

@@ -1,7 +1,7 @@
 {
   "name": "sync-rectangle",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -195,13 +195,13 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.1565
+        "ms": 0.1347
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 2.4914,
+        "ms": 1.9825,
         "check": {
           "valid": true,
           "volume": 24000,
@@ -360,10 +360,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 1.2891000000000004,
-      "meshMs": 0.9732,
-      "encodeMs": 0.4053,
-      "totalMs": 2.6676
+      "rebuildMs": 1.2703,
+      "meshMs": 0.6131,
+      "encodeMs": 0.2483,
+      "totalMs": 2.1317
     }
   },
   "payload": "sync-rectangle.bin"

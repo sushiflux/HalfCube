@@ -1,6 +1,7 @@
 // Geometry preparation for the viewport: sketch entities to polylines, polylines to line segments with dash distances,
 // the face-to-triangle index, the grid lattice. Pure functions on plain numbers and typed arrays (no three.js).
-import { boundsOfPositions, emptyBounds, unionBounds, type Bounds, type Vec3 } from "./math.ts";
+import { cameraBasis, isOrthographic, pixelsPerWorldAt, type Lens, type ViewState } from "./camera.ts";
+import { boundsCorners, boundsOfPositions, dot, emptyBounds, isEmptyBounds, sub, unionBounds, type Bounds, type Vec3 } from "./math.ts";
 import type { LineKind } from "./style.ts";
 import type { BodyData, BodyEdges, PlaneFrame, PlaneId, SketchData, SketchGeometry, Vec2 } from "./types.ts";
 
@@ -30,13 +31,57 @@ export function planeToWorld(frame: PlaneFrame, p: Vec2): Vec3 {
 /** Largest angle between two neighbouring points of an arc, radians (about 2.8 degrees, so a circle has 128 segments). */
 const MAX_ARC_STEP = (2 * Math.PI) / 128;
 
-/** Points along a counter-clockwise arc from `start` to `end`, both ends included. */
-export function tessellateArc(center: Vec2, radius: number, start: number, end: number): Vec2[] {
+/** How far a drawn arc may be off the true one on the screen: the chord error (sagitta) of one segment, CSS pixels. */
+export const ARC_TOLERANCE_PX = 0.25;
+/** Bounds of the subdivision of a full turn: tiny circles keep a round outline, huge zooms do not build millions of points. */
+export const MIN_ARC_STEPS_PER_TURN = 16;
+export const MAX_ARC_STEPS_PER_TURN = 4096;
+
+/**
+ * Number of segments for an arc of `radiusPx` screen pixels over `sweep` radians so that no segment is more than `tolerancePx` off
+ * the arc: one segment of angle a has the chord error r (1 - cos(a / 2)), so a = 2 acos(1 - tol / r).
+ */
+export function arcSteps(radiusPx: number, sweep: number, tolerancePx = ARC_TOLERANCE_PX): number {
+  const turns = Math.abs(sweep) / (Math.PI * 2);
+  const min = Math.max(2, Math.ceil(MIN_ARC_STEPS_PER_TURN * turns));
+  const max = Math.max(min, Math.ceil(MAX_ARC_STEPS_PER_TURN * turns));
+  if (!(radiusPx > tolerancePx)) return min;
+  const step = 2 * Math.acos(1 - tolerancePx / radiusPx);
+  return Math.min(max, Math.max(min, Math.ceil(Math.abs(sweep) / step)));
+}
+
+/** The largest chord error (CSS px) of an arc of `radiusPx` pixels split into `steps` equal segments over `sweep` radians. */
+export function arcChordErrorPx(radiusPx: number, sweep: number, steps: number): number {
+  return radiusPx * (1 - Math.cos(Math.abs(sweep) / steps / 2));
+}
+
+/**
+ * Arcs are tessellated for a pixel scale that is a power of two (level L: 2^L px per mm), never below the scale they are seen at,
+ * so they stay within ARC_TOLERANCE_PX. The level changes when the zoom passes it (finer at once) or drops more than two levels below it
+ * (a zoom out by a factor of four or more): orbiting and small zoom steps do not re-tessellate, and nothing flips back and forth at a boundary.
+ */
+export function arcLevelFor(pxPerMm: number): number {
+  return Math.ceil(Math.log2(Math.max(pxPerMm, 1e-9)));
+}
+
+export function nextArcLevel(current: number | null, pxPerMm: number): number {
+  const need = arcLevelFor(pxPerMm);
+  if (current === null || need > current || need < current - 2) return need;
+  return current;
+}
+
+export const arcScaleOfLevel = (level: number): number => 2 ** level;
+
+/**
+ * Points along a counter-clockwise arc from `start` to `end`, both ends included. With `pxPerMm` (the pixel scale the arc is seen at,
+ * see arcScaleOfLevel) the subdivision follows the screen-space error (arcSteps); without it a circle has 128 segments.
+ */
+export function tessellateArc(center: Vec2, radius: number, start: number, end: number, pxPerMm?: number): Vec2[] {
   let sweep = end - start;
   // A counter-clockwise arc always has a positive sweep up to a full turn.
   if (sweep <= 0) sweep += Math.PI * 2 * Math.ceil((-sweep + 1e-12) / (Math.PI * 2));
   if (sweep > Math.PI * 2) sweep = Math.PI * 2;
-  const steps = Math.max(2, Math.ceil(sweep / MAX_ARC_STEP));
+  const steps = pxPerMm === undefined ? Math.max(2, Math.ceil(sweep / MAX_ARC_STEP)) : arcSteps(Math.abs(radius) * pxPerMm, sweep);
   const out: Vec2[] = [];
   for (let i = 0; i <= steps; i++) {
     const a = start + (sweep * i) / steps;
@@ -45,12 +90,25 @@ export function tessellateArc(center: Vec2, radius: number, start: number, end: 
   return out;
 }
 
-/** One entity as a 2D polyline (a closed shape repeats its first point at the end). */
-export function entityPolyline(g: SketchGeometry): Vec2[] {
+/**
+ * The largest pixel scale (CSS px per mm) at which a part of the box `bounds` is seen: in perspective the scale at its corner nearest to the
+ * eye (but never nearer than a twentieth of the view distance, the near plane), in orthographic the same everywhere. What arcs inside the
+ * box are tessellated for.
+ */
+export function largestPixelScale(view: ViewState, lens: Lens, bounds: Bounds): number {
+  if (isOrthographic(view) || isEmptyBounds(bounds)) return pixelsPerWorldAt(view, lens, view.distance);
+  const basis = cameraBasis(view);
+  let nearest = Infinity;
+  for (const c of boundsCorners(bounds)) nearest = Math.min(nearest, dot(sub(c, basis.eye), basis.forward));
+  return pixelsPerWorldAt(view, lens, Math.max(nearest, view.distance * 0.05));
+}
+
+/** One entity as a 2D polyline (a closed shape repeats its first point at the end); arcs follow `pxPerMm` (see tessellateArc). */
+export function entityPolyline(g: SketchGeometry, pxPerMm?: number): Vec2[] {
   switch (g.type) {
     case "line": return [g.a, g.b];
-    case "circle": return tessellateArc(g.center, g.radius, 0, Math.PI * 2);
-    case "arc": return tessellateArc(g.center, g.radius, g.start, g.end);
+    case "circle": return tessellateArc(g.center, g.radius, 0, Math.PI * 2, pxPerMm);
+    case "arc": return tessellateArc(g.center, g.radius, g.start, g.end, pxPerMm);
     case "polyline": return g.closed && g.points.length > 2 ? [...g.points, g.points[0]!] : [...g.points];
   }
 }
@@ -100,11 +158,29 @@ export function buildSegments(polylines: readonly Polyline[]): SegmentBuffers {
   return { positions, distanceStart, distanceEnd, owners, segmentCount: count };
 }
 
-/** The segments of a sketch, one group per line kind (every kind is drawn with its own colour, weight and dashes). */
-export function sketchSegments(sketch: SketchData): Map<LineKind, SegmentBuffers> {
+/** True when a sketch has curves whose subdivision depends on the zoom. */
+export const sketchHasArcs = (sketch: SketchData): boolean => sketch.entities.some((e) => e.geometry.type === "circle" || e.geometry.type === "arc");
+
+/**
+ * The box around the circles and arcs of a sketch (each as its full circle), in world coordinates; empty without any. The zoom level of
+ * their tessellation is taken from this box, not from the whole sketch, so a long line reaching towards the eye does not refine them.
+ */
+export function sketchArcBounds(sketch: SketchData): Bounds {
+  let b = emptyBounds();
+  for (const e of sketch.entities) {
+    const g = e.geometry;
+    if (g.type !== "circle" && g.type !== "arc") continue;
+    const r = Math.abs(g.radius);
+    for (const du of [-r, r]) for (const dv of [-r, r]) b = unionBounds(b, boundsOfPositions(planeToWorld(sketch.plane, [g.center[0] + du, g.center[1] + dv])));
+  }
+  return b;
+}
+
+/** The segments of a sketch, one group per line kind (every kind is drawn with its own colour, weight and dashes); arcs follow `pxPerMm`. */
+export function sketchSegments(sketch: SketchData, pxPerMm?: number): Map<LineKind, SegmentBuffers> {
   const byKind = new Map<LineKind, Polyline[]>();
   for (const e of sketch.entities) {
-    const points = entityPolyline(e.geometry).map((p) => planeToWorld(sketch.plane, p));
+    const points = entityPolyline(e.geometry, pxPerMm).map((p) => planeToWorld(sketch.plane, p));
     const list = byKind.get(e.kind) ?? [];
     list.push({ owner: e.id, points });
     byKind.set(e.kind, list);

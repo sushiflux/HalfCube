@@ -1,6 +1,12 @@
-// Dev-only demo page of the 3D view (?demo=viewport[&renderer=webgl2][&planes=1][&labels=xyz][&preset=touchpad][&theme=..&mode=..]):
+// Dev-only demo page of the 3D view (?demo=viewport[&renderer=webgl2][&planes=0][&labels=xyz][&preset=touchpad][&theme=..&mode=..]
+// [&display=<display style>][&heavy=1]):
 // grid, origin, origin planes, two bodies with face and edge ids, sketch lines of every line kind, a preview line and the
-// axis navigator. The Playwright suite drives it through window.__viewportDemo.
+// axis navigator. The Playwright suite drives it through window.__viewportDemo. &display= sets the start display style (types.ts,
+// DisplayStyle; the control panel has no buttons for it, so its layout, which other tests rely on, stays as it is);
+// &heavy=1 puts a torus of 500 000 triangles in place of the two bodies, for frame-time measurements.
+// &bodies=coplanar puts two boxes with coplanar faces (and a sketch line on them) in place of the bodies (z-fighting checks).
+// &offset=<mm>[,<mm>,<mm>] moves the whole scene that far from the origin (precision far out, e.g. 500000).
+// &graphics=standard|high|maximum starts with the graphics options of that quality level (graphics.ts).
 //
 // Extrude mode (&extrude=1[&distance=15]): the two sample bodies, two pickable profiles on the top face of the box (setProfiles, the pick
 // kind "profile" only), the drag arrow (setExtrudeHandle) and a translucent preview body that follows the distance, which the arrow
@@ -15,12 +21,17 @@ import { i18n, useI18n } from "../i18n/runtime.ts";
 import { themeStore, useTheme } from "../theme/runtime.ts";
 import { themeKeys } from "../theme/themes.ts";
 import { Button } from "../ui/Button.tsx";
-import { createViewport, navigationPresets, styleFromTheme, type AxisKey, type EntityRef, type PlaneId, type NavigationPreset, type Viewport } from "../viewport/index.ts";
+import { createViewport, displayStyles, navigationPresets, styleFromTheme, type AxisKey, type DisplayStyle, type EntityRef, type PlaneId, type NavigationPreset, type Viewport, type ViewportStyle } from "../viewport/index.ts";
 import type { AxisLabelMode } from "../viewport/navigator-model.ts";
+import type { ViewState } from "../viewport/camera.ts";
+import type { RecordedFrame } from "../viewport/three-viewport.ts";
+import { OriginHoverTip } from "../viewport/OriginHoverTip.tsx";
 import { ViewportView } from "../viewport/ViewportView.tsx";
 import { originPlaneFrame, planeToWorld } from "../viewport/geometry.ts";
 import type { ScreenAnchor, SketchFullColour, SketchHighlight, SketchHit, SketchLayer, SketchLayerOptions } from "../viewport/index.ts";
-import { demoScene, extrudeSample, prismBody, type DemoScene } from "./viewport-sample.ts";
+import { boxBody, coplanarScene, demoScene, extrudeSample, offsetScene, prismBody, torusBody, type DemoScene } from "./viewport-sample.ts";
+import { getTheme } from "../theme/themes.ts";
+import { graphicsForQuality, graphicsQualities, type GraphicsQuality } from "../viewport/graphics.ts";
 import { gallerySketch, statesSketch, stressSketch, type DemoPlane, type SketchDemo } from "./viewport-sketch-sample.ts";
 
 export interface SketchHoverMeasurement {
@@ -117,6 +128,39 @@ export interface ViewportDemoHandle {
    * direction 1 = wheel down, -1 = wheel up.
    */
   measureWheel(notches: number, intervalMs: number, direction: 1 | -1): Promise<WheelMeasurement>;
+  /** The zoom level circles and arcs of a finished sketch are tessellated for (null = none, the sketch has no arcs). */
+  arcLevel(sketchId: string): number | null;
+  /** Hands the scene's bodies to the viewport again and returns how long that took (silhouette candidates and upload), ms. */
+  reloadBodiesMs(): number;
+  /** What the graphics options did: depth buffer, ground placement, shadow maps rendered, the render origin and pixel ratio. */
+  graphicsInfo(): { reversedDepth: boolean; ground: { center: number[]; half: number } | null; shadowRenders: number; renderOrigin: number[]; pixelRatio: number };
+  /** The scene's offset from the origin (&offset=), mm. */
+  offset: [number, number, number];
+  /**
+   * Replaces the bodies by boxes (sample boxBody: faces 0 bottom, 1 top, 2 front -Y, 3 back +Y, 4 left -X, 5 right +X; edge 4 is the
+   * top front edge). Built here so a test can place them anywhere, also 5 000 000 mm out, without sending typed arrays.
+   */
+  /**
+   * Draws frames back to back without waiting for the screen and returns the time per frame until the GPU is done (ms). "motion"
+   * (default) orbits by dxPx per frame; "rest" draws rest-image samples at the standing camera (AA shift, effects, accumulation).
+   */
+  benchmarkFrames(frames: number, dxPx: number, mode?: "motion" | "rest"): Promise<{ frames: number; msPerFrame: number }>;
+  /** The rest image: pipeline on, rest frames per image, samples drawn, last frame kind, passes of the last frame, more frames due. */
+  restInfo(): { pipeline: boolean; frames: number; samplesDone: number; moving: boolean; lastFrame: string; passes: Record<string, boolean> | null; waiting: boolean };
+  /** The current theme's style with some lighting values replaced (calibration of the lighting values in the theme). */
+  setLighting(values: Partial<ViewportStyle["lighting"]>): void;
+  setBoxes(boxes: readonly { id: string; min: [number, number, number]; max: [number, number, number]; color?: string; opacity?: number }[]): void;
+  /**
+   * Sets `view` (a camera change: moving frames, then the rest frames) and records every frame until the view settles. Pixels whose
+   * colour differs by more than 6 levels between the first frame and the last are the "changed" ones; for them it reports the mean
+   * change from the first frame to the last (`total`) and the mean change of each frame from the one before (`steps`), all in levels
+   * of the largest channel. A pop is a single step that carries most of the total.
+   */
+  restTransition(view: ViewState, maxSide: number): Promise<{ kinds: string[]; samples: number[]; changed: number; total: number; steps: number[] }>;
+  /** Switches the theme and the mode of the demo (the 3D view follows). */
+  setTheme(theme: string, mode: "light" | "dark"): void;
+  /** The canvas as drawn (its own pixels, no screenshot scaling), as a base64 PNG, with the canvas's place on the page in CSS pixels. */
+  canvasPng(): Promise<{ png: string; width: number; height: number; rect: { left: number; top: number; width: number; height: number } }>;
 }
 
 declare global {
@@ -130,6 +174,8 @@ const refText = (ref: EntityRef | null): string => {
   switch (ref.kind) {
     case "plane": return `plane:${ref.plane}`;
     case "face": return `face:${ref.bodyId}:${ref.faceId}`;
+    case "body": return `body:${ref.bodyId}`;
+    case "component": return `component:${ref.componentId}`;
     case "edge": return `edge:${ref.bodyId}:${ref.edgeId}`;
     case "sketch": return `sketch:${ref.sketchId}:${ref.entityId}`;
     case "profile": return `profile:${ref.sketchId}:${ref.regionId}`;
@@ -148,14 +194,34 @@ export function DemoViewport() {
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [preset, setPreset] = useState<NavigationPreset>(query.get("preset") === "touchpad" ? "touchpad" : "mouse");
   const [labels, setLabels] = useState<AxisLabelMode>(query.get("labels") === "xyz" ? "xyz" : "views");
-  const [planes, setPlanes] = useState(query.get("planes") === "1");
-  const [hidden, setHidden] = useState(false);
+  // The origin planes are drawn while the origin is shown; ?planes=0 hides them (the eyes of their tree rows), the "Planes" button toggles.
+  const [planes, setPlanes] = useState(query.get("planes") !== "0");
+  const [display, setDisplay] = useState<DisplayStyle>(() => {
+    const d = query.get("display") as DisplayStyle | null;
+    return d && displayStyles.includes(d) ? d : "shadedEdges";
+  });
+  const hidden = display === "shadedHidden";
   const [grid, setGrid] = useState(true);
   const [previewOn, setPreviewOn] = useState(true);
+  /** What the projection and orbit-mode buttons show (the viewport holds the real state). */
+  const [cameraModes, setCameraModes] = useState<{ projection: string; orbit: string }>({ projection: "perspective", orbit: "turntable" });
   const [hoverRef, setHoverRef] = useState<EntityRef | null>(null);
   const [selection, setSelection] = useState<readonly EntityRef[]>([]);
   const [measurement, setMeasurement] = useState<FrameMeasurement | null>(null);
-  const scene = useRef<DemoScene>(demoScene());
+  const offset = useMemo<[number, number, number]>(() => {
+    const parts = (query.get("offset") ?? "").split(",").map(Number);
+    return [Number.isFinite(parts[0]) ? parts[0]! : 0, Number.isFinite(parts[1]) ? parts[1]! : 0, Number.isFinite(parts[2]) ? parts[2]! : 0];
+  }, [query]);
+  const scene = useRef<DemoScene>(
+    (() => {
+      const base = demoScene();
+      const accents = getTheme(themeStore.getState().theme).tokens[themeStore.getState().mode];
+      const bodies = query.get("heavy") === "1" ? { ...base, bodies: [torusBody("torus", [0, 0, 20], 40, 15, 500, 500)] } : query.get("bodies") === "coplanar" ? coplanarScene(accents.accent1, accents.accent2) : base;
+      return offset.some((v) => v !== 0) ? offsetScene(bodies, offset) : bodies;
+    })(),
+  );
+  const graphicsQuery = query.get("graphics") as GraphicsQuality | null;
+  const graphics = useMemo(() => (graphicsQuery && graphicsQualities.includes(graphicsQuery) ? graphicsForQuality(graphicsQuery) : undefined), [graphicsQuery]);
   const sketchMode = query.get("sketch") === "1";
   const extrudeMode = !sketchMode && query.get("extrude") === "1";
   const extrudeSampleRef = useRef(extrudeSample());
@@ -250,7 +316,7 @@ export function DemoViewport() {
         if (!uv) return null;
         const p = sk.plane;
         point = [p.origin[0] + p.xAxis[0] * uv[0] + p.yAxis[0] * uv[1], p.origin[1] + p.xAxis[1] * uv[0] + p.yAxis[1] * uv[1], p.origin[2] + p.xAxis[2] * uv[0] + p.yAxis[2] * uv[1]];
-      } else if (ref.kind === "profile") {
+      } else if (ref.kind === "profile" || ref.kind === "body" || ref.kind === "component") {
         return null;
       } else {
         // A point near the plane's corner on the side the start view looks from, so no other plane and nothing solid is in front.
@@ -384,8 +450,54 @@ export function DemoViewport() {
         distanceAfter: viewport.getView().distance,
       };
     };
+    const arcLevel = (sketchId: string): number | null => (viewport as unknown as { sketchArcLevel(id: string): number | null }).sketchArcLevel(sketchId);
+    const reloadBodiesMs = (): number => {
+      const t0 = performance.now();
+      viewport.setBodies(s.bodies);
+      return performance.now() - t0;
+    };
+    const setLighting: ViewportDemoHandle["setLighting"] = (values) => {
+      const base = styleFromTheme(themeStore.getState().theme, themeStore.getState().mode);
+      viewport.setStyle({ ...base, lighting: { ...base.lighting, ...values } });
+    };
+    const setBoxes: ViewportDemoHandle["setBoxes"] = (boxes) => {
+      viewport.setBodies(boxes.map((b) => ({ ...boxBody(b.id, b.min, b.max), ...(b.color ? { color: b.color } : {}), ...(b.opacity !== undefined ? { opacity: b.opacity } : {}) })));
+    };
+    const benchmarkFrames: ViewportDemoHandle["benchmarkFrames"] = (frames, dxPx, mode) => (viewport as unknown as { benchmarkFrames: ViewportDemoHandle["benchmarkFrames"] }).benchmarkFrames(frames, dxPx, mode);
+    const restInfo = () => (viewport as unknown as { restInfo(): ReturnType<ViewportDemoHandle["restInfo"]> }).restInfo();
+    const graphicsInfo = () => (viewport as unknown as { graphicsInfo(): ReturnType<ViewportDemoHandle["graphicsInfo"]> }).graphicsInfo();
+    const restTransition: ViewportDemoHandle["restTransition"] = async (view, maxSide) => {
+      await viewport.whenIdle();
+      const recording = (viewport as unknown as { recordFrames(count: number, maxSide: number): Promise<RecordedFrame[]> }).recordFrames(400, maxSide);
+      viewport.setView(view, false);
+      const frames = await recording;
+      const first = frames[0], final = frames[frames.length - 1];
+      if (!first || !final) return { kinds: [], samples: [], changed: 0, total: 0, steps: [] };
+      const diff = (a: Uint8ClampedArray, b: Uint8ClampedArray, o: number) => Math.max(Math.abs(a[o]! - b[o]!), Math.abs(a[o + 1]! - b[o + 1]!), Math.abs(a[o + 2]! - b[o + 2]!));
+      const changedAt: number[] = [];
+      for (let o = 0; o < first.pixels.length; o += 4) if (diff(first.pixels, final.pixels, o) > 6) changedAt.push(o);
+      const meanOver = (a: Uint8ClampedArray, b: Uint8ClampedArray) => changedAt.reduce((s, o) => s + diff(a, b, o), 0) / Math.max(1, changedAt.length);
+      return {
+        kinds: frames.map((f) => f.kind),
+        samples: frames.map((f) => f.sample),
+        changed: changedAt.length,
+        total: meanOver(first.pixels, final.pixels),
+        steps: frames.slice(1).map((f, i) => meanOver(frames[i]!.pixels, f.pixels)),
+      };
+    };
+    const setTheme: ViewportDemoHandle["setTheme"] = (theme, mode) => {
+      themeStore.setTheme(theme as (typeof themeKeys)[number]);
+      themeStore.setMode(mode);
+    };
+    const canvasPng: ViewportDemoHandle["canvasPng"] = async () => {
+      const bytes = (await viewport.capture(1 << 15)) ?? new Uint8Array();
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const r = viewport.canvas.getBoundingClientRect();
+      return { png: btoa(binary), width: viewport.canvas.width, height: viewport.canvas.height, rect: { left: r.left, top: r.top, width: r.width, height: r.height } };
+    };
     window.__viewportDemo = {
-      viewport, scene: s, clientPointOf, measureOrbit, measureWheel, cycle, countViewEvents, contentCorners, planePoint,
+      viewport, scene: s, clientPointOf, measureOrbit, measureWheel, cycle, countViewEvents, contentCorners, planePoint, arcLevel, reloadBodiesMs, graphicsInfo, offset, setBoxes, setLighting, benchmarkFrames, restInfo, restTransition, setTheme, canvasPng,
       ...(sketchMode ? { sketchLayer: layer, sketch: sketchDemo, sketchPoint, measureSketchHover } : {}),
     };
     return () => {
@@ -393,7 +505,7 @@ export function DemoViewport() {
       offPick();
       delete window.__viewportDemo;
     };
-  }, [viewport, renderer, sketchMode, sketchDemo, extrudeMode]);
+  }, [viewport, renderer, sketchMode, sketchDemo, extrudeMode, offset]);
 
   // Extrude mode: the profiles, the arrow and the preview.
   useEffect(() => {
@@ -513,8 +625,8 @@ export function DemoViewport() {
     };
   }, [viewport, sketchMode]);
 
-  useEffect(() => { viewport?.setOriginPlanesVisible(planes); }, [viewport, planes]);
-  useEffect(() => { viewport?.setHiddenEdgesVisible(hidden); }, [viewport, hidden]);
+  useEffect(() => { viewport?.setOriginParts({ planes: { xy: planes, xz: planes, yz: planes } }); }, [viewport, planes]);
+  useEffect(() => { viewport?.setDisplayStyle(display); }, [viewport, display]);
   useEffect(() => { viewport?.setGridVisible(grid); }, [viewport, grid]);
   useEffect(() => { if (!sketchMode && !extrudeMode) viewport?.setPreview(previewOn ? scene.current.preview : null); }, [viewport, previewOn, sketchMode, extrudeMode]);
 
@@ -527,7 +639,8 @@ export function DemoViewport() {
   return (
     <div className="relative h-full w-full bg-bg text-fg">
       <div className="absolute inset-0">
-        <ViewportView className="h-full w-full" navigationPreset={preset} axisLabels={labels} renderer={renderer} onViewport={setViewport} />
+        <ViewportView className="h-full w-full" navigationPreset={preset} axisLabels={labels} renderer={renderer} onViewport={setViewport} {...(graphics ? { graphics } : {})} />
+        {viewport ? <OriginHoverTip viewport={viewport} /> : null}
       </div>
       <div className={`absolute top-3 left-3 flex max-w-[60%] flex-wrap items-center gap-1.5 rounded-card border border-line bg-surface/90 p-2${showPanel ? "" : " hidden"}`} data-testid="viewport-controls">
         {themeKeys.map((key) => (
@@ -539,11 +652,31 @@ export function DemoViewport() {
         <Button data-testid="vp-fit" onClick={() => viewport?.fitAll()}>Fit all</Button>
         <Button data-testid="vp-zoom-selection" onClick={() => viewport?.zoomToSelection()}>Zoom to selection</Button>
         <Button data-testid="vp-planes" variant={planes ? "primary" : "neutral"} onClick={() => setPlanes(!planes)}>Planes</Button>
-        <Button data-testid="vp-hidden" variant={hidden ? "primary" : "neutral"} onClick={() => setHidden(!hidden)}>Hidden edges</Button>
+        <Button data-testid="vp-hidden" variant={hidden ? "primary" : "neutral"} onClick={() => setDisplay(hidden ? "shadedEdges" : "shadedHidden")}>Hidden edges</Button>
         <Button data-testid="vp-grid" variant={grid ? "primary" : "neutral"} onClick={() => setGrid(!grid)}>Grid</Button>
         <Button data-testid="vp-preview" variant={previewOn ? "primary" : "neutral"} onClick={() => setPreviewOn(!previewOn)}>Preview</Button>
         <Button data-testid="vp-preset" onClick={() => setPreset(navigationPresets[(navigationPresets.indexOf(preset) + 1) % navigationPresets.length]!)}>{preset}</Button>
         <Button data-testid="vp-labels" onClick={() => setLabels(labels === "views" ? "xyz" : "views")}>{labels}</Button>
+        <Button
+          data-testid="vp-projection"
+          onClick={() => {
+            if (!viewport) return;
+            viewport.setProjection(viewport.getProjection() === "perspective" ? "orthographic" : "perspective");
+            setCameraModes({ projection: viewport.getProjection(), orbit: viewport.getOrbitMode() });
+          }}
+        >
+          {cameraModes.projection}
+        </Button>
+        <Button
+          data-testid="vp-orbit-mode"
+          onClick={() => {
+            if (!viewport) return;
+            viewport.setOrbitMode(viewport.getOrbitMode() === "turntable" ? "free" : "turntable");
+            setCameraModes({ projection: viewport.getProjection(), orbit: viewport.getOrbitMode() });
+          }}
+        >
+          {cameraModes.orbit}
+        </Button>
         <Button data-testid="vp-renderer" onClick={() => reloadWith({ renderer: renderer === "webgl2" ? "auto" : "webgl2" })}>{renderer}</Button>
         {sketchMode ? (
           <>

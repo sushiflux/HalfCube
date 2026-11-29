@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio, parseHex } from "../../../app/src/theme/contrast.ts";
 import { getTheme, modes, themeKeys, themes, type Mode, type ThemeKey } from "../../../app/src/theme/themes.ts";
-import { BAND_HUE, BAND_OPACITY, bandColour, blend } from "../../../app/src/viewport/sketch/band-colour.ts";
+import { BAND_OPACITY, bandColour, blend } from "../../../app/src/viewport/sketch/band-colour.ts";
 import { PROFILE_FILL_OPACITY } from "../../../app/src/viewport/sketch/three-profile-fill.ts";
 
 /** CIE76 colour distance (sRGB, D65), the measure of the designer's collision table: below 20 two colours count as colliding. */
@@ -24,9 +24,9 @@ function deltaE(a: string, b: string): number {
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
-/** Below this distance two colours collide (the designer's rule of mockup round 5). */
+/** Below this distance two colours collide (the minimum colour distance). */
 const COLLISION = 20;
-/** The least distance the area fill or the band must have from the view to count as visible (the mockup's own "barely visible" limit was 6). */
+/** The least distance the area fill or the band must have from the view to count as visible. */
 const VISIBLE = 12;
 
 const combos = themeKeys.flatMap((key) => modes.map((mode) => [key, mode] as const));
@@ -64,7 +64,7 @@ describe("the blue of 'fully constrained'", () => {
     const theme = getTheme(key);
     const t = theme.tokens[mode];
     const need = theme.highContrast ? 4.5 : 3;
-    const band = bandColour(t.sketchFullBlue, [t.viewport, t.viewport2], BAND_HUE.blue, theme.highContrast);
+    const band = bandColour(t.sketchFullBlue, [t.viewport, t.viewport2], theme.highContrast);
     for (const ground of [t.viewport, t.viewport2]) {
       expect(contrastRatio(t.sketchFullBlue, ground), `view ${ground}`).toBeGreaterThanOrEqual(need);
       expect(contrastRatio(t.sketchFullBlue, blend(t.sketchFullBlue, ground, PROFILE_FILL_OPACITY)), `fill on ${ground}`).toBeGreaterThanOrEqual(need);
@@ -85,7 +85,7 @@ describe("the blue of 'fully constrained'", () => {
   it.each(combos)("%s %s: the area fill (25 %) and the inner band in blue are visibly distinct from the view (distance 12 or more)", (key, mode) => {
     const theme = getTheme(key);
     const t = theme.tokens[mode];
-    const band = bandColour(t.sketchFullBlue, [t.viewport, t.viewport2], BAND_HUE.blue, theme.highContrast);
+    const band = bandColour(t.sketchFullBlue, [t.viewport, t.viewport2], theme.highContrast);
     for (const ground of [t.viewport, t.viewport2]) {
       expect(deltaE(blend(t.sketchFullBlue, ground, PROFILE_FILL_OPACITY), ground), `fill on ${ground}`).toBeGreaterThanOrEqual(VISIBLE);
       expect(deltaE(blend(band, ground, BAND_OPACITY), ground), `band on ${ground}`).toBeGreaterThanOrEqual(VISIBLE);

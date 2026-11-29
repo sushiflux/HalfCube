@@ -2,7 +2,7 @@
 // diameter of a circle. Pure state with live parsing: every keystroke re-reads the text, so the rubber band and the message
 // follow the typing. Nothing here touches the sketch.
 import { parseQuantity, type ParseOptions, type QuantityKind, type QuantityParse } from "../../document/index.ts";
-import type { Quantity } from "../../document/types.ts";
+import type { DocumentSettings, Quantity } from "../../document/types.ts";
 
 export interface FieldDef<Id extends string = string> {
   id: Id;
@@ -24,9 +24,12 @@ export class TypedFields<Id extends string = string> {
   private texts = new Map<Id, string>();
 
   readonly defs: readonly FieldDef<Id>[];
+  /** The document unit: a length typed without a unit means this one. Read at every parse, so a changed unit applies at once. */
+  private readonly settings: (() => Pick<DocumentSettings, "lengthUnit"> | undefined) | undefined;
 
-  constructor(defs: readonly FieldDef<Id>[]) {
+  constructor(defs: readonly FieldDef<Id>[], settings?: () => Pick<DocumentSettings, "lengthUnit"> | undefined) {
     this.defs = defs;
+    this.settings = settings;
     this.selected = defs[0]!.id;
   }
 
@@ -82,7 +85,8 @@ export class TypedFields<Id extends string = string> {
     const text = this.text(id);
     if (text.trim() === "") return null;
     const def = this.defs.find((d) => d.id === id)!;
-    return parseQuantity(text, def.kind, { sign: def.sign });
+    const settings = this.settings?.();
+    return parseQuantity(text, def.kind, { sign: def.sign, ...(settings ? { settings } : {}) });
   }
 
   /** The typed value, only when it reads correctly. */

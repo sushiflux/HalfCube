@@ -6,7 +6,7 @@
 // perpendicular, in pixels); the perspective is undone along the line, so the point under the pointer is the point on the axis
 // the user sees there. It works at every camera angle except when the axis points at the eye (its image shrinks to a dot), where
 // there is no way to tell a length and the function says so by returning null.
-import { cameraBasis, worldToScreen, worldPerPixel, type CameraBasis, type Lens, type ViewState } from "./camera.ts";
+import { cameraBasis, isOrthographic, worldToScreen, worldPerPixelAt, type CameraBasis, type Lens, type ViewState } from "./camera.ts";
 import { add, dot, normalize, scale, sub, type Vec3 } from "./math.ts";
 import { pointSegmentDistance2D } from "./picking.ts";
 import type { ExtrudeHandle } from "./types.ts";
@@ -46,7 +46,7 @@ export const handleTip = (h: ExtrudeHandle): Vec3 => add(h.origin, scale(unitDir
 export function handleGeometry(view: ViewState, lens: Lens, h: ExtrudeHandle, lengthPx: number, radiusPx: number, grow = 1, basis: CameraBasis = cameraBasis(view)): HandleGeometry {
   const tip = handleTip(h);
   const depth = Math.max(1e-6, dot(sub(tip, basis.eye), basis.forward));
-  const wpp = worldPerPixel(lens, depth);
+  const wpp = worldPerPixelAt(view, lens, depth);
   const dir = scale(unitDirection(h), h.distance < 0 ? -1 : 1);
   const length = lengthPx * grow * wpp;
   return { tip, base: sub(tip, scale(dir, length)), dir, radius: radiusPx * grow * wpp, length };
@@ -69,6 +69,8 @@ export function axisParameterAtPointer(view: ViewState, lens: Lens, origin: Vec3
   if (len2 < MIN_AXIS_PX * MIN_AXIS_PX) return null;
   // Foot of the pointer on the screen line, as a fraction sigma of the screen segment (unbounded: the line goes on).
   const sigma = ((x - a.x) * sx + (y - a.y) * sy) / len2;
+  // Orthographic: the screen line is the axis scaled, so the fraction carries over as it is.
+  if (isOrthographic(view)) return s0 + sigma * length;
   // Undo the perspective: the point at fraction tau of the 3D baseline appears at fraction sigma = tau*zb / (za + tau*(zb - za)).
   const denominator = b.depth * (1 - sigma) + sigma * a.depth;
   if (Math.abs(denominator) < 1e-12) return null; // the vanishing point of the axis

@@ -1,6 +1,6 @@
 // Errors the engine client rejects with. Every one carries the complete cause in message; raw engine text is in
 // detail / info.diagnostics and meant for "technical details", never as the headline.
-import type { ErrorMessage } from "./generated/protocol.ts";
+import type { ErrorMessage, LimitDetail } from "./generated/protocol.ts";
 import type { ExitInfo } from "./transport.ts";
 
 /** The engine answered a command with an error message. */
@@ -9,6 +9,10 @@ export class EngineCommandError extends Error {
   readonly detail: string | undefined;
   readonly command: string | undefined;
   readonly requestId: number;
+  /** limit_exceeded only: which limit, what was found, what is allowed. */
+  readonly limit: LimitDetail | undefined;
+  /** newer_format only: the format version the file names. */
+  readonly fileFormat: number | undefined;
 
   constructor(message: ErrorMessage, requestId: number) {
     super(message.message);
@@ -17,6 +21,8 @@ export class EngineCommandError extends Error {
     this.detail = message.detail;
     this.command = message.command;
     this.requestId = requestId;
+    this.limit = message.limit;
+    this.fileFormat = message.fileFormat;
   }
 }
 

@@ -122,6 +122,17 @@ TEST_CASE("malformed messages get specific errors") {
     CHECK(last(out)["message"] == "Command \"ping\" takes no binary payload, but 2 bytes arrived.");
 }
 
+TEST_CASE("a payload command is refused without a payload, and only payload commands take one") {
+    CaptureOutput out;
+    Engine e(out, EngineOptions{});
+    hello(e);
+    send(e, Json{{"type", "document.unpack"}, {"id", 2}, {"file", {{"offset", 0}, {"byteLength", 4}}}});
+    CHECK(last(out)["code"] == "bad_message");
+    CHECK(last(out)["message"] == "Command \"document.unpack\" needs a binary payload, but none arrived.");
+    send(e, Json{{"type", "document.pack"}, {"id", 3}, {"history", {{"offset", 0}, {"byteLength", 4}}}});
+    CHECK(last(out)["message"] == "Command \"document.pack\" needs a binary payload, but none arrived.");
+}
+
 TEST_CASE("ping, cancel of a queued command and shutdown") {
     CaptureOutput out;
     Engine e(out, EngineOptions{});

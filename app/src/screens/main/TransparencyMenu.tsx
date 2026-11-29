@@ -1,0 +1,256 @@
+// The context menu of bodies and components, in the browser tree and in the 3D view alike: one entry "Durchsichtigkeit" whose block holds a
+// slider (0 to 90 %, steps of 5) and the quick steps 0, 25, 50 and 75 %. No number field.
+//
+// The view follows the slider live (onPreview) and nothing is stored. The value is taken when the menu closes: a quick step, Enter, a press
+// outside (also a scroll or a resize) take it; Esc drops it and the old value comes back. The caller makes exactly one undo step of it and
+// none for a value that equals the old one. Rigid: the block's size never changes while the value does (the note under the slider has the
+// room of its longest text from the start).
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import { TRANSPARENCY_MAX, TRANSPARENCY_MIN, TRANSPARENCY_QUICK, TRANSPARENCY_STEP, type TransparencySummary } from "../../document/body-transparency.ts";
+import { useT } from "../../i18n/runtime.ts";
+import { cx } from "../../ui/cx.ts";
+import { Glyph } from "../../ui/Glyph.tsx";
+import { RangeSlider } from "../../ui/RangeSlider.tsx";
+import { noteFor, percentText, placeMenu, sliderKey, startValueFromMixed, type MenuPlacement, type NamedValue } from "./transparency-model.ts";
+
+export interface TransparencyMenuProps {
+  /** Window coordinates the menu opens at. */
+  at: { x: number; y: number };
+  /** What the bodies show now (read live from the document). */
+  summary: TransparencySummary;
+  /** Each target body with its stored value (for the note of a mixed selection). */
+  values: readonly NamedValue[];
+  /** Names the menu for screen readers and the block's header: the body, "3 Körper", the component. */
+  name: string;
+  /** Header text on the right of the block (what the value goes to). */
+  target: string;
+  /** Set for a component: its name, for the note that says the value reaches every occurrence. */
+  componentName: string | null;
+  /** The view shows this value (null: the stored one again). Not an edit: nothing is stored. */
+  onPreview: (value: number | null) => void;
+  /** The menu is closing: the value to take, or null to leave everything as it was. */
+  onClose: (value: number | null) => void;
+}
+
+export function TransparencyMenu({ at, summary, values, name, target, componentName, onPreview, onClose }: TransparencyMenuProps) {
+  const t = useT();
+  const rootEl = useRef<HTMLDivElement>(null);
+  const subEl = useRef<HTMLDivElement>(null);
+  const entry = useRef<HTMLButtonElement>(null);
+  const slider = useRef<HTMLDivElement>(null);
+  const quick = useRef<(HTMLButtonElement | null)[]>([]);
+  const [place, setPlace] = useState<MenuPlacement | null>(null);
+  // The value chosen in this menu so far; null while nothing was changed.
+  const [pending, setPending] = useState<number | null>(null);
+  const pendingRef = useRef<number | null>(null);
+  const summaryRef = useRef(summary);
+  const closed = useRef(false);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    summaryRef.current = summary;
+    onCloseRef.current = onClose;
+  });
+
+  const stored = summary.kind === "single" ? summary.value : null;
+  const shown = pending ?? stored;
+  const mixedNow = pending === null && summary.kind === "mixed";
+
+  // Placed once its size is known (it is hidden until then), and the focus goes to the slider.
+  const atRef = useRef(at);
+  useLayoutEffect(() => {
+    const root = rootEl.current;
+    const sub = subEl.current;
+    if (!root || !sub) return;
+    setPlace(placeMenu(atRef.current, { width: root.offsetWidth, height: root.offsetHeight }, { width: sub.offsetWidth, height: sub.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }));
+    // The position is read once when the menu opens; it follows nothing afterwards (a scroll or a resize closes it).
+  }, []);
+  useEffect(() => {
+    if (place) slider.current?.focus();
+  }, [place]);
+
+  /** Ends the menu once: takes the value chosen (when it differs from the stored one) or drops it. */
+  const finish = useCallback((take: boolean) => {
+    if (closed.current) return;
+    closed.current = true;
+    const value = pendingRef.current;
+    const current = summaryRef.current;
+    const same = current.kind === "single" && current.value === value;
+    onCloseRef.current(take && value !== null && !same ? value : null);
+  }, []);
+
+  const preview = useCallback(
+    (value: number) => {
+      pendingRef.current = value;
+      setPending(value);
+      onPreview(value);
+    },
+    [onPreview],
+  );
+
+  // A press outside, a scroll anywhere or a resize close the menu and take the value, like the other ways of closing it.
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!rootEl.current?.contains(target) && !subEl.current?.contains(target)) finish(true);
+    };
+    const onResizeOrScroll = () => finish(true);
+    // Esc drops the value wherever the focus is (a press on the block's background leaves it on the page); nothing else sees this Esc.
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      finish(false);
+    };
+    document.addEventListener("keydown", onEscape, true);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("resize", onResizeOrScroll);
+    document.addEventListener("scroll", onResizeOrScroll, true);
+    return () => {
+      document.removeEventListener("keydown", onEscape, true);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("resize", onResizeOrScroll);
+      document.removeEventListener("scroll", onResizeOrScroll, true);
+    };
+  }, [finish]);
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement && event.target !== entry.current)) {
+      // Enter on a quick step is its own click; everywhere else it takes the value and closes.
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.target === entry.current) slider.current?.focus();
+      else finish(true);
+    } else if (event.key === "Tab") {
+      // The focus stays in the menu: the entry, the slider and the quick steps in a ring.
+      event.preventDefault();
+      const order = [entry.current, slider.current, ...quick.current];
+      const at = order.findIndex((el) => el === document.activeElement);
+      const next = order[(at + (event.shiftKey ? order.length - 1 : 1)) % order.length];
+      next?.focus();
+    } else if (event.target === entry.current && (event.key === "ArrowRight" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      slider.current?.focus();
+    }
+  };
+
+  const noteKind = noteFor({ pending: pending !== null && !(summary.kind === "single" && summary.value === pending), mixed: mixedNow, component: componentName !== null });
+  const note =
+    noteKind === "pending"
+      ? t("main.transparency.notePending")
+      : noteKind === "mixed"
+        ? t("main.transparency.noteMixed", { count: values.length, list: values.map((v) => `${v.name} ${percentText(v.value)}`).join(" · ") })
+        : noteKind === "component"
+          ? t("main.transparency.noteComponent", { name: componentName ?? "" })
+          : t("main.transparency.noteRest");
+
+  const valueWord = shown === null ? t("main.transparency.mixed") : percentText(shown);
+  const marks = mixedNow && summary.kind === "mixed" ? summary.values : undefined;
+
+  return createPortal(
+    <>
+      <div
+        ref={rootEl}
+        role="menu"
+        aria-label={t("main.transparency.menuLabel", { name })}
+        data-testid="transparency-menu"
+        onKeyDown={onKeyDown}
+        style={{ left: place?.root.left ?? 0, top: place?.root.top ?? 0, visibility: place ? "visible" : "hidden" }}
+        className="fixed z-50 w-[252px] rounded-ctl border border-muted bg-surface py-1 text-[13px] font-medium text-fg shadow-dialog"
+      >
+        <button
+          ref={entry}
+          type="button"
+          role="menuitem"
+          aria-haspopup="menu"
+          aria-expanded="true"
+          data-testid="transparency-entry"
+          onClick={() => slider.current?.focus()}
+          className="relative flex h-8 w-full cursor-pointer items-center gap-2.5 bg-surface-2 px-3 text-left before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[3px] before:bg-primary before:content-[''] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        >
+          <span className="text-[18px] text-primary">
+            <Glyph name="dropletHalf" />
+          </span>
+          <span className="flex-1">{t("main.transparency.entry")}</span>
+          <span data-testid="transparency-entry-value" className={cx("text-xs font-semibold text-muted", shown !== null && "mono")}>
+            {valueWord}
+          </span>
+          <span className="text-[15px] text-muted">
+            <Glyph name="chevronRight" />
+          </span>
+        </button>
+      </div>
+      <div
+        ref={subEl}
+        role="group"
+        aria-label={t("main.transparency.submenuLabel", { name })}
+        data-testid="transparency-submenu"
+        onKeyDown={onKeyDown}
+        style={{ left: place?.sub.left ?? 0, top: place?.sub.top ?? 0, visibility: place ? "visible" : "hidden" }}
+        className="fixed z-50 w-[292px] rounded-ctl border border-muted bg-surface pb-0.5 text-[13px] font-medium text-fg shadow-dialog"
+      >
+        <div className="flex items-center justify-between gap-2 px-3 pt-1.5 pb-1 text-[11.5px] font-semibold text-muted">
+          <b className="font-semibold text-fg">{t("main.transparency.entry")}</b>
+          <span data-testid="transparency-target">{target}</span>
+        </div>
+        <div className="px-3.5 pt-1">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5">
+            <RangeSlider
+              ref={slider}
+              min={TRANSPARENCY_MIN}
+              max={TRANSPARENCY_MAX}
+              step={TRANSPARENCY_STEP}
+              value={shown}
+              marks={marks}
+              scale={[
+                { value: 0, text: "0" },
+                { value: 50, text: "50" },
+                { value: TRANSPARENCY_MAX, text: percentText(TRANSPARENCY_MAX) },
+              ]}
+              label={t("main.transparency.slider")}
+              valueText={shown === null ? t("main.transparency.mixed") : t("main.transparency.valueText", { value: shown })}
+              onChange={preview}
+              keyValue={(key, current) => (current === null ? startValueFromMixed(key, summary.kind === "mixed" ? summary.values : [0]) : sliderKey(key, current))}
+              testId="transparency-slider"
+            />
+            <span data-testid="transparency-value" className={cx("min-w-[62px] text-right text-[13px] whitespace-nowrap", shown === null ? "font-medium text-muted italic" : "mono font-semibold text-fg")}>
+              {valueWord}
+            </span>
+          </div>
+          <div role="group" aria-label={t("main.transparency.quickLabel")} className="mt-0.5 flex overflow-hidden rounded-ctl border border-line-strong bg-surface">
+            {TRANSPARENCY_QUICK.map((q, i) => {
+              const on = shown === q;
+              return (
+                <button
+                  key={q}
+                  ref={(el) => {
+                    quick.current[i] = el;
+                  }}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={t("main.transparency.quickStep", { value: q })}
+                  data-testid={`transparency-quick-${q}`}
+                  onClick={() => {
+                    preview(q);
+                    finish(true);
+                  }}
+                  className={cx(
+                    "mono relative h-7 flex-1 cursor-pointer text-[12px] outline-offset-[-3px]",
+                    i > 0 && "border-l border-line",
+                    on ? "bg-primary-soft font-semibold text-fg" : "font-medium text-muted hover:bg-surface-2 hover:text-fg",
+                  )}
+                >
+                  {percentText(q)}
+                  {on ? <span aria-hidden="true" className="absolute right-0 bottom-0 left-0 h-[3px] bg-primary" /> : null}
+                </button>
+              );
+            })}
+          </div>
+          <div role="status" data-testid="transparency-note" data-note={noteKind} className="mt-1.5 min-h-[52px] border-t border-line pt-[7px] pb-2 text-[12px] leading-[1.4] text-muted">
+            {note}
+          </div>
+        </div>
+      </div>
+    </>,
+    document.body,
+  );
+}

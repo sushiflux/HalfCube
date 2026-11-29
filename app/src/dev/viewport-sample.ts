@@ -108,6 +108,40 @@ export function cylinderBody(id: string, center: readonly [number, number], radi
   };
 }
 
+/**
+ * A torus around the Z axis with one face (id 0) and no B-rep edges, for frame-time measurements of a heavy body: 2 × major × minor
+ * triangles (the demo's &heavy=1 uses 500 × 500 = 500 000). Its whole outline is silhouette.
+ */
+export function torusBody(id: string, center: V3, major: number, minor: number, majorSegments: number, minorSegments: number): BodyData {
+  const ringU = majorSegments + 1, ringV = minorSegments + 1; // seams doubled, as a mesher delivers them
+  const positions = new Float32Array(ringU * ringV * 3);
+  const normals = new Float32Array(ringU * ringV * 3);
+  for (let i = 0; i < ringU; i++) {
+    const u = (i / majorSegments) * Math.PI * 2;
+    for (let j = 0; j < ringV; j++) {
+      const v = (j / minorSegments) * Math.PI * 2;
+      const nx = Math.cos(v) * Math.cos(u), ny = Math.cos(v) * Math.sin(u), nz = Math.sin(v);
+      const k = (i * ringV + j) * 3;
+      positions[k] = center[0] + major * Math.cos(u) + minor * nx;
+      positions[k + 1] = center[1] + major * Math.sin(u) + minor * ny;
+      positions[k + 2] = center[2] + minor * nz;
+      normals[k] = nx;
+      normals[k + 1] = ny;
+      normals[k + 2] = nz;
+    }
+  }
+  const indices = new Uint32Array(majorSegments * minorSegments * 6);
+  let n = 0;
+  for (let i = 0; i < majorSegments; i++) {
+    for (let j = 0; j < minorSegments; j++) {
+      const a = i * ringV + j, b = (i + 1) * ringV + j;
+      indices.set([a, b, b + 1, a, b + 1, a + 1], n);
+      n += 6;
+    }
+  }
+  return { id, positions, normals, indices, faceIds: new Uint32Array(indices.length / 3), edges: { positions: new Float32Array(0), offsets: new Uint32Array([0]), ids: new Uint32Array(0) } };
+}
+
 /** The line kinds shown in the demo sketch, one row each. */
 export const demoLineKinds: readonly LineKind[] = [
   "sketchUnder", "sketchFull", "sketchOver", "construction", "centre", "dimLine", "constraint", "projected", "bodyEdge", "silhouette", "hiddenEdge", "error",
@@ -267,4 +301,49 @@ export function prismBody(id: string, plane: PlaneFrame, triangles: Float32Array
     faceIds: Uint32Array.from(faceIds),
     edges: { positions: Float32Array.from(edgePositions), offsets: Uint32Array.from(offsets), ids: Uint32Array.from(ids) },
   };
+}
+
+// --- precision, depth and transparency (roadmap 1.2) ----------------------------------------------------------------
+
+const shiftXyz = (p: Float32Array, d: V3): Float32Array => {
+  const out = new Float32Array(p.length);
+  // In 64-bit, then once to float32: coordinates that are whole millimetres stay exact far out (to 2^24 mm).
+  for (let i = 0; i + 2 < p.length; i += 3) {
+    out[i] = p[i]! + d[0];
+    out[i + 1] = p[i + 1]! + d[1];
+    out[i + 2] = p[i + 2]! + d[2];
+  }
+  return out;
+};
+
+/** A body moved by `d` (mm): what the engine delivers for a part placed far from the origin (float32 world coordinates). */
+export function offsetBody(b: BodyData, d: V3): BodyData {
+  const moved: BodyData = { ...b, positions: shiftXyz(b.positions, d) };
+  if (b.edges) moved.edges = { ...b.edges, positions: shiftXyz(b.edges.positions, d) };
+  return moved;
+}
+
+const offsetPlane = (p: PlaneFrame, d: V3): PlaneFrame => ({ ...p, origin: [p.origin[0] + d[0], p.origin[1] + d[1], p.origin[2] + d[2]] });
+
+/** The whole demo scene moved by `d` (mm): bodies, sketches and preview. */
+export function offsetScene(scene: DemoScene, d: V3): DemoScene {
+  return {
+    bodies: scene.bodies.map((b) => offsetBody(b, d)),
+    sketches: scene.sketches.map((s) => ({ ...s, plane: offsetPlane(s.plane, d) })),
+    preview: {
+      ...(scene.preview.sketches ? { sketches: scene.preview.sketches.map((s) => ({ ...s, plane: offsetPlane(s.plane, d) })) } : {}),
+      ...(scene.preview.bodies ? { bodies: scene.preview.bodies.map((b) => offsetBody(b, d)) } : {}),
+    },
+  };
+}
+
+/**
+ * Two boxes that overlap with coplanar faces (top z = 10 and front y = 0 shared over x 20 .. 40), each in its own colour, and a sketch
+ * line lying on the shared top face: the cases where depth alone cannot decide what is in front (z-fighting).
+ */
+export function coplanarScene(colourA: string, colourB: string): DemoScene {
+  const a = { ...boxBody("a", [0, 0, 0], [40, 20, 10]), color: colourA };
+  const b = { ...boxBody("b", [20, 0, 0], [60, 20, 10]), color: colourB };
+  const onTop: SketchData = { id: "on-top", plane: { origin: [0, 0, 10], xAxis: [1, 0, 0], yAxis: [0, 1, 0] }, entities: [{ id: 0, kind: "sketchFull", geometry: { type: "line", a: [5, 10], b: [55, 10] } }] };
+  return { bodies: [a, b], sketches: [onTop], preview: {} };
 }

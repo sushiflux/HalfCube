@@ -462,6 +462,96 @@ TEST_CASE("model.sync: unchanged steps come from the cache; old revisions are re
     CHECK(preview.header["bodies"][0]["preview"] == true);
 }
 
+namespace {
+
+Json holePlate() {
+    Json s = rectangle(3, 20, 20);
+    s["points"].push_back(point("pc", 10, 10));
+    s["circles"].push_back(circle("c1", "pc", 2));
+    s["constraints"].push_back(constraint("k6", "fix", {"pc"}));
+    s["constraints"].push_back(dimension("d3", "radius", {"c1"}, mm(2)));
+    return s;
+}
+
+const Json& findByName(const Json& list, const std::string& name) {
+    for (const Json& e : list)
+        if (e["name"] == name) return e;
+    FAIL("no entry named " << name);
+    return list;
+}
+
+Reply syncAt(Client& c, const Json& doc, const char* accuracy) {
+    Json msg{{"type", "model.sync"}, {"revision", ++c.revision_}, {"document", doc}, {"purpose", "commit"}};
+    if (accuracy) msg["displayAccuracy"] = accuracy;
+    return c.call(msg);
+}
+
+} // namespace
+
+TEST_CASE("model.sync: the display accuracy cuts curves finer and never changes the geometry") {
+    Client c;
+    const Json doc = document(holePlate(), "oneSide", 10, "l1,l2,l3,l4|c1");
+    std::vector<std::int64_t> segments, triangles;
+    std::vector<double> volumes;
+    for (const char* level : {"normal", "fine", "veryFine"}) {
+        const Reply r = syncAt(c, doc, level);
+        REQUIRE(r.header["outcome"] == "ok");
+        const Json& body = r.header["bodies"][0];
+        const Json& hole = findByName(body["edges"], "f2:start:c1");
+        segments.push_back(hole["pointCount"].get<std::int64_t>() - 1);
+        triangles.push_back(body["mesh"]["triangleCount"].get<std::int64_t>());
+        volumes.push_back(body["volume"].get<double>());
+        // The checks run on the shape, not on the mesh: valid, one solid, volume as expected.
+        CHECK(r.header["steps"][1]["check"]["valid"] == true);
+        CHECK(r.header["steps"][1]["check"]["solids"] == 1);
+    }
+    // Each level has at least as many segments as its angle needs: 20, 10 and 5 degrees between neighbours at most.
+    CHECK(segments[0] >= 18);
+    CHECK(segments[1] >= 36);
+    CHECK(segments[2] >= 72);
+    CHECK(segments[1] > segments[0]);
+    CHECK(segments[2] > segments[1]);
+    CHECK(triangles[1] > triangles[0]);
+    CHECK(triangles[2] > triangles[1]);
+    CHECK(volumes[1] == doctest::Approx(volumes[0]).epsilon(1e-9));
+    CHECK(volumes[2] == doctest::Approx(volumes[0]).epsilon(1e-9));
+}
+
+TEST_CASE("model.sync: a cached step never returns the mesh of another accuracy") {
+    Client c;
+    const Json doc = document(holePlate(), "oneSide", 10, "l1,l2,l3,l4|c1");
+    const Reply normal = syncAt(c, doc, nullptr);  // no field = normal
+    REQUIRE(normal.header["outcome"] == "ok");
+    const Reply explicitNormal = syncAt(c, doc, "normal");
+    CHECK(explicitNormal.header["steps"][1]["cached"] == true);
+    CHECK(explicitNormal.header["bodies"][0]["meshKey"] == normal.header["bodies"][0]["meshKey"]);
+    CHECK(explicitNormal.payload == normal.payload);
+
+    const Reply fine = syncAt(c, doc, "fine");
+    CHECK(fine.header["steps"][0]["cached"] == true);   // the sketch does not depend on the accuracy
+    CHECK(fine.header["steps"][1]["cached"] == false);  // the mesh does
+    CHECK(fine.header["bodies"][0]["meshKey"] != normal.header["bodies"][0]["meshKey"]);
+    CHECK(fine.payload.size() > normal.payload.size());
+    const Reply fineAgain = syncAt(c, doc, "fine");
+    CHECK(fineAgain.header["steps"][1]["cached"] == true);
+    CHECK(fineAgain.payload == fine.payload);
+
+    // Back to normal: the original mesh again, byte for byte (the finer triangulation left on a shape must not leak through).
+    const Reply back = syncAt(c, doc, "normal");
+    CHECK(back.header["steps"][1]["cached"] == false);
+    CHECK(back.header["bodies"][0]["meshKey"] == normal.header["bodies"][0]["meshKey"]);
+    CHECK(back.payload == normal.payload);
+}
+
+TEST_CASE("model.sync: an unknown display accuracy is refused with the field named") {
+    Client c;
+    const Reply r = syncAt(c, document(rectangle(3)), "ultra");
+    CHECK(r.header["type"] == "error");
+    CHECK(r.header["message"].get<std::string>().find("displayAccuracy") != std::string::npos);
+    CHECK(model::displayAccuracyOf("veryFine") == model::DisplayAccuracy::VeryFine);
+    CHECK_THROWS_AS((void)model::displayAccuracyOf("ultra"), EngineError);
+}
+
 TEST_CASE("model.sync: step problems") {
     Client c;
     const Reply zero = c.sync(document(rectangle(3), "oneSide", 0));
@@ -510,6 +600,96 @@ TEST_CASE("model.sync: malformed and newer documents") {
 
     const Reply bad2 = c.call(Json{{"type", "model.sync"}, {"revision", 0}, {"document", document(rectangle(3))}, {"purpose", "commit"}});
     CHECK(bad2.header["code"] == "bad_message");
+}
+
+TEST_CASE("model.sync: saved camera views are part of the document, read and ignored; a malformed view is refused") {
+    Client c;
+    const Json vec = Json{{"x", 0.0}, {"y", 0.0}, {"z", 0.0}};
+    const Json pose = Json{{"target", vec}, {"eye", Json{{"x", 100.0}, {"y", -100.0}, {"z", 80.0}}}, {"up", Json{{"x", 0.0}, {"y", 0.0}, {"z", 1.0}}},
+                           {"projection", "orthographic"}, {"orthoHeight", 120.0}};
+    Json doc = document(rectangle(3));
+    doc["nextId"] = 101;
+    doc["views"] = Json::array({Json{{"id", "v100"}, {"name", "View 3"}, {"key", "3"}, {"pose", pose}}, Json{{"id", "v99"}, {"name", "Vorne"}, {"key", nullptr}, {"pose", pose}}});
+    const Reply r = c.sync(doc);
+    INFO(r.header.dump().substr(0, 600));
+    REQUIRE(r.header["type"] == "modelResult");
+    CHECK(r.header["outcome"] == "ok");
+    CHECK(r.header["bodies"].size() == 1);
+
+    Json badKey = doc;
+    badKey["views"][0]["key"] = "10";
+    const Reply bad = c.sync(badKey);
+    CHECK(bad.header["code"] == "bad_document");
+    CHECK(bad.header["message"].get<std::string>().find("document.views[0].key") != std::string::npos);
+
+    Json badPose = doc;
+    badPose["views"][1]["pose"]["projection"] = "fisheye";
+    CHECK(c.sync(badPose).header["code"] == "bad_document");
+}
+
+TEST_CASE("model.sync: the hidden parts of the origin are part of the document, read and ignored; an unknown plane is refused") {
+    Client c;
+    Json doc = document(rectangle(3));
+    doc["originHidden"] = Json{{"origin", true}, {"planes", Json::array({"xy", "yz"})}, {"axes", Json::array({"z"})}};
+    const Reply r = c.sync(doc);
+    INFO(r.header.dump().substr(0, 600));
+    REQUIRE(r.header["type"] == "modelResult");
+    CHECK(r.header["outcome"] == "ok");
+    CHECK(r.header["bodies"].size() == 1);
+
+    Json badPlane = doc;
+    badPlane["originHidden"]["planes"][0] = "ab";
+    const Reply bad = c.sync(badPlane);
+    CHECK(bad.header["code"] == "bad_document");
+    CHECK(bad.header["message"].get<std::string>().find("document.originHidden.planes[0]") != std::string::npos);
+
+    Json badMember = doc;
+    badMember["originHidden"]["sky"] = true;
+    CHECK(c.sync(badMember).header["code"] == "bad_document");
+}
+
+TEST_CASE("model.sync: the start view is part of the document, read and ignored; an unknown member is refused") {
+    Client c;
+    Json doc = document(rectangle(3));
+    doc["startView"] = Json{{"direction", Json{{"x", 0.5}, {"y", -0.6}, {"z", 0.6}}}, {"up", Json{{"x", 0.0}, {"y", 0.0}, {"z", 1.0}}}};
+    const Reply r = c.sync(doc);
+    INFO(r.header.dump().substr(0, 600));
+    REQUIRE(r.header["type"] == "modelResult");
+    CHECK(r.header["outcome"] == "ok");
+    CHECK(r.header["bodies"].size() == 1);
+
+    Json badMember = doc;
+    badMember["startView"]["sky"] = true;
+    const Reply bad = c.sync(badMember);
+    CHECK(bad.header["code"] == "bad_document");
+    CHECK(bad.header["message"].get<std::string>().find("document.startView") != std::string::npos);
+
+    Json missing = doc;
+    missing["startView"].erase("up");
+    CHECK(c.sync(missing).header["code"] == "bad_document");
+}
+
+TEST_CASE("model.sync: the see-through value of a body is part of the document, read and ignored; a value outside 5 to 90 is refused") {
+    Client c;
+    Json doc = document(rectangle(3));
+    const Reply plain = c.sync(doc);
+    REQUIRE(plain.header["type"] == "modelResult");
+    doc["components"][0]["bodies"][0]["transparency"] = 50;
+    const Reply r = c.sync(doc);
+    INFO(r.header.dump().substr(0, 600));
+    REQUIRE(r.header["type"] == "modelResult");
+    CHECK(r.header["outcome"] == "ok");
+    CHECK(r.header["bodies"].size() == 1);
+
+    Json tooHigh = doc;
+    tooHigh["components"][0]["bodies"][0]["transparency"] = 95;
+    const Reply bad = c.sync(tooHigh);
+    CHECK(bad.header["code"] == "bad_document");
+    CHECK(bad.header["message"].get<std::string>().find("document.components[0].bodies[0].transparency") != std::string::npos);
+
+    Json zero = doc;
+    zero["components"][0]["bodies"][0]["transparency"] = 0;
+    CHECK(c.sync(zero).header["code"] == "bad_document");
 }
 
 TEST_CASE("naturalLess sorts curve ids by number") {

@@ -1,7 +1,9 @@
 import { MotionConfig } from "motion/react";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { AboutDialog } from "./about/AboutDialog.tsx";
 import { devParams } from "./dev/params.ts";
+import { FileDialogs } from "./files/FileDialogs.tsx";
+import { getFileServices } from "./files/host.ts";
 import { useI18n } from "./i18n/runtime.ts";
 import { MainWindow } from "./screens/main/MainWindow.tsx";
 import { getMainModel, startNewDocument } from "./screens/main/main-model.ts";
@@ -41,6 +43,18 @@ function Shell() {
     patchUrl({ screen: "main" });
   };
   const [dontShowAgain, setDontShowAgain] = useState(() => isWelcomeHidden());
+
+  // The file functions of the window (null without the desktop bridge or an engine session: demo scenes).
+  const engineSession = engine?.session ?? null;
+  const files = useMemo(() => (engineSession ? getFileServices(getMainModel(engineSession), engineSession) : null), [engineSession]);
+
+  // After a crash the backups are offered once the start is over and the welcome screen is out of the way.
+  const recoveryChecked = useRef(false);
+  useEffect(() => {
+    if (!files || recoveryChecked.current || !startupDone || welcomeOpen) return;
+    recoveryChecked.current = true;
+    void files.flow.checkRecovery();
+  }, [files, startupDone, welcomeOpen]);
 
   const notAvailable = (messageKey: "app.notAvailableOpen" | "app.notAvailableTour") => {
     void confirm({ title: t("app.notAvailableTitle"), message: t(messageKey), confirmLabel: t("common.ok"), hideCancel: true });
@@ -96,11 +110,26 @@ function Shell() {
         open={welcomeOpen && startupDone}
         onClose={closeWelcome}
         onNewProject={() => {
-          // The main window is already there behind the welcome screen; "new" makes sure it holds an empty document.
-          startNewDocument(getMainModel(engine?.session ?? null));
-          closeWelcome();
+          // The main window is already there behind the welcome screen; "new" makes sure it holds an empty document (asking
+          // first when the document in it has unsaved changes).
+          if (!files) {
+            startNewDocument(getMainModel(engine?.session ?? null));
+            closeWelcome();
+            return;
+          }
+          void files.flow.newDocument().then((outcome) => {
+            if (outcome !== "cancelled") closeWelcome();
+          });
         }}
-        onOpenProject={() => notAvailable("app.notAvailableOpen")}
+        onOpenProject={() => {
+          if (!files) {
+            notAvailable("app.notAvailableOpen");
+            return;
+          }
+          void files.flow.open().then((outcome) => {
+            if (outcome === "done") closeWelcome();
+          });
+        }}
         onTour={() => notAvailable("app.notAvailableTour")}
         dontShowAgain={dontShowAgain}
         onDontShowAgainChange={(value) => {
@@ -108,6 +137,9 @@ function Shell() {
           setWelcomeHidden(value);
         }}
       />
+
+      {/* The questions, the recovery dialog and the quiet notices of the file functions. */}
+      <FileDialogs />
 
       {/* One view for the whole window, over the main window and over the welcome screen; its state is in the address. */}
       <AboutDialog ready={startupDone} />

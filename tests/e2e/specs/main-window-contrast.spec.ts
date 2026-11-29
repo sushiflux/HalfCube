@@ -90,6 +90,8 @@ for (const theme of THEMES) {
         text("timeline position", byId("timeline-position"));
         text("context bar path", byId("context-path"));
         text("browser header", byId("browser-tree").firstElementChild as Element);
+        // The eye at the end of a tree row (the origin's), on the component band: shown (muted) and hidden (text colour).
+        add("tree eye (muted) on the component band", "ui", getComputedStyle(byId("tree-eye-origin")).color, backgroundOf(byId("tree-row-origin")));
 
         const surface = parse(token("--c-surface"));
         const bg = parse(token("--c-bg"));
@@ -127,6 +129,23 @@ for (const theme of THEMES) {
           const v = parse(token(view));
           add(`sketch fully constrained, green, on ${view}`, "ui", token("--c-sketch-full"), v);
           add(`sketch fully constrained, blue, on ${view}`, "ui", token("--c-sketch-full-blue"), v);
+        }
+
+        // The navigation bar, its two menus and the tags at the origin axes, as the stylesheet really gives the colours.
+        const surface2 = parse(token("--c-surface-2"));
+        add("navigation bar icon (muted) on the bar", "ui", token("--c-muted"), surface);
+        add("navigation bar icon (muted) on a hovered button", "ui", token("--c-muted"), surface2);
+        add("navigation bar pressed icon (primary) on its soft fill", "ui", token("--c-primary"), soft);
+        add("menu entry text on the menu", "text", token("--c-text"), surface);
+        add("menu entry text on the hovered entry", "text", token("--c-text"), surface2);
+        add("menu heading and orbit hint (muted) on the menu", "text", token("--c-muted"), surface);
+        add("menu orbit hint (muted) on the hovered entry", "text", token("--c-muted"), surface2);
+        add("menu icon (muted) on the menu", "ui", token("--c-muted"), surface);
+        add("menu check mark and current icon (primary) on the menu", "ui", token("--c-primary"), surface);
+        add("origin axis tag text on its fill", "text", token("--c-text"), surface);
+        for (const view of ["--c-viewport", "--c-viewport-2"]) {
+          const v = parse(token(view));
+          for (const axis of ["x", "y", "z"]) add(`origin axis tag frame ${axis.toUpperCase()}, on ${view}`, "ui", token(`--c-axis-${axis}`), v);
         }
         return out;
       });

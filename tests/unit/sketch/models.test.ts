@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { DocumentStore, createEmptyDocument } from "../../../app/src/document/index.ts";
 import { makeState } from "../../../app/src/i18n/core.ts";
-import { SketchHistory } from "../../../app/src/screens/sketch/history.ts";
+import { SketchHistory } from "../../../app/src/model/sketch-history.ts";
 import { measureDimension, pointPairKind } from "../../../app/src/screens/sketch/measure.ts";
 import { rejectText } from "../../../app/src/screens/sketch/reject-model.ts";
 import type { Rejection } from "../../../app/src/screens/sketch/session.ts";

@@ -1,7 +1,7 @@
 {
   "name": "solve-rectangle-0",
   "recordedWith": {
-    "engine": "v2026.11.6.12.24867",
+    "engine": "v2026.11.10.4.7806",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -240,8 +240,8 @@
         "z": 1
       }
     },
-    "profilesMs": 0.9988,
-    "timeMs": 1.192
+    "profilesMs": 0.987,
+    "timeMs": 1.1127
   },
   "payload": "solve-rectangle-0.bin"
 }

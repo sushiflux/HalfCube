@@ -107,16 +107,89 @@ for (const lang of ["en", "de"] as const) {
     await expect(page.getByTestId("finish-sketch")).toContainText(w.finish);
     await expect(page.getByTestId("status-bar")).toContainText(w.editing);
     await expectNoHorizontalOverflow(page, "main window in a sketch");
-    expectNothingMoved(start, await snapshot(page, targets), "sketch open");
+    // The badge says something else in a sketch (so its width follows its text); where it stands and how high it is stays.
+    expectNothingMoved(start, await snapshot(page, targets), "sketch open", { width: ["contextBar"] });
 
     // Unfolding the sketch in the timeline moves nothing either (the timeline has a fixed height).
     const drawn = await page.evaluate(() => (window as unknown as Hooks).__halfcube?.editor?.addRectangle({ x: 0, y: 0 }, { x: 40, y: 25 }));
     expect(drawn?.ok).toBe(true);
     const unfolded = await snapshot(page, targets);
-    expectNothingMoved(start, unfolded, "sketch drawn");
+    expectNothingMoved(start, unfolded, "sketch drawn", { width: ["contextBar"] });
     await page.getByTestId("timeline-expand-f1").click();
     await expect(page.getByTestId("timeline-sub-steps-f1")).toBeVisible();
-    expectNothingMoved(start, await snapshot(page, targets), "timeline unfolded");
+    expectNothingMoved(start, await snapshot(page, targets), "timeline unfolded", { width: ["contextBar"] });
+    expect(app.errors).toEqual([]);
+  });
+}
+
+/** True when the two boxes share no area (touching edges do not count). */
+function apart(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }): boolean {
+  return a.x + a.width <= b.x + 0.5 || b.x + b.width <= a.x + 0.5 || a.y + a.height <= b.y + 0.5 || b.y + b.height <= a.y + 0.5;
+}
+
+for (const lang of ["en", "de"] as const) {
+  test(`main window: the 3D view gets the height (compact bars, the context badge floats in the view) (${lang === "de" ? "German" : "English"})`, async ({ app }) => {
+    const { page } = app;
+    await openMain(app, `lang=${lang}`);
+    await app.setWidth(NARROWEST_WIDTH);
+    const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
+
+    // The bars: tab row 28, tool row 64 (border included), timeline 40, status bar 22, title bar unchanged at 40.
+    expect((await box("titlebar")).height).toBeCloseTo(40, 0);
+    expect((await page.getByRole("tablist").boundingBox())!.height).toBeCloseTo(28, 0);
+    expect((await box("tool-row")).height).toBeCloseTo(64, 0);
+    expect((await box("toolbar")).height).toBeCloseTo(92, 0);
+    expect((await box("timeline")).height).toBeCloseTo(40, 0);
+    expect((await box("status-bar")).height).toBeCloseTo(22, 0);
+
+    // The labels and group names stay readable (11 px and up) and inside their button and row.
+    const fonts = await page.evaluate(() => {
+      const size = (el: Element) => parseFloat(getComputedStyle(el).fontSize);
+      const row = document.querySelector("[data-testid='tool-row']")!;
+      const rowBox = row.getBoundingClientRect();
+      const inside: string[] = [];
+      const small: string[] = [];
+      for (const el of Array.from(row.querySelectorAll("button span:last-child, [role='group'] > div:last-child"))) {
+        if (size(el) < 11) small.push(`${el.textContent} ${size(el)}px`);
+        const r = el.getBoundingClientRect();
+        if (r.top < rowBox.top || r.bottom > rowBox.bottom) inside.push(`${el.textContent}`);
+        const host = el.closest("button");
+        if (host && (host.scrollWidth > host.clientWidth + 1 || host.scrollHeight > host.clientHeight + 1)) inside.push(`${el.textContent} (cut)`);
+      }
+      return { small, inside };
+    });
+    expect(fonts.small).toEqual([]);
+    expect(fonts.inside).toEqual([]);
+
+    // The badge has no row of its own: the view area starts right under the toolbar, and the badge stands 8 px below its top and 12 px from its left edge.
+    const area = await box("viewport");
+    const toolbar = await box("toolbar");
+    expect(area.y).toBeCloseTo(toolbar.y + toolbar.height, 0);
+    const badge = await box("context-bar");
+    expect(badge.y).toBeCloseTo(area.y + 8, 0);
+    expect(badge.x).toBeCloseTo(area.x + 12, 0);
+    expect(badge.height).toBeCloseTo(24, 0);
+    // It is on top of the view and the view still takes the pointer around it: only the badge itself is hit at its place.
+    const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-testid]")?.getAttribute("data-testid") ?? null, { x: badge.x + 40, y: badge.y + 12 });
+    expect(hit).toBe("context-bar");
+    // It keeps clear of the axis navigator (top right) and of the hint over the view while a plane is chosen.
+    expect(apart(badge, await box("view-controls-0"))).toBe(true);
+    await page.getByTestId("tool-sketch").click();
+    const hint = await box("pick-plane-hint");
+    expect(apart(badge, hint)).toBe(true);
+    await page.keyboard.press("Escape");
+
+    // In a sketch: the badge keeps its place and height; the prompt and the palette keep clear of it.
+    await page.getByTestId("tool-sketch").click();
+    await page.getByTestId("tree-row-plane:xy").click();
+    await expect(page.getByTestId("finish-sketch")).toBeVisible({ timeout: 30_000 });
+    const inSketch = await box("context-bar");
+    expect(inSketch.x).toBeCloseTo(badge.x, 0);
+    expect(inSketch.y).toBeCloseTo(badge.y, 0);
+    expect(inSketch.height).toBeCloseTo(24, 0);
+    expect(apart(inSketch, await box("sketch-prompt"))).toBe(true);
+    expect(apart(inSketch, await box("sketch-palette"))).toBe(true);
+    expect(apart(inSketch, await box("view-controls-0"))).toBe(true);
     expect(app.errors).toEqual([]);
   });
 }

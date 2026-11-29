@@ -28,6 +28,8 @@ for (const theme of THEMES) {
       const { page } = app;
       await app.open(`?screen=main&lang=en&theme=${theme}&mode=${mode}`);
       await expect(page.getByTestId("main-window")).toBeVisible();
+      // The context badge is drawn over the first view, which comes a moment after the window.
+      await expect(page.getByTestId("context-bar")).toBeVisible();
 
       const pairs = await page.evaluate((): Pair[] => {
         const canvas = document.createElement("canvas");

@@ -126,7 +126,7 @@ export function SketchMode({ session, layer, view, options, name, planeLabel, co
         data-overlay=""
         data-testid="sketch-prompt"
         data-prompt={state.notice ?? state.prompt}
-        className="absolute top-3 left-3 z-[2] flex max-w-[calc(100%-176px)] items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
+        className="absolute top-[var(--badge-clear,2.5rem)] left-3 z-[2] flex max-w-[calc(100%-176px)] items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
       >
         <span className="text-[16px] text-primary">
           <Glyph name="pencil" />

@@ -37,12 +37,12 @@ export function Tool({ glyph, label, testId, onClick, unavailable, active, tip }
         onClick={onClick}
         data-testid={testId}
         className={cx(
-          "relative flex min-w-14 flex-col items-center justify-center gap-[3px] rounded-ctl px-[5px] py-0.5 text-[11.5px] font-medium whitespace-nowrap",
+          "relative flex min-w-14 flex-col items-center justify-center gap-0.5 rounded-ctl px-[5px] py-px text-[11.5px] leading-[14px] font-medium whitespace-nowrap",
           disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2",
           active ? "bg-primary-soft" : "",
         )}
       >
-        <span className={cx("text-[22px]", active ? "text-primary" : "text-fg")}>
+        <span className={cx("flex text-[22px] leading-none", active ? "text-primary" : "text-fg")}>
           <Glyph name={glyph} />
         </span>
         <span>{label}</span>
@@ -56,7 +56,7 @@ export function Group({ name, children, className }: { name: string; children: R
   return (
     <div role="group" aria-label={name} className={cx("flex flex-col px-2 first:pl-0 [&+&]:border-l [&+&]:border-line", className)}>
       <div className="flex flex-1 gap-px">{children}</div>
-      <div className="text-center text-[11px] font-medium text-muted">{name}</div>
+      <div className="text-center text-[11px] leading-[14px] font-medium text-muted">{name}</div>
     </div>
   );
 }
@@ -87,7 +87,7 @@ export function Toolbar({ tab, engineReady, pickingPlane, onSketch, extruding, e
   const later = t("main.toolbar.notYet");
   return (
     <section aria-label={t("main.toolbar.label")} className="flex-none bg-surface" data-testid="toolbar">
-      <div role="tablist" aria-label={t("main.toolbar.tabs")} className="flex h-9 items-stretch gap-0.5 px-3">
+      <div role="tablist" aria-label={t("main.toolbar.tabs")} className="flex h-7 items-stretch gap-0.5 px-3">
         {(["body", "sketch"] as const).map((id) => {
           if (id === "sketch" && !sketching) return null;
           const active = tab === id;
@@ -115,7 +115,7 @@ export function Toolbar({ tab, engineReady, pickingPlane, onSketch, extruding, e
           );
         })}
       </div>
-      <div className="flex h-[80px] items-stretch border-y border-line px-3 pt-[5px] pb-1" data-testid="tool-row">
+      <div className="flex h-[64px] items-stretch border-y border-line px-3 py-[3px]" data-testid="tool-row">
         {sketching ? (
           <>
             {sketchTools}

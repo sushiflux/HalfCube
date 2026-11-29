@@ -1,5 +1,5 @@
 // The main window (focus layout): title row, toolbar with tabs and tool groups, the browser tree on
-// the left, the 3D view with its context bar, axis navigator and navigation bar in the middle, the timeline at the bottom
+// the left, the 3D view with its context badge, axis navigator and navigation bar in the middle, the timeline at the bottom
 // and the status bar. It talks to the model layer only (HalfCubeModel, SketchEditor); never to the engine client.
 //
 // The open sketch belongs to the command workspace (commands/workspace.ts): the window opens and finishes sketches through
@@ -966,6 +966,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     return (
       <>
         <OriginAxisLabels viewport={pane.viewport} labels={settings.axisLabels} visible={grid && !sketchHere && originEyes.visibility.origin} axes={originEyes.visibility.axes} />
+        {/* The context badge floats in the top-left view (slot 0), under its header when there is one, so it never covers another view's navigator; ContextBar.tsx says what keeps clear of it. */}
+        {pane.slot === 0 ? <ContextBar componentName={componentName} sketch={sketchLabel} /> : null}
         {sketchHere && sketchView && layer && sketchSession && sketchLabel ? (
           <SketchMode
             session={sketchSession}
@@ -1063,10 +1065,10 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
           }}
         />
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <ContextBar componentName={componentName} sketch={sketchLabel} />
           <div
             className={cx("relative min-h-0 flex-1", navMode && "cursor-grab")}
-            style={{ "--view-top": headerRows ? "30px" : "0px" } as CSSProperties}
+            // --view-top: the 30 px header of the views; --badge-clear: where what opens at the top (prompts, panels, hints) starts, under the context badge (which wraps to two rows in a narrow view of a multi-view layout).
+            style={{ "--view-top": headerRows ? "30px" : "0px", "--badge-clear": headerRows ? "3.5rem" : "2.5rem" } as CSSProperties}
             data-nav-mode={navMode ?? undefined}
             data-view-area=""
             onPointerDownCapture={(event) => {
@@ -1120,7 +1122,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
                 role="status"
                 data-overlay=""
                 data-testid="pick-plane-hint"
-                className="absolute top-[calc(var(--view-top,0px)+0.75rem)] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
+                className="absolute top-[calc(var(--view-top,0px)+var(--badge-clear,2.5rem))] left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
               >
                 <span className="text-[16px] text-primary">
                   <Glyph name="plane" />

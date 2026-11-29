@@ -342,7 +342,18 @@ for (const renderer of renderers) {
           await expect(page.getByTestId("axis-navigator")).toHaveCount(1);
           await expect(page.getByTestId("status-view")).not.toContainText(" of ");
         }
-        expectNothingMoved(start, await snapshot(page, targets), `layout ${l.kind}`);
+        // The context badge floats over the view area, 12 px from the left and 8 px under the top of the top-left view: under its 30 px header in a
+        // layout with several views, at the top without one. So it is the one thing that moves with the layout; it never touches a header or a navigator.
+        const badge = (await page.getByTestId("context-bar").boundingBox())!;
+        expect(badge.x).toBeCloseTo(boxes[0]!.x + 12, 0);
+        expect(badge.y).toBeCloseTo(boxes[0]!.y + (multi ? 30 : 0) + 8, 0);
+        expect(badge.height).toBeCloseTo(24, 0);
+        const others = [...(await page.locator("[data-testid^='view-header-']").all()), ...(await page.getByTestId("axis-navigator").all())];
+        for (const other of others) {
+          const o = (await other.boundingBox())!;
+          expect(badge.x + badge.width <= o.x + 0.5 || o.x + o.width <= badge.x + 0.5 || badge.y + badge.height <= o.y + 0.5 || o.y + o.height <= badge.y + 0.5, `the badge overlaps ${await other.getAttribute("data-testid")} in layout ${l.kind}`).toBe(true);
+        }
+        expectNothingMoved(start, await snapshot(page, targets), `layout ${l.kind}`, { all: ["contextBar"] });
       }
 
       // Four: the right view shows "Left" instead, through the menu of its name (own menu, never the browser's select); "coupled" goes.
@@ -376,7 +387,8 @@ for (const renderer of renderers) {
       await expect(page.getByTestId("view-pane-0")).toHaveAttribute("data-locked", "true");
       await expect(page.getByTestId("view-coupled-0")).toBeVisible();
       await expect(page.getByTestId("nav-home")).toHaveCount(2);
-      expectNothingMoved(start, await snapshot(page, targets), "layout list closed");
+      // The badge stands under the header of the first view, which the layout gave it (checked per layout above).
+      expectNothingMoved(start, await snapshot(page, targets), "layout list closed", { all: ["contextBar"] });
       expect(app.errors).toEqual([]);
     });
 

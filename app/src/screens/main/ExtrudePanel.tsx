@@ -17,7 +17,7 @@ export function PickProfileHint() {
       role="status"
       data-overlay=""
       data-testid="pick-profile-hint"
-      className="absolute top-[calc(var(--view-top,0px)+0.75rem)] left-1/2 z-[3] flex -translate-x-1/2 items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
+      className="absolute top-[calc(var(--view-top,0px)+var(--badge-clear,2.5rem))] left-1/2 z-[3] flex -translate-x-1/2 items-center gap-2 rounded-ctl border border-line-strong bg-surface px-3 py-1.5 text-[12.5px] font-medium shadow-card"
     >
       <span className="text-[16px] text-primary">
         <Glyph name="fnExtrude" />
@@ -44,7 +44,7 @@ export function ExtrudePanel({ command, state, profileLabel, faceLabel = null, d
   const failure = state.failure;
   const text = useMemo(() => (failure ? failureText(t, failure, { doc, decimalComma: language === "de" }) : null), [t, failure, doc, language]);
   return (
-    <div data-overlay="" className="absolute top-[calc(var(--view-top,0px)+0.875rem)] left-3.5 z-[3] w-[372px]" data-testid="extrude-panel">
+    <div data-overlay="" className="absolute top-[calc(var(--view-top,0px)+var(--badge-clear,2.5rem))] left-3.5 z-[3] w-[372px]" data-testid="extrude-panel">
       <ExtrudeDialog command={command} state={state} profileLabel={profileLabel} faceLabel={faceLabel} settings={doc.settings} doc={doc} />
       {text ? (
         <div className="absolute top-full right-0 left-0 mt-2" data-testid="extrude-failure" data-code={text.code}>

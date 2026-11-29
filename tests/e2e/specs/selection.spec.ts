@@ -498,6 +498,9 @@ for (const renderer of renderers) {
       await page.mouse.wheel(0, -200);
       await page.keyboard.up("Control");
       await expect.poll(async () => (await view(page)).distance).not.toBe(before.distance);
+      // The zoom is taken back, so the corner of the view (the empty point below) is free of bodies as in the view before it.
+      await page.evaluate((v) => (window as unknown as Hooks).__halfcube.viewport.setView(v, false), before);
+      await idle(page);
 
       // A frame also takes what is hidden while the option is on: around the hidden body, from left to right; with the option off it takes nothing.
       await setFilters(page, ["body"]);

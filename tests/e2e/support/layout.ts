@@ -92,7 +92,7 @@ export async function snapshot(page: Page, targets: Targets): Promise<LayoutSnap
 }
 
 /** Describes every difference between two snapshots, for the assertion message. Exact comparison: not a pixel moves. */
-export function differences(before: LayoutSnapshot, after: LayoutSnapshot, ignore: { height?: readonly string[]; all?: readonly string[] } = {}): string[] {
+export function differences(before: LayoutSnapshot, after: LayoutSnapshot, ignore: { height?: readonly string[]; width?: readonly string[]; all?: readonly string[] } = {}): string[] {
   const out: string[] = [];
   for (const name of Object.keys(before.boxes)) {
     if (ignore.all?.includes(name)) continue;
@@ -104,6 +104,7 @@ export function differences(before: LayoutSnapshot, after: LayoutSnapshot, ignor
     }
     for (const key of ["x", "y", "width", "height"] as const) {
       if (key === "height" && ignore.height?.includes(name)) continue;
+      if (key === "width" && ignore.width?.includes(name)) continue;
       if (a[key] !== b[key]) out.push(`${name}.${key}: ${a[key]} -> ${b[key]}`);
     }
   }
@@ -113,7 +114,7 @@ export function differences(before: LayoutSnapshot, after: LayoutSnapshot, ignor
 }
 
 /** Asserts that nothing named in `before` moved or changed its size (except what `ignore` allows). */
-export function expectNothingMoved(before: LayoutSnapshot, after: LayoutSnapshot, what: string, ignore: { height?: readonly string[]; all?: readonly string[] } = {}): void {
+export function expectNothingMoved(before: LayoutSnapshot, after: LayoutSnapshot, what: string, ignore: { height?: readonly string[]; width?: readonly string[]; all?: readonly string[] } = {}): void {
   expect(differences(before, after, ignore), `${what}: elements moved or changed size`).toEqual([]);
 }
 

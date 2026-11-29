@@ -66,15 +66,15 @@ function StepButton({ step, labels, selected, editing, onSelect, onOpen, framed 
       className={cx(
         "relative inline-flex flex-none cursor-pointer items-center justify-center gap-1.5 text-[12px] font-medium whitespace-nowrap text-fg",
         named ? "pr-2.5 pl-2" : "w-7",
-        framed ? "h-6 bg-primary-soft" : "h-[26px] rounded-sm border bg-surface",
+        framed ? "h-[22px] bg-primary-soft" : "h-6 rounded-sm border bg-surface",
         !framed && (failed ? "border-[1.5px] border-error" : marked ? "border-primary bg-primary-soft" : "border-line-strong"),
       )}
     >
-      <span className={cx("text-[16px]", failed && "text-error")}>
+      <span className={cx("flex text-[15px]", failed && "text-error")}>
         <Glyph name={step.glyph} />
       </span>
       {named ? <span>{step.label}</span> : null}
-      {failed ? <span aria-hidden="true" className="absolute -top-1 -right-1 size-2 rounded-full border-[1.5px] border-surface bg-error" /> : null}
+      {failed ? <span aria-hidden="true" className="absolute -top-[2px] -right-[2px] size-2 rounded-full border-[1.5px] border-surface bg-error" /> : null}
       {marked && framed ? <span aria-hidden="true" className="absolute inset-0 shadow-[inset_0_0_0_1.5px_var(--c-primary)]" /> : null}
     </button>
   );
@@ -90,11 +90,11 @@ function SubButton({ sub, labels, selected, onSelect }: { sub: SubStep; labels: 
       data-testid={`timeline-sub-${sub.id}`}
       onClick={onSelect}
       className={cx(
-        "relative inline-flex h-6 min-w-7 flex-none cursor-pointer items-center justify-center gap-1.5 border-l border-line px-1.5 text-[12px] font-medium whitespace-nowrap text-fg hover:bg-surface-2",
+        "relative inline-flex h-[22px] min-w-7 flex-none cursor-pointer items-center justify-center gap-1.5 border-l border-line px-1.5 text-[12px] font-medium whitespace-nowrap text-fg hover:bg-surface-2",
         selected && "bg-primary-soft shadow-[inset_0_0_0_1.5px_var(--c-primary)]",
       )}
     >
-      <span className="text-[14px]">
+      <span className="flex text-[14px]">
         <Glyph name={sub.glyph} />
       </span>
       {named ? <span>{sub.label}</span> : null}
@@ -105,10 +105,10 @@ function SubButton({ sub, labels, selected, onSelect }: { sub: SubStep; labels: 
 export function Timeline({ steps, labels, componentName, expanded, selectedStepId, selectedSubId, editingId, onToggle, onSelectStep, onSelectSub, onOpenSketch, onOpenExtrude }: TimelineProps) {
   const t = useT();
   return (
-    <section aria-label={t("main.timeline.label")} className="flex h-[54px] flex-none items-center gap-3 border-t border-line bg-surface px-2.5" data-testid="timeline">
+    <section aria-label={t("main.timeline.label")} className="flex h-[40px] flex-none items-center gap-3 border-t border-line bg-surface px-2.5" data-testid="timeline">
       <div
         role="list"
-        className="flex h-10 min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-ctl border border-line bg-surface px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-8 min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-ctl border border-line bg-surface px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         data-testid="timeline-track"
       >
         {steps.length === 0 ? <span className="px-1 text-[12.5px] text-muted">{t("main.timeline.empty")}</span> : null}
@@ -136,7 +136,7 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
                 role="group"
                 aria-label={step.label}
                 className={cx(
-                  "relative inline-flex h-[26px] flex-none overflow-hidden rounded-sm border bg-surface",
+                  "relative inline-flex h-6 flex-none overflow-hidden rounded-sm border bg-surface",
                   open ? "border-muted" : selected || editing ? "border-primary" : "border-line-strong",
                 )}
               >
@@ -147,7 +147,7 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
                   aria-label={open ? t("main.timeline.collapse", { name: step.label }) : t("main.timeline.expand", { name: step.label })}
                   data-testid={`timeline-expand-${step.featureId}`}
                   onClick={() => onToggle(step.featureId)}
-                  className="relative grid h-6 w-4 cursor-pointer place-items-center border-l border-line-strong bg-transparent text-[12px] text-muted before:absolute before:-inset-x-[5px] before:-inset-y-[6px] before:content-[''] hover:text-fg"
+                  className="relative grid h-[22px] w-4 cursor-pointer place-items-center border-l border-line-strong bg-transparent text-[12px] text-muted before:absolute before:-inset-x-[5px] before:-inset-y-[4px] before:content-[''] hover:text-fg"
                 >
                   <span className={open ? "text-primary" : ""}>
                     <Glyph name={open ? "minus" : "plus"} />
@@ -168,7 +168,7 @@ export function Timeline({ steps, labels, componentName, expanded, selectedStepI
         {steps.length > 0 ? (
           <span
             aria-hidden="true"
-            className="relative ml-1 h-8 w-[3px] flex-none bg-primary before:absolute before:-top-px before:-left-1 before:h-[7px] before:w-[11px] before:rounded-t-sm before:bg-primary before:content-['']"
+            className="relative ml-1 h-[26px] w-[3px] flex-none bg-primary before:absolute before:-top-px before:-left-1 before:h-[7px] before:w-[11px] before:rounded-t-sm before:bg-primary before:content-['']"
           />
         ) : null}
       </div>

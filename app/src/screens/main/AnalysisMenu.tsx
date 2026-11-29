@@ -24,11 +24,11 @@ export function AnalysisMenuButton({ open, onOpen }: { open: boolean; onOpen: (a
         data-testid="tool-analysis"
         onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
         className={cx(
-          "relative flex min-w-14 cursor-pointer flex-col items-center justify-center gap-[3px] rounded-ctl px-[5px] py-0.5 text-[11.5px] font-medium whitespace-nowrap hover:bg-surface-2",
+          "relative flex min-w-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-ctl px-[5px] py-px text-[11.5px] leading-[14px] font-medium whitespace-nowrap hover:bg-surface-2",
           open && "bg-surface-2",
         )}
       >
-        <span className="text-[22px] text-fg">
+        <span className="flex text-[22px] leading-none text-fg">
           <Glyph name="fnAnalysis" />
         </span>
         <span>{t("main.analysis.menuButton")}</span>

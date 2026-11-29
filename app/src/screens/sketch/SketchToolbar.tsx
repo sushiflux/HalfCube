@@ -50,7 +50,7 @@ export function SketchToolbar({ session }: { session: SketchSession | null }) {
       </Group>
       <Group name={t("sketch.toolbar.groupDimension")}>{drawing("dimension", "toolDim")}</Group>
       <Group name={t("sketch.toolbar.groupConstraints")} className="min-w-0">
-        <div className="grid grid-cols-4 grid-rows-2 content-center gap-px" role="group" aria-label={t("sketch.toolbar.groupConstraints")}>
+        <div className="grid grid-cols-4 grid-rows-2 content-center" role="group" aria-label={t("sketch.toolbar.groupConstraints")}>
           {constraintToolIds.map((id) => {
             const active = state.tool === id;
             const label = t(`sketch.tools.${id}`);
@@ -64,7 +64,7 @@ export function SketchToolbar({ session }: { session: SketchSession | null }) {
                   data-testid={`tool-${id}`}
                   onClick={() => session?.toggleTool(id)}
                   className={cx(
-                    "relative grid size-[26px] place-items-center rounded-ctl text-[17px]",
+                    "relative grid size-[21px] place-items-center rounded-ctl text-[15px]",
                     off ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2",
                     active ? "bg-primary-soft text-primary" : "text-fg",
                   )}

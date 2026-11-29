@@ -358,7 +358,7 @@ function Pane({ pane, group, hostRef, active, sketch, sketchOpen, multi, solo, a
             data-overlay=""
             role="status"
             data-testid="view-solo-tag"
-            className="absolute top-3 left-1/2 z-[1] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-ctl border border-muted bg-surface py-1 pr-1.5 pl-2.5 text-[12.5px] shadow-card"
+            className="absolute top-[var(--badge-clear,2.5rem)] left-1/2 z-[1] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-2 rounded-ctl border border-muted bg-surface py-1 pr-1.5 pl-2.5 text-[12.5px] shadow-card"
           >
             <span aria-hidden="true" className="text-[16px] text-muted">
               <Glyph name="arrowsMinimize" />

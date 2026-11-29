@@ -30,7 +30,7 @@ export interface StatusBarProps {
 export function StatusBar({ view, selection, selectNote, editing, message, problemCount, onProblems, unit }: StatusBarProps) {
   const t = useT();
   return (
-    <footer className="flex h-[26px] flex-none items-center gap-[18px] border-t border-line bg-surface px-3 text-[12px] whitespace-nowrap text-muted" data-testid="status-bar" data-platform="desktop">
+    <footer className="flex h-[22px] flex-none items-center gap-[18px] border-t border-line bg-surface px-3 text-[12px] whitespace-nowrap text-muted" data-testid="status-bar" data-platform="desktop">
       <span>{editing ?? t("main.status.ready")}</span>
       {view ? (
         // The longest possible text takes the room (a pseudo element, not text of the page), the real text stands in it.

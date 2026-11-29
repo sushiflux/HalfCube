@@ -122,6 +122,8 @@ export const contrastPairs: readonly ContrastPair[] = [
     bgs: ["surface"],
   },
   { id: "u1", label: "Input border on surface", kind: "ui", fg: "lineStrong", bgs: ["surface"] },
+  // The context badge floats over the 3D view: its frame (the muted line, as the solo tag's) and its fill (surface) must stand out from the view.
+  { id: "u17", label: "Frame of the context badge over the view: muted line on the view", kind: "ui", fg: "muted", bgs: view },
   { id: "u2", label: "Primary on selected surface", kind: "ui", fg: "primary", bgs: ["primarySoft"] },
   { id: "u3", label: "Toggle on, on surface", kind: "ui", fg: "toggleOn", bgs: ["surface"] },
   { id: "u4", label: "Toggle off, on surface", kind: "ui", fg: "toggleOff", bgs: ["surface"] },

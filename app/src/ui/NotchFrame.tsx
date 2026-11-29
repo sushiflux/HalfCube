@@ -1,5 +1,5 @@
-// A floating window with the corner action in a notch cut out of its top-right corner (the preferred style of the product, skill
-// ui-regeln): the outline follows the notch without a break, the button's top and right edges lie flush on the outline and the gap is only
+// A floating window with the corner action in a notch cut out of its top-right corner (the preferred style of the product): the
+// outline follows the notch without a break, the button's top and right edges lie flush on the outline and the gap is only
 // on its left and below. The outline is an SVG path drawn for the measured size, so the window can have any height; the content
 // sits on top of it. The button comes in as `action` and keeps its own 30 px size, focus ring and aria-label.
 import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";

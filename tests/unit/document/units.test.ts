@@ -95,12 +95,12 @@ describe("parseQuantity with units", () => {
     expect(parseQuantity("3 toString", "angle")).toMatchObject({ ok: false, error: "unknownUnit" });
   });
 
-  it("applies the limit after conversion, in mm", () => {
-    expect(len("100 m")).toMatchObject({ ok: true });
-    expect(len("100.1 m")).toMatchObject({ ok: false, error: "tooLarge" });
-    expect(len("400 ft")).toMatchObject({ ok: false, error: "tooLarge" });
-    expect(len("300 ft")).toMatchObject({ ok: true });
-    expect(len("5000", "m")).toMatchObject({ ok: false, error: "tooLarge" });
+  it("applies the model limit (500 m) after conversion, in mm", () => {
+    expect(len("500 m")).toMatchObject({ ok: true });
+    expect(len("500.001 m")).toMatchObject({ ok: false, error: "tooLarge", limitUnit: "mm" });
+    expect(len("1640.419 ft")).toMatchObject({ ok: true });
+    expect(len("1640.42 ft")).toMatchObject({ ok: false, error: "tooLarge" });
+    expect(len("5000", "m")).toMatchObject({ ok: false, error: "tooLarge", limitUnit: "m" });
     expect(len("1e308 ft")).toMatchObject({ ok: false, error: "tooLarge" });
   });
 

@@ -26,7 +26,7 @@ const { name, slug } = JSON.parse(readFileSync(join(root, "branding/branding.jso
 const parts = ["Half", "Cube"];
 if (parts.join("") !== name) throw new Error(`branding.json names "${name}", but the wordmark is split as ${parts.join(" + ")}; adjust "parts" in this script.`);
 
-// Fixed brand colours (Konzept 2.6.2), independent of the UI colour theme.
+// Fixed brand colours, independent of the UI colour theme.
 const colours = {
   light: { half: "#16476E", cube: "#1F75AE" },
   dark: { half: "#FFFFFF", cube: "#4CD1E0" },

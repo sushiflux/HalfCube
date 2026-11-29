@@ -32,7 +32,7 @@ describe("view.save", () => {
     const cam = fakeCamera(pose({ eye: { x: 1, y: -2, z: 3 } }));
     model.commands.workspace.provideCamera(cam.service);
     const r = okResult<{ view: NamedView; created: boolean; changed: boolean }>(await commands.run("view.save", { key: "3" }));
-    expect(r).toMatchObject({ created: true, changed: true, view: { key: "3", name: "View 3", pose: { eye: { x: 1, y: -2, z: 3 } } } });
+    expect(r).toMatchObject({ created: true, changed: true, view: { key: "3", name: "View 1", pose: { eye: { x: 1, y: -2, z: 3 } } } });
     expect(store.getSnapshot().views).toHaveLength(1);
     expect(undoDepth(store)).toBe(1);
     expect(store.isDirty).toBe(true);
@@ -50,10 +50,18 @@ describe("view.save", () => {
     expect(undoDepth(store)).toBe(2);
   });
 
+  it("gives a view created without a name a name no other view carries (not one made from the key)", async () => {
+    const { commands, store } = setup();
+    okResult(await commands.run("view.save", { key: "1", pose: pose() }));
+    okResult(await commands.run("view.save", { key: "2", pose: pose({ projection: "orthographic" }) }));
+    const names = (store.getSnapshot().views ?? []).map((v) => v.name);
+    expect(new Set(names).size).toBe(2);
+  });
+
   it("takes a pose from the parameters, also without a camera", async () => {
     const { commands, store } = setup();
     const r = okResult<{ view: NamedView }>(await commands.run("view.save", { key: "0", pose: pose({ projection: "orthographic" }) }));
-    expect(r.view).toMatchObject({ key: "0", name: "View 0", pose: { projection: "orthographic" } });
+    expect(r.view).toMatchObject({ key: "0", name: "View 1", pose: { projection: "orthographic" } });
     expect(store.getSnapshot().views).toHaveLength(1);
   });
 

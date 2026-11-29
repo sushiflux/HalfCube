@@ -161,6 +161,28 @@ export function document(
   };
 }
 
+/** The box of document(rectangle(3)) with its top face (f2:end) extruded again by `distance` mm and joined to the same body (step f3). */
+export function faceJoinDocument(distance = 5): HalfCubeDocument {
+  const doc = document(rectangle(3));
+  return {
+    ...doc,
+    timeline: [
+      ...doc.timeline,
+      {
+        id: "f3",
+        type: "extrude",
+        name: "Extrusion2",
+        component: "root",
+        face: { body: "b1", face: "f2:end" },
+        extent: "oneSide",
+        distance: mmQ(distance),
+        operation: "join",
+        body: "b1",
+      },
+    ],
+  };
+}
+
 export type SolveCommand = Extract<CommandInput, { type: "sketch.solve" }>;
 export type SyncCommand = Extract<CommandInput, { type: "model.sync" }>;
 
@@ -213,4 +235,7 @@ export const ENGINE_CASES: EngineCase[] = [
   { name: "sync-hole-fine", command: sync(document(rectangleWithHole(), { region: "l1,l2,l3,l4|c1" }), { displayAccuracy: "fine" }) },
   { name: "sync-hole-very-fine", command: sync(document(rectangleWithHole(), { region: "l1,l2,l3,l4|c1" }), { displayAccuracy: "veryFine" }) },
   { name: "sync-rectangle-preview", command: sync(document(rectangle(3), { distance: -20 }), { purpose: "preview", previewFeatures: ["f2"] }) },
+  // A face of the body extruded again and joined to it: one body, 60 x 40 x 15 mm, while the dialog is open and accepted.
+  { name: "sync-face-join", command: sync(faceJoinDocument()) },
+  { name: "sync-face-join-preview", command: sync(faceJoinDocument(8), { purpose: "preview", previewFeatures: ["f3"] }) },
 ];

@@ -1,30 +1,12 @@
-// The decisions behind the node "Ansichten" in the browser tree, as plain functions: which digit key holds which view, what the key
+// The decisions behind the node "Ansichten" in the browser tree, as plain functions: what the key
 // picker says about a key, which entries the context menu of a view has, how arrow keys move over a grid of keys, and what is wrong
 // with a name typed for a view. The components only draw what these return.
 import type { NamedView } from "../../document/types.ts";
-import { MAX_VIEW_NAME_LENGTH, viewNameIssue, type ViewKey } from "../../document/views.ts";
+import { MAX_VIEW_NAME_LENGTH, VIEW_KEY_ORDER, viewNameIssue, type ViewKey } from "../../document/views.ts";
 import type { RuleIssue } from "../../ui/rules.ts";
 
-/** The digit keys in the order of the keyboard's digit row (1 to 9, then 0): the order of the strip and of the picker. */
-export const STRIP_KEYS: readonly ViewKey[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
-
-export interface KeySlot {
-  key: ViewKey;
-  /** The view that sits on the key, or null when the key is free. */
-  view: NamedView | null;
-  /** The camera stands on that view. */
-  current: boolean;
-}
-
-/** One slot per digit key, in strip order. */
-export function keySlots(views: readonly NamedView[], current: ReadonlySet<string>): KeySlot[] {
-  return STRIP_KEYS.map((key) => {
-    const view = views.find((v) => v.key === key) ?? null;
-    return { key, view, current: view !== null && current.has(view.id) };
-  });
-}
-
-export const usedKeyCount = (views: readonly NamedView[]): number => views.filter((v) => v.key !== null).length;
+/** The digit keys in the order of the keyboard's digit row (1 to 9, then 0): the order of the key picker. */
+export const STRIP_KEYS: readonly ViewKey[] = VIEW_KEY_ORDER;
 
 /** What the key picker says about the key under the pointer or the focus (a view that is being given a key is `viewId`). */
 export type PickerNote =
@@ -65,7 +47,7 @@ export function viewMenuEntries(view: NamedView, state: { hasCamera: boolean }):
 }
 
 /**
- * Where an arrow key moves on a grid of `count` cells laid out in rows of `columns` (the strip is one row, the picker has two of five).
+ * Where an arrow key moves on a grid of `count` cells laid out in rows of `columns` (the picker has two rows of five).
  * Left and right step by one and stop at the ends, up and down jump a whole row, Home and End go to the first and the last cell.
  * Returns the same index when the key does not move anywhere.
  */

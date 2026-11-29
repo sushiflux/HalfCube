@@ -24,7 +24,7 @@ namespace hc::protocol {
 using Json = nlohmann::ordered_json;
 
 // Protocol version; hello must name exactly this one.
-inline constexpr int kVersion = 4;
+inline constexpr int kVersion = 5;
 
 // First four bytes of every stdio frame: 'H' 'C' 'E' '1' (frame format 1), read as a little-endian u32.
 inline constexpr std::uint32_t kFrameMagic = 0x31454348u;
@@ -72,6 +72,12 @@ inline constexpr std::uint32_t kMaxCompressionRatio = 1000u;
 inline constexpr std::uint32_t kMaxJsonDepth = 64u;
 // Longest entry name (UTF-8 bytes) inside a .hcube container.
 inline constexpr std::uint32_t kMaxEntryNameBytes = 255u;
+// Largest absolute value in mm of every length and coordinate of the model (500 m, the owner's decision of 2026-11-29): sketch point coordinates, circle radii, length dimensions, extrusion distances, length parameters, drag targets, and every point of a solved sketch and of a built body. A stored or sent value beyond it is refused with limit_exceeded (modelExtent) before any solver or kernel call; a solved sketch or a built body that reaches beyond it fails with the problem extent_exceeded. Bodies keep the absolute chord deviation of the display accuracy, so their mesh time grows with their size: a cylinder of 500 m radius and height took about 3 s (normal), 8 s (fine) and 34 s (veryFine) to mesh on 2026-11-29.
+inline constexpr std::uint32_t kMaxModelExtentMm = 500000u;
+// Largest number of constraints and dimensions (reference dimensions included) of one sketch (the owner's decision of 2026-11-29); more is refused with limit_exceeded (sketchConstraints) before the solver runs.
+inline constexpr std::uint32_t kMaxSketchConstraints = 10000u;
+// Largest number of points, lines and circles together of one sketch; more is refused with limit_exceeded (sketchGeometry) before the solver runs. Finding the closed regions compares every pair of curves, so its time grows with the square of the curve count; at this count it stays within a few seconds.
+inline constexpr std::uint32_t kMaxSketchGeometry = 10000u;
 // File name of the native engine without extension (.exe on Windows).
 inline constexpr std::string_view kNativeExecutable = "halfcube-engine";
 
@@ -93,7 +99,7 @@ inline constexpr const char* kCancelled = "cancelled";
 inline constexpr const char* kCrashNotTriggered = "crash_not_triggered";
 // model.sync named a revision that is not greater than the last one this engine accepted.
 inline constexpr const char* kStaleRevision = "stale_revision";
-// The document of model.sync or the sketch of sketch.solve does not match the document format or refers to something that does not exist. The message names the path, e.g. document.timeline[1].distance.value.
+// The document of model.sync or the sketch of sketch.solve does not match the document format or refers to something that does not exist, or a number in it is not finite. The message names the path, e.g. document.timeline[1].distance.value.
 inline constexpr const char* kBadDocument = "bad_document";
 // The document has a format version newer than this engine reads (helloResult.documentFormat).
 inline constexpr const char* kUnsupportedDocument = "unsupported_document";
@@ -105,7 +111,7 @@ inline constexpr const char* kDamagedProjectFile = "damaged_project_file";
 inline constexpr const char* kNewerFormat = "newer_format";
 // document.unpack: the container is built in a way the engine does not read and never will, e.g. an entry name with a path outside the container ("..", absolute, drive letters, backslashes), duplicate entry names, an encrypted or multi-volume ZIP, an unsupported compression method, or an entry that is not a plain file. The message names the entry.
 inline constexpr const char* kRefusedStructure = "refused_structure";
-// A size limit was exceeded while packing or unpacking (the limit constants maxProjectFileBytes ... maxEntryNameBytes). limit names which, what was found and what is allowed.
+// A size limit was exceeded: while packing or unpacking (the limit constants maxProjectFileBytes ... maxEntryNameBytes), or in the document of model.sync or the sketch of sketch.solve (maxModelExtentMm, maxSketchConstraints, maxSketchGeometry), checked before the solver or the geometry kernel runs. limit names which, what was found and what is allowed; the message names the path of the value.
 inline constexpr const char* kLimitExceeded = "limit_exceeded";
 // analysis.surfaceCurvature named a body that the last model.sync did not build (its step failed, it does not exist, or no model.sync came first). The message names the body and the revision.
 inline constexpr const char* kUnknownBody = "unknown_body";
@@ -137,6 +143,16 @@ inline constexpr const char* kResultInvalid = "result_invalid";
 inline constexpr const char* kResultImplausible = "result_implausible";
 // A step this one depends on failed; refs: that step.
 inline constexpr const char* kUpstreamFailed = "upstream_failed";
+// The face an extrusion starts from (ExtrudeFeature.face) is not a face of its body at this point of the timeline: an earlier change of the model removed it or cut it into pieces. refs: the body id and the face name. Never guessed; choose the face again.
+inline constexpr const char* kFaceNotFound = "face_not_found";
+// The face an extrusion starts from is not planar; only planar faces can be extruded. refs: the body id and the face name.
+inline constexpr const char* kFaceNotPlanar = "face_not_planar";
+// Joining: the extruded part does not touch the target body, so the result would be separate solids. refs: the target body. values: solids.
+inline constexpr const char* kJoinDisjoint = "join_disjoint";
+// A solved sketch or a built body reaches further than maxModelExtentMm from the origin in one of the axes, although every value of the document is within it (for example a chain of dimensions that adds up, or a face extruded beyond the limit). The sketch counts as not solved (status failed, geometry as sent) and has no regions; the extrusion builds nothing. refs: the sketch element or the body. values: extent (mm, the largest absolute coordinate reached), allowed (mm).
+inline constexpr const char* kExtentExceeded = "extent_exceeded";
+// Joining: the extruded part lies inside the target body, so the join adds no material (for example a face extruded into its own body with a negative distance). refs: the target body. values: volume, targetVolume.
+inline constexpr const char* kJoinAddsNothing = "join_adds_nothing";
 } // namespace problem
 
 // Command types.
@@ -202,7 +218,7 @@ inline constexpr CommandInfo kCommands[] = {
 
 // ---------------------------------------------------------------- stored document and shared types
 
-// A number with its unit, as the user means it. Lengths in mm, angles in degrees.
+// A number with its unit, as the user means it. Lengths in mm, at most maxModelExtentMm in absolute value; angles in degrees.
 struct Quantity {
     double value = 0.0;
     std::string unit;
@@ -242,6 +258,7 @@ struct SketchLine {
 struct SketchCircle {
     std::string id;
     std::string center;
+    // Greater than 0 mm and at most maxModelExtentMm.
     double radius = 0.0;
     bool construction = false;
 };
@@ -320,18 +337,30 @@ struct ProfileRef {
     std::string region;
 };
 
-// Extrusion of one region into a new body. oneSide: distance along the sketch normal n, a negative distance against it. symmetric: both directions, distance is the total thickness (half of it on each side of the sketch plane). The start face is always on the sketch side (oneSide) or on the -n side (symmetric).
+// A face of a body by its persistent name (BodyFace.name, e.g. f12:side:l7).
+struct BodyFaceRef {
+    // Id of the body.
+    std::string body;
+    // Persistent face name.
+    std::string face;
+};
+
+// Extrusion of one planar input along its normal n, into a new body or joined to an existing one. The input is exactly one of profile (a closed region of a sketch; n is the sketch normal) and face (a planar face of a body; n is its outward normal, pointing out of the material). oneSide: distance along n, a negative distance against it (for a face: into the material). symmetric: both directions, distance is the total thickness (half of it on each side of the input plane). The start face is always on the input side (oneSide) or on the -n side (symmetric).
 struct ExtrudeFeature {
     std::string id;
     std::string type = "extrude";
     std::string name;
     std::string component;
-    ProfileRef profile;
+    // The sketch region to extrude. Exactly one of profile and face is present; every document from before face extrusions has profile.
+    std::optional<ProfileRef> profile;
+    // The planar body face to extrude, by body id and persistent face name, as that body is at this point of the timeline (after the steps before this one). It is looked up by its name at every rebuild and never guessed: a name the body no longer has fails with face_not_found, a face that is not planar with face_not_planar. Exactly one of profile and face is present.
+    std::optional<BodyFaceRef> face;
     std::string extent;
-    // mm, not 0.
+    // mm, not 0, at most maxModelExtentMm in absolute value (also the total thickness of a symmetric extrusion).
     Quantity distance;
-    std::string operation = "newBody";
-    // Id of the new body (listed in its component's bodies).
+    // newBody: the extruded part is a new body (body). join: the extruded part is fused into the existing body named by body; the body keeps its id and is one solid afterwards (an extruded part that does not touch it fails with join_disjoint, one that adds no material with join_adds_nothing).
+    std::string operation;
+    // newBody: id of the new body (listed in its component's bodies, created by this step). join: id of the target body, created by an earlier step of the timeline; for a face input usually the face's own body.
     std::string body;
 };
 
@@ -422,14 +451,6 @@ struct OriginHidden {
     std::optional<std::vector<std::string>> planes;
     // The origin axes that are hidden by their own eye, in the order X, Y, Z without repeats. Absent: none.
     std::optional<std::vector<std::string>> axes;
-};
-
-// A face of a body by its persistent name (BodyFace.name, e.g. f12:side:l7).
-struct BodyFaceRef {
-    // Id of the body.
-    std::string body;
-    // Persistent face name.
-    std::string face;
 };
 
 // An edge of a body by its persistent name (BodyEdge.name, e.g. f12:start:c3).
@@ -634,11 +655,11 @@ struct Limits {
     std::int64_t maxRequestId = 0;
 };
 
-// Which size limit of a project file was exceeded (error code limit_exceeded). The UI builds the translated text from these three values.
+// Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values.
 struct LimitDetail {
-    // Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name.
+    // Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch.
     std::string what;
-    // What was found (bytes, pixels, a count, a ratio or a depth, as what says). When the engine stopped at the limit without reading further, the first value past it.
+    // What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it.
     double actual = 0.0;
     // The limit (the matching constant).
     double allowed = 0.0;
@@ -723,7 +744,7 @@ struct Region {
     std::vector<BufferRef> loops;
 };
 
-// A point of the sketch and the position the pointer wants it at (sketch coordinates, mm).
+// A point of the sketch and the position the pointer wants it at (sketch coordinates, mm, each at most maxModelExtentMm in absolute value).
 struct DragTarget {
     std::string id;
     double x = 0.0;
@@ -766,7 +787,7 @@ struct SketchDragResult {
     bool complete = false;
 };
 
-// Result check of a body-building step: BRepCheck_Analyzer plus volume and face count against the values computed from the sketch.
+// Result check of a body-building step: BRepCheck_Analyzer plus volume and face count against the values computed from the input. A join is checked against volume = target + extruded part - their common volume and has no expectedFaces; the values are those of the result after faces on one surface were merged.
 struct StepCheck {
     bool valid = false;
     double volume = 0.0;
@@ -774,6 +795,12 @@ struct StepCheck {
     std::int64_t faces = 0;
     std::optional<std::int64_t> expectedFaces;
     std::int64_t solids = 0;
+};
+
+// The plane of a planar body face. point lies on the face itself (inside its boundary, never in a hole or beyond a notch): the centre of the face area when that lies on the face, otherwise the point inside the face nearest to that centre on a 32 x 32 grid over the face's parameter range. normal is the outward unit normal, pointing out of the material; an extrusion of the face with a positive distance grows along it.
+struct FacePlane {
+    Vec3 point;
+    Vec3 normal;
 };
 
 // Outcome of one timeline step. warning: the step worked with a remark (e.g. crossing curves in a sketch). error: the step failed; later steps that need it are skipped or fail with upstream_failed.
@@ -785,6 +812,8 @@ struct StepStatus {
     bool cached = false;
     double ms = 0.0;
     std::optional<StepCheck> check;
+    // An extrusion of a body face: the plane of that face as the body was just before this step (the face this step started from, which a join usually consumes, so the body after the step no longer has it). Present whenever the face was found and is planar, also when the step itself failed later (join_disjoint, join_adds_nothing, a kernel failure); absent for a sketch input, for face_not_found, face_not_planar and upstream failures. Unchanged by the step's own distance, extent and operation.
+    std::optional<FacePlane> inputPlane;
 };
 
 // Axis-aligned bounding box in model coordinates (mm).
@@ -793,12 +822,14 @@ struct BoundingBox {
     Vec3 max;
 };
 
-// A face of a body with its persistent name (step id : role : origin, e.g. f12:side:l7, f12:start, f12:end) and its triangles.
+// A face of a body with its persistent name (step id : role : origin, e.g. f12:side:l7, f12:start, f12:end) and its triangles. When a body face is extruded, the origin of a side face is the persistent name of the edge it grew from (f14:side:f12:end:l7). A join keeps the names of the faces it leaves whole; a face it cuts into pieces gives each piece its name with #1, #2 ... appended (ordered by position); a face the join removes (the start face where it lies on the body) loses its name. After the join, a face of the body and a face of the extruded part that lie on one surface and share an edge are merged into one face (edges on one curve likewise), which keeps the body's name: when the top of a box is extruded again, its side is still f2:side:l2, one face over the whole height. Faces of the body that were separate before the join stay separate; the pieces of one face that come together again get its name back.
 struct BodyFace {
     std::string name;
     std::string surface;
     std::int64_t triangleStart = 0;
     std::int64_t triangleCount = 0;
+    // Present for a planar face (surface plane), absent for every other surface: where the face lies and which way is out, for placing a preview or a handle on it.
+    std::optional<FacePlane> plane;
 };
 
 // A visible edge of a body with its persistent name (e.g. f12:start:l7, f12:lateral:p3); a polyline of pointCount points from pointStart in edgePoints. Seams are not listed.
@@ -820,14 +851,14 @@ struct BodyMesh {
     BufferRef edgePoints;
 };
 
-// Geometry of one body after the rebuild.
+// Geometry of one body after the rebuild: its state after the last step that built or changed it successfully. Each body comes once, also when several steps change it.
 struct BodyResult {
     std::string bodyId;
     // Last step that changed this body successfully.
     std::string featureId;
     // Changes only when the geometry changed; the UI can keep an unchanged mesh.
     std::string meshKey;
-    // Built or changed by a step listed in model.sync previewFeatures.
+    // Built or changed by a step listed in model.sync previewFeatures (any of the steps that make its state).
     bool preview = false;
     double volume = 0.0;
     double area = 0.0;
@@ -1295,6 +1326,7 @@ inline Json toJsonValue(const SketchForm& v);
 inline Json toJsonValue(const SketchData& v);
 inline Json toJsonValue(const SketchFeature& v);
 inline Json toJsonValue(const ProfileRef& v);
+inline Json toJsonValue(const BodyFaceRef& v);
 inline Json toJsonValue(const ExtrudeFeature& v);
 inline Json toJsonValue(const Body& v);
 inline Json toJsonValue(const Component& v);
@@ -1305,7 +1337,6 @@ inline Json toJsonValue(const ViewPose& v);
 inline Json toJsonValue(const NamedView& v);
 inline Json toJsonValue(const StartView& v);
 inline Json toJsonValue(const OriginHidden& v);
-inline Json toJsonValue(const BodyFaceRef& v);
 inline Json toJsonValue(const BodyEdgeRef& v);
 inline Json toJsonValue(const ComponentSurfaceTarget& v);
 inline Json toJsonValue(const AllBodiesSurfaceTarget& v);
@@ -1338,6 +1369,7 @@ inline Json toJsonValue(const DragPointResult& v);
 inline Json toJsonValue(const FreedomFact& v);
 inline Json toJsonValue(const SketchDragResult& v);
 inline Json toJsonValue(const StepCheck& v);
+inline Json toJsonValue(const FacePlane& v);
 inline Json toJsonValue(const StepStatus& v);
 inline Json toJsonValue(const BoundingBox& v);
 inline Json toJsonValue(const BodyFace& v);
@@ -1526,12 +1558,23 @@ inline Json toJsonValue(const ProfileRef& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const BodyFaceRef& v) {
+    j["body"] = toJsonValue(v.body);
+    j["face"] = toJsonValue(v.face);
+}
+inline Json toJsonValue(const BodyFaceRef& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const ExtrudeFeature& v) {
     j["id"] = toJsonValue(v.id);
     j["type"] = toJsonValue(v.type);
     j["name"] = toJsonValue(v.name);
     j["component"] = toJsonValue(v.component);
-    j["profile"] = toJsonValue(v.profile);
+    if (v.profile) j["profile"] = toJsonValue(*v.profile);
+    if (v.face) j["face"] = toJsonValue(*v.face);
     j["extent"] = toJsonValue(v.extent);
     j["distance"] = toJsonValue(v.distance);
     j["operation"] = toJsonValue(v.operation);
@@ -1642,16 +1685,6 @@ inline void writeFields(Json& j, const OriginHidden& v) {
     if (v.axes) j["axes"] = toJsonValue(*v.axes);
 }
 inline Json toJsonValue(const OriginHidden& v) {
-    Json j = Json::object();
-    writeFields(j, v);
-    return j;
-}
-
-inline void writeFields(Json& j, const BodyFaceRef& v) {
-    j["body"] = toJsonValue(v.body);
-    j["face"] = toJsonValue(v.face);
-}
-inline Json toJsonValue(const BodyFaceRef& v) {
     Json j = Json::object();
     writeFields(j, v);
     return j;
@@ -2048,6 +2081,16 @@ inline Json toJsonValue(const StepCheck& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const FacePlane& v) {
+    j["point"] = toJsonValue(v.point);
+    j["normal"] = toJsonValue(v.normal);
+}
+inline Json toJsonValue(const FacePlane& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const StepStatus& v) {
     j["featureId"] = toJsonValue(v.featureId);
     j["state"] = toJsonValue(v.state);
@@ -2055,6 +2098,7 @@ inline void writeFields(Json& j, const StepStatus& v) {
     j["cached"] = toJsonValue(v.cached);
     j["ms"] = toJsonValue(v.ms);
     if (v.check) j["check"] = toJsonValue(*v.check);
+    if (v.inputPlane) j["inputPlane"] = toJsonValue(*v.inputPlane);
 }
 inline Json toJsonValue(const StepStatus& v) {
     Json j = Json::object();
@@ -2077,6 +2121,7 @@ inline void writeFields(Json& j, const BodyFace& v) {
     j["surface"] = toJsonValue(v.surface);
     j["triangleStart"] = toJsonValue(v.triangleStart);
     j["triangleCount"] = toJsonValue(v.triangleCount);
+    if (v.plane) j["plane"] = toJsonValue(*v.plane);
 }
 inline Json toJsonValue(const BodyFace& v) {
     Json j = Json::object();
@@ -2372,7 +2417,19 @@ inline const Json* findField(const Json& j, const char* name) {
     return it == j.end() ? nullptr : &*it;
 }
 
+// The value as JSON text for an error message, cut to 80 characters. dump() recurses once per nesting level, so a value nested
+// deeper than any real message (a malformed header) is only described: dumping it would overflow the stack and end the engine.
 inline std::string describeJson(const Json& v) {
+    constexpr std::size_t kMaxDescribedDepth = 64;
+    std::vector<std::pair<const Json*, std::size_t>> open{{&v, 1}};
+    while (!open.empty()) {
+        const auto [j, depth] = open.back();
+        open.pop_back();
+        if (!j->is_structured()) continue;
+        if (depth > kMaxDescribedDepth)
+            return std::string(v.is_array() ? "an array" : "an object") + " nested deeper than " + std::to_string(kMaxDescribedDepth) + " levels";
+        for (const Json& child : *j) open.emplace_back(&child, depth + 1);
+    }
     std::string s = v.dump();
     if (s.size() > 80) s = s.substr(0, 77) + "...";
     return s;
@@ -2474,6 +2531,7 @@ inline void read(const Json& v, SketchForm& out, std::string_view cmd, const std
 inline void read(const Json& v, SketchData& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchFeature& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ProfileRef& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, BodyFaceRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ExtrudeFeature& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, Feature& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, Body& out, std::string_view cmd, const std::string& path);
@@ -2485,7 +2543,6 @@ inline void read(const Json& v, ViewPose& out, std::string_view cmd, const std::
 inline void read(const Json& v, NamedView& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, StartView& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, OriginHidden& out, std::string_view cmd, const std::string& path);
-inline void read(const Json& v, BodyFaceRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, BodyEdgeRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ComponentSurfaceTarget& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, AllBodiesSurfaceTarget& out, std::string_view cmd, const std::string& path);
@@ -2521,6 +2578,7 @@ inline void read(const Json& v, DragPointResult& out, std::string_view cmd, cons
 inline void read(const Json& v, FreedomFact& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchDragResult& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, StepCheck& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, FacePlane& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, StepStatus& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, BoundingBox& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, BodyFace& out, std::string_view cmd, const std::string& path);
@@ -2945,9 +3003,24 @@ inline void read(const Json& v, ProfileRef& out, std::string_view cmd, const std
     }
 }
 
+inline void read(const Json& v, BodyFaceRef& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"body", "face"});
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+}
+
 inline void read(const Json& v, ExtrudeFeature& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"id", "type", "name", "component", "profile", "extent", "distance", "operation", "body"});
+    rejectUnknownMembers(v, cmd, path, {"id", "type", "name", "component", "profile", "face", "extent", "distance", "operation", "body"});
     if (const Json* p = findField(v, "id")) {
         out.id = readString((*p), cmd, path + ".id");
     } else {
@@ -2969,9 +3042,12 @@ inline void read(const Json& v, ExtrudeFeature& out, std::string_view cmd, const
         throw FieldError(fieldWhat(cmd, path + ".component") + " is missing.", path + ".component");
     }
     if (const Json* p = findField(v, "profile")) {
-        read((*p), out.profile, cmd, path + ".profile");
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".profile") + " is missing.", path + ".profile");
+        out.profile.emplace();
+        read((*p), (*out.profile), cmd, path + ".profile");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face.emplace();
+        read((*p), (*out.face), cmd, path + ".face");
     }
     if (const Json* p = findField(v, "extent")) {
         out.extent = readEnum((*p), cmd, path + ".extent", {"oneSide", "symmetric"});
@@ -2984,7 +3060,7 @@ inline void read(const Json& v, ExtrudeFeature& out, std::string_view cmd, const
         throw FieldError(fieldWhat(cmd, path + ".distance") + " is missing.", path + ".distance");
     }
     if (const Json* p = findField(v, "operation")) {
-        out.operation = readEnum((*p), cmd, path + ".operation", {"newBody"});
+        out.operation = readEnum((*p), cmd, path + ".operation", {"newBody", "join"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".operation") + " is missing.", path + ".operation");
     }
@@ -3229,21 +3305,6 @@ inline void read(const Json& v, OriginHidden& out, std::string_view cmd, const s
             auto&& e0 = (*out.axes).emplace_back();
             e0 = readEnum((*p)[i0], cmd, path + ".axes" + "[" + std::to_string(i0) + "]", {"x", "y", "z"});
         }
-    }
-}
-
-inline void read(const Json& v, BodyFaceRef& out, std::string_view cmd, const std::string& path) {
-    requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"body", "face"});
-    if (const Json* p = findField(v, "body")) {
-        out.body = readString((*p), cmd, path + ".body");
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
-    }
-    if (const Json* p = findField(v, "face")) {
-        out.face = readString((*p), cmd, path + ".face");
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
     }
 }
 
@@ -3844,7 +3905,7 @@ inline void read(const Json& v, LimitDetail& out, std::string_view cmd, const st
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"what", "actual", "allowed"});
     if (const Json* p = findField(v, "what")) {
-        out.what = readEnum((*p), cmd, path + ".what", {"fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes"});
+        out.what = readEnum((*p), cmd, path + ".what", {"fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".what") + " is missing.", path + ".what");
     }
@@ -3953,7 +4014,7 @@ inline void read(const Json& v, Problem& out, std::string_view cmd, const std::s
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"code", "message", "refs", "values"});
     if (const Json* p = findField(v, "code")) {
-        out.code = readEnum((*p), cmd, path + ".code", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "profile_intersecting", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed"});
+        out.code = readEnum((*p), cmd, path + ".code", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "profile_intersecting", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "join_disjoint", "extent_exceeded", "join_adds_nothing"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".code") + " is missing.", path + ".code");
     }
@@ -4247,9 +4308,24 @@ inline void read(const Json& v, StepCheck& out, std::string_view cmd, const std:
     }
 }
 
+inline void read(const Json& v, FacePlane& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"point", "normal"});
+    if (const Json* p = findField(v, "point")) {
+        read((*p), out.point, cmd, path + ".point");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".point") + " is missing.", path + ".point");
+    }
+    if (const Json* p = findField(v, "normal")) {
+        read((*p), out.normal, cmd, path + ".normal");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".normal") + " is missing.", path + ".normal");
+    }
+}
+
 inline void read(const Json& v, StepStatus& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"featureId", "state", "problem", "cached", "ms", "check"});
+    rejectUnknownMembers(v, cmd, path, {"featureId", "state", "problem", "cached", "ms", "check", "inputPlane"});
     if (const Json* p = findField(v, "featureId")) {
         out.featureId = readString((*p), cmd, path + ".featureId");
     } else {
@@ -4278,6 +4354,10 @@ inline void read(const Json& v, StepStatus& out, std::string_view cmd, const std
         out.check.emplace();
         read((*p), (*out.check), cmd, path + ".check");
     }
+    if (const Json* p = findField(v, "inputPlane")) {
+        out.inputPlane.emplace();
+        read((*p), (*out.inputPlane), cmd, path + ".inputPlane");
+    }
 }
 
 inline void read(const Json& v, BoundingBox& out, std::string_view cmd, const std::string& path) {
@@ -4297,7 +4377,7 @@ inline void read(const Json& v, BoundingBox& out, std::string_view cmd, const st
 
 inline void read(const Json& v, BodyFace& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"name", "surface", "triangleStart", "triangleCount"});
+    rejectUnknownMembers(v, cmd, path, {"name", "surface", "triangleStart", "triangleCount", "plane"});
     if (const Json* p = findField(v, "name")) {
         out.name = readString((*p), cmd, path + ".name");
     } else {
@@ -4317,6 +4397,10 @@ inline void read(const Json& v, BodyFace& out, std::string_view cmd, const std::
         out.triangleCount = readInteger((*p), cmd, path + ".triangleCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
         throw FieldError(fieldWhat(cmd, path + ".triangleCount") + " is missing.", path + ".triangleCount");
+    }
+    if (const Json* p = findField(v, "plane")) {
+        out.plane.emplace();
+        read((*p), (*out.plane), cmd, path + ".plane");
     }
 }
 

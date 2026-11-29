@@ -31,6 +31,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace hc::sketch {
@@ -87,6 +88,12 @@ struct DragOutcome {
     bool complete = true;   // false: a step found no solution and the geometry is the last good step
 };
 
+// A solved sketch that reaches beyond the model extent (protocol::kMaxModelExtentMm) although every input is within it.
+struct ExtentOverrun {
+    std::string element;  // the first point or circle in list order that reaches beyond
+    double reach = 0.0;   // its largest absolute coordinate (mm); a circle counts with its rim
+};
+
 struct SolveResult {
     SolveStatus status = SolveStatus::Failed;
     int dof = 0;  // remaining degrees of freedom (diagnosed at the solved geometry when solved)
@@ -101,6 +108,8 @@ struct SolveResult {
     std::size_t parameterCount = 0;           // size of the contiguous parameter block
     std::size_t solverConstraintCount = 0;    // driving constraints given to planegcs (without arc rules)
     std::optional<DragOutcome> drag;          // set when the options had drag targets
+    // Set when the solution reached beyond the model extent: status is then Failed and geometry the input.
+    std::optional<ExtentOverrun> extent;
     double timeMs = 0.0;
 };
 
@@ -108,6 +117,23 @@ struct SolveResult {
 class SketchError : public std::runtime_error {
 public:
     using std::runtime_error::runtime_error;
+};
+
+// A sketch beyond one of the model limits: a length or coordinate beyond protocol::kMaxModelExtentMm ("modelExtent"),
+// more constraints than protocol::kMaxSketchConstraints ("sketchConstraints"), more points, lines, circles and arcs than
+// protocol::kMaxSketchGeometry ("sketchGeometry"). which, actual and allowed are the LimitDetail values what, actual, allowed.
+class SketchLimitError : public SketchError {
+public:
+    SketchLimitError(const std::string& message, std::string which, double actual, double allowed)
+        : SketchError(message), which_(std::move(which)), actual_(actual), allowed_(allowed) {}
+    const std::string& which() const noexcept { return which_; }
+    double actual() const noexcept { return actual_; }
+    double allowed() const noexcept { return allowed_; }
+
+private:
+    std::string which_;
+    double actual_;
+    double allowed_;
 };
 
 SolveResult solve(const Sketch& sketch, const SolveOptions& options = {});

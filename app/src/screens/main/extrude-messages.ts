@@ -1,5 +1,5 @@
 // The words of a failure in the extrude dialog: a headline that says what failed and why, the error code, and the technical lines
-// for the copy button. Complete sentences, never cut (skill ui-regeln). Pure: text in, text out.
+// for the copy button. Complete sentences, never cut. Pure: text in, text out.
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { elementWord, problemText } from "../../model/index.ts";
@@ -32,7 +32,7 @@ function engineLine(t: Translate, message: string, context?: FailureContext): st
 
 function problemHeadline(t: Translate, problem: Parameters<typeof problemText>[1], context?: FailureContext): string {
   try {
-    return problemText(t, problem, namer(t, context));
+    return problemText(t, problem, namer(t, context), { settings: context?.doc.settings, decimalComma: context?.decimalComma });
   } catch {
     // A code this version does not know: the engine's own text is better than nothing.
     return problem.message;

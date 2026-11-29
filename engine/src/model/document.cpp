@@ -3,6 +3,8 @@
 #include "core/errors.hpp"
 #include "generated/branding.hpp"
 
+#include <cmath>
+#include <cstdio>
 #include <map>
 #include <numbers>
 #include <set>
@@ -47,6 +49,19 @@ const char* kindName(Kind k) {
     return "nothing";
 }
 
+constexpr double kMaxExtent = static_cast<double>(protocol::kMaxModelExtentMm);
+
+std::string number(double v) {
+    char buf[40];
+    std::snprintf(buf, sizeof buf, "%.10g", v);
+    return buf;
+}
+
+[[noreturn]] void beyondCount(const std::string& what, const std::string& where, std::size_t actual, std::uint32_t allowed, const std::string& kind) {
+    throw EngineError(err::kLimitExceeded, where + " has " + std::to_string(actual) + " " + kind + "; a sketch may have at most " + std::to_string(allowed) + ".")
+        .withLimit(LimitInfo{what, static_cast<double>(actual), static_cast<double>(allowed)});
+}
+
 double lengthValue(const protocol::Quantity& q, const std::string& where) {
     if (q.unit != "mm") bad(where + " is a length and needs the unit mm, got " + q.unit + ".");
     return q.value;
@@ -58,6 +73,37 @@ double angleValue(const protocol::Quantity& q, const std::string& where) {
 }
 
 } // namespace
+
+void checkModelExtent(double mm, const std::string& where) {
+    if (!std::isfinite(mm)) bad(where + " is not a finite number.");
+    if (std::abs(mm) > kMaxExtent)
+        throw EngineError(err::kLimitExceeded, where + " is " + number(mm) + " mm; every length and coordinate may be at most " + number(kMaxExtent) + " mm (" +
+                                                   number(kMaxExtent / 1000.0) + " m) in absolute value.")
+            .withLimit(LimitInfo{"modelExtent", std::abs(mm), kMaxExtent});
+}
+
+void checkSketchLimits(const protocol::SketchData& data, const std::string& path) {
+    if (data.constraints.size() > protocol::kMaxSketchConstraints)
+        beyondCount("sketchConstraints", path + ".constraints", data.constraints.size(), protocol::kMaxSketchConstraints, "constraints and dimensions");
+    const std::size_t geometry = data.points.size() + data.lines.size() + data.circles.size();
+    if (geometry > protocol::kMaxSketchGeometry) beyondCount("sketchGeometry", path, geometry, protocol::kMaxSketchGeometry, "points, lines and circles");
+    for (std::size_t i = 0; i < data.points.size(); ++i) {
+        const auto& p = data.points[i];
+        const std::string where = at(path + ".points", i);
+        checkModelExtent(p.x, where + ".x (" + p.id + ")");
+        checkModelExtent(p.y, where + ".y (" + p.id + ")");
+    }
+    for (std::size_t i = 0; i < data.circles.size(); ++i)
+        checkModelExtent(data.circles[i].radius, at(path + ".circles", i) + ".radius (" + data.circles[i].id + ")");
+    for (std::size_t i = 0; i < data.constraints.size(); ++i) {
+        const auto* d = std::get_if<protocol::Dimension>(&data.constraints[i]);
+        if (!d) continue;
+        const std::string where = at(path + ".constraints", i) + ".value.value (" + d->id + ", " + d->kind + ")";
+        // Angles are no lengths; they only have to be finite. A length dimension with another unit fails in toSketch.
+        if (d->value.unit == "mm") checkModelExtent(d->value.value, where);
+        else if (!std::isfinite(d->value.value)) bad(where + " is not a finite number.");
+    }
+}
 
 Frame frameOf(const protocol::PlaneRef& plane) {
     const auto& p = std::get<protocol::OriginPlaneRef>(plane);
@@ -77,6 +123,8 @@ protocol::PlaneFrame toProtocol(const Frame& f) {
 
 sketch::Sketch toSketch(const protocol::SketchData& data, const std::string& path) {
     using T = sketch::ConstraintType;
+    // First: the reading below looks elements up by id, which takes time with the square of their number.
+    checkSketchLimits(data, path);
     sketch::Sketch s;
     for (const auto& p : data.points) s.points.push_back({p.id, p.x, p.y, false});
     for (const auto& l : data.lines) s.lines.push_back({l.id, l.p1, l.p2, l.construction});
@@ -192,6 +240,12 @@ void checkDocument(const protocol::HalfCubeDocument& doc) {
         if (id.empty()) bad(where + " has an empty id.");
         if (!ids.insert(id).second) bad(where + " uses the id \"" + id + "\", which is already used elsewhere in the document.");
     };
+    for (std::size_t i = 0; i < doc.parameters.size(); ++i) {
+        const auto& p = doc.parameters[i];
+        const std::string where = at("document.parameters", i) + ".value.value (" + p.id + ")";
+        if (p.value.unit == "mm") checkModelExtent(p.value.value, where);
+        else if (!std::isfinite(p.value.value)) bad(where + " is not a finite number.");
+    }
     std::set<std::string> components;
     for (std::size_t i = 0; i < doc.components.size(); ++i) {
         const auto& c = doc.components[i];
@@ -219,20 +273,35 @@ void checkDocument(const protocol::HalfCubeDocument& doc) {
                 if (!components.count(f.component)) bad(where + " (" + f.id + ") belongs to the unknown component \"" + f.component + "\".");
                 using F = std::decay_t<decltype(f)>;
                 if constexpr (std::is_same_v<F, protocol::SketchFeature>) {
+                    checkSketchLimits(f.sketch, where + ".sketch");
                     for (const auto& p : f.sketch.points) claim(p.id, where + ".sketch.points");
                     for (const auto& l : f.sketch.lines) claim(l.id, where + ".sketch.lines");
                     for (const auto& c : f.sketch.circles) claim(c.id, where + ".sketch.circles");
                     for (const auto& k : f.sketch.constraints) std::visit([&](const auto& x) { claim(x.id, where + ".sketch.constraints"); }, k);
                     sketchesSoFar.insert(f.id);
                 } else {
-                    if (!sketchesSoFar.count(f.profile.sketch))
-                        bad(where + ".profile.sketch (" + f.id + ") refers to \"" + f.profile.sketch + "\", which is no sketch earlier in the timeline.");
-                    lengthValue(f.distance, where + ".distance (" + f.id + ")");
+                    // Exactly one input: the format has both fields optional because face inputs came later.
+                    if (f.profile.has_value() == f.face.has_value())
+                        bad(where + " (" + f.id + ") " +
+                            (f.profile ? "has both profile and face; an extrusion starts from exactly one of them."
+                                       : "has neither profile nor face; an extrusion needs a sketch region or a body face to start from."));
+                    if (f.profile && !sketchesSoFar.count(f.profile->sketch))
+                        bad(where + ".profile.sketch (" + f.id + ") refers to \"" + f.profile->sketch + "\", which is no sketch earlier in the timeline.");
+                    if (f.face && !createdBodies.count(f.face->body))
+                        bad(where + ".face.body (" + f.id + ") names the body \"" + f.face->body + "\", which no earlier step of the timeline creates.");
+                    // The total thickness of a symmetric extrusion is limited like any other length.
+                    checkModelExtent(lengthValue(f.distance, where + ".distance (" + f.id + ")"), where + ".distance.value (" + f.id + ")");
                     const auto b = bodies.find(f.body);
                     if (b == bodies.end()) bad(where + ".body (" + f.id + ") names the body \"" + f.body + "\", which no component lists.");
-                    if (b->second != f.id)
-                        bad(where + ".body (" + f.id + "): the body \"" + f.body + "\" is listed as created by \"" + b->second + "\".");
-                    if (!createdBodies.insert(f.body).second) bad(where + ".body (" + f.id + "): the body \"" + f.body + "\" is created twice.");
+                    if (f.operation == "join") {
+                        // The target must exist before this step: a join changes a body, it never creates one.
+                        if (!createdBodies.count(f.body))
+                            bad(where + ".body (" + f.id + ") names the body \"" + f.body + "\" to join to, which no earlier step of the timeline creates.");
+                    } else {
+                        if (b->second != f.id)
+                            bad(where + ".body (" + f.id + "): the body \"" + f.body + "\" is listed as created by \"" + b->second + "\".");
+                        if (!createdBodies.insert(f.body).second) bad(where + ".body (" + f.id + "): the body \"" + f.body + "\" is created twice.");
+                    }
                 }
             },
             doc.timeline[i]);

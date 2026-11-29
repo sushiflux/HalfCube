@@ -1,5 +1,5 @@
 // Shows a refused sketch edit in our own dialog: a headline with the error code, the complete text behind the arrow and the
-// copy button (skill ui-regeln). For a dimension that contradicts the sketch the dialog offers "Als Referenzmaß anlegen" or
+// copy button. For a dimension that contradicts the sketch the dialog offers "Als Referenzmaß anlegen" or
 // "Abbrechen"; everything else is an information box with one button.
 import { useCallback } from "react";
 import type { DocumentSettings } from "../../document/types.ts";

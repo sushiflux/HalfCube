@@ -3,7 +3,8 @@
 // decimal commas ("12,5") are accepted. A length without a unit means the document unit (ParseOptions.settings), mm
 // when none is given. Formulas ("2*3 mm") are not read here. The error codes are translated by the UI (i18n keys
 // quantity.error.*).
-import type { DocumentSettings, Quantity } from "./types.ts";
+import { MAX_MODEL_EXTENT_MM } from "./model-limits.ts";
+import type { DocumentSettings, LengthUnit, Quantity } from "./types.ts";
 import { angleDecimalsOf, lengthDecimalsOf, lengthUnitInfo, lengthUnitOf, lengthUnitOfSuffix, mmToUnit, unitToMm } from "./units.ts";
 
 export type QuantityKind = "length" | "angle";
@@ -15,11 +16,12 @@ export type QuantityErrorCode =
   | "wrongUnit" // a known unit of the other kind ("30 mm" for an angle)
   | "notPositive" // zero or negative where only positive values make sense (lengths of lines, diameters)
   | "zero" // zero where only the sign is free (extrude distance)
-  | "tooLarge"; // beyond the range the kernel handles sensibly
+  | "tooLarge"; // beyond the model limit (lengths: MAX_MODEL_EXTENT_MM, 500 m) or ten turns (angles)
 
 export type QuantityParse =
   | { ok: true; value: Quantity }
-  | { ok: false; error: QuantityErrorCode; text: string; unit?: string };
+  /** unit: the unit that was typed (unknownUnit, wrongUnit). limitUnit: tooLarge only, the document unit the message names the limit in. */
+  | { ok: false; error: QuantityErrorCode; text: string; unit?: string; limitUnit?: LengthUnit };
 
 export interface ParseOptions {
   /** "positive": > 0 (lengths, diameters). "nonZero": any sign but not 0 (extrude distance). Default: any value. */
@@ -35,9 +37,9 @@ const ANGLE_UNITS = new Map<string, number>([
   ["rad", 180 / Math.PI],
 ]);
 
-/** Largest absolute length (mm) and angle (deg) accepted: 100 m and ten turns. */
-const MAX_LENGTH_MM = 100_000;
-const MAX_ANGLE_DEG = 3600;
+/** Largest absolute length (mm) and angle (deg) accepted: the model limit of the protocol (500 m) and ten turns. */
+const MAX_LENGTH_MM = MAX_MODEL_EXTENT_MM;
+export const MAX_ANGLE_DEG = 3600;
 
 const NUMBER = /^([+-]?)(\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE]([+-]?\d+))?/;
 
@@ -72,7 +74,7 @@ export function parseQuantity(input: string, kind: QuantityKind, options: ParseO
     value = Number((number * factor).toPrecision(12));
   }
   const limit = kind === "length" ? MAX_LENGTH_MM : MAX_ANGLE_DEG;
-  if (Math.abs(value) > limit) return { ok: false, error: "tooLarge", text: input };
+  if (Math.abs(value) > limit) return { ok: false, error: "tooLarge", text: input, limitUnit: lengthUnitOf(options.settings) };
   const rule = options.sign ?? "any";
   if (rule === "positive" && !(value > 0)) return { ok: false, error: "notPositive", text: input };
   if (rule === "nonZero" && value === 0) return { ok: false, error: "zero", text: input };
@@ -92,6 +94,15 @@ export function formatQuantity(q: Quantity, decimalComma = false, settings?: Doc
   const n = Number(shownValue.toFixed(decimals)).toString();
   const shown = decimalComma ? n.replace(".", ",") : n;
   return isAngle ? `${shown}°` : `${shown} ${lengthUnitInfo(settings ? unit : "mm").label}`;
+}
+
+/**
+ * A length limit (mm) as text in the given unit for a message ("500 m", "19685.039 in"): rounded down to three decimals,
+ * so the text never names more than is allowed (1640.42 ft would be 500000.016 mm).
+ */
+export function formatLengthLimit(limitMm: number, unit: LengthUnit, decimalComma = false): string {
+  const n = String(Math.floor(mmToUnit(limitMm, unit) * 1000 + 1e-9) / 1000);
+  return `${decimalComma ? n.replace(".", ",") : n} ${lengthUnitInfo(unit).label}`;
 }
 
 export const mm = (value: number): Quantity => ({ value, unit: "mm" });

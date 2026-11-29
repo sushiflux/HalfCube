@@ -156,9 +156,11 @@ if(HALFCUBE_BUILD_TESTS)
         tests/unit/kernel_test.cpp
         tests/unit/sketch_solver_test.cpp
         tests/unit/model_test.cpp
+        tests/unit/face_extrude_test.cpp
         tests/unit/analysis_test.cpp
         tests/unit/mesh_fixtures_test.cpp
-        tests/unit/project_file_test.cpp)
+        tests/unit/project_file_test.cpp
+        tests/unit/limits_test.cpp)
     target_link_libraries(halfcube-engine-tests PRIVATE halfcube_engine_core hc::doctest hc::boost)
     # Project files written by other ZIP tools, read by project_file_test.cpp.
     target_compile_definitions(halfcube-engine-tests PRIVATE "HC_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures\"")

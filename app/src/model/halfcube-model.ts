@@ -5,10 +5,11 @@ import { createCommands } from "../commands/index.ts";
 import type { DisplayAccuracySource } from "./display-accuracy.ts";
 import type { CommandRegistry } from "../commands/registry.ts";
 import type { WatchdogClock } from "../engine/watchdog.ts";
+import { defaultExtrudeOperation } from "../document/extrude-input.ts";
 import { DocumentStore } from "../document/store.ts";
-import type { Body, ExtrudeFeature, OriginPlane, HalfCubeDocument, Quantity, SketchFeature } from "../document/types.ts";
+import type { Body, BodyFaceRef, ExtrudeFeature, OriginPlane, HalfCubeDocument, Quantity, SketchFeature } from "../document/types.ts";
 import { appendFeature, bodyOf, extrudeFeature, nextNumber, ROOT_COMPONENT, sketchFeature } from "./doc-edit.ts";
-import type { ExtrudeEditor, ExtrudeExtent, ModelView, HalfCubeModel, SketchEditor, SketchProfiles } from "./editors.ts";
+import type { ExtrudeEditor, ExtrudeExtent, ExtrudeOperation, ModelView, HalfCubeModel, SketchEditor, SketchProfiles } from "./editors.ts";
 import type { EngineLink } from "./engine-link.ts";
 import { ExtrudeEditorImpl } from "./extrude-editor.ts";
 import { ModelSync } from "./model-sync.ts";
@@ -89,9 +90,8 @@ export class HalfCubeModelImpl implements HalfCubeModel {
   startExtrude(init: { sketch: string; region?: string; extent?: ExtrudeExtent; distance?: Quantity }): ExtrudeEditor {
     const doc = this.document.getSnapshot();
     if (!sketchFeature(doc, init.sketch)) throw new Error(`The document has no sketch "${init.sketch}".`);
-    const store = this.document;
-    const featureId = store.newId("f");
-    const bodyId = store.newId("b");
+    const featureId = this.document.newId("f");
+    const body = this.bodyRecord(featureId);
     const feature: ExtrudeFeature = {
       id: featureId,
       type: "extrude",
@@ -99,12 +99,33 @@ export class HalfCubeModelImpl implements HalfCubeModel {
       component: ROOT_COMPONENT,
       profile: { sketch: init.sketch, region: init.region ?? "" },
       extent: init.extent ?? "oneSide",
-      distance: init.distance ?? this.opts.defaultDistance ?? { value: 10, unit: "mm" },
+      distance: init.distance ?? this.defaultDistance(),
       operation: "newBody",
-      body: bodyId,
+      body: body.id,
     };
-    const bodies = doc.components.reduce((n, c) => n + c.bodies.length, 0);
-    const body: Body = { id: bodyId, name: this.opts.names.body(bodies + 1), createdBy: featureId, visible: true };
+    return new ExtrudeEditorImpl(this.deps(), { feature, body, editing: false });
+  }
+
+  startFaceExtrude(init: { face: BodyFaceRef; operation?: ExtrudeOperation; target?: string; extent?: ExtrudeExtent; distance?: Quantity }): ExtrudeEditor {
+    const doc = this.document.getSnapshot();
+    if (!bodyOf(doc, init.face.body)) throw new Error(`The document has no body "${init.face.body}".`);
+    const featureId = this.document.newId("f");
+    const chosen = defaultExtrudeOperation({ kind: "face", face: init.face });
+    const operation = init.operation ?? chosen.operation;
+    const target = init.target ?? (chosen.operation === "join" ? chosen.target : init.face.body);
+    // A join makes no body; the record is only made when the step makes one (now, or when the dialog switches to newBody).
+    const body: Body | (() => Body) = operation === "newBody" ? this.bodyRecord(featureId) : () => this.bodyRecord(featureId);
+    const feature: ExtrudeFeature = {
+      id: featureId,
+      type: "extrude",
+      name: this.opts.names.extrude(nextNumber(doc, "extrude")),
+      component: ROOT_COMPONENT,
+      face: { body: init.face.body, face: init.face.face },
+      extent: init.extent ?? "oneSide",
+      distance: init.distance ?? this.defaultDistance(),
+      operation,
+      body: operation === "newBody" ? (body as Body).id : target,
+    };
     return new ExtrudeEditorImpl(this.deps(), { feature, body, editing: false });
   }
 
@@ -114,7 +135,9 @@ export class HalfCubeModelImpl implements HalfCubeModel {
     if (!feature) throw new Error(`The document has no extrusion "${featureId}".`);
     const body = bodyOf(doc, feature.body);
     if (!body) throw new Error(`The document has no body "${feature.body}" for the extrusion "${featureId}".`);
-    return new ExtrudeEditorImpl(this.deps(), { feature, body, editing: true });
+    // A newBody step brings its own body; a join step gets a new record only if the dialog makes it a newBody step.
+    const own: Body | (() => Body) = feature.operation === "newBody" ? body : () => this.bodyRecord(featureId);
+    return new ExtrudeEditorImpl(this.deps(), { feature, body: own, editing: true });
   }
 
   sketchProfiles(sketch: SketchFeature): Promise<SketchProfiles> {
@@ -132,6 +155,17 @@ export class HalfCubeModelImpl implements HalfCubeModel {
   dispose(): void {
     this.commandRegistry?.dispose();
     this.sync.dispose();
+  }
+
+  private defaultDistance(): Quantity {
+    return this.opts.defaultDistance ?? { value: 10, unit: "mm" };
+  }
+
+  /** A new body record made by the step featureId, with the next default name ("Körper3"). */
+  private bodyRecord(featureId: string): Body {
+    const doc = this.document.getSnapshot();
+    const bodies = doc.components.reduce((n, c) => n + c.bodies.length, 0);
+    return { id: this.document.newId("b"), name: this.opts.names.body(bodies + 1), createdBy: featureId, visible: true };
   }
 
   private deps() {

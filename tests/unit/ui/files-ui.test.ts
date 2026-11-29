@@ -5,6 +5,7 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { fileNotices } from "../../../app/src/files/notices.ts";
+import { i18n } from "../../../app/src/i18n/runtime.ts";
 
 // The components are loaded through variable paths: the node project of the tests has no JSX setting, Vitest compiles the files itself.
 const load = async <T>(path: string): Promise<T> => (await import(/* @vite-ignore */ path)) as T;
@@ -13,6 +14,10 @@ const { TitleBar } = await load<{ TitleBar: ComponentType<Record<string, unknown
 const { BrowserTree } = await load<{ BrowserTree: ComponentType<Record<string, unknown>> }>("../../../app/src/screens/main/BrowserTree.tsx");
 const { UnitSelect } = await load<{ UnitSelect: ComponentType<{ value: string; onChange: (u: string) => void; disabledReason?: string }> }>("../../../app/src/screens/main/UnitSelect.tsx");
 const { FileDialogs } = await load<{ FileDialogs: ComponentType }>("../../../app/src/files/FileDialogs.tsx");
+
+// These tests assert German texts. The first-start language comes from the machine (navigator.languages), so it is set
+// explicitly here, before anything renders: the file passes on a German and on an English machine alike.
+i18n.setLanguage("de");
 
 const noop = () => undefined;
 

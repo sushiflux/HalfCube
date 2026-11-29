@@ -19,6 +19,7 @@
 #include <cstring>
 #include <numbers>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace hc;
@@ -134,9 +135,11 @@ std::vector<T> buffer(const Reply& r, const Json& ref) {
     return v;
 }
 
-const Json& faceNamed(const Json& faces, const std::string& name) {
+// The argument is a view, not a const std::string&: a string literal at the call site then creates no temporary
+// that the returned reference could be mistaken to point into.
+const Json& faceNamed(const Json& faces, std::string_view name) {
     for (const Json& f : faces)
-        if (f["name"] == name) return f;
+        if (f["name"] == std::string(name)) return f;
     FAIL("no face " << name);
     return faces;
 }

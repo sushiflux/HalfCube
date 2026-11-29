@@ -1592,7 +1592,7 @@ class ThreeViewport implements PaneViewport {
   }
 
   /** The given view moved and zoomed so that the whole content is shown (an empty scene shows 200 mm around the origin). */
-  private fittedView(view: ViewState): ViewState {
+  fittedView(view: ViewState): ViewState {
     let bounds = this.contentBounds();
     if (isEmptyBounds(bounds)) bounds = { min: [-100, -100, -100], max: [100, 100, 100] };
     return fitBounds(view, this.lens, bounds);

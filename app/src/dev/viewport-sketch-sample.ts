@@ -118,7 +118,7 @@ export function gallerySketch(plane: DemoPlane = "xy"): SketchDemo {
   b.dimension("radius", [circle], 14, [48, -62]);
   b.profiles.push(region("r-circle", ring(30, -50, 14, 64), [], [true]));
 
-  // 3. An under-constrained quadrilateral: hollow points, blue lines, a closed loop but no highlight.
+  // 3. An under-constrained quadrilateral: hollow points, light red lines, a closed loop with the highlight in the under-constrained tone.
   const q = [[100, 0], [150, 6], [146, 44], [104, 38]] as const;
   const qp = q.map(([x, y]) => b.point(x, y, "under"));
   const ql = qp.map((p, i) => b.line(p, qp[(i + 1) % 4]!, "under"));

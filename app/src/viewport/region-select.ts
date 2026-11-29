@@ -1,7 +1,7 @@
 // Region selection geometry: which candidates does a window frame, a freehand lasso or a paint stroke select?
 // Pure 2D functions on screen-space data (CSS pixels, x right, y DOWN); no three.js, no DOM, no rendering.
 //
-// Rules (Konzept E89, like AutoCAD's window and crossing selection):
+// Rules (like AutoCAD's window and crossing selection):
 //   - Frame dragged left to right (or straight down/up): only candidates fully INSIDE the frame.
 //   - Frame dragged right to left: also candidates the frame TOUCHES.
 //   - Lasso drawn clockwise on the screen: fully inside only; counter-clockwise: also touching.

@@ -3,9 +3,10 @@
 // then checked against the document schema here, because the engine does not read the history.
 import type { EngineClient } from "../engine/client.ts";
 import { EngineNotRunningError } from "../engine/errors.ts";
-import { PAYLOAD_ALIGNMENT } from "../engine/generated/protocol.ts";
+import { PAYLOAD_ALIGNMENT, type LimitDetail } from "../engine/generated/protocol.ts";
+import { lengthUnitOfDocument, modelLimitFindings } from "../document/model-limits.ts";
 import { documentProblems } from "../document/validate.ts";
-import type { HalfCubeDocument } from "../document/types.ts";
+import type { HalfCubeDocument, LengthUnit } from "../document/types.ts";
 import { packDocument } from "./pack.ts";
 
 export interface UnpackedDocument {
@@ -19,10 +20,13 @@ export interface UnpackedDocument {
 /** The container was fine but its history is not a valid document. */
 export class DocumentCheckFailure extends Error {
   readonly problems: readonly string[];
-  constructor(problems: readonly string[]) {
+  /** The first model limit the document breaks (a length beyond 500 m, too many constraints or elements), with its unit. */
+  readonly limit: { detail: LimitDetail; lengthUnit: LengthUnit } | undefined;
+  constructor(problems: readonly string[], limit?: { detail: LimitDetail; lengthUnit: LengthUnit }) {
     super(`The history inside the project file is not a valid document: ${problems.slice(0, 3).join(" ")}`);
     this.name = "DocumentCheckFailure";
     this.problems = problems;
+    this.limit = limit;
   }
 }
 
@@ -61,7 +65,12 @@ export function createFileEngine(getClient: () => ClientLike | null): FileEngine
         throw new DocumentCheckFailure([`history.json is not readable JSON: ${error instanceof Error ? error.message : String(error)}`]);
       }
       const problems = documentProblems(parsed);
-      if (problems.length > 0) throw new DocumentCheckFailure(problems);
+      if (problems.length > 0) {
+        // A broken model limit is named as such (HC-FILE-006 with the limit), not as damage.
+        const finding = modelLimitFindings(parsed)[0];
+        const limit = finding ? { detail: { what: finding.what, actual: finding.actual, allowed: finding.allowed }, lengthUnit: lengthUnitOfDocument(parsed) } : undefined;
+        throw new DocumentCheckFailure(problems, limit);
+      }
       return { doc: parsed as HalfCubeDocument, savedAt: message.savedAt, writtenBy: message.writtenBy };
     },
     supportedFormat: () => getClient()?.hello?.documentFormat,

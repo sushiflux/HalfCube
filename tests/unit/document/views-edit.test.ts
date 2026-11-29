@@ -11,6 +11,7 @@ import {
   deleteView,
   MAX_NAMED_VIEWS,
   MAX_VIEW_NAME_LENGTH,
+  nextFreeKey,
   nextViewName,
   poseMatches,
   renameView,
@@ -229,6 +230,39 @@ describe("nextViewName", () => {
 
   it("skips a name that a view carries already", () => {
     expect(nextViewName([view("v1", "Ansicht 2"), view("v2", "Ansicht 3")], "Ansicht")).toBe("Ansicht 4");
+  });
+});
+
+describe("default names stay unique (regression: two views were both called \"Ansicht 1\")", () => {
+  it("never repeats a name when a view is added, then one is saved on a key, then the key is taken away and saved again", () => {
+    const s = store();
+    const name = () => nextViewName(viewsOf(s.getSnapshot()), "Ansicht");
+    const a = addView(s, pose(), name());
+    expect(a).toMatchObject({ ok: true });
+    saveViewOnKey(s, "1", pose({ eye: { x: 5, y: 5, z: 5 } }), { name: name() });
+    if (a.ok) assignViewKey(s, a.view.id, "2");
+    const k1 = viewsOf(s.getSnapshot()).find((v) => v.key === "1");
+    if (k1) assignViewKey(s, k1.id, null);
+    saveViewOnKey(s, "1", pose({ eye: { x: 7, y: 7, z: 7 } }), { name: name() });
+    saveViewOnKey(s, "3", pose({ eye: { x: 8, y: 8, z: 8 } }));
+    const names = viewsOf(s.getSnapshot()).map((v) => v.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe("nextFreeKey", () => {
+  const on = (...keys: (NamedView["key"])[]): NamedView[] => keys.map((key, i) => ({ id: `v${i}`, name: `N${i}`, key, pose: pose() }));
+
+  it("takes 1 to 9 in order, then 0, and none when all ten are taken", () => {
+    expect(nextFreeKey([])).toBe("1");
+    expect(nextFreeKey(on("1", "2"))).toBe("3");
+    expect(nextFreeKey(on("1", "3"))).toBe("2");
+    expect(nextFreeKey(on("1", "2", "3", "4", "5", "6", "7", "8", "9"))).toBe("0");
+    expect(nextFreeKey(on("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"))).toBeNull();
+  });
+
+  it("ignores views without a key", () => {
+    expect(nextFreeKey(on(null, null))).toBe("1");
   });
 });
 

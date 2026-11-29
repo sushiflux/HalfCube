@@ -6,7 +6,7 @@ import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { Group, Tool } from "../main/Toolbar.tsx";
-import { constraintToolIds, toolKeys } from "./tools.ts";
+import { constraintToolIds, drawToolGlyph, toolKeys } from "./tools.ts";
 import type { ToolId } from "./tool.ts";
 import type { SketchSession } from "./session.ts";
 import { useSessionState } from "./use-session.ts";
@@ -44,9 +44,9 @@ export function SketchToolbar({ session }: { session: SketchSession | null }) {
   return (
     <>
       <Group name={t("sketch.toolbar.groupDraw")}>
-        {drawing("line", "toolLine")}
-        {drawing("rectangle", "toolRect")}
-        {drawing("circle", "toolCircle")}
+        {drawing("line", drawToolGlyph.line!)}
+        {drawing("rectangle", drawToolGlyph.rectangle!)}
+        {drawing("circle", drawToolGlyph.circle!)}
       </Group>
       <Group name={t("sketch.toolbar.groupDimension")}>{drawing("dimension", "toolDim")}</Group>
       <Group name={t("sketch.toolbar.groupConstraints")} className="min-w-0">

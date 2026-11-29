@@ -1,8 +1,8 @@
 // A stand-in engine for the command tests: sketch.solve solves every sketch where it is (nothing moves) unless the test
 // refuses it, and reports one closed area for three or more lines plus one per circle; model.sync reports every step as ok,
-// except an extrusion of 999 mm, which fails. Enough to drive the commands through the real model layer.
+// except an extrusion of 999 mm, which fails, and the steps the test gives a problem (stepProblem). Enough to drive the commands through the real model layer.
 import type { Reply } from "../../../app/src/engine/client.ts";
-import type { ModelResult, Region, SketchSolveResult, StepStatus } from "../../../app/src/engine/generated/protocol.ts";
+import type { ModelResult, Problem, Region, SketchSolveResult, StepStatus } from "../../../app/src/engine/generated/protocol.ts";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import type { DocumentStore } from "../../../app/src/document/store.ts";
 import type { SketchData } from "../../../app/src/document/types.ts";
@@ -14,6 +14,10 @@ export interface FakeEngineOptions {
   refuse?: (sketch: SketchData) => "conflicting" | "redundant" | null;
   /** Every request of these types fails as if the engine had crashed. */
   crash?: Set<string>;
+  /** A problem for a step of model.sync (the step fails with it), or null for the default answer. */
+  stepProblem?: (step: { id: string; type: string }) => Problem | null;
+  /** More fields for the state of a step of model.sync (e.g. inputPlane). */
+  stepExtra?: (step: { id: string; type: string }) => Partial<StepStatus> | null;
 }
 
 const EMPTY = { offset: 0, byteLength: 0 };
@@ -66,11 +70,15 @@ export function fakeEngine(options: FakeEngineOptions = {}) {
       }
       if (command.type === "model.sync") {
         const doc = command.document as { timeline: { id: string; type: string; distance?: { value: number } }[] };
-        const steps: StepStatus[] = doc.timeline.map((f) =>
-          f.type === "extrude" && f.distance?.value === 999
-            ? { featureId: f.id, state: "error", cached: false, ms: 0, problem: { code: "kernel_failed", message: "The kernel could not build the extrusion (test)." } }
-            : { featureId: f.id, state: "ok", cached: false, ms: 0 },
-        );
+        const steps: StepStatus[] = doc.timeline.map((f): StepStatus => {
+          const extra = options.stepExtra?.(f) ?? {};
+          const problem = options.stepProblem?.(f) ?? null;
+          if (problem) return { featureId: f.id, state: "error", cached: false, ms: 0, problem, ...extra };
+          if (f.type === "extrude" && f.distance?.value === 999) {
+            return { featureId: f.id, state: "error", cached: false, ms: 0, problem: { code: "kernel_failed", message: "The kernel could not build the extrusion (test)." }, ...extra };
+          }
+          return { featureId: f.id, state: "ok", cached: false, ms: 0, ...extra };
+        });
         const message: ModelResult = {
           type: "modelResult",
           replyTo: id,

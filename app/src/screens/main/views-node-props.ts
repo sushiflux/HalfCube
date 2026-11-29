@@ -29,9 +29,7 @@ export interface ViewsNodeProps {
   current: ReadonlySet<string>;
   open: ViewOpen | null;
   menu: ViewMenuState | null;
-  /** A key of the strip was clicked: a free key saves the camera there, a used one jumps (with Ctrl it updates that view). */
-  onKeyCap: (key: ViewKey, ctrl: boolean) => void;
-  /** The plus on the node: adds a view without a key and opens its name for typing. */
+  /** The plus on the node: adds a view from the camera on the next free digit key (none when all ten are taken) and opens its name for typing. */
   onAdd: () => void;
   onJump: (id: string) => void;
   onStartRename: (id: string) => void;

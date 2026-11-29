@@ -469,7 +469,7 @@ for (const renderer of renderers) {
       await page.mouse.click((await quietPoint(page, 1)).x, (await quietPoint(page, 1)).y);
       expect(await activeSlot(page)).toBe(1);
       await page.keyboard.press("Control+1");
-      await expect(page.getByTestId("view-key-1")).toHaveAttribute("data-taken", "true");
+      await expect(page.getByTestId("view-key-badge")).toHaveText("1");
       const saved = await page.evaluate(() => (window as unknown as Hooks).__halfcube.viewport!.paneViewport(1)!.getCameraPose());
 
       // In the right view the key 1 brings that camera there; the perspective view is not touched.

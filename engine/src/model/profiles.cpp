@@ -13,6 +13,17 @@ namespace {
 
 // Distance below which two curves count as touching (mm). Solved sketches are accurate to about 1e-10 mm.
 constexpr double kTouch = 1e-6;
+// Two curves whose bounding boxes are further apart than this cannot be within kTouch of each other (twice kTouch leaves
+// room for rounding), so the exact test is skipped for them. Only a speed-up: the result is the same.
+constexpr double kBoxGap = 2.0 * kTouch;
+
+// Axis-aligned bounding box of a curve.
+struct Box {
+    double x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0;
+};
+bool apart(const Box& a, const Box& b) {
+    return a.x0 > b.x1 + kBoxGap || b.x0 > a.x1 + kBoxGap || a.y0 > b.y1 + kBoxGap || b.y0 > a.y1 + kBoxGap;
+}
 
 struct P2 {
     double x = 0.0, y = 0.0;
@@ -169,11 +180,28 @@ ProfileResult findRegions(const sketch::Sketch& s) {
         bad.insert(y);
         result.crossings.emplace_back(x, y);
     };
+    // Positions and boxes looked up once: the pair loops below run over every pair of curves. Two curves that share a
+    // point have overlapping boxes, so the box test never skips a pair that shares points.
+    std::vector<std::pair<P2, P2>> ends;
+    std::vector<Box> edgeBox;
+    for (const Edge& e : edges) {
+        const P2 a = at(e.a), b = at(e.b);
+        ends.emplace_back(a, b);
+        edgeBox.push_back({std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y)});
+    }
+    std::vector<P2> centers;
+    std::vector<Box> circleBox;
+    for (const auto* c : circles) {
+        const P2 m = at(groups.at(c->center));
+        centers.push_back(m);
+        circleBox.push_back({m.x - c->radius, m.y - c->radius, m.x + c->radius, m.y + c->radius});
+    }
     for (std::size_t i = 0; i < edges.size(); ++i) {
         for (std::size_t j = i + 1; j < edges.size(); ++j) {
+            if (apart(edgeBox[i], edgeBox[j])) continue;
             const Edge &e = edges[i], &f = edges[j];
             const int shared = (e.a == f.a || e.a == f.b) + (e.b == f.a || e.b == f.b);
-            const P2 a = at(e.a), b = at(e.b), c = at(f.a), d = at(f.b);
+            const P2 a = ends[i].first, b = ends[i].second, c = ends[j].first, d = ends[j].second;
             if (shared == 2) {
                 cross2(e.id, f.id);  // two lines over the same two points
             } else if (shared == 1) {
@@ -185,16 +213,20 @@ ProfileResult findRegions(const sketch::Sketch& s) {
                 cross2(e.id, f.id);
             }
         }
-        for (const auto* c : circles) {
-            const P2 m = at(groups.at(c->center));
-            const P2 a = at(edges[i].a), b = at(edges[i].b);
+        for (std::size_t k = 0; k < circles.size(); ++k) {
+            // A segment outside the circle's box (plus the gap) is further than radius + kTouch from its centre.
+            if (apart(edgeBox[i], circleBox[k])) continue;
+            const auto* c = circles[k];
+            const P2 m = centers[k];
+            const P2 a = ends[i].first, b = ends[i].second;
             const double near = pointSegment(m, a, b), far = std::max(len(a - m), len(b - m));
             if (near <= c->radius + kTouch && far >= c->radius - kTouch) cross2(edges[i].id, c->id);
         }
     }
     for (std::size_t i = 0; i < circles.size(); ++i)
         for (std::size_t j = i + 1; j < circles.size(); ++j) {
-            const double d = len(at(groups.at(circles[i]->center)) - at(groups.at(circles[j]->center)));
+            if (apart(circleBox[i], circleBox[j])) continue;
+            const double d = len(centers[i] - centers[j]);
             const double r1 = circles[i]->radius, r2 = circles[j]->radius;
             if (d <= r1 + r2 + kTouch && d >= std::abs(r1 - r2) - kTouch) cross2(circles[i]->id, circles[j]->id);
         }

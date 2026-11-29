@@ -5,7 +5,7 @@
 // Enter confirms, Esc cancels (handled for the whole command in MainWindow); the field has the keyboard from the first moment.
 import { useEffect, useRef, type ReactNode } from "react";
 import { unitLabelOf } from "../../document/display.ts";
-import type { DocumentSettings } from "../../document/types.ts";
+import type { DocumentSettings, HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { quantityErrorText } from "../../model/index.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -16,30 +16,49 @@ import { Segmented } from "../../ui/Segmented.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { ValueField } from "../../ui/ValueField.tsx";
 import type { ExtrudeCommand, ExtrudeState } from "./extrude-command.ts";
+import { mayTakeKeyboard } from "./extrude-form.ts";
+import { invalidText, joinTargets } from "./extrude-operation.ts";
 
 export interface ExtrudeDialogProps {
   command: ExtrudeCommand;
   state: ExtrudeState;
   /** "Fläche 1 · Skizze1", or null while no area is chosen. */
   profileLabel: string | null;
+  /** "Fläche · Körper1" for a face input, or null. */
+  faceLabel?: string | null;
   /** The document settings: the unit drawn behind the distance. */
   settings: DocumentSettings;
+  /** The document: the bodies a join may go into, and the words for why OK is off. */
+  doc: Pick<HalfCubeDocument, "timeline" | "components">;
 }
 
-export function ExtrudeDialog({ command, state, profileLabel, settings }: ExtrudeDialogProps) {
+export function ExtrudeDialog({ command, state, profileLabel, faceLabel = null, settings, doc }: ExtrudeDialogProps) {
   const { t, language } = useI18n();
   const input = useRef<HTMLInputElement>(null);
-  // The field has the keyboard from the first moment: typing a distance is what the dialog is for.
+  // The field has the keyboard from the first moment, with its text selected (a new extrusion starts at 10 mm, so typing a number replaces
+  // it at once), and again when another area or face is chosen (the click in the view took the keyboard away). It never takes the keyboard
+  // from another text field outside the dialog.
+  const inputKey = state.profile ? `p:${state.profile.sketchId}:${state.profile.regionId}` : state.face ? `f:${state.face.body}:${state.face.face}` : "";
   useEffect(() => {
-    input.current?.focus();
-    input.current?.select();
-  }, []);
+    const field = input.current;
+    if (!field) return;
+    const active = document.activeElement;
+    const inTextField = active instanceof HTMLElement && active.matches("input:not([type='checkbox']):not([type='radio']),textarea,select,[contenteditable='true']");
+    if (!mayTakeKeyboard({ inTextField, insideDialog: active !== null && field.closest("[role='dialog']")?.contains(active) === true })) return;
+    field.focus();
+    field.select();
+  }, [inputKey]);
 
   const { form, distance } = state;
   const symmetric = form.extent === "symmetric";
-  const invalid = !distance.ok;
-  const message = !distance.ok ? (distance.error === "notPositive" ? t("main.extrude.distanceRule") : quantityErrorText(t, distance, "length")) : symmetric ? t("main.extrude.hintSymmetric") : t("main.extrude.hintOneSide");
-  const canConfirm = state.profile !== null && distance.ok && !state.confirming;
+  // A length that is not valid shows red and says why, once the field was touched or OK was tried (a typed 0 included).
+  const invalid = !distance.ok && state.distanceTouched;
+  const targets = joinTargets(doc, state.mode === "edit" ? state.featureId : null);
+  const why = invalidText(t, { operation: state.operation, target: state.target, invalid: state.invalid, featureId: state.featureId, mode: state.mode }, doc);
+  const problem = invalid || why !== null;
+  const message = invalid && !distance.ok ? (distance.error === "zero" ? t("main.extrude.distanceZero") : distance.error === "notPositive" ? t("main.extrude.distanceRule") : quantityErrorText(t, distance, "length", language === "de")) : why ?? (symmetric ? t("main.extrude.hintSymmetric") : t("main.extrude.hintOneSide"));
+  const hasInput = state.profile !== null || state.face !== null;
+  const canConfirm = hasInput && distance.ok && state.invalid === null && !state.confirming;
   const decimalComma = language === "de";
 
   return (
@@ -79,20 +98,21 @@ export function ExtrudeDialog({ command, state, profileLabel, settings }: Extrud
           {t("main.extrude.title")}
         </h2>
 
-        <Row label={t("main.extrude.profile")}>
-          <Tip label={t("main.extrude.profileSwitch")} align="start">
+        <Row label={state.face ? t("main.extrude.faceTitle") : t("main.extrude.profile")}>
+          {/* An existing step that starts from a sketch area keeps its sketch, so no hint about switching it then; a face step takes another face. */}
+          <Tip label={state.face ? t("main.extrude.faceSwitch") : state.mode === "edit" ? "" : t("main.extrude.profileSwitch")} align="start">
             <span
-              data-testid="extrude-profile"
-              data-chosen={state.profile !== null || undefined}
+              data-testid={state.face ? "extrude-face" : "extrude-profile"}
+              data-chosen={hasInput || undefined}
               className={cx(
                 "inline-flex h-7 items-center gap-1.5 rounded-ctl border px-2 text-[12px] font-semibold",
-                state.profile !== null ? "border-primary text-primary" : "border-line-strong text-muted",
+                hasInput ? "border-primary text-primary" : "border-line-strong text-muted",
               )}
             >
               <span className="text-[15px]">
                 <Glyph name="rectangle" />
               </span>
-              {profileLabel ?? t("main.extrude.profileNone")}
+              {state.face ? faceLabel : (profileLabel ?? t("main.extrude.profileNone"))}
             </span>
           </Tip>
         </Row>
@@ -150,9 +170,9 @@ export function ExtrudeDialog({ command, state, profileLabel, settings }: Extrud
         </Row>
         <p
           data-testid="extrude-hint"
-          data-invalid={invalid || undefined}
+          data-invalid={problem || undefined}
           aria-live="polite"
-          className={cx("mb-2.5 -mt-1 min-h-[34px] text-[12px] leading-[1.35]", invalid ? "text-error" : "text-muted")}
+          className={cx("mb-2.5 -mt-1 min-h-[34px] text-[12px] leading-[1.35]", problem ? "text-error" : "text-muted")}
         >
           {message}
         </p>
@@ -161,15 +181,32 @@ export function ExtrudeDialog({ command, state, profileLabel, settings }: Extrud
           <Segmented
             size="sm"
             label={t("main.extrude.result")}
-            value="newBody"
-            onChange={() => undefined}
+            value={state.operation}
+            onChange={(operation) => command.setOperation(operation)}
             options={[
-              { value: "join", label: t("main.extrude.join"), disabled: true, hint: t("main.extrude.laterTip") },
-              { value: "cut", label: t("main.extrude.cut"), disabled: true, hint: t("main.extrude.laterTip") },
-              { value: "newBody", label: t("main.extrude.newBody"), testId: "extrude-new-body" },
+              { value: "newBody", label: t("main.extrude.newBody"), testId: "extrude-new-body", hint: t("main.extrude.newBodyTip") },
+              { value: "join", label: t("main.extrude.join"), testId: "extrude-join", hint: t("main.extrude.joinTip") },
             ]}
           />
         </Row>
+        {/* The target is chosen only for a join; its row has the room from the start so nothing below it moves. */}
+        <div className={cx(state.operation === "join" ? "" : "invisible")} aria-hidden={state.operation === "join" ? undefined : true}>
+          <Row label={t("main.extrude.target")}>
+            {targets.length > 0 ? (
+              <Segmented
+                size="sm"
+                label={t("main.extrude.targetLabel")}
+                value={state.target ?? ""}
+                onChange={(id) => command.setTarget(id)}
+                options={targets.map((b) => ({ value: b.id, label: b.name, testId: `extrude-target-${b.id}` }))}
+              />
+            ) : (
+              <span data-testid="extrude-no-target" className="text-[12px] text-muted">
+                {t("main.extrude.noBodyToJoin")}
+              </span>
+            )}
+          </Row>
+        </div>
 
         <div className="mt-3 flex justify-end gap-2">
           <Button onClick={() => command.cancel()} data-testid="extrude-cancel">

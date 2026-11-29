@@ -1,16 +1,15 @@
-// The node "Ansichten" of the browser tree: the node with its plus, the row
-// of the ten digit keys, and the list of the saved views. A click on a free key saves the camera there, a click on a used key or on a
-// view jumps to it; a view is renamed in its row, updated, put on another key and deleted from its hover buttons, its context menu or
-// the keys F2 and Delete. The decisions are in view-list-model.ts and use-named-views.tsx; this file only draws and forwards.
+// The node "Ansichten" of the browser tree: the node with its plus and the list of the saved views. The plus saves the camera as a
+// new view on the next free digit key; a click on a view jumps to it, and the key of a view sits next to its name as a small badge. A
+// view is renamed in its row, updated, put on another key and deleted from its hover buttons, its context menu or the keys F2 and
+// Delete. The decisions are in view-list-model.ts and use-named-views.tsx; this file only draws and forwards.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { type ViewKey } from "../../document/views.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { IconAlert } from "../../ui/icons.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import type { TreeRow } from "./tree-model.ts";
-import { keySlots, nameRuleIssue, STRIP_KEYS, usedKeyCount } from "./view-list-model.ts";
+import { nameRuleIssue } from "./view-list-model.ts";
 import type { ViewsNodeProps } from "./views-node-props.ts";
 
 type RowKeyDown = (event: KeyboardEvent<HTMLDivElement>) => void;
@@ -78,107 +77,6 @@ export function ViewsNodeRow({ row, node, tabbable, onKeyDown, onActivate }: { r
   );
 }
 
-// ---- the row of the ten digit keys -----------------------------------------------------------------------------------------
-
-const HINT_DELAY_MS = 450;
-
-export function ViewKeyStrip({ node }: { node: ViewsNodeProps }) {
-  const t = useT();
-  const slots = keySlots(node.views, node.current);
-  const caps = useRef<(HTMLButtonElement | null)[]>([]);
-  // The key that carries the one tab stop of the strip (the arrows move it).
-  const [tabStop, setStop] = useState(0);
-  // The tooltip is one element under the caps, not one per cap: it stays inside the tree whatever key it is about.
-  const [hint, setHint] = useState<ViewKey | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const arm = (key: ViewKey) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setHint(key), HINT_DELAY_MS);
-  };
-  const disarm = () => {
-    window.clearTimeout(timer.current);
-    setHint(null);
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const at = caps.current.findIndex((el) => el === document.activeElement);
-    if (at < 0) return;
-    let next = at;
-    if (event.key === "ArrowLeft") next = Math.max(0, at - 1);
-    else if (event.key === "ArrowRight") next = Math.min(STRIP_KEYS.length - 1, at + 1);
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = STRIP_KEYS.length - 1;
-    else return;
-    event.preventDefault();
-    setStop(next);
-    caps.current[next]?.focus();
-  };
-
-  const hintSlot = hint === null ? null : slots.find((s) => s.key === hint);
-  const hintText = !hintSlot
-    ? ""
-    : !node.hasCamera
-      ? t("main.views.noCamera")
-      : hintSlot.view
-        ? t("main.views.keyTakenTip", { name: hintSlot.view.name })
-        : t("main.views.keyFreeTip", { key: hintSlot.key, name: t("main.views.defaultName", { key: hintSlot.key }) });
-
-  return (
-    <div role="group" aria-label={t("main.views.stripLabel")} data-testid="view-strip" className="py-1 pr-2.5 pl-7" onKeyDown={onKeyDown}>
-      <div className="relative">
-        <div className="grid grid-cols-10 gap-[2px]">
-          {slots.map((slot, index) => (
-            <button
-              key={slot.key}
-              ref={(el) => {
-                caps.current[index] = el;
-              }}
-              type="button"
-              tabIndex={index === tabStop ? 0 : -1}
-              aria-label={slot.view ? t("main.views.keyTaken", { key: slot.key, name: slot.view.name }) : t("main.views.keyFree", { key: slot.key })}
-              aria-disabled={!node.hasCamera}
-              aria-current={slot.current ? "true" : undefined}
-              data-testid={`view-key-${slot.key}`}
-              data-taken={slot.view ? "true" : "false"}
-              onClick={(e) => {
-                if (node.hasCamera) node.onKeyCap(slot.key, e.ctrlKey);
-              }}
-              onPointerEnter={() => arm(slot.key)}
-              onPointerLeave={disarm}
-              onFocus={() => {
-                setStop(index);
-                arm(slot.key);
-              }}
-              onBlur={disarm}
-              className={cx(
-                "mono h-6 min-w-0 rounded-[3px] border p-0 text-[11.5px] font-semibold",
-                node.hasCamera ? "cursor-pointer" : "cursor-not-allowed opacity-45",
-                slot.current
-                  ? "border-primary bg-primary text-on-primary"
-                  : slot.view
-                    ? "border-primary bg-primary-soft text-fg"
-                    : "border-line-strong bg-surface text-muted hover:border-dashed hover:border-primary hover:text-fg",
-              )}
-            >
-              {slot.key}
-            </button>
-          ))}
-        </div>
-        {hintText ? (
-          <div role="tooltip" data-testid="view-strip-tip" className="pointer-events-none absolute top-full right-0 left-0 z-30 mt-1.5 rounded-[4px] border border-line-strong bg-surface px-[9px] py-[5px] text-[12px] leading-[1.35] font-medium whitespace-normal text-fg shadow-[0_4px_14px_rgb(0_0_0/0.16)]">
-            {hintText}
-          </div>
-        ) : null}
-      </div>
-      {/* Two lines are reserved for the caption, so the list under it never moves when the count changes. */}
-      <div data-testid="view-strip-caption" className="mt-1.5 min-h-[30px] text-[11.5px] leading-[15px] whitespace-normal text-muted">
-        {t("main.views.stripCaption", { used: usedKeyCount(node.views) })}
-      </div>
-    </div>
-  );
-}
-
 // ---- one saved view --------------------------------------------------------------------------------------------------------
 
 export function ViewRow({ row, node, tabbable, onKeyDown, onActivate }: { row: TreeRow; node: ViewsNodeProps; tabbable: boolean; onKeyDown: RowKeyDown; onActivate: () => void }) {
@@ -188,7 +86,7 @@ export function ViewRow({ row, node, tabbable, onKeyDown, onActivate }: { row: T
   const current = node.current.has(view.id);
   const renaming = node.open?.id === view.id && node.open.kind === "rename";
   const picking = node.open?.id === view.id && node.open.kind === "key";
-  const tip = renaming ? "" : view.key === null ? t("main.views.rowTip", { name: view.name }) : t("main.views.rowTipKey", { name: view.name, key: view.key });
+  const tip = renaming ? "" : t("main.views.rowTip", { name: view.name });
 
   const handleKey: RowKeyDown = (event) => {
     if (event.target !== event.currentTarget) return;
@@ -265,7 +163,24 @@ export function ViewRow({ row, node, tabbable, onKeyDown, onActivate }: { row: T
       <span className={cx("text-[16px]", current ? "text-primary" : "text-muted")}>
         <Glyph name="camera" />
       </span>
-      {renaming ? <RenameField key={view.id} node={node} id={view.id} name={view.name} /> : <span className="min-w-0 flex-1 overflow-hidden">{view.name}</span>}
+      {renaming ? (
+        <RenameField key={view.id} node={node} id={view.id} name={view.name} />
+      ) : (
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span data-testid="view-name" className="min-w-0 overflow-hidden">{view.name}</span>
+          {view.key === null ? null : (
+            <Tip label={t("main.views.keyBadgeTip", { key: view.key })} align="start" className="shrink-0 [--hc-tip-max:230px]">
+              <kbd
+                aria-hidden="true"
+                data-testid="view-key-badge"
+                className="mono inline-grid h-4 min-w-4 place-items-center rounded-[3px] border border-line-strong bg-surface px-[3px] text-[10.5px] leading-none font-semibold text-muted"
+              >
+                {view.key}
+              </kbd>
+            </Tip>
+          )}
+        </span>
+      )}
       {renaming ? null : (
         <span className="absolute top-px right-1 hidden items-center rounded-[3px] bg-surface-2 pl-1.5 group-focus-visible:inline-flex group-hover:inline-flex">
           {action(t("main.views.renameAction", { name: view.name }), "pencil", "view-action-rename", () => node.onStartRename(view.id))}

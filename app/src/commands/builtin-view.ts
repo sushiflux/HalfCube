@@ -75,7 +75,7 @@ export function defineViewCommands(registry: CommandRegistry): void {
     title: "commands.view.save",
     params: object({
       key,
-      name: optional(viewName("Name of a view that is created; a view that exists on the key keeps its name. Default \"View <key>\".")),
+      name: optional(viewName("Name of a view that is created; a view that exists on the key keeps its name. Default \"View <n>\" with the first number that no view carries yet.")),
       pose: optional(pose),
     }),
     // Without a pose the current camera is saved, so the camera is needed then; the check is in run (it depends on the parameters).

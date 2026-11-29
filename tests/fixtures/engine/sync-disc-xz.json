@@ -1,7 +1,7 @@
 {
   "name": "sync-disc-xz",
   "recordedWith": {
-    "engine": "v2026.11.10.4.7806",
+    "engine": "v2026.11.11.37.70921",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -118,13 +118,13 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.0875
+        "ms": 0.1164
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 1.6822,
+        "ms": 0.5451,
         "check": {
           "valid": true,
           "volume": 3534.291735288518,
@@ -160,13 +160,37 @@
             "name": "f2:start",
             "surface": "plane",
             "triangleStart": 0,
-            "triangleCount": 53
+            "triangleCount": 53,
+            "plane": {
+              "point": {
+                "x": 0,
+                "y": 0,
+                "z": -4.4211548002850667e-16
+              },
+              "normal": {
+                "x": 0,
+                "y": 1,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:end",
             "surface": "plane",
             "triangleStart": 53,
-            "triangleCount": 53
+            "triangleCount": 53,
+            "plane": {
+              "point": {
+                "x": 0,
+                "y": -5,
+                "z": -4.4211548002850667e-16
+              },
+              "normal": {
+                "x": 0,
+                "y": -1,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:c1",
@@ -215,10 +239,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 0.5879000000000001,
-      "meshMs": 1.0218,
-      "encodeMs": 0.1818,
-      "totalMs": 1.7915
+      "rebuildMs": 0.6945000000000001,
+      "meshMs": 1.7017,
+      "encodeMs": 0.27409999999999995,
+      "totalMs": 2.6703
     }
   },
   "payload": "sync-disc-xz.bin"

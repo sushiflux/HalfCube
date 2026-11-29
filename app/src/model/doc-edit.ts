@@ -1,4 +1,5 @@
 // Small immutable edits of the document: every function returns a new document and shares what it did not change.
+import { pruneAnalyses } from "../document/analysis-targets.ts";
 import type {
   Body,
   ExtrudeFeature,
@@ -52,6 +53,27 @@ export function withBody(doc: HalfCubeDocument, body: Body): HalfCubeDocument {
       return { ...c, bodies: exists ? c.bodies.map((b) => (b.id === body.id ? body : b)) : [...c.bodies, body] };
     }),
   };
+}
+
+/**
+ * The document with this extrusion step: replaced in place when the timeline has it, appended otherwise. A newBody step makes
+ * the body `made` (its id is feature.body; the record is added when the document does not list it yet). A join step makes no body:
+ * a body the step made before (it was a newBody step) leaves the document, and the analysis references to it go in the same
+ * change (pruneAnalyses), the cleanup every delete of a body needs. Steps after it that still use that body are not touched; the
+ * document check names them (extrusionProblems), so the caller refuses such a change instead of committing it.
+ */
+export function withExtrusion(doc: HalfCubeDocument, feature: ExtrudeFeature, made: Body | null): HalfCubeDocument {
+  const placed = extrudeFeature(doc, feature.id) ? replaceFeature(doc, feature) : appendFeature(doc, feature);
+  if (feature.operation === "newBody") {
+    if (!made || made.id !== feature.body || made.createdBy !== feature.id) {
+      throw new Error(`The extrusion "${feature.id}" makes the body "${feature.body}" but was given ${made ? `the body "${made.id}" of "${made.createdBy}"` : "no body record"}.`);
+    }
+    return bodyOf(placed, made.id) ? placed : withBody(placed, made);
+  }
+  const stale = placed.components.some((c) => c.bodies.some((b) => b.createdBy === feature.id));
+  if (!stale) return placed;
+  const without = { ...placed, components: placed.components.map((c) => ({ ...c, bodies: c.bodies.filter((b) => b.createdBy !== feature.id) })) };
+  return pruneAnalyses(without).doc;
 }
 
 export function bodyOf(doc: HalfCubeDocument, id: string): Body | undefined {

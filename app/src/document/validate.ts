@@ -5,6 +5,8 @@ import { analysisProblems } from "./analysis-rules.ts";
 import { DOCUMENT_SCHEMA } from "./generated/document-schema.ts";
 import type { HalfCubeDocument } from "./types.ts";
 import { componentsTransparencyProblems } from "./body-transparency.ts";
+import { extrusionProblems } from "./extrude-input.ts";
+import { modelLimitProblems } from "./model-limits.ts";
 import { originHiddenProblems } from "./origin-hidden.ts";
 import { startViewProblems } from "./start-view.ts";
 import { viewProblems } from "./views.ts";
@@ -88,7 +90,8 @@ function check(value: unknown, schema: Schema, path: string, out: string[]): voi
     for (const r of s.required ?? []) if (!(r in obj) || obj[r] === undefined) out.push(`${path}.${r} is missing.`);
     for (const [k, v] of Object.entries(obj)) {
       if (v === undefined) continue;
-      const known = s.properties?.[k];
+      // Own properties only: keys from a file such as "constructor" or "__proto__" must not find Object.prototype's members.
+      const known = s.properties && Object.hasOwn(s.properties, k) ? s.properties[k] : undefined;
       if (known) check(v, known, `${path}.${k}`, out);
       else if (s.additionalProperties === false) out.push(`${path}.${k} is not a field of this object.`);
     }
@@ -97,17 +100,20 @@ function check(value: unknown, schema: Schema, path: string, out: string[]): voi
 
 /**
  * Every violation of the document with its path ("document.timeline[1].distance.value ..."); empty = valid. The schema first;
- * the rules it cannot say (one view per key, a camera that can be set, analysis entries that point at things that exist) only for a
+ * the rules it cannot say (one view per key, a camera that can be set, one input per extrusion, analysis entries that point at things that exist) only for a
  * document that matches it.
  */
 export function documentProblems(doc: unknown): string[] {
   const out: string[] = [];
   check(doc, ROOT, "document", out);
+  // The model limits the schema cannot say (length quantities, list counts); the walk is tolerant, so it runs on any input.
+  out.push(...modelLimitProblems(doc));
   if (out.length === 0) {
     out.push(...viewProblems((doc as HalfCubeDocument).views ?? []));
     out.push(...originHiddenProblems((doc as HalfCubeDocument).originHidden));
     out.push(...startViewProblems((doc as HalfCubeDocument).startView));
     out.push(...componentsTransparencyProblems((doc as HalfCubeDocument).components));
+    out.push(...extrusionProblems(doc as HalfCubeDocument));
     out.push(...analysisProblems(doc as HalfCubeDocument));
   }
   return out;

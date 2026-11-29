@@ -1,7 +1,7 @@
 {
   "name": "sync-hole-very-fine",
   "recordedWith": {
-    "engine": "v2026.11.10.4.7806",
+    "engine": "v2026.11.11.37.70921",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -223,7 +223,7 @@
   "reply": {
     "type": "modelResult",
     "replyTo": null,
-    "revision": 5,
+    "revision": 3,
     "purpose": "commit",
     "outcome": "ok",
     "steps": [
@@ -231,13 +231,13 @@
         "featureId": "f1",
         "state": "ok",
         "cached": true,
-        "ms": 0.0318
+        "ms": 0.0329
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 4.8422,
+        "ms": 1.2938,
         "check": {
           "valid": true,
           "volume": 23214.601836602553,
@@ -273,37 +273,109 @@
             "name": "f2:start",
             "surface": "plane",
             "triangleStart": 0,
-            "triangleCount": 148
+            "triangleCount": 148,
+            "plane": {
+              "point": {
+                "x": 30.338320755585436,
+                "y": 20,
+                "z": 0
+              },
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": -1
+              }
+            }
           },
           {
             "name": "f2:end",
             "surface": "plane",
             "triangleStart": 148,
-            "triangleCount": 148
+            "triangleCount": 148,
+            "plane": {
+              "point": {
+                "x": 30.338320755585436,
+                "y": 20,
+                "z": 10
+              },
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": 1
+              }
+            }
           },
           {
             "name": "f2:side:l1",
             "surface": "plane",
             "triangleStart": 296,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 30,
+                "y": 0,
+                "z": 5
+              },
+              "normal": {
+                "x": 0,
+                "y": -1,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:l2",
             "surface": "plane",
             "triangleStart": 298,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 60,
+                "y": 20,
+                "z": 5
+              },
+              "normal": {
+                "x": 1,
+                "y": 0,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:l3",
             "surface": "plane",
             "triangleStart": 300,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 30,
+                "y": 40,
+                "z": 5
+              },
+              "normal": {
+                "x": 0,
+                "y": 1,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:l4",
             "surface": "plane",
             "triangleStart": 302,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 0,
+                "y": 20,
+                "z": 5
+              },
+              "normal": {
+                "x": -1,
+                "y": 0,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:c1",
@@ -412,10 +484,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 1.3866,
-      "meshMs": 3.0376,
-      "encodeMs": 0.5069,
-      "totalMs": 4.9311
+      "rebuildMs": 1.3558000000000003,
+      "meshMs": 3.3147,
+      "encodeMs": 0.7051,
+      "totalMs": 5.3756
     }
   },
   "payload": "sync-hole-very-fine.bin"

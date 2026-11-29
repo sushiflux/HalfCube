@@ -63,6 +63,13 @@ export interface DimEditState {
   at: P;
 }
 
+/** The square pointer over the bare sketch view while a tool that draws is active: where its centre belongs. */
+export interface CursorState {
+  /** Sketch coordinates, mm. */
+  at: P;
+  snapped: boolean;
+}
+
 export interface SessionState {
   tool: ToolId;
   prompt: PromptId;
@@ -80,6 +87,11 @@ export interface SessionState {
   notice: NoticeId | null;
   /** A point the user tried to drag is fully determined and does not move. */
   dragBlocked: boolean;
+  /**
+   * The pointer is over the bare view and the active tool draws: where its square pointer belongs. Null for the other tools, over
+   * the palette, bars and fields, and after the pointer left.
+   */
+  cursor: CursorState | null;
 }
 
 interface DimEdit extends DimensionEdit {
@@ -104,6 +116,10 @@ export class SketchSession {
   private disposed = false;
   private blocked = false;
   private notice: NoticeId | null = null;
+  /** The pointer is over the bare view (it moved there and has not left or moved onto an overlay since). */
+  private hovering = false;
+  /** The last pointer position over the bare view: a tool chosen while the pointer rests there takes it over at once. */
+  private lastPointer: Pointer | null = null;
   /** Elements the palette's "what is still missing" entry under the pointer lights up. */
   private factHighlight: readonly string[] = [];
 
@@ -202,7 +218,14 @@ export class SketchSession {
       ghost: this.tool.ghost(),
       notice: this.notice,
       dragBlocked: this.blocked,
+      cursor: this.cursorState(),
     };
+  }
+
+  private cursorState(): CursorState | null {
+    if (!this.hovering) return null;
+    const spot = this.tool.cursorAt();
+    return spot ? { at: spot.at, snapped: spot.snapped } : null;
   }
 
   private parseDim(edit: DimEdit): QuantityParse | null {
@@ -327,6 +350,7 @@ export class SketchSession {
       }
     }
     this.tool = createTool(id, this.context);
+    if (this.hovering && this.lastPointer) this.tool.hover(this.lastPointer);
     this.select([]);
   }
 
@@ -343,6 +367,9 @@ export class SketchSession {
   /** The pointer left the view or the sketch closed: nothing is hovered. */
   clearHover(): void {
     this.deps.layer.setHover(null);
+    if (!this.hovering) return;
+    this.hovering = false;
+    this.publish();
   }
 
   private pointer(x: number, y: number, shift: boolean): Pointer | null {
@@ -354,6 +381,8 @@ export class SketchSession {
   pointerMove(x: number, y: number, shift = false): void {
     const p = this.pointer(x, y, shift);
     if (!p) return;
+    this.hovering = true;
+    this.lastPointer = p;
     this.deps.layer.setHover(p.hit);
     this.tool.hover(p);
     this.publish();
@@ -512,8 +541,13 @@ export class SketchSession {
 
   // ------------------------------------------------------------------------------------------------ keys
 
-  /** Esc: ends the innermost thing that is open, step by step. */
-  escape(): boolean {
+  /**
+   * Cancels what is open but not confirmed yet, the innermost thing first: a dimension value being edited, an open length or
+   * angle entry, a shape in progress (a line after its first click, a rectangle, a circle). The tool stays active and the
+   * selection stays. Returns false, and changes nothing, when nothing is open. This is the right mouse button; Esc does the same
+   * and then goes on to the tool and the selection.
+   */
+  cancelOpen(): boolean {
     if (this.edit) {
       this.cancelDimEdit();
       return true;
@@ -527,6 +561,12 @@ export class SketchSession {
       this.publish();
       return true;
     }
+    return false;
+  }
+
+  /** Esc: ends the innermost thing that is open, step by step. */
+  escape(): boolean {
+    if (this.cancelOpen()) return true;
     if (this.tool.id !== "select") {
       this.setTool("select");
       return true;

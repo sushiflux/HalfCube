@@ -3,7 +3,7 @@
 // tree calls. The commands and their messages are in use-view-actions.ts.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { HalfCubeDocument, NamedView } from "../../document/types.ts";
-import { viewsAtPose, type ViewKey } from "../../document/views.ts";
+import { viewsAtPose } from "../../document/views.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
 import type { Viewport } from "../../viewport/index.ts";
@@ -46,7 +46,8 @@ export function useNamedViews({ doc, viewport, actions }: NamedViewsOptions): Vi
   const open = useMemo<ViewOpen | null>(() => (opValid && op && op.kind !== "delete" ? { id: op.id, kind: op.kind } : null), [op, opValid]);
   const menu = menuState && views.some((v) => v.id === menuState.id) ? menuState : null;
 
-  // The views the camera stands on: the row and the key of that view are marked. The snapshot is the ids as one text, so a camera
+  // The views the camera stands on: their rows are marked. Every view whose stored pose equals the camera counts, so two views saved
+  // from the same place are both marked (the mark says "the camera is exactly here", not "this is the one you used last"). The snapshot is the ids as one text, so a camera
   // that moves without reaching or leaving a view changes nothing.
   const subscribeCamera = useCallback((listener: () => void) => (viewport ? viewport.on("view", listener) : () => undefined), [viewport]);
   const readCurrent = useCallback(() => (viewport ? [...viewsAtPose(views, viewPoseOf(viewport.getCameraPose()))].join(",") : ""), [viewport, views]);
@@ -99,10 +100,6 @@ export function useNamedViews({ doc, viewport, actions }: NamedViewsOptions): Vi
       current,
       open,
       menu,
-      onKeyCap: (key: ViewKey, ctrl: boolean) => {
-        const used = viewsRef.current.some((v) => v.key === key);
-        void (!used || ctrl ? actions.saveOnKey(key) : actions.recallKey(key));
-      },
       onAdd: () => {
         void actions.add().then(({ id }) => {
           if (id) {

@@ -4,13 +4,27 @@ export { createEmptyDocument } from "./create.ts";
 export type { NewDocumentOptions } from "./create.ts";
 export { DocumentStore } from "./store.ts";
 export type { ChangeKind, DocumentListener, DocumentStoreOptions, UndoGroup } from "./store.ts";
-export { deg, formatQuantity, mm, parseQuantity } from "./quantity.ts";
+export { MAX_ANGLE_DEG, deg, formatLengthLimit, formatQuantity, mm, parseQuantity } from "./quantity.ts";
+export {
+  MAX_MODEL_EXTENT_MM,
+  MAX_SKETCH_CONSTRAINTS,
+  MAX_SKETCH_GEOMETRY,
+  lengthUnitOfDocument,
+  limitFindingText,
+  modelLimitFindings,
+  modelLimitProblems,
+  sketchLimitFindings,
+  withinModelExtent,
+} from "./model-limits.ts";
+export type { LimitFinding, ModelLimit } from "./model-limits.ts";
 export { angleNumberText, lengthNumberText, liveLengthText, unitLabelOf } from "./display.ts";
 export type { ParseOptions, QuantityErrorCode, QuantityKind, QuantityParse } from "./quantity.ts";
 export { assertValidDocument, canonicalDocument, documentProblems, serializeDocument } from "./validate.ts";
 export { geometryOf, labelPlacement, labelPosition } from "./dimension-label.ts";
 export type { LabelGeometry } from "./dimension-label.ts";
 export { absoluteLabelsToRelative, numberNamesInDocument } from "./migrate.ts";
+export { bodiesBefore, defaultExtrudeOperation, extrudeInputOf, extrusionProblems, laterUsesOfBody } from "./extrude-input.ts";
+export type { ExtrudeDefault, ExtrudeInput, ExtrudeOperation } from "./extrude-input.ts";
 export { dimensionName, highestParameterNumber, nextParameterOf, numberDimensions, parameterName } from "./parameter-names.ts";
 export { formOfShapes, formsOf, isShapeStep, nextShapeNumber, numberShapes, reconcileForms, shapeKinds, shapesOf, shapesOfElements } from "./shape-names.ts";
 export type { Form, Shape, ShapeKind } from "./shape-names.ts";
@@ -38,7 +52,7 @@ export { MAX_PARAMETER_NAME_LENGTH, addParameter, parameterNameError, removePara
 export type { ParameterNameError, ParameterResult, RemoveResult } from "./parameters.ts";
 export { changeDocumentSettings } from "./settings.ts";
 export type { SettingsPatch, SettingsResult } from "./settings.ts";
-export { MAX_NAMED_VIEWS, VIEW_KEYS, defaultViewName, isViewKey, poseProblems, samePose, saveViewOnKey, viewOnKey, viewProblems, viewsOf } from "./views.ts";
+export { MAX_NAMED_VIEWS, VIEW_KEYS, nextFreeKey, nextViewName, VIEW_KEY_ORDER, isViewKey, poseProblems, samePose, saveViewOnKey, viewOnKey, viewProblems, viewsOf } from "./views.ts";
 export type { SaveViewOptions, SaveViewResult, ViewKey } from "./views.ts";
 export { cameraLooksAlong, sameStartView, setStartView, startViewOf, startViewOfCamera, startViewProblems } from "./start-view.ts";
 export type { SetStartViewResult } from "./start-view.ts";

@@ -520,6 +520,8 @@ export interface Viewport {
    */
   showStartView(): void;
   fitAll(animate?: boolean): void;
+  /** The given view moved and zoomed so that the whole content is shown (an empty scene shows 200 mm around the origin). Moves nothing. */
+  fittedView(view: ViewState): ViewState;
   /** Frames the selection; with an empty selection it does nothing and returns false. */
   zoomToSelection(animate?: boolean): boolean;
   /** Frames a whole body, component or sketch of the content (the item selected in the browser tree), like zoomToSelection; false when it has no extent. */

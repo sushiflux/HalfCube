@@ -114,7 +114,7 @@ const clientAt = (page: Page, p: [number, number, number]): Promise<{ x: number;
 
 /**
  * Starts the command when the sketch that was just finished is still selected and has exactly one area: the dialog opens at once
- * with that area (nothing is left to ask).
+ * with that area (nothing is left to ask). The dialog starts at 10 mm and previews it at once.
  */
 async function startExtrude(page: Page): Promise<void> {
   await page.getByTestId("tool-extrude").click();
@@ -199,9 +199,23 @@ test("pick the area with a real click: dialog and live preview for one side, the
   await expect(page.getByTestId("extrude-profile")).toHaveText(/^Area \d · Sketch1$/);
   await expect(distanceField(page)).toHaveValue("10");
   await expect(distanceField(page)).toBeFocused();
+  // The 10 is selected, so typing a number replaces it at once.
+  expect(await distanceField(page).evaluate((el: HTMLInputElement) => el.selectionStart === 0 && el.selectionEnd === el.value.length)).toBe(true);
   await expect(page.getByTestId("extrude-one-side")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("extrude-new-body")).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("radio", { name: "Join" })).toBeDisabled();
+  // A sketch area makes a new body by default. "Join" can be chosen, and without any earlier body there is nothing to join to: the target
+  // row says so, OK is off and the reason stands in the message under the distance. Back to "New body" everything is fine again.
+  await expect(page.getByTestId("extrude-join")).toBeEnabled();
+  await page.getByTestId("extrude-join").click();
+  await expect(page.getByTestId("extrude-join")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("extrude-no-target")).toBeVisible();
+  await expect(page.getByTestId("extrude-hint")).toHaveAttribute("data-invalid", "true");
+  await expect(page.getByTestId("extrude-hint")).toContainText("Choose the body to join to.");
+  await expect(page.getByTestId("extrude-ok")).toBeDisabled();
+  await page.getByTestId("extrude-new-body").click();
+  await expect(page.getByTestId("extrude-new-body")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("extrude-ok")).toBeEnabled();
+  await expect(page.getByTestId("extrude-hint")).not.toHaveAttribute("data-invalid", /.*/);
   await expectPreviewVolume(page, 40 * 25 * 10);
   let body = (await lastBody(page, true))!;
   expect(z(body.bbox.min, "z")).toBeCloseTo(0, 6);
@@ -342,7 +356,7 @@ test("Enter in the field confirms; a wrong value says why on every keystroke, bl
   const cases: [string, RegExp][] = [
     ["", /Please enter a value/],
     ["abc", /“abc” is not a number/],
-    ["0", /greater than 0/],
+    ["0", /The distance is 0/],
     ["-5", /Reverse direction/],
     ["30°", /A length is expected here/],
     ["1e9", /too large/],
@@ -372,6 +386,77 @@ test("Enter in the field confirms; a wrong value says why on every keystroke, bl
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("extrude-dialog")).toHaveCount(0);
   await expect.poll(async () => (await lastBody(page, false))?.volume ?? -1).toBeCloseTo(8_000, 3);
+  expect(app.errors).toEqual([]);
+});
+
+test("a new extrusion starts at 10 mm, selected and previewed at once; typing replaces it, a typed 0 says why and makes no step, and nothing moves", async ({ app }) => {
+  const { page } = app;
+  await openMain(app, "lang=en");
+  await makeSketchWithRectangle(page);
+  await startExtrude(page);
+  const hint = page.getByTestId("extrude-hint");
+  const targets: Targets = { ...layoutTargets(page), dialog: page.getByTestId("extrude-dialog"), hint, ok: page.getByTestId("extrude-ok"), field: distanceField(page) };
+
+  // At the start: 10, selected, the usual hint, no red, OK on, the preview of 10 mm is there.
+  await expect(distanceField(page)).toHaveValue("10");
+  await expect(distanceField(page)).toBeFocused();
+  expect(await distanceField(page).evaluate((el: HTMLInputElement) => el.selectionStart === 0 && el.selectionEnd === el.value.length)).toBe(true);
+  await expect(hint).toContainText("The area is pulled to one side");
+  await expect(hint).not.toHaveAttribute("data-invalid", "true");
+  await expect(distanceField(page)).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByTestId("extrude-ok")).toBeEnabled();
+  await expectPreviewVolume(page, 40 * 25 * 10);
+  const calm = await snapshot(page, targets);
+
+  // Typing a digit replaces the selected 10 (the field reads 6, not 106); the preview follows.
+  await page.keyboard.type("6");
+  await expect(distanceField(page)).toHaveValue("6");
+  await expectPreviewVolume(page, 40 * 25 * 6);
+  await expect(hint).not.toHaveAttribute("data-invalid", "true");
+
+  // A typed 0: the message says why on that keystroke, OK is off, the last good preview stays (0 is never sent).
+  await distanceField(page).fill("0");
+  await expect(hint).toContainText("The distance is 0. Enter a length above 0 or drag the arrow in the view.");
+  await expect(hint).toHaveAttribute("data-invalid", "true");
+  await expect(distanceField(page)).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByTestId("extrude-ok")).toBeDisabled();
+  await expectNotTruncated(hint, "the zero message");
+  // Enter makes no step, the dialog stays, nothing moves.
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("extrude-dialog")).toBeVisible();
+  expect((await readModel(page)).timeline.map((f) => f.type)).toEqual(["sketch"]);
+  expect((await lastBody(page, true))?.volume).toBeCloseTo(40 * 25 * 6, 3);
+  expectNothingMoved(calm, await snapshot(page, targets), "typing 0", { height: ["hint"] });
+
+  // After Esc and a new start the field is at 10 again and calm.
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("extrude-dialog")).toHaveCount(0);
+  await startExtrude(page);
+  await expect(distanceField(page)).toHaveValue("10");
+  await expect(hint).not.toHaveAttribute("data-invalid", "true");
+  expect(app.errors).toEqual([]);
+});
+
+test("at a typed 0 mm the arrow stands at the profile and is dragged out to a length", async ({ app }) => {
+  const { page } = app;
+  await openMain(app, "lang=en");
+  await makeSketchWithRectangle(page);
+  await startExtrude(page);
+  await goHome(page);
+  await distanceField(page).fill("0");
+  await expect(distanceField(page)).toHaveValue("0");
+  // The arrow's head is at the middle of the area (the profile centre) and points up from it: grab it there and pull it up.
+  const tip = await clientAt(page, [20, 12.5, 0]);
+  await page.mouse.move(tip.x, tip.y + 4, { steps: 3 });
+  await page.mouse.down();
+  await page.mouse.move(tip.x, tip.y - 70, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(async () => Number(await distanceField(page).inputValue()), { message: "the arrow gave a length", timeout: 15_000 }).toBeGreaterThan(3);
+  // The field shows the dragged length rounded to the document's decimals, the preview has the exact one: they agree to within the rounding.
+  const mm = Number(await distanceField(page).inputValue());
+  await expect.poll(async () => Math.abs(((await lastBody(page, true))?.volume ?? -1000) - 40 * 25 * mm), { message: "the preview follows the dragged length", timeout: 20_000 }).toBeLessThan(2);
+  await expect(page.getByTestId("extrude-hint")).not.toHaveAttribute("data-invalid", "true");
+  await expect(page.getByTestId("extrude-ok")).toBeEnabled();
   expect(app.errors).toEqual([]);
 });
 
@@ -624,7 +709,7 @@ test("the engine crashes while the dialog is open: a notice says so and keeps th
   await expect(page.getByTestId("extrude-failure")).toHaveAttribute("data-code", "HC-EXTRUDE-ENGINE");
   await expect(page.getByTestId("extrude-failure")).toContainText("did not compute the preview");
   await expect(distanceField(page)).toHaveValue("30");
-  // The failure notice has the copy button with the complete text (skill ui-regeln).
+  // The failure notice has the copy button with the complete text.
   await expect(page.getByTestId("extrude-failure").getByRole("button", { name: "Copy" })).toBeVisible();
 
   // The engine is back: the notice goes, the preview is asked again with the typed value, it is the same body.
@@ -680,7 +765,7 @@ test("German: the dialog, the hint bar and the timeline in German with the decim
   test.info().annotations.push({ type: "width", description: `window ${NARROWEST_WIDTH} px, page ${innerWidth} px` });
   await expect(page.getByTestId("tool-extrude")).toContainText("Extrudieren");
   await page.getByTestId("tool-extrude").click();
-  await expect(page.getByTestId("pick-profile-hint")).toContainText("Wähle die Fläche, die extrudiert werden soll");
+  await expect(page.getByTestId("pick-profile-hint")).toContainText("Wähle eine Skizzenfläche oder eine ebene Körperfläche zum Extrudieren");
   await expectNotTruncated(page.getByTestId("pick-profile-hint"), "pick hint");
   const at = await clientAt(page, [20, 12.5, 0]);
   await page.mouse.move(at.x, at.y, { steps: 3 });
@@ -698,6 +783,7 @@ test("German: the dialog, the hint bar and the timeline in German with the decim
   await expect(page.getByTestId("extrude-cancel")).toHaveText("Abbrechen");
   await expect(page.getByTestId("extrude-close")).toHaveAccessibleName("Fenster „Extrudieren“ schließen");
   await expectNoHorizontalOverflow(page, "main window with the extrude dialog (German)");
+  await expect(distanceField(page)).toHaveValue("10");
   await expectPreviewVolume(page, 10_000);
   // A German decimal comma works and is previewed as a decimal number.
   await distanceField(page).fill("12,5");
@@ -705,6 +791,9 @@ test("German: the dialog, the hint bar and the timeline in German with the decim
   await distanceField(page).fill("abc");
   await expect(page.getByTestId("extrude-hint")).toContainText("„abc“ ist keine Zahl");
   await expectNotTruncated(page.getByTestId("extrude-hint"), "German hint");
+  await distanceField(page).fill("0");
+  await expect(page.getByTestId("extrude-hint")).toContainText("Der Abstand ist 0. Gib eine Länge über 0 ein oder zieh den Pfeil in der Ansicht.");
+  await expectNotTruncated(page.getByTestId("extrude-hint"), "German zero message");
   await expect(page.locator("[data-testid^='timeline-step-'][data-draft]")).toHaveAttribute("aria-label", "Extrusion1 (in Arbeit)");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

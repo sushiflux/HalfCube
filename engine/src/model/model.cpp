@@ -60,8 +60,21 @@ protocol::Problem makeProblem(const char* code, const std::string& message, std:
     return p;
 }
 
+constexpr double kMaxExtent = static_cast<double>(protocol::kMaxModelExtentMm);
+
+// The problem of geometry that reaches beyond the model extent although every value of the document is within it.
+protocol::Problem extentProblem(const std::string& what, const std::string& ref, double reach) {
+    auto p = makeProblem(protocol::problem::kExtentExceeded,
+                         what + " reaches " + exact(reach) + " mm from the origin in one axis; every point of the model must lie within " + exact(kMaxExtent) +
+                             " mm (" + exact(kMaxExtent / 1000.0) + " m) of the origin in each axis.",
+                         {ref});
+    p.values = std::map<std::string, double>{{"extent", reach}, {"allowed", kMaxExtent}};
+    return p;
+}
+
 // Why a sketch was not solved, or nothing when it was.
 std::optional<protocol::Problem> solveProblem(const sketch::SolveResult& r) {
+    if (r.extent) return extentProblem("The solved sketch (at " + r.extent->element + ")", r.extent->element, r.extent->reach);
     switch (r.status) {
     case sketch::SolveStatus::Solved: return std::nullopt;
     case sketch::SolveStatus::Conflicting:
@@ -105,6 +118,8 @@ double reportedValue(const sketch::Sketch& s, const std::string& id, double valu
 sketch::SolveResult solveAt(const sketch::Sketch& s, const std::string& path, const sketch::SolveOptions& options) {
     try {
         return sketch::solve(s, options);
+    } catch (const sketch::SketchLimitError& e) {
+        throw EngineError(protocol::err::kLimitExceeded, path + ": " + e.what()).withLimit(LimitInfo{e.which(), e.actual(), e.allowed()});
     } catch (const sketch::SketchError& e) {
         throw EngineError(protocol::err::kBadDocument, path + ": " + e.what());
     }
@@ -241,6 +256,18 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     double meshMs = 0.0, encodeMs = 0.0;
     std::set<std::string> present;
 
+    // The bodies as the rebuild has made them so far: a step that changes a body reads the state the steps before it
+    // left. A failed step leaves the body as it was, so later steps compute on its last good state.
+    struct BodyState {
+        ExtrudeStep* step = nullptr;  // the step whose result the body is now
+        std::vector<std::string> chain;  // every step that built or changed it, in order
+    };
+    std::map<std::string, BodyState> state;
+    std::map<std::string, std::string> creator;  // body id -> creating step (checkDocument made sure it is one newBody step)
+    for (const auto& c : doc.components)
+        for (const auto& b : c.bodies) creator[b.id] = b.createdBy;
+    std::set<std::string> failed;  // steps that failed in this rebuild
+
     for (std::size_t i = 0; i < doc.timeline.size(); ++i) {
         throwIfCancelled(cancelled, "The rebuild of revision " + std::to_string(command.revision));
         const std::string path = "document.timeline[" + std::to_string(i) + "]";
@@ -253,6 +280,7 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
                 it->second.status.cached = true;
                 it->second.status.ms = msSince(ts);
                 m.steps.push_back(it->second.status);
+                if (it->second.status.state == "error") failed.insert(sf->id);
                 continue;
             }
             SketchStep step;
@@ -272,6 +300,7 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
                 step.status.state = step.status.problem ? "warning" : "ok";
             } else {
                 step.status.state = "error";
+                failed.insert(sf->id);
             }
             step.status.ms = msSince(ts);
             m.steps.push_back(step.status);
@@ -281,83 +310,169 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
 
         const auto& ef = std::get<protocol::ExtrudeFeature>(doc.timeline[i]);
         present.insert(ef.id);
-        const SketchStep& source = sketches_.at(ef.profile.sketch);
-        // The display accuracy is part of the key: a cached mesh of another quality must never be returned, and the mesh key
-        // (the hash of this key) must change with it, or the UI would keep the old mesh. Normal adds nothing, so the keys
-        // of existing documents stay as they were.
-        std::string key = "extrude\n" + source.key + "\n" + ef.profile.region + "\n" + ef.extent + "\n" + exact(ef.distance.value) + "\n" +
-                          ef.id + "\n" + ef.body;
+        const bool join = ef.operation == "join";
+        const SketchStep* source = ef.profile ? &sketches_.at(ef.profile->sketch) : nullptr;
+        const auto stateOf = [&](const std::string& body) -> const BodyState* {
+            const auto s = state.find(body);
+            return s == state.end() ? nullptr : &s->second;
+        };
+        const BodyState* faceBody = ef.face ? stateOf(ef.face->body) : nullptr;
+        const BodyState* target = join ? stateOf(ef.body) : nullptr;
+
+        // The cache key holds every resolved input. A new body from a sketch region keeps the key it always had, so its mesh
+        // key (the hash of this key) stays the same for existing documents. Every other form names its inputs by the keys of
+        // the body states it reads (hashed, so a long chain of joins does not grow the key). The display accuracy is part of
+        // the key: a cached mesh of another quality must never be returned. Normal adds nothing.
+        std::string key;
+        if (source && !join) {
+            key = "extrude\n" + source->key + "\n" + ef.profile->region + "\n" + ef.extent + "\n" + exact(ef.distance.value) + "\n" + ef.id + "\n" + ef.body;
+        } else {
+            const auto stateKey = [](const BodyState* s) { return s ? shortHash(s->step->key) : std::string("-"); };
+            key = "extrude " + ef.operation + "\n" +
+                  (source ? "profile\n" + shortHash(source->key) + "\n" + ef.profile->region
+                          : "face\n" + ef.face->body + "\n" + ef.face->face + "\n" + stateKey(faceBody)) +
+                  "\n" + ef.extent + "\n" + exact(ef.distance.value) + "\n" + ef.id + "\n" + ef.body + "\n" + stateKey(target);
+        }
         if (accuracy != DisplayAccuracy::Normal) key += std::string("\naccuracy ") + nameOf(accuracy);
+
+        const auto settle = [&](ExtrudeStep& step) {
+            if (step.body) {
+                BodyState& s = state[ef.body];
+                s.step = &step;
+                s.chain.push_back(ef.id);
+            } else {
+                failed.insert(ef.id);
+            }
+        };
         auto it = extrudes_.find(ef.id);
         if (it != extrudes_.end() && it->second.key == key) {
             it->second.status.cached = true;
             it->second.status.ms = msSince(ts);
             m.steps.push_back(it->second.status);
+            settle(it->second);
             continue;
         }
+
         ExtrudeStep step;
         step.key = key;
         step.status.featureId = ef.id;
         step.status.state = "error";
-        if (!source.usable) {
-            step.status.problem = makeProblem(protocol::problem::kUpstreamFailed,
-                                              "Extrusion " + ef.id + " needs sketch " + ef.profile.sketch + ", which failed.", {ef.profile.sketch});
-        } else {
-            const RegionInfo* region = nullptr;
-            for (const auto& r : source.profiles.regions)
-                if (r.key == ef.profile.region) region = &r;
-            if (!region && source.profiles.regions.empty()) {
-                step.status.problem = makeProblem(protocol::problem::kProfileOpen,
-                                                  "Extrusion " + ef.id + ": sketch " + ef.profile.sketch + " has no closed region.", {ef.profile.sketch});
-            } else if (!region) {
-                step.status.problem = makeProblem(protocol::problem::kProfileNotFound,
-                                                  "Extrusion " + ef.id + ": sketch " + ef.profile.sketch + " has no region " + ef.profile.region +
-                                                      " any more (its shape changed). Choose the profile again.",
-                                                  {ef.profile.region});
+        const auto upstreamBody = [&](const std::string& body) {
+            const std::string& by = creator.at(body);
+            return makeProblem(protocol::problem::kUpstreamFailed,
+                               "Extrusion " + ef.id + " needs body " + body + ", which its step " + by + " did not build.", {by});
+        };
+        ExtrudeParams params;
+        params.featureId = ef.id;
+        params.extent = ef.extent;
+        params.distance = ef.distance.value;
+        std::optional<ExtrudeOutcome> tool;
+        if (source) {
+            if (!source->usable) {
+                step.status.problem = makeProblem(protocol::problem::kUpstreamFailed,
+                                                  "Extrusion " + ef.id + " needs sketch " + ef.profile->sketch + ", which failed.", {ef.profile->sketch});
             } else {
-                ExtrudeParams params;
-                params.featureId = ef.id;
-                params.extent = ef.extent;
-                params.distance = ef.distance.value;
-                ExtrudeOutcome result = extrudeRegion(*region, source.solved, source.frame, params);
-                step.status.check = result.check;
-                step.status.problem = result.problem;
-                if (result.body) {
-                    step.status.state = "ok";
-                    MeshedBody meshed = meshBody(*result.body, ef.body, ef.id, shortHash(key), accuracy);
-                    meshMs += meshed.meshMs;
-                    encodeMs += meshed.encodeMs;
-                    step.body = std::move(result.body);
-                    step.mesh = std::move(meshed);
+                const RegionInfo* region = nullptr;
+                for (const auto& r : source->profiles.regions)
+                    if (r.key == ef.profile->region) region = &r;
+                if (!region && source->profiles.regions.empty()) {
+                    step.status.problem = makeProblem(protocol::problem::kProfileOpen,
+                                                      "Extrusion " + ef.id + ": sketch " + ef.profile->sketch + " has no closed region.", {ef.profile->sketch});
+                } else if (!region) {
+                    step.status.problem = makeProblem(protocol::problem::kProfileNotFound,
+                                                      "Extrusion " + ef.id + ": sketch " + ef.profile->sketch + " has no region " + ef.profile->region +
+                                                          " any more (its shape changed). Choose the profile again.",
+                                                      {ef.profile->region});
+                } else {
+                    tool = extrudeRegion(*region, source->solved, source->frame, params);
                 }
+            }
+        } else if (!faceBody) {
+            step.status.problem = upstreamBody(ef.face->body);
+        } else {
+            const Named* face = findNamed(faceBody->step->body->faces, ef.face->face);
+            const std::string madeBy = ef.face->face.substr(0, ef.face->face.find(':'));
+            if (face) {
+                // The input face's plane before this step, for the dialog's distance handle (a join usually consumes the face).
+                if (auto plane = facePlaneOf(*faceBody->step->body, *face)) step.status.inputPlane = std::move(*plane);
+                tool = extrudeFace(*faceBody->step->body, *face, ef.face->body, params);
+            } else if (failed.count(madeBy)) {
+                // The face belongs to a step that failed in this rebuild: that step is the cause, not the name.
+                step.status.problem = makeProblem(protocol::problem::kUpstreamFailed,
+                                                  "Extrusion " + ef.id + " starts from the face " + ef.face->face + ", which step " + madeBy + " makes; that step failed.",
+                                                  {madeBy});
+            } else {
+                step.status.problem = makeProblem(protocol::problem::kFaceNotFound,
+                                                  "Extrusion " + ef.id + ": body " + ef.face->body + " has no face " + ef.face->face +
+                                                      " at this point of the timeline (an earlier step removed it or cut it into pieces). Choose the face again.",
+                                                  {ef.face->body, ef.face->face});
+            }
+        }
+        // Every point of a body stays within the model extent. A profile extrusion cannot leave it (its sketch and distance are
+        // within it), but a face extrusion starts where an earlier step ended and can.
+        if (tool && tool->body) {
+            if (const auto reach = extentBeyondLimit(tool->body->shape)) {
+                tool->problem = extentProblem("Extrusion " + ef.id, ef.id, *reach);
+                tool->check.reset();
+                tool->body.reset();
+            }
+        }
+        if (tool && tool->body && join) {
+            if (!target) {
+                tool->problem = upstreamBody(ef.body);
+                tool->check.reset();
+                tool->body.reset();
+            } else {
+                tool = joinInto(*target->step->body, *tool->body, ef.id, ef.body);
+            }
+        }
+        if (tool) {
+            step.status.check = tool->check;
+            step.status.problem = tool->problem;
+            if (tool->body) {
+                step.status.state = "ok";
+                step.body = std::move(tool->body);
             }
         }
         step.status.ms = msSince(ts);
         m.steps.push_back(step.status);
-        extrudes_[ef.id] = std::move(step);
+        ExtrudeStep& stored = extrudes_[ef.id] = std::move(step);
+        settle(stored);
     }
 
     // One cache entry per step: steps that left the document (a cancelled preview, an undone step) are dropped.
     std::erase_if(sketches_, [&](const auto& e) { return !present.count(e.first); });
     std::erase_if(extrudes_, [&](const auto& e) { return !present.count(e.first); });
 
-    const auto te = Clock::now();
+    // Each body once, in the order of the steps that create it, as its last good state. Only that state is meshed; the
+    // mesh is kept with the step, so an unchanged body comes back without meshing again.
     PayloadWriter w;
+    double placeMs = 0.0;
     for (const auto& feature : doc.timeline) {
         const auto* ef = std::get_if<protocol::ExtrudeFeature>(&feature);
-        if (!ef) continue;
-        const ExtrudeStep& step = extrudes_.at(ef->id);
-        if (!step.mesh) continue;
-        bodyStep_[ef->body] = ef->id;  // a later step that changes the body wins
+        if (!ef || ef->operation != "newBody") continue;
+        const auto s = state.find(ef->body);
+        if (s == state.end()) continue;
+        ExtrudeStep& step = *s->second.step;
+        const std::string& last = s->second.chain.back();
+        if (!step.mesh) {
+            MeshedBody meshed = meshBody(*step.body, ef->body, last, shortHash(step.key), accuracy);
+            meshMs += meshed.meshMs;
+            encodeMs += meshed.encodeMs;
+            step.mesh = std::move(meshed);
+        }
+        const auto tp = Clock::now();
+        bodyStep_[ef->body] = last;
         protocol::BodyResult body = step.mesh->info;
-        body.preview = previewed.count(ef->id) > 0;
+        body.preview = std::any_of(s->second.chain.begin(), s->second.chain.end(), [&](const std::string& id) { return previewed.count(id) > 0; });
         const std::int64_t shift = w.addBlock(step.mesh->block);
         for (protocol::BufferRef* ref : {&body.mesh.positions, &body.mesh.normals, &body.mesh.indices, &body.mesh.triangleFace, &body.mesh.edgePoints})
             ref->offset += shift;
         m.bodies.push_back(std::move(body));
+        placeMs += msSince(tp);
     }
     out.payload = std::move(w.bytes());
-    encodeMs += msSince(te);
+    encodeMs += placeMs;
 
     bool warning = false, error = false;
     for (const auto& s : m.steps) {

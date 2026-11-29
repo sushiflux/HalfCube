@@ -4,7 +4,7 @@
 import { useCallback, useMemo } from "react";
 import type { CommandError, CommandSource } from "../../commands/index.ts";
 import type { NamedView } from "../../document/types.ts";
-import { MAX_NAMED_VIEWS, nextViewName, viewsOf, type ViewKey } from "../../document/views.ts";
+import { MAX_NAMED_VIEWS, nextFreeKey, nextViewName, viewsOf, type ViewKey } from "../../document/views.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import type { Failure } from "./report.tsx";
@@ -77,10 +77,11 @@ export function useViewActions({ model, show, report }: ViewActionsOptions): Vie
   return useMemo<ViewActions>(
     () => ({
       async saveOnKey(key, source = "ui") {
-        // A view that is created gets the name in the language of the window; one that exists keeps its name.
-        const answer = await commands.run("view.save", { key, name: t("main.views.defaultName", { key }) }, { source });
+        // A view that is created gets a free default name in the language of the window; one that exists keeps its name.
+        const name = nextViewName(viewsOf(model.document.getSnapshot()), t("main.views.baseName"));
+        const answer = await commands.run("view.save", { key, name }, { source });
         if (answer.ok) {
-          info(t("main.views.saved", { key }));
+          info(t("main.views.saved", { key, name: (answer.result as { view: NamedView }).view.name }));
           return "done";
         }
         if (answer.error.code === "busy") {
@@ -109,7 +110,9 @@ export function useViewActions({ model, show, report }: ViewActionsOptions): Vie
 
       async add() {
         const name = nextViewName(viewsOf(model.document.getSnapshot()), t("main.views.baseName"));
-        const answer = await commands.run("view.add", { name }, { source: "ui" });
+        // The new view takes the next free digit key (1 to 9, then 0); with all ten taken it is still created, without a key.
+        const key = nextFreeKey(viewsOf(model.document.getSnapshot()));
+        const answer = key === null ? await commands.run("view.add", { name }, { source: "ui" }) : await commands.run("view.save", { key, name }, { source: "ui" });
         if (answer.ok) {
           const view = (answer.result as { view: NamedView }).view;
           info(t("main.views.added", { name: view.name }));

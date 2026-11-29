@@ -70,12 +70,12 @@ struct Named {
     TopoDS_Shape shape;
 };
 
-// Which step made which named parts, and how. The slice only has extrusions, which generate everything from the
-// sketch; changing steps (join, fillet) add "modified" and "deleted" entries and are chained by us, never with
-// BRepTools_History::Merge.
+// Which step made which named parts, and how. Extrusions generate their parts from the sketch or from the named edges
+// and vertices of a body face; a join adds "modified" and "deleted" entries for the names of its inputs. Each step's
+// names are carried by us from the names of the step before, never with BRepTools_History::Merge.
 struct OpHistory {
     struct Entry {
-        std::string input;    // sketch curve, point group or the profile ("profile")
+        std::string input;    // sketch curve, point group, the profile ("profile"), or a persistent name of an input body
         std::string relation; // generated, modified or deleted
         std::vector<std::string> outputs;
     };
@@ -106,6 +106,31 @@ struct ExtrudeOutcome {
 // carrying exactly one name.
 ExtrudeOutcome extrudeRegion(const RegionInfo& region, const sketch::Sketch& solved, const Frame& frame, const ExtrudeParams& p);
 
+// Extrudes a planar face of a body along its outward normal (a negative distance goes into the material) into a prism of
+// its own; the body itself is not changed. The face is copied, so the prism shares no topology with the body. Names:
+// <step>:start / :end for the caps, <step>:side:<edge name> per edge of the face, <step>:start|end:<edge name> for the
+// cap edges, <step>:lateral:<vertex name> per vertex, <step>:start|end:<vertex name> for the cap vertices; the edge and
+// vertex names are the body's persistent names, so the prism's names follow the body's. Checked like extrudeRegion:
+// valid, one solid, volume = face area x thickness, faces = edges of the face + 2. bodyId only goes into problem refs.
+ExtrudeOutcome extrudeFace(const BodyShape& source, const Named& face, const std::string& bodyId, const ExtrudeParams& p);
+
+// Fuses `tool` (an extruded part with its names) into `target` and carries the names through the boolean's history:
+// a face, edge or vertex the fuse leaves in place keeps its name; one it cuts into pieces gives each piece its name with
+// #1, #2 ... appended, ordered by position; where a part of the target and a part of the tool become one, the target's
+// name wins; a part the fuse removes loses its name (history entry "deleted"). Parts that the fuse creates from scratch
+// (intersection edges and vertices) are named after their neighbours: <step>:edge:<face>|<face>, <step>:vertex:<edge>|...
+// Then, as post-processing of the finished result, faces on one surface and edges on one curve are merged where a face
+// of the target meets a face of the tool (or two pieces of one face meet again); the merged part keeps the target's
+// name, and a part made whole from all pieces of one name gets that name back. Neither input is changed
+// (non-destructive boolean). Checks: valid; one solid (otherwise join_disjoint); the join adds material (otherwise
+// join_adds_nothing); volume = target + tool - their common volume (relative 1e-6), on the fused and again on the merged
+// result; the merge may only lower the counts of faces, edges and vertices. targetId only goes into problem refs.
+ExtrudeOutcome joinInto(const BodyShape& target, const BodyShape& tool, const std::string& featureId, const std::string& targetId);
+
+// The largest absolute coordinate of the shape when it reaches beyond the model extent (protocol::kMaxModelExtentMm,
+// with one micrometre of slack for the bounding box computation), otherwise nothing.
+std::optional<double> extentBeyondLimit(const TopoDS_Shape& shape);
+
 // Triangle mesh of a body: buffers in `block` with offsets relative to the block start.
 struct MeshedBody {
     protocol::BodyResult info;
@@ -113,6 +138,10 @@ struct MeshedBody {
     double meshMs = 0.0;
     double encodeMs = 0.0;
 };
+// The plane of a named face of a body (a point on the face and its outward normal, see FacePlane), or nothing when the face
+// is not planar. The same rule as BodyFace.plane, so a face that stays whole has the same plane in both.
+std::optional<protocol::FacePlane> facePlaneOf(const BodyShape& body, const Named& face);
+
 // The kind of surface a face lies on, as BodyFace.surface names it (plane, cylinder, cone, sphere, torus, bspline, other).
 const char* surfaceKindOf(const TopoDS_Face& face);
 

@@ -33,17 +33,19 @@ export interface ExtrudePanelProps {
   command: ExtrudeCommand;
   state: ExtrudeState;
   profileLabel: string | null;
+  /** "Fläche · Körper1" for a face input, or null. */
+  faceLabel?: string | null;
   /** The document: a failure names its steps and shapes ("Skizze1", "Rechteck 1") with it. */
   doc: HalfCubeDocument;
 }
 
-export function ExtrudePanel({ command, state, profileLabel, doc }: ExtrudePanelProps) {
+export function ExtrudePanel({ command, state, profileLabel, faceLabel = null, doc }: ExtrudePanelProps) {
   const { t, language } = useI18n();
   const failure = state.failure;
   const text = useMemo(() => (failure ? failureText(t, failure, { doc, decimalComma: language === "de" }) : null), [t, failure, doc, language]);
   return (
     <div data-overlay="" className="absolute top-[calc(var(--view-top,0px)+0.875rem)] left-3.5 z-[3] w-[372px]" data-testid="extrude-panel">
-      <ExtrudeDialog command={command} state={state} profileLabel={profileLabel} settings={doc.settings} />
+      <ExtrudeDialog command={command} state={state} profileLabel={profileLabel} faceLabel={faceLabel} settings={doc.settings} doc={doc} />
       {text ? (
         <div className="absolute top-full right-0 left-0 mt-2" data-testid="extrude-failure" data-code={text.code}>
           <ErrorNotice headline={text.title} code={text.code} details={text.blocks} />

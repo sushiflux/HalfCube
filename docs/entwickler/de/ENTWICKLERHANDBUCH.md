@@ -9,7 +9,7 @@ lang: "de"
 
 # 1 Über dieses Handbuch
 
-HalfCube befindet sich in früher Entwicklung. Dieses Handbuch ist noch unvollständig und wächst mit dem Code. Bisher beschreibt es die Update-Funktion des Windows-Programms die Projektdatei (.hcube), die automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister.
+HalfCube befindet sich in früher Entwicklung. Dieses Handbuch ist noch unvollständig und wächst mit dem Code. Bisher beschreibt es die Update-Funktion des Windows-Programms die Projektdatei (.hcube), die automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister und das Extrudieren einer Körperfläche.
 
 # 2 Update-Funktion (Windows-Programm)
 
@@ -141,7 +141,7 @@ Alle Anzeigen lesen Kunden-Changelogs derselben Form (Parser `app/src/updates/ch
 
 # 3 Projektdatei .hcube, Format 1
 
-Eine HalfCube-Projektdatei (`.hcube`) ist ein ZIP-Container mit dem Dokument als Text. Dieses Kapitel beschreibt Format 1 so, wie es im Code steht: Aufbau, Manifest, Prüfsumme, Lese- und Schreibregeln, Grenzen, Fehlercodes, atomares Speichern, Sperrdatei, Pfad-Token, Schließschutz, automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister.
+Eine HalfCube-Projektdatei (`.hcube`) ist ein ZIP-Container mit dem Dokument als Text. Dieses Kapitel beschreibt Format 1 so, wie es im Code steht: Aufbau, Manifest, Prüfsumme, Lese- und Schreibregeln, Grenzen, Fehlercodes, atomares Speichern, Sperrdatei, Pfad-Token, Schließschutz, automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister und das Extrudieren einer Körperfläche.
 
 ## 3.1 Überblick
 
@@ -321,6 +321,13 @@ Alle Werte sind Protokollkonstanten (`protocol/engine-protocol.json`) und stehen
 | `unpackedBytes` | `maxUnpackedBytes` | 536 870 912 (512 MiB) | Summe der angegebenen Größen aller Einträge. |
 | `compressionRatio` | `maxCompressionRatio` | 1000 | Verhältnis entpackt zu gepackt je Deflate-Eintrag; mehr gilt als Dekompressionsbombe. Gespeicherte Einträge müssen gleiche Größen angeben. |
 | `jsonDepth` | `maxJsonDepth` | 64 | Verschachtelung von Arrays und Objekten in Manifest und Verlauf. |
+| `modelExtent` | `maxModelExtentMm` | 500 000 (500 m) | Betrag jeder Länge und Koordinate des Modells in mm: Skizzenpunkte, Kreisradien, Längenmaße, Extrusionsdistanzen, Längenparameter, Zieh-Ziele. `actual` ist der gefundene Betrag in mm. |
+| `sketchConstraints` | `maxSketchConstraints` | 10 000 | Abhängigkeiten und Maße (Referenzmaße eingeschlossen) je Skizze. |
+| `sketchGeometry` | `maxSketchGeometry` | 10 000 | Punkte, Linien und Kreise zusammen je Skizze. |
+
+Die letzten drei Grenzen (Beschluss vom 2026-11-29) gelten für das Modell, nicht für die Datei. Sie werden in `model.sync` und `sketch.solve` geprüft, **bevor** Löser oder Kernel laufen. Beim Öffnen einer Datei ergibt ihre Überschreitung `HC-FILE-006` mit dem Namen der Grenze. Ein Wert innerhalb der Grenze, dessen Folge sie sprengt (etwa eine Maßkette, die sich aufaddiert, oder eine Fläche, die über die Grenze hinaus extrudiert wird), liefert kein `limit_exceeded`, sondern das Problem `extent_exceeded` (4.3): Die Skizze gilt als nicht gelöst, die Extrusion baut nichts.
+
+**Netzdichte.** Körper behalten die absolute Sehnenabweichung der Anzeigegenauigkeit; die Netzzeit wächst daher mit der Größe (Zylinder mit 500 m Radius und Höhe, gemessen am 2026-11-29: normal 3,1 s, fein 8,1 s, sehr fein 33,9 s). Skizzenflächen verwenden `max(0,05 mm, Größe der Fläche / 100 000)` als Abweichung (`kProfileRelativeDeflection`, `engine/src/model/geometry.cpp`): Bis 5 m ändert sich nichts, ein Kreis von 500 m braucht statt 1438 ms nur 13 ms.
 
 Größen- und Verhältnisgrenzen werden aus den Angaben des Inhaltsverzeichnisses geprüft, **bevor** entpackt wird; beim Entpacken erzwingt der Puffer die angegebene Größe.
 
@@ -334,7 +341,7 @@ Die Engine antwortet mit dem Protokollfehler (`code`, `message`, optional `detai
 | `damaged_project_file` (`HC-FILE-004`) | Abgeschnittener oder beschädigter Container (Endsatz fehlt bei ZIP-Anfang, Verzeichnis oder Lokalkopf unstimmig, Daten abgeschnitten, ungültige Deflate-Daten, falsche Länge, CRC-32 falsch), Pflichtfelder im Manifest fehlen, `historyDigest` stimmt nicht, `history.json` fehlt oder ist kein gültiges JSON-Objekt, `format` oder `documentId` weichen zwischen Manifest und Verlauf ab, genanntes Vorschaubild fehlt oder ist kein PNG. |
 | `refused_structure` (`HC-FILE-006`) | Aufbau, den die Engine nicht liest und nie lesen wird (Aufzählung unten). |
 | `newer_format` (`HC-FILE-005`) | `formatVersion` größer als `documentFormat`; `fileFormat` trägt die Version der Datei (höchstens 2^53 − 1). Kein Nur-Lesen-Modus (E84). |
-| `limit_exceeded` (`HC-FILE-006`) | Eine Grenze aus 3.8. |
+| `limit_exceeded` (`HC-FILE-006`) | Eine Grenze aus 3.8, auch eine Modellgrenze (`modelExtent`, `sketchConstraints`, `sketchGeometry`) in einer Datei; die Meldung nennt die Grenze. Beschädigung ohne Grenze bleibt `HC-FILE-004`. |
 
 Zu `refused_structure` gehören:
 
@@ -534,7 +541,7 @@ Die Seite zeigt jeden Fehler als Problemdialog oder ruhigen Hinweis mit Code, Da
 | `HC-FILE-003` | Keine Projektdatei (`not_a_project_file`). | Engine |
 | `HC-FILE-004` | Beschädigt (`damaged_project_file`) oder Dokumentprüfung nach dem Entpacken gescheitert. | Engine, Seite |
 | `HC-FILE-005` | Neuere Formatversion (`newer_format`). | Engine |
-| `HC-FILE-006` | Abgelehnter Aufbau oder überschrittene Grenze. | Engine |
+| `HC-FILE-006` | Abgelehnter Aufbau oder überschrittene Grenze (Datei- oder Modellgrenze, 3.8). | Engine |
 | `HC-FILE-010` bis `-014` | Speichern gescheitert (kein Platz, keine Rechte, Name ungültig, Datei benutzt, anderer Systemgrund). | Dateidienst |
 | `HC-FILE-015` | Die Engine konnte nicht packen. | Seite |
 | `HC-FILE-016` | Die Engine hat die Datei nicht gelesen (Fehler oder keine Antwort). | Seite |
@@ -560,3 +567,82 @@ Regeln des Registers (`app/src/commands/registry.ts`):
 - Das Register führt kein Protokoll der Befehle. Ein Journal, das Bedienung in bearbeitbaren Skriptcode verwandelt, gehört bewusst nicht zum Entwurf.
 
 **Besitz des offenen Dokuments** (`CommandWorkspace`, `app/src/commands/workspace.ts`): Der Arbeitsbereich ist der alleinige Besitzer der offenen Skizze. Die Oberfläche öffnet und beendet Skizzen über die Skizzenbefehle und liest den offenen Editor von dort. Eine von einem Befehl, Kürzel oder Test geöffnete Skizze ist die, die die Oberfläche zeigt; es gibt nie zwei Editoren auf demselben Dokument. Rückgängig innerhalb einer offenen Skizze reicht nur so weit zurück wie die Schritte in der Skizze. Der Arbeitsbereich verwaltet auch, welcher Dialog die Modellvorschau hält (`claimDialog`).
+
+# 4 Extrudieren einer Körperfläche
+
+Ein Extrudier-Schritt (`ExtrudeFeature`) beginnt entweder an einem Skizzenbereich oder an einer ebenen Fläche eines Körpers. Dieses Kapitel beschreibt das Datenmodell, das Verhalten der Engine, die Protokollfelder und Fehlercodes (Protokollversion 5) und die Auswertung der Fehler in der Oberfläche.
+
+## 4.1 ExtrudeFeature
+
+Quellen: `protocol/engine-protocol.json` (Typ `ExtrudeFeature`), `app/src/document/extrude-input.ts`, `app/src/document/validate.ts`.
+
+| Feld | Bedeutung |
+|---|---|
+| `profile` | Der Skizzenbereich (`ProfileRef`: Skizzenschritt und Bereich). Optional. |
+| `face` | Die ebene Körperfläche (`BodyFaceRef`: `body` = Körper-Id, `face` = dauerhafter Flächenname, z. B. `f12:side:l7`). Optional. |
+| `extent` | `oneSide` oder `symmetric`. Bei `symmetric` ist `distance` die Gesamtdicke. |
+| `distance` | Länge in mm, nicht 0. Positiv läuft entlang der Normalen, bei einer Fläche also nach außen; negativ in das Material hinein. |
+| `operation` | `newBody` oder `join`. |
+| `body` | `newBody`: Id des neuen Körpers, den dieser Schritt erzeugt. `join`: Id des Zielkörpers, in den der Schritt hineinvereinigt; bei einer Fläche meist der eigene Körper der Fläche. |
+
+Regeln:
+
+- **Genau ein Eingang.** `profile` und `face` schließen sich aus; genau eines ist gesetzt. Das JSON-Schema kann „genau eines von“ nicht ausdrücken, deshalb prüft es `extrusionProblems` (aufgerufen aus `validate.ts`); die Engine prüft dasselbe und antwortet mit `bad_document`. `extrudeInputOf` unterscheidet die beiden Fälle.
+- **Aus einem früheren Schritt.** Der Körper der Fläche und der Zielkörper von `join` müssen von einem früheren Schritt der Zeitleiste erzeugt worden sein; ebenso muss die Skizze von `profile` ein früherer Schritt sein. `extrusionProblems` meldet jeden Verstoß mit Pfad (`document.timeline[i]…`). `bodiesBefore` liefert die Körper, die ein Schritt an dieser Stelle verwenden darf; `laterUsesOfBody` die späteren Schritte, die ihre Grundlage verlieren, wenn ein Schritt aufhört, einen Körper zu erzeugen.
+- **Fläche nach Name.** Die Fläche wird bei jedem Neuaufbau über ihren Namen an dem Körper gesucht, wie er unmittelbar vor diesem Schritt ist. Die Engine rät nie einen Ersatz.
+- **Rückwärtsverträglich.** Beide Felder sind im gespeicherten Format optional: Jedes ältere Dokument hat `profile`. Ein älteres Programm lehnt ein Dokument mit `face` ab (sein Schema kennt das Feld nicht); das ist beabsichtigt.
+- **Vorgabe der Oberfläche.** `defaultExtrudeOperation(input)`: Ein Skizzenbereich ergibt `newBody`; eine Körperfläche ergibt `join` mit dem Körper der Fläche als Ziel (das Extrudat wächst aus diesem Körper heraus).
+
+## 4.2 Verhalten der Engine
+
+Quellen: `engine/src/model/geometry.cpp` (`extrudeFace`, `joinInto`, `mergeSameDomain`, `carryNames`, `planeOfFace`), `engine/src/model/model.cpp`.
+
+1. **Prisma aus der Fläche.** `extrudeFace` sucht die Fläche am Körper des vorherigen Standes (`findNamed`) und zieht sie entlang ihrer nach außen zeigenden Normalen zu einem Prisma. Ist sie nicht eben, scheitert der Schritt mit `face_not_planar`.
+2. **Vereinigen.** Bei `join` verschmilzt `joinInto` das Prisma mit dem Zielkörper (`BRepAlgoAPI_Fuse`, nicht zerstörend, damit die zwischengespeicherten Körper früherer Schritte unverändert bleiben). Der Körper behält seine Id.
+3. **Prüfungen nach dem Schritt** (`checkResult`, `kernel::inspectShape`): `BRepCheck` (gültiger Körper), genau ein Volumenkörper (sonst `join_disjoint`), plausible Flächenzahl und die **Volumenidentität**: erwartet wird `V(Ziel) + V(Prisma) − V(gemeinsamer Teil)`, der gemeinsame Teil wird unabhängig per Schnitt berechnet. Ist das Ergebnis nicht größer als der Zielkörper, fügt der Schritt kein Material hinzu (`join_adds_nothing`). Abweichungen ergeben `result_invalid` oder `result_implausible`; die Zahlen stehen in `StepStatus.check`.
+4. **Zusammenfassen.** `mergeSameDomain` fasst nach dem Vereinigen Flächen auf derselben Fläche und Kanten auf derselben Kurve zusammen, **nur dort, wo der Schritt den Körper berührt**: über Kanten, an denen eine Fläche des Körpers auf eine Fläche des Prismas trifft (deren Namen beginnen mit `<Schritt>:`), und über Kanten zwischen zwei Teilen einer Fläche, die das Vereinigen zerteilt hat. Flächen, die vorher getrennt waren (zwei Skizzenlinien auf einer Geraden ergeben zwei Seitenflächen), bleiben getrennt. Es gibt zwei Durchgänge mit je eigenem Verlauf: erst Flächen, dann Kanten. Danach laufen alle Prüfungen aus Punkt 3 noch einmal; das Zusammenfassen darf nur Flächen und Kanten verbinden, nie den Körper ändern (mehr Flächen, Kanten oder Ecken als vorher ergeben `result_implausible`).
+5. **Benennung** (`carryNames`, `carryBody`). Die Namen wandern über die Verläufe (History) von Vereinigen und Zusammenfassen auf das Ergebnis; es wird nichts nach der Lage geraten.
+   - Wo Teile des Körpers und des Prismas eins werden, **gewinnt der Name des Körpers** (seine Namen werden zuerst vergeben, Namen des Schritts zuletzt).
+   - Zerteilt das Vereinigen eine Fläche, bekommt jedes Teil den Namen mit angehängtem `#1`, `#2` … (nach Lage geordnet).
+   - Kommen die Teile wieder zu einer Fläche zusammen, **trägt sie ihren ursprünglichen Namen** wieder (ohne `#`).
+   - Eine Fläche, die der Schritt entfernt (die Startfläche, wo sie am Körper liegt), verliert ihren Namen.
+   - Beispiel: Wird die Oberseite eines Quaders noch einmal extrudiert, ist die Seitenfläche weiter `f2:side:l2`, jetzt über die ganze Höhe.
+   - Findet ein Teil keinen Namen, scheitert der Schritt mit `kernel_failed`, statt einen Namen zu erfinden.
+
+Scheitert ein Schritt, bleibt er in der Zeitleiste stehen und der Körper behält den Stand des letzten erfolgreichen Schritts; spätere Schritte, die ihn brauchen, scheitern mit `upstream_failed`.
+
+## 4.3 Protokollfelder und Fehlercodes (Protokollversion 5)
+
+Quelle: `protocol/engine-protocol.json` (`protocol.version` = 5); daraus erzeugt `protocol/generate.mjs` den C++- und den TypeScript-Code.
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `BodyFace.plane` | `FacePlane`, optional | Bei einer ebenen Fläche (`surface` = `plane`) ihre Ebene, für Vorschau und Griffe; bei jeder anderen Fläche fehlt das Feld. |
+| `FacePlane.point` | `Vec3` | Ein Punkt auf der Fläche selbst (der Flächenschwerpunkt, wenn er auf der Fläche liegt, sonst der nächste Punkt der Fläche auf einem 32 × 32-Raster; `planeOfFace`). |
+| `FacePlane.normal` | `Vec3` | Einheitsnormale, aus dem Material heraus. Eine positive `distance` wächst in diese Richtung. |
+| `StepStatus.inputPlane` | `FacePlane`, optional | Bei einer Flächen-Extrusion die Ebene der Eingangsfläche so, wie der Körper unmittelbar vor dem Schritt war (ein Vereinigen verbraucht die Fläche meist). Vorhanden, sobald die Fläche gefunden und eben war, auch wenn der Schritt später scheitert; fehlt bei Skizzeneingang, `face_not_found`, `face_not_planar` und `upstream_failed`. Unabhängig von Distanz, Ausdehnung und Operation des Schritts. |
+
+| Fehlercode | Wann | `refs` / `values` |
+|---|---|---|
+| `face_not_found` | Der Körper hat die Fläche an dieser Stelle der Zeitleiste nicht (ein früherer Schritt hat sie entfernt oder zerteilt). Nie geraten; die Fläche muss neu gewählt werden. | `refs`: Körper-Id, Flächenname |
+| `face_not_planar` | Die Fläche ist nicht eben. | `refs`: Körper-Id, Flächenname |
+| `join_disjoint` | Das Extrudat berührt den Zielkörper nicht; das Ergebnis wären getrennte Volumenkörper. | `refs`: Zielkörper; `values`: `solids` |
+| `extent_exceeded` | Eine gelöste Skizze oder ein gebauter Körper reicht weiter als `maxModelExtentMm` vom Ursprung, obwohl jeder Wert des Dokuments innerhalb der Grenze liegt. Die Skizze gilt als nicht gelöst (Status `failed`, Geometrie wie gesendet) und hat keine Flächen; die Extrusion baut nichts. | `refs`: Skizzenelement oder Körper; `values`: `extent` (größter erreichter Betrag, mm), `allowed` (mm) |
+| `join_adds_nothing` | Das Extrudat liegt im Zielkörper; das Vereinigen fügt kein Material hinzu (z. B. eine Fläche mit negativer Distanz in den eigenen Körper). | `refs`: Zielkörper; `values`: `volume`, `targetVolume` |
+| `upstream_failed` | Ein Schritt, auf dem dieser aufbaut, ist gescheitert (auch: die Fläche stammt von einem Schritt, der im selben Neuaufbau scheiterte, oder der Körper fehlt). | `refs`: der gescheiterte Schritt |
+
+## 4.4 Fehler in Baum und Zeitleiste
+
+Quelle: `app/src/model/step-failures.ts`. Baum und Zeitleiste lesen die Schrittzustände der Engine (`ModelView.steps`, Typ `StepStatus`) und fragen nur diese beiden Funktionen:
+
+- `stepFailure(steps, featureId)` liefert den Fehler eines Schritts oder `null`, wenn er nicht scheiterte (Zustand `ok`, `warning`, `skipped` oder nicht in der Antwort).
+- `stepFailures(steps)` liefert alle gescheiterten Schritte in der Reihenfolge der Zeitleiste.
+
+Ein `StepFailure` hat vier Felder:
+
+| Feld | Bedeutung |
+|---|---|
+| `featureId` | Der Schritt selbst. |
+| `problem` | Die eigene Antwort der Engine für diesen Schritt. |
+| `cause` | Der Schritt, dessen eigenes Problem es ist: Bei `upstream_failed` folgt die Funktion den `refs` bis zum ersten Schritt, der aus eigenem Grund scheiterte (Schleifen brechen ab). So zeigt eine lange Kette auf den einen Schritt, den man beheben muss. |
+| `causeProblem` | Das Problem dieses Verursachers (gleich `problem`, wenn der Schritt aus eigenem Grund scheiterte). |

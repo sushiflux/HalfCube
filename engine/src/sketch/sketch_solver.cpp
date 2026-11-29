@@ -1,5 +1,6 @@
 #include "sketch/sketch_solver.hpp"
 
+#include "generated/protocol.hpp"
 #include "sketch/sketch_check.hpp"
 
 #include <GCS.h>
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <numbers>
 #include <set>
 #include <stdexcept>
@@ -19,6 +21,15 @@ namespace hc::sketch {
 namespace {
 
 using Clock = std::chrono::steady_clock;
+
+// Every length and coordinate of the model lies within this many mm of the origin in each axis (see the protocol).
+constexpr double kMaxExtent = static_cast<double>(protocol::kMaxModelExtentMm);
+
+std::string mmText(double v) {
+    char buf[40];
+    std::snprintf(buf, sizeof buf, "%.10g", v);
+    return buf;
+}
 
 // Every solver parameter of one planegcs system, in one block whose size is fixed before the first parameter is
 // added (see the header for why). Adding past the counted size is a programming error: a reallocation would
@@ -94,7 +105,49 @@ std::size_t expectedRefs(ConstraintType t) {
     }
 }
 
+// Lengths and coordinates must be finite and within the model extent; checked before planegcs sees a value, because
+// huge values make the solver and later the geometry kernel and the mesher hang or crash.
+void needExtent(double v, const std::string& what) {
+    if (!std::isfinite(v)) throw SketchError(what + " is not a finite number.");
+    if (std::abs(v) > kMaxExtent)
+        throw SketchLimitError(what + " is " + mmText(v) + " mm; every length and coordinate may be at most " + mmText(kMaxExtent) + " mm (" +
+                                   mmText(kMaxExtent / 1000.0) + " m) in absolute value.",
+                               "modelExtent", std::abs(v), kMaxExtent);
+}
+
+// The size limits of the protocol, checked before anything walks the lists element by element.
+void validateCounts(const Sketch& s) {
+    const std::size_t constraints = s.constraints.size();
+    if (constraints > protocol::kMaxSketchConstraints)
+        throw SketchLimitError("The sketch has " + std::to_string(constraints) + " constraints and dimensions; a sketch may have at most " +
+                                   std::to_string(protocol::kMaxSketchConstraints) + ".",
+                               "sketchConstraints", static_cast<double>(constraints), static_cast<double>(protocol::kMaxSketchConstraints));
+    const std::size_t geometry = s.points.size() + s.lines.size() + s.circles.size() + s.arcs.size();
+    if (geometry > protocol::kMaxSketchGeometry)
+        throw SketchLimitError("The sketch has " + std::to_string(geometry) + " points, lines and circles; a sketch may have at most " +
+                                   std::to_string(protocol::kMaxSketchGeometry) + ".",
+                               "sketchGeometry", static_cast<double>(geometry), static_cast<double>(protocol::kMaxSketchGeometry));
+}
+
+// Constraint types whose value is a length in mm (the others carry an angle in rad or no value).
+bool isLength(ConstraintType t) {
+    switch (t) {
+    case ConstraintType::Distance:
+    case ConstraintType::DistanceX:
+    case ConstraintType::DistanceY:
+    case ConstraintType::Radius:
+    case ConstraintType::Diameter:
+    case ConstraintType::DistancePointLine:
+    case ConstraintType::DistanceLineLine:
+    case ConstraintType::DistancePointCircle:
+    case ConstraintType::DistanceCircleLine:
+    case ConstraintType::DistanceCircleCircle: return true;
+    default: return false;
+    }
+}
+
 void validate(const Sketch& s) {
+    validateCounts(s);
     std::set<std::string> ids;
     const auto claim = [&ids](const std::string& id, const char* kind) {
         if (id.empty()) throw SketchError(std::string("A ") + kind + " of the sketch has an empty id.");
@@ -106,8 +159,8 @@ void validate(const Sketch& s) {
     };
     for (const Point& p : s.points) {
         claim(p.id, "point");
-        finite(p.x, "The x coordinate of point \"" + p.id + "\"");
-        finite(p.y, "The y coordinate of point \"" + p.id + "\"");
+        needExtent(p.x, "The x coordinate of point \"" + p.id + "\"");
+        needExtent(p.y, "The y coordinate of point \"" + p.id + "\"");
     }
     const auto needPoint = [&s](const std::string& id, const std::string& owner) {
         if (!s.point(id)) throw SketchError(owner + " refers to \"" + id + "\", which is no point of the sketch.");
@@ -121,7 +174,7 @@ void validate(const Sketch& s) {
     for (const Circle& c : s.circles) {
         claim(c.id, "circle");
         needPoint(c.center, "Circle \"" + c.id + "\"");
-        finite(c.radius, "The radius of circle \"" + c.id + "\"");
+        needExtent(c.radius, "The radius of circle \"" + c.id + "\"");
         if (!(c.radius > 0.0)) throw SketchError("Circle \"" + c.id + "\" needs a radius greater than 0 mm.");
     }
     for (const Arc& a : s.arcs) {
@@ -129,6 +182,7 @@ void validate(const Sketch& s) {
         needPoint(a.center, "Arc \"" + a.id + "\"");
         needPoint(a.start, "Arc \"" + a.id + "\"");
         needPoint(a.end, "Arc \"" + a.id + "\"");
+        needExtent(a.radius, "The radius of arc \"" + a.id + "\"");
         if (!(a.radius > 0.0)) throw SketchError("Arc \"" + a.id + "\" needs a radius greater than 0 mm.");
     }
     std::set<std::string> constraintIds;
@@ -146,7 +200,8 @@ void validate(const Sketch& s) {
         for (std::size_t i = 0; i < c.refs.size(); ++i)
             if (isReserved(c.refs[i]) && c.refs[i] != kOrigin && c.refs[i] != kAxisU && c.refs[i] != kAxisV)
                 throw SketchError("Constraint \"" + c.id + "\" refers to \"" + c.refs[i] + "\"; the fixed references are @origin, @axisU and @axisV.");
-        if (hasValue(c.type)) finite(c.value, "The value of constraint \"" + c.id + "\"");
+        if (isLength(c.type)) needExtent(c.value, "The value of dimension \"" + c.id + "\" (" + nameOf(c.type) + ")");
+        else if (hasValue(c.type)) finite(c.value, "The value of constraint \"" + c.id + "\"");
         const bool positive = c.type == ConstraintType::Distance || c.type == ConstraintType::Radius || c.type == ConstraintType::Diameter ||
                               c.type == ConstraintType::DistancePointLine || c.type == ConstraintType::DistanceLineLine ||
                               c.type == ConstraintType::DistancePointCircle || c.type == ConstraintType::DistanceCircleLine ||
@@ -168,6 +223,8 @@ void validateDrag(const Sketch& s, const std::vector<DragTarget>& drag) {
         if (!s.point(d.point)) throw SketchError("The drag target refers to \"" + d.point + "\", which is no point of the sketch.");
         if (!seen.insert(d.point).second) throw SketchError("The point \"" + d.point + "\" is dragged twice.");
         if (!std::isfinite(d.x) || !std::isfinite(d.y)) throw SketchError("The drag target of point \"" + d.point + "\" is not a finite position.");
+        needExtent(d.x, "The x coordinate of the drag target of point \"" + d.point + "\"");
+        needExtent(d.y, "The y coordinate of the drag target of point \"" + d.point + "\"");
     }
 }
 
@@ -473,6 +530,28 @@ void addRefs(const Sketch& s, const std::string& constraintId, std::set<std::str
                 if (!isReserved(r)) out.insert(r);
 }
 
+// The first point or circle of solved geometry that reaches beyond the model extent, or nothing. Every value of the input
+// is within it, but a solution can still leave it (a chain of dimensions that adds up); such a sketch is not solved,
+// so neither the geometry kernel nor the document ever sees geometry beyond the limit.
+std::optional<ExtentOverrun> overrun(const Sketch& g) {
+    for (const Point& p : g.points) {
+        const double reach = std::max(std::abs(p.x), std::abs(p.y));
+        if (!(reach <= kMaxExtent)) return ExtentOverrun{p.id, reach};
+    }
+    const auto rim = [&](const std::string& id, const std::string& center, double radius) -> std::optional<ExtentOverrun> {
+        const Point* m = g.point(center);
+        if (!m) return std::nullopt;
+        const double reach = std::max(std::abs(m->x), std::abs(m->y)) + std::abs(radius);
+        if (!(reach <= kMaxExtent)) return ExtentOverrun{id, reach};
+        return std::nullopt;
+    };
+    for (const Circle& c : g.circles)
+        if (auto o = rim(c.id, c.center, c.radius)) return o;
+    for (const Arc& a : g.arcs)
+        if (auto o = rim(a.id, a.center, a.radius)) return o;
+    return std::nullopt;
+}
+
 } // namespace
 
 const char* nameOf(SolveStatus s) {
@@ -533,7 +612,10 @@ SolveResult solveDrag(const Sketch& sketch, const SolveOptions& options) {
                 longest = std::max(longest, std::hypot(d.x - p->x, d.y - p->y));
             }
             const double stepLength = options.maxDragStepMm > 0.0 ? options.maxDragStepMm : 1.0;
-            const int steps = std::clamp(static_cast<int>(std::ceil(longest / stepLength)), 1, std::max(1, options.maxDragSteps));
+            // Clamped as a double first: casting an infinite or NaN quotient to int is undefined behaviour.
+            const int maxSteps = std::max(1, options.maxDragSteps);
+            const double wanted = std::ceil(longest / stepLength);
+            const int steps = std::isfinite(wanted) ? static_cast<int>(std::clamp(wanted, 1.0, static_cast<double>(maxSteps))) : maxSteps;
             r.status = SolveStatus::Solved;
             for (int k = 1; k <= steps; ++k) {
                 const double t = static_cast<double>(k) / steps;
@@ -553,6 +635,14 @@ SolveResult solveDrag(const Sketch& sketch, const SolveOptions& options) {
             }
             if (outcome.steps == 0) r.status = SolveStatus::Failed;
             else m.readBack(r.geometry);
+            if (outcome.steps > 0) {
+                if (auto o = overrun(r.geometry)) {
+                    r.extent = std::move(o);
+                    r.geometry = sketch;
+                    r.status = SolveStatus::Failed;
+                    outcome.complete = false;
+                }
+            }
         }
         if (options.diagnose && r.status != SolveStatus::Failed) m.freedom(r);
     }
@@ -603,6 +693,11 @@ SolveResult solve(const Sketch& sketch, const SolveOptions& options) {
                 m.sys.applySolution();
                 m.readBack(r.geometry);
                 r.status = SolveStatus::Solved;
+                if (auto o = overrun(r.geometry)) {
+                    r.extent = std::move(o);
+                    r.geometry = sketch;
+                    r.status = SolveStatus::Failed;
+                }
             } else {
                 r.status = SolveStatus::Failed;
             }

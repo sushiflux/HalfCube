@@ -18,4 +18,30 @@ the "Distributable Code" section of the Microsoft Software License Terms for Vis
 https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
 
 These files are Microsoft's property and stay under Microsoft's terms. They are not part of HalfCube's own license and are
-not covered by it.
+not covered by it. In particular, the permission to modify and to reverse engineer in HalfCube's license does not extend to them.
+
+Microsoft's terms require that everyone who receives these files with HalfCube agrees to terms that protect them at least as
+much as Microsoft's own terms do. By installing or using HalfCube, you agree to the following for these files:
+
+(1) You may use them only as part of HalfCube, to run HalfCube. You may not share, publish, rent or lease them, offer them
+as a stand-alone product, or combine them with other applications for others to use.
+
+(2) You may not modify them.
+
+(3) You may not reverse engineer, decompile or disassemble them, or otherwise try to derive their source code, except to the
+extent that applicable law allows this despite this restriction.
+
+(4) You may not work around technical limitations in them.
+
+(5) You may not remove, minimize, block or modify any notices of Microsoft or its suppliers in them.
+
+(6) You may not use them in any way that is against the law. You must comply with the export laws and regulations that apply
+to them.
+
+(7) They are provided "as is". To the extent that applicable law permits, Microsoft and its suppliers give no warranty for
+them, and you can recover from Microsoft and its suppliers only direct damages up to U.S. $5.00, and no other damages.
+
+If you pass on a copy of HalfCube that contains these files, you must make the recipient agree to the terms in this section.
+
+The same section is part of the file NOTICE that comes with HalfCube.
+

@@ -53,6 +53,7 @@ import type { EditOutcome, LineOptions, PointInput, SketchDrag, SketchEditor, Sk
 import { SKETCH_SOLVE_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
 import { LatestOnly } from "./latest-only.ts";
 import { applySolved, sketchViewOf } from "./sketch-view.ts";
+import { MAX_MODEL_EXTENT_MM, sketchLimitFindings } from "../document/model-limits.ts";
 
 export interface SketchEditorDeps {
   link: EngineLink;
@@ -498,6 +499,24 @@ export class SketchEditorImpl implements SketchEditor {
   }
 
   private async solveAndCommit(feature: SketchFeature, proposed: SketchData): Promise<EditOutcome> {
+    // A point drawn far out in a zoomed-out view, or a value beyond the model limit: refused here with the same problem the
+    // engine reports for geometry beyond the limit, so the user reads one text and the engine never gets the sketch.
+    const beyond = sketchLimitFindings(proposed, "sketch").find((f) => f.what === "modelExtent");
+    if (beyond) {
+      this.setView(this.committedView);
+      return {
+        ok: false,
+        reason: "rejected",
+        problem: {
+          code: "extent_exceeded",
+          message: `${beyond.path} is ${beyond.actual} mm in absolute value; every length and coordinate may be at most ${MAX_MODEL_EXTENT_MM} mm.`,
+          refs: refOf(proposed, beyond.path),
+          values: { extent: beyond.actual, allowed: MAX_MODEL_EXTENT_MM },
+        },
+        conflicting: [],
+        redundant: [],
+      };
+    }
     let reply: Solve;
     try {
       reply = await this.solveRaw(feature, proposed, true);
@@ -547,6 +566,14 @@ export class SketchEditorImpl implements SketchEditor {
 }
 
 // ---------------------------------------------------------------------------------------------------- helpers
+
+/** The id of the element a limit finding's path points at ("sketch.points[3].x" gives that point's id), or none. */
+function refOf(sketch: SketchData, path: string): string[] {
+  const m = /^sketch\.(points|circles|constraints)\[(\d+)\]/.exec(path);
+  if (!m) return [];
+  const item = sketch[m[1] as "points" | "circles" | "constraints"][Number(m[2])];
+  return item ? [item.id] : [];
+}
 
 /** A mutable copy of a sketch for one edit; ids come from the store's counter (never reused). */
 class Draft {

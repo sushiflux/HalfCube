@@ -1,7 +1,7 @@
 {
   "name": "sync-hole-symmetric",
   "recordedWith": {
-    "engine": "v2026.11.10.4.7806",
+    "engine": "v2026.11.11.37.70921",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -222,7 +222,7 @@
   "reply": {
     "type": "modelResult",
     "replyTo": null,
-    "revision": 3,
+    "revision": 1,
     "purpose": "commit",
     "outcome": "ok",
     "steps": [
@@ -230,13 +230,13 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.2156
+        "ms": 0.3853
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 3.4705,
+        "ms": 1.864,
         "check": {
           "valid": true,
           "volume": 23214.601836602553,
@@ -272,37 +272,109 @@
             "name": "f2:start",
             "surface": "plane",
             "triangleStart": 0,
-            "triangleCount": 40
+            "triangleCount": 40,
+            "plane": {
+              "point": {
+                "x": 30.338320755585436,
+                "y": 20,
+                "z": -5
+              },
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": -1
+              }
+            }
           },
           {
             "name": "f2:end",
             "surface": "plane",
             "triangleStart": 40,
-            "triangleCount": 40
+            "triangleCount": 40,
+            "plane": {
+              "point": {
+                "x": 30.338320755585436,
+                "y": 20,
+                "z": 5
+              },
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": 1
+              }
+            }
           },
           {
             "name": "f2:side:l1",
             "surface": "plane",
             "triangleStart": 80,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 30,
+                "y": 0,
+                "z": 1.7763568394002506e-16
+              },
+              "normal": {
+                "x": 0,
+                "y": -1,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:l2",
             "surface": "plane",
             "triangleStart": 82,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 60,
+                "y": 20,
+                "z": 2.2204460492503135e-17
+              },
+              "normal": {
+                "x": 1,
+                "y": 0,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:l3",
             "surface": "plane",
             "triangleStart": 84,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 30,
+                "y": 40,
+                "z": 1.7763568394002506e-16
+              },
+              "normal": {
+                "x": 0,
+                "y": 1,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:l4",
             "surface": "plane",
             "triangleStart": 86,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 0,
+                "y": 20,
+                "z": 2.2204460492503135e-17
+              },
+              "normal": {
+                "x": -1,
+                "y": 0,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:c1",
@@ -411,10 +483,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 2.0934000000000004,
-      "meshMs": 1.1718,
-      "encodeMs": 0.4511,
-      "totalMs": 3.7163
+      "rebuildMs": 2.3039999999999994,
+      "meshMs": 1.6432,
+      "encodeMs": 0.6978,
+      "totalMs": 4.645
     }
   },
   "payload": "sync-hole-symmetric.bin"

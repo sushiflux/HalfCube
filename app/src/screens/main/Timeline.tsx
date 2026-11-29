@@ -31,7 +31,7 @@ type Translate = ReturnType<typeof useT>;
 
 function stateText(t: Translate, step: TimelineStep): string {
   if (step.draft) return t("main.timeline.draft", { name: step.label });
-  if (step.state === "error") return t("main.timeline.stepFailed", { name: step.label });
+  if (step.state === "error") return step.reason ? t("main.stepFailure.timeline", { name: step.label, reason: step.reason }) : t("main.timeline.stepFailed", { name: step.label });
   if (step.state === "warning") return t("main.timeline.stepWarning", { name: step.label });
   return step.label;
 }

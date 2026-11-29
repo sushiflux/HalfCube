@@ -10,6 +10,7 @@
 // Sketch coordinates (points, label positions) are plain numbers in mm, like everywhere in the model layer.
 import { parseQuantity, type ParseOptions, type QuantityErrorCode, type QuantityKind } from "../document/quantity.ts";
 import type { DocumentSettings, LengthUnit, Quantity, Vec2 } from "../document/types.ts";
+import { MAX_MODEL_EXTENT_MM } from "../document/model-limits.ts";
 import { LENGTH_UNITS } from "../document/units.ts";
 import type { PointInput } from "../model/editors.ts";
 
@@ -239,7 +240,7 @@ const QUANTITY_MESSAGES: Record<QuantityErrorCode, string> = {
   wrongUnit: "has a unit of the wrong kind",
   notPositive: "must be greater than zero",
   zero: "must not be zero",
-  tooLarge: "is beyond the accepted range (100 m, ten turns)",
+  tooLarge: `is beyond the accepted range (${MAX_MODEL_EXTENT_MM / 1000} m, ten turns)`,
 };
 
 /** The text document/quantity.ts reads for an input: the text itself, or "<value> <unit>" for the object form. */

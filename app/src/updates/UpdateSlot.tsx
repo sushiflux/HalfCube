@@ -7,10 +7,10 @@ import { useI18n } from "../i18n/runtime.ts";
 import type { MessageKey } from "../i18n/types.ts";
 import { Button } from "../ui/Button.tsx";
 import { cx } from "../ui/cx.ts";
-import { IconCircleCheck, IconRefresh, IconSettings, IconSparkles } from "../ui/icons.tsx";
+import { IconCircleCheck, IconCube, IconRefresh, IconSettings, IconSparkles } from "../ui/icons.tsx";
 import { Tip } from "../ui/Tip.tsx";
 import { Glyph } from "../ui/Glyph.tsx";
-import { cancelInstallOnExit, openNews, openSettings, openUpdateError, openUpdateWindow, requestRestart, startDownload } from "./actions.ts";
+import { cancelInstallOnExit, openFeatures, openNews, openSettings, openUpdateError, openUpdateWindow, requestRestart, startDownload } from "./actions.ts";
 import { useUpdates, updates } from "./controller.ts";
 import { describeWhen, formatProgressSize, useNow } from "./format.ts";
 import { Ring, TriangleBadge } from "./InfoButton.tsx";
@@ -232,6 +232,9 @@ function SlotCard({ state, lastCheckAt, t }: { state: SupportedState; lastCheckA
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2">
         <LinkButton onClick={openNews} icon={<IconSparkles />} testId="update-news-link">
           {t("updates.showNews")}
+        </LinkButton>
+        <LinkButton onClick={openFeatures} icon={<IconCube />} testId="about-features-link">
+          {t("features.link")}
         </LinkButton>
         <LinkButton onClick={() => openSettings("updates")} icon={<IconSettings />} testId="update-settings-link">
           {t("updates.updateSettings")}

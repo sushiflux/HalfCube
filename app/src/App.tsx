@@ -2,6 +2,7 @@ import { MotionConfig } from "motion/react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { AboutDialog } from "./about/AboutDialog.tsx";
 import { devParams } from "./dev/params.ts";
+import { FeaturesDialog } from "./features/FeaturesDialog.tsx";
 import { FileDialogs } from "./files/FileDialogs.tsx";
 import { getFileServices } from "./files/host.ts";
 import { useI18n } from "./i18n/runtime.ts";
@@ -143,6 +144,9 @@ function Shell() {
 
       {/* One view for the whole window, over the main window and over the welcome screen; its state is in the address. */}
       <AboutDialog ready={startupDone} />
+
+      {/* The feature overview "Was kann HalfCube?": from the welcome screen and from "About HalfCube"; its state is in the address too. */}
+      <FeaturesDialog ready={startupDone} />
 
       {/* The update function: automatic checks, the update windows, "What's new" after an update. */}
       <UpdatesHost ready={startupDone} welcomeOpen={welcomeOpen} />

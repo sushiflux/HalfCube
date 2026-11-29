@@ -171,6 +171,11 @@ describe("the extrude dialog owns the model preview", () => {
     const depth = undoDepth(s.store);
     const dialog = extrudeDialog(s);
     dialog.begin({ sketchId: sketch, regionId: region });
+    // A typed 0 is no length: OK does nothing until a length is typed (the start is 10 mm).
+    dialog.setText("0");
+    expect(await dialog.confirm()).toBeNull();
+    expect(undoDepth(s.store)).toBe(depth);
+    dialog.setText("10");
     await flush();
     const outcome = await dialog.confirm();
     expect(outcome).toEqual({ ok: true });

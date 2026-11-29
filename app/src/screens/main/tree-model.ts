@@ -37,6 +37,10 @@ export interface TreeRow {
   featureId?: string;
   bodyId?: string;
   state?: StepState;
+  /** A body row: the step that failed on the body (a later step that joins into it or extrudes one of its faces, or the step that made it). */
+  failedStepId?: string;
+  /** Why the step behind the row failed (and which step to fix, when it is another one); only on a failed step. */
+  reason?: string;
   /** The saved view behind a "view" row. */
   viewId?: string;
   /** The number of views, on the "views" node, or of analysis entries, on the "analyses" node. */
@@ -96,8 +100,7 @@ export const viewRowId = (viewId: string): string => `view:${viewId}`;
 
 /**
  * The node "Ansichten" and, when it is open, one row per saved view in the order they were saved. The node belongs to the document,
- * not to a component, so it stands below the component rows and outside the active component's band. The row of the digit keys
- * under the node is not a row of this list (it is a control, see ViewKeyStrip).
+ * not to a component, so it stands below the component rows and outside the active component's band.
  */
 export function viewRows(views: readonly NamedView[], expanded: boolean, text: { views: string }): TreeRow[] {
   const rows: TreeRow[] = [{ id: VIEWS_ROW_ID, kind: "views", label: text.views, depth: 0, hasChildren: true, expanded, count: views.length }];
@@ -140,6 +143,19 @@ export function fitTargetOfRow(row: TreeRow | undefined, doc: Pick<HalfCubeDocum
 
 /** Rows that are open when the window starts. */
 export const initiallyExpanded: readonly string[] = ["component:root", "folder:sketches", "folder:bodies"];
+
+/**
+ * The state a body row shows: the step that made it, and every later step that works on the body (a join into it, an extrusion of one of
+ * its faces). A failure of any of them is shown at the body, with the step that failed; a warning only when nothing failed.
+ */
+function bodyState(doc: Pick<HalfCubeDocument, "timeline">, stateOf: ReadonlyMap<string, StepState>, body: { id: string; createdBy: string }): { state: StepState | undefined; failedStepId?: string } {
+  const ids = [body.createdBy];
+  for (const f of doc.timeline) if (f.type === "extrude" && f.id !== body.createdBy && (f.face?.body === body.id || (f.operation === "join" && f.body === body.id))) ids.push(f.id);
+  const failed = ids.find((id) => stateOf.get(id) === "error");
+  if (failed) return { state: "error", failedStepId: failed };
+  const warned = ids.find((id) => stateOf.get(id) === "warning");
+  return { state: warned ? "warning" : stateOf.get(body.createdBy) };
+}
 
 export function buildTree({ doc, steps, expanded, text }: TreeInput): TreeRow[] {
   const stateOf = new Map(steps.map((s) => [s.featureId, s.state]));
@@ -185,9 +201,9 @@ export function buildTree({ doc, steps, expanded, text }: TreeInput): TreeRow[] 
     rows.push({ id: "folder:bodies", kind: "folder", label: text.bodies, depth: 1, hasChildren: true, expanded: open("folder:bodies"), ...(!open("folder:bodies") && anyTransparent ? { transparentBelow: true } : {}) });
     if (open("folder:bodies")) {
       for (const b of bodies) {
-        const state = stateOf.get(b.createdBy);
         const percent = transparencyOf(b);
-        rows.push({ id: `body:${b.id}`, kind: "body", label: b.name, depth: 2, hasChildren: false, expanded: false, bodyId: b.id, featureId: b.createdBy, ...(state ? { state } : {}), ...(percent > 0 ? { transparency: percent } : {}) });
+        const { state, failedStepId } = bodyState(doc, stateOf, b);
+        rows.push({ id: `body:${b.id}`, kind: "body", label: b.name, depth: 2, hasChildren: false, expanded: false, bodyId: b.id, featureId: b.createdBy, ...(state ? { state } : {}), ...(failedStepId ? { failedStepId } : {}), ...(percent > 0 ? { transparency: percent } : {}) });
       }
     }
   }

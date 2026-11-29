@@ -3,7 +3,7 @@
 // A message is a UTF-8 JSON header plus an optional binary payload. Commands go from the client to the engine and carry a client-chosen request id; every engine message that answers a command carries that id as replyTo. Desktop: the engine is a child process, both directions use length-prefixed frames on stdin/stdout.
 
 /** Protocol version; hello must name exactly this one. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 /** First four bytes of every stdio frame: 'H' 'C' 'E' '1' (frame format 1), read as a little-endian u32. */
 export const FRAME_MAGIC = 0x31454348;
@@ -51,6 +51,12 @@ export const MAX_COMPRESSION_RATIO = 1000;
 export const MAX_JSON_DEPTH = 64;
 /** Longest entry name (UTF-8 bytes) inside a .hcube container. */
 export const MAX_ENTRY_NAME_BYTES = 255;
+/** Largest absolute value in mm of every length and coordinate of the model (500 m, the owner's decision of 2026-11-29): sketch point coordinates, circle radii, length dimensions, extrusion distances, length parameters, drag targets, and every point of a solved sketch and of a built body. A stored or sent value beyond it is refused with limit_exceeded (modelExtent) before any solver or kernel call; a solved sketch or a built body that reaches beyond it fails with the problem extent_exceeded. Bodies keep the absolute chord deviation of the display accuracy, so their mesh time grows with their size: a cylinder of 500 m radius and height took about 3 s (normal), 8 s (fine) and 34 s (veryFine) to mesh on 2026-11-29. */
+export const MAX_MODEL_EXTENT_MM = 500000;
+/** Largest number of constraints and dimensions (reference dimensions included) of one sketch (the owner's decision of 2026-11-29); more is refused with limit_exceeded (sketchConstraints) before the solver runs. */
+export const MAX_SKETCH_CONSTRAINTS = 10000;
+/** Largest number of points, lines and circles together of one sketch; more is refused with limit_exceeded (sketchGeometry) before the solver runs. Finding the closed regions compares every pair of curves, so its time grows with the square of the curve count; at this count it stays within a few seconds. */
+export const MAX_SKETCH_GEOMETRY = 10000;
 /** File name of the native engine without extension (.exe on Windows). */
 export const NATIVE_EXECUTABLE = "halfcube-engine";
 
@@ -89,12 +95,17 @@ export const STEP_PROBLEM_CODES = [
   "result_invalid",
   "result_implausible",
   "upstream_failed",
+  "face_not_found",
+  "face_not_planar",
+  "join_disjoint",
+  "extent_exceeded",
+  "join_adds_nothing",
 ] as const;
 export type StepProblemCode = (typeof STEP_PROBLEM_CODES)[number];
 
 // ---------------------------------------------------------------- stored document
 
-/** A number with its unit, as the user means it. Lengths in mm, angles in degrees. */
+/** A number with its unit, as the user means it. Lengths in mm, at most maxModelExtentMm in absolute value; angles in degrees. */
 export interface Quantity {
   value: number;
   unit: "mm" | "deg";
@@ -134,6 +145,7 @@ export interface SketchLine {
 export interface SketchCircle {
   id: string;
   center: string;
+  /** Greater than 0 mm and at most maxModelExtentMm. */
   radius: number;
   construction: boolean;
 }
@@ -212,18 +224,22 @@ export interface ProfileRef {
   region: string;
 }
 
-/** Extrusion of one region into a new body. oneSide: distance along the sketch normal n, a negative distance against it. symmetric: both directions, distance is the total thickness (half of it on each side of the sketch plane). The start face is always on the sketch side (oneSide) or on the -n side (symmetric). */
+/** Extrusion of one planar input along its normal n, into a new body or joined to an existing one. The input is exactly one of profile (a closed region of a sketch; n is the sketch normal) and face (a planar face of a body; n is its outward normal, pointing out of the material). oneSide: distance along n, a negative distance against it (for a face: into the material). symmetric: both directions, distance is the total thickness (half of it on each side of the input plane). The start face is always on the input side (oneSide) or on the -n side (symmetric). */
 export interface ExtrudeFeature {
   id: string;
   type: "extrude";
   name: string;
   component: string;
-  profile: ProfileRef;
+  /** The sketch region to extrude. Exactly one of profile and face is present; every document from before face extrusions has profile. */
+  profile?: ProfileRef;
+  /** The planar body face to extrude, by body id and persistent face name, as that body is at this point of the timeline (after the steps before this one). It is looked up by its name at every rebuild and never guessed: a name the body no longer has fails with face_not_found, a face that is not planar with face_not_planar. Exactly one of profile and face is present. */
+  face?: BodyFaceRef;
   extent: "oneSide" | "symmetric";
-  /** mm, not 0. */
+  /** mm, not 0, at most maxModelExtentMm in absolute value (also the total thickness of a symmetric extrusion). */
   distance: Quantity;
-  operation: "newBody";
-  /** Id of the new body (listed in its component's bodies). */
+  /** newBody: the extruded part is a new body (body). join: the extruded part is fused into the existing body named by body; the body keeps its id and is one solid afterwards (an extruded part that does not touch it fails with join_disjoint, one that adds no material with join_adds_nothing). */
+  operation: "newBody" | "join";
+  /** newBody: id of the new body (listed in its component's bodies, created by this step). join: id of the target body, created by an earlier step of the timeline; for a face input usually the face's own body. */
   body: string;
 }
 
@@ -528,11 +544,11 @@ export interface Limits {
   maxRequestId: number;
 }
 
-/** Which size limit of a project file was exceeded (error code limit_exceeded). The UI builds the translated text from these three values. */
+/** Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values. */
 export interface LimitDetail {
-  /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name. */
-  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes";
-  /** What was found (bytes, pixels, a count, a ratio or a depth, as what says). When the engine stopped at the limit without reading further, the first value past it. */
+  /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch. */
+  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry";
+  /** What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it. */
   actual: number;
   /** The limit (the matching constant). */
   allowed: number;
@@ -617,7 +633,7 @@ export interface Region {
   loops: BufferRef[];
 }
 
-/** A point of the sketch and the position the pointer wants it at (sketch coordinates, mm). */
+/** A point of the sketch and the position the pointer wants it at (sketch coordinates, mm, each at most maxModelExtentMm in absolute value). */
 export interface DragTarget {
   id: string;
   x: number;
@@ -660,7 +676,7 @@ export interface SketchDragResult {
   complete: boolean;
 }
 
-/** Result check of a body-building step: BRepCheck_Analyzer plus volume and face count against the values computed from the sketch. */
+/** Result check of a body-building step: BRepCheck_Analyzer plus volume and face count against the values computed from the input. A join is checked against volume = target + extruded part - their common volume and has no expectedFaces; the values are those of the result after faces on one surface were merged. */
 export interface StepCheck {
   valid: boolean;
   volume: number;
@@ -679,6 +695,8 @@ export interface StepStatus {
   cached: boolean;
   ms: number;
   check?: StepCheck;
+  /** An extrusion of a body face: the plane of that face as the body was just before this step (the face this step started from, which a join usually consumes, so the body after the step no longer has it). Present whenever the face was found and is planar, also when the step itself failed later (join_disjoint, join_adds_nothing, a kernel failure); absent for a sketch input, for face_not_found, face_not_planar and upstream failures. Unchanged by the step's own distance, extent and operation. */
+  inputPlane?: FacePlane;
 }
 
 /** Axis-aligned bounding box in model coordinates (mm). */
@@ -687,12 +705,20 @@ export interface BoundingBox {
   max: Vec3;
 }
 
-/** A face of a body with its persistent name (step id : role : origin, e.g. f12:side:l7, f12:start, f12:end) and its triangles. */
+/** A face of a body with its persistent name (step id : role : origin, e.g. f12:side:l7, f12:start, f12:end) and its triangles. When a body face is extruded, the origin of a side face is the persistent name of the edge it grew from (f14:side:f12:end:l7). A join keeps the names of the faces it leaves whole; a face it cuts into pieces gives each piece its name with #1, #2 ... appended (ordered by position); a face the join removes (the start face where it lies on the body) loses its name. After the join, a face of the body and a face of the extruded part that lie on one surface and share an edge are merged into one face (edges on one curve likewise), which keeps the body's name: when the top of a box is extruded again, its side is still f2:side:l2, one face over the whole height. Faces of the body that were separate before the join stay separate; the pieces of one face that come together again get its name back. */
 export interface BodyFace {
   name: string;
   surface: "plane" | "cylinder" | "cone" | "sphere" | "torus" | "bspline" | "other";
   triangleStart: number;
   triangleCount: number;
+  /** Present for a planar face (surface plane), absent for every other surface: where the face lies and which way is out, for placing a preview or a handle on it. */
+  plane?: FacePlane;
+}
+
+/** The plane of a planar body face. point lies on the face itself (inside its boundary, never in a hole or beyond a notch): the centre of the face area when that lies on the face, otherwise the point inside the face nearest to that centre on a 32 x 32 grid over the face's parameter range. normal is the outward unit normal, pointing out of the material; an extrusion of the face with a positive distance grows along it. */
+export interface FacePlane {
+  point: Vec3;
+  normal: Vec3;
 }
 
 /** A visible edge of a body with its persistent name (e.g. f12:start:l7, f12:lateral:p3); a polyline of pointCount points from pointStart in edgePoints. Seams are not listed. */
@@ -714,14 +740,14 @@ export interface BodyMesh {
   edgePoints: BufferRef;
 }
 
-/** Geometry of one body after the rebuild. */
+/** Geometry of one body after the rebuild: its state after the last step that built or changed it successfully. Each body comes once, also when several steps change it. */
 export interface BodyResult {
   bodyId: string;
   /** Last step that changed this body successfully. */
   featureId: string;
   /** Changes only when the geometry changed; the UI can keep an unchanged mesh. */
   meshKey: string;
-  /** Built or changed by a step listed in model.sync previewFeatures. */
+  /** Built or changed by a step listed in model.sync previewFeatures (any of the steps that make its state). */
   preview: boolean;
   volume: number;
   area: number;

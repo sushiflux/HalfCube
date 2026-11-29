@@ -122,6 +122,23 @@ TEST_CASE("malformed messages get specific errors") {
     CHECK(last(out)["message"] == "Command \"ping\" takes no binary payload, but 2 bytes arrived.");
 }
 
+TEST_CASE("a deeply nested value in a wrong field is named, never dumped (the dump overflowed the stack)") {
+    CaptureOutput out;
+    Engine e(out, EngineOptions{});
+    hello(e);
+    const std::string deep = std::string(200000, '[') + std::string(200000, ']');
+    e.receive("{\"type\":\"ping\",\"id\":" + deep + "}", {});
+    CHECK(last(out)["message"] == "The message field \"id\" must be an integer from 1 to 2147483647, got an array nested deeper than 64 levels.");
+    e.receive("{\"type\":\"model.sync\",\"id\":2,\"revision\":1,\"purpose\":\"commit\",\"document\":{\"format\":" + deep + "}}", {});
+    CHECK(last(out)["code"] == "bad_document");
+    CHECK(last(out)["message"].get<std::string>().find("nested deeper than 64 levels") != std::string::npos);
+    // Shallow values are still shown as they are.
+    e.receive("{\"type\":\"ping\",\"id\":[[1,2]]}", {});
+    CHECK(last(out)["message"] == "The message field \"id\" must be an integer from 1 to 2147483647, got [[1,2]].");
+    send(e, Json{{"type", "ping"}, {"id", 3}});
+    CHECK(last(out)["type"] == "pong");
+}
+
 TEST_CASE("a payload command is refused without a payload, and only payload commands take one") {
     CaptureOutput out;
     Engine e(out, EngineOptions{});

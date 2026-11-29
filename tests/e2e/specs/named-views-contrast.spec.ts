@@ -1,5 +1,5 @@
 // Contrast of the node "Ansichten" of the browser tree in every theme, light and dark: the real, rendered colours (getComputedStyle,
-// composited over the real backgrounds) of the view rows, the ten key caps, the caption, the tooltip, the rename message, the context
+// composited over the real backgrounds) of the view rows, the key badges, the rename message, the context
 // menu and the key picker. Targets: 4.5:1 for text and 3:1 for meaningful UI parts; the High-contrast theme must reach 7:1 and 4.5:1.
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
@@ -85,17 +85,14 @@ function readPairs(page: Page, what: string): Promise<Pair[]> {
       text("node count", byId("views-count"));
       add("node count (muted) on the hovered node", "text", getComputedStyle(byId("views-count")).color, surface2);
       add("plus on the node (create) on the tree", "ui", root.getPropertyValue("--c-create"), surface);
-      text("strip caption", byId("view-strip-caption"));
-      text("free key digit", byId("view-key-5"));
-      border("free key frame", byId("view-key-5"), backgroundOf(byId("view-key-5")));
-      text("used key digit", byId("view-key-1"));
-      border("used key frame (primary) on its fill", byId("view-key-1"), soft);
-      text("current key digit", byId("view-key-2"));
-      add("current key fill (primary) on the tree", "ui", root.getPropertyValue("--c-primary"), surface);
+      const badge = plain.querySelector("[data-testid='view-key-badge']");
+      const badgeCurrent = current.querySelector("[data-testid='view-key-badge']");
+      if (!badge || !badgeCurrent) throw new Error("contrast target missing: view-key-badge");
+      text("key badge digit", badge);
+      border("key badge frame", badge, backgroundOf(badge));
+      text("key badge digit on the current row", badgeCurrent);
+      border("key badge frame on the current row", badgeCurrent, backgroundOf(badgeCurrent));
       add("focus ring and rename frame (primary) on the field", "ui", root.getPropertyValue("--c-primary"), surface);
-    } else if (group === "tip") {
-      text("tooltip under a key", byId("view-strip-tip"));
-      border("tooltip frame", byId("view-strip-tip"), surface);
     } else if (group === "rename") {
       text("rename field text", byId("view-rename"));
       text("rename message (destructive)", byId("view-rename-message"));
@@ -130,8 +127,9 @@ for (const theme of THEMES) {
       await app.open(`?screen=main&lang=en&theme=${theme}&mode=${mode}`);
       await expect(page.getByTestId("main-window")).toBeVisible();
       await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
-      // Two views: v1 (key 1) is plain, v2 (key 2) is the one the camera stands on; key 5 stays free.
-      await page.getByTestId("view-key-1").click();
+      // Two views: v1 (key 1) is plain, v2 (key 2) is the one the camera stands on.
+      await page.getByTestId("views-add").click();
+      await page.getByTestId("view-rename").press("Escape");
       await expect(page.getByTestId("tree-row-view:v1")).toBeVisible();
       await page.evaluate(async () => {
         const viewport = (window as unknown as { __halfcube: { viewport: { orbitBy(dx: number, dy: number): void; whenIdle(): Promise<void> } } }).__halfcube.viewport;
@@ -144,11 +142,6 @@ for (const theme of THEMES) {
 
       const pairs: Pair[] = [];
       pairs.push(...(await readPairs(page, "tree")));
-
-      // The tooltip of a key.
-      await page.getByTestId("view-key-5").hover();
-      await expect(page.getByTestId("view-strip-tip")).toBeVisible();
-      pairs.push(...(await readPairs(page, "tip")));
 
       // The rename with a problem.
       await page.mouse.move(2, 2);

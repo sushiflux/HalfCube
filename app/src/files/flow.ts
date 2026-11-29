@@ -347,7 +347,7 @@ export class FileFlow {
   }
 
   private unpackProblem(error: unknown, name: string, path?: string): FileProblem {
-    if (error instanceof DocumentCheckFailure) return problemFromDocumentCheck(error.problems, name, path);
+    if (error instanceof DocumentCheckFailure) return problemFromDocumentCheck(error.problems, name, path, error.limit);
     return problemFromUnpack(error, name, this.deps.engine.supportedFormat(), path);
   }
 

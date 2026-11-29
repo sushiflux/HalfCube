@@ -108,6 +108,7 @@ test.describe("About HalfCube: entry points", () => {
     await expect(page.getByTestId("welcome-licence-hint")).toHaveCount(0);
     await expect(welcome).not.toContainText("PolyForm Shield");
     await welcome.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("dialog", { name: "What this pre-release can do" }).getByRole("button", { name: "Next" }).click();
     await expect(page.getByRole("dialog", { name: "How do you want to start?" })).toBeVisible();
     await expect(page.getByTestId("welcome-licence-hint")).toHaveCount(0);
   });

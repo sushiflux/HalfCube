@@ -43,6 +43,24 @@ describe("the generated third-party data", () => {
     expect(line).not.toMatch(/@/);
   });
 
+  it("carries the notices of the first public package: fonts, Velopack with its Rust libraries, the Microsoft runtime with its terms", () => {
+    const text = (id: string): string => {
+      const file = thirdParty.find((e) => e.id === id)?.textFile;
+      return file ? readFileSync(join(publicRoot, file), "utf8") : "";
+    };
+    expect(thirdParty.find((e) => e.id === "geist")?.license).toBe("OFL-1.1");
+    expect(text("geist")).toContain("SIL OPEN FONT LICENSE Version 1.1");
+    expect(thirdParty.find((e) => e.id === "velopack")?.license).toBe("MIT");
+    const rust = text("velopack-rust");
+    expect(rust).toContain("Rust libraries inside the native programs of Velopack 1.2.161");
+    expect(rust).toMatch(/\n {2}ureq \S+ {2}/);
+    expect(rust).toContain("Rust standard library: LICENSE-MIT");
+    const vcrt = text("vcrt");
+    for (const dll of ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_2.dll"]) expect(vcrt).toContain(dll);
+    expect(vcrt).toContain("You may not reverse engineer, decompile or disassemble them");
+    expect(vcrt).toContain("If you pass on a copy of HalfCube that contains these files");
+  });
+
   it("finds the entries by what a person types", () => {
     const items = buildItems(thirdParty, "x");
     expect(searchItems(items, "cascade", "en").map((i) => i.id)).toContain("occt");

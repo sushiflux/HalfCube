@@ -191,6 +191,7 @@ test("the welcome screen's \"Open project\" runs the real file dialog and opens 
   const welcome = page.getByRole("dialog", { name: "Sketch first, then build." });
   await expect(welcome).toBeVisible({ timeout: 60_000 });
   await welcome.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("dialog", { name: "What this pre-release can do" }).getByRole("button", { name: "Next" }).click();
   const second = page.getByRole("dialog", { name: "How do you want to start?" });
   await expect(second).toBeVisible();
 

@@ -2,7 +2,7 @@
   "$comment": "Single source of the HalfCube engine message protocol. protocol/generate.mjs turns it into TypeScript (app/src/engine/generated/protocol.ts), C++ (engine/src/generated/protocol.hpp) and JSON Schema (protocol/engine-protocol.schema.json). Edit only this file, then run: node protocol/generate.mjs",
   "protocol": {
     "name": "halfcube-engine",
-    "version": 4,
+    "version": 5,
     "doc": "A message is a UTF-8 JSON header plus an optional binary payload. Commands go from the client to the engine and carry a client-chosen request id; every engine message that answers a command carries that id as replyTo. Desktop: the engine is a child process, both directions use length-prefixed frames on stdin/stdout."
   },
   "$commentDocument": "documentTypes describe the stored HalfCube document (history.json in a .hcube file, and the document of model.sync); generate.mjs also writes protocol/document.schema.json from them. Lengths are stored in mm and angles in degrees, as the user means them. Ids are a kind letter plus a number from the document counter nextId (p point, l line, c circle, k constraint, d dimension, f timeline step, b body, s sketch step, v saved view, a analysis), unique in the whole document and never reused. Ids starting with @ are fixed references of every sketch: @origin (the origin point), @axisU and @axisV (the sketch axes as fixed lines); they are not stored. Lists are only appended to or shortened, never reordered: the solver creates its parameters in list order.",
@@ -30,6 +30,9 @@
     { "name": "maxCompressionRatio", "type": "u32", "value": 1000, "doc": "Largest ratio of unpacked to packed size accepted for one entry; a higher ratio is treated as a decompression bomb." },
     { "name": "maxJsonDepth", "type": "u32", "value": 64, "doc": "Deepest nesting of arrays and objects accepted in manifest.json and history.json." },
     { "name": "maxEntryNameBytes", "type": "u32", "value": 255, "doc": "Longest entry name (UTF-8 bytes) inside a .hcube container." },
+    { "name": "maxModelExtentMm", "type": "u32", "value": 500000, "doc": "Largest absolute value in mm of every length and coordinate of the model (500 m, the owner's decision of 2026-11-29): sketch point coordinates, circle radii, length dimensions, extrusion distances, length parameters, drag targets, and every point of a solved sketch and of a built body. A stored or sent value beyond it is refused with limit_exceeded (modelExtent) before any solver or kernel call; a solved sketch or a built body that reaches beyond it fails with the problem extent_exceeded. Bodies keep the absolute chord deviation of the display accuracy, so their mesh time grows with their size: a cylinder of 500 m radius and height took about 3 s (normal), 8 s (fine) and 34 s (veryFine) to mesh on 2026-11-29." },
+    { "name": "maxSketchConstraints", "type": "u32", "value": 10000, "doc": "Largest number of constraints and dimensions (reference dimensions included) of one sketch (the owner's decision of 2026-11-29); more is refused with limit_exceeded (sketchConstraints) before the solver runs." },
+    { "name": "maxSketchGeometry", "type": "u32", "value": 10000, "doc": "Largest number of points, lines and circles together of one sketch; more is refused with limit_exceeded (sketchGeometry) before the solver runs. Finding the closed regions compares every pair of curves, so its time grows with the square of the curve count; at this count it stays within a few seconds." },
     { "name": "nativeExecutable", "type": "string", "value": "halfcube-engine", "doc": "File name of the native engine without extension (.exe on Windows)." }
   ],
   "errors": [
@@ -41,13 +44,13 @@
     { "code": "cancelled", "doc": "The command was cancelled before or while it ran." },
     { "code": "crash_not_triggered", "doc": "Test only: diagnostics.crash did not end the engine on this platform." },
     { "code": "stale_revision", "doc": "model.sync named a revision that is not greater than the last one this engine accepted." },
-    { "code": "bad_document", "doc": "The document of model.sync or the sketch of sketch.solve does not match the document format or refers to something that does not exist. The message names the path, e.g. document.timeline[1].distance.value." },
+    { "code": "bad_document", "doc": "The document of model.sync or the sketch of sketch.solve does not match the document format or refers to something that does not exist, or a number in it is not finite. The message names the path, e.g. document.timeline[1].distance.value." },
     { "code": "unsupported_document", "doc": "The document has a format version newer than this engine reads (helloResult.documentFormat)." },
     { "code": "not_a_project_file", "doc": "document.unpack: the bytes are no HalfCube project: not a ZIP container, no manifest.json, or its format field is missing or is not documentFormatId (HC-FILE-003)." },
     { "code": "damaged_project_file", "doc": "document.unpack: the file is a HalfCube project but broken: truncated or corrupt container, a failed checksum, a manifest or history.json that is not valid JSON or lacks required fields, or a history.json that does not match its historyDigest." },
     { "code": "newer_format", "doc": "document.unpack: the file names a format version newer than this engine reads; fileFormat holds the version of the file, helloResult.documentFormat the one this engine reads. The file is refused, there is no read-only mode (HC-FILE-005)." },
     { "code": "refused_structure", "doc": "document.unpack: the container is built in a way the engine does not read and never will, e.g. an entry name with a path outside the container (\"..\", absolute, drive letters, backslashes), duplicate entry names, an encrypted or multi-volume ZIP, an unsupported compression method, or an entry that is not a plain file. The message names the entry." },
-    { "code": "limit_exceeded", "doc": "A size limit was exceeded while packing or unpacking (the limit constants maxProjectFileBytes ... maxEntryNameBytes). limit names which, what was found and what is allowed." },
+    { "code": "limit_exceeded", "doc": "A size limit was exceeded: while packing or unpacking (the limit constants maxProjectFileBytes ... maxEntryNameBytes), or in the document of model.sync or the sketch of sketch.solve (maxModelExtentMm, maxSketchConstraints, maxSketchGeometry), checked before the solver or the geometry kernel runs. limit names which, what was found and what is allowed; the message names the path of the value." },
     { "code": "unknown_body", "doc": "analysis.surfaceCurvature named a body that the last model.sync did not build (its step failed, it does not exist, or no model.sync came first). The message names the body and the revision." },
     { "code": "internal", "doc": "An unexpected failure inside the engine; detail holds the raw exception text." }
   ],
@@ -62,11 +65,16 @@
     { "code": "kernel_failed", "doc": "The geometry kernel did not build the result; message holds the kernel's text." },
     { "code": "result_invalid", "doc": "BRepCheck_Analyzer reports the result as invalid; message lists the findings per sub-shape." },
     { "code": "result_implausible", "doc": "The result is valid but its volume, face count or solid count differs from what the operation must produce. values: volume, expectedVolume, faces, expectedFaces, solids." },
-    { "code": "upstream_failed", "doc": "A step this one depends on failed; refs: that step." }
+    { "code": "upstream_failed", "doc": "A step this one depends on failed; refs: that step." },
+    { "code": "face_not_found", "doc": "The face an extrusion starts from (ExtrudeFeature.face) is not a face of its body at this point of the timeline: an earlier change of the model removed it or cut it into pieces. refs: the body id and the face name. Never guessed; choose the face again." },
+    { "code": "face_not_planar", "doc": "The face an extrusion starts from is not planar; only planar faces can be extruded. refs: the body id and the face name." },
+    { "code": "join_disjoint", "doc": "Joining: the extruded part does not touch the target body, so the result would be separate solids. refs: the target body. values: solids." },
+    { "code": "extent_exceeded", "doc": "A solved sketch or a built body reaches further than maxModelExtentMm from the origin in one of the axes, although every value of the document is within it (for example a chain of dimensions that adds up, or a face extruded beyond the limit). The sketch counts as not solved (status failed, geometry as sent) and has no regions; the extrusion builds nothing. refs: the sketch element or the body. values: extent (mm, the largest absolute coordinate reached), allowed (mm)." },
+    { "code": "join_adds_nothing", "doc": "Joining: the extruded part lies inside the target body, so the join adds no material (for example a face extruded into its own body with a negative distance). refs: the target body. values: volume, targetVolume." }
   ],
   "documentTypes": {
     "Quantity": {
-      "doc": "A number with its unit, as the user means it. Lengths in mm, angles in degrees.",
+      "doc": "A number with its unit, as the user means it. Lengths in mm, at most maxModelExtentMm in absolute value; angles in degrees.",
       "fields": {
         "value": { "type": "number" },
         "unit": { "type": "string", "enum": ["mm", "deg"] }
@@ -94,8 +102,8 @@
       "doc": "A point of a sketch at its solved position (mm). Lines and circles that use the same point id are joined there.",
       "fields": {
         "id": { "type": "string" },
-        "x": { "type": "number" },
-        "y": { "type": "number" }
+        "x": { "type": "number", "minimum": "-maxModelExtentMm", "maximum": "maxModelExtentMm" },
+        "y": { "type": "number", "minimum": "-maxModelExtentMm", "maximum": "maxModelExtentMm" }
       }
     },
     "SketchLine": {
@@ -112,7 +120,7 @@
       "fields": {
         "id": { "type": "string" },
         "center": { "type": "string" },
-        "radius": { "type": "number" },
+        "radius": { "type": "number", "maximum": "maxModelExtentMm", "doc": "Greater than 0 mm and at most maxModelExtentMm." },
         "construction": { "type": "boolean" }
       }
     },
@@ -189,17 +197,18 @@
       }
     },
     "ExtrudeFeature": {
-      "doc": "Extrusion of one region into a new body. oneSide: distance along the sketch normal n, a negative distance against it. symmetric: both directions, distance is the total thickness (half of it on each side of the sketch plane). The start face is always on the sketch side (oneSide) or on the -n side (symmetric).",
+      "doc": "Extrusion of one planar input along its normal n, into a new body or joined to an existing one. The input is exactly one of profile (a closed region of a sketch; n is the sketch normal) and face (a planar face of a body; n is its outward normal, pointing out of the material). oneSide: distance along n, a negative distance against it (for a face: into the material). symmetric: both directions, distance is the total thickness (half of it on each side of the input plane). The start face is always on the input side (oneSide) or on the -n side (symmetric).",
       "fields": {
         "id": { "type": "string" },
         "type": { "type": "string", "const": "extrude" },
         "name": { "type": "string" },
         "component": { "type": "string" },
-        "profile": { "ref": "ProfileRef" },
+        "profile": { "ref": "ProfileRef", "optional": true, "doc": "The sketch region to extrude. Exactly one of profile and face is present; every document from before face extrusions has profile." },
+        "face": { "ref": "BodyFaceRef", "optional": true, "doc": "The planar body face to extrude, by body id and persistent face name, as that body is at this point of the timeline (after the steps before this one). It is looked up by its name at every rebuild and never guessed: a name the body no longer has fails with face_not_found, a face that is not planar with face_not_planar. Exactly one of profile and face is present." },
         "extent": { "type": "string", "enum": ["oneSide", "symmetric"] },
-        "distance": { "ref": "Quantity", "doc": "mm, not 0." },
-        "operation": { "type": "string", "const": "newBody" },
-        "body": { "type": "string", "doc": "Id of the new body (listed in its component's bodies)." }
+        "distance": { "ref": "Quantity", "doc": "mm, not 0, at most maxModelExtentMm in absolute value (also the total thickness of a symmetric extrusion)." },
+        "operation": { "type": "string", "enum": ["newBody", "join"], "doc": "newBody: the extruded part is a new body (body). join: the extruded part is fused into the existing body named by body; the body keeps its id and is one solid afterwards (an extruded part that does not touch it fails with join_disjoint, one that adds no material with join_adds_nothing)." },
+        "body": { "type": "string", "doc": "newBody: id of the new body (listed in its component's bodies, created by this step). join: id of the target body, created by an earlier step of the timeline; for a face input usually the face's own body." }
       }
     },
     "Feature": {
@@ -468,10 +477,10 @@
       }
     },
     "LimitDetail": {
-      "doc": "Which size limit of a project file was exceeded (error code limit_exceeded). The UI builds the translated text from these three values.",
+      "doc": "Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values.",
       "fields": {
-        "what": { "type": "string", "enum": ["fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes"], "doc": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name." },
-        "actual": { "type": "number", "minimum": 0, "doc": "What was found (bytes, pixels, a count, a ratio or a depth, as what says). When the engine stopped at the limit without reading further, the first value past it." },
+        "what": { "type": "string", "enum": ["fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry"], "doc": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch." },
+        "actual": { "type": "number", "minimum": 0, "doc": "What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it." },
         "allowed": { "type": "number", "minimum": 0, "doc": "The limit (the matching constant)." }
       }
     },
@@ -550,11 +559,11 @@
       }
     },
     "DragTarget": {
-      "doc": "A point of the sketch and the position the pointer wants it at (sketch coordinates, mm).",
+      "doc": "A point of the sketch and the position the pointer wants it at (sketch coordinates, mm, each at most maxModelExtentMm in absolute value).",
       "fields": {
         "id": { "type": "string" },
-        "x": { "type": "number" },
-        "y": { "type": "number" }
+        "x": { "type": "number", "minimum": "-maxModelExtentMm", "maximum": "maxModelExtentMm" },
+        "y": { "type": "number", "minimum": "-maxModelExtentMm", "maximum": "maxModelExtentMm" }
       }
     },
     "SketchDrag": {
@@ -589,7 +598,7 @@
       }
     },
     "StepCheck": {
-      "doc": "Result check of a body-building step: BRepCheck_Analyzer plus volume and face count against the values computed from the sketch.",
+      "doc": "Result check of a body-building step: BRepCheck_Analyzer plus volume and face count against the values computed from the input. A join is checked against volume = target + extruded part - their common volume and has no expectedFaces; the values are those of the result after faces on one surface were merged.",
       "fields": {
         "valid": { "type": "boolean" },
         "volume": { "type": "number" },
@@ -607,7 +616,8 @@
         "problem": { "ref": "Problem", "optional": true },
         "cached": { "type": "boolean", "doc": "The result came from the engine's cache of the previous rebuild." },
         "ms": { "type": "number", "minimum": 0 },
-        "check": { "ref": "StepCheck", "optional": true }
+        "check": { "ref": "StepCheck", "optional": true },
+        "inputPlane": { "ref": "FacePlane", "optional": true, "doc": "An extrusion of a body face: the plane of that face as the body was just before this step (the face this step started from, which a join usually consumes, so the body after the step no longer has it). Present whenever the face was found and is planar, also when the step itself failed later (join_disjoint, join_adds_nothing, a kernel failure); absent for a sketch input, for face_not_found, face_not_planar and upstream failures. Unchanged by the step's own distance, extent and operation." }
       }
     },
     "BoundingBox": {
@@ -618,12 +628,20 @@
       }
     },
     "BodyFace": {
-      "doc": "A face of a body with its persistent name (step id : role : origin, e.g. f12:side:l7, f12:start, f12:end) and its triangles.",
+      "doc": "A face of a body with its persistent name (step id : role : origin, e.g. f12:side:l7, f12:start, f12:end) and its triangles. When a body face is extruded, the origin of a side face is the persistent name of the edge it grew from (f14:side:f12:end:l7). A join keeps the names of the faces it leaves whole; a face it cuts into pieces gives each piece its name with #1, #2 ... appended (ordered by position); a face the join removes (the start face where it lies on the body) loses its name. After the join, a face of the body and a face of the extruded part that lie on one surface and share an edge are merged into one face (edges on one curve likewise), which keeps the body's name: when the top of a box is extruded again, its side is still f2:side:l2, one face over the whole height. Faces of the body that were separate before the join stay separate; the pieces of one face that come together again get its name back.",
       "fields": {
         "name": { "type": "string" },
         "surface": { "type": "string", "enum": ["plane", "cylinder", "cone", "sphere", "torus", "bspline", "other"] },
         "triangleStart": { "type": "integer", "minimum": 0 },
-        "triangleCount": { "type": "integer", "minimum": 0 }
+        "triangleCount": { "type": "integer", "minimum": 0 },
+        "plane": { "ref": "FacePlane", "optional": true, "doc": "Present for a planar face (surface plane), absent for every other surface: where the face lies and which way is out, for placing a preview or a handle on it." }
+      }
+    },
+    "FacePlane": {
+      "doc": "The plane of a planar body face. point lies on the face itself (inside its boundary, never in a hole or beyond a notch): the centre of the face area when that lies on the face, otherwise the point inside the face nearest to that centre on a 32 x 32 grid over the face's parameter range. normal is the outward unit normal, pointing out of the material; an extrusion of the face with a positive distance grows along it.",
+      "fields": {
+        "point": { "ref": "Vec3" },
+        "normal": { "ref": "Vec3" }
       }
     },
     "BodyEdge": {
@@ -648,12 +666,12 @@
       }
     },
     "BodyResult": {
-      "doc": "Geometry of one body after the rebuild.",
+      "doc": "Geometry of one body after the rebuild: its state after the last step that built or changed it successfully. Each body comes once, also when several steps change it.",
       "fields": {
         "bodyId": { "type": "string" },
         "featureId": { "type": "string", "doc": "Last step that changed this body successfully." },
         "meshKey": { "type": "string", "doc": "Changes only when the geometry changed; the UI can keep an unchanged mesh." },
-        "preview": { "type": "boolean", "doc": "Built or changed by a step listed in model.sync previewFeatures." },
+        "preview": { "type": "boolean", "doc": "Built or changed by a step listed in model.sync previewFeatures (any of the steps that make its state)." },
         "volume": { "type": "number" },
         "area": { "type": "number" },
         "bbox": { "ref": "BoundingBox" },

@@ -244,7 +244,9 @@ export async function visibleLineContinuity(target: LineTarget, body: BodyData, 
   let tested = 0, missing = 0;
   const where: string[] = [];
   const margin = 8 * shot.scale;
-  const window = Math.max(3, Math.round(2.2 * shot.scale));
+  // Lines that run close together at a grazing angle merge into one band, up to about 2.5 CSS pixels thick.
+  // The median in the window must stay a face or the background, so the window is more than twice as wide as such a band: 3 CSS pixels each side.
+  const window = Math.max(3, Math.ceil(3 * shot.scale));
   projected.forEach((p, i) => {
     if (!p) return;
     const len = Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y);

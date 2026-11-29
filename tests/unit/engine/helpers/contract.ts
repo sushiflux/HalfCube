@@ -31,7 +31,7 @@ export function defineContract(label: string, where: EngineLocation, crash: Cras
     it("handshake reports the protocol, the document format, the platform, the components and the capabilities", () => {
       const h = e.client.hello as HelloResult;
       expect(h.protocol).toBe(PROTOCOL_VERSION);
-      expect(h.protocol).toBe(4);
+      expect(h.protocol).toBe(5);
       expect(h.protocolId).toBe(PROTOCOL_ID);
       expect(h.documentFormat).toBe(DOCUMENT_FORMAT);
       expect(h.engine.name).toBe("halfcube-engine");

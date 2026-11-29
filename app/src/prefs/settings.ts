@@ -16,7 +16,7 @@ export const axisLabelModes = ["views", "xyz"] as const;
 export type AxisLabelSetting = (typeof axisLabelModes)[number];
 
 export const sketchFillModes = ["band", "fill"] as const;
-/** How a fully constrained closed loop of a sketch is highlighted: the narrow inner band or the full area. */
+/** How the closed loops of a sketch are highlighted (green or blue when fully constrained, light red otherwise): the narrow inner band or the full area. */
 export type SketchFillMode = (typeof sketchFillModes)[number];
 
 export const sketchColourModes = ["green", "blue"] as const;

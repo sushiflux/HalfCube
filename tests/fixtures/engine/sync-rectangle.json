@@ -1,7 +1,7 @@
 {
   "name": "sync-rectangle",
   "recordedWith": {
-    "engine": "v2026.11.10.4.7806",
+    "engine": "v2026.11.11.37.70921",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -195,13 +195,13 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.1347
+        "ms": 0.4428
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 1.9825,
+        "ms": 1.695,
         "check": {
           "valid": true,
           "volume": 24000,
@@ -237,37 +237,109 @@
             "name": "f2:start",
             "surface": "plane",
             "triangleStart": 0,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 30,
+                "y": 20,
+                "z": 0
+              },
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": -1
+              }
+            }
           },
           {
             "name": "f2:end",
             "surface": "plane",
             "triangleStart": 2,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 30,
+                "y": 20,
+                "z": 10
+              },
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": 1
+              }
+            }
           },
           {
             "name": "f2:side:l1",
             "surface": "plane",
             "triangleStart": 4,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 30,
+                "y": 0,
+                "z": 5
+              },
+              "normal": {
+                "x": 0,
+                "y": -1,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:l2",
             "surface": "plane",
             "triangleStart": 6,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 60,
+                "y": 20,
+                "z": 5
+              },
+              "normal": {
+                "x": 1,
+                "y": 0,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:l3",
             "surface": "plane",
             "triangleStart": 8,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 30,
+                "y": 40,
+                "z": 5
+              },
+              "normal": {
+                "x": 0,
+                "y": 1,
+                "z": 0
+              }
+            }
           },
           {
             "name": "f2:side:l4",
             "surface": "plane",
             "triangleStart": 10,
-            "triangleCount": 2
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 0,
+                "y": 20,
+                "z": 5
+              },
+              "normal": {
+                "x": -1,
+                "y": 0,
+                "z": 0
+              }
+            }
           }
         ],
         "edges": [
@@ -360,10 +432,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 1.2703,
-      "meshMs": 0.6131,
-      "encodeMs": 0.2483,
-      "totalMs": 2.1317
+      "rebuildMs": 2.2005,
+      "meshMs": 1.0781,
+      "encodeMs": 0.5185,
+      "totalMs": 3.7971
     }
   },
   "payload": "sync-rectangle.bin"

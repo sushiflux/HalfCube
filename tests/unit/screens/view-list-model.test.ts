@@ -1,32 +1,16 @@
-// The decisions behind the node "Ansichten" of the browser tree: the digit key slots, the key picker's note, the context menu entries,
+// The decisions behind the node "Ansichten" of the browser tree: the key picker's note, the context menu entries,
 // arrow keys on a grid, the rule for a typed name, where a popover goes, the tree rows and the address.
 import { describe, expect, it } from "vitest";
 import type { NamedView, ViewPose } from "../../../app/src/document/types.ts";
 import { MAX_VIEW_NAME_LENGTH } from "../../../app/src/document/views.ts";
 import { viewRowId, viewRows, VIEWS_ROW_ID } from "../../../app/src/screens/main/tree-model.ts";
 import { applyUrlPatch, isViewOp, parseUrlState } from "../../../app/src/screens/main/url-state.ts";
-import { keySlots, moveOnGrid, nameRuleIssue, pickerNote, placePopover, STRIP_KEYS, usedKeyCount, viewMenuEntries } from "../../../app/src/screens/main/view-list-model.ts";
+import { moveOnGrid, nameRuleIssue, pickerNote, placePopover, STRIP_KEYS, viewMenuEntries } from "../../../app/src/screens/main/view-list-model.ts";
 
 const pose: ViewPose = { target: { x: 0, y: 0, z: 0 }, eye: { x: 1, y: -1, z: 1 }, up: { x: 0, y: 0, z: 1 }, projection: "perspective", orthoHeight: 100 };
 const view = (id: string, name: string, key: NamedView["key"]): NamedView => ({ id, name, key, pose });
 
 const views = [view("v1", "Übersicht", "1"), view("v2", "Halter", "2"), view("v3", "Lüftung", null)];
-
-describe("keySlots", () => {
-  it("lists the ten keys in the order of the digit row, with the view on each and whether the camera stands on it", () => {
-    const slots = keySlots(views, new Set(["v2"]));
-    expect(slots.map((s) => s.key)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
-    expect(slots[0]).toMatchObject({ key: "1", view: { id: "v1" }, current: false });
-    expect(slots[1]).toMatchObject({ key: "2", view: { id: "v2" }, current: true });
-    expect(slots[2]).toMatchObject({ key: "3", view: null, current: false });
-    expect(slots[9]).toMatchObject({ key: "0", view: null });
-  });
-
-  it("counts only views that sit on a key", () => {
-    expect(usedKeyCount(views)).toBe(2);
-    expect(usedKeyCount([])).toBe(0);
-  });
-});
 
 describe("pickerNote", () => {
   it("is the hint while no key is under the pointer or focus", () => {

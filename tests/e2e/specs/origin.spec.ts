@@ -355,13 +355,23 @@ for (const renderer of ["auto", "webgl2"] as const) {
       const e = await toClient(page, [edge, 0, 0]);
       const ox = (o.x - moving.left) * moving.scale, oy = (o.y - moving.top) * moving.scale, ex = (e.x - moving.left) * moving.scale;
       const px = moving.scale;
-      /** The largest and the mean difference (levels of 255, the largest channel) of the two pictures in a rectangle. */
-      const difference = (x0: number, x1: number, y0: number, y1: number): { max: number; mean: number } => {
+      /**
+       * The largest and the mean difference (levels of 255, the largest channel) of the two pictures in a rectangle; `along` is the direction the
+       * line in it runs. The largest difference leaves out the pixels at the end of a dash, at a segment join and at a line's end (a pixel whose
+       * neighbour along the line differs by more than ENDS levels in either picture): there the moving picture decides each pixel at its centre
+       * (a dash or a cut is whole or absent) and the rest image, which averages shifted frames, gives the part of the pixel that is covered, so the
+       * two differ by up to half the line's contrast wherever an end falls inside a pixel. That is the sub-pixel position of the end, not the look.
+       */
+      const ENDS = 24;
+      const difference = (x0: number, x1: number, y0: number, y1: number, along: "x" | "y"): { max: number; mean: number } => {
+        const [dx, dy] = along === "x" ? [1, 0] : [0, 1];
+        const atAnEnd = (x: number, y: number): boolean =>
+          [moving.image, rest.image].some((img) => [-1, 1].some((k) => colourDistance(pixelAt(img, x, y), pixelAt(img, x + k * dx, y + k * dy)) > ENDS));
         let max = 0, sum = 0, n = 0;
         for (let y = Math.round(y0); y <= y1; y++) {
           for (let x = Math.round(x0); x <= x1; x++) {
             const d = colourDistance(pixelAt(moving.image, x, y), pixelAt(rest.image, x, y));
-            max = Math.max(max, d);
+            if (!atAnEnd(x, y)) max = Math.max(max, d);
             sum += d;
             n++;
           }
@@ -369,11 +379,11 @@ for (const renderer of ["auto", "webgl2"] as const) {
         return { max, mean: sum / n };
       };
       const parts = {
-        "solid X axis": difference(ox + 8 * px, ex - 4 * px, oy - 3 * px, oy + 3 * px),
-        "dashed X axis": difference(ex + 4 * px, ex + 130 * px, oy - 3 * px, oy + 3 * px),
-        "negative X axis": difference(ox - 130 * px, ox - 8 * px, oy - 3 * px, oy + 3 * px),
-        "solid Y axis": difference(ox - 3 * px, ox + 3 * px, oy - (ex - ox) + 4 * px, oy - 8 * px),
-        "plane frame (XY, far edge)": difference(ox + 4 * px, ex + 3 * px, oy - (ex - ox) - 3 * px, oy - (ex - ox) + 3 * px),
+        "solid X axis": difference(ox + 8 * px, ex - 4 * px, oy - 3 * px, oy + 3 * px, "x"),
+        "dashed X axis": difference(ex + 4 * px, ex + 130 * px, oy - 3 * px, oy + 3 * px, "x"),
+        "negative X axis": difference(ox - 130 * px, ox - 8 * px, oy - 3 * px, oy + 3 * px, "x"),
+        "solid Y axis": difference(ox - 3 * px, ox + 3 * px, oy - (ex - ox) + 4 * px, oy - 8 * px, "y"),
+        "plane frame (XY, far edge)": difference(ox + 4 * px, ex + 3 * px, oy - (ex - ox) - 3 * px, oy - (ex - ox) + 3 * px, "x"),
       };
       test.info().annotations.push({ type: `moving camera against rest image, largest and mean difference in levels (${label})`, description: Object.entries(parts).map(([k, v]) => `${k} ${v.max}/${v.mean.toFixed(2)}`).join(", ") });
       for (const [name, d] of Object.entries(parts)) {

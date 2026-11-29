@@ -20,7 +20,8 @@
 // A type is either a struct ({ fields }) or a tagged union ({ union: { tag, variants } }) whose variants are struct
 // types that carry the tag field as a string const or enum; the tag values of the variants must not overlap.
 // Field kinds: string / integer / number / boolean (with enum, const, minimum, maximum, default), array (items),
-// map (values, string keys), ref (a struct or union type). optional, nullable and default exclude each other.
+// map (values, string keys), ref (a struct or union type). optional, nullable and default exclude each other. minimum and
+// maximum may name a numeric constant instead of a number ("maxModelExtentMm", "-maxModelExtentMm").
 //
 // No dependencies besides Node itself.
 
@@ -107,9 +108,22 @@ function tagValues(variantName, tag) {
   return f.const !== undefined ? [f.const] : f.enum;
 }
 
+// A numeric bound may name a constant ("maxModelExtentMm", or "-maxModelExtentMm" for its negative), so a limit has one
+// source: the constant. The name is replaced by the value here, before anything is generated.
+function resolveBound(where, key, bound) {
+  if (typeof bound !== "string") return bound;
+  const negative = bound.startsWith("-");
+  const name = negative ? bound.slice(1) : bound;
+  const c = (def.constants ?? []).find((x) => x.name === name);
+  if (!c || c.type === "string") fail(`${where}: ${key} names "${bound}", which is no numeric constant`);
+  const v = constValue(c);
+  return negative ? -v : v;
+}
+
 // Basic consistency checks of the definition itself.
 function checkField(owner, name, f) {
   const where = `${owner} field "${name}"`;
+  for (const key of ["minimum", "maximum"]) if (f[key] !== undefined) f[key] = resolveBound(where, key, f[key]);
   if (f.ref) {
     if (!types[f.ref]) fail(`${where}: unknown type "${f.ref}"`);
     return;
@@ -511,7 +525,7 @@ function generateHpp() {
   s += `// Thrown by the readers with a complete message that names the command and the path of the field, e.g.\n// Command "model.sync": field "document.timeline[1].distance.value" must be a finite number, got "x".\nclass FieldError : public std::runtime_error {\npublic:\n    explicit FieldError(const std::string& message, std::string path = {}) : std::runtime_error(message), path_(std::move(path)) {}\n    // Path of the field inside the command ("document.timeline[1].distance.value"); empty for the envelope.\n    const std::string& path() const noexcept { return path_; }\n\nprivate:\n    std::string path_;\n};\n\n`;
   s += `// An empty command names a field of the message envelope (id, type).\ninline std::string fieldWhat(std::string_view command, const std::string& path) {\n    if (command.empty()) return "The message field \\"" + path + "\\"";\n    return "Command \\"" + std::string(command) + "\\": field \\"" + path + "\\"";\n}\n\n`;
   s += `inline const Json* findField(const Json& j, const char* name) {\n    const auto it = j.find(name);\n    return it == j.end() ? nullptr : &*it;\n}\n\n`;
-  s += `inline std::string describeJson(const Json& v) {\n    std::string s = v.dump();\n    if (s.size() > 80) s = s.substr(0, 77) + "...";\n    return s;\n}\n\n`;
+  s += `// The value as JSON text for an error message, cut to 80 characters. dump() recurses once per nesting level, so a value nested\n// deeper than any real message (a malformed header) is only described: dumping it would overflow the stack and end the engine.\ninline std::string describeJson(const Json& v) {\n    constexpr std::size_t kMaxDescribedDepth = 64;\n    std::vector<std::pair<const Json*, std::size_t>> open{{&v, 1}};\n    while (!open.empty()) {\n        const auto [j, depth] = open.back();\n        open.pop_back();\n        if (!j->is_structured()) continue;\n        if (depth > kMaxDescribedDepth)\n            return std::string(v.is_array() ? "an array" : "an object") + " nested deeper than " + std::to_string(kMaxDescribedDepth) + " levels";\n        for (const Json& child : *j) open.emplace_back(&child, depth + 1);\n    }\n    std::string s = v.dump();\n    if (s.size() > 80) s = s.substr(0, 77) + "...";\n    return s;\n}\n\n`;
   s += `inline void requireObject(const Json& v, std::string_view cmd, const std::string& path) {\n    if (!v.is_object()) throw FieldError(fieldWhat(cmd, path) + " must be an object, got " + describeJson(v) + ".", path);\n}\n\n`;
   s += `inline void requireArray(const Json& v, std::string_view cmd, const std::string& path) {\n    if (!v.is_array()) throw FieldError(fieldWhat(cmd, path) + " must be an array, got " + describeJson(v) + ".", path);\n}\n\n`;
   s += `inline std::string readString(const Json& v, std::string_view cmd, const std::string& path) {\n    if (!v.is_string()) throw FieldError(fieldWhat(cmd, path) + " must be a string, got " + describeJson(v) + ".", path);\n    return v.get<std::string>();\n}\n\n`;

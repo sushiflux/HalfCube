@@ -279,6 +279,8 @@ To change it:
 
 The dimensions of your body do not change. Only the display and the input change to the other unit. For example, 25.4 millimetres become 1 inch. Changing the unit counts as a change to the document: the dot appears on the tab, and you save it with the rest.
 
+Lengths and coordinates go up to 500 metres. If you enter a larger value, the field tells you the largest value allowed, in the unit of the document. HalfCube does not open a file that goes beyond this limit (or another size limit). You then see `HC-FILE-006`, and the message names the limit that was exceeded.
+
 > [!NOTE]
 > This is the only setting you find in the browser instead of in the settings. It belongs to the document, not to the program.
 

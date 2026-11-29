@@ -7,8 +7,8 @@ import { getDesktopBridge } from "../platform.ts";
 import { Button } from "../ui/Button.tsx";
 import { CopyButton } from "../ui/CopyButton.tsx";
 import { ExternalLink } from "../ui/ExternalLink.tsx";
-import { IconFileText, IconGithub, IconExternal, IconSparkles } from "../ui/icons.tsx";
-import { openNews } from "../updates/actions.ts";
+import { IconCube, IconFileText, IconGithub, IconExternal, IconSparkles } from "../ui/icons.tsx";
+import { openFeatures, openNews } from "../updates/actions.ts";
 import { useUpdates } from "../updates/controller.ts";
 import { LinkButton, UpdateSlot } from "../updates/UpdateSlot.tsx";
 import { isSupported } from "../updates/view-model.ts";
@@ -119,9 +119,14 @@ export function AboutInfo({ items }: { items: readonly LicenceItem[] }) {
             <CopyButton getText={getText} variant="quiet" size="sm" label={t("about.copyVersion")} className="px-2" />
           </span>
           {hasSlot ? null : (
-            <LinkButton onClick={openNews} icon={<IconSparkles />} testId="update-news-link">
-              {t("updates.showNews")}
-            </LinkButton>
+            <>
+              <LinkButton onClick={openNews} icon={<IconSparkles />} testId="update-news-link">
+                {t("updates.showNews")}
+              </LinkButton>
+              <LinkButton onClick={openFeatures} icon={<IconCube />} testId="about-features-link">
+                {t("features.link")}
+              </LinkButton>
+            </>
           )}
         </div>
       </section>

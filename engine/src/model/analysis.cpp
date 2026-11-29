@@ -236,7 +236,8 @@ EdgeCombAnalysis sampleEdgeComb(const std::vector<CombEdge>& edges, std::int64_t
         const double length = lengths[i];
         const int minimum = closed ? kMinClosedIntervals : kMinOpenIntervals;
         const double wanted = out.spacing > 0.0 ? std::round(length / out.spacing) : 0.0;
-        const int intervals = std::max(minimum, static_cast<int>(std::min(wanted, 1.0e6)));
+        // A NaN length (a degenerate edge) must not reach the cast: converting NaN to int is undefined behaviour.
+        const int intervals = std::isfinite(wanted) ? std::max(minimum, static_cast<int>(std::clamp(wanted, 0.0, 1.0e6))) : (std::isinf(wanted) ? 1000000 : minimum);
 
         // Parameters evenly spaced by arc length; the first and last are the ends of the edge.
         std::vector<double> params;

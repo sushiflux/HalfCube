@@ -29,8 +29,11 @@ export const viewsOf = (doc: HalfCubeDocument): readonly NamedView[] => doc.view
 /** The view on a digit key, or undefined. */
 export const viewOnKey = (doc: HalfCubeDocument, key: ViewKey): NamedView | undefined => viewsOf(doc).find((v) => v.key === key);
 
-/** The name a new view on a digit key gets when the caller names none ("View 3"; the window passes the translated one). */
-export const defaultViewName = (key: ViewKey): string => `View ${key}`;
+/** The digit keys in the order of the keyboard's digit row (1 to 9, then 0): the order in which a new view takes the next free key. */
+export const VIEW_KEY_ORDER: readonly ViewKey[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+
+/** The first digit key (in keyboard order) that holds no view, or null when all ten are taken. */
+export const nextFreeKey = (views: readonly NamedView[]): ViewKey | null => VIEW_KEY_ORDER.find((k) => !views.some((v) => v.key === k)) ?? null;
 
 const vecLength = (v: ViewPose["eye"]): number => Math.hypot(v.x, v.y, v.z);
 
@@ -124,8 +127,8 @@ export function poseMatches(a: ViewPose, b: ViewPose): boolean {
 export const viewsAtPose = (views: readonly NamedView[], pose: ViewPose): ReadonlySet<string> => new Set(views.filter((v) => poseMatches(v.pose, pose)).map((v) => v.id));
 
 /**
- * A name for a new view without a key that no view carries yet: "<base> <n>" with the smallest n above the number of views that is
- * free ("Ansicht 5" after four views). The window passes the base word in its language.
+ * A default name for a new view, with or without a key, that no view carries yet: "<base> <n>" with the smallest n from the number
+ * of views plus one upwards that is free ("Ansicht 5" after four views). The window passes the base word in its language.
  */
 export function nextViewName(views: readonly NamedView[], base: string): string {
   const taken = new Set(views.map((v) => v.name));
@@ -172,7 +175,8 @@ export function saveViewOnKey(store: DocumentStore, key: ViewKey, pose: ViewPose
   const doc = store.getSnapshot();
   const existing = viewOnKey(doc, key);
   if (existing && samePose(existing.pose, pose)) return { ok: true, view: existing, created: false, changed: false };
-  const name = options.name?.trim() || defaultViewName(key);
+  // A created view without a given name gets a name no other view carries, never one made from the key (the key can change).
+  const name = options.name?.trim() || nextViewName(viewsOf(doc), "View");
   if (!existing) {
     const bad = nameProblems(name);
     if (bad.length) return { ok: false, reason: "invalid_name", problems: bad };

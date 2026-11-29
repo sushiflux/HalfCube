@@ -48,6 +48,7 @@ async function makeCylinder(page: Page): Promise<void> {
   await expect(page.getByTestId("tool-extrude")).toBeEnabled({ timeout: 30_000 });
   await page.getByTestId("tool-extrude").click();
   await expect(page.getByTestId("extrude-dialog")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("extrude-distance").fill("10");
   await page.getByTestId("extrude-ok").click();
   await expect(page.getByTestId("extrude-dialog")).toHaveCount(0);
   await expect.poll(async () => (await bodyInfo(page)).triangles, { message: "the committed body arrived", timeout: 30_000 }).toBeGreaterThan(0);

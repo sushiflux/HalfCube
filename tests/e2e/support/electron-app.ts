@@ -38,8 +38,28 @@ export interface LaunchedElectron {
   close(): Promise<void>;
 }
 
-/** The engine program the Electron host starts: the release build if there is one, otherwise the testing build. */
+let engineLogged = false;
+
+/**
+ * The engine program the Electron host starts: HALFCUBE_E2E_ENGINE_EXE if set, else the release build if there is one,
+ * otherwise the testing build.
+ */
 export function engineExecutable(): string {
+  const chosen = pickEngineExecutable();
+  if (!engineLogged) {
+    engineLogged = true;
+    console.log(`[e2e] engine: ${chosen}`);
+  }
+  return chosen;
+}
+
+function pickEngineExecutable(): string {
+  // An explicit engine (e.g. a copied snapshot) lets a run use a fresh build while the release folder is held by a running program.
+  const override = process.env.HALFCUBE_E2E_ENGINE_EXE;
+  if (override !== undefined && override !== "") {
+    if (!existsSync(override)) throw new Error(`HALFCUBE_E2E_ENGINE_EXE points at ${override}, which does not exist.`);
+    return override;
+  }
   const build = join(repoRoot, "engine", "_build");
   const candidates = [join(build, "windows-release", "bin", "halfcube-engine.exe"), join(build, "windows-release-testing", "bin", "halfcube-engine.exe")];
   const found = candidates.find((c) => existsSync(c));
@@ -87,7 +107,10 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
     ...options.env,
   });
 
-  const app = await _electron.launch({ executablePath: electronExe, args: [mainFile], env, timeout: 60_000 });
+  // HALFCUBE_E2E_FORCE_DPR=1 renders at that scale whatever monitor the window lands on, to prove pixel tests at 100 %.
+  const forcedDpr = process.env.HALFCUBE_E2E_FORCE_DPR;
+  const switches = forcedDpr ? [`--force-device-scale-factor=${forcedDpr}`] : [];
+  const app = await _electron.launch({ executablePath: electronExe, args: [...switches, mainFile], env, timeout: 60_000 });
   // app.process() is the process Playwright started; the main process (parent of the engine) is what the program reports.
   const launcherPid = app.process().pid;
   const pid = await app.evaluate(() => process.pid);

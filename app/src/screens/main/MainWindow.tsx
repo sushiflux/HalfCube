@@ -16,6 +16,7 @@ import { getFileServices, useFileState } from "../../files/host.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { LengthUnit, OriginPlane, SketchFeature } from "../../document/types.ts";
 import { problemText } from "../../model/index.ts";
+import { stepFailures } from "../../model/step-failures.ts";
 import { effectiveGraphics } from "../../prefs/graphics-settings.ts";
 import { settingsStore, useSettings } from "../../prefs/settings-runtime.ts";
 import { cx } from "../../ui/cx.ts";
@@ -28,6 +29,8 @@ import { SketchSession } from "../sketch/session.ts";
 import { SketchMode } from "../sketch/SketchMode.tsx";
 import { SketchToolbar } from "../sketch/SketchToolbar.tsx";
 import type { SketchLayer, SketchLayerOptions } from "../../viewport/sketch/types.ts";
+import { bodyCommandView } from "../../viewport/sketch/body-command-view.ts";
+import type { ViewState } from "../../viewport/camera.ts";
 import { useGroupSnapshot, ViewportView, type PaneOverlayInfo } from "../../viewport/ViewportView.tsx";
 import type { EntityRef } from "../../viewport/index.ts";
 import type { ViewGroup } from "../../viewport/view-group.ts";
@@ -39,7 +42,8 @@ import { AnalysisMenu } from "./AnalysisMenu.tsx";
 import { BrowserTree } from "./BrowserTree.tsx";
 import { ContextBar } from "./ContextBar.tsx";
 import type { CommittedStep } from "./extrude-command.ts";
-import { signedDistance } from "./extrude-form.ts";
+import { isZeroDistance, signedDistance } from "./extrude-form.ts";
+import { beginFromSketch, extrudeSeed, type FaceLookup } from "./extrude-key.ts";
 import { ExtrudePanel, PickProfileHint } from "./ExtrudePanel.tsx";
 import { useDocument, useExtrudeCommand, useModelView, useOpenSketch, useProfileCatalogue, useSketchView, useWorkspaceState } from "./hooks.ts";
 import { getMainModel, type DevHooks } from "./main-model.ts";
@@ -48,12 +52,15 @@ import { SelectionOverlay } from "./SelectionOverlay.tsx";
 import { filterEntries } from "./select-bar-model.ts";
 import { selectNamesOf, summarizeSelection } from "./select-labels.ts";
 import { useSelection } from "./use-selection.ts";
+import { useExtrudeKey } from "./use-extrude-key.ts";
+import { failureWords, markerReason } from "./step-failure-text.ts";
 import { useReportFailure, type Failure } from "./report.tsx";
 import { SettingsDialog } from "./SettingsDialog.tsx";
 import { StatusBar } from "./StatusBar.tsx";
 import { Timeline } from "./Timeline.tsx";
-import { entityOf, extrudeHandle, handleToDistance, offeredProfiles, profileRefOf } from "./profile-bridge.ts";
-import { choosePreselect, profileNumber } from "./profile-catalogue.ts";
+import { faceBodyOffered, joinPreviewHidesTarget } from "./extrude-operation.ts";
+import { entityOf, extrudeHandle, faceByName, faceHandle, handleToDistance, hasPlanarFace, inputFacePlane, offeredProfiles, profileRefOf } from "./profile-bridge.ts";
+import { profileNumber } from "./profile-catalogue.ts";
 import { buildTimeline, problemSteps, type TimelineText } from "./timeline-model.ts";
 import { TitleBar } from "./TitleBar.tsx";
 import { Toolbar } from "./Toolbar.tsx";
@@ -103,6 +110,12 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   // The 3D view: one or (multi-view) up to four views behind one Viewport; camera commands act on the active one.
   const [viewport, setViewport] = useState<ViewGroup | null>(null);
+  const viewportRef = useRef(viewport);
+  useEffect(() => {
+    viewportRef.current = viewport;
+  }, [viewport]);
+  // The camera as it was before the open sketch turned it to the plane (null: no sketch open): a body command started from the sketch turns back to it.
+  const viewBeforeSketch = useRef<{ editor: unknown; view: ViewState } | null>(null);
   // The layout of the views survives a reload through the address bar (never the document): read once, written on every change.
   const [initialLayout] = useState<ViewLayout>(() => parseLayout(readUrlState().views) ?? SINGLE_LAYOUT);
   const onLayout = useCallback((layout: ViewLayout) => patchUrl({ views: layoutsEqual(layout, SINGLE_LAYOUT) ? null : formatLayout(layout) }), []);
@@ -261,12 +274,26 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     return new Set([...treeExpanded, "origin"]);
   }, [treeExpanded, pickingOrigin]);
 
-  const rows = useMemo(() => buildTree({ doc, steps: modelView.steps, expanded: expandedForTree, text: treeText }), [doc, modelView.steps, expandedForTree, treeText]);
+  // Why each failed step failed, in words, and for a step that only fails because of an earlier one, which step to fix.
+  const failureWordsOf = useMemo(() => {
+    const nameOf = (id: string) => describeDocumentId(t, doc, id, language === "de");
+    const format = { settings: doc.settings, decimalComma: language === "de" };
+    return new Map(stepFailures(modelView.steps).map((f) => [f.featureId, failureWords(t, f, nameOf, format)] as const));
+  }, [modelView.steps, doc, t, language]);
+  const treeRows = useMemo(() => buildTree({ doc, steps: modelView.steps, expanded: expandedForTree, text: treeText }), [doc, modelView.steps, expandedForTree, treeText]);
+  const rows = useMemo(
+    () => treeRows.map((r) => (r.state === "error" && failureWordsOf.has(r.failedStepId ?? r.featureId ?? "") ? { ...r, reason: markerReason(failureWordsOf.get(r.failedStepId ?? r.featureId ?? "")!) } : r)),
+    [treeRows, failureWordsOf],
+  );
   const draftId = extrudeState.phase === "dialog" && extrudeState.mode === "create" ? extrudeState.featureId : null;
   const draftName = extrudeState.name;
-  const steps = useMemo(
+  const timelineSteps = useMemo(
     () => buildTimeline(doc, modelView.steps, timelineText, draftId && draftName ? { featureId: draftId, label: draftName } : null),
     [doc, modelView.steps, timelineText, draftId, draftName],
+  );
+  const steps = useMemo(
+    () => timelineSteps.map((s) => (s.state === "error" && failureWordsOf.has(s.featureId) ? { ...s, reason: markerReason(failureWordsOf.get(s.featureId)!) } : s)),
+    [timelineSteps, failureWordsOf],
   );
   const failed = useMemo(() => problemSteps(modelView.steps), [modelView.steps]);
 
@@ -275,6 +302,12 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   /** The extrusion whose dialog is open, whether it is new or an existing step being edited. */
   const extrudeEditingId = extrudeState.phase === "dialog" ? extrudeState.featureId : null;
   const pickedProfile = extrudeState.profile;
+  const pickedFace = extrudeState.face;
+  const extrudeFaceLabel = useMemo(() => {
+    if (!pickedFace) return null;
+    const body = doc.components.flatMap((c) => c.bodies).find((b) => b.id === pickedFace.body);
+    return t("main.extrude.faceChosen", { body: body?.name ?? pickedFace.body });
+  }, [pickedFace, doc, t]);
   const extrudeProfileLabel = useMemo(() => {
     if (!pickedProfile) return null;
     const found = profileNumber(catalogue, pickedProfile);
@@ -340,6 +373,19 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   // ---- the extrude command: start, edit ------------------------------------------------------------------------------
 
+  // What is selected in the 3D view, for the start of the command (the selection hook is set up further down; the ref is read when the
+  // command starts, never while rendering).
+  const viewSelectionRef = useRef<readonly EntityRef[]>([]);
+  // The faces of the bodies as the last answer of the engine has them: a face of the view's selection or pick becomes its persistent name here.
+  const faceLookup = useCallback<FaceLookup>(
+    (bodyId, faceId) => modelView.bodies.find((b) => b.id === bodyId && !b.preview)?.faces[faceId],
+    [modelView],
+  );
+  // The command starts from a sketch area or from a flat face of a body: it is offered when either exists.
+  const planarFaceExists = useMemo(() => hasPlanarFace(modelView.bodies), [modelView.bodies]);
+  const extrudeUnavailable = !engineReady ? t("main.toolbar.engineNotReady") : catalogue.length === 0 && !planarFaceExists && !extruding ? t("main.toolbar.noProfile") : null;
+
+  /** Starts the command like the toolbar button does; what is selected (an area, a sketch, a sketch step) is where it starts. */
   const startExtrude = useCallback(() => {
     if (editor) return;
     if (extrude.getState().phase === "pick") {
@@ -350,12 +396,76 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     setNavMode(null);
     setPickingPlane(false);
     try {
-      extrude.begin(choosePreselect(catalogue, selectedStepId));
+      const seed = extrudeSeed(catalogue, selectedStepId, viewSelectionRef.current, faceLookup);
+      if (seed.kind === "none" && seed.refused === "notPlanar") {
+        showStatus({ text: t("main.extrude.faceNotPlanar"), tone: "warning" });
+        return;
+      }
+      extrude.begin(seed.kind === "none" ? null : seed);
     } catch (error) {
       extrude.cancel();
       void report({ title: t("main.errors.extrudeStartTitle"), code: "HC-MAIN-004", error });
     }
-  }, [editor, extrude, catalogue, selectedStepId, report, t]);
+  }, [editor, extrude, catalogue, selectedStepId, faceLookup, showStatus, report, t]);
+
+  /**
+   * The key E inside a sketch: ends the sketch the way "Skizze beenden" does (the same command, the same undo behaviour) and starts the
+   * command with it. Never refused for a sketch that is not fully defined: the closed areas are all it needs. A sketch without any
+   * closed area stays open (nothing to extrude, and the lines drawn so far are not lost to a stray key).
+   */
+  const extrudeFromSketch = useCallback(async () => {
+    if (!editor || finishing || extrude.active) return;
+    const sketchId = editor.sketchId;
+    if (sketchView && !sketchView.drag && sketchView.profiles.length === 0) {
+      showStatus({ text: t("main.extrude.sketchNoArea"), tone: "warning" });
+      return;
+    }
+    // The camera turn is worked out while the sketch is still open (its lines are part of what the view fits), and applied once the command has started.
+    const turn = viewportRef.current && sketchView ? bodyCommandView(viewportRef.current, sketchView, viewBeforeSketch.current?.view ?? null) : null;
+    setFinishing(true);
+    let finished = false;
+    try {
+      finished = await runCommand("sketch.finish", {}, (error) => ({ title: t("main.errors.sketchFinishTitle"), code: "HC-MAIN-003", error }));
+    } finally {
+      setFinishing(false);
+    }
+    if (!finished) return;
+    const feature = model.document.getSnapshot().timeline.find((f): f is SketchFeature => f.type === "sketch" && f.id === sketchId);
+    if (!feature || extrude.active) return;
+    try {
+      // The areas are asked from the engine for exactly this sketch (the catalogue of the toolbar follows a moment later).
+      const areas = (await model.sketchProfiles(feature)).profiles;
+      if (areas.length === 0) {
+        showStatus({ text: t("main.extrude.sketchNoArea"), tone: "warning" });
+        return;
+      }
+      if (extrude.active) return;
+      setNavMode(null);
+      setPickingPlane(false);
+      const only = areas.length === 1 ? areas[0] : undefined;
+      // The sketch view looks straight onto the plane, where the height cannot be seen: the camera turns (animated unless motion is reduced),
+      // but only when the command really started (it does nothing while the workspace refuses it).
+      beginFromSketch(extrude, only ? { kind: "profile", profile: { sketchId, regionId: only.key } } : null, turn ? () => viewportRef.current?.setView(turn, true) : null);
+    } catch (error) {
+      extrude.cancel();
+      void report({ title: t("main.errors.extrudeStartTitle"), code: "HC-MAIN-004", error });
+    }
+  }, [editor, finishing, extrude, sketchView, showStatus, runCommand, model, report, t]);
+
+  // The key E: in a sketch it ends the sketch and extrudes it, elsewhere it is the toolbar button (a running command is left alone).
+  const onExtrudeKey = useCallback(() => {
+    if (editor) {
+      void extrudeFromSketch();
+      return;
+    }
+    if (extrude.active) return;
+    if (extrudeUnavailable !== null) {
+      showStatus({ text: extrudeUnavailable, tone: "warning" });
+      return;
+    }
+    startExtrude();
+  }, [editor, extrude, extrudeFromSketch, extrudeUnavailable, showStatus, startExtrude]);
+  useExtrudeKey(onExtrudeKey);
 
   const openExtrude = useCallback(
     (featureId: string) => {
@@ -426,12 +536,18 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       settings: () => model.document.getSnapshot().settings,
     });
     setSketchSession(opened);
+    // The view of this moment (where the camera is heading, when it is moving) is what the user had before the sketch; kept once per opened sketch.
+    const before = viewportRef.current?.getTargetView();
+    if (before && viewBeforeSketch.current?.editor !== editor) viewBeforeSketch.current = { editor, view: before };
     layer.alignToSketch(true);
     return () => {
       opened.dispose();
       setSketchSession(null);
     };
   }, [editor, layer, model]);
+  useEffect(() => {
+    if (!editor) viewBeforeSketch.current = null;
+  }, [editor]);
   useEffect(() => {
     sketchSession?.setOptions(layerOptions);
   }, [sketchSession, layerOptions]);
@@ -551,13 +667,54 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   // An existing extrusion keeps its sketch: only the areas of that sketch are offered while it is edited.
   const offerOnly = extrudeState.mode === "edit" ? extrudeState.sketchId : null;
+  const extrudeModeRef = useRef(extrudeState.mode);
+  useEffect(() => {
+    extrudeModeRef.current = extrudeState.mode;
+  }, [extrudeState.mode]);
+  // An existing step keeps the kind of its input (a sketch area or a body face); only that kind is offered while it is edited. A face step
+  // takes another face, which is how one whose face an earlier change took away is repaired.
+  const editsFace = extrudeState.mode === "edit" && extrudeState.face !== null;
+  const editsFaceRef = useRef(editsFace);
+  useEffect(() => {
+    editsFaceRef.current = editsFace;
+  }, [editsFace]);
   useEffect(() => {
     if (!viewport || !extruding) return;
     viewport.setProfiles(offeredProfiles(catalogue, offerOnly));
-    viewport.setPickKinds(["profile"]);
+    // A new step picks sketch areas and flat faces of bodies; an existing step picks only what its own input is (areas of its sketch, or faces).
+    viewport.setPickKinds(extrudeModeRef.current !== "edit" ? ["profile", "face"] : editsFaceRef.current ? ["face"] : ["profile"]);
     const off = viewport.on("pick", (pick) => {
-      const ref = pick ? profileRefOf(pick.ref) : null;
-      if (ref) extrude.pick(ref);
+      if (!pick) {
+        // The preview of a join marks the whole body it joins into as a preview, which the view draws but never picks: a click on that body
+        // lands on nothing. Said once the click hits nothing, so the user learns why no other face of it can be chosen now.
+        if (joinPreviewHidesTarget(extrude.getState(), modelView.bodies)) showStatus({ text: t("main.extrude.previewNotPickable"), tone: "warning" });
+        return;
+      }
+      const ref = profileRefOf(pick.ref);
+      if (ref) {
+        extrude.pick(ref);
+        return;
+      }
+      if (pick.ref.kind !== "face" || (extrudeModeRef.current === "edit" && !editsFaceRef.current)) return;
+      const { bodyId, faceId } = pick.ref;
+      const face = faceLookup(bodyId, faceId);
+      if (!face) {
+        // A face of a body that is shown as a preview cannot be named yet: it is the same message as for the click that hit nothing.
+        if (modelView.bodies.some((b) => b.id === bodyId && b.preview)) showStatus({ text: t("main.extrude.previewNotPickable"), tone: "warning" });
+        return;
+      }
+      // A face that is not flat cannot be extruded: the status line says why, and nothing starts.
+      if (!face.plane) {
+        showStatus({ text: t("main.extrude.faceNotPlanar"), tone: "warning" });
+        return;
+      }
+      // A step being edited may only start from a body an earlier step makes (not its own result, not a later body).
+      const state = extrude.getState();
+      if (state.mode === "edit" && !faceBodyOffered(model.document.getSnapshot(), state.featureId, bodyId)) {
+        showStatus({ text: t("main.extrude.faceBodyNotEarlier"), tone: "warning" });
+        return;
+      }
+      extrude.pickFace({ body: bodyId, face: face.name });
     });
     return () => {
       off();
@@ -566,11 +723,12 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, extruding, catalogue, offerOnly, extrude]);
+  }, [viewport, extruding, catalogue, offerOnly, extrude, faceLookup, modelView.bodies, model, showStatus, t]);
   useEffect(() => {
     if (!viewport || !extruding) return;
-    viewport.setSelection(pickedProfile ? [entityOf(pickedProfile)] : []);
-  }, [viewport, extruding, pickedProfile, catalogue, offerOnly]);
+    const found = pickedFace ? faceByName(modelView.bodies, pickedFace) : null;
+    viewport.setSelection(pickedProfile ? [entityOf(pickedProfile)] : pickedFace && found ? [{ kind: "face", bodyId: pickedFace.body, faceId: found.faceId }] : []);
+  }, [viewport, extruding, pickedProfile, pickedFace, modelView.bodies, catalogue, offerOnly]);
 
   // ---- selecting in the 3D view: click, frame, freehand loop, brush, filters, "Durch auswählen" ----------------------------------------
 
@@ -580,6 +738,9 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const selectEnabled = !editor && !extruding && !pickingPlane && !analysisPicking;
   const selectionContent = useMemo(() => ({ modelView, doc }), [modelView, doc]);
   const selection = useSelection({ viewport, enabled: selectEnabled, content: selectionContent });
+  useEffect(() => {
+    viewSelectionRef.current = selection.selection;
+  }, [selection.selection]);
   // The context menu of bodies and components (tree and view): the slider, the preview in every view, the one undo step.
   const bodyTransparency = useBodyTransparency({ model, doc, viewport, modelRevision: modelView, enabled: selectEnabled, selection: selection.selection, select: selection.select, show: showStatus, report });
   const selectNames = useMemo(() => selectNamesOf(doc), [doc]);
@@ -605,12 +766,20 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     if (!viewport) return;
     const entry = pickedProfile ? catalogue.find((e) => e.sketchId === pickedProfile.sketchId) : undefined;
     const area = entry?.profiles.find((p) => p.key === pickedProfile?.regionId);
-    if (extrudeState.phase !== "dialog" || !entry || !area || !extrudeState.distance.ok) {
+    // A distance of 0 (typed, or the arrow dragged back to it) is no valid length: the arrow stands at the profile and is dragged out from there.
+    const atZero = isZeroDistance(extrudeState.distance);
+    if (extrudeState.phase !== "dialog" || (!extrudeState.distance.ok && !atZero)) {
       viewport.setExtrudeHandle(null);
       return;
     }
-    viewport.setExtrudeHandle(extrudeHandle(entry, area, signedDistance(extrudeState.form, extrudeState.distance.value).value, symmetric));
-  }, [viewport, catalogue, pickedProfile, extrudeState.phase, extrudeState.form, extrudeState.distance, symmetric]);
+    const signed = extrudeState.distance.ok ? signedDistance(extrudeState.form, extrudeState.distance.value).value : 0;
+    // One arrow in every case: for a sketch area at its middle along the sketch normal, for a face at the point the engine gives for it along
+    // its outward normal. The editor reports the plane (also for an existing step whose face the step joined away); without it the face on the body as it is now is used, and without either there is no arrow.
+    const plane = pickedFace ? inputFacePlane(extrudeState.facePlane, modelView.bodies, pickedFace) : null;
+    if (plane) viewport.setExtrudeHandle(faceHandle(plane, signed, symmetric));
+    else if (entry && area) viewport.setExtrudeHandle(extrudeHandle(entry, area, signed, symmetric));
+    else viewport.setExtrudeHandle(null);
+  }, [viewport, catalogue, pickedProfile, pickedFace, modelView.bodies, extrudeState.facePlane, extrudeState.phase, extrudeState.form, extrudeState.distance, symmetric]);
   useEffect(() => {
     if (!viewport) return;
     return viewport.on("extrudeHandle", (distance) => extrude.dragHandle(handleToDistance(distance, symmetricRef.current)));
@@ -724,16 +893,18 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     const failures: Failure[] = failed.map((s) => {
       const name = doc.timeline.find((f) => f.id === s.featureId)?.name ?? s.featureId;
       const problem = s.problem;
+      const words = failureWordsOf.get(s.featureId);
       let text = problem?.message ?? "";
       if (problem) {
         try {
-          text = problemText(t, problem, (id) => describeDocumentId(t, doc, id, language === "de"));
+          text = problemText(t, problem, (id) => describeDocumentId(t, doc, id, language === "de"), { settings: doc.settings, decimalComma: language === "de" });
         } catch {
           text = problem.message;
         }
       }
       return {
-        title: `${name}: ${text}`,
+        title: `${name}: ${words?.reason ?? text}`,
+        ...(words?.detail ? { text: words.detail } : {}),
         code: `HC-STEP-${(problem?.code ?? s.state).toUpperCase()}`,
         ...(problem ? { error: new Error(problem.message) } : {}),
       };
@@ -846,7 +1017,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
           setPickingPlane((on) => !on);
         }}
         extruding={extruding}
-        extrudeUnavailable={!engineReady ? t("main.toolbar.engineNotReady") : catalogue.length === 0 && !extruding ? t("main.toolbar.noProfile") : null}
+        extrudeUnavailable={extrudeUnavailable}
         onExtrude={startExtrude}
         onFinishSketch={() => void finishSketch()}
         finishing={finishing}
@@ -960,7 +1131,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
               </div>
             ) : null}
             {extrudeState.phase === "pick" ? <PickProfileHint /> : null}
-            {extrudeState.phase === "dialog" ? <ExtrudePanel command={extrude} state={extrudeState} profileLabel={extrudeProfileLabel} doc={doc} /> : null}
+            {extrudeState.phase === "dialog" ? <ExtrudePanel command={extrude} state={extrudeState} profileLabel={extrudeProfileLabel} faceLabel={extrudeFaceLabel} doc={doc} /> : null}
             {analyses.legend ? <AnalysisLegend legend={analyses.legend} decimalComma={language === "de"} /> : null}
             <NavBar
               mode={navMode}

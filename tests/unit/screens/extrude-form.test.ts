@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkDistance, distanceText, formFromHandle, formFromParams, signedDistance, type ExtrudeForm } from "../../../app/src/screens/main/extrude-form.ts";
+import { checkDistance, distanceText, formFromHandle, formFromParams, mayTakeKeyboard, signedDistance, type ExtrudeForm } from "../../../app/src/screens/main/extrude-form.ts";
 
 const form = (patch: Partial<ExtrudeForm> = {}): ExtrudeForm => ({ text: "10", reversed: false, extent: "oneSide", ...patch });
 
@@ -34,9 +34,16 @@ describe("checkDistance (live validation of the field)", () => {
     expect(checkDistance("")).toMatchObject({ ok: false, error: "empty" });
     expect(checkDistance("abc")).toMatchObject({ ok: false, error: "notANumber" });
     expect(checkDistance("30°")).toMatchObject({ ok: false, error: "wrongUnit" });
-    expect(checkDistance("0")).toMatchObject({ ok: false, error: "notPositive" });
+    expect(checkDistance("0")).toMatchObject({ ok: false, error: "zero" });
+    expect(checkDistance("0,0 mm")).toMatchObject({ ok: false, error: "zero" });
     expect(checkDistance("-5")).toMatchObject({ ok: false, error: "notPositive" });
     expect(checkDistance("1000000")).toMatchObject({ ok: false, error: "tooLarge" });
+  });
+  it("accepts up to the model limit of 500 m and refuses beyond it", () => {
+    expect(checkDistance("500000")).toEqual({ ok: true, value: { value: 500000, unit: "mm" } });
+    expect(checkDistance("500 m")).toEqual({ ok: true, value: { value: 500000, unit: "mm" } });
+    expect(checkDistance("500000.001")).toMatchObject({ ok: false, error: "tooLarge" });
+    expect(checkDistance("1e170")).toMatchObject({ ok: false, error: "tooLarge" });
   });
 });
 
@@ -58,5 +65,13 @@ describe("formFromHandle", () => {
   });
   it("symmetric: only the thickness changes", () => {
     expect(formFromHandle(form({ extent: "symmetric", reversed: true }), -4, false)).toMatchObject({ text: "4", reversed: true, extent: "symmetric" });
+  });
+});
+
+describe("mayTakeKeyboard", () => {
+  it("the distance field takes the keyboard (and selects its 10) unless a text field outside the dialog has it", () => {
+    expect(mayTakeKeyboard({ inTextField: false, insideDialog: false })).toBe(true); // the 3D view, a button, nothing
+    expect(mayTakeKeyboard({ inTextField: true, insideDialog: true })).toBe(true); // the dialog's own field
+    expect(mayTakeKeyboard({ inTextField: true, insideDialog: false })).toBe(false); // a rename in the tree, a settings field
   });
 });

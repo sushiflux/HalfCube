@@ -38,7 +38,7 @@ export interface ViewportStyle {
     liveQuiet: string;
     liveInvalid: string;
     dimText: string;
-    band: { green: string; blue: string };
+    band: { green: string; blue: string; under: string };
     /** Width of the inner band (CSS px) and its opacity; opacity of the full fill (E56). */
     bandWidthPx: number;
     bandOpacity: number;
@@ -180,6 +180,7 @@ export function styleFromTheme(themeKey: ThemeKey, mode: Mode): ViewportStyle {
       band: {
         green: bandColour(tokens.sketchFull, [tokens.viewport, tokens.viewport2], theme.highContrast, o.sketchBand),
         blue: bandColour(tokens.sketchFullBlue, [tokens.viewport, tokens.viewport2], theme.highContrast, o.sketchBand),
+        under: bandColour(tokens.sketchUnder, [tokens.viewport, tokens.viewport2], theme.highContrast, o.sketchBand),
       },
       bandWidthPx: d.bandWidth,
       bandOpacity: o.sketchBand,

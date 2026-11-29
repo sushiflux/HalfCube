@@ -587,6 +587,7 @@ export class ViewGroup implements Viewport {
   setView(view: ViewState, animate?: boolean): void { this.active().setView(view, animate); }
   alignToAxis(key: AxisKey, animate?: boolean): void { this.active().alignToAxis(key, animate); }
   getTargetView(): ViewState { return this.active().getTargetView(); }
+  fittedView(view: ViewState): ViewState { return this.active().fittedView(view); }
   turnView(direction: TurnDirection, animate?: boolean): void { this.active().turnView(direction, animate); }
   tipView(direction: TipDirection, animate?: boolean): void { this.active().tipView(direction, animate); }
   showStandardView(name: StandardViewName, animate?: boolean): void { this.active().showStandardView(name, animate); }

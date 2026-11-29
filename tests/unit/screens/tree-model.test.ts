@@ -140,3 +140,38 @@ describe("fitTargetOfRow: what 'Zoom auf Auswahl' frames for the item selected i
     expect(fitTargetOfRow(undefined, withBody)).toBeNull();
   });
 });
+
+describe("the state of a body row", () => {
+  const extrude = (id: string, body: string, operation: "newBody" | "join", face?: { body: string; face: string }) => ({
+    id,
+    type: "extrude",
+    name: `Extrusion ${id}`,
+    component: "root",
+    operation,
+    body,
+    ...(face ? { face } : { profile: { sketch: "f1", region: "r" } }),
+  });
+  const doc = {
+    ...docWith([]),
+    timeline: [extrude("f2", "b1", "newBody"), extrude("f3", "b1", "join", { body: "b1", face: "f2:end" }), extrude("f4", "b1", "join", { body: "b1", face: "f3:end" }), extrude("f5", "b2", "newBody")],
+    components: [{ id: "root", name: "Teil", bodies: [{ id: "b1", name: "Körper1", createdBy: "f2", visible: true }, { id: "b2", name: "Körper2", createdBy: "f5", visible: true }] }],
+  } as unknown as HalfCubeDocument;
+  const rowOf = (steps: { featureId: string; state: "ok" | "warning" | "error" | "skipped" }[], id: string) =>
+    buildTree({ doc, steps: steps as never, expanded: open, text }).find((r) => r.id === `body:${id}`)!;
+
+  it("shows a failure of a later step that works on the body, and names that step", () => {
+    const row = rowOf([{ featureId: "f2", state: "ok" }, { featureId: "f3", state: "error" }, { featureId: "f4", state: "error" }, { featureId: "f5", state: "ok" }], "b1");
+    expect(row).toMatchObject({ state: "error", failedStepId: "f3", featureId: "f2" });
+  });
+
+  it("a body nothing failed on stays ok and has no failed step; a warning shows when nothing failed", () => {
+    const steps = [{ featureId: "f2", state: "ok" as const }, { featureId: "f3", state: "error" as const }, { featureId: "f5", state: "ok" as const }];
+    expect(rowOf(steps, "b2")).toMatchObject({ state: "ok" });
+    expect(rowOf(steps, "b2").failedStepId).toBeUndefined();
+    expect(rowOf([{ featureId: "f2", state: "ok" }, { featureId: "f4", state: "warning" }], "b1")).toMatchObject({ state: "warning" });
+  });
+
+  it("the step that made the body failing is shown at it as before", () => {
+    expect(rowOf([{ featureId: "f2", state: "error" }], "b1")).toMatchObject({ state: "error", failedStepId: "f2" });
+  });
+});

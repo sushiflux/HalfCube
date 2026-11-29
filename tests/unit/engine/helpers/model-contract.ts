@@ -15,6 +15,7 @@ import { documentProblems } from "../../../../app/src/document/validate.ts";
 import { DocumentStore } from "../../../../app/src/document/store.ts";
 import type { DisplayAccuracy, DisplayAccuracySource } from "../../../../app/src/model/display-accuracy.ts";
 import { ModelSync } from "../../../../app/src/model/model-sync.ts";
+import { stepFailure } from "../../../../app/src/model/step-failures.ts";
 import { chain, document, ENGINE_CASES, rectangle, rectangleWithHole, stress } from "../../../fixtures/engine/cases.ts";
 import { answerDifferences, loadRecording } from "../../../fixtures/engine/recording.ts";
 import { describeUnless } from "./builds.ts";
@@ -261,6 +262,61 @@ export function defineModelContract(label: string, where: EngineLocation, skip: 
       const replayed = await until(model.subscribeModel, model.getModelView, (v) => v.revision > before && !v.pending, "the replay");
       expect(replayed.bodies[0]!.volume).toBeCloseTo(24600, 6);
       expect(model.sync.lastRevision).toBeGreaterThan(before);
+      model.dispose();
+      await own.client.stop();
+      expect(own.schemaErrors).toEqual([]);
+    }, SLOW);
+
+    it("face extrusions through the model layer: plane data, default join, editing with undo, and a face a change took away", async () => {
+      const own = await startEngine(where);
+      const link = testLink(own);
+      const model = new HalfCubeModelImpl(link, document(rectangle(3)), {
+        names: { sketch: (n) => `Skizze${n}`, extrude: (n) => `Extrusion${n}`, body: (n) => `Körper${n}` },
+      });
+      const settled = (what: string, ok: (v: ModelView) => boolean) =>
+        until(model.subscribeModel, model.getModelView, (v) => v.purpose === "commit" && !v.pending && ok(v), what);
+      const box = await settled("the box", (v) => v.bodies.length === 1);
+      const top = box.bodies[0]!.faces.find((f) => f.name === "f2:end")!;
+      // The data the UI places a preview and a handle with: a point on the face and the outward normal.
+      expect(top.plane?.normal).toEqual({ x: 0, y: 0, z: 1 });
+      expect(top.plane?.point.z).toBeCloseTo(10, 9);
+      expect(box.bodies[0]!.faces.every((f) => f.surface === "plane" && f.plane !== undefined)).toBe(true);
+
+      // A face of b1 is joined to b1 by default. A new step knows its face's plane from the body as it is now.
+      const first = model.startFaceExtrude({ face: { body: "b1", face: "f2:end" }, distance: mm(5) });
+      expect(first.getView().params).toMatchObject({ operation: "join", target: "b1" });
+      expect(first.getView().facePlane).toEqual(top.plane);
+      expect(await first.commit()).toEqual({ ok: true });
+      const f3 = first.featureId;
+      await settled("the joined box", (v) => v.bodies.length === 1 && Math.abs(v.bodies[0]!.volume - 36000) < 1e-6);
+      const second = model.startFaceExtrude({ face: { body: "b1", face: `${f3}:end` }, distance: mm(5) });
+      expect(await second.commit()).toEqual({ ok: true });
+      const f4 = second.featureId;
+      const twice = await settled("the box joined twice", (v) => v.bodies.length === 1 && Math.abs(v.bodies[0]!.volume - 48000) < 1e-6);
+
+      // Editing the first join: its face (f2:end) was consumed, the body has no such face any more, but the editor has its plane.
+      expect(twice.bodies[0]!.faces.some((f) => f.name === "f2:end")).toBe(false);
+      const reopened = model.editExtrude(f3);
+      expect(reopened.getView().facePlane).toEqual(top.plane);
+      reopened.set({ distance: mm(7) });
+      const answered = await until(reopened.subscribe, reopened.getView, (v) => !v.pending && v.step !== null, "the preview of the edit");
+      expect(answered.step?.inputPlane).toEqual(top.plane);
+      expect(answered.facePlane).toEqual(top.plane);
+      reopened.cancel();
+      await settled("the committed model again", (v) => v.bodies.length === 1 && Math.abs(v.bodies[0]!.volume - 48000) < 1e-6);
+
+      // The first face extrusion becomes a new body: b1 no longer has the face the second one starts from.
+      const edit = model.editExtrude(f3);
+      edit.set({ operation: "newBody" });
+      expect(await edit.commit()).toEqual({ ok: true });
+      const split = await settled("the face that went away", (v) => v.steps.some((s) => s.featureId === f4 && s.state === "error"));
+      expect(stepFailure(split.steps, f4)).toMatchObject({ featureId: f4, cause: f4, problem: { code: "face_not_found", refs: ["b1", `${f3}:end`] } });
+      expect(split.bodies.map((b) => Math.round(b.volume)).sort((a, b) => a - b)).toEqual([12000, 24000]);
+
+      // Undo brings the join back, and the second extrusion finds its face again.
+      model.undo();
+      const back = await settled("the join again", (v) => v.bodies.length === 1 && Math.abs(v.bodies[0]!.volume - 48000) < 1e-6);
+      expect(stepFailure(back.steps, f4)).toBeNull();
       model.dispose();
       await own.client.stop();
       expect(own.schemaErrors).toEqual([]);

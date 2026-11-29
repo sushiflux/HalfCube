@@ -87,6 +87,8 @@ type From =
       source: string;
       files?: { path: string; sha256?: string }[];
       requires?: Requirement[];
+      /** Copyright lines written out in the sources file, for a text file that names its holders per component. */
+      copyright?: string[];
     };
 
 interface SourceEntry {
@@ -617,8 +619,9 @@ function buildEntries(ctx: Context, sources: Sources, texts: Map<string, string>
           ctx.add(`${source.id}: ${file.path} has SHA-256 ${sha256(text)}, third_party/notices.sources.json pins ${file.sha256}. Confirm the new text and update the pin.`);
         }
         blocks.push({ names: [posix.basename(file.path)], text });
-        add(licenseCopyrightLines(text, []));
+        if (source.copyright?.licenseFiles !== false) add(licenseCopyrightLines(text, []));
       }
+      add(from.copyright ?? []);
       for (const requirement of from.requires ?? []) checkRequirement(ctx, source.id, requirement);
     }
 

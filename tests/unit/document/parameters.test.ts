@@ -103,7 +103,7 @@ describe("addParameter", () => {
     expect(addParameter(store, "ok", "3 yd")).toMatchObject({ ok: false, field: "value", error: "unknownUnit", unit: "yd" });
     expect(addParameter(store, "ok", "")).toMatchObject({ ok: false, field: "value", error: "empty" });
     expect(addParameter(store, "ok", "30 deg")).toMatchObject({ ok: false, field: "value", error: "wrongUnit" });
-    expect(addParameter(store, "ok", "200 m")).toMatchObject({ ok: false, field: "value", error: "tooLarge" });
+    expect(addParameter(store, "ok", "600 m")).toMatchObject({ ok: false, field: "value", error: "tooLarge" });
     expect(store.getSnapshot()).toBe(before);
     expect(store.canUndo).toBe(false);
   });

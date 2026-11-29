@@ -88,3 +88,42 @@ export function extrudeHandle(entry: CatalogueEntry, profile: ProfileView, signe
 
 /** What the arrow reports as the dialog's signed distance: the half of a symmetric extrusion is doubled to the total. */
 export const handleToDistance = (reported: number, symmetric: boolean): number => (symmetric ? reported * 2 : reported);
+
+// --- faces of bodies as the input of the command ---------------------------------------------------------------------------------
+
+/** The faces of the bodies as the last answer of the engine has them (the committed bodies, not the preview). */
+export interface FaceBody {
+  id: string;
+  preview: boolean;
+  faces: readonly { name: string; plane?: { point: { x: number; y: number; z: number }; normal: { x: number; y: number; z: number } } }[];
+}
+
+/** A face by body id and persistent name: its index in the body's faces (what the view calls it) and its plane; null when it is not there. */
+export function faceByName(bodies: readonly FaceBody[], face: { body: string; face: string }): { faceId: number; plane: FaceBody["faces"][number]["plane"] } | null {
+  const body = bodies.find((b) => b.id === face.body && !b.preview);
+  const faceId = body ? body.faces.findIndex((f) => f.name === face.face) : -1;
+  return body && faceId >= 0 ? { faceId, plane: body.faces[faceId]!.plane } : null;
+}
+
+/**
+ * The plane the arrow of a face extrusion stands on: the one the editor reports (for an existing step it is the face as it was before
+ * the step, also when the step joined it away), else the face looked up on the body as it is now; null when neither is there (no arrow).
+ */
+export function inputFacePlane(reported: FaceBody["faces"][number]["plane"] | null, bodies: readonly FaceBody[], face: { body: string; face: string } | null): FaceBody["faces"][number]["plane"] | null {
+  return reported ?? (face ? (faceByName(bodies, face)?.plane ?? null) : null);
+}
+
+/** Whether any body has a flat face to start an extrusion from (the toolbar offers the command then, also without a sketch). */
+export const hasPlanarFace = (bodies: readonly FaceBody[]): boolean => bodies.some((b) => !b.preview && b.faces.some((f) => f.plane !== undefined));
+
+/**
+ * The drag arrow of a face extrusion: exactly one arrow, at the point the engine gives for the face, along the face's outward normal.
+ * The distance is signed along the normal; for "symmetric" the arrow shows half of the total, like the arrow of a sketch area.
+ */
+export function faceHandle(plane: NonNullable<FaceBody["faces"][number]["plane"]>, signedMm: number, symmetric: boolean): ExtrudeHandle {
+  return {
+    origin: [plane.point.x, plane.point.y, plane.point.z],
+    direction: [plane.normal.x, plane.normal.y, plane.normal.z],
+    distance: symmetric ? Math.abs(signedMm) / 2 : signedMm,
+  };
+}

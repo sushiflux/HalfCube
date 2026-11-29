@@ -279,6 +279,8 @@ So änderst du sie:
 
 Die Maße deines Körpers ändern sich dadurch nicht. Nur Anzeige und Eingabe wechseln die Einheit. Aus 25,4 Millimetern werden zum Beispiel 1 Zoll. Die Änderung der Einheit zählt als Änderung des Dokuments: Der Punkt am Tab erscheint, und du speicherst sie mit.
 
+Längen und Koordinaten gehen bis 500 Meter. Gibst du einen größeren Wert ein, sagt dir das Feld, wie groß er höchstens sein darf, in der Einheit des Dokuments. Eine Datei, die diese Grenze (oder eine andere Größengrenze) überschreitet, öffnet HalfCube nicht. Du siehst dann `HC-FILE-006`, und die Meldung nennt die überschrittene Grenze.
+
 > [!HINWEIS]
 > Das ist die einzige Einstellung, die du im Browser statt in den Einstellungen findest. Sie gehört zum Dokument und nicht zum Programm.
 

@@ -1,6 +1,6 @@
 // The named views in the browser tree (node "Ansichten" / "Views"), in the real program with the real
-// engine: a click on a free key saves the camera there, a click on a used key or a row jumps to it, the plus adds a view without a
-// key, rename inline with live validation, update, assign or take away the key, delete with our own question, every change is one
+// engine: the plus saves the camera as a view on the next free digit key, Ctrl + digit saves on a key, the digit alone and a click on
+// a row jump to the view, the key of a view is a small badge next to its name, rename inline with live validation, update, assign or take away the key, delete with our own question, every change is one
 // undo step, a reload keeps the views and what is open on them, and nothing moves when messages, pickers and menus appear (German
 // and English at the narrowest window width).
 import type { Locator, Page } from "@playwright/test";
@@ -51,8 +51,18 @@ const eyeOf = (v: StoredView): Vec => [v.pose.eye.x, v.pose.eye.y, v.pose.eye.z]
 
 const message = (page: Page) => page.getByTestId("status-message");
 const row = (page: Page, id: string): Locator => page.getByTestId(`tree-row-view:${id}`);
-const cap = (page: Page, key: string): Locator => page.getByTestId(`view-key-${key}`);
-const rowNames = async (page: Page): Promise<string[]> => (await page.locator("[data-testid^='tree-row-view:']").allInnerTexts()).map((t) => t.trim());
+const badge = (page: Page, id: string): Locator => row(page, id).getByTestId("view-key-badge");
+const rowNames = async (page: Page): Promise<string[]> => (await page.locator("[data-testid^='tree-row-view:'] [data-testid='view-name']").allInnerTexts()).map((t) => t.trim());
+
+/** The plus: adds a view from the camera (it opens its name for typing, Esc keeps the default name). */
+async function plus(page: Page): Promise<void> {
+  const before = (await storedViews(page)).length;
+  await page.getByTestId("views-add").click();
+  await expect(page.getByTestId("view-rename")).toBeFocused();
+  await page.getByTestId("view-rename").press("Escape");
+  await expect(page.getByTestId("view-rename")).toHaveCount(0);
+  await expect.poll(async () => (await storedViews(page)).length).toBe(before + 1);
+}
 
 async function reload(page: Page): Promise<void> {
   await page.reload();
@@ -61,7 +71,7 @@ async function reload(page: Page): Promise<void> {
   await page.waitForFunction(() => Boolean((window as unknown as Partial<Hooks>).__halfcube?.viewport), undefined, { timeout: 60_000 });
 }
 
-test("the node lists the digit keys; a free key saves the camera, a used key and a row jump, the plus adds a view without a key", async ({ app }) => {
+test("the plus saves the camera on the next free key, a badge shows the key, the digit jumps and Ctrl + digit saves", async ({ app }) => {
   const { page } = app;
   await openMain(app, "en");
   await idle(page);
@@ -69,37 +79,35 @@ test("the node lists the digit keys; a free key saves the camera, a used key and
   await expect(page.getByTestId("tree-row-views")).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByTestId("tree-row-views")).toContainText("Views");
   await expect(page.getByTestId("views-count")).toHaveText("0");
-  await expect(page.getByTestId("view-strip-caption")).toHaveText("0 of 10 keys in use · an empty key saves the current view");
-  for (const key of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]) await expect(cap(page, key)).toHaveAttribute("data-taken", "false");
-  // The caps are in the order of the digit row.
-  expect(await page.locator("[data-testid^='view-key-']").evaluateAll((els) => els.map((e) => e.textContent))).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
+  // The row of ten key caps and its hint line are gone; an empty node has nothing under its header.
+  await expect(page.getByTestId("view-strip")).toHaveCount(0);
+  await expect(page.getByTestId("view-strip-caption")).toHaveCount(0);
+  await expect(page.getByTestId("view-key-badge")).toHaveCount(0);
   expect((await readDocument(page)).dirty).toBe(false);
 
-  // A click on a free key saves the current camera there, exactly like Ctrl + 3.
+  // Ctrl + 3 on a free key saves the current camera there with a default name, and the row shows the key as a badge.
   const home = await poseOf(page);
-  await cap(page, "3").click();
-  await expect(message(page)).toHaveText("View 3 saved · press 3 to jump back");
-  await expect(cap(page, "3")).toHaveAttribute("data-taken", "true");
+  await page.keyboard.press("Control+3");
+  await expect(message(page)).toHaveText("“View 1” saved on key 3 · press 3 to jump back");
   await expect(page.getByTestId("views-count")).toHaveText("1");
-  await expect(page.getByTestId("view-strip-caption")).toHaveText("1 of 10 keys in use · an empty key saves the current view");
   const views = await storedViews(page);
   expect(views).toHaveLength(1);
-  expect(views[0]).toMatchObject({ name: "View 3", key: "3" });
+  expect(views[0]).toMatchObject({ name: "View 1", key: "3" });
   expect(distance(eyeOf(views[0]!), home.eye)).toBeLessThan(1e-9);
   expect((await readDocument(page)).dirty).toBe(true);
   const first = row(page, views[0]!.id);
-  await expect(first).toHaveText("View 3");
-  // The camera stands on the view: its row and its key say so (and do not say it by colour alone).
+  await expect(first.getByTestId("view-name")).toHaveText("View 1");
+  await expect(badge(page, views[0]!.id)).toHaveText("3");
+  // The camera stands on the view: its row says so (and not by colour alone).
   await expect(first).toHaveAttribute("data-current", "true");
   await expect(first).toHaveAttribute("aria-current", "true");
-  await expect(cap(page, "3")).toHaveAttribute("aria-current", "true");
+  await expect(first).toHaveAccessibleName("View 1, key 3");
 
-  // Away: the marks go. A click on the used key jumps back, animated, and the marks come back; the document is not touched.
+  // Away: the mark goes. The digit alone jumps back, animated, and the mark comes back; the document is not touched.
   await orbit(page);
   expectOtherPose(await poseOf(page), home);
   await expect(first).toHaveAttribute("data-current", "false");
-  await expect(cap(page, "3")).not.toHaveAttribute("aria-current", "true");
-  await cap(page, "3").click();
+  await page.keyboard.press("3");
   await idle(page);
   expectSamePose(await poseOf(page), home);
   await expect(first).toHaveAttribute("data-current", "true");
@@ -111,14 +119,15 @@ test("the node lists the digit keys; a free key saves the camera, a used key and
   await idle(page);
   expectSamePose(await poseOf(page), home);
 
-  // Ctrl + click on a used key updates that view from the current camera, like Ctrl + 3, and keeps its name.
+  // Ctrl + 3 on the taken key updates that view from the current camera and keeps its name.
   await orbit(page, 40, 20);
   const moved = await poseOf(page);
-  await cap(page, "3").click({ modifiers: ["Control"] });
+  await page.keyboard.press("Control+3");
   await expect.poll(async () => distance(eyeOf((await storedViews(page))[0]!), moved.eye)).toBeLessThan(1e-9);
-  expect((await summary(page))[0]).toEqual(["View 3", "3"]);
+  expect((await summary(page))[0]).toEqual(["View 1", "3"]);
+  expect((await storedViews(page)).length).toBe(1);
 
-  // The plus adds a view without a key and opens its name for typing; the default name counts on from the number of views.
+  // The plus saves the camera on the next free key (1, as 3 is taken), with the default name counting on, and opens its name.
   await orbit(page, 60, -30);
   const turned = await poseOf(page);
   await page.getByTestId("views-add").click();
@@ -133,22 +142,94 @@ test("the node lists the digit keys; a free key saves the camera, a used key and
   expect(page.url()).not.toContain("viewop=");
   await expect(message(page)).toHaveText("View renamed to “Overview”");
   expect(await summary(page)).toEqual([
-    ["View 3", "3"],
-    ["Overview", null],
+    ["View 1", "3"],
+    ["Overview", "1"],
   ]);
   await expect(page.getByTestId("views-count")).toHaveText("2");
-  await expect(page.getByTestId("view-strip-caption")).toHaveText("1 of 10 keys in use · an empty key saves the current view");
-  expect(await rowNames(page)).toEqual(["View 3", "Overview"]);
-  // The added view holds the camera of the moment of the plus.
+  expect(await rowNames(page)).toEqual(["View 1", "Overview"]);
   const added = (await storedViews(page))[1]!;
   expect(distance(eyeOf(added), turned.eye)).toBeLessThan(1e-9);
+  await expect(badge(page, added.id)).toHaveText("1");
+  // The badge names what the key does, in our own tooltip, never the browser's title.
+  await expect(badge(page, added.id).locator("..")).toHaveAttribute("data-tip", "Key 1: pressing 1 jumps to this view, Ctrl + 1 saves the current view here");
+  await expect(badge(page, added.id)).not.toHaveAttribute("title", /.+/);
   // After the rename the keyboard is back on the row.
   await expect(row(page, added.id)).toBeFocused();
-  // A view without a key is reached through its row.
+  // The digit reaches the new view, too.
   await orbit(page);
-  await row(page, added.id).click();
+  await page.keyboard.press("1");
   await idle(page);
   expectSamePose(await poseOf(page), turned);
+  expect(app.errors).toEqual([]);
+});
+
+test("the plus takes the next free key, a view without a key shows no badge, names stay unique, two views on one camera are both marked", async ({ app }) => {
+  const { page } = app;
+  await openMain(app, "en");
+  await idle(page);
+
+  // Ten plus clicks fill 1 to 9 and then 0, in the order of the digit row.
+  for (let i = 0; i < 10; i++) await plus(page);
+  expect((await summary(page)).map(([, key]) => key)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
+  await expect(page.getByTestId("view-key-badge")).toHaveText(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
+  // All ten are taken: the eleventh view is still created, without a key and without a badge.
+  await plus(page);
+  expect((await summary(page))[10]).toEqual(["View 11", null]);
+  await expect(page.getByTestId("view-key-badge")).toHaveCount(10);
+  const eleventh = (await storedViews(page))[10]!;
+  await expect(badge(page, eleventh.id)).toHaveCount(0);
+  await expect(row(page, eleventh.id)).toHaveAccessibleName("View 11");
+  await expect(page.getByTestId("views-count")).toHaveText("11");
+  // Every default name is different, although all 11 were saved from one camera.
+  const names = (await storedViews(page)).map((v) => v.name);
+  expect(new Set(names).size).toBe(11);
+  // Identical cameras: every view the camera stands on is marked, so all 11 rows are, and that is correct.
+  await expect(page.locator("[data-testid^='tree-row-view:'][data-current='true']")).toHaveCount(11);
+
+  // Deleting the view on key 3 frees it: the next plus takes key 3 (the first free one), not a key after the last.
+  const third = (await storedViews(page))[2]!;
+  await row(page, third.id).click({ button: "right" });
+  await page.getByTestId("view-menu-delete").click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(row(page, third.id)).toHaveCount(0);
+  await expect(page.getByTestId("view-key-badge")).toHaveCount(9);
+  await plus(page);
+  expect((await summary(page)).at(-1)![1]).toBe("3");
+  await expect(page.getByTestId("view-key-badge")).toHaveCount(10);
+  expect(app.errors).toEqual([]);
+});
+
+test("regression: a key saved after the plus and after taking a key away never repeats a default name", async ({ app }) => {
+  const { page } = app;
+  await openMain(app, "en");
+  await idle(page);
+  // The plus on an empty node: "View 1" on key 1.
+  await plus(page);
+  expect(await summary(page)).toEqual([["View 1", "1"]]);
+  const first = (await storedViews(page))[0]!;
+  // Take its key away, then save the camera on key 1 again: that is a new view and must not be called "View 1" a second time.
+  await row(page, first.id).click({ button: "right" });
+  await page.getByTestId("view-menu-removeKey").click();
+  await expect(badge(page, first.id)).toHaveCount(0);
+  await page.keyboard.press("Control+1");
+  await expect.poll(async () => (await storedViews(page)).length).toBe(2);
+  expect(await summary(page)).toEqual([
+    ["View 1", null],
+    ["View 2", "1"],
+  ]);
+  // Ctrl + digit on a free key with other keys taken: still unique.
+  await page.keyboard.press("Control+5");
+  await expect.poll(async () => (await storedViews(page)).length).toBe(3);
+  const names = (await storedViews(page)).map((v) => v.name);
+  expect(new Set(names).size).toBe(3);
+  // All three were saved from one camera, so all three rows are marked "the camera is here" (that is correct, not a duplicate).
+  await expect(page.locator("[data-testid^='tree-row-view:'][data-current='true']")).toHaveCount(3);
+  // After an orbit none is marked; the digit brings the camera back and marks the views on that very place again.
+  await orbit(page);
+  await expect(page.locator("[data-testid^='tree-row-view:'][data-current='true']")).toHaveCount(0);
+  await page.keyboard.press("1");
+  await idle(page);
+  await expect(page.locator("[data-testid^='tree-row-view:'][data-current='true']")).toHaveCount(3);
   expect(app.errors).toEqual([]);
 });
 
@@ -163,8 +244,7 @@ test("the inline rename checks the name on every keystroke, never sends a bad on
   const targets: Targets = {
     tree: page.getByTestId("browser-tree"),
     viewport: page.getByTestId("viewport"),
-    strip: page.getByTestId("view-strip"),
-    caption: page.getByTestId("view-strip-caption"),
+    views: page.getByTestId("tree-row-views"),
     rowOne: row(page, one!.id),
     rowTwo: row(page, two!.id),
     statusBar: page.getByTestId("status-bar"),
@@ -250,7 +330,7 @@ test("a reload keeps the views and brings back an open rename", async ({ app }) 
   const { page } = app;
   await openMain(app, "en");
   await idle(page);
-  await cap(page, "5").click();
+  await page.keyboard.press("Control+5");
   await expect.poll(async () => (await storedViews(page)).length).toBe(1);
   const id = (await storedViews(page))[0]!.id;
   await row(page, id).dblclick();
@@ -259,14 +339,14 @@ test("a reload keeps the views and brings back an open rename", async ({ app }) 
 
   await reload(page);
   // The document, the view and the open field are back; the field starts from the stored name.
-  expect(await summary(page)).toEqual([["View 5", "5"]]);
-  await expect(cap(page, "5")).toHaveAttribute("data-taken", "true");
+  expect(await summary(page)).toEqual([["View 1", "5"]]);
   await expect(page.getByTestId("view-rename")).toBeVisible();
-  await expect(page.getByTestId("view-rename")).toHaveValue("View 5");
+  await expect(page.getByTestId("view-rename")).toHaveValue("View 1");
   await expect(page.getByTestId("view-rename")).toBeFocused();
   await page.getByTestId("view-rename").fill("Halter");
   await page.getByTestId("view-rename").press("Enter");
   expect(await summary(page)).toEqual([["Halter", "5"]]);
+  await expect(badge(page, id)).toHaveText("5");
 
   // The digit still jumps after the reload.
   await idle(page);
@@ -283,12 +363,12 @@ test("update, key picker and context menu: each edit is one undo step, a key is 
   const { page } = app;
   await openMain(app, "en");
   await idle(page);
-  await cap(page, "1").click();
-  await cap(page, "2").click();
+  await plus(page);
+  await plus(page);
   await page.getByTestId("views-add").click();
   await page.getByTestId("view-rename").fill("Loose");
   await page.getByTestId("view-rename").press("Enter");
-  await expect.poll(() => summary(page)).toEqual([["View 1", "1"], ["View 2", "2"], ["Loose", null]]);
+  await expect.poll(() => summary(page)).toEqual([["View 1", "1"], ["View 2", "2"], ["Loose", "3"]]);
   const [v1, v2, v3] = await storedViews(page);
 
   // Update from the hover button: the view gets the current camera, name and key stay.
@@ -298,14 +378,14 @@ test("update, key picker and context menu: each edit is one undo step, a key is 
   await row(page, v3!.id).getByTestId("view-action-update").click();
   await expect.poll(async () => distance(eyeOf((await storedViews(page))[2]!), turned.eye)).toBeLessThan(1e-9);
   await expect(message(page)).toHaveText("View “Loose” updated");
-  expect((await summary(page))[2]).toEqual(["Loose", null]);
+  expect((await summary(page))[2]).toEqual(["Loose", "3"]);
 
-  // The context menu (right click): the entries, the key picker for a view without a key.
+  // The context menu (right click): the entries, the key picker.
   await row(page, v3!.id).click({ button: "right" });
   const menu = page.getByRole("menu", { name: "View “Loose”" });
   await expect(menu).toBeVisible();
   await expect(menu.getByRole("menuitem")).toHaveText(["Jump to view", "Update from current camera", "RenameF2", "Assign key…", "Remove key", "Delete…Del"]);
-  await expect(page.getByTestId("view-menu-removeKey")).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByTestId("view-menu-removeKey")).not.toHaveAttribute("aria-disabled", "true");
   await page.getByTestId("view-menu-assignKey").click();
   await expect(menu).toHaveCount(0);
   const picker = page.getByRole("dialog", { name: "Key for “Loose”" });
@@ -324,10 +404,11 @@ test("update, key picker and context menu: each edit is one undo step, a key is 
   await expect(picker).toHaveCount(0);
   await expect(message(page)).toHaveText("“Loose” is now on key 2 · “View 2” has no key any more");
   expect(await summary(page)).toEqual([["View 1", "1"], ["View 2", null], ["Loose", "2"]]);
-  await expect(cap(page, "2")).toHaveAttribute("aria-label", "Key 2: Loose, jump to it");
+  await expect(badge(page, v3!.id)).toHaveText("2");
+  await expect(badge(page, v2!.id)).toHaveCount(0);
   await expect(row(page, v3!.id)).toBeFocused();
   await page.keyboard.press("Control+z");
-  await expect.poll(() => summary(page)).toEqual([["View 1", "1"], ["View 2", "2"], ["Loose", null]]);
+  await expect.poll(() => summary(page)).toEqual([["View 1", "1"], ["View 2", "2"], ["Loose", "3"]]);
   await page.keyboard.press("Control+y");
   await expect.poll(() => summary(page)).toEqual([["View 1", "1"], ["View 2", null], ["Loose", "2"]]);
 
@@ -361,12 +442,12 @@ test("update, key picker and context menu: each edit is one undo step, a key is 
   await page.keyboard.press("9");
   await expect(page.getByRole("dialog", { name: "Key for “View 1”" })).toHaveCount(0);
   expect(await summary(page)).toEqual([["View 1", "9"], ["View 2", null], ["Loose", "2"]]);
-  await expect(cap(page, "1")).toHaveAttribute("data-taken", "false");
-  await expect(cap(page, "9")).toHaveAttribute("data-taken", "true");
+  await expect(badge(page, v1!.id)).toHaveText("9");
   await row(page, v1!.id).click({ button: "right" });
   await page.getByTestId("view-menu-removeKey").click();
   await expect(message(page)).toHaveText("“View 1” has no key any more");
   expect(await summary(page)).toEqual([["View 1", null], ["View 2", null], ["Loose", "2"]]);
+  await expect(badge(page, v1!.id)).toHaveCount(0);
   // Esc closes the picker without a change.
   await row(page, v2!.id).click({ button: "right" });
   await page.getByTestId("view-menu-assignKey").click();
@@ -381,8 +462,8 @@ test("delete asks in our own dialog with the focus on Cancel, says what goes and
   const { page } = app;
   await openMain(app, "en");
   await idle(page);
-  await cap(page, "4").click();
-  await cap(page, "6").click();
+  await plus(page);
+  await plus(page);
   await expect.poll(async () => (await storedViews(page)).length).toBe(2);
   const [four, six] = await storedViews(page);
 
@@ -391,8 +472,8 @@ test("delete asks in our own dialog with the focus on Cancel, says what goes and
   await page.keyboard.press("Delete");
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("Delete view “View 4”?");
-  await expect(dialog).toContainText("The saved camera position is deleted and key 4 becomes free. The model and the other views stay as they are.");
+  await expect(dialog).toContainText("Delete view “View 1”?");
+  await expect(dialog).toContainText("The saved camera position is deleted and key 1 becomes free. The model and the other views stay as they are.");
   await expect(dialog).toContainText("Ctrl + Z brings the view back.");
   await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
   await expect(dialog.getByRole("button", { name: "Delete" })).toBeVisible();
@@ -402,7 +483,7 @@ test("delete asks in our own dialog with the focus on Cancel, says what goes and
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   expect(page.url()).not.toContain("viewop=");
-  expect(await summary(page)).toEqual([["View 4", "4"], ["View 6", "6"]]);
+  expect(await summary(page)).toEqual([["View 1", "1"], ["View 2", "2"]]);
   await expect(row(page, four!.id)).toBeFocused();
 
   // A reload while the question is open asks it again.
@@ -410,24 +491,23 @@ test("delete asks in our own dialog with the focus on Cancel, says what goes and
   await row(page, four!.id).getByTestId("view-action-delete").click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await reload(page);
-  await expect(page.getByRole("alertdialog")).toContainText("Delete view “View 4”?");
-  expect(await summary(page)).toEqual([["View 4", "4"], ["View 6", "6"]]);
+  await expect(page.getByRole("alertdialog")).toContainText("Delete view “View 1”?");
+  expect(await summary(page)).toEqual([["View 1", "1"], ["View 2", "2"]]);
 
   // Delete: the view and its row are gone, the key is free, the status bar says how to get it back; one undo step does.
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  expect(await summary(page)).toEqual([["View 6", "6"]]);
+  expect(await summary(page)).toEqual([["View 2", "2"]]);
   await expect(row(page, four!.id)).toHaveCount(0);
-  await expect(cap(page, "4")).toHaveAttribute("data-taken", "false");
   await expect(page.getByTestId("views-count")).toHaveText("1");
-  await expect(message(page)).toHaveText("View “View 4” deleted · Ctrl + Z brings it back");
-  await page.keyboard.press("4");
-  await expect(message(page)).toHaveText("No view is saved on key 4 · Ctrl + 4 saves the current one");
+  await expect(message(page)).toHaveText("View “View 1” deleted · Ctrl + Z brings it back");
+  await page.keyboard.press("1");
+  await expect(message(page)).toHaveText("No view is saved on key 1 · Ctrl + 1 saves the current one");
   await page.keyboard.press("Control+z");
-  await expect.poll(() => summary(page)).toEqual([["View 4", "4"], ["View 6", "6"]]);
+  await expect.poll(() => summary(page)).toEqual([["View 1", "1"], ["View 2", "2"]]);
   await expect(row(page, four!.id)).toBeVisible();
   await page.keyboard.press("Control+y");
-  await expect.poll(() => summary(page)).toEqual([["View 6", "6"]]);
+  await expect.poll(() => summary(page)).toEqual([["View 2", "2"]]);
 
   // The last view of the list goes the same way; the node then shows 0.
   await row(page, six!.id).click({ button: "right" });
@@ -443,9 +523,8 @@ test("the node closes and opens, keeps its views, and is used with the arrow key
   await openMain(app, "en");
   await makeSketchWithRectangle(page, 40, 25);
   await idle(page);
-  await cap(page, "1").click();
-  await cap(page, "2").click();
-  await expect.poll(async () => (await storedViews(page)).length).toBe(2);
+  await plus(page);
+  await plus(page);
   const [a, b] = await storedViews(page);
   // The node stands below the component rows and outside the band of the component.
   const lastRows = page.locator("[data-testid^='tree-row-sketch:']");
@@ -454,13 +533,13 @@ test("the node closes and opens, keeps its views, and is used with the arrow key
   const lastBox = (await lastRows.first().boundingBox())!;
   expect(nodeBox.y).toBeGreaterThan(lastBox.y + lastBox.height - 1);
   // The component band (its rows are tinted) ends above the node: the node itself has no tint.
+  await page.mouse.move(2, 2);
   expect(await page.getByTestId("tree-row-views").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
 
   // Down from the last row of the component reaches the node, then the views; Left closes, Right opens.
   await page.getByTestId("tree-row-views").focus();
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByTestId("tree-row-views")).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByTestId("view-strip")).toHaveCount(0);
   await expect(row(page, a!.id)).toHaveCount(0);
   await expect(page.getByTestId("views-count")).toHaveText("2");
   await page.keyboard.press("ArrowRight");
@@ -477,17 +556,10 @@ test("the node closes and opens, keeps its views, and is used with the arrow key
   await idle(page);
   expect(distance(eyeOf(a!), (await poseOf(page)).eye)).toBeLessThan(1e-3);
 
-  // The strip is one tab stop with its own arrows, and Enter on a key does what a click does.
-  await cap(page, "1").focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(cap(page, "2")).toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
-  await expect(cap(page, "4")).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(message(page)).toHaveText("View 4 saved · press 4 to jump back");
-  await page.keyboard.press("End");
-  await expect(cap(page, "0")).toBeFocused();
+  // A free key is taken by Ctrl + digit from the keyboard; the badge shows at once.
+  await page.keyboard.press("Control+4");
+  await expect(message(page)).toHaveText("“View 3” saved on key 4 · press 4 to jump back");
+  await expect(page.getByTestId("view-key-badge")).toHaveText(["1", "2", "4"]);
   expect(app.errors).toEqual([]);
 });
 
@@ -510,8 +582,6 @@ for (const lang of ["en", "de"] as const) {
       timeline: page.getByTestId("timeline"),
       statusBar: page.getByTestId("status-bar"),
       views: page.getByTestId("tree-row-views"),
-      strip: page.getByTestId("view-strip"),
-      caption: page.getByTestId("view-strip-caption"),
       count: page.getByTestId("views-count"),
       status: page.getByTestId("status-message"),
       unit: page.getByTestId("status-unit"),
@@ -520,41 +590,45 @@ for (const lang of ["en", "de"] as const) {
     const empty = await snapshot(page, targets());
     expect(empty.boxes.tree!.width).toBeLessThanOrEqual(260);
     await expectNoHorizontalOverflow(page, "main window with the views node");
-    // The ten keys lie inside the tree.
-    const tree = empty.boxes.tree!;
-    for (const key of ["1", "5", "0"]) {
-      const box = (await cap(page, key).boundingBox())!;
-      expect(box.x, `key ${key}: left`).toBeGreaterThanOrEqual(tree.x);
-      expect(box.x + box.width, `key ${key}: right`).toBeLessThanOrEqual(tree.x + tree.width);
-      expect(box.width, `key ${key}: wide enough to hit`).toBeGreaterThanOrEqual(18);
-      expect(box.height, `key ${key}: high enough to hit`).toBeGreaterThanOrEqual(24);
-    }
-    // The caption has its two lines from the start and never needs a third one, also with all ten keys in use.
-    const captionHeight = empty.boxes.caption!.height;
-    await expectNotTruncated(page.getByTestId("view-strip-caption"), "the caption");
+    // Nothing sits under the node header while there are no views: no key row, no hint line.
+    await expect(page.getByTestId("view-strip")).toHaveCount(0);
 
-    // A tooltip over a key takes no room.
-    await cap(page, "7").hover();
-    await expect(page.getByTestId("view-strip-tip")).toBeVisible();
-    expectNothingMoved(empty, await snapshot(page, targets()), "a tooltip over a key", { all: ["status"] });
-    await expect(page.getByTestId("view-strip-tip")).toContainText(german ? "Taste 7 ist frei" : "Key 7 is free");
-
-    // Saving puts a line in the status bar (its room is there from the start) and one view in the list below the strip.
-    await page.mouse.move(2, 2);
-    await cap(page, "7").click();
-    await expect(page.getByTestId("status-message")).toHaveText(german ? "Ansicht 7 gespeichert · 7 drücken springt dorthin" : "View 7 saved · press 7 to jump back");
+    // The plus saves a view on key 1: the header stays where it is, the list only grows (the status bar has its room from the start).
+    await page.getByTestId("views-add").click();
+    await expect(page.getByTestId("view-rename")).toBeFocused();
+    await page.getByTestId("view-rename").press("Escape");
+    await expect(page.getByTestId("view-key-badge")).toHaveText("1");
     const one = await snapshot(page, targets());
-    expectNothingMoved(empty, one, "a view is saved on a key", { all: ["count", "status"] });
-    expect(one.boxes.strip!.y).toBe(empty.boxes.strip!.y);
-    expect(one.boxes.caption!.height).toBe(captionHeight);
+    expectNothingMoved(empty, one, "a view is added with the plus", { all: ["count", "status"] });
 
-    // All ten keys in use: the caption keeps its height in this language.
-    for (const key of ["1", "2", "3", "4", "5", "6", "8", "9", "0"]) await page.keyboard.press(`Control+${key}`);
+    // A tooltip over the badge takes no room and says what the key does.
+    await page.getByTestId("view-key-badge").hover();
+    await expect(page.getByTestId("view-key-badge").locator("..")).toHaveAttribute(
+      "data-tip",
+      german ? "Taste 1: 1 drücken springt zu dieser Ansicht, Strg + 1 speichert die aktuelle Ansicht hier" : "Key 1: pressing 1 jumps to this view, Ctrl + 1 saves the current view here",
+    );
+    expectNothingMoved(one, await snapshot(page, targets()), "a tooltip over a key badge", { all: ["status"] });
+    await page.mouse.move(2, 2);
+
+    // All ten keys in use: ten badges, each fully inside the tree and never cut.
+    for (const key of ["2", "3", "4", "5", "6", "7", "8", "9", "0"]) await page.keyboard.press(`Control+${key}`);
     await expect.poll(async () => (await storedViews(page)).length).toBe(10);
-    const full = await snapshot(page, targets());
-    expect(full.boxes.caption!.height).toBe(captionHeight);
-    await expectNotTruncated(page.getByTestId("view-strip-caption"), "the caption with all keys in use");
-    await expect(page.getByTestId("view-strip-caption")).toHaveText(german ? "10 von 10 Tasten belegt · eine leere Taste speichert die aktuelle Ansicht" : "10 of 10 keys in use · an empty key saves the current view");
+    await expect(page.getByTestId("view-key-badge")).toHaveText(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]);
+    expect(await page.getByTestId("view-key-badge").evaluateAll((els) => els.map((e) => e.scrollWidth <= e.clientWidth))).toEqual(Array(10).fill(true));
+    await expectNoHorizontalOverflow(page, "main window with ten views");
+
+    // The longest name (80 characters) does not push the badge out of the tree or cut it.
+    const tree = (await snapshot(page, { tree: page.getByTestId("browser-tree") })).boxes.tree!;
+    const longOne = (await storedViews(page))[9]!;
+    await row(page, longOne.id).dblclick();
+    await page.getByTestId("view-rename").fill("W".repeat(80));
+    await page.getByTestId("view-rename").press("Enter");
+    await expect(page.getByTestId("view-rename")).toHaveCount(0);
+    const badgeBox = (await badge(page, longOne.id).boundingBox())!;
+    expect(badgeBox.x).toBeGreaterThanOrEqual(tree.x);
+    expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(tree.x + tree.width);
+    expect(badgeBox.width, "the badge keeps its size").toBeGreaterThanOrEqual(16);
+    await expectNotTruncated(badge(page, longOne.id), "the key badge next to the longest name");
 
     // The rename message of a view in the middle of the list does not move any row.
     const views = await storedViews(page);
@@ -611,31 +685,30 @@ test("the German texts: node, tooltips, menu, picker and question", async ({ app
   await openMain(app, "de");
   await idle(page);
   await expect(page.getByTestId("tree-row-views")).toContainText("Ansichten");
-  await expect(page.getByTestId("view-strip-caption")).toHaveText("0 von 10 Tasten belegt · eine leere Taste speichert die aktuelle Ansicht");
-  await expect(cap(page, "3")).toHaveAccessibleName("Taste 3 frei, aktuelle Ansicht hier speichern");
-  await cap(page, "3").click();
-  await expect(message(page)).toHaveText("Ansicht 3 gespeichert · 3 drücken springt dorthin");
-  await expect(cap(page, "3")).toHaveAccessibleName("Taste 3: Ansicht 3, springen");
+  await page.keyboard.press("Control+3");
+  await expect(message(page)).toHaveText("„Ansicht 1“ auf Taste 3 gespeichert · 3 drücken springt dorthin");
   const id = (await storedViews(page))[0]!.id;
-  await expect(row(page, id)).toHaveAccessibleName("Ansicht 3, Taste 3");
-  await expect(row(page, id)).toHaveAttribute("data-tip", "Ansicht 3 · Taste 3 · Klick springt dorthin, 3 drücken ebenso");
+  await expect(badge(page, id)).toHaveText("3");
+  await expect(badge(page, id).locator("..")).toHaveAttribute("data-tip", "Taste 3: 3 drücken springt zu dieser Ansicht, Strg + 3 speichert die aktuelle Ansicht hier");
+  await expect(row(page, id)).toHaveAccessibleName("Ansicht 1, Taste 3");
+  await expect(row(page, id)).toHaveAttribute("data-tip", "Ansicht 1 · Klick springt dorthin");
 
   await row(page, id).click({ button: "right" });
-  await expect(page.getByRole("menu", { name: "Ansicht „Ansicht 3“" }).getByRole("menuitem")).toHaveText(["Zur Ansicht springen", "Mit aktueller Kamera aktualisieren", "UmbenennenF2", "Taste zuweisen…", "Taste entfernen", "Löschen…Entf"]);
+  await expect(page.getByRole("menu", { name: "Ansicht „Ansicht 1“" }).getByRole("menuitem")).toHaveText(["Zur Ansicht springen", "Mit aktueller Kamera aktualisieren", "UmbenennenF2", "Taste zuweisen…", "Taste entfernen", "Löschen…Entf"]);
   await page.getByTestId("view-menu-assignKey").click();
-  await expect(page.getByRole("dialog", { name: "Taste für „Ansicht 3“" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Taste für „Ansicht 1“" })).toBeVisible();
   await expect(page.getByTestId("view-picker-note")).toHaveText("Taste 3 ist schon die Taste dieser Ansicht.");
   await page.keyboard.press("Escape");
 
   await row(page, id).focus();
   await page.keyboard.press("Delete");
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("Ansicht „Ansicht 3“ löschen?");
+  await expect(dialog).toContainText("Ansicht „Ansicht 1“ löschen?");
   await expect(dialog).toContainText("Die gespeicherte Kameraposition wird gelöscht und die Taste 3 wird frei. Das Modell und die anderen Ansichten bleiben unverändert.");
   await expect(dialog).toContainText("Mit Strg + Z holst du die Ansicht zurück.");
   await expect(dialog.getByRole("button", { name: "Abbrechen" })).toBeFocused();
   await dialog.getByRole("button", { name: "Löschen" }).click();
-  await expect(message(page)).toHaveText("Ansicht „Ansicht 3“ gelöscht · Strg + Z holt sie zurück");
+  await expect(message(page)).toHaveText("Ansicht „Ansicht 1“ gelöscht · Strg + Z holt sie zurück");
   expect(await storedViews(page)).toEqual([]);
   expect(app.errors).toEqual([]);
 });

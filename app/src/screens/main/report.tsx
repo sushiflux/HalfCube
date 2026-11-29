@@ -1,5 +1,5 @@
 // Shows a failure of a user action in our own dialog: a headline with the error code that stays visible and the full,
-// copyable description behind the arrow (skill ui-regeln, "How an error is shown"). Never the browser's alert.
+// copyable description behind the arrow. Never the browser's alert.
 import { useCallback, type ReactNode } from "react";
 import { useT } from "../../i18n/runtime.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";

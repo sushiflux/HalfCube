@@ -19,6 +19,9 @@ import type { DragView, EditOutcome, SketchDrag, SketchView } from "./editors.ts
 import { SKETCH_SOLVE_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
 import { LatestOnly } from "./latest-only.ts";
 import { applySolved, sketchViewOf } from "./sketch-view.ts";
+import { MAX_MODEL_EXTENT_MM } from "../document/model-limits.ts";
+
+const clampToExtent = (v: number): number => Math.min(MAX_MODEL_EXTENT_MM, Math.max(-MAX_MODEL_EXTENT_MM, v));
 
 /** Milliseconds one drag step may spend on regions before they are left out for the rest of the drag. */
 export const DRAG_PROFILES_BUDGET_MS = 4;
@@ -131,7 +134,8 @@ export class DragSession implements SketchDrag {
     const sketch = this.sketch;
     const asked = this.askForProfiles;
     const drag: { points: DragTarget[] } = {
-      points: this.offsets.map((o) => ({ id: o.id, x: target.x + o.dx, y: target.y + o.dy })),
+      // The pointer can be anywhere in a view zoomed far out; the engine refuses targets beyond the model limit, so they stop at it.
+      points: this.offsets.map((o) => ({ id: o.id, x: clampToExtent(target.x + o.dx), y: clampToExtent(target.y + o.dy) })),
     };
     const handle = this.opts.link.request(
       { type: "sketch.solve", sketch, plane: this.opts.feature().plane, diagnose: true, profiles: asked, drag },

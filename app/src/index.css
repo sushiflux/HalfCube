@@ -203,3 +203,16 @@
     transform: none;
   }
 }
+
+/*
+ * The sketch square (SketchCursor sets data-sketch-cursor on the view's cell while it shows) is the pointer over the bare
+ * view, so the system pointer is hidden there. The palette, the axis navigator, the bars and every other overlay keep it.
+ */
+[data-sketch-cursor],
+[data-sketch-cursor] canvas {
+  cursor: none;
+}
+[data-sketch-cursor] [data-overlay],
+[data-sketch-cursor] [data-testid="axis-navigator"] {
+  cursor: default;
+}

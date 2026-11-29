@@ -11,7 +11,7 @@ export const DOCUMENT_SCHEMA = {
   "$ref": "#/$defs/HalfCubeDocument",
   "$defs": {
     "Quantity": {
-      "description": "A number with its unit, as the user means it. Lengths in mm, angles in degrees.",
+      "description": "A number with its unit, as the user means it. Lengths in mm, at most maxModelExtentMm in absolute value; angles in degrees.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -93,10 +93,14 @@ export const DOCUMENT_SCHEMA = {
           "type": "string"
         },
         "x": {
-          "type": "number"
+          "type": "number",
+          "minimum": -500000,
+          "maximum": 500000
         },
         "y": {
-          "type": "number"
+          "type": "number",
+          "minimum": -500000,
+          "maximum": 500000
         }
       }
     },
@@ -143,7 +147,9 @@ export const DOCUMENT_SCHEMA = {
           "type": "string"
         },
         "radius": {
-          "type": "number"
+          "description": "Greater than 0 mm and at most maxModelExtentMm.",
+          "type": "number",
+          "maximum": 500000
         },
         "construction": {
           "type": "boolean"
@@ -427,7 +433,7 @@ export const DOCUMENT_SCHEMA = {
       }
     },
     "ExtrudeFeature": {
-      "description": "Extrusion of one region into a new body. oneSide: distance along the sketch normal n, a negative distance against it. symmetric: both directions, distance is the total thickness (half of it on each side of the sketch plane). The start face is always on the sketch side (oneSide) or on the -n side (symmetric).",
+      "description": "Extrusion of one planar input along its normal n, into a new body or joined to an existing one. The input is exactly one of profile (a closed region of a sketch; n is the sketch normal) and face (a planar face of a body; n is its outward normal, pointing out of the material). oneSide: distance along n, a negative distance against it (for a face: into the material). symmetric: both directions, distance is the total thickness (half of it on each side of the input plane). The start face is always on the input side (oneSide) or on the -n side (symmetric).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -435,7 +441,6 @@ export const DOCUMENT_SCHEMA = {
         "type",
         "name",
         "component",
-        "profile",
         "extent",
         "distance",
         "operation",
@@ -456,7 +461,12 @@ export const DOCUMENT_SCHEMA = {
           "type": "string"
         },
         "profile": {
+          "description": "The sketch region to extrude. Exactly one of profile and face is present; every document from before face extrusions has profile.",
           "$ref": "#/$defs/ProfileRef"
+        },
+        "face": {
+          "description": "The planar body face to extrude, by body id and persistent face name, as that body is at this point of the timeline (after the steps before this one). It is looked up by its name at every rebuild and never guessed: a name the body no longer has fails with face_not_found, a face that is not planar with face_not_planar. Exactly one of profile and face is present.",
+          "$ref": "#/$defs/BodyFaceRef"
         },
         "extent": {
           "type": "string",
@@ -466,15 +476,19 @@ export const DOCUMENT_SCHEMA = {
           ]
         },
         "distance": {
-          "description": "mm, not 0.",
+          "description": "mm, not 0, at most maxModelExtentMm in absolute value (also the total thickness of a symmetric extrusion).",
           "$ref": "#/$defs/Quantity"
         },
         "operation": {
+          "description": "newBody: the extruded part is a new body (body). join: the extruded part is fused into the existing body named by body; the body keeps its id and is one solid afterwards (an extruded part that does not touch it fails with join_disjoint, one that adds no material with join_adds_nothing).",
           "type": "string",
-          "const": "newBody"
+          "enum": [
+            "newBody",
+            "join"
+          ]
         },
         "body": {
-          "description": "Id of the new body (listed in its component's bodies).",
+          "description": "newBody: id of the new body (listed in its component's bodies, created by this step). join: id of the target body, created by an earlier step of the timeline; for a face input usually the face's own body.",
           "type": "string"
         }
       }

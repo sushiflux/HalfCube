@@ -1,0 +1,524 @@
+{
+  "$comment": "Feature overview of HalfCube: what the current build can really do for a user, nothing planned, nothing half-built. Shape: { version, areas: [ { id, title:{de,en}, summary:{de,en}, items: [ item ] } ] }; item = { title:{de,en}, note?:{de,en}, key?:string, items?: [ item ] } with the same shape one level deeper (no deeper). The six areas follow the product areas of the changelog in their fixed order (ids as in the program: sketch, body, view, ui, install, general). summary is one short line per area for the card on page 2 of the welcome screen (at most 80 characters). key is the keyboard key language-neutral: modifiers Ctrl, Shift, Alt, then one key (a letter, digit, F1 to F12, Del, Esc, Enter, Tab, Backspace, Space, Home, End or a range like 1–0), several combinations separated by a comma and a space, for example Ctrl+Z, Ctrl+Y; the program writes them in the language of the interface (German Strg, Umschalt, Entf). Texts use the program's own words (German: Abhängigkeiten, never Bedingungen) and have no spaces at their ends. The program reads this file directly (app/src/features/data.ts checks the shape when it loads, tests/unit/features/data.test.ts checks the real file); an entry that breaks the shape fails the unit tests. Kept current at every commit that changes a user-visible function (project rule).",
+  "version": 1,
+  "areas": [
+    {
+      "id": "sketch",
+      "title": { "de": "Skizze", "en": "Sketch" },
+      "summary": { "de": "Zeichnen, bemaßen, mit Abhängigkeiten festlegen", "en": "Draw, dimension, fix with constraints" },
+      "items": [
+        {
+          "title": { "de": "Skizze anlegen", "en": "Create a sketch" },
+          "note": {
+            "de": "Auf „Skizze“ klicken und eine Ebene wählen: Oben (XY), Vorne (XZ) oder Rechts (YZ), in der Ansicht oder im Browser. Esc bricht die Wahl ab. Die Ansicht dreht sich auf die Ebene.",
+            "en": "Click “Sketch” and pick a plane: Top (XY), Front (XZ) or Right (YZ), in the view or in the browser. Esc cancels the choice. The view turns to the plane."
+          },
+          "items": [
+            {
+              "title": { "de": "Skizze beenden", "en": "Finish the sketch" },
+              "note": {
+                "de": "Mit „Skizze beenden“ in der Skizzen-Palette oder rechts in der Werkzeugleiste.",
+                "en": "With “Finish sketch” in the sketch palette or at the right end of the toolbar."
+              }
+            },
+            {
+              "title": { "de": "Skizze später wieder öffnen", "en": "Reopen a sketch later" },
+              "note": {
+                "de": "Doppelklick auf die Skizze im Browser oder in der Zeitleiste.",
+                "en": "Double-click the sketch in the browser or in the timeline."
+              }
+            }
+          ]
+        },
+        {
+          "title": { "de": "Zeichnen", "en": "Draw" },
+          "note": {
+            "de": "Ein Werkzeug bleibt eingeschaltet, bis du Esc drückst oder noch einmal auf seinen Knopf klickst. Klicken, klicken oder ziehen geht beides. Während du zeichnest, kannst du Maße direkt tippen; Enter übernimmt, Tab wechselt das Feld, Esc verwirft.",
+            "en": "A tool stays on until you press Esc or click its button again. Click-click and press-drag both work. While you draw you can type values; Enter accepts, Tab changes the field, Esc discards."
+          },
+          "items": [
+            {
+              "title": { "de": "Linie", "en": "Line" },
+              "key": "L",
+              "note": {
+                "de": "Linienzug: Jeder Klick beendet ein Stück und beginnt das nächste, Esc beendet den Zug. Länge und Winkel lassen sich tippen.",
+                "en": "A chain of segments: each click ends one and starts the next, Esc ends the chain. Length and angle can be typed."
+              }
+            },
+            {
+              "title": { "de": "Rechteck", "en": "Rectangle" },
+              "key": "R",
+              "note": {
+                "de": "Zwei gegenüberliegende Ecken setzen oder Breite und Höhe tippen. Eine Ecke auf dem Ursprung bindet das Rechteck daran.",
+                "en": "Set two opposite corners or type width and height. A corner placed on the origin is bound to it."
+              }
+            },
+            {
+              "title": { "de": "Kreis", "en": "Circle" },
+              "key": "C",
+              "note": {
+                "de": "Mittelpunkt setzen, dann Größe ziehen oder Durchmesser tippen.",
+                "en": "Set the centre, then drag the size or type the diameter."
+              }
+            },
+            {
+              "title": { "de": "Einrasten", "en": "Snapping" },
+              "note": {
+                "de": "Neue Punkte rasten auf vorhandenen Punkten, auf dem Ursprung und auf Linien und Kreisen ein; eine Linie rastet waagerecht und senkrecht ein. Am Raster rastet nichts ein.",
+                "en": "New points snap to existing points, to the origin and to lines and circles; a line snaps to horizontal and vertical. Nothing snaps to the grid."
+              }
+            },
+            {
+              "title": { "de": "Zeiger beim Zeichnen", "en": "Pointer while drawing" },
+              "note": {
+                "de": "Ein kleines Quadrat mit feinem Kreuz und dem Symbol des Werkzeugs ersetzt den Mauszeiger.",
+                "en": "A small square with a fine cross and the tool's symbol replaces the mouse pointer."
+              }
+            },
+            {
+              "title": { "de": "Rechtsklick bricht ab", "en": "Right-click cancels" },
+              "note": {
+                "de": "Wie Esc: bricht ab, was noch nicht bestätigt ist (angefangene Linie, offenes Eingabefeld, Maßwert), das Werkzeug bleibt.",
+                "en": "Like Esc: cancels what is not confirmed yet (a line in progress, an open entry field, a dimension value); the tool stays."
+              }
+            }
+          ]
+        },
+        {
+          "title": { "de": "Auswählen, verschieben, löschen", "en": "Select, move, delete" },
+          "note": {
+            "de": "Ohne Werkzeug wählt ein Klick einen Punkt, eine Linie, einen Kreis oder ein Maß; Umschalt fügt hinzu oder nimmt weg. Ziehen verschiebt einen Punkt, eine Linie oder einen Kreis (ein Schritt beim Loslassen, Esc stellt den alten Stand wieder her). Entf löscht die Auswahl.",
+            "en": "Without a tool a click selects a point, a line, a circle or a dimension; Shift adds or removes. Dragging moves a point, a line or a circle (one step on release, Esc restores the old state). Delete removes the selection."
+          },
+          "key": "Del"
+        },
+        {
+          "title": { "de": "Bemaßen", "en": "Dimension" },
+          "key": "D",
+          "note": {
+            "de": "Das Maß ergibt sich aus dem, was du anklickst. Ein Klick ins Leere setzt es, dann tippst du den Wert.",
+            "en": "What you click decides the dimension. A click into empty space places it, then you type the value."
+          },
+          "items": [
+            { "title": { "de": "Länge einer Linie", "en": "Length of a line" } },
+            { "title": { "de": "Durchmesser eines Kreises", "en": "Diameter of a circle" } },
+            {
+              "title": { "de": "Abstand zweier Punkte", "en": "Distance of two points" },
+              "note": {
+                "de": "Je nach Lage des Maßes der Abstand, der horizontale oder der vertikale Abstand. Der Ursprung zählt als Punkt.",
+                "en": "Depending on where the dimension is held: the distance, the horizontal or the vertical distance. The origin counts as a point."
+              }
+            },
+            {
+              "title": { "de": "Abstand zwischen Punkt, Linie und Kreis", "en": "Distance between point, line and circle" },
+              "note": {
+                "de": "Der kürzeste Abstand, bei einer Linie senkrecht dazu. Zwei parallele Linien: ihr Abstand.",
+                "en": "The shortest distance, perpendicular to a line. Two parallel lines: their distance."
+              }
+            },
+            { "title": { "de": "Winkel zwischen zwei Linien", "en": "Angle between two lines" } },
+            {
+              "title": { "de": "Referenzmaß", "en": "Reference dimension" },
+              "note": {
+                "de": "Ist ein Maß schon durch die Skizze festgelegt, zeigt es den gemessenen Wert in Klammern an und bestimmt nichts. Widerspricht ein getippter Wert der Skizze, wird er nicht übernommen; du kannst „Als Referenzmaß anlegen“ oder „Abbrechen“ wählen.",
+                "en": "If the sketch already fixes a dimension, it shows the measured value in brackets and determines nothing. A typed value that contradicts the sketch is not applied; you can choose “Add as reference dimension” or “Cancel”."
+              }
+            }
+          ]
+        },
+        {
+          "title": { "de": "Abhängigkeiten", "en": "Constraints" },
+          "note": {
+            "de": "Acht Abhängigkeiten in der Gruppe „Abhängigkeiten“ der Werkzeugleiste.",
+            "en": "Eight constraints in the toolbar group “Constraints”."
+          },
+          "items": [
+            { "title": { "de": "Koinzident", "en": "Coincident" }, "note": { "de": "Zwei Punkte fallen zusammen (der Ursprung zählt auch).", "en": "Two points coincide (the origin counts too)." } },
+            { "title": { "de": "Punkt auf Kurve", "en": "Point on curve" }, "note": { "de": "Ein Punkt liegt auf einer Linie oder einem Kreis.", "en": "A point lies on a line or a circle." } },
+            { "title": { "de": "Horizontal", "en": "Horizontal" }, "note": { "de": "Eine Linie liegt waagerecht.", "en": "A line lies horizontally." } },
+            { "title": { "de": "Vertikal", "en": "Vertical" }, "note": { "de": "Eine Linie liegt senkrecht.", "en": "A line lies vertically." } },
+            { "title": { "de": "Parallel", "en": "Parallel" }, "note": { "de": "Zwei Linien (oder eine Linie und eine Achse) laufen parallel.", "en": "Two lines (or a line and an axis) run parallel." } },
+            { "title": { "de": "Senkrecht", "en": "Perpendicular" }, "note": { "de": "Zwei Linien (oder eine Linie und eine Achse) stehen im rechten Winkel.", "en": "Two lines (or a line and an axis) meet at a right angle." } },
+            { "title": { "de": "Gleich", "en": "Equal" }, "note": { "de": "Zwei Linien gleich lang oder zwei Kreise gleich groß.", "en": "Two lines of equal length or two circles of equal size." } },
+            { "title": { "de": "Fest", "en": "Fix" }, "note": { "de": "Ein Punkt, eine Linie oder ein Kreis bleibt, wo er ist.", "en": "A point, a line or a circle stays where it is." } }
+          ]
+        },
+        {
+          "title": { "de": "Zustand der Skizze", "en": "State of the sketch" },
+          "items": [
+            {
+              "title": { "de": "Skizzen-Palette", "en": "Sketch palette" },
+              "note": {
+                "de": "Zeigt den Zustand (leer, unterbestimmt mit Freiheitsgraden, vollständig bestimmt, überbestimmt, nicht lösbar) mit Erklärung. Die Kästchen „Abhängigkeiten“ und „Maße“ blenden deren Symbole ein und aus (Standard: beide ein).",
+                "en": "Shows the state (empty, under-constrained with degrees of freedom, fully constrained, over-constrained, not solvable) with an explanation. The checkboxes “Constraints” and “Dimensions” show and hide their symbols (default: both on)."
+              }
+            },
+            {
+              "title": { "de": "Was noch fehlt", "en": "What is still missing" },
+              "note": {
+                "de": "Eine aufklappbare Liste nennt, was in der Skizze noch frei beweglich ist, und wie du es festlegst.",
+                "en": "A collapsible list names what is still free to move in the sketch and how to fix it."
+              }
+            },
+            {
+              "title": { "de": "Geschlossene Flächen hervorheben", "en": "Highlight closed areas" },
+              "note": {
+                "de": "Eine vollständig bestimmte, geschlossene Fläche färbt sich (Innenband oder Vollfläche, grün oder blau; Wahl in den Einstellungen unter „Skizze“, Standard: Innenband, grün).",
+                "en": "A fully constrained closed area is coloured (inner band or full area, green or blue; chosen in the settings under “Sketch”, default: inner band, green)."
+              }
+            },
+            {
+              "title": { "de": "Widersprüche erkennen", "en": "Contradictions" },
+              "note": {
+                "de": "Eine Änderung, die der Skizze widerspricht, wird nicht übernommen; eine Meldung nennt den Grund und die beteiligten Maße und Abhängigkeiten.",
+                "en": "A change that contradicts the sketch is not applied; a message names the reason and the dimensions and constraints involved."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "body",
+      "title": { "de": "Körper", "en": "Bodies" },
+      "summary": { "de": "Extrudieren, Zeitleiste, Durchsichtigkeit", "en": "Extrude, timeline, transparency" },
+      "items": [
+        {
+          "title": { "de": "Extrudieren", "en": "Extrude" },
+          "key": "E",
+          "note": {
+            "de": "Zieht eine geschlossene Skizzenfläche oder eine ebene Körperfläche in die Höhe. Die Länge startet bei 10 mm, die Vorschau erscheint sofort. Aus einer offenen Skizze heraus beendet E die Skizze und dreht die Ansicht ins 3D. Eine getippte Länge 0 mm erzeugt keinen Schritt.",
+            "en": "Pulls a closed sketch area or a flat body face into height. The length starts at 10 mm and the preview appears at once. From an open sketch, E finishes the sketch and turns the view to 3D. A typed length of 0 mm creates no step."
+          },
+          "items": [
+            {
+              "title": { "de": "Fläche wählen", "en": "Choose the area" },
+              "note": {
+                "de": "Vorher auswählen (eine Fläche startet sofort) oder im Befehl anklicken; eine andere Fläche anklicken wechselt das Profil. Nicht ebene Flächen werden abgelehnt.",
+                "en": "Select first (one area starts at once) or click it in the command; clicking another area switches the profile. Curved faces are refused."
+              }
+            },
+            { "title": { "de": "Richtung: Eine Seite oder Symmetrisch", "en": "Direction: One side or Symmetric" }, "note": { "de": "Symmetrisch: Der Wert ist die Gesamtdicke, je zur Hälfte auf jeder Seite.", "en": "Symmetric: the value is the total thickness, half on each side." } },
+            { "title": { "de": "Richtung umkehren", "en": "Flip direction" } },
+            { "title": { "de": "Abstand", "en": "Distance" }, "note": { "de": "Startet bei 10 mm und ist markiert: eine Zahl tippen ersetzt sie. Oder den Pfeil in der Ansicht ziehen.", "en": "Starts at 10 mm and is selected: typing a number replaces it. Or drag the arrow in the view." } },
+            {
+              "title": { "de": "Ergebnis: Neuer Körper oder Verbinden", "en": "Result: New body or Join" },
+              "note": {
+                "de": "Verbinden fügt den Teil mit einem wählbaren Zielkörper zusammen.",
+                "en": "Join merges the part into a body you choose."
+              }
+            },
+            { "title": { "de": "OK und Abbrechen", "en": "OK and Cancel" } },
+            { "title": { "de": "Extrusion später ändern", "en": "Change an extrusion later" }, "note": { "de": "Doppelklick auf den Schritt in der Zeitleiste oder auf den Körper im Browser.", "en": "Double-click the step in the timeline or the body in the browser." } },
+            {
+              "title": { "de": "Verlorene Fläche ersetzen", "en": "Replace a lost face" },
+              "note": {
+                "de": "Hat eine frühere Änderung die Fläche einer Flächen-Extrusion aufgelöst, schlägt der Schritt fehl. Im geöffneten Schritt eine andere ebene Fläche anklicken; OK ist ein Rückgängig-Schritt.",
+                "en": "If an earlier change dissolved the face of a face extrusion, the step fails. In the opened step, click another flat face; OK is one undo step."
+              }
+            }
+          ]
+        },
+        {
+          "title": { "de": "Zeitleiste", "en": "Timeline" },
+          "note": {
+            "de": "Merkt sich jeden Schritt, alles bleibt änderbar. Ändert sich eine Skizze, rechnet sich der Körper neu.",
+            "en": "Remembers every step, everything stays editable. When a sketch changes, the body recalculates."
+          },
+          "items": [
+            { "title": { "de": "Schritte als Symbolreihe", "en": "Steps as an icon row" }, "note": { "de": "Ein Plus an der Skizze zeigt die Schritte darin (Linien, Rechtecke, Kreise). Wahl in den Einstellungen unter „Darstellung“: nur Symbole oder Symbole mit Namen (Standard: nur Symbole).", "en": "A plus on a sketch shows the steps inside it (lines, rectangles, circles). Chosen in the settings under “Display”: icons only or icons with names (default: icons only)." } },
+            { "title": { "de": "Fehlgeschlagene Schritte", "en": "Failed steps" }, "note": { "de": "Sind markiert, mit dem Grund.", "en": "Are marked, with the reason." } }
+          ]
+        },
+        {
+          "title": { "de": "Durchsichtigkeit von Körpern", "en": "Body transparency" },
+          "note": {
+            "de": "Rechtsklick auf einen Körper (Browser oder Ansicht), „Durchsichtigkeit“: Regler und Schnellstufen 0, 25, 50, 75 %, bis 90 % in 5er-Schritten. Standard: 0 % (undurchsichtig). Esc stellt den alten Wert wieder her.",
+            "en": "Right-click a body (browser or view), “Transparency”: a slider and quick steps 0, 25, 50, 75 %, up to 90 % in steps of 5. Default: 0 % (opaque). Esc restores the old value."
+          }
+        }
+      ]
+    },
+    {
+      "id": "view",
+      "title": { "de": "Ansicht & Navigation", "en": "View & navigation" },
+      "summary": { "de": "Ansicht bewegen, benannte Ansichten, Auswählen, Analysen", "en": "Move the view, named views, selecting, analyses" },
+      "items": [
+        {
+          "title": { "de": "Die Ansicht bewegen", "en": "Move the view" },
+          "items": [
+            { "title": { "de": "Maus", "en": "Mouse" }, "note": { "de": "Mittlere Maustaste ziehen verschiebt, Umschalt dazu dreht, das Mausrad zoomt. Gilt für das Eingabegerät „Maus“; Eingabegerät und Zoomrichtung stellst du in den Einstellungen unter „Navigation“ ein.", "en": "Dragging with the middle button pans, Shift added orbits, the wheel zooms. Applies to the input device “Mouse”; input device and zoom direction are set in the settings under “Navigation”." } },
+            { "title": { "de": "Touchpad", "en": "Touchpad" }, "note": { "de": "Zwei Finger wischen dreht, mit Umschalt verschiebt es, Zusammenziehen und Spreizen zoomt. Gilt für das Eingabegerät „Touchpad“ (Einstellungen › Navigation).", "en": "A two-finger swipe orbits, with Shift it pans, pinching zooms. Applies to the input device “Touchpad” (Settings › Navigation)." } },
+            { "title": { "de": "Ansichtsleiste unten", "en": "View bar at the bottom" }, "note": { "de": "Knöpfe: Drehen (mit Pfeil für die Art des Drehens), Verschieben, Zoomen, Alles zeigen, Zoom auf Auswahl, dazu das Menü „Darstellung“, der Rasterknopf, die Auswahlknöpfe und die Aufteilung der Ansichten. Drehen, Verschieben und Zoomen gelten, bis du Esc drückst oder noch einmal klickst; gezogen wird mit der linken Maustaste.", "en": "Buttons: Orbit (with an arrow for the kind of orbit), Pan, Zoom, Show all, Zoom to selection, plus the “Display” menu, the grid button, the selection buttons and the layout of the views. Orbit, Pan and Zoom stay on until you press Esc or click again; you drag with the left mouse button." } },
+            { "title": { "de": "Art des Drehens", "en": "Kind of orbiting" }, "note": { "de": "Wahl am Pfeil neben „Drehen“: Frei drehen (in jede Richtung, auch über Kopf) oder Drehen mit fester Hochachse (Z bleibt senkrecht, der Horizont waagrecht). Das Drehen kann um den Punkt unter dem Mauszeiger kreisen. Startwerte in den Einstellungen unter „Navigation“: feste Hochachse, Drehen um den Mauszeiger ein.", "en": "Chosen at the arrow beside “Orbit”: Free orbit (any direction, also upside down) or Orbit with a fixed up axis (Z stays vertical, the horizon level). Orbiting can turn around the point under the pointer. Start values in the settings under “Navigation”: fixed up axis, orbit around the pointer on." } }
+          ]
+        },
+        {
+          "title": { "de": "Achsen-Navigator", "en": "Axis navigator" },
+          "note": {
+            "de": "Klick auf ein Achsenende richtet die Ansicht aus (Oben, Unten, Vorne, Hinten, Rechts, Links), ein zweiter Klick zeigt die Gegenseite, Ziehen dreht. Pfeile drehen um 90° oder kippen.",
+            "en": "A click on an axis end aligns the view (Top, Bottom, Front, Back, Right, Left), a second click shows the opposite side, dragging orbits. Arrows turn by 90° or tilt."
+          }
+        },
+        {
+          "title": { "de": "Startansicht (Home)", "en": "Home view" },
+          "note": {
+            "de": "Zeigt alles isometrisch; über das Menü (Rechtsklick auf den Knopf oder Pfeil) lässt sich die aktuelle Ansicht als Startansicht des Dokuments festlegen und auf Isometrisch zurücksetzen. Standard: Isometrisch.",
+            "en": "Shows everything isometrically; through its menu (right-click the button or use the arrow) the current view can be set as the document's home view and reset to isometric. Default: isometric."
+          }
+        },
+        {
+          "title": { "de": "Darstellung", "en": "Display" },
+          "note": {
+            "de": "Menü „Darstellung“ und Rasterknopf in der Ansichtsleiste. Sie schalten nur das offene Fenster um; die Startwerte für neue Fenster stehen in den Einstellungen unter „3D-Ansicht“.",
+            "en": "The “Display” menu and the grid button in the view bar. They switch only the open window; the start values for new windows are in the settings under “3D view”."
+          },
+          "items": [
+            { "title": { "de": "Darstellungsarten", "en": "Display styles" }, "note": { "de": "Wahl: Schattiert · Schattiert mit verdeckten Kanten · Schattiert mit sichtbaren Kanten · Drahtgitter · Drahtgitter mit verdeckten Kanten · Drahtgitter, nur sichtbare Kanten · Start: Schattiert mit sichtbaren Kanten.", "en": "Choices: Shaded · Shaded with hidden edges · Shaded with visible edges · Wireframe · Wireframe with hidden edges · Wireframe, visible edges only · Start: Shaded with visible edges." } },
+            { "title": { "de": "Raster", "en": "Grid" }, "note": { "de": "Wahl: Ein, Aus (Knopf in der Ansichtsleiste, ein Klick schaltet um) · Start: Ein.", "en": "Choices: On, Off (button in the view bar, one click switches) · Start: On." } },
+            { "title": { "de": "Perspektivisch oder Orthografisch", "en": "Perspective or Orthographic" }, "note": { "de": "Wahl im Menü „Darstellung“ · Start: Perspektivisch.", "en": "Chosen in the “Display” menu · Start: Perspective." } }
+          ]
+        },
+        {
+          "title": { "de": "Mehrere Ansichten", "en": "Multiple views" },
+          "note": {
+            "de": "Aufteilung der Ansicht in bis zu vier Fenster, jedes mit eigener Kamera: eine, zwei nebeneinander, zwei übereinander, drei oder vier. Jedes Fenster hat eine Kopfzeile mit dem Namen als Menü (Perspektive, Oben, Vorne, Rechts, Links, Hinten, Unten, Orthografisch). Doppelklick auf den Namen zeigt eine Ansicht allein. Oben, Vorne und Rechts lassen sich koppeln: gemeinsam verschieben und zoomen. Solange eine Skizze offen ist, bleibt die Aufteilung, wie sie ist. Standard: eine Ansicht, Oben, Vorne und Rechts gekoppelt.",
+            "en": "Splits the view into up to four windows, each with its own camera: one, two side by side, two stacked, three or four. Each window has a header with its name as a menu (Perspective, Top, Front, Right, Left, Back, Bottom, Orthographic). A double-click on the name shows one view alone. Top, Front and Right can be coupled: they pan and zoom together. While a sketch is open the layout stays as it is. Default: one view, Top, Front and Right coupled."
+          }
+        },
+        {
+          "title": { "de": "Benannte Ansichten", "en": "Named views" },
+          "note": {
+            "de": "Im Browser unter „Ansichten“: Das Plus speichert die aktuelle Kamera auf der nächsten freien Taste (1 bis 9, dann 0). Die Taste steht als kleine Tastenkappe neben dem Namen. Die Zifferntaste springt zur Ansicht, Strg + Ziffer speichert die aktuelle Kamera dort. Eine Zeile ist hervorgehoben, wenn die Kamera auf ihrer Ansicht steht. Sind alle zehn Tasten vergeben, entsteht die Ansicht ohne Taste (bis zu 100 pro Dokument).",
+            "en": "In the browser under “Views”: the plus saves the current camera on the next free key (1 to 9, then 0). The key shows as a small key cap beside the name. The digit key jumps to the view, Ctrl + digit saves the current camera there. A row is highlighted when the camera stands on its view. When all ten keys are taken the view is saved without a key (up to 100 per document)."
+          },
+          "key": "1–0",
+          "items": [
+            { "title": { "de": "Umbenennen", "en": "Rename" }, "key": "F2" },
+            { "title": { "de": "Mit aktueller Kamera aktualisieren", "en": "Update with the current camera" } },
+            { "title": { "de": "Taste zuweisen oder entfernen", "en": "Assign or remove the key" } },
+            { "title": { "de": "Löschen (Strg + Z holt sie zurück)", "en": "Delete (Ctrl + Z brings it back)" }, "key": "Del" }
+          ]
+        },
+        {
+          "title": { "de": "Auswählen in der Ansicht", "en": "Selecting in the view" },
+          "items": [
+            {
+              "title": { "de": "Auswahlart", "en": "Selection type" },
+              "key": "W",
+              "note": {
+                "de": "Fenster (links nach rechts: nur Umschlossenes, rechts nach links: auch Berührtes), Freihand (im oder gegen den Uhrzeigersinn, ebenso) und Malen (alles, was der Pinsel berührt; Größe mit [ und ]: Radius 4 bis 40 Pixel, Standard 10). W wechselt die Art. Standard: Fenster. Wahl im Menü des Auswahlknopfs in der Ansichtsleiste.",
+                "en": "Window (left to right: only what is enclosed, right to left: also what is touched), Freehand (clockwise or counter-clockwise, the same) and Paint (everything the brush touches; size with [ and ]: radius 4 to 40 pixels, default 10). W switches the type. Default: Window. Chosen in the menu of the selection button in the view bar."
+              }
+            },
+            {
+              "title": { "de": "Auswahlfilter", "en": "Selection filter" },
+              "key": "Shift+F",
+              "note": {
+                "de": "Legt fest, was auswählbar ist. Fünf Filter: Komponente, Körper, Fläche, Kante, Skizze und Konstruktion. Standard: alle ein; „Alle Filter einschalten“ stellt das wieder her. Das Menü steht am Filterknopf in der Ansichtsleiste.",
+                "en": "Sets what can be selected. Five filters: component, body, face, edge, sketch and construction. Default: all on; “Switch on all filters” restores that. The menu is at the filter button in the view bar."
+              }
+            },
+            {
+              "title": { "de": "Durch auswählen", "en": "Select through" },
+              "key": "Shift+X",
+              "note": {
+                "de": "Wählt auch Teile hinter anderen. Knopf in der Ansichtsleiste. Standard: aus.",
+                "en": "Also selects parts behind others. Button in the view bar. Default: off."
+              }
+            },
+            {
+              "title": { "de": "Verdeckte Treffer durchblättern", "en": "Cycle through hidden hits" },
+              "note": {
+                "de": "Alt + Mausrad oder die Pfeile am Zähler wechseln zwischen den Treffern unter dem Zeiger.",
+                "en": "Alt + wheel or the arrows at the counter switch between the hits under the pointer."
+              }
+            }
+          ]
+        },
+        {
+          "title": { "de": "Ursprung ein- und ausblenden", "en": "Show and hide the origin" },
+          "note": {
+            "de": "Ursprungspunkt, drei Ursprungsebenen und drei Achsen; ein Auge im Browser blendet den Ursprung, jede Ebene und jede Achse einzeln aus. Beim Anlegen einer Skizze lässt sich die Ebene auch in der Ansicht anklicken. Standard: alles sichtbar.",
+            "en": "Origin point, three origin planes and three axes; an eye in the browser hides the origin, each plane and each axis separately. When creating a sketch the plane can also be clicked in the view. Default: everything visible."
+          }
+        },
+        {
+          "title": { "de": "Analysen", "en": "Analyses" },
+          "note": {
+            "de": "Menü „Analyse“ in der Gruppe „Prüfen“. Jede Analyse ist ein Eintrag im Browser unter „Analysen“ (Auge, Umbenennen, Löschen), ihre Einstellungen stehen darunter, eine Farbleiste unten links in der Ansicht. Ein Dokument fasst bis zu 200 Analysen, ein Name bis zu 80 Zeichen. Pro Körper färbt nur eine Analyse zugleich; eine neue blendet die andere aus.",
+            "en": "Menu “Analysis” in the group “Inspect”. Each analysis is an entry in the browser under “Analyses” (eye, rename, delete), its settings below, a colour bar at the lower left of the view. A document holds up to 200 analyses, a name up to 80 characters. Only one analysis colours a body at a time; a new one hides the other."
+          },
+          "items": [
+            { "title": { "de": "Zebra", "en": "Zebra" }, "note": { "de": "Streifen zeigen, wie glatt Flächen ineinander übergehen. Ziel: die Komponente, Alle oder gewählte Flächen (Standard: die Komponente). Richtung: Waagerecht, Senkrecht, Schräg (Standard: Waagerecht). Abstand: 6°, 10°, 14°, 20°, 28° (Standard: 14°). Fest an: Umgebung, Ansicht (Standard: Umgebung). Genauigkeit: Fein, Sehr fein (Standard: Fein). Kanten zeigen: Ein, Aus (Standard: Ein).", "en": "Stripes show how smoothly faces blend. Target: the component, All or chosen faces (default: the component). Direction: Horizontal, Vertical, Diagonal (default: Horizontal). Spacing: 6°, 10°, 14°, 20°, 28° (default: 14°). Fixed to: Environment, View (default: Environment). Accuracy: Fine, Very fine (default: Fine). Show edges: On, Off (default: On)." } },
+            { "title": { "de": "Krümmungskarte", "en": "Curvature map" }, "note": { "de": "Färbt Flächen nach der Krümmung. Ziel wie beim Zebra. Art: Gauß, Mittlere, Maximale (Standard: Mittlere). Bereich: Automatisch oder Fest mit eigenen Grenzen von und bis (Standard: Automatisch; Fest startet bei −0,1 bis 0,1, bei Gauß bei −0,01 bis 0,01). Genauigkeit: Fein, Sehr fein (Standard: Fein). Kanten zeigen: Ein, Aus (Standard: Ein).", "en": "Colours faces by their curvature. Target as for the zebra. Kind: Gaussian, Mean, Maximum (default: Mean). Range: Automatic or Fixed with your own limits from and to (default: Automatic; Fixed starts at −0.1 to 0.1, for Gaussian at −0.01 to 0.01). Accuracy: Fine, Very fine (default: Fine). Show edges: On, Off (default: On)." } },
+            { "title": { "de": "Krümmungskamm", "en": "Curvature comb" }, "note": { "de": "Zähne an Kanten und Skizzenkurven zeigen den Verlauf der Krümmung. Zeigen an: Kante, Kurve oder ganze Skizze. Zähne: 30, 60, 100, 160, 260 (Standard: 100). Länge: ×10, ×20, ×40, ×80, ×160 (Standard: ×20). Hüllkurve zeigen: Ein, Aus (Standard: Ein). Seite: Außen, Innen (Standard: Außen).", "en": "Teeth on edges and sketch curves show the course of the curvature. Show on: edge, curve or a whole sketch. Teeth: 30, 60, 100, 160, 260 (default: 100). Length: ×10, ×20, ×40, ×80, ×160 (default: ×20). Show envelope: On, Off (default: On). Side: Outside, Inside (default: Outside)." } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "title": { "de": "Oberfläche & Einstellungen", "en": "Interface & settings" },
+      "summary": { "de": "Browser, Werkzeugleiste, Einstellungen, Über HalfCube", "en": "Browser, toolbar, settings, About HalfCube" },
+      "items": [
+        {
+          "title": { "de": "Willkommen-Bildschirm", "en": "Welcome screen" },
+          "note": {
+            "de": "Beim Start drei Seiten: eine kurze Vorstellung, was die Vorabversion kann (sechs Bereiche zum Anklicken) und die Wahl „Neues Projekt“ oder „Projekt öffnen“; „Beim nächsten Start nicht mehr anzeigen“ (Kästchen, Standard: aus).",
+            "en": "Three pages at start: a short introduction, what this pre-release can do (six areas to click) and the choice “New project” or “Open project”; “Do not show again at the next start” (checkbox, default: off)."
+          }
+        },
+        {
+          "title": { "de": "Was kann HalfCube?", "en": "What can HalfCube do?" },
+          "note": {
+            "de": "Diese Übersicht im Programm: links die sechs Bereiche mit der Zahl ihrer Einträge, rechts die Einträge mit Tastenkürzeln. Das Suchfeld zeigt die Treffer je Bereich. Erreichbar von der zweiten Seite des Willkommen-Bildschirms und über „Was kann HalfCube?“ in „Über HalfCube“. Esc schließt.",
+            "en": "This overview inside the program: the six areas on the left with their number of entries, the entries with key shortcuts on the right. The search field shows the hits per area. Reachable from page two of the welcome screen and through “What can HalfCube do?” in “About HalfCube”. Esc closes."
+          }
+        },
+        {
+          "title": { "de": "Browser", "en": "Browser" },
+          "note": {
+            "de": "Baum links mit Ursprung, Skizzen, Körpern, Analysen, Ansichten und Dokumenteinstellungen (Einheiten). Pfeiltasten bewegen, Rechts und Links klappen auf und zu, Enter öffnet, V schaltet das Auge.",
+            "en": "Tree on the left with origin, sketches, bodies, analyses, views and document settings (units). Arrow keys move, Right and Left expand and collapse, Enter opens, V toggles the eye."
+          }
+        },
+        {
+          "title": { "de": "Werkzeugleiste mit Reitern", "en": "Toolbar with tabs" },
+          "note": {
+            "de": "Reiter „Körper“ (Erstellen, Prüfen) und „Skizze“ (Zeichnen, Bemaßen, Abhängigkeiten).",
+            "en": "Tabs “Body” (Create, Inspect) and “Sketch” (Draw, Dimension, Constraints)."
+          }
+        },
+        {
+          "title": { "de": "Rückgängig und Wiederholen", "en": "Undo and redo" },
+          "key": "Ctrl+Z, Ctrl+Y",
+          "note": {
+            "de": "Knöpfe in der Titelleiste und Tastenkürzel; Strg+Umschalt+Z wiederholt ebenfalls.",
+            "en": "Buttons in the title bar and keys; Ctrl+Shift+Z also redoes."
+          }
+        },
+        {
+          "title": { "de": "Einstellungen", "en": "Settings" },
+          "note": {
+            "de": "Alle Einstellungen stehen nur im Einstellungsfenster (Knopf „Einstellungen“ in der Titelleiste), nie in der Arbeitsfläche. Sechs Seiten: Darstellung, 3D-Ansicht, Grafik, Navigation, Skizze, Updates. Eine Wahl gilt sofort und wird gespeichert, es gibt keinen Speichern-Knopf. Zu jeder Einstellung stehen die Wahl und der Standardwert; „Startwert“ heißt: gilt für neue Fenster, die Ansichtsleiste schaltet nur das offene Fenster um.",
+            "en": "All settings live only in the settings window (button “Settings” in the title bar), never in the work area. Six pages: Display, 3D view, Graphics, Navigation, Sketch, Updates. A choice applies at once and is stored; there is no save button. Each setting lists its choices and its default; “start value” means it applies to new windows, the view bar switches only the open window."
+          },
+          "items": [
+            { "title": { "de": "Darstellung: Farbthema", "en": "Display: Colour theme" }, "note": { "de": "Wahl: Präzision, Skizze → Körper, Graphit, Blaupause, Hoher Kontrast, Farbsicher, Dämmerung (die Liste zeigt je drei Farbmuster) · Standard: Präzision. Jedes Thema gibt es hell und dunkel.", "en": "Choices: Precision, Sketch → Body, Graphite, Blueprint, High contrast, Colour-safe, Dusk (the list shows three colour chips each) · Default: Precision. Every theme comes in light and dark." } },
+            { "title": { "de": "Darstellung: Hell oder dunkel", "en": "Display: Light or dark" }, "note": { "de": "Wahl: Hell, Dunkel · Standard: beim ersten Start die Wahl aus dem Installationsprogramm, sonst die Einstellung des Systems.", "en": "Choices: Light, Dark · Default: on first start the choice made in the setup, otherwise the system setting." } },
+            { "title": { "de": "Darstellung: Sprache", "en": "Display: Language" }, "note": { "de": "Wahl: Deutsch, English · Standard: beim ersten Start die Sprache aus dem Installationsprogramm, sonst die Systemsprache (Deutsch, wenn sie Deutsch ist, sonst Englisch).", "en": "Choices: Deutsch, English · Default: on first start the language chosen in the setup, otherwise the system language (German if it is German, otherwise English)." } },
+            { "title": { "de": "Darstellung: Zeitleiste", "en": "Display: Timeline" }, "note": { "de": "Wahl: Nur Symbole, Mit Namen · Standard: Nur Symbole.", "en": "Choices: Icons only, With names · Default: Icons only." } },
+            { "title": { "de": "Darstellung: Beschriftung der Achsen", "en": "Display: Axis labels" }, "note": { "de": "Wahl: Ansichtsbuchstaben (O, H, R; englisch T, Bk, R), X, Y, Z · Standard: Ansichtsbuchstaben. Gilt für den Achsen-Navigator und die Ursprungsachsen.", "en": "Choices: View initials (T, Bk, R; German O, H, R), X, Y, Z · Default: View initials. Applies to the axis navigator and the origin axes." } },
+            { "title": { "de": "3D-Ansicht: Darstellung der Körper", "en": "3D view: Body display" }, "note": { "de": "Wahl: Schattiert, Schattiert mit verdeckten Kanten, Schattiert mit sichtbaren Kanten, Drahtgitter, Drahtgitter mit verdeckten Kanten, Drahtgitter nur sichtbare Kanten · Standard: Schattiert mit sichtbaren Kanten. Startwert für neue Fenster und den nächsten Start; das Menü der Ansichtsleiste schaltet nur das offene Fenster um.", "en": "Choices: Shaded, Shaded with hidden edges, Shaded with visible edges, Wireframe, Wireframe with hidden edges, Wireframe visible edges only · Default: Shaded with visible edges. Start value for new windows and the next start; the view bar's menu switches only the open window." } },
+            { "title": { "de": "3D-Ansicht: Projektion", "en": "3D view: Projection" }, "note": { "de": "Wahl: Perspektivisch, Orthografisch · Standard: Perspektivisch. Startwert wie oben.", "en": "Choices: Perspective, Orthographic · Default: Perspective. Start value as above." } },
+            { "title": { "de": "3D-Ansicht: Raster", "en": "3D view: Grid" }, "note": { "de": "Wahl: Ein, Aus · Standard: Ein. Startwert wie oben.", "en": "Choices: On, Off · Default: On. Start value as above." } },
+            { "title": { "de": "Navigation: Eingabegerät", "en": "Navigation: Input device" }, "note": { "de": "Wahl: Maus (mittlere Maustaste verschiebt, Umschalt dazu dreht, Mausrad zoomt), Touchpad (zwei Finger drehen, mit Umschalt verschieben, Zusammenziehen und Spreizen zoomt) · Standard: Maus. Gilt sofort.", "en": "Choices: Mouse (middle button pans, Shift added orbits, wheel zooms), Touchpad (two fingers orbit, with Shift pan, pinching zooms) · Default: Mouse. Applies at once." } },
+            { "title": { "de": "Navigation: Drehen um den Punkt unter dem Mauszeiger", "en": "Navigation: Orbit around the point under the pointer" }, "note": { "de": "Wahl: Ein (das Drehen kreist um die Stelle des Körpers, auf die du beim Anfassen zeigst), Aus (um die Mitte der Ansicht) · Standard: Ein. Gilt sofort.", "en": "Choices: On (orbiting turns around the spot on the body you point at when you start), Off (around the centre of the view) · Default: On. Applies at once." } },
+            { "title": { "de": "Navigation: Art des Drehens", "en": "Navigation: Kind of orbit" }, "note": { "de": "Wahl: Frei drehen, Drehen mit fester Hochachse · Standard: Drehen mit fester Hochachse. Startwert für neue Fenster; die Ansichtsleiste schaltet nur das offene Fenster um.", "en": "Choices: Free orbit, Orbit with a fixed up axis · Default: Orbit with a fixed up axis. Start value for new windows; the view bar switches only the open window." } },
+            { "title": { "de": "Navigation: Zoomrichtung des Mausrads", "en": "Navigation: Mouse wheel zoom direction" }, "note": { "de": "Wahl: Mausrad nach unten: herauszoomen, Mausrad nach unten: hineinzoomen · Standard: Mausrad nach unten: herauszoomen.", "en": "Choices: Wheel down: zoom out, Wheel down: zoom in · Default: Wheel down: zoom out." } },
+            { "title": { "de": "Skizze: Geschlossene Flächen hervorheben", "en": "Sketch: Highlight of closed areas" }, "note": { "de": "Wahl: Innenband, Vollfläche · Standard: Innenband. Gilt für das Skizzieren, sobald eine Skizze offen ist.", "en": "Choices: Inner band, Full area · Default: Inner band. Applies to sketching as soon as a sketch is open." } },
+            { "title": { "de": "Skizze: Farbe für vollständig bestimmt", "en": "Sketch: Colour for fully constrained" }, "note": { "de": "Wahl: Grün, Blau · Standard: Grün.", "en": "Choices: Green, Blue · Default: Green." } },
+            { "title": { "de": "Skizze: Eingabefelder", "en": "Sketch: Input fields" }, "note": { "de": "Wahl: Maßlinie (der Wert sitzt auf einer Maßlinie), Etikett (ein Feld mit dünner Hilfslinie) · Standard: Maßlinie. Gilt für Werte, die du beim Zeichnen oder Bemaßen tippst.", "en": "Choices: Dimension line (the value sits on a dimension line), Label (a field with a thin leader line) · Default: Dimension line. Applies to values you type while drawing or dimensioning." } },
+            { "title": { "de": "Grafik: Qualitätsstufe", "en": "Graphics: Quality level" }, "note": { "de": "Wahl: Standard, Hoch, Maximal, Benutzerdefiniert · Standard: Hoch. Standard: Tonkurve und Bodenschatten, ohne Umgebungslicht. Hoch: dazu Umgebungslicht, schärferer Schatten, Umgebungsverdeckung. Maximal: dazu doppelte Render-Auflösung und der schärfste Schatten. Ändert sich eine einzelne Option, wird die Wahl „Benutzerdefiniert“; „Auf Stufe zurücksetzen“ geht zur Ausgangsstufe zurück. Wirkt sofort auf die offene 3D-Ansicht.", "en": "Choices: Standard, High, Maximum, Custom · Default: High. Standard: tone curve and ground shadow, no environment light. High: adds environment light, a sharper shadow and ambient occlusion. Maximum: adds double render resolution and the sharpest shadow. Changing a single option switches the choice to “Custom”; “Reset to level” goes back to the starting level. Takes effect at once on the open 3D view." } },
+            { "title": { "de": "Grafik: Tonkurve für Lichter", "en": "Graphics: Highlight tone curve" }, "note": { "de": "Wahl: Ein, Aus · Standard: Ein (Stufen Standard / Hoch / Maximal: Ein / Ein / Ein).", "en": "Choices: On, Off · Default: On (levels Standard / High / Maximum: On / On / On)." } },
+            { "title": { "de": "Grafik: Umgebungslicht", "en": "Graphics: Environment light" }, "note": { "de": "Wahl: Ein, Aus · Standard: Ein (Stufen Standard / Hoch / Maximal: Aus / Ein / Ein).", "en": "Choices: On, Off · Default: On (levels Standard / High / Maximum: Off / On / On)." } },
+            { "title": { "de": "Grafik: Bodenschatten", "en": "Graphics: Ground shadow" }, "note": { "de": "Wahl: Ein, Aus · Standard: Ein (Stufen Standard / Hoch / Maximal: Ein / Ein / Ein).", "en": "Choices: On, Off · Default: On (levels Standard / High / Maximum: On / On / On)." } },
+            { "title": { "de": "Grafik: Schärfe des Schattens", "en": "Graphics: Shadow sharpness" }, "note": { "de": "Wahl: 1024 px, 2048 px, 4096 px · Standard: 2048 px (Stufen Standard / Hoch / Maximal: 1024 px / 2048 px / 4096 px). Nur mit eingeschaltetem Bodenschatten.", "en": "Choices: 1024 px, 2048 px, 4096 px · Default: 2048 px (levels Standard / High / Maximum: 1024 px / 2048 px / 4096 px). Only with the ground shadow switched on." } },
+            { "title": { "de": "Grafik: Render-Auflösung", "en": "Graphics: Render resolution" }, "note": { "de": "Wahl: Normal (×1), Doppelt (×2) · Standard: Normal (×1) (Stufen Standard / Hoch / Maximal: Normal (×1) / Normal (×1) / Doppelt (×2)).", "en": "Choices: Normal (×1), Double (×2) · Default: Normal (×1) (levels Standard / High / Maximum: Normal (×1) / Normal (×1) / Double (×2))." } },
+            { "title": { "de": "Grafik: Glättung im Ruhebild", "en": "Graphics: Rest-image smoothing" }, "note": { "de": "Wahl: Aus, 16 Abtastwerte, 32 Abtastwerte, 64 Abtastwerte · Standard: 32 Abtastwerte (Stufen Standard / Hoch / Maximal: 16 Abtastwerte / 32 Abtastwerte / 32 Abtastwerte). Wirkt, wenn die Ansicht stillsteht.", "en": "Choices: Off, 16 samples, 32 samples, 64 samples · Default: 32 samples (levels Standard / High / Maximum: 16 samples / 32 samples / 32 samples). Takes effect when the view stands still." } },
+            { "title": { "de": "Grafik: Umgebungsverdeckung", "en": "Graphics: Ambient occlusion" }, "note": { "de": "Wahl: Ein, Aus · Standard: Ein (Stufen Standard / Hoch / Maximal: Aus / Ein / Ein). Wirkt, wenn die Ansicht stillsteht.", "en": "Choices: On, Off · Default: On (levels Standard / High / Maximum: Off / On / On). Takes effect when the view stands still." } },
+            { "title": { "de": "Grafik: Spiegelungen", "en": "Graphics: Reflections" }, "note": { "de": "Wahl: Ein, Aus · Standard: Aus (Stufen Standard / Hoch / Maximal: Aus / Aus / Aus). Wirkt, wenn die Ansicht stillsteht.", "en": "Choices: On, Off · Default: Off (levels Standard / High / Maximum: Off / Off / Off). Takes effect when the view stands still." } },
+            { "title": { "de": "Grafik: Darstellungsgenauigkeit", "en": "Graphics: Display accuracy" }, "note": { "de": "Wahl: Normal, Fein, Sehr fein · Standard: Normal. Bestimmt, wie fein gekrümmte Flächen und Kanten in Dreiecke zerlegt werden. Das Modell selbst, seine Prüfung und sein Volumen bleiben gleich. Eine Änderung rechnet das Modell sofort neu; die Qualitätsstufen ändern die Genauigkeit nicht.", "en": "Choices: Normal, Fine, Very fine · Default: Normal. Sets how finely curved faces and edges are cut into triangles. The model itself, its checks and its volume stay the same. A change recalculates the model at once; the quality levels do not change the accuracy." } },
+            { "title": { "de": "Updates: Nach Updates suchen", "en": "Updates: Check for updates" }, "note": { "de": "Wahl: Bei jedem Start, Einmal am Tag, Einmal pro Woche, Nur von Hand · Standard: Bei jedem Start. „Jetzt nach Updates suchen“ geht immer.", "en": "Choices: At every start, Once a day, Once a week, By hand only · Default: At every start. “Check for updates now” always works." } },
+            { "title": { "de": "Updates: Kanal und Version", "en": "Updates: Channel and version" }, "note": { "de": "Zeigt den Kanal (bei der Installation festgelegt, nicht änderbar), die installierte Version, den Knopf „Jetzt nach Updates suchen“ mit der Zeit der letzten Prüfung und „Was ist neu“. Ein Programm, das nicht installiert läuft (Entwicklungsversion, portable Kopie), sucht nicht nach Updates und sagt das.", "en": "Shows the channel (set at installation, not changeable), the installed version, the button “Check for updates now” with the time of the last check and “What’s new”. A program that does not run from an installation (development build, portable copy) does not look for updates and says so." } }
+          ]
+        },
+        {
+          "title": { "de": "Über HalfCube", "en": "About HalfCube" },
+          "note": {
+            "de": "Version mit Kanal, Frühphase-Hinweis, Lizenz mit Lizenztext, Link zum Quelltext, alle eingebauten Bausteine mit Lizenz und Suche, Version kopieren, Links „Was ist neu anzeigen“ und „Was kann HalfCube?“.",
+            "en": "Version with channel, early-stage notice, licence with its text, link to the source, all bundled components with licences and search, copy version, links “Show what’s new” and “What can HalfCube do?”."
+          }
+        }
+      ]
+    },
+    {
+      "id": "install",
+      "title": { "de": "Installation & Updates", "en": "Installation & updates" },
+      "summary": { "de": "Installation, Updates, Was ist neu", "en": "Installation, updates, What’s new" },
+      "items": [
+        {
+          "title": { "de": "Installationsprogramm", "en": "Setup program" },
+          "note": {
+            "de": "Eigenes Fenster mit den Schritten Willkommen, Lizenz, Ort, Installieren, Fertig. Installiert für den angemeldeten Benutzer, ohne Administratorrechte. Deutsch und Englisch, hell und dunkel umschaltbar. Dasselbe Programm deinstalliert HalfCube wieder.",
+            "en": "Own window with the steps Welcome, Licence, Location, Installing, Done. Installs for the signed-in user, without administrator rights. German and English, light and dark switchable. The same program uninstalls HalfCube again."
+          }
+        },
+        {
+          "title": { "de": "Nach Updates suchen", "en": "Check for updates" },
+          "note": {
+            "de": "In „Über HalfCube“ und in den Einstellungen unter „Updates“: von Hand oder automatisch bei jedem Start (Standard), einmal am Tag, einmal pro Woche oder nur von Hand. Ein Punkt am Info-Symbol in der Titelleiste zeigt ein Update an.",
+            "en": "In “About HalfCube” and in the settings under “Updates”: by hand or automatically at every start (default), once a day, once a week or by hand only. A dot on the info icon in the title bar shows an update."
+          }
+        },
+        {
+          "title": { "de": "Update laden und installieren", "en": "Download and install an update" },
+          "note": {
+            "de": "Ein gefundenes Update lädt sich im Hintergrund, die Prüfsumme wird geprüft. Installiert wird erst nach „Jetzt neu starten“ oder beim Beenden („Beim Beenden installieren“). Hast du ungespeicherte Arbeit, warnt das Programm vorher. Fehler zeigen eine Meldung mit Code und „Erneut versuchen“.",
+            "en": "A found update downloads in the background and its checksum is verified. It is installed only after “Restart now” or on exit (“Install on exit”). With unsaved work the program warns first. Errors show a message with a code and “Try again”."
+          }
+        },
+        {
+          "title": { "de": "Was ist neu", "en": "What’s new" },
+          "note": {
+            "de": "Öffnet sich nach einem Update von selbst und zeigt nur die Neuerungen der neuen Version, gegliedert nach Bereichen. „Alle Änderungen anzeigen“ zeigt alle Versionen des Kanals.",
+            "en": "Opens by itself after an update and shows only the news of the new version, grouped by area. “Show all changes” lists all versions of the channel."
+          }
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "title": { "de": "Allgemein", "en": "General" },
+      "summary": { "de": "Dateien, Einheiten, robuste Engine, klare Fehlermeldungen", "en": "Files, units, robust engine, clear error messages" },
+      "items": [
+        {
+          "title": { "de": "Dateien", "en": "Files" },
+          "note": {
+            "de": "Das Dateimenü bietet Neu, Öffnen…, Speichern und Speichern unter…; ein Punkt am Reiter zeigt ungespeicherte Änderungen. Gespeichert wird in einer Projektdatei (.hcube) mit der ganzen Zeitleiste, sodass alles änderbar bleibt.",
+            "en": "The File menu offers New, Open…, Save and Save as…; a dot on the tab shows unsaved changes. Projects are saved in a project file (.hcube) with the whole timeline, so everything stays editable."
+          },
+          "key": "Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S",
+          "items": [
+            { "title": { "de": "Nachfrage beim Beenden", "en": "Question on closing" }, "note": { "de": "Bei ungespeicherten Änderungen: Speichern, Nicht speichern oder Abbrechen.", "en": "With unsaved changes: Save, Don’t save or Cancel." } },
+            { "title": { "de": "Automatische Sicherung und Wiederherstellung", "en": "Automatic backup and recovery" }, "note": { "de": "Wurde das Programm nicht ordnungsgemäß beendet, bietet es beim nächsten Start die Wiederherstellung an.", "en": "If the program did not end properly, it offers recovery at the next start." } },
+            { "title": { "de": "Schutz vor doppeltem Öffnen", "en": "Protection against opening twice" }, "note": { "de": "Ist eine Datei schon in einer anderen Sitzung offen, zeigt das Programm wer und seit wann, und lässt dich entscheiden.", "en": "If a file is already open in another session, the program shows who and since when, and lets you decide." } },
+            { "title": { "de": "Sicheres Öffnen", "en": "Safe opening" }, "note": { "de": "Beschädigte, zu große, fremde oder aus einer neueren Version stammende Dateien werden mit verständlicher Erklärung abgelehnt, ohne etwas zu ändern.", "en": "Damaged, oversized, foreign or newer-version files are refused with a clear explanation, changing nothing." } }
+          ]
+        },
+        {
+          "title": { "de": "Einheiten", "en": "Units" },
+          "note": {
+            "de": "Pro Dokument im Browser unter „Dokumenteinstellungen“, Zeile „Einheiten“ (zugeklappt zeigt der Knoten die Einheit als Kürzel). Wahl: Millimeter (mm), Zentimeter (cm), Meter (m), Zoll (in), Fuß (ft) · Standard: Millimeter. Das ist die einzige Dokumenteinstellung; sie bestimmt, was eine Länge ohne Einheit bedeutet und wie Längen angezeigt werden. Die Änderung ist ein Schritt für Rückgängig; gespeichert bleibt alles in Millimetern. Beim Tippen geht auch eine Einheit hinter der Zahl: mm, cm, m, in oder \", ft oder ', bei Winkeln ° oder deg (Standard: Grad) oder rad. Längen und Koordinaten gehen bis 500 m; ein größerer Wert wird mit Hinweis abgelehnt.",
+            "en": "Per document in the browser under “Document settings”, row “Units” (when collapsed the node shows the unit as a short form). Choices: Millimetre (mm), Centimetre (cm), Metre (m), Inch (in), Foot (ft) · Default: Millimetre. This is the only document setting; it decides what a length without a unit means and how lengths are shown. The change is one undo step; everything stays stored in millimetres. When typing, a unit after the number also works: mm, cm, m, in or \", ft or ', for angles ° or deg (default: degrees) or rad. Lengths and coordinates go up to 500 m; a larger value is refused with a hint."
+          }
+        },
+        {
+          "title": { "de": "Robuste Engine", "en": "Resilient engine" },
+          "note": {
+            "de": "Die Berechnung läuft in einem eigenen Prozess. Stürzt er ab oder antwortet nicht mehr, startet er von selbst neu und deine Eingaben bleiben erhalten.",
+            "en": "The calculation runs in its own process. If it crashes or stops answering, it restarts by itself and your input is kept."
+          }
+        },
+        {
+          "title": { "de": "Verständliche Fehlermeldungen", "en": "Understandable error messages" },
+          "note": {
+            "de": "Jede Meldung nennt den Grund, was unverändert blieb und was du tun kannst; die technischen Details lassen sich anzeigen und kopieren.",
+            "en": "Every message names the reason, what stayed unchanged and what you can do; the technical details can be shown and copied."
+          }
+        }
+      ]
+    }
+  ]
+}

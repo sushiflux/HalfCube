@@ -81,13 +81,13 @@ test("Ctrl + 3 saves the view, the digit alone jumps back to it, an empty key sa
 
   const home = await poseOf(page);
   await page.keyboard.press("Control+3");
-  await expect(message(page)).toHaveText("View 3 saved · press 3 to jump back");
+  await expect(message(page)).toHaveText("“View 1” saved on key 3 · press 3 to jump back");
   expect(await page.getByTestId("status-unit").boundingBox()).toEqual(unitBox);
   expect(await page.getByTestId("status-selection").boundingBox()).toEqual(selectionBox);
 
   const views = await storedViews(page);
   expect(views).toHaveLength(1);
-  expect(views[0]).toMatchObject({ name: "View 3", key: "3" });
+  expect(views[0]).toMatchObject({ name: "View 1", key: "3" });
   expect(distance([views[0]!.pose.eye.x, views[0]!.pose.eye.y, views[0]!.pose.eye.z], home.eye)).toBeLessThan(1e-9);
   // Saving is a change of the document.
   expect((await readDocument(page)).dirty).toBe(true);
@@ -145,7 +145,7 @@ test("saving again on the same key replaces the view and keeps its id and name; 
 
   // Key 0 is a key like the others, and Chromium's "reset zoom" does not get to it.
   await page.keyboard.press("Control+0");
-  await expect(message(page)).toHaveText("View 0 saved · press 0 to jump back");
+  await expect(message(page)).toHaveText("“View 2” saved on key 0 · press 0 to jump back");
   expect((await storedViews(page)).map((v) => v.key).sort((a, b) => String(a).localeCompare(String(b)))).toEqual(["0", "3"]);
   const zoom = await app.electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.getZoomFactor());
   expect(zoom).toBe(1);
@@ -153,17 +153,17 @@ test("saving again on the same key replaces the view and keeps its id and name; 
   // The same pose again changes nothing: no second undo step, the document is not made dirty a second time.
   const sameDocument = await page.evaluate(() => (window as unknown as Hooks).__halfcube.model.document.getSnapshot());
   await page.keyboard.press("Control+0");
-  await expect(message(page)).toHaveText("View 0 saved · press 0 to jump back");
+  await expect(message(page)).toHaveText("“View 2” saved on key 0 · press 0 to jump back");
   expect(await page.evaluate(() => (window as unknown as Hooks).__halfcube.model.document.getSnapshot())).toEqual(sameDocument);
 });
 
-test("German texts: the view is called Ansicht 3 and the line says what the key does", async ({ app }) => {
+test("German texts: the view is called Ansicht 1 and the line says what the key does", async ({ app }) => {
   const { page } = app;
   await openMain(app, "de");
   await idle(page);
   await page.keyboard.press("Control+3");
-  await expect(message(page)).toHaveText("Ansicht 3 gespeichert · 3 drücken springt dorthin");
-  expect((await storedViews(page))[0]).toMatchObject({ name: "Ansicht 3", key: "3" });
+  await expect(message(page)).toHaveText("„Ansicht 1“ auf Taste 3 gespeichert · 3 drücken springt dorthin");
+  expect((await storedViews(page))[0]).toMatchObject({ name: "Ansicht 1", key: "3" });
   await page.keyboard.press("5");
   await expect(message(page)).toHaveText("Auf Taste 5 ist keine Ansicht gespeichert · Strg + 5 speichert die aktuelle");
 });
@@ -200,8 +200,8 @@ test("the views are saved with the document: after New they are gone, after Open
   await expect(page.getByTestId("document-tab")).toHaveAttribute("data-unsaved", "false");
   const opened = await storedViews(page);
   expect(opened.map((v) => [v.key, v.name]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))).toEqual([
-    ["3", "View 3"],
-    ["7", "View 7"],
+    ["3", "View 1"],
+    ["7", "View 2"],
   ]);
   await orbit(page, -120, 30);
   expectOtherPose(await poseOf(page), three);
@@ -274,7 +274,7 @@ test("while a sketch tool runs a digit is a typed value and does not jump to a v
 
   // A view for key 2 from the start view; the sketch then turns the camera to its plane.
   await page.keyboard.press("Control+2");
-  await expect(message(page)).toHaveText("View 2 saved · press 2 to jump back");
+  await expect(message(page)).toHaveText("“View 1” saved on key 2 · press 2 to jump back");
   const saved = await poseOf(page);
   await page.getByTestId("tool-sketch").click();
   await page.getByTestId("tree-row-plane:xy").click();
@@ -295,7 +295,7 @@ test("while a sketch tool runs a digit is a typed value and does not jump to a v
 
   // Ctrl + digit is free while the tool runs and saves the camera on another key.
   await page.keyboard.press("Control+5");
-  await expect(message(page)).toHaveText("View 5 saved · press 5 to jump back");
+  await expect(message(page)).toHaveText("“View 2” saved on key 5 · press 5 to jump back");
   expect((await storedViews(page)).map((v) => v.key).sort((a, b) => String(a).localeCompare(String(b)))).toEqual(["2", "5"]);
 
   // A digit alone is the first character of the typed length: the camera stays and the value box has the keyboard.

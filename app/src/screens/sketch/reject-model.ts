@@ -1,5 +1,5 @@
 // The words of a refused sketch edit: what the user did, why the engine refused, which constraints are involved, and the
-// technical lines for the copy button. Complete sentences, never cut (skill ui-regeln). Pure: text in, text out.
+// technical lines for the copy button. Complete sentences, never cut. Pure: text in, text out.
 import { formatQuantity } from "../../document/index.ts";
 import type { DocumentSettings } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
@@ -55,7 +55,7 @@ export function rejectText(t: Translate, rejection: Rejection, decimalComma: boo
   const engineText = problem.message.replace(/\b[plckdfs]\d+\b/g, describe);
   let headline: string;
   try {
-    headline = problemText(t, problem, describe);
+    headline = problemText(t, problem, describe, { settings, decimalComma });
   } catch {
     headline = problem.message;
   }

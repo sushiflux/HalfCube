@@ -398,8 +398,32 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     },
     "textFile": "licenses/velopack.txt",
     "note": {
-      "de": "Lizenztext aus dem Quelltext-Stand 1.2.161 von Velopack. Die nativen Programme von Velopack enthalten außerdem Rust-Bibliotheken; sie stehen in der Cargo.lock von Velopack (https://github.com/velopack/velopack/blob/1.2.161/Cargo.lock).",
-      "en": "Licence text from the 1.2.161 source of Velopack. Velopack's native programs also contain Rust libraries; they are listed in Velopack's Cargo.lock (https://github.com/velopack/velopack/blob/1.2.161/Cargo.lock)."
+      "de": "Lizenztext aus dem Quelltext-Stand 1.2.161 von Velopack. Die nativen Programme von Velopack enthalten außerdem Rust-Bibliotheken; ihre Hinweise stehen im Eintrag „Rust-Bibliotheken in Velopacks Programmen“.",
+      "en": "Licence text from the 1.2.161 source of Velopack. Velopack's native programs also contain Rust libraries; their notices are in the entry “Rust libraries in Velopack's programs”."
+    }
+  },
+  {
+    "id": "velopack-rust",
+    "group": "shell",
+    "name": "Rust libraries in Velopack's programs",
+    "version": "Velopack 1.2.161",
+    "license": "LicenseRef-Velopack-Rust-Libraries",
+    "licenseLabel": {
+      "de": "gemischt, je Bibliothek (meist MIT oder Apache-2.0)",
+      "en": "mixed, per library (mostly MIT or Apache-2.0)"
+    },
+    "copyright": [
+      "The authors of the individual libraries, named in the licence text"
+    ],
+    "source": "https://github.com/velopack/velopack/blob/1.2.161/Cargo.lock",
+    "purpose": {
+      "de": "Bausteine der nativen Programme von Velopack (Update.exe, Setup.exe, Node-Erweiterung)",
+      "en": "Building blocks of Velopack's native programs (Update.exe, Setup.exe, Node addon)"
+    },
+    "textFile": "licenses/velopack-rust.txt",
+    "note": {
+      "de": "Aus der Cargo.lock von Velopack 1.2.161 und den Cargo.toml-Dateien der Bibliotheken erzeugt (Bibliotheken für 64-Bit-Windows ohne Bauwerkzeuge, geprüft gegen die Pfade in den fertigen Programmen). Der Lizenztext enthält die Lizenzdateien der Pakete unverändert, dazu die Hinweise der Rust-Standardbibliothek.",
+      "en": "Made from Velopack 1.2.161's Cargo.lock and the libraries' Cargo.toml files (libraries for 64-bit Windows without build tools, checked against the paths inside the finished programs). The licence text holds the packages' licence files unchanged, plus the notices of the Rust standard library."
     }
   },
   {
@@ -433,13 +457,13 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     ],
     "source": "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files",
     "purpose": {
-      "de": "Laufzeitdateien der Engine (vcruntime140, msvcp140)",
-      "en": "Runtime files of the engine (vcruntime140, msvcp140)"
+      "de": "Laufzeitdateien der Engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2)",
+      "en": "Runtime files of the engine (vcruntime140, vcruntime140_1, msvcp140, msvcp140_2)"
     },
     "textFile": "licenses/vcrt.txt",
     "note": {
-      "de": "Microsoft-Dateien, unverändert neben der Engine ausgeliefert; sie stehen unter den Bedingungen von Microsoft, nicht unter HalfCubes Lizenz.",
-      "en": "Microsoft files, shipped unmodified next to the engine; they stay under Microsoft's terms, not under HalfCube's licence."
+      "de": "Microsoft-Dateien, unverändert neben der Engine ausgeliefert; sie stehen unter den Bedingungen von Microsoft, nicht unter HalfCubes Lizenz. Die Bedingungen für diese Dateien stehen im Lizenztext.",
+      "en": "Microsoft files, shipped unmodified next to the engine; they stay under Microsoft's terms, not under HalfCube's licence. The terms for these files are in the licence text."
     }
   }
 ];

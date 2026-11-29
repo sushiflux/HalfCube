@@ -23,6 +23,8 @@ export interface TimelineStep {
   glyph: GlyphName;
   label: string;
   state: StepState | "unknown";
+  /** Why the step failed (and which step to fix, when it is another one); only on a failed step. */
+  reason?: string;
   /** Only sketches have inner steps. */
   subSteps: SubStep[];
   /** A step that is still being made in a dialog (not in the document yet): shown at the end, marked as in progress. */

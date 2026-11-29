@@ -18,6 +18,7 @@
 #include <numbers>
 #include <set>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <vector>
 
@@ -473,9 +474,11 @@ Json holePlate() {
     return s;
 }
 
-const Json& findByName(const Json& list, const std::string& name) {
+// The argument is a view, not a const std::string&: a string literal at the call site then creates no temporary
+// that the returned reference could be mistaken to point into.
+const Json& findByName(const Json& list, std::string_view name) {
     for (const Json& e : list)
-        if (e["name"] == name) return e;
+        if (e["name"] == std::string(name)) return e;
     FAIL("no entry named " << name);
     return list;
 }
@@ -910,9 +913,11 @@ Json rectangleWithCircle(int rectangleSteps, int circleState) {
     return s;
 }
 
-const Json& regionOf(const Reply& r, const std::string& key) {
+// The argument is a view, not a const std::string&: a string literal at the call site then creates no temporary
+// that the returned reference could be mistaken to point into.
+const Json& regionOf(const Reply& r, std::string_view key) {
     for (const auto& region : r.header["profiles"])
-        if (region["key"] == key) return region;
+        if (region["key"] == std::string(key)) return region;
     FAIL("region " << key << " missing");
     static const Json none;
     return none;

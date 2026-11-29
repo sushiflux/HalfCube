@@ -1,6 +1,7 @@
 // The steps the update views trigger. One overlay at a time: opening the update window, "Was ist neu" or the
 // settings from "Über HalfCube" closes that view first, and closing the new one leaves the work area, not the old view.
 import { aboutStore } from "../about/state.ts";
+import { featuresStore } from "../features/state.ts";
 import type { SettingsTab } from "../screens/main/url-state.ts";
 import { updates } from "./controller.ts";
 import { updateUi } from "./ui-state.ts";
@@ -33,6 +34,12 @@ export function openUpdateError(): void {
 export function openNews(): void {
   clearOverlays();
   updateUi.openNews();
+}
+
+/** "Was kann HalfCube?" from "Über HalfCube": that view gives way to the feature overview. */
+export function openFeatures(): void {
+  clearOverlays();
+  featuresStore.open();
 }
 
 /** "Über HalfCube" on the Info tab, where the update slot is (the update window itself opens only from there). */

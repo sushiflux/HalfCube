@@ -6,9 +6,10 @@ import { expect, test } from "../support/fixtures.ts";
 import { expectNoHorizontalOverflow, expectNothingMoved, snapshot, type Targets } from "../support/layout.ts";
 import { NARROWEST_WIDTH, type Lang } from "../support/paths.ts";
 
-const words: Record<Lang, { title1: string; title2: string; next: string; back: string; open: RegExp; checkbox: string; infoTitle: string }> = {
+const words: Record<Lang, { title1: string; titleFeatures: string; title2: string; next: string; back: string; open: RegExp; checkbox: string; infoTitle: string }> = {
   en: {
     title1: "Sketch first, then build.",
+    titleFeatures: "What this pre-release can do",
     title2: "How do you want to start?",
     next: "Next",
     back: "Back",
@@ -18,6 +19,7 @@ const words: Record<Lang, { title1: string; title2: string; next: string; back: 
   },
   de: {
     title1: "Sketch first, then build.",
+    titleFeatures: "Was diese Vorabversion kann",
     title2: "Womit möchtest du anfangen?",
     next: "Weiter",
     back: "Zurück",
@@ -61,13 +63,20 @@ for (const lang of ["en", "de"] as const) {
     await expect(dialog.getByRole("checkbox")).toBeChecked();
     expectNothingMoved(page1, await snapshot(page, targets), "checkbox ticked");
 
-    // Page 2: the dialog itself keeps place and size, the footer and the checkbox stay where they are.
+    // Page 2 (what this version can do, six area cards): the dialog keeps place and size, the footer and the checkbox stay where they are.
     await dialog.getByRole("button", { name: w.next }).click();
+    const features = page.getByRole("dialog", { name: w.titleFeatures });
+    await expect(features).toBeVisible();
+    await expect(features.getByTestId("welcome-features").locator("button[data-testid^='welcome-area-']")).toHaveCount(6);
+    await expectNoHorizontalOverflow(page, "welcome page 2 (features)");
+    expectNothingMoved(page1, await snapshot(page, targets), "page 1 to the features page");
+    await features.getByRole("button", { name: w.next }).click();
+    // Page 3: the same.
     const second = page.getByRole("dialog", { name: w.title2 });
     await expect(second).toBeVisible();
-    await expectNoHorizontalOverflow(page, "welcome page 2");
+    await expectNoHorizontalOverflow(page, "welcome page 3");
     const page2 = await snapshot(page, targets);
-    expectNothingMoved(page1, page2, "page 1 to page 2");
+    expectNothingMoved(page1, page2, "page 1 to page 3");
 
     // The info dialog opens on top: the welcome dialog stays exactly where it is.
     await second.getByRole("button", { name: w.open }).click();

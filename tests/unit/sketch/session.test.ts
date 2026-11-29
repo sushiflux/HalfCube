@@ -211,6 +211,58 @@ describe("rectangle and circle tools", () => {
     await session.pointerUp(x2, y2);
     expect(calls("addRectangle")).toHaveLength(1);
   });
+
+  it("a corner on the origin is bound to it: by two clicks, by dragging and with typed values; the second corner too", async () => {
+    session.setTool("rectangle");
+    await click(0, 0);
+    await click(40, 25);
+    expect(calls("addRectangle")[0]!.args).toEqual([{ snap: "@origin" }, { x: 40, y: 25 }]);
+
+    start(); // a fresh sketch: a second shape on the origin would snap to the first one's corner
+    session.setTool("rectangle");
+    const [x1, y1] = px(0, 0);
+    const [x2, y2] = px(-50, 40);
+    session.pointerMove(x1, y1);
+    await session.pointerDown(x1, y1);
+    session.pointerMove(x2, y2);
+    await session.pointerUp(x2, y2);
+    expect(calls("addRectangle")[0]!.args[0]).toEqual({ snap: "@origin" });
+
+    start();
+    session.setTool("rectangle");
+    await click(0, 0);
+    await move(-5, 5);
+    key("6");
+    session.setTyped("width", "60");
+    session.nextTyped();
+    session.setTyped("height", "30");
+    await session.commitTyped();
+    expect(calls("addRectangle")[0]!.args).toEqual([{ snap: "@origin" }, { x: -60, y: 30 }]);
+    expect(calls("addDimension")).toHaveLength(2);
+
+    start();
+    session.setTool("rectangle");
+    await click(-40, -25);
+    await click(0, 0);
+    expect(calls("addRectangle")[0]!.args[1]).toEqual({ snap: "@origin" });
+  });
+
+  it("shows the coincidence hint at the start corner while it sits on the origin or on a point, and not on free ground", async () => {
+    editor.seed({ points: [["p1", 40, 40]] });
+    session.setTool("rectangle");
+    await click(0, 0);
+    expect(layer.preview?.hints).toEqual([{ kind: "coincident", at: [0, 0] }]);
+    await move(30, 20);
+    expect(layer.preview?.hints).toEqual([{ kind: "coincident", at: [0, 0] }]);
+    expect(session.escape()).toBe(true);
+    session.setTool("rectangle");
+    await click(40, 40);
+    expect(layer.preview?.hints).toEqual([{ kind: "coincident", at: [40, 40] }]);
+    expect(session.escape()).toBe(true);
+    session.setTool("rectangle");
+    await click(10, 10);
+    expect(layer.preview?.hints ?? []).toEqual([]);
+  });
 });
 
 describe("dimension tool", () => {
@@ -788,5 +840,75 @@ describe("what is still missing: highlighting", () => {
     expect(layer.selection).toEqual(["p1", "l1"]);
     session.highlightFact(null);
     expect(layer.selection).toEqual(["p1"]);
+  });
+});
+
+describe("the right mouse button (cancelOpen)", () => {
+  it("cancels a line after its first click and leaves the line tool active", async () => {
+    session.setTool("line");
+    await click(10, 10);
+    expect(session.getState().inProgress).toBe(true);
+    expect(session.cancelOpen()).toBe(true);
+    expect(session.getState().inProgress).toBe(false);
+    expect(session.getState().tool).toBe("line");
+    expect(calls("addRectangle")).toHaveLength(0);
+  });
+
+  it.each(["rectangle", "circle"] as const)("cancels a %s in progress and keeps the tool", async (tool) => {
+    session.setTool(tool);
+    await click(10, 10);
+    expect(session.getState().inProgress).toBe(true);
+    expect(session.cancelOpen()).toBe(true);
+    expect(session.getState().inProgress).toBe(false);
+    expect(session.getState().tool).toBe(tool);
+    expect(session.cancelOpen()).toBe(false);
+  });
+
+  it("cancels an open length entry first (the shape stays in progress), then the shape", async () => {
+    session.setTool("line");
+    await click(10, 10);
+    await move(40, 10);
+    expect(key("5")).toBe(true);
+    expect(session.getState().typed?.typing).toBe(true);
+    expect(session.cancelOpen()).toBe(true);
+    expect(session.getState().typed?.typing ?? false).toBe(false);
+    expect(session.getState().inProgress).toBe(true);
+    expect(session.cancelOpen()).toBe(true);
+    expect(session.getState().inProgress).toBe(false);
+    expect(session.getState().tool).toBe("line");
+  });
+
+  it("cancels a dimension value being edited like Esc: the typed value is dropped, the dimension keeps its measured value", async () => {
+    editor.seed({ points: [["p1", 0, 0], ["p2", 40, 0]], lines: [["l1", "p1", "p2"]] });
+    layer.setSketch(editor.view, { highlight: "band", colour: "green", showConstraints: true, showDimensions: true });
+    session.setTool("dimension");
+    await click(20, 0);
+    await click(20, 8);
+    session.setDimText("99");
+    expect(session.getState().dimEdit).not.toBeNull();
+    expect(session.cancelOpen()).toBe(true);
+    expect(session.getState().dimEdit).toBeNull();
+    expect(calls("setDimension")).toHaveLength(0);
+    // The tool stays active.
+    expect(session.getState().tool).toBe("dimension");
+  });
+
+  it("changes nothing when nothing is open: the tool stays, the selection stays", async () => {
+    session.setTool("line");
+    expect(session.cancelOpen()).toBe(false);
+    expect(session.getState().tool).toBe("line");
+    session.setTool("select");
+    session.select(["l1"]);
+    expect(session.cancelOpen()).toBe(false);
+    expect(session.getState().tool).toBe("select");
+    expect(layer.selection).toContain("l1");
+    expect(editor.calls).toHaveLength(0);
+  });
+
+  it("is only the first part of Esc: with nothing open Esc still ends the tool", async () => {
+    session.setTool("line");
+    expect(session.cancelOpen()).toBe(false);
+    expect(session.escape()).toBe(true);
+    expect(session.getState().tool).toBe("select");
   });
 });

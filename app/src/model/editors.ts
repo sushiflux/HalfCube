@@ -2,6 +2,7 @@
 // client directly; Playwright, the manual clips and later the AI call the same functions.
 import type {
   BodyEdge,
+  FacePlane,
   FreedomFact,
   BodyFace,
   BoundingBox,
@@ -13,7 +14,7 @@ import type {
 } from "../engine/generated/protocol.ts";
 import type { DocumentStore, UndoGroup } from "../document/store.ts";
 import type { Form, Shape } from "../document/shape-names.ts";
-import type { ConstraintKind, DimensionKind, OriginPlane, Quantity, SketchFeature, Vec2 } from "../document/types.ts";
+import type { BodyFaceRef, ConstraintKind, DimensionKind, OriginPlane, Quantity, SketchFeature, Vec2 } from "../document/types.ts";
 
 export type EntityState = SketchSolveResult["entities"][string];
 export type ConstraintState = SketchSolveResult["constraints"][string];
@@ -231,20 +232,58 @@ export interface SketchProfiles {
 }
 
 export type ExtrudeExtent = "oneSide" | "symmetric";
+export type ExtrudeOperation = "newBody" | "join";
 
 export interface ExtrudeParams {
+  /** The sketch region (a sketch input); always null for a face input, where set() ignores it. */
   region: string | null;
   extent: ExtrudeExtent;
-  /** oneSide: sign = direction along the sketch normal. symmetric: the total thickness. */
+  /** oneSide: sign = direction along the input's normal (a sketch normal, or a face's outward normal). symmetric: the total thickness. */
   distance: Quantity;
+  /**
+   * What the step does with its result. Absent in a patch: unchanged. The editor's view always has it; it is optional in the type
+   * so that values written before joins existed (newBody) stay valid.
+   */
+  operation?: ExtrudeOperation;
+  /**
+   * join: the body the extruded part is fused into, made by an earlier step; null while none is chosen (a sketch input set to
+   * join). Setting operation to join without a target takes the face's own body for a face input. Ignored for newBody.
+   */
+  target?: string | null;
 }
+
+/**
+ * What ExtrudeEditor.set takes: any of the values above, and for a step that starts from a body face another face to start from. The
+ * face is an input, not a value of the step's shape, so it is not part of ExtrudeParams (and the view's params never carry it).
+ */
+export type ExtrudePatch = Partial<ExtrudeParams> & {
+  /**
+   * A face input only (ignored for a sketch input, which keeps its sketch): the planar face the step starts from instead. This is how a
+   * step whose face was lost to an earlier change (face_not_found) is repaired. Its body must be made by a step before this one (the
+   * view's `invalid` says when it is not). A join into the old face's own body follows to the new face's body, unless the target was
+   * chosen separately; the plane of the old face is dropped until the next preview answer names the new one.
+   */
+  face?: BodyFaceRef;
+};
 
 export interface ExtrudeView {
   featureId: string;
   /** The step's name as the timeline shows it ("Extrusion1"). */
   name: string;
+  /** The body the step's result goes to: the body it makes (newBody) or the join target; "" while a join has no target. */
   bodyId: string;
+  /** The sketch of a sketch input; "" for a face input. */
   sketch: string;
+  /** A face input: the body face the step starts from (frame and profiles stay null). Absent for a sketch input. */
+  face?: BodyFaceRef;
+  /**
+   * A face input: the plane of that face as the body is just before this step (a point on the face and its outward normal),
+   * where the distance handle sits and which way a positive distance grows. A join usually consumes the face, so it is not
+   * looked up on the body as it is now: an edited step takes it from the engine's step state (StepStatus.inputPlane), a new
+   * step from the face of the committed body (BodyFace.plane); every preview answer refreshes it. Absent for a sketch input,
+   * and while the engine has not named it (the face is not found or not planar, or no answer yet).
+   */
+  facePlane?: FacePlane;
   frame: PlaneFrame | null;
   params: ExtrudeParams;
   /** Regions of the sketch for hover and selection in this command; null while loading. */
@@ -255,6 +294,11 @@ export interface ExtrudeView {
   pending: boolean;
   /** Why the preview failed in the engine (crash, restart). */
   error?: Error;
+  /**
+   * Why the current values cannot become a step at all, so nothing is previewed and OK refuses: a join without a target, or a
+   * change that takes away the body later steps build on (see document/extrude-input.ts, laterUsesOfBody). Absent when they can.
+   */
+  invalid?: string;
 }
 
 export interface ExtrudeEditor {
@@ -262,7 +306,7 @@ export interface ExtrudeEditor {
   getView: () => ExtrudeView;
   subscribe: (listener: () => void) => () => void;
   /** Changes the dialog values; the body is previewed through the engine. */
-  set(patch: Partial<ExtrudeParams>): void;
+  set(patch: ExtrudePatch): void;
   /** OK: commits the extrusion as one undo step after the preview of exactly these values succeeded. */
   commit(): Promise<EditOutcome>;
   /** Cancel: the document stays as it was; the preview body disappears. */
@@ -312,6 +356,15 @@ export interface HalfCubeModel {
   startSketch(plane: OriginPlane): Promise<SketchEditor>;
   editSketch(featureId: string): Promise<SketchEditor>;
   startExtrude(init: { sketch: string; region?: string; extent?: ExtrudeExtent; distance?: Quantity }): ExtrudeEditor;
+  /**
+   * A new extrusion of a planar body face. Without operation it takes the default of document/extrude-input.ts
+   * (defaultExtrudeOperation: joined to the face's own body); newBody makes a new body, join with a target fuses into that body.
+   */
+  startFaceExtrude(init: { face: BodyFaceRef; operation?: ExtrudeOperation; target?: string; extent?: ExtrudeExtent; distance?: Quantity }): ExtrudeEditor;
+  /**
+   * Opens an existing extrusion (sketch or face input). Distance, extent, operation and join target can be changed, and the face of a
+   * face input can be replaced by another (set ignores region for it).
+   */
   editExtrude(featureId: string): ExtrudeEditor;
   /**
    * The closed regions of a finished sketch, asked from the engine for exactly this sketch data (the answer is for the data

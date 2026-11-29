@@ -565,7 +565,7 @@ test("what is still missing: the owner's 12 x 55 rectangle away from the origin 
         const box2 = (await page.getByTestId("viewport-host").boundingBox())!;
         const img = decodePng(lit);
         const scale = img.width / box2.width;
-        return colourDistance(meanColour(img, (edge.x - box2.x) * scale, (edge.y - box2.y) * scale, 1), before);
+        return colourDistance(meanColour(img, (edge.x - box2.x) * scale, (edge.y - box2.y) * scale, 1 * scale), before);
       },
       { message: "the rectangle is highlighted while the entry is hovered", intervals: [100, 200, 300], timeout: 10_000 },
     )
@@ -1077,10 +1077,11 @@ async function hideLabelsAndShoot(page: Page) {
   const img = decodePng(await host.screenshot());
   const box = (await host.boundingBox())!;
   const scale = img.width / box.width; // the screenshot has device pixels, the positions are CSS pixels
-  return (p: { x: number; y: number }, r = 2) => meanColour(img, (p.x - box.x) * scale, (p.y - box.y) * scale, r);
+  // r is in CSS pixels as well: the window covers the same part of the view at every display scale (at 100 % it is r device pixels).
+  return (p: { x: number; y: number }, r = 2) => meanColour(img, (p.x - box.x) * scale, (p.y - box.y) * scale, r * scale);
 }
 
-test("per loop: a fully dimensioned rectangle with two free circles inside is highlighted on its own, the circles stay empty (band and fill)", async ({ app }) => {
+test("per loop: a fully dimensioned rectangle with two free circles inside is highlighted on its own, the free circles get the under-constrained tone (band and fill)", async ({ app }) => {
   const page = await openSketch(app);
   // The rectangle from the origin with the typed sizes 40 and 30, pointer to the lower right (away from the palette).
   await page.getByTestId("tool-rectangle").click();
@@ -1098,11 +1099,18 @@ test("per loop: a fully dimensioned rectangle with two free circles inside is hi
   expect(b.maxU - b.minU).toBeCloseTo(40, 6);
   expect(b.maxV - b.minV).toBeCloseTo(30, 6);
 
-  // Two circles of 8 mm inside; their centres are free.
+  // Two circles of 8 mm inside; their centres are free. The symbols and dimension texts are hidden first: at some window sizes a
+  // constraint symbol of the small rectangle lies on a centre, and the click would select it instead of placing the circle.
+  await page.getByRole("checkbox", { name: "Constraints" }).uncheck();
+  await page.getByRole("checkbox", { name: "Dimensions" }).uncheck();
   const midV = (b.minV + b.maxV) / 2;
   for (const u of [b.minU + 12, b.minU + 28]) {
     await page.getByTestId("tool-circle").click();
-    await click(page, await at(page, u, midV));
+    await expect(page.getByTestId("sketch-prompt")).toHaveAttribute("data-prompt", "circleCentre");
+    const centreAt = await at(page, u, midV);
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, centreAt), "the centre is clicked on the bare view").toBe("CANVAS");
+    await click(page, centreAt);
+    await expect(page.getByTestId("sketch-prompt")).toHaveAttribute("data-prompt", "circleSize");
     await page.keyboard.press("8");
     await page.keyboard.press("Enter");
   }
@@ -1124,9 +1132,11 @@ test("per loop: a fully dimensioned rectangle with two free circles inside is hi
   const ring = colourBand(await at(page, centre.x + circle.radius, centre.y, 4.5, 0), 1);
   expect(colourDistance(middle, outside), "the middle of the area looks like the background").toBeLessThan(30);
   expect(colourDistance(strip, middle), "the determined rectangle has its band").toBeGreaterThan(25);
-  expect(colourDistance(ring, middle), "a free circle has no band around it").toBeLessThan(25);
+  expect(colourDistance(ring, middle), "a free circle has no band around the outside of it (its band runs inside)").toBeLessThan(25);
+  const circleBand = colourBand(await at(page, centre.x - circle.radius, centre.y, 3.5, 0), 1);
+  expect(colourDistance(circleBand, middle), "a free closed circle has a band inside its contour, in the tone of the under-constrained lines").toBeGreaterThan(25);
 
-  // Fill mode: the rectangle's area is tinted, the free circles are cut out.
+  // Fill mode: the rectangle's area is tinted (green), the free circles are cut out of it and tinted in the under-constrained tone.
   await page.getByTestId("settings-button").click();
   await page.getByTestId("settings-tab-sketch").click();
   await page.getByTestId("sketch-fill-fill").click();
@@ -1139,7 +1149,8 @@ test("per loop: a fully dimensioned rectangle with two free circles inside is hi
   const filled = colourFill(await at(page, (b.minU + b.maxU) / 2, b.maxV - 6));
   const inCircle = colourFill(await at(page, centre.x, centre.y + 1.5));
   expect(colourDistance(filled, outside), "the area of the determined rectangle is filled").toBeGreaterThan(12);
-  expect(colourDistance(inCircle, outside), "the free circle stays empty (it is cut out of the fill)").toBeLessThan(colourDistance(filled, outside) / 2);
+  expect(colourDistance(inCircle, outside), "the free circle is filled as well").toBeGreaterThan(12);
+  expect(colourDistance(inCircle, filled), "in the tone of the under-constrained lines, not the green of the determined rectangle").toBeGreaterThan(12);
   expect(app.errors).toEqual([]);
 });
 
@@ -1734,8 +1745,11 @@ function frameOf(label: Locator) {
   });
 }
 
-/** The frame is drawn on all four sides in one colour, thin (authored 1.5 px, the browser snaps it to whole device pixels), exactly over the label. */
-function expectFrame(frame: Awaited<ReturnType<typeof frameOf>>, colour: string, what: string): void {
+/**
+ * The frame is drawn on all four sides in one colour, thin (authored `authoredPx` CSS px: 1.5 for the active and the invalid field,
+ * 1 for the editable one; the browser snaps it to whole device pixels), exactly over the label.
+ */
+function expectFrame(frame: Awaited<ReturnType<typeof frameOf>>, colour: string, what: string, authoredPx = 1.5): void {
   expect(frame.drawn, `${what}: the frame is drawn`).toBe(true);
   expect(frame.position).toBe("absolute");
   expect(frame.inset, `${what}: the frame lies exactly over the label`).toEqual(["0px", "0px", "0px", "0px"]);
@@ -1743,9 +1757,13 @@ function expectFrame(frame: Awaited<ReturnType<typeof frameOf>>, colour: string,
   expect(new Set(frame.widths).size, `${what}: the same width on all four sides`).toBe(1);
   const width = parseFloat(frame.widths[0]!);
   // The browser snaps a border to whole device pixels, so the computed CSS width depends on the display scaling (1 device px at
-  // 175 % is 0.571 CSS px): the check is in device pixels, at least one and at most two.
-  expect(width * frame.dpr, `${what}: the frame is thin but visible (device px)`).toBeGreaterThanOrEqual(0.99);
-  expect(width * frame.dpr).toBeLessThanOrEqual(2.01);
+  // 175 % is 0.571 CSS px): the check is in device pixels, a whole number, at least one, and the authored width rounded down or up
+  // (1.5 px: 1 or 2 at 100 %, 2 or 3 at 175 %, 3 at 200 %; 1 px: 1 at 100 %, 1 or 2 at 175 %, 2 at 200 %).
+  const device = width * frame.dpr;
+  const exact = authoredPx * frame.dpr;
+  expect(Math.abs(device - Math.round(device)), `${what}: the frame is whole device pixels (${device})`).toBeLessThan(0.02);
+  expect(device, `${what}: the frame is thin but visible (device px)`).toBeGreaterThanOrEqual(Math.max(1, Math.floor(exact + 1e-6)) - 0.01);
+  expect(device, `${what}: the frame is no thicker than ${authoredPx} CSS px (device px at ${frame.dpr})`).toBeLessThanOrEqual(Math.ceil(exact - 1e-6) + 0.01);
   expect(frame.colours, `${what}: one colour on all four sides`).toEqual([colour, colour, colour, colour]);
   expect(frame.frameWidth, `${what}: the frame covers the label (no extra size)`).toBeCloseTo(frame.labelWidth, 1);
   expect(frame.frameHeight).toBeCloseTo(frame.labelHeight, 1);
@@ -1822,7 +1840,7 @@ test("drawing a rectangle: the values are calm text on live dimension lines, the
   // than the active one (thinner, no tint), same size.
   const mutedColour = await tokenColour(page, "bg-muted");
   const editableFrame = await frameOf(height);
-  expectFrame(editableFrame, mutedColour, "editable height field");
+  expectFrame(editableFrame, mutedColour, "editable height field", 1);
   expectFieldSize(editableFrame, "editable height field");
   // (At 100 % scaling the authored 1.5 px and 1 px both snap to one device pixel; then the tint and the colour carry the difference.)
   expect(parseFloat(editableFrame.widths[0]!), "the editable frame is not thicker than the active one").toBeLessThanOrEqual(parseFloat(activeFrame.widths[0]!));
@@ -1846,7 +1864,7 @@ test("drawing a rectangle: the values are calm text on live dimension lines, the
   await expect(width).toHaveAttribute("data-tone", "editable");
   expectFrame(await frameOf(height), primaryColour, "height field after Tab");
   // The width field went back to the calm editable look (frame thin and grey, surface, no tint).
-  expectFrame(await frameOf(width), mutedColour, "width field after Tab");
+  expectFrame(await frameOf(width), mutedColour, "width field after Tab", 1);
   expect((await labelStyle(width)).background, "the width field lost its tint").toBe(surfaceColour);
   expectFieldSize(await frameOf(width), "width field after Tab");
   expectFieldSize(await frameOf(height), "height field after Tab");

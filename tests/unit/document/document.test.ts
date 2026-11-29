@@ -227,7 +227,7 @@ describe("parseQuantity", () => {
     expect(parseQuantity("0", "length", { sign: "positive" })).toMatchObject({ ok: false, error: "notPositive" });
     expect(parseQuantity("-3", "length", { sign: "positive" })).toMatchObject({ ok: false, error: "notPositive" });
     expect(parseQuantity("0", "length", { sign: "nonZero" })).toMatchObject({ ok: false, error: "zero" });
-    expect(len("200 m")).toMatchObject({ ok: false, error: "tooLarge" });
+    expect(len("600 m")).toMatchObject({ ok: false, error: "tooLarge" });
   });
   it("formats values for an input field", () => {
     expect(formatQuantity({ value: 12.5, unit: "mm" })).toBe("12.5 mm");
@@ -247,6 +247,20 @@ describe("document schema", () => {
     const problems = documentProblems(bad);
     expect(problems).toContain('document.timeline[1].distance.value must be of type number, got "10".');
     expect(problems).toContain("document.extra is not a field of this object.");
+  });
+
+  it("refuses unknown keys named like Object.prototype members, as JSON.parse of a crafted file makes them", () => {
+    // The schema's property table is a plain object: without an own-property check, "constructor" or "__proto__" looked up in
+    // it found Object's members, which carry no rules, so any value under these keys passed the check of a closed object.
+    for (const key of ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"]) {
+      const text = JSON.stringify(document(rectangle(3))).replace('"format":', `"${key}":{"anything":[1,2,3]},"format":`);
+      const parsed = JSON.parse(text) as Record<string, unknown>;
+      expect(Object.prototype.hasOwnProperty.call(parsed, key)).toBe(true);
+      expect(documentProblems(parsed)).toContain(`document.${key} is not a field of this object.`);
+      // Also inside nested closed objects (here a sketch point).
+      const nested = JSON.parse(JSON.stringify(document(rectangle(3))).replace('"x":', `"${key}":7,"x":`)) as unknown;
+      expect(documentProblems(nested).some((p) => p.endsWith(`.${key} is not a field of this object.`))).toBe(true);
+    }
   });
 
   it("writes keys in the fixed order of the type description, whatever order the object was built in", () => {

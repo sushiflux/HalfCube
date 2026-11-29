@@ -43,13 +43,27 @@ export function formFromParams(params: Pick<ExtrudeParams, "extent" | "distance"
 }
 
 /**
- * The typed text as a length; zero and negative values are not valid (the direction has its own switch). A length without a unit means
- * the document unit. Text the program wrote itself (the baseline) is not read again: showing 40 mm as 1.575 in must not turn it into 40.005 mm.
+ * The typed text as a length; zero and negative values are not valid (the direction has its own switch). Zero has its own error
+ * ("zero"): the dialog says why in its own words, and the arrow of the view stands at the profile. A negative value is "notPositive". A length without a unit means the document unit. Text the
+ * program wrote itself (the baseline) is not read again: showing 40 mm as 1.575 in must not turn it into 40.005 mm.
  */
 export function checkDistance(text: string, settings?: DocumentSettings, baseline?: DistanceBaseline): QuantityParse {
-  if (baseline && text === baseline.text) return { ok: true, value: { value: baseline.mm, unit: "mm" } };
-  return parseQuantity(text, "length", { sign: "positive", ...(settings ? { settings } : {}) });
+  if (baseline && text === baseline.text) return baseline.mm === 0 ? { ok: false, error: "zero", text } : { ok: true, value: { value: baseline.mm, unit: "mm" } };
+  const parsed = parseQuantity(text, "length", { sign: "any", ...(settings ? { settings } : {}) });
+  if (!parsed.ok) return parsed;
+  if (parsed.value.value === 0) return { ok: false, error: "zero", text };
+  if (parsed.value.value < 0) return { ok: false, error: "notPositive", text };
+  return parsed;
 }
+
+/** True when the field holds a zero length: the arrow stands at the profile (it is no error of the arrow), but no step can be made from it. */
+export const isZeroDistance = (parse: QuantityParse): boolean => !parse.ok && parse.error === "zero";
+
+/**
+ * Whether the distance field of the dialog may take the keyboard now: not while a text field outside the dialog (a rename in the tree, a
+ * field of the settings) has it. A checkbox, a button or the 3D view holding the focus is free to give it up.
+ */
+export const mayTakeKeyboard = (focus: { inTextField: boolean; insideDialog: boolean }): boolean => !focus.inTextField || focus.insideDialog;
 
 /** The distance for the model layer: the typed value with the sign the direction needs. */
 export function signedDistance(form: Pick<ExtrudeForm, "reversed" | "extent">, mm: Quantity): Quantity {

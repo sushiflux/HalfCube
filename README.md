@@ -24,7 +24,7 @@ HalfCube is a desktop program. Windows comes first, Linux and macOS follow later
 
 ### Status
 
-HalfCube is in early development. The first scaffold (user interface shell, engine with geometry kernel and sketch solver, message protocol) is being built; there is no usable version and no download yet.
+HalfCube is still in an early stage: functions are missing, the file format may still change, and updates come often. The first pre-release already covers the basics: you can sketch (line, rectangle, circle, dimensions, constraints), extrude the sketch into a body, and save and open your own files. It also has an update function and a Windows installer. Many modelling tools and components are not there yet. Windows pre-releases (Nightly channel) are published on the [Releases page](https://github.com/sushiflux/HalfCube/releases). The installer is not code-signed yet, so Windows may show a warning when you start it. What the current pre-release can do: [docs/funktionen/FEATURES.md](docs/funktionen/FEATURES.md).
 
 ### Contributing
 
@@ -62,7 +62,7 @@ HalfCube ist ein Desktop-Programm. Zuerst kommt Windows, Linux und macOS folgen 
 
 ### Status
 
-HalfCube ist in früher Entwicklung. Das erste Grundgerüst (Oberflächenrahmen, Engine mit Geometriekern und Skizzen-Solver, Nachrichtenprotokoll) entsteht gerade; es gibt noch keinen nutzbaren Stand und keinen Download.
+HalfCube ist noch in der Frühphase: Es fehlen Funktionen, das Dateiformat kann sich noch ändern, Updates kommen häufig. Die erste Vorabversion kann schon die Grundlagen: Man skizziert (Linie, Rechteck, Kreis, Maße, Abhängigkeiten), zieht die Skizze zu einem Körper auf und speichert und öffnet eigene Dateien. Dazu gibt es eine Update-Funktion und einen Windows-Installer. Viele Modellierwerkzeuge und Komponenten fehlen noch. Windows-Vorabversionen (Kanal Nightly) gibt es auf der [Releases-Seite](https://github.com/sushiflux/HalfCube/releases). Der Installer ist noch nicht signiert, daher kann Windows beim Start eine Warnung zeigen. Was die aktuelle Vorabversion kann: [docs/funktionen/FUNKTIONEN.md](docs/funktionen/FUNKTIONEN.md).
 
 ### Mitwirken
 

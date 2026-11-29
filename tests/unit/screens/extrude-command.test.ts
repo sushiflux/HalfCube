@@ -3,7 +3,7 @@
 // area that vanished from the sketch is never guessed.
 import { describe, expect, it } from "vitest";
 import type { Problem } from "../../../app/src/engine/generated/protocol.ts";
-import type { EditOutcome, ExtrudeEditor, ExtrudeParams, ExtrudeView, ProfileView } from "../../../app/src/model/index.ts";
+import type { EditOutcome, ExtrudeEditor, ExtrudeParams, ExtrudePatch, ExtrudeView, ProfileView } from "../../../app/src/model/index.ts";
 import { ExtrudeCommand, type CommittedStep, type ExtrudeModelApi } from "../../../app/src/screens/main/extrude-command.ts";
 
 const area = (key: string): ProfileView => ({
@@ -20,22 +20,30 @@ const area = (key: string): ProfileView => ({
 class FakeEditor implements ExtrudeEditor {
   readonly featureId: string;
   view: ExtrudeView;
-  sets: Partial<ExtrudeParams>[] = [];
+  sets: ExtrudePatch[] = [];
   cancelled = false;
   commitResult: Promise<EditOutcome> = Promise.resolve({ ok: true });
   private readonly listeners = new Set<() => void>();
-  constructor(id: string, sketch: string, params: ExtrudeParams, profiles: ProfileView[] | null = null) {
+  constructor(id: string, sketch: string, params: ExtrudeParams, profiles: ProfileView[] | null = null, extra: Partial<ExtrudeView> = {}) {
     this.featureId = id;
-    this.view = { featureId: id, name: `Extrusion${id}`, bodyId: `b${id}`, sketch, frame: null, params, profiles, step: null, pending: false };
+    this.view = { featureId: id, name: `Extrusion${id}`, bodyId: `b${id}`, sketch, frame: null, params, profiles, step: null, pending: false, ...extra };
   }
   getView = (): ExtrudeView => this.view;
   subscribe = (l: () => void) => {
     this.listeners.add(l);
     return () => void this.listeners.delete(l);
   };
-  set(patch: Partial<ExtrudeParams>): void {
+  set(patch: ExtrudePatch): void {
     this.sets.push(patch);
-    this.view = { ...this.view, params: { ...this.view.params, ...patch } };
+    // Like the real editor: another face replaces the input of a face step (and drops its plane and answer); a sketch step has none.
+    const { face, ...values } = patch;
+    const next: ExtrudeView = { ...this.view, params: { ...this.view.params, ...values } };
+    if (face && this.view.face) {
+      next.face = face;
+      next.step = null;
+      delete next.facePlane;
+    }
+    this.view = next;
     this.emit();
   }
   commit(): Promise<EditOutcome> {
@@ -69,7 +77,18 @@ function setup(options: { decimalComma?: boolean } = {}) {
       editors.push(e);
       return e;
     },
+    startFaceExtrude(init) {
+      inits.push(init);
+      const e = new FakeEditor(String(++n), "", { region: null, extent: init.extent ?? "oneSide", distance: init.distance ?? { value: 10, unit: "mm" }, operation: init.operation ?? "join", target: init.target ?? init.face.body }, null, { face: init.face });
+      editors.push(e);
+      return e;
+    },
     editExtrude(id) {
+      if (id === "face-step") {
+        const e = new FakeEditor(id, "", { region: null, extent: "oneSide", distance: { value: 5, unit: "mm" }, operation: "join", target: "b1" }, null, { face: { body: "b1", face: "f1:end" }, facePlane: { point: { x: 0, y: 0, z: 10 }, normal: { x: 0, y: 0, z: 1 } } });
+        editors.push(e);
+        return e;
+      }
       const e = new FakeEditor(id, "f1", { region: "r1", extent: "symmetric", distance: { value: 7.5, unit: "mm" } }, [area("r1"), area("r2")]);
       editors.push(e);
       return e;
@@ -92,6 +111,7 @@ describe("starting", () => {
     expect(editors).toHaveLength(0);
     command.pick(ref("r1"));
     expect(command.getState()).toMatchObject({ phase: "dialog", mode: "create", profile: ref("r1"), sketchId: "f1" });
+    // A new extrusion starts at 10 mm (owner, 2026-11-29): previewed at once, typing replaces it.
     expect(inits[0]).toMatchObject({ sketch: "f1", region: "r1", extent: "oneSide", distance: { value: 10, unit: "mm" } });
     expect(command.getState().form.text).toBe("10");
   });
@@ -110,7 +130,7 @@ describe("starting", () => {
     expect(command.getState().profile).toEqual(ref("r1"));
   });
 
-  it("writes the default distance with the decimal comma in German", () => {
+  it("starts the distance at 10 in German as well", () => {
     const { command } = setup({ decimalComma: true });
     command.begin(null);
     expect(command.getState().form.text).toBe("10");
@@ -148,6 +168,7 @@ describe("the form goes to the editor", () => {
     const { command, editors } = setup();
     command.begin(ref("r1"));
     const editor = editors[0]!;
+    command.setText("10");
     command.flip();
     expect(editor.view.params.distance.value).toBe(-10);
     command.setText("4");
@@ -160,6 +181,7 @@ describe("the form goes to the editor", () => {
     const { command, editors } = setup();
     command.begin(ref("r1"));
     const editor = editors[0]!;
+    command.setText("10");
     command.flip();
     command.setExtent("symmetric");
     expect(editor.view.params).toMatchObject({ extent: "symmetric", distance: { value: 10 } });
@@ -202,10 +224,79 @@ describe("the form goes to the editor", () => {
   });
 });
 
+describe("a new extrusion starts at 10 mm", () => {
+  it("the field holds 10, a valid length: the editor starts with it (so the preview runs at once) and OK is possible without typing", async () => {
+    const { command, inits, committed } = setup();
+    command.begin(ref("r1"));
+    expect(command.getState().form.text).toBe("10");
+    expect(command.getState().distance).toMatchObject({ ok: true, value: { value: 10, unit: "mm" } });
+    expect(command.getState().distanceTouched).toBe(false);
+    expect(inits[0]).toMatchObject({ distance: { value: 10, unit: "mm" } });
+    expect((await command.confirm())?.ok).toBe(true);
+    expect(committed).toHaveLength(1);
+  });
+
+  it("nothing but valid values goes to the editor: no zero is sent when typing 0 by hand", () => {
+    const { command, editors } = setup();
+    command.begin(ref("r1"));
+    command.setText("8");
+    command.setText("0");
+    command.setText("0,0");
+    expect(editors[0]!.sets.map((s) => s.distance?.value)).toEqual([8]);
+    expect(command.getState().distance).toMatchObject({ ok: false, error: "zero" });
+    expect(command.getState().distanceTouched).toBe(true);
+  });
+
+  it("a typed 0 makes no step: OK does nothing, the message shows, the editor is not asked to commit", async () => {
+    const { command, editors, committed } = setup();
+    command.begin(ref("r1"));
+    command.setText("0");
+    expect(command.getState()).toMatchObject({ distance: { ok: false, error: "zero" }, distanceTouched: true });
+    expect(await command.confirm()).toBeNull();
+    expect(command.getState()).toMatchObject({ phase: "dialog", distanceTouched: true, confirming: false });
+    expect(committed).toEqual([]);
+    expect(editors[0]!.cancelled).toBe(false);
+    // A value makes OK work again.
+    command.setText("3");
+    expect((await command.confirm())?.ok).toBe(true);
+    expect(committed).toHaveLength(1);
+  });
+
+  it("the arrow dragged to a length gives it; dragged back to 0 it is the zero state", () => {
+    const { command } = setup();
+    command.begin(ref("r1"));
+    command.dragHandle(12);
+    expect(command.getState().distance).toMatchObject({ ok: true, value: { value: 12 } });
+    command.dragHandle(0);
+    expect(command.getState().distance).toMatchObject({ ok: false, error: "zero" });
+    expect(command.getState().distanceTouched).toBe(true);
+  });
+
+  it("a face starts at 10 too, and the typed length goes along when the input changes", () => {
+    const { command, inits } = setup();
+    command.begin({ kind: "face", face: { body: "b1", face: "f1:end" } });
+    expect(command.getState().form.text).toBe("10");
+    expect(inits[0]).toMatchObject({ distance: { value: 10, unit: "mm" } });
+    command.pick(ref("r1"));
+    expect(inits[1]).toMatchObject({ sketch: "f1", distance: { value: 10, unit: "mm" } });
+    command.setText("25");
+    command.pickFace({ body: "b2", face: "f2:end" });
+    expect(inits[2]).toMatchObject({ distance: { value: 25, unit: "mm" } });
+  });
+
+  it("the next extrusion starts at 10 again, not with the last values", () => {
+    const { command } = setup();
+    command.begin(null);
+    expect(command.getState().form.text).toBe("10");
+    expect(command.getState().distanceTouched).toBe(false);
+  });
+});
+
 describe("OK and Cancel", () => {
   it("OK commits through the editor, ends the command and reports the new step", async () => {
     const { command, editors, committed } = setup();
     command.begin(ref("r1"));
+    command.setText("10");
     const outcome = await command.confirm();
     expect(outcome).toEqual({ ok: true });
     expect(command.getState().phase).toBe("idle");
@@ -227,6 +318,7 @@ describe("OK and Cancel", () => {
   it("a refused OK keeps the dialog, shows the engine's reason and clears it when a value changes", async () => {
     const { command, editors, committed } = setup();
     command.begin(ref("r1"));
+    command.setText("10");
     editors[0]!.commitResult = Promise.resolve({ ok: false, reason: "rejected", problem: problem(), conflicting: [], redundant: [] });
     const outcome = await command.confirm();
     expect(outcome).toMatchObject({ ok: false, reason: "rejected" });
@@ -261,6 +353,7 @@ describe("OK and Cancel", () => {
     command.cancel();
     expect(command.getState().phase).toBe("idle");
     command.begin(ref("r1"));
+    command.setText("10");
     let release: (o: EditOutcome) => void = () => undefined;
     editors[0]!.commitResult = new Promise<EditOutcome>((r) => (release = r));
     const pending = command.confirm();
@@ -271,7 +364,7 @@ describe("OK and Cancel", () => {
     expect(command.getState().phase).toBe("idle");
   });
 
-  it("the next extrusion starts with the default values, not the last ones", async () => {
+  it("the next extrusion starts at 10 mm, not with the last values", async () => {
     const { command } = setup();
     command.begin(ref("r1"));
     command.setText("99");
@@ -293,6 +386,7 @@ describe("what the engine reports", () => {
   it("a refused preview is shown once the answer is in, and not for an answer to an older value", () => {
     const { command, editors } = setup();
     command.begin(ref("r1"));
+    command.setText("10");
     const editor = editors[0]!;
     editor.report({ pending: true, step: { featureId: "1", state: "error", cached: false, ms: 1, problem: problem() } });
     expect(command.getState()).toMatchObject({ pending: true, failure: null });
@@ -330,5 +424,129 @@ describe("what the engine reports", () => {
     command.begin(ref("r1"));
     editors[0]!.report({ profiles: null });
     expect(command.getState().profile).toEqual(ref("r1"));
+  });
+});
+
+describe("a planar face of a body as the input", () => {
+  const face = { body: "b1", face: "f1:end" };
+
+  it("opens the dialog at once with a face chosen beforehand: join with the face's own body is the start", () => {
+    const { command, inits } = setup();
+    command.begin({ kind: "face", face });
+    expect(command.getState()).toMatchObject({ phase: "dialog", mode: "create", profile: null, face, operation: "join", target: "b1", invalid: null });
+    expect(inits[0]).toMatchObject({ face, extent: "oneSide", distance: { value: 10, unit: "mm" } });
+  });
+
+  it("asks first, and a picked face starts the extrusion; picking the same face again changes nothing", () => {
+    const { command, editors } = setup();
+    command.begin(null);
+    command.pickFace(face);
+    expect(command.getState()).toMatchObject({ phase: "dialog", face });
+    command.pickFace(face);
+    expect(editors).toHaveLength(1);
+  });
+
+  it("another face or an area replaces the input of a new step and takes the typed distance along", () => {
+    const { command, editors, inits } = setup();
+    command.begin({ kind: "face", face });
+    command.setText("25");
+    command.pickFace({ body: "b2", face: "f2:end" });
+    expect(editors).toHaveLength(2);
+    expect(editors[0]!.cancelled).toBe(true);
+    expect(inits[1]).toMatchObject({ face: { body: "b2", face: "f2:end" }, distance: { value: 25, unit: "mm" } });
+    command.pick(ref("r1"));
+    expect(command.getState()).toMatchObject({ face: null, profile: ref("r1") });
+  });
+
+  it("the operation and the target go to the editor and come back into the state", () => {
+    const { command, editors } = setup();
+    command.begin({ kind: "face", face });
+    command.setOperation("newBody");
+    expect(editors[0]!.sets).toContainEqual({ operation: "newBody" });
+    expect(command.getState().operation).toBe("newBody");
+    command.setOperation("join");
+    command.setTarget("b2");
+    expect(editors[0]!.sets).toContainEqual({ target: "b2" });
+    expect(command.getState()).toMatchObject({ operation: "join", target: "b2" });
+    // Nothing is sent for what already holds.
+    const count = editors[0]!.sets.length;
+    command.setOperation("join");
+    command.setTarget("b2");
+    expect(editors[0]!.sets).toHaveLength(count);
+  });
+
+  it("OK is off while the editor says the values cannot become a step, and the reason is in the state", async () => {
+    const { command, editors } = setup();
+    command.begin({ kind: "face", face });
+    command.setText("10");
+    editors[0]!.report({ invalid: "Choose the body to join the extrusion to." });
+    expect(command.getState().invalid).toBe("Choose the body to join the extrusion to.");
+    expect(await command.confirm()).toBeNull();
+    editors[0]!.report({ invalid: undefined });
+    expect(command.getState().invalid).toBeNull();
+    expect((await command.confirm())?.ok).toBe(true);
+  });
+
+  it("editing a face step opens it with its operation and target; another area never replaces its face", () => {
+    const { command, editors } = setup();
+    command.edit("face-step");
+    expect(command.getState()).toMatchObject({ phase: "dialog", mode: "edit", face: { body: "b1", face: "f1:end" }, profile: null, operation: "join", target: "b1" });
+    // The plane of the face as it was before the step comes from the editor (the step itself consumed the face on the body).
+    expect(command.getState().facePlane).toEqual({ point: { x: 0, y: 0, z: 10 }, normal: { x: 0, y: 0, z: 1 } });
+    editors[0]!.report({ facePlane: { point: { x: 0, y: 0, z: 12 }, normal: { x: 0, y: 0, z: 1 } } });
+    expect(command.getState().facePlane?.point.z).toBe(12);
+    command.pick(ref("r1"));
+    expect(editors).toHaveLength(1);
+    expect(command.getState()).toMatchObject({ face: { body: "b1", face: "f1:end" }, profile: null });
+  });
+
+  it("a face step takes another face into the same editor: no new editor, the old refusal and plane are gone, one commit", async () => {
+    const { command, editors, committed } = setup();
+    command.edit("face-step");
+    const editor = editors[0]!;
+    // The step failed with face_not_found: the dialog shows the refusal for the old face.
+    editor.report({ step: { featureId: "face-step", state: "error", cached: false, ms: 0, problem: problem("face_not_found") }, pending: false });
+    expect(command.getState().failure).toMatchObject({ kind: "preview" });
+    command.setText("5");
+
+    command.pickFace({ body: "b1", face: "f2:start" });
+    expect(editors).toHaveLength(1);
+    expect(editor.cancelled).toBe(false);
+    expect(editor.sets.at(-1)).toEqual({ face: { body: "b1", face: "f2:start" } });
+    expect(command.getState()).toMatchObject({ phase: "dialog", mode: "edit", featureId: "face-step", face: { body: "b1", face: "f2:start" }, facePlane: null, failure: null });
+    // The typed length and the operation stay as they were.
+    expect(command.getState().form.text).toBe("5");
+    expect(command.getState()).toMatchObject({ operation: "join", target: "b1" });
+
+    // The same face again changes nothing; the answer for the new face is shown as usual.
+    command.pickFace({ body: "b1", face: "f2:start" });
+    expect(editor.sets.filter((x) => x.face)).toHaveLength(1);
+    editor.report({ facePlane: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: -1 } } });
+    expect(command.getState().facePlane?.normal.z).toBe(-1);
+
+    expect((await command.confirm())?.ok).toBe(true);
+    expect(committed).toEqual([{ featureId: "face-step", bodyId: "bface-step", mode: "edit" }]);
+  });
+
+  it("a step that starts from a sketch area keeps its sketch: a picked face changes nothing", () => {
+    const { command, editors } = setup();
+    command.edit("f7");
+    command.pickFace({ body: "b1", face: "f2:start" });
+    expect(editors).toHaveLength(1);
+    expect(editors[0]!.sets).toEqual([]);
+    expect(command.getState()).toMatchObject({ face: null, profile: ref("r1") });
+  });
+
+  it("a face picked while OK waits for the engine is ignored", async () => {
+    const { command, editors } = setup();
+    command.edit("face-step");
+    command.setText("5");
+    let release: (o: EditOutcome) => void = () => {};
+    editors[0]!.commitResult = new Promise<EditOutcome>((resolve) => (release = resolve));
+    const waiting = command.confirm();
+    command.pickFace({ body: "b1", face: "f2:start" });
+    expect(editors[0]!.sets.filter((x) => x.face)).toHaveLength(0);
+    release({ ok: true });
+    await waiting;
   });
 });

@@ -1280,8 +1280,9 @@ test.describe("sketch layer", () => {
       expect(colourDistance(await px(30 + 3, 20 - 4), bg), "inside the hole nothing").toBeLessThan(6);
       // The band's inner edge is clear: about six pixels in, the tint is gone.
       expect(colourDistance(await px(60 - 3.2, 28), bg), "a clear inner edge").toBeLessThan(6);
-      // An under-constrained closed loop gets no highlight.
-      expect(colourDistance(await px(125, 22), bg), "no highlight for a loop that is not determined").toBeLessThan(6);
+      // An under-constrained closed loop gets the band too (in the tone of the under-constrained lines); the left edge runs from (100, 0) to (104, 38).
+      expect(colourDistance(await px(102.4 + 0.9, 22), bg), "the band tints the pixels right inside an under-constrained loop").toBeGreaterThan(14);
+      expect(colourDistance(await px(125, 22), bg), "the middle of an under-constrained loop stays empty (no fill)").toBeLessThan(6);
       noErrors(app);
     });
 
@@ -1300,7 +1301,13 @@ test.describe("sketch layer", () => {
       expect(fraction, "about a quarter of the way from the view to the line colour").toBeGreaterThan(0.17);
       expect(fraction).toBeLessThan(0.34);
       expect(colourDistance(await px(25, 16), bg), "the hole stays empty").toBeLessThan(6);
-      expect(colourDistance(await px(125, 22), bg), "an under-constrained loop is not filled").toBeLessThan(6);
+      // An under-constrained closed loop is filled as well, with 25 % of the colour of the under-constrained lines.
+      const under = hexToRgb(tokens.sketchUnder), underFilled = await px(125, 22);
+      let underChannel = 0;
+      for (let c = 0; c < 3; c++) if (Math.abs(bg[c]! - under[c]!) > Math.abs(bg[underChannel]! - under[underChannel]!)) underChannel = c;
+      const underFraction = (underFilled[underChannel]! - bg[underChannel]!) / (under[underChannel]! - bg[underChannel]!);
+      expect(underFraction, "an under-constrained loop is filled a quarter of the way to its line colour").toBeGreaterThan(0.17);
+      expect(underFraction).toBeLessThan(0.34);
       expect(colourDistance(await px(30, -50 + 6), bg), "the circle on its own is a determined region and is filled").toBeGreaterThan(8);
       // No band in this mode: the pixel right inside the contour is just the fill.
       expect(colourDistance(await px(60 - 0.9, 28), filled), "no extra band along the contour").toBeLessThan(10);
@@ -2163,6 +2170,22 @@ test.describe("origin axes", () => {
     for (let dy = -half; dy <= half; dy++) for (let dx = -half; dx <= half; dx++) best = Math.max(best, colourDistance(pixelAt(withAxes.image, at.x + dx, at.y + dy), pixelAt(without.image, at.x + dx, at.y + dy)));
     return best;
   };
+  /**
+   * The axis ink at `units` plane edges from the origin on axis `k` (negative: the negative half). Beyond the plane edge an axis is
+   * dashed (7 px on, 5 px off on the screen), so a single point can lie in a gap: the ink is the largest of `ink` along the axis over
+   * 17 CSS px around the point, more than one dash period, whatever the dash phase, the window size and the display scale.
+   */
+  const inkAlong = async (page: Page, withAxes: Shot, without: Shot, k: 0 | 1 | 2, units: number, edge: number): Promise<number> => {
+    const on = (u: number): Vec3 => [0, 1, 2].map((i) => (i === k ? u * edge : 0)) as Vec3;
+    const a = await clientOf(page, on(units));
+    const b = await clientOf(page, on(units + 0.1 * Math.sign(units || 1)));
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 1e-6) throw new Error(`axis ${k} points at the eye`);
+    const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    let best = 0;
+    for (let t = -8; t <= 8; t++) best = Math.max(best, ink(withAxes, without, { x: a.x + dir.x * t, y: a.y + dir.y * t }));
+    return best;
+  };
   const inkCount = (withAxes: Shot, without: Shot, p: { x: number; y: number }, half: number): number => {
     const at = withAxes.at(p);
     let n = 0;
@@ -2186,15 +2209,18 @@ test.describe("origin axes", () => {
       await demo<void>(page, "viewport.setOriginVisible", [false]);
       await idle(page);
       const without = await shootHost(page);
-      // The Z axis above the box (z = 20 is the top of the box) and the X axis out to the left, past the box (x = -40).
-      const zs = [28, 50, 80, 105, 125, 150];
+      // The axes are measured in plane edges (axis-style.ts): the positive half is solid out to 1, then dashed and fading until 4; the
+      // negative half is dashed and fades from 0 to 4. The edge is a share of the window, about 20 mm here; the places are those of
+      // 28, 50, 80, 105, 125, 150 mm up the Z axis and -50 ... -135 mm along X at an edge of 20 mm.
+      const { edge } = await demo<{ edge: number }>(page, "viewport.originInfo");
+      const zs = [1.4, 2.5, 4, 5.25, 6.25, 7.5];
       const zInks: number[] = [];
-      for (const z of zs) zInks.push(ink(withAxes, without, await clientOf(page, [0, 0, z])));
-      const xs = [-50, -70, -90, -110, -135];
+      for (const z of zs) zInks.push(await inkAlong(page, withAxes, without, 2, z, edge));
+      const xs = [-2.5, -3.5, -4.5, -5.5, -6.75];
       const xInks: number[] = [];
-      for (const x of xs) xInks.push(ink(withAxes, without, await clientOf(page, [x, 0, 0])));
-      test.info().annotations.push({ type: `axis ink (${mode})`, description: `Z at ${zs.join(",")}: ${zInks.join(",")}; X at ${xs.join(",")}: ${xInks.join(",")}` });
-      // Near the origin the axis is there; at the end of the fade (0.4 x the view distance of 200 = 80 mm) nothing is left.
+      for (const x of xs) xInks.push(await inkAlong(page, withAxes, without, 0, x, edge));
+      test.info().annotations.push({ type: `axis ink (${mode})`, description: `edge ${edge.toFixed(2)} mm; Z at ${zs.join(",")} edges: ${zInks.join(",")}; X at ${xs.join(",")} edges: ${xInks.join(",")}` });
+      // Near the origin the axis is there; at the end of the fade (4 plane edges) nothing is left.
       expect(zInks[0]!, "Z axis near the origin").toBeGreaterThan(10);
       expect(zInks[zInks.length - 1]!, "Z axis far away: gone").toBeLessThanOrEqual(2);
       expect(zInks[zInks.length - 2]!, "Z axis beyond its fade: gone").toBeLessThanOrEqual(2);
@@ -2263,10 +2289,12 @@ test.describe("origin axes", () => {
     await demo<void>(page, "viewport.setOriginParts", [{ planes: { xy: false, xz: false, yz: false } }]);
     await setView(page, axisView);
     await page.mouse.move(2, 2);
-    const zPoint = await clientOf(page, [0, 0, 30]);
-    const xPoint = await clientOf(page, [-55, 0, 0]);
+    // 1.5 plane edges up the Z axis and 2.75 out along -X (30 and -55 mm at an edge of 20 mm): both in the dashed part.
+    const { edge } = await demo<{ edge: number }>(page, "viewport.originInfo");
+    const zPoint = { k: 2 as const, units: 1.5 };
+    const xPoint = { k: 0 as const, units: -2.75 };
     // What the axes add to the picture: the view with the origin shown against the view without it, at the same grid setting.
-    const axisInk = async (p: { x: number; y: number }): Promise<number> => {
+    const axisInk = async (p: { k: 0 | 1 | 2; units: number }): Promise<number> => {
       await demo<void>(page, "viewport.setOriginVisible", [true]);
       await idle(page);
       const withAxes = await shootHost(page);
@@ -2274,10 +2302,7 @@ test.describe("origin axes", () => {
       await idle(page);
       const without = await shootHost(page);
       await demo<void>(page, "viewport.setOriginVisible", [true]);
-      const at = withAxes.at(p);
-      let best = 0;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) best = Math.max(best, colourDistance(pixelAt(withAxes.image, at.x + dx, at.y + dy), pixelAt(without.image, at.x + dx, at.y + dy)));
-      return best;
+      return inkAlong(page, withAxes, without, p.k, p.units, edge);
     };
     expect(await axisInk(zPoint), "Z axis drawn").toBeGreaterThan(8);
     expect(await axisInk(xPoint), "X axis drawn").toBeGreaterThan(6);

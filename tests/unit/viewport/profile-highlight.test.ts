@@ -1,8 +1,8 @@
 // What the highlight marks (per loop, holes stay empty): the band runs along every determined
 // loop on its own, the fill covers every region whose outer loop is determined.
 import { describe, expect, it } from "vitest";
-import { bandOfLoops, determinedLoops } from "../../../app/src/viewport/sketch/band.ts";
-import { filledProfiles } from "../../../app/src/viewport/sketch/three-profile-fill.ts";
+import { bandOfLoops, determinedLoops, underLoops } from "../../../app/src/viewport/sketch/band.ts";
+import { filledProfiles, unfilledProfiles } from "../../../app/src/viewport/sketch/three-profile-fill.ts";
 import { rectangleProfile } from "./sketch-fixtures.ts";
 
 const hole = { x: 30, y: 20, r: 8 };
@@ -53,5 +53,30 @@ describe("the fill of determined regions", () => {
     // (the disc) and is filled as that one, not as part of the frame.
     const disc = rectangleProfile("c1", 22, 12, 38, 28, true);
     expect(filledProfiles([frame(true, true), disc]).map((p) => p.key)).toEqual(["r", "c1"]);
+  });
+});
+
+describe("closed loops that are not fully constrained (the under-constrained tone)", () => {
+  it("the band: the outer loop of every region whose outer loop is not determined, holes left out", () => {
+    const a = frame(false, true), b = frame(false, false), c = frame(true, false);
+    expect(underLoops([a, b, c])).toEqual([a.loops[0], b.loops[0]]);
+  });
+
+  it("a determined region gets nothing in the under tone, and without regions (an open chain) there is nothing at all", () => {
+    expect(underLoops([frame(true, true), frame(true, false)])).toEqual([]);
+    expect(underLoops([])).toEqual([]);
+    expect(unfilledProfiles([])).toEqual([]);
+  });
+
+  it("the fill: every region whose outer loop is not determined, with the hole cut out as the engine delivers it", () => {
+    const free = frame(false, true), tied = frame(true, true), lone = rectangleProfile("q", 0, 0, 5, 5, false);
+    expect(unfilledProfiles([free, tied, lone]).map((p) => p.key)).toEqual(["r", "q"]);
+  });
+
+  it("every closed region is in exactly one of the two highlights, whatever its state", () => {
+    const all = [frame(true, true), frame(true, false), frame(false, true), frame(false, false), rectangleProfile("q", 0, 0, 5, 5, false), rectangleProfile("d", 0, 0, 5, 5, true)];
+    const full = filledProfiles(all), under = unfilledProfiles(all);
+    expect(full.length + under.length).toBe(all.length);
+    for (const p of all) expect(full.includes(p) !== under.includes(p)).toBe(true);
   });
 });

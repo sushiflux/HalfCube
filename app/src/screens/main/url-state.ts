@@ -1,7 +1,7 @@
 // What the URL remembers, so a reload (F5) keeps the user exactly where they were: past the welcome screen (`screen=main`),
 // the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|view|graphics|navigation|sketch|updates`) and the open "About
 // HalfCube" view with its tab and chosen component (`about=info|licenses`, `item=occt`), the update views (`update=window|restart|error`)
-// "Was ist neu" (`news=1`) and "Alle Änderungen" (`changes=app|update`), and the open edit of a saved view in the tree
+// "Was ist neu" (`news=1`), "Alle Änderungen" (`changes=app|update`), the feature overview "Was kann HalfCube?" with its chosen area (`features=sketch|body|view|ui|install|general`), and the open edit of a saved view in the tree
 // (`view=v3&viewop=rename|key|delete`: the inline rename, the key picker, the delete question) and the split of the 3D view
 // into several views (`views=four.top-perspective-front-right.k1`, view-layout.ts; absent = one view). The dev-only
 // parameters (theme, mode, lang, demo ...) are left untouched. Parsing and building are pure functions; only patchUrl
@@ -20,6 +20,9 @@ export type ChangesSource = (typeof changesSources)[number];
 export function isChangesSource(value: unknown): value is ChangesSource {
   return typeof value === "string" && (changesSources as readonly string[]).includes(value);
 }
+
+/** The feature overview "Was kann HalfCube?" is open on this area (the id is checked against the catalogue by the dialog, an unknown one shows the first area). */
+const featuresPattern = /^[a-z]{2,16}$/;
 
 /** The one update view that can be open: the update window, the restart warning or the error of a failed check. */
 export const updateViews = ["window", "restart", "error"] as const;
@@ -53,6 +56,8 @@ export interface UrlState {
   news?: "1";
   /** "Alle Änderungen" is open, with the source of its entries. */
   changes?: ChangesSource;
+  /** "Was kann HalfCube?" is open, with the id of the chosen area. */
+  features?: string;
   /** Id of the saved view an edit is open on; only meaningful together with viewop. */
   view?: string;
   /** Which edit of that view is open. */
@@ -95,6 +100,8 @@ export function parseUrlState(search: string): UrlState {
   if (q.get("news") === "1") out.news = "1";
   const changes = q.get("changes");
   if (isChangesSource(changes)) out.changes = changes;
+  const features = q.get("features");
+  if (features !== null && featuresPattern.test(features)) out.features = features;
   const view = q.get("view");
   const viewop = q.get("viewop");
   if (view !== null && viewIdPattern.test(view) && isViewOp(viewop)) {
@@ -109,7 +116,7 @@ export function parseUrlState(search: string): UrlState {
 /** The query string after applying the patch: null removes a key, undefined leaves it, everything else is kept. */
 export function applyUrlPatch(search: string, patch: UrlPatch): string {
   const q = new URLSearchParams(search);
-  for (const key of ["screen", "sketch", "settings", "about", "item", "update", "news", "changes", "view", "viewop", "views"] as const) {
+  for (const key of ["screen", "sketch", "settings", "about", "item", "update", "news", "changes", "features", "view", "viewop", "views"] as const) {
     const value = patch[key];
     if (value === undefined) continue;
     if (value === null) q.delete(key);

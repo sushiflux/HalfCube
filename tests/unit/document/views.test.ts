@@ -107,7 +107,7 @@ describe("saveViewOnKey", () => {
     const r = saveViewOnKey(store, "3", pose());
     expect(r).toMatchObject({ ok: true, created: true, changed: true });
     const doc = store.getSnapshot();
-    expect(doc.views).toEqual([{ id: "v1", name: "View 3", key: "3", pose: pose() }]);
+    expect(doc.views).toEqual([{ id: "v1", name: "View 1", key: "3", pose: pose() }]);
     expect(doc.nextId).toBe(2);
     expect(store.isDirty).toBe(true);
     expect(store.canUndo).toBe(true);
@@ -117,7 +117,7 @@ describe("saveViewOnKey", () => {
     const store = new DocumentStore(empty());
     saveViewOnKey(store, "0", pose(), { name: "Ansicht 0" });
     expect(viewOnKey(store.getSnapshot(), "0")?.name).toBe("Ansicht 0");
-    expect(saveViewOnKey(new DocumentStore(empty()), "0", pose())).toMatchObject({ ok: true, view: { name: "View 0" } });
+    expect(saveViewOnKey(new DocumentStore(empty()), "0", pose())).toMatchObject({ ok: true, view: { name: "View 1" } });
   });
 
   it("overwrites the view on the key and keeps its id and name", () => {

@@ -18,6 +18,8 @@
     "check:protocol": "node protocol/generate.mjs --check",
     "notices": "node scripts/notices/generate.ts",
     "check:notices": "node scripts/notices/generate.ts --check",
+    "features": "node scripts/features/generate.ts",
+    "check:features": "node scripts/features/generate.ts --check",
     "check:notices-bundle": "node scripts/notices/verify-bundle.ts",
     "ci:checks": "npm run typecheck && npm run lint && npm test && npm run check:protocol",
     "dev:web": "vite --config vite.config.ts",

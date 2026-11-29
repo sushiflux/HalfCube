@@ -5,6 +5,7 @@ import type { LengthUnit } from "../../document/types.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
+import { Tip } from "../../ui/Tip.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import type { OriginPlane } from "../../document/types.ts";
 import { analysisRows, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
@@ -17,7 +18,7 @@ import { UnitSelect } from "./UnitSelect.tsx";
 import { unitName, unitShort } from "./unit-labels.ts";
 import { ViewContextMenu, ViewKeyPicker } from "./ViewPopovers.tsx";
 import type { ViewsNodeProps } from "./views-node-props.ts";
-import { ViewKeyStrip, ViewRow, ViewsNodeRow } from "./ViewsNode.tsx";
+import { ViewRow, ViewsNodeRow } from "./ViewsNode.tsx";
 
 /** Rows with the context menu of the see-through value: a body and a component. */
 const hasMenu = (row: TreeRow): boolean => (row.kind === "body" && row.bodyId !== undefined) || (row.kind === "component" && row.componentId !== undefined);
@@ -206,7 +207,6 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                 <div key={row.id}>
                   <div aria-hidden="true" className="my-1 h-px bg-line" />
                   <ViewsNodeRow row={row} node={views} tabbable={false} onKeyDown={(e) => onKeyDown(e, row, index)} onActivate={() => activate(row)} />
-                  {row.expanded ? <ViewKeyStrip node={views} /> : null}
                 </div>
               );
             }
@@ -296,9 +296,16 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                 </span>
                 <span className={cx("min-w-0 flex-1 overflow-hidden", row.eye?.covered && "opacity-55")}>{row.label}</span>
                 {row.state === "error" || row.state === "warning" ? (
-                  <span role="img" aria-label={t("main.tree.stepFailed")} className={cx("text-[15px]", row.state === "error" ? "text-error" : "text-fg")}>
-                    <Glyph name="warning" />
-                  </span>
+                  <Tip label={row.state === "error" && row.reason ? t("main.stepFailure.tree", { reason: row.reason }) : t("main.tree.stepFailed")} align="end">
+                    <span
+                      role="img"
+                      aria-label={row.state === "error" && row.reason ? t("main.stepFailure.tree", { reason: row.reason }) : t("main.tree.stepFailed")}
+                      data-testid="step-failed-mark"
+                      className={cx("text-[15px]", row.state === "error" ? "text-error" : "text-fg")}
+                    >
+                      <Glyph name="warning" />
+                    </span>
+                  </Tip>
                 ) : null}
                 <TransparencyMark row={row} />
                 {row.eye ? <RowEyeButton row={row} onToggle={() => onToggleEye?.(row)} /> : null}

@@ -9,6 +9,7 @@ import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { AnalysisMenuButton } from "./AnalysisMenu.tsx";
+import { EXTRUDE_KEY_LABEL } from "./extrude-key.ts";
 
 export type ToolbarTab = "body" | "sketch";
 
@@ -142,7 +143,7 @@ export function Toolbar({ tab, engineReady, pickingPlane, onSketch, extruding, e
                 testId="tool-extrude"
                 onClick={onExtrude}
                 active={extruding}
-                tip={t("main.toolbar.extrudeTip")}
+                tip={t("main.toolbar.extrudeTip", { key: EXTRUDE_KEY_LABEL })}
                 {...(extrudeUnavailable !== null ? { unavailable: extrudeUnavailable } : {})}
               />
               <Tool glyph="fnRevolve" label={t("main.toolbar.revolve")} testId="tool-revolve" unavailable={later} />

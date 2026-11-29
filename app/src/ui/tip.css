@@ -57,3 +57,8 @@
     transition: none;
   }
 }
+/* A tooltip box that holds a Tip of its own shows only the inner one while the pointer is over it. */
+.hc-tipbox:has(.hc-tip:hover)::after {
+  opacity: 0;
+  transition: none;
+}

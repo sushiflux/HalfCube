@@ -4,6 +4,10 @@ using System.Text;
 using HalfCube.Setup.Localization;
 using HalfCube.Setup.Ui;
 
+// Every P/Invoke of the setup targets a Windows system DLL: load them from System32 only, never from the folder the setup was
+// downloaded to (a DLL planted next to the exe must not be picked up).
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace HalfCube.Setup;
 
 /// <summary>

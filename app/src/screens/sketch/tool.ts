@@ -129,6 +129,13 @@ export interface LiveField {
   either?: boolean;
 }
 
+/** Where the centre of the square pointer belongs, in sketch coordinates (mm). */
+export interface CursorSpot {
+  at: P;
+  /** The point is a snap target (origin, point, curve, a direction): the centre sits exactly on it and not on the pointer. */
+  snapped: boolean;
+}
+
 export interface Ghost {
   /** Sketch coordinates where the label would sit. */
   at: P;
@@ -161,6 +168,11 @@ export interface Tool {
    * nothing is in progress. The fields are shown from the first point on and follow the pointer.
    */
   liveFields(): LiveField[];
+  /**
+   * The one switch for the square pointer: a tool that draws by pointing returns where its centre belongs (null before
+   * the first pointer move); every other tool returns null and the system pointer stays.
+   */
+  cursorAt(): CursorSpot | null;
   /** Typed values changed: the rubber band follows. */
   typedChanged(): void;
   hover(pointer: Pointer): void;
@@ -192,6 +204,9 @@ export abstract class BaseTool implements Tool {
   }
   liveFields(): LiveField[] {
     return [];
+  }
+  cursorAt(): CursorSpot | null {
+    return null;
   }
   typedChanged(): void {
     /* tools without typed values */

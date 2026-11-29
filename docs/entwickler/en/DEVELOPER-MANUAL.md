@@ -9,7 +9,7 @@ lang: "en"
 
 # 1 About this manual
 
-HalfCube is in early development. This manual is incomplete and grows with the code. So far it describes the update function of the Windows program the project file (.hcube), the automatic backup with recovery and the file commands in the command registry.
+HalfCube is in early development. This manual is incomplete and grows with the code. So far it describes the update function of the Windows program the project file (.hcube), the automatic backup with recovery and the file commands in the command registry and the extrusion of a body face.
 
 # 2 Update function (Windows program)
 
@@ -141,7 +141,7 @@ All views read customer changelogs of the same shape (parser `app/src/updates/ch
 
 # 3 Project file .hcube, format 1
 
-A HalfCube project file (`.hcube`) is a ZIP container that holds the document as text. This chapter describes format 1 as the code has it: layout, manifest, digest, reading and writing rules, limits, error codes, atomic saving, lock file, path tokens, the close guard, automatic backup with recovery and the file commands in the command registry.
+A HalfCube project file (`.hcube`) is a ZIP container that holds the document as text. This chapter describes format 1 as the code has it: layout, manifest, digest, reading and writing rules, limits, error codes, atomic saving, lock file, path tokens, the close guard, automatic backup with recovery and the file commands in the command registry and the extrusion of a body face.
 
 ## 3.1 Overview
 
@@ -321,6 +321,13 @@ All values are protocol constants (`protocol/engine-protocol.json`) and appear i
 | `unpackedBytes` | `maxUnpackedBytes` | 536,870,912 (512 MiB) | Sum of the declared sizes of all entries. |
 | `compressionRatio` | `maxCompressionRatio` | 1000 | Ratio of unpacked to packed size per deflate entry; more counts as a decompression bomb. Stored entries must declare equal sizes. |
 | `jsonDepth` | `maxJsonDepth` | 64 | Nesting of arrays and objects in manifest and history. |
+| `modelExtent` | `maxModelExtentMm` | 500,000 (500 m) | Absolute value of every length and coordinate of the model in mm: sketch points, circle radii, length dimensions, extrusion distances, length parameters, drag targets. `actual` is the value found, in mm. |
+| `sketchConstraints` | `maxSketchConstraints` | 10,000 | Constraints and dimensions (reference dimensions included) per sketch. |
+| `sketchGeometry` | `maxSketchGeometry` | 10,000 | Points, lines and circles together per sketch. |
+
+The last three limits (decision of 2026-11-29) apply to the model, not to the file. They are checked in `model.sync` and `sketch.solve` **before** the solver or the kernel runs. When a file is opened, exceeding one gives `HC-FILE-006` naming the limit. A value inside the limit whose consequence breaks it (for example a chain of dimensions that adds up, or a face extruded beyond the limit) does not give `limit_exceeded` but the problem `extent_exceeded` (4.3): the sketch counts as not solved, the extrusion builds nothing.
+
+**Mesh density.** Bodies keep the absolute chord deviation of the display accuracy, so the mesh time grows with their size (cylinder of 500 m radius and height, measured on 2026-11-29: normal 3.1 s, fine 8.1 s, very fine 33.9 s). Sketch regions use `max(0.05 mm, region size / 100,000)` as the deviation (`kProfileRelativeDeflection`, `engine/src/model/geometry.cpp`): up to 5 m nothing changes, a 500 m circle takes 13 ms instead of 1,438 ms.
 
 Size and ratio limits are checked from the central directory's declarations **before** unpacking; while unpacking, the buffer enforces the declared size.
 
@@ -334,7 +341,7 @@ The engine answers with the protocol error (`code`, `message`, optional `detail`
 | `damaged_project_file` (`HC-FILE-004`) | Truncated or damaged container (end record missing although it starts like a ZIP, directory or local header inconsistent, data cut off, invalid deflate data, wrong length, wrong CRC-32), required manifest fields missing, `historyDigest` does not match, `history.json` missing or not a valid JSON object, `format` or `documentId` differ between manifest and history, the named thumbnail is missing or not a PNG. |
 | `refused_structure` (`HC-FILE-006`) | A structure the engine does not read and never will (list below). |
 | `newer_format` (`HC-FILE-005`) | `formatVersion` greater than `documentFormat`; `fileFormat` carries the version of the file (at most 2^53 − 1). No read-only mode (E84). |
-| `limit_exceeded` (`HC-FILE-006`) | One of the limits in 3.8. |
+| `limit_exceeded` (`HC-FILE-006`) | One of the limits in 3.8, also a model limit (`modelExtent`, `sketchConstraints`, `sketchGeometry`) found in a file; the message names the limit. Damage without a limit stays `HC-FILE-004`. |
 
 `refused_structure` covers:
 
@@ -534,7 +541,7 @@ The page shows every error as a problem dialog or a quiet notice with the code, 
 | `HC-FILE-003` | Not a project file (`not_a_project_file`). | Engine |
 | `HC-FILE-004` | Damaged (`damaged_project_file`), or the check of the document after unpacking failed. | Engine, page |
 | `HC-FILE-005` | Newer format version (`newer_format`). | Engine |
-| `HC-FILE-006` | Refused structure or exceeded limit. | Engine |
+| `HC-FILE-006` | Refused structure or exceeded limit (file or model limit, 3.8). | Engine |
 | `HC-FILE-010` to `-014` | Saving failed (no space, no permission, invalid name, file in use, other system reason). | File service |
 | `HC-FILE-015` | The engine could not pack. | Page |
 | `HC-FILE-016` | The engine did not read the file (error or no answer). | Page |
@@ -560,3 +567,82 @@ Rules of the registry (`app/src/commands/registry.ts`):
 - The registry keeps no record of the commands that ran. A journal that turns direct manipulation into editable script code is deliberately not part of the design.
 
 **Ownership of the open document** (`CommandWorkspace`, `app/src/commands/workspace.ts`): The workspace is the single owner of the open sketch. The UI opens and finishes sketches through the sketch commands and reads the open editor from there. A sketch opened by a command, a shortcut or a test is the one the UI shows; there is never a second editor on the same document. Undo inside an open sketch reaches back only as far as the steps made in the sketch. The workspace also keeps track of which dialog holds the model preview (`claimDialog`).
+
+# 4 Extruding a body face
+
+An extrusion step (`ExtrudeFeature`) starts either from a sketch region or from a planar face of a body. This chapter describes the data model, the engine's behaviour, the protocol fields and error codes (protocol version 5) and how the interface reads the failures.
+
+## 4.1 ExtrudeFeature
+
+Sources: `protocol/engine-protocol.json` (type `ExtrudeFeature`), `app/src/document/extrude-input.ts`, `app/src/document/validate.ts`.
+
+| Field | Meaning |
+|---|---|
+| `profile` | The sketch region (`ProfileRef`: sketch step and region). Optional. |
+| `face` | The planar body face (`BodyFaceRef`: `body` = body id, `face` = persistent face name, e.g. `f12:side:l7`). Optional. |
+| `extent` | `oneSide` or `symmetric`. With `symmetric`, `distance` is the total thickness. |
+| `distance` | Length in mm, not 0. Positive runs along the normal, for a face that is outward; negative runs into the material. |
+| `operation` | `newBody` or `join`. |
+| `body` | `newBody`: id of the new body this step creates. `join`: id of the target body the step is fused into; for a face usually the face's own body. |
+
+Rules:
+
+- **Exactly one input.** `profile` and `face` exclude each other; exactly one is set. The JSON Schema cannot express "exactly one of", so `extrusionProblems` checks it (called from `validate.ts`); the engine checks the same and answers `bad_document`. `extrudeInputOf` tells the two cases apart.
+- **From an earlier step.** The face's body and the target body of `join` must have been created by an earlier step of the timeline; likewise the sketch of `profile` must be an earlier step. `extrusionProblems` reports every violation with its path (`document.timeline[i]…`). `bodiesBefore` returns the bodies a step at that place may use; `laterUsesOfBody` returns the later steps that lose their base when a step stops creating a body.
+- **Face by name.** At every rebuild the face is looked up by its name on the body as it is just before this step. The engine never guesses a replacement.
+- **Backward compatible.** Both fields are optional in the stored format: every older document has `profile`. An older program refuses a document with `face` (its schema has no such field); that is intended.
+- **Default of the interface.** `defaultExtrudeOperation(input)`: a sketch region gives `newBody`; a body face gives `join` with the face's body as target (the extruded part grows out of that body).
+
+## 4.2 Engine behaviour
+
+Sources: `engine/src/model/geometry.cpp` (`extrudeFace`, `joinInto`, `mergeSameDomain`, `carryNames`, `planeOfFace`), `engine/src/model/model.cpp`.
+
+1. **Prism from the face.** `extrudeFace` looks the face up on the body of the previous state (`findNamed`) and pulls it along its outward normal into a prism. If it is not planar, the step fails with `face_not_planar`.
+2. **Fuse.** With `join`, `joinInto` fuses the prism into the target body (`BRepAlgoAPI_Fuse`, non-destructive so the cached bodies of earlier steps stay exactly as they were). The body keeps its id.
+3. **Checks after the step** (`checkResult`, `kernel::inspectShape`): `BRepCheck` (valid solid), exactly one solid (otherwise `join_disjoint`), a plausible face count, and the **volume identity**: the expected volume is `V(target) + V(prism) − V(common part)`, with the common part computed independently by an intersection. If the result is not larger than the target, the step adds no material (`join_adds_nothing`). Deviations give `result_invalid` or `result_implausible`; the numbers are in `StepStatus.check`.
+4. **Merge.** After the fuse, `mergeSameDomain` merges faces that lie on the same surface and edges that lie on the same curve, **only where the step touches the body**: across edges where a face of the body meets a face of the prism (whose names start with `<step>:`), and across edges between two pieces of one face that the fuse cut apart. Faces that were separate before (two collinear sketch lines give two side faces) stay separate. There are two passes, each with its own history: faces first, then edges. Afterwards all checks of point 3 run again; the merge may only join faces and edges, never change the solid (more faces, edges or vertices than before give `result_implausible`).
+5. **Naming** (`carryNames`, `carryBody`). Names travel onto the result through the histories of the fuse and the merge; nothing is guessed from position.
+   - Where parts of the body and of the prism become one, **the body's name wins** (its names are assigned first, names of this step last).
+   - If the fuse cuts a face apart, each piece gets the name with `#1`, `#2` … appended (ordered by position).
+   - When the pieces come together again as one face, **it gets its original name back** (without `#`).
+   - A face the step removes (the start face where it lies on the body) loses its name.
+   - Example: when the top of a box is extruded again, its side face is still `f2:side:l2`, now over the whole height.
+   - If a part finds no name, the step fails with `kernel_failed` instead of getting an invented name.
+
+When a step fails, it stays in the timeline and the body keeps the state of the last step that succeeded; later steps that need it fail with `upstream_failed`.
+
+## 4.3 Protocol fields and error codes (protocol version 5)
+
+Source: `protocol/engine-protocol.json` (`protocol.version` = 5); `protocol/generate.mjs` generates the C++ and TypeScript code from it.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `BodyFace.plane` | `FacePlane`, optional | For a planar face (`surface` = `plane`) its plane, for previews and handles; absent for every other face. |
+| `FacePlane.point` | `Vec3` | A point on the face itself (the area centre when it lies on the face, otherwise the nearest point of the face on a 32 × 32 grid; `planeOfFace`). |
+| `FacePlane.normal` | `Vec3` | Outward unit normal, pointing out of the material. A positive `distance` grows along it. |
+| `StepStatus.inputPlane` | `FacePlane`, optional | For an extrusion of a body face: the plane of the input face as the body was just before the step (a join usually consumes the face). Present whenever the face was found and planar, even if the step fails later; absent for a sketch input, `face_not_found`, `face_not_planar` and `upstream_failed`. Independent of the step's distance, extent and operation. |
+
+| Error code | When | `refs` / `values` |
+|---|---|---|
+| `face_not_found` | The body has no such face at this point of the timeline (an earlier step removed it or cut it into pieces). Never guessed; the face has to be chosen again. | `refs`: body id, face name |
+| `face_not_planar` | The face is not planar. | `refs`: body id, face name |
+| `join_disjoint` | The extruded part does not touch the target body; the result would be separate solids. | `refs`: target body; `values`: `solids` |
+| `extent_exceeded` | A solved sketch or a built body reaches further than `maxModelExtentMm` from the origin although every value of the document is within it. The sketch counts as not solved (status `failed`, geometry as sent) and has no regions; the extrusion builds nothing. | `refs`: sketch element or body; `values`: `extent` (largest absolute coordinate reached, mm), `allowed` (mm) |
+| `join_adds_nothing` | The extruded part lies inside the target body; the join adds no material (e.g. a face extruded into its own body with a negative distance). | `refs`: target body; `values`: `volume`, `targetVolume` |
+| `upstream_failed` | A step this one builds on failed (also: the face belongs to a step that failed in the same rebuild, or the body is missing). | `refs`: the failed step |
+
+## 4.4 Failures in tree and timeline
+
+Source: `app/src/model/step-failures.ts`. The tree and the timeline read the engine's step states (`ModelView.steps`, type `StepStatus`) and ask only these two functions:
+
+- `stepFailure(steps, featureId)` returns the failure of one step, or `null` if it did not fail (state `ok`, `warning`, `skipped`, or not in the answer).
+- `stepFailures(steps)` returns every failed step in timeline order.
+
+A `StepFailure` has four fields:
+
+| Field | Meaning |
+|---|---|
+| `featureId` | The step itself. |
+| `problem` | The engine's own answer for this step. |
+| `cause` | The step whose own problem it is: for `upstream_failed` the function follows the `refs` to the first step that failed for a reason of its own (loops stop). A long chain thus points at the one step to fix. |
+| `causeProblem` | The problem of that cause (equal to `problem` when the step failed for its own reason). |

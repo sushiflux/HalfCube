@@ -7,6 +7,8 @@ import type { Language, MessageKey } from "../i18n/types.ts";
 import type { ErrorBlock } from "../ui/errorText.ts";
 import { EngineCommandError, EngineCrashedError, EngineNotRunningError, isCommandError } from "../engine/errors.ts";
 import type { LimitDetail } from "../engine/generated/protocol.ts";
+import { formatLengthLimit, formatQuantity } from "../document/quantity.ts";
+import type { LengthUnit } from "../document/types.ts";
 import type { FileError, FileErrorCode } from "./types.ts";
 import { formatBytes } from "./when.ts";
 
@@ -26,6 +28,8 @@ export interface FileProblem {
   engineMessage?: string | undefined;
   /** HC-FILE-006: which limit; absent for a refused structure. */
   limit?: LimitDetail | undefined;
+  /** HC-FILE-006 with a modelExtent limit: the document unit the lengths are shown in (mm when absent). */
+  lengthUnit?: LengthUnit | undefined;
   /** HC-FILE-005: the file's format version, the highest this version reads, and the program version that wrote it. */
   fileFormat?: number | undefined;
   supportedFormat?: number | undefined;
@@ -83,8 +87,17 @@ export function problemFromPack(error: unknown, name: string): FileProblem {
   return { code: "HC-FILE-015", name, engineMessage: engineErrorText(error) };
 }
 
-/** A history that the engine unpacked but the document check refuses: the file is damaged. */
-export function problemFromDocumentCheck(problems: readonly string[], name: string, path?: string): FileProblem {
+/**
+ * A history that the engine unpacked but the document check refuses: the file is damaged (HC-FILE-004), or, when it breaks a
+ * model limit (a length beyond 500 m, too many constraints or elements in a sketch), refused with that limit (HC-FILE-006).
+ */
+export function problemFromDocumentCheck(
+  problems: readonly string[],
+  name: string,
+  path?: string,
+  limit?: { detail: LimitDetail; lengthUnit: LengthUnit },
+): FileProblem {
+  if (limit) return { code: "HC-FILE-006", name, path, limit: limit.detail, lengthUnit: limit.lengthUnit, extra: problems.slice(0, 8) };
   return { code: "HC-FILE-004", name, path, extra: problems.slice(0, 8) };
 }
 
@@ -129,12 +142,22 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
   compressionRatio: "files.limit.compressionRatio",
   jsonDepth: "files.limit.jsonDepth",
   entryNameBytes: "files.limit.entryNameBytes",
+  modelExtent: "files.limit.modelExtent",
+  sketchConstraints: "files.limit.sketchConstraints",
+  sketchGeometry: "files.limit.sketchGeometry",
 };
 
-/** A number of a limit in its own unit: sizes in KiB/MiB, pixels, a ratio, plain counts. */
-export function limitValue(what: LimitDetail["what"], value: number, language: Language): string {
+/**
+ * A number of a limit in its own unit: sizes in KiB/MiB, pixels, a ratio, plain counts, lengths (mm) in the document unit.
+ * allowed: the value is the limit itself, rounded down so the text never names more than is allowed.
+ */
+export function limitValue(what: LimitDetail["what"], value: number, language: Language, lengthUnit: LengthUnit = "mm", allowed = false): string {
   const number = new Intl.NumberFormat(language).format(value);
   switch (what) {
+    case "modelExtent":
+      return allowed
+        ? formatLengthLimit(value, lengthUnit, language === "de")
+        : formatQuantity({ value, unit: "mm" }, language === "de", { lengthUnit, lengthDecimals: 3, angleDecimals: 3 });
     case "fileBytes":
     case "manifestBytes":
     case "historyBytes":
@@ -149,6 +172,8 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
       return `${number} B`;
     case "entries":
     case "jsonDepth":
+    case "sketchConstraints":
+    case "sketchGeometry":
       return number;
   }
 }
@@ -171,8 +196,8 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
     if (problem.limit) {
       textKey = k("textLimit");
       params.what = t(LIMIT_KEY[problem.limit.what]);
-      params.actual = limitValue(problem.limit.what, problem.limit.actual, language);
-      params.allowed = limitValue(problem.limit.what, problem.limit.allowed, language);
+      params.actual = limitValue(problem.limit.what, problem.limit.actual, language, problem.lengthUnit);
+      params.allowed = limitValue(problem.limit.what, problem.limit.allowed, language, problem.lengthUnit, true);
     } else {
       textKey = k("textStructure");
     }

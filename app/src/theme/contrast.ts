@@ -166,6 +166,7 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "l23", label: "Sketch state sample in the palette: fully constrained", kind: "line", fg: "sketchFull", bgs: ["surface"] },
   { id: "l24", label: "Sketch state sample in the palette: fully constrained, blue", kind: "line", fg: "sketchFullBlue", bgs: ["surface"] },
   { id: "l25", label: "Sketch state sample in the palette: over-constrained", kind: "line", fg: "sketchOver", bgs: ["surface"] },
+  { id: "l26", label: "Sketch square pointer (the text colour) in the view", kind: "line", fg: "text", bgs: view },
 ];
 
 export interface PairResult {

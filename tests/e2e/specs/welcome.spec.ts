@@ -76,9 +76,10 @@ test.describe("welcome screen", () => {
     const welcome = page.getByRole("dialog", { name: "Sketch first, then build." });
     await expect(welcome).toBeVisible();
     await welcome.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("dialog", { name: "What this pre-release can do" }).getByRole("button", { name: "Next" }).click();
     const second = page.getByRole("dialog", { name: "How do you want to start?" });
     await expect(second).toBeVisible();
-    // Page 2: the focus moved to the first action.
+    // Page 3: the focus moved to the first action.
     await expect(second.getByRole("button", { name: /New project/ })).toBeFocused();
 
     await second.getByRole("button", { name: /Open project/ }).click();
@@ -123,6 +124,7 @@ test.describe("welcome screen", () => {
     await expect(welcome).toBeVisible();
     await expect(welcome.getByText("Frühphase.")).toBeVisible();
     await welcome.getByRole("button", { name: "Weiter" }).click();
+    await page.getByRole("dialog", { name: "Was diese Vorabversion kann" }).getByRole("button", { name: "Weiter" }).click();
     await page.getByRole("dialog", { name: "Womit möchtest du anfangen?" }).getByRole("button", { name: /Projekt öffnen/ }).click();
     const info = page.getByRole("dialog", { name: "Noch nicht verfügbar" });
     await expect(info).toContainText("Dateien öffnen geht in dieser Ansicht nicht, weil hier kein Dateidienst läuft");

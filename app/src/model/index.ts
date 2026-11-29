@@ -8,7 +8,9 @@ export type {
   EntityState,
   ExtrudeEditor,
   ExtrudeExtent,
+  ExtrudeOperation,
   ExtrudeParams,
+  ExtrudePatch,
   ExtrudeView,
   LineOptions,
   ModelView,
@@ -35,7 +37,10 @@ export type { LatestOnlyOptions, LatestResult } from "./latest-only.ts";
 export { ModelSync } from "./model-sync.ts";
 export type { ModelPreview } from "./model-sync.ts";
 export { createHalfCubeModel, HalfCubeModelImpl } from "./halfcube-model.ts";
+export { stepFailure, stepFailures } from "./step-failures.ts";
+export type { StepFailure } from "./step-failures.ts";
 export type { FeatureNames, HalfCubeModelOptions } from "./halfcube-model.ts";
 export { elementWord, featureNames, problemText, quantityErrorText } from "./texts.ts";
+export type { TextFormat } from "./texts.ts";
 export { circleCurve, combTooth, curveOfSketch, intervalsFor, lineCurve, sampleComb, sampleSketchComb } from "./curvature-comb.ts";
 export type { CombCurve, CombCurveSamples, CombSample, CombSampling, CombTooth } from "./curvature-comb.ts";

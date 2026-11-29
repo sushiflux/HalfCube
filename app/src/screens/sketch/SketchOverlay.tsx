@@ -147,6 +147,7 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
           session={session}
           edit={state.dimEdit}
           settings={settings}
+          decimalComma={decimalComma}
           look={look}
           anchor={editingId ? (dimAnchors.find((a) => a.id === editingId) ?? null) : null}
           box={box}
@@ -357,7 +358,7 @@ function DrawFields({
       })}
       {failed?.error && Number.isFinite(spots[failing]!.x) ? (
         <Message id="typed-error" spot={spots[failing]!} box={box} look={look}>
-          {quantityErrorText(t, failed.error, failed.kind)}
+          {quantityErrorText(t, failed.error, failed.kind, decimalComma)}
         </Message>
       ) : null}
     </div>
@@ -371,6 +372,7 @@ function DimBox({
   anchor,
   box,
   settings,
+  decimalComma,
   look,
 }: {
   layer: SketchLayer;
@@ -379,6 +381,7 @@ function DimBox({
   anchor: { x: number; y: number } | null;
   box: Size;
   settings: DocumentSettings;
+  decimalComma: boolean;
   look: FieldLook;
 }) {
   const { t } = useI18n();
@@ -423,7 +426,7 @@ function DimBox({
       </div>
       {edit.error ? (
         <Message id="dim-error" spot={spot} box={box} look={look}>
-          {quantityErrorText(t, edit.error, edit.quantity)}
+          {quantityErrorText(t, edit.error, edit.quantity, decimalComma)}
         </Message>
       ) : null}
     </>

@@ -114,8 +114,8 @@ describe("the extrude field", () => {
       subscribe: () => () => undefined,
       cancel: () => undefined,
     };
-    const command = new ExtrudeCommand({ startExtrude: () => editor as never, editExtrude: () => editor as never }, { decimalComma: false, settings: () => inch });
-    expect(command.getState().form.text).toBe("0.394"); // the default 10 mm in inch
+    const command = new ExtrudeCommand({ startExtrude: () => editor as never, startFaceExtrude: () => editor as never, editExtrude: () => editor as never }, { decimalComma: false, settings: () => inch });
+    expect(command.getState().form.text).toBe("0.394"); // a new extrusion starts at 10 mm, shown in the document unit
     command.edit("f1");
     expect(command.getState().form.text).toBe("1.575");
     expect(command.getState().distance).toEqual({ ok: true, value: { value: 40, unit: "mm" } });

@@ -13,6 +13,7 @@ const idle: SessionState = {
   ghost: null,
   notice: null,
   dragBlocked: false,
+  cursor: null,
 };
 
 export function useSessionState(session: SketchSession | null): SessionState {

@@ -1,4 +1,4 @@
-// THE FULL FILL of determined regions (a translucent fill of 25 % in the colour of "fully constrained"). Kept in this one module so it can be switched off or removed in one change. This file is the
+// THE FULL FILL of closed regions (a translucent fill of 25 %: in the colour of "fully constrained" for determined regions, in the colour of the under-constrained lines for the others). Kept in this one module so it can be switched off or removed in one change. This file is the
 // whole fill: to remove it, delete this file and everything three-sketch-layer.ts marks with "profile fill" (the import, the
 // field, dispose, the colour lines, the updateFill method and its call); the inner band (band.ts) stays as the fallback. The
 // fill is never drawn while a drag skips the regions. The rule which regions get it is filledProfiles() below.
@@ -17,6 +17,14 @@ export const PROFILE_FILL_OPACITY = sharedOpacity.sketchFill;
  */
 export function filledProfiles(profiles: readonly SketchView["profiles"][number][]): SketchView["profiles"] {
   return profiles.filter((p) => p.loopsDetermined[0] === true);
+}
+
+/**
+ * The regions that get the fill in the colour of the under-constrained lines: closed regions whose outer loop is not fully determined.
+ * Same fill, same opacity, same module as above (only the colour depends on the state); holes are cut out here too.
+ */
+export function unfilledProfiles(profiles: readonly SketchView["profiles"][number][]): SketchView["profiles"] {
+  return profiles.filter((p) => p.loopsDetermined[0] !== true);
 }
 
 export class ProfileFill {

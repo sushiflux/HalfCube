@@ -7,7 +7,7 @@ import type { SketchPreview } from "../../viewport/sketch/types.ts";
 import { liveCircle, liveLine, liveRectangle } from "./field-layout.ts";
 import { angleDeg, distance, dot, length, mid, polar, sub, type P } from "./geometry.ts";
 import { anchorOf, anchorOfPoint, directionAngle, inferDirection, type Anchor, type Direction } from "./snap.ts";
-import { BaseTool, type LiveField, type PromptId, type Pointer } from "./tool.ts";
+import { BaseTool, type CursorSpot, type LiveField, type PromptId, type Pointer } from "./tool.ts";
 import { TypedFields } from "./typed-fields.ts";
 
 /** Press-drag-release counts as a drawing gesture when the pointer moved at least this far (CSS px). */
@@ -33,6 +33,28 @@ abstract class TwoPointTool extends BaseTool {
 
   override hover(pointer: Pointer): void {
     this.cursor = pointer;
+  }
+
+  /** Every tool that draws by two points shows the square, on the snapped point while the pointer snaps and on the pointer otherwise. */
+  override cursorAt(): CursorSpot | null {
+    if (!this.cursor) return null;
+    const anchor = anchorOf(this.cursor, this.ctx.view());
+    return { at: anchor.at, snapped: anchor.kind !== "free" };
+  }
+
+  /**
+   * The hint at the start while it sits on the origin, an existing point or a curve: the shape will be bound to it, and the user sees
+   * that before the second click. `onlyOrigin` leaves points and curves out (a line chain starts every segment on the point it just made).
+   */
+  protected startHints(onlyOrigin = false): NonNullable<SketchPreview["hints"]> {
+    const start = this.start;
+    if (!start) return [];
+    const at: [number, number] = [start.at[0], start.at[1]];
+    if (start.kind === "origin") return [{ kind: "coincident", at }];
+    if (onlyOrigin) return [];
+    if (start.kind === "point") return [{ kind: "coincident", at }];
+    if (start.kind === "curve") return [{ kind: "onCurve", at }];
+    return [];
   }
 
   /** Where the pointer is in the sketch, snapped like the end of the shape (null before the first move). */
@@ -134,12 +156,20 @@ export class LineTool extends TwoPointTool {
     return { anchor: under, direction: null };
   }
 
+  /** A free end near the horizontal or vertical through the start is taken onto it (as the line itself is), so the square sits there too. */
+  override cursorAt(): CursorSpot | null {
+    const spot = super.cursorAt();
+    if (!spot || spot.snapped || !this.start || this.typed.value("length") || this.typed.value("angle")) return spot;
+    const inferred = inferDirection(this.start.at, spot.at, this.ctx.pxPerMm());
+    return inferred.direction ? { at: inferred.end, snapped: true } : spot;
+  }
+
   override preview(): SketchPreview | null {
     const end = this.end();
     const start = this.start;
     if (!start) return null;
-    if (!end) return { points: [[start.at[0], start.at[1]]] };
-    const hints: NonNullable<SketchPreview["hints"]> = [];
+    const hints: NonNullable<SketchPreview["hints"]> = this.startHints(true);
+    if (!end) return { points: [[start.at[0], start.at[1]]], hints };
     const m = mid(start.at, end.anchor.at);
     if (end.direction) hints.push({ kind: end.direction, at: [m[0], m[1]] });
     if (end.anchor.kind === "point" || end.anchor.kind === "origin") hints.push({ kind: "coincident", at: [end.anchor.at[0], end.anchor.at[1]] });
@@ -236,13 +266,13 @@ export class RectangleTool extends TwoPointTool {
     const start = this.start;
     if (!start) return null;
     const end = this.end();
-    if (!end) return { points: [[start.at[0], start.at[1]]] };
+    const hints: NonNullable<SketchPreview["hints"]> = this.startHints();
+    if (!end) return { points: [[start.at[0], start.at[1]]], hints };
     const [a, c] = [start.at, end.anchor.at];
     const b: [number, number] = [c[0], a[1]];
     const d: [number, number] = [a[0], c[1]];
     const A: [number, number] = [a[0], a[1]];
     const C: [number, number] = [c[0], c[1]];
-    const hints: NonNullable<SketchPreview["hints"]> = [];
     if (end.anchor.kind === "point" || end.anchor.kind === "origin") hints.push({ kind: "coincident", at: C });
     if (end.anchor.kind === "curve") hints.push({ kind: "onCurve", at: C });
     return {
@@ -337,8 +367,9 @@ export class CircleTool extends TwoPointTool {
     if (!start) return null;
     const d = this.diameter();
     const c: [number, number] = [start.at[0], start.at[1]];
-    if (!d) return { points: [c] };
-    return { circles: [{ c, r: d.value / 2 }], points: [c] };
+    const hints = this.startHints();
+    if (!d) return { points: [c], hints };
+    return { circles: [{ c, r: d.value / 2 }], points: [c], hints };
   }
 
   override liveFields(): LiveField[] {

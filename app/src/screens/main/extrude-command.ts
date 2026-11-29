@@ -15,17 +15,21 @@
 // so the commands answer busy instead of replacing the preview or committing under the open dialog, and it does not start
 // while the workspace refuses the claim (a sketch is open, a command waits for the engine).
 import type { DialogOwner } from "../../commands/workspace.ts";
-import type { Problem } from "../../engine/generated/protocol.ts";
+import type { FacePlane, Problem } from "../../engine/generated/protocol.ts";
 import type { QuantityParse } from "../../document/quantity.ts";
-import type { DocumentSettings } from "../../document/types.ts";
-import type { EditOutcome, ExtrudeEditor, ExtrudeExtent, ExtrudeParams, ExtrudeView } from "../../model/index.ts";
+import type { BodyFaceRef, DocumentSettings } from "../../document/types.ts";
+import type { EditOutcome, ExtrudeEditor, ExtrudeExtent, ExtrudeOperation, ExtrudeParams, ExtrudeView } from "../../model/index.ts";
 import { checkDistance, distanceText, formFromHandle, formFromParams, signedDistance, type DistanceBaseline, type ExtrudeForm } from "./extrude-form.ts";
 import { sameProfile, type ProfileRef } from "./profile-catalogue.ts";
 
 export interface ExtrudeModelApi {
   startExtrude(init: { sketch: string; region?: string; extent?: ExtrudeExtent; distance?: ExtrudeParams["distance"] }): ExtrudeEditor;
+  startFaceExtrude(init: { face: BodyFaceRef; operation?: ExtrudeOperation; target?: string; extent?: ExtrudeExtent; distance?: ExtrudeParams["distance"] }): ExtrudeEditor;
   editExtrude(featureId: string): ExtrudeEditor;
 }
+
+/** What the command starts from: an area of a sketch or a planar face of a body (the places a start can come from; see extrude-key.ts). */
+export type ExtrudeStart = { kind: "profile"; profile: ProfileRef } | { kind: "face"; face: BodyFaceRef };
 
 /** Why the dialog shows a message instead of (or next to) the preview. */
 export type CommandFailure =
@@ -48,11 +52,25 @@ export interface ExtrudeState {
   bodyId: string | null;
   /** The sketch the editor works on (null before an area is picked). */
   sketchId: string | null;
-  /** The area being extruded (null while the user has to pick one). */
+  /** The area being extruded (null while the user has to pick one, and for a face input). */
   profile: ProfileRef | null;
+  /** The planar body face being extruded (a face input); null for a sketch area. */
+  face: BodyFaceRef | null;
+  /** What the step does with its result, and the body it joins (join only; null while none is chosen). */
+  operation: ExtrudeOperation;
+  target: string | null;
+  /** Where the input face lies (point on it, outward normal) as the engine last said, also for an existing step whose face the step itself consumed; null while unknown. */
+  facePlane: FacePlane | null;
+  /** Why the current values cannot become a step at all (a join without a body, a body later steps need): OK stays off, the dialog says why. */
+  invalid: string | null;
   form: ExtrudeForm;
-  /** The field text read as a length: the field is red and says why while it is not ok. */
+  /** The field text read as a length: the field is red and says why while it is not ok (once distanceTouched). */
   distance: QuantityParse;
+  /**
+   * The user has typed in the field, dragged the arrow or tried OK since the command started. A length that is not valid (0 typed or
+   * dragged to, an empty or wrong text) only shows red and says why once this is true, so the field never scolds before it was used.
+   */
+  distanceTouched: boolean;
   /** A preview is being computed. */
   pending: boolean;
   /** OK was pressed and the answer has not come yet. */
@@ -77,7 +95,8 @@ export interface ExtrudeCommandOptions {
   onCommitted?: (step: CommittedStep) => void;
 }
 
-const DEFAULT_MM = 10;
+/** A new extrusion starts at 10 mm (owner, 2026-11-29, replaces the 0 mm start): it is previewed as soon as an input is chosen, and typing a number replaces it. */
+const START_MM = 10;
 
 function sameFailure(a: CommandFailure | null, b: CommandFailure | null): boolean {
   if (a === null || b === null) return a === b;
@@ -101,8 +120,14 @@ const idle = (form: ExtrudeForm, distance: QuantityParse): ExtrudeState => ({
   bodyId: null,
   sketchId: null,
   profile: null,
+  face: null,
+  operation: "newBody",
+  target: null,
+  invalid: null,
+  facePlane: null,
   form,
   distance,
+  distanceTouched: false,
   pending: false,
   confirming: false,
   failure: null,
@@ -161,14 +186,18 @@ export class ExtrudeCommand {
 
   // ------------------------------------------------------------------------------------------------ start and end
 
-  /** Starts a new extrusion: with an area chosen beforehand the dialog opens at once, otherwise the command asks for one. */
-  begin(preselected: ProfileRef | null): void {
+  /** Starts a new extrusion: with an area or a face chosen beforehand the dialog opens at once, otherwise the command asks for one. */
+  begin(start: ExtrudeStart | ProfileRef | null): void {
     if (this.state.phase !== "idle") return;
     if (!this.claim()) return;
     this.refused = null;
     const form = this.defaultForm();
     this.set({ ...idle(form, this.distanceOf(form.text)), phase: "pick" });
-    if (preselected) this.pick(preselected);
+    if (start === null) return;
+    // A bare area (an older caller) is a start from an area.
+    if (!("kind" in start)) this.pick(start);
+    else if (start.kind === "profile") this.pick(start.profile);
+    else this.pickFace(start.face);
   }
 
   /** Opens an existing extrusion for editing, with the values it has. */
@@ -196,7 +225,12 @@ export class ExtrudeCommand {
       name: view.name,
       bodyId: view.bodyId,
       sketchId: view.sketch,
-      profile: region === null ? null : { sketchId: view.sketch, regionId: region },
+      profile: view.face || region === null ? null : { sketchId: view.sketch, regionId: region },
+      face: view.face ?? null,
+      operation: view.params.operation ?? "newBody",
+      target: view.params.target ?? null,
+      invalid: view.invalid ?? null,
+      facePlane: view.facePlane ?? null,
     });
     this.refresh();
   }
@@ -217,7 +251,7 @@ export class ExtrudeCommand {
     // A new editor for the area of another sketch (or the first one): the typed values go with it.
     this.detach(true);
     const distance = this.distanceOf(s.form.text);
-    const mm = distance.ok ? distance.value : { value: DEFAULT_MM, unit: "mm" as const };
+    const mm = distance.ok ? distance.value : { value: START_MM, unit: "mm" as const };
     const editor = this.model.startExtrude({
       sketch: ref.sketchId,
       region: ref.regionId,
@@ -234,9 +268,77 @@ export class ExtrudeCommand {
       bodyId: view.bodyId,
       sketchId: view.sketch,
       profile: ref,
+      face: null,
+      operation: view.params.operation ?? "newBody",
+      target: view.params.target ?? null,
+      invalid: view.invalid ?? null,
+      facePlane: view.facePlane ?? null,
       profileGone: false,
       failure: null,
     });
+    this.refresh();
+  }
+
+  /**
+   * A planar face of a body was picked: it starts the extrusion (asking phase) or replaces the input of the running one. An existing
+   * step that starts from a face takes the other face into the same editor (so OK is still one undo step and the step keeps its place
+   * and its values); this is how a step whose face an earlier change took away is repaired. An existing step that starts from a sketch
+   * area keeps its sketch. The operation of a new step starts as the rule says: a face of body B is joined to B.
+   */
+  pickFace(face: BodyFaceRef): void {
+    const s = this.state;
+    if (s.phase === "idle" || s.confirming) return;
+    if (s.face && s.face.body === face.body && s.face.face === face.face) return;
+    if (s.phase === "dialog" && s.mode === "edit") {
+      if (!s.face || !this.editor) return;
+      this.refused = null;
+      this.editor.set({ face });
+      // The refusal and the plane belong to the old face; the next preview answer brings the ones of the new face.
+      this.set({ face, facePlane: null, failure: null });
+      this.refresh();
+      return;
+    }
+    this.refused = null;
+    this.detach(true);
+    const distance = this.distanceOf(s.form.text);
+    const mm = distance.ok ? distance.value : { value: START_MM, unit: "mm" as const };
+    const editor = this.model.startFaceExtrude({ face, extent: s.form.extent, distance: signedDistance(s.form, mm) });
+    this.attach(editor);
+    const view = editor.getView();
+    this.set({
+      phase: "dialog",
+      mode: "create",
+      featureId: view.featureId,
+      name: view.name,
+      bodyId: view.bodyId,
+      sketchId: null,
+      profile: null,
+      face,
+      operation: view.params.operation ?? "newBody",
+      target: view.params.target ?? null,
+      invalid: view.invalid ?? null,
+      facePlane: view.facePlane ?? null,
+      profileGone: false,
+      failure: null,
+    });
+    this.refresh();
+  }
+
+  /** The choice "new body | join". Changing it never changes the input; the preview follows. */
+  setOperation(operation: ExtrudeOperation): void {
+    const s = this.state;
+    if (s.phase !== "dialog" || s.confirming || s.operation === operation) return;
+    this.refused = null;
+    this.editor?.set({ operation });
+    this.refresh();
+  }
+
+  /** The body a join fuses into (only the bodies made before the step are offered, see document/extrude-input.ts). */
+  setTarget(target: string): void {
+    const s = this.state;
+    if (s.phase !== "dialog" || s.confirming || s.target === target) return;
+    this.refused = null;
+    this.editor?.set({ target });
     this.refresh();
   }
 
@@ -244,7 +346,9 @@ export class ExtrudeCommand {
   async confirm(): Promise<EditOutcome | null> {
     const s = this.state;
     const editor = this.editor;
-    if (s.phase !== "dialog" || !editor || s.confirming || s.profile === null || !s.distance.ok) return null;
+    // An attempt with a length that is not valid (0 at the start) shows the field's message: nothing is committed.
+    if (s.phase === "dialog" && !s.distance.ok && !s.distanceTouched) this.set({ distanceTouched: true });
+    if (s.phase !== "dialog" || !editor || s.confirming || (s.profile === null && s.face === null) || s.invalid !== null || !s.distance.ok) return null;
     this.set({ confirming: true });
     const outcome = await editor.commit();
     if (this.editor !== editor) return outcome; // cancelled while waiting
@@ -283,7 +387,7 @@ export class ExtrudeCommand {
     if (s.phase === "idle" || s.confirming) return;
     this.refused = null;
     const form: ExtrudeForm = { ...s.form, text };
-    this.set({ form, distance: this.distanceOf(text) });
+    this.set({ form, distance: this.distanceOf(text), distanceTouched: true });
     this.send(form);
     this.refresh();
   }
@@ -316,7 +420,7 @@ export class ExtrudeCommand {
     this.refused = null;
     const form = formFromHandle(s.form, signed, this.options.decimalComma, this.options.settings?.());
     this.baseline = { text: form.text, mm: Math.abs(signed) };
-    this.set({ form, distance: this.distanceOf(form.text) });
+    this.set({ form, distance: this.distanceOf(form.text), distanceTouched: true });
     this.send(form);
     this.refresh();
   }
@@ -339,8 +443,8 @@ export class ExtrudeCommand {
   // ------------------------------------------------------------------------------------------------ internals
 
   private defaultForm(): ExtrudeForm {
-    const text = distanceText(DEFAULT_MM, this.options.decimalComma, this.options.settings?.());
-    this.baseline = { text, mm: DEFAULT_MM };
+    const text = distanceText(START_MM, this.options.decimalComma, this.options.settings?.());
+    this.baseline = { text, mm: START_MM };
     return { text, reversed: false, extent: "oneSide" };
   }
 
@@ -405,13 +509,18 @@ export class ExtrudeCommand {
     if (!failure) {
       if (view.error) failure = { kind: "engine", error: view.error };
       // A refused preview is shown once the answer to the current values is in (not for the answer to an older value).
-      else if (!view.pending && view.step?.state === "error" && view.step.problem && s.distance.ok && profile !== null) {
+      else if (!view.pending && view.step?.state === "error" && view.step.problem && s.distance.ok && (profile !== null || s.face !== null) && !view.invalid) {
         failure = { kind: "preview", problem: view.step.problem };
       }
     }
     if (sameFailure(failure, s.failure)) failure = s.failure;
-    if (s.pending !== view.pending || failure !== s.failure || profile !== s.profile || profileGone !== s.profileGone) {
-      this.set({ pending: view.pending, failure, profile, profileGone });
+    const operation = view.params.operation ?? "newBody";
+    const target = view.params.target ?? null;
+    const invalid = view.invalid ?? null;
+    const facePlane = view.facePlane ?? null;
+    if (facePlane !== s.facePlane) this.set({ facePlane });
+    if (s.pending !== view.pending || failure !== s.failure || profile !== s.profile || profileGone !== s.profileGone || operation !== s.operation || target !== s.target || invalid !== s.invalid) {
+      this.set({ pending: view.pending, failure, profile, profileGone, operation, target, invalid });
     }
     if (dropArea) editor.set({ region: null });
   }

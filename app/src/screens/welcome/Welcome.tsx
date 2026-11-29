@@ -11,6 +11,8 @@ import { IconChevronRight, IconClose, IconCube, IconFree, IconOpen, IconPlus, Ic
 import { Modal } from "../../ui/Modal.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { currentVersion } from "../../version.ts";
+import { FeaturesPage } from "./FeaturesPage.tsx";
+import { nextPage, previousPage, stepState, type WelcomePage } from "./steps.ts";
 import "./welcome.css";
 
 export interface WelcomeProps {
@@ -25,8 +27,6 @@ export interface WelcomeProps {
   onDontShowAgainChange: (value: boolean) => void;
 }
 
-type Page = 1 | 2;
-
 const points: readonly { icon: ReactNode; key: MessageKey }[] = [
   { icon: <IconSketch />, key: "welcome.pointSketch" },
   { icon: <IconCube />, key: "welcome.pointBodies" },
@@ -35,13 +35,13 @@ const points: readonly { icon: ReactNode; key: MessageKey }[] = [
 ];
 
 /**
- * Welcome at program start, two pages: the slogan "Sketch first, then build." with the early-access note, then "How do you want
- * to start?". It appears at every start until the user ticks "Don't show this at the next start". The language page
+ * Welcome at program start, three pages: the slogan "Sketch first, then build." with the early-access note, then what this version can
+ * do (one card per product area, each opens the feature overview), then "How do you want to start?". It appears at every start until the user ticks "Don't show this at the next start". The language page
  * is not here: the setup chooses the language.
  */
 export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, dontShowAgain, onDontShowAgainChange }: WelcomeProps) {
   const t = useT();
-  const [page, setPage] = useState<Page>(1);
+  const [page, setPage] = useState<WelcomePage>(1);
   const titleId = useId();
   const nextRef = useRef<HTMLButtonElement>(null);
   const firstActionRef = useRef<HTMLButtonElement>(null);
@@ -53,12 +53,13 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
       mounted.current = true;
       return;
     }
-    (page === 1 ? nextRef : firstActionRef).current?.focus();
+    (page === 3 ? firstActionRef : nextRef).current?.focus();
   }, [page]);
 
-  const steps: readonly { page: Page; label: string }[] = [
+  const steps: readonly { page: WelcomePage; label: string }[] = [
     { page: 1, label: t("welcome.stepIntro") },
-    { page: 2, label: t("welcome.stepStart") },
+    { page: 2, label: t("welcome.stepFeatures") },
+    { page: 3, label: t("welcome.stepStart") },
   ];
 
   const actions: readonly { icon: ReactNode; title: string; hint: string; run: () => void; primary?: boolean; ref?: typeof firstActionRef }[] = [
@@ -88,7 +89,7 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
         </div>
         <ol className="relative z-[1] mt-10 flex list-none flex-col p-0">
           {steps.map((step) => {
-            const state = step.page < page ? "done" : step.page === page ? "active" : "todo";
+            const state = stepState(step.page, page);
             return (
               <li key={step.page} className="hc-night-step" data-state={state}>
                 <span className="hc-night-dot">
@@ -145,6 +146,8 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
                 <b className="font-semibold text-fg">{t("welcome.earlyTitle")}</b> {t("welcome.earlyText")}
               </div>
             </section>
+          ) : page === 2 ? (
+            <FeaturesPage titleId={titleId} />
           ) : (
             <section aria-labelledby={titleId}>
               <div className="text-[11.5px] font-semibold tracking-[0.16em] text-primary uppercase">{t("welcome.startKicker")}</div>
@@ -196,13 +199,22 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
               <Button variant="quiet" size="lg" onClick={onClose}>
                 {t("common.skip")}
               </Button>
-              <Button ref={nextRef} variant="primary" size="lg" className="min-w-[104px]" onClick={() => setPage(2)}>
+              <Button ref={nextRef} variant="primary" size="lg" className="min-w-[104px]" onClick={() => setPage(nextPage(page))}>
+                {t("common.next")}
+              </Button>
+            </>
+          ) : page === 2 ? (
+            <>
+              <Button size="lg" onClick={() => setPage(previousPage(page))}>
+                {t("common.back")}
+              </Button>
+              <Button ref={nextRef} variant="primary" size="lg" className="min-w-[104px]" onClick={() => setPage(nextPage(page))}>
                 {t("common.next")}
               </Button>
             </>
           ) : (
             <>
-              <Button size="lg" onClick={() => setPage(1)}>
+              <Button size="lg" onClick={() => setPage(previousPage(page))}>
                 {t("common.back")}
               </Button>
               <Button size="lg" onClick={onClose}>

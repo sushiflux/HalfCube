@@ -15,7 +15,7 @@ import { emptyBounds, expandBounds, type Bounds, type Vec3 } from "../math.ts";
 import type { LineKind, LineStyle, ViewportStyle } from "../style.ts";
 import { LineLayer } from "../three-lines.ts";
 import { constraintAnchors as placeConstraintAnchors, dimensionAnchors as placeDimensionAnchors } from "./anchors.ts";
-import { bandOfLoops, determinedLoops } from "./band.ts";
+import { bandOfLoops, determinedLoops, underLoops } from "./band.ts";
 import { linearAlpha } from "./band-colour.ts";
 import { arrowTriangle, dimensionGraphic, dimensionGraphics, liveDimensionGraphic, type DimensionGraphic, type Seg } from "./dimensions.ts";
 import { focusedView, frameOfView, framesEqual, fittedViewOnto, makeProjector, sketchToWorld, type Frame3, type SketchProjector } from "./frame.ts";
@@ -25,7 +25,7 @@ import { mergeMeshes, ribbonOfPolyline, type RibbonMesh } from "./ribbon.ts";
 import { buildScene, curveKinds, curvePolyline, curveSegments, emptyScene, fullColour, sketchExtent, type CurveSegments, type SketchScene, type UV } from "./scene.ts";
 import { DiscSet } from "./three-discs.ts";
 import { FlatMesh } from "./three-flat.ts";
-import { filledProfiles, ProfileFill } from "./three-profile-fill.ts"; // profile fill
+import { filledProfiles, ProfileFill, unfilledProfiles } from "./three-profile-fill.ts"; // profile fill
 import type { LiveTone, ScreenAnchor, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "./types.ts";
 
 /** What the layer needs from the viewport that owns it. */
@@ -95,7 +95,9 @@ export class ThreeSketchLayer implements SketchLayer {
   private readonly dimArrows = new FlatMesh({ renderOrder: ORDER.dimensions });
   private readonly dimProblemArrows = new FlatMesh({ renderOrder: ORDER.dimensions });
   private readonly band = new FlatMesh({ renderOrder: ORDER.band, translucent: true });
+  private readonly bandUnder = new FlatMesh({ renderOrder: ORDER.band, translucent: true });
   private readonly fill = new ProfileFill(); // profile fill
+  private readonly fillUnder = new ProfileFill(); // profile fill
   private readonly regionSelected = new FlatMesh({ renderOrder: ORDER.regionHighlight });
   private readonly regionHover = new FlatMesh({ renderOrder: ORDER.regionHighlight });
   private readonly haloSelected = new FlatMesh({ renderOrder: ORDER.halo, translucent: true });
@@ -136,7 +138,7 @@ export class ThreeSketchLayer implements SketchLayer {
     ];
     const g = host.group;
     for (const l of this.lineLayers) g.add(l.group);
-    for (const m of [this.dimArrows, this.dimProblemArrows, this.previewArrows, ...Object.values(this.liveArrows), this.band, this.fill, this.regionSelected, this.regionHover, this.haloSelected, this.haloHover]) g.add(m.mesh);
+    for (const m of [this.dimArrows, this.dimProblemArrows, this.previewArrows, ...Object.values(this.liveArrows), this.band, this.bandUnder, this.fill, this.fillUnder, this.regionSelected, this.regionHover, this.haloSelected, this.haloHover]) g.add(m.mesh);
     for (const d of [this.pointHalos, this.pointDiscs, this.pointRings, this.previewPoints]) g.add(d.group);
     this.applyStyles();
   }
@@ -157,8 +159,9 @@ export class ThreeSketchLayer implements SketchLayer {
       for (const l of this.curveLayers.values()) l.replaceGeometry({ positions: new Float32Array(0) });
       for (const l of [this.axisU, this.axisV, this.originCross, this.dimLines, this.dimProblemLines, ...Object.values(this.liveLines)]) l.replaceGeometry({ positions: new Float32Array(0) });
       this.liveGraphics = [];
-      for (const m of [this.dimArrows, this.dimProblemArrows, this.previewArrows, ...Object.values(this.liveArrows), this.band, this.regionSelected, this.regionHover, this.haloSelected, this.haloHover]) m.clear();
+      for (const m of [this.dimArrows, this.dimProblemArrows, this.previewArrows, ...Object.values(this.liveArrows), this.band, this.bandUnder, this.regionSelected, this.regionHover, this.haloSelected, this.haloHover]) m.clear();
       this.fill.clear();
+      this.fillUnder.clear(); // profile fill
       for (const d of [this.pointHalos, this.pointDiscs, this.pointRings]) d.set([]);
       this.host.setGridFrame(null);
     } else {
@@ -327,8 +330,9 @@ export class ThreeSketchLayer implements SketchLayer {
     this.disposed = true;
     this.listeners.clear();
     for (const l of this.lineLayers) { l.group.removeFromParent(); l.dispose(); }
-    for (const m of [this.dimArrows, this.dimProblemArrows, this.previewArrows, ...Object.values(this.liveArrows), this.band, this.regionSelected, this.regionHover, this.haloSelected, this.haloHover]) m.dispose();
+    for (const m of [this.dimArrows, this.dimProblemArrows, this.previewArrows, ...Object.values(this.liveArrows), this.band, this.bandUnder, this.regionSelected, this.regionHover, this.haloSelected, this.haloHover]) m.dispose();
     this.fill.dispose(); // profile fill
+    this.fillUnder.dispose(); // profile fill
     for (const d of [this.pointHalos, this.pointDiscs, this.pointRings, this.previewPoints]) { d.group.removeFromParent(); d.dispose(); }
   }
 
@@ -397,6 +401,10 @@ export class ThreeSketchLayer implements SketchLayer {
     const s = this.host.getStyle();
     this.fill.setColour(this.fullColourNow()); // profile fill
     this.fill.setOpacity(linearAlpha(this.fullColourNow(), s.background, s.sketch.fillOpacity)); // profile fill
+    this.fillUnder.setColour(s.lines.sketchUnder.color); // profile fill
+    this.fillUnder.setOpacity(linearAlpha(s.lines.sketchUnder.color, s.background, s.sketch.fillOpacity)); // profile fill
+    this.bandUnder.setColour(s.sketch.band.under);
+    this.bandUnder.setOpacity(linearAlpha(s.sketch.band.under, s.background, s.sketch.bandOpacity));
     this.band.setColour(s.sketch.band[this.options.colour]);
     this.band.setOpacity(linearAlpha(s.sketch.band[this.options.colour], s.background, s.sketch.bandOpacity));
   }
@@ -428,6 +436,8 @@ export class ThreeSketchLayer implements SketchLayer {
   private updateFill(view: SketchView, frame: Frame3): void { // profile fill
     // profile fill: the lines below are all of it on this side.
     this.fill.set(frame, this.options.highlight === "fill" ? filledProfiles(this.shownProfiles(view)) : []);
+    // The closed loops that are not fully constrained get the same fill in the colour of the under-constrained lines.
+    this.fillUnder.set(frame, this.options.highlight === "fill" ? unfilledProfiles(this.shownProfiles(view)) : []);
   }
 
   // --- content that depends on the scale -----------------------------------------------------------------------------------
@@ -500,8 +510,12 @@ export class ThreeSketchLayer implements SketchLayer {
     if (this.options.highlight === "band") {
       const mesh = bandOfLoops(determinedLoops(this.shownProfiles(view)), s.sketch.bandWidthPx * mm);
       this.band.set(frame, mesh.positions, mesh.indices);
+      // The closed loops that are not fully constrained: the same band in the colour of the under-constrained lines.
+      const under = bandOfLoops(underLoops(this.shownProfiles(view)), s.sketch.bandWidthPx * mm);
+      this.bandUnder.set(frame, under.positions, under.indices);
     } else {
       this.band.clear();
+      this.bandUnder.clear();
     }
 
     this.rebuildPreview(frame, mm);

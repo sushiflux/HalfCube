@@ -105,6 +105,16 @@ export function determinedLoops(profiles: readonly { loops: readonly Float32Arra
   return profiles.flatMap((p) => p.loops.filter((_, i) => p.loopsDetermined[i] === true));
 }
 
+/**
+ * The outlines that get the band in the colour of the under-constrained lines: the outer loop of every region whose outer loop is
+ * not fully determined (it is closed, so it can be extruded, but something in it can still move). Holes are left out: a hole
+ * is the outline of the area inside it, which is a region of its own and gets its own highlight (determined holes keep the band of
+ * determinedLoops, as before).
+ */
+export function underLoops(profiles: readonly { loops: readonly Float32Array[]; loopsDetermined: readonly boolean[] }[]): Float32Array[] {
+  return profiles.flatMap((p) => (p.loops[0] && p.loopsDetermined[0] !== true ? [p.loops[0]] : []));
+}
+
 /** All bands of the given loops as one mesh. */
 export function bandOfLoops(loops: readonly Float32Array[], widthMm: number): BandMesh {
   const parts = loops.map((l) => bandOfLoop(l, widthMm)).filter((b): b is BandMesh => b !== null);

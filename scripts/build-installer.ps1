@@ -235,30 +235,60 @@ try {
     $engineFiles = @()
     if (Test-Path $engineExe) {
         # Everything the build folder holds except the unit-test program goes flat into resourcesengine (contract in desktopsrcengine-path.ts)
-        $engineFiles = @(Get-ChildItem $engineBin -File -Recurse | Where-Object { $_.Name -notlike '*-tests*' -and ($_.Extension -in @('.exe', '.dll', '.txt', '.md', '.html')) })
+        # The build folder can also hold leftovers of a replaced running engine (halfcube-engine.replaced*.exe); they never ship.
+        $engineFiles = @(Get-ChildItem $engineBin -File -Recurse | Where-Object { $_.Name -notlike '*-tests*' -and $_.Name -notlike '*.replaced*' -and ($_.Extension -in @('.exe', '.dll', '.txt', '.md', '.html')) })
         $engineRoot = (Get-Item $engineBin).FullName
     } elseif (-not $OhneEngine) {
         throw "Engine nicht gefunden: $engineExe. Erst engine\scripts\build-windows.ps1 ausfuehren (oder -OhneEngine fuer einen Installer-Test ohne Geometrie)."
     } else { Say 'WARNUNG: -OhneEngine, der Installer enthaelt keine Engine.' }
-    # The engine and the OCCT libraries link the VC++ runtime dynamically: the three runtime DLLs go next to them (app-local), so no
+    # The engine and the OCCT libraries link the VC++ runtime dynamically: the runtime DLLs go next to them (app-local), so no
     # separate Visual C++ redistributable (which needs administrator rights) is required on the target PC.
+    # Exactly these four are imported by the shipped programs (checked with dumpbin /dependents on halfcube-engine.exe and every OCCT
+    # DLL): vcruntime140, vcruntime140_1, msvcp140 and msvcp140_2 (TKG3d.dll). The Universal CRT (api-ms-win-crt-*) is part of Windows 10+.
+    # They are the Distributable Code of Visual Studio 2022 and come unmodified from the stable (never a preview) Microsoft.VC143.CRT
+    # folder, never from debug_nonredist. When the imports change, the check below stops the build until this list is updated.
+    $crtNames = @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_2.dll')
     $crtFiles = @()
     if ($engineFiles.Count -gt 0) {
         $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
         $crtDir = $null
+        $vsRoot = $null
         if (Test-Path $vswhere) {
-            $vsRoot = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            # vswhere leaves out pre-release (preview) installations unless -prerelease is given; the property is checked on top
+            $vsRoot = @(& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)[0]
             if ($vsRoot) {
+                $isPre = @(& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property isPrerelease)[0]
+                if ("$isPre".Trim() -eq '1') { throw "Die gefundene Visual-Studio-Installation ($vsRoot) ist eine Vorschauversion; ihre Laufzeitdateien werden nicht ausgeliefert." }
                 $crtDir = Get-ChildItem (Join-Path $vsRoot 'VC\Redist\MSVC') -Directory -ErrorAction SilentlyContinue |
-                    Where-Object { $_.Name -match '^\d' } | Sort-Object Name -Descending |
+                    Where-Object { $_.Name -match '^\d+(\.\d+)+$' } | Sort-Object { [version]$_.Name } -Descending |
                     ForEach-Object { Join-Path $_.FullName 'x64\Microsoft.VC143.CRT' } | Where-Object { Test-Path $_ } | Select-Object -First 1
             }
         }
         if (-not $crtDir) { throw 'Die VC++-Laufzeit (x64\Microsoft.VC143.CRT) wurde in der Visual-Studio-Installation nicht gefunden.' }
-        foreach ($n in @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll')) {
+        if ($crtDir -match 'debug_nonredist') { throw "Laufzeitordner $crtDir ist ein debug_nonredist-Ordner und darf nicht ausgeliefert werden." }
+        foreach ($n in $crtNames) {
             $p = Join-Path $crtDir $n
             if (-not (Test-Path $p)) { throw "$n fehlt in $crtDir" }
             $crtFiles += Get-Item $p
+        }
+        # Proof against the import tables of what is shipped: every Visual C++ runtime DLL a program imports must be in the list above.
+        $dumpbin = Get-ChildItem (Join-Path $vsRoot 'VC\Tools\MSVC') -Directory -ErrorAction SilentlyContinue | Sort-Object { [version]$_.Name } -Descending |
+            ForEach-Object { Join-Path $_.FullName 'bin\Hostx64\x64\dumpbin.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+        if (-not $dumpbin) {
+            Say 'WARNUNG: dumpbin.exe nicht gefunden, die Importe der Engine-DLLs werden nicht gegen die Laufzeitliste geprueft.'
+        } else {
+            $imported = @{}
+            foreach ($f in ($engineFiles | Where-Object { $_.Extension -in @('.exe', '.dll') })) {
+                foreach ($line in (& $dumpbin /dependents $f.FullName)) {
+                    if ($line -match '^\s+((?:vcruntime|msvcp|concrt|vccorlib|vcomp|vcamp)\w*\.dll)\s*$') { $imported[$Matches[1].ToLowerInvariant()] = $true }
+                }
+            }
+            $missing = @($imported.Keys | Where-Object { $_ -notin $crtNames })
+            if ($missing.Count -gt 0) { throw "Die ausgelieferten Programme importieren Laufzeitdateien, die nicht in der Liste stehen: $($missing -join ', '). Liste in scripts\build-installer.ps1, NOTICE und third_party\licenses\vcrt-notice.txt anpassen." }
+            $unused = @($crtNames | Where-Object { -not $imported.ContainsKey($_) })
+            # An unused file does no harm (another compiler version can import fewer), so this only warns; a missing one stops the build above.
+            if ($unused.Count -gt 0) { Say "WARNUNG: In der Laufzeitliste stehen Dateien, die kein ausgeliefertes Programm importiert: $($unused -join ', '). Liste, NOTICE und third_party\licenses\vcrt-notice.txt pruefen." }
+            Say "VC++-Laufzeit: $($crtNames -join ', ') aus $crtDir (Importe der Engine-Dateien geprueft)"
         }
     }
 

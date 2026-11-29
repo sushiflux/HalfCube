@@ -7,7 +7,7 @@
 <a name="english"></a>
 ## English
 
-## v2026.11.12.26.39656 (α) · 2026-11-29
+## v2026.11.13.1.8 (α) · 2026-11-29
 
 - ✨ **New:** HalfCube is a parametric CAD program for Windows: you draw a sketch on a plane first and build bodies from it. Every step sits in the timeline and can be changed later.
 - ✨ **New:** In a sketch you draw lines, rectangles and circles, set dimensions and constraints, and see at once which areas are already fully constrained and what is still missing.
@@ -19,7 +19,7 @@
 <a name="deutsch"></a>
 ## Deutsch
 
-## v2026.11.12.26.39656 (α) · 2026-11-29
+## v2026.11.13.1.8 (α) · 2026-11-29
 
 - ✨ **Neu:** HalfCube ist ein parametrisches CAD-Programm für Windows: Du zeichnest zuerst eine Skizze auf einer Ebene und baust daraus Körper. Jeder Schritt steht in der Zeitleiste und lässt sich später wieder ändern.
 - ✨ **Neu:** In der Skizze zeichnest du Linien, Rechtecke und Kreise, legst Maße und Abhängigkeiten fest und siehst sofort, welche Flächen schon voll bestimmt sind und was noch fehlt.

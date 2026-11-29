@@ -266,7 +266,7 @@ TEST_CASE("face extrusion: a chain of joins, then a changed sketch dimension kee
     CHECK(names(w["faces"]) == names(b["faces"]));
     CHECK(names(w["edges"]) == names(b["edges"]));
     CHECK(w["meshKey"] != b["meshKey"]);
-    for (int i = 0; i < 4; ++i) CHECK(wider.header["steps"][i]["cached"] == false);
+    for (std::size_t i = 0; i < 4; ++i) CHECK(wider.header["steps"][i]["cached"] == false);
 }
 
 TEST_CASE("face extrusion: unchanged steps come from the cache, a changed join only rebuilds from there; preview marks the body") {
@@ -275,7 +275,7 @@ TEST_CASE("face extrusion: unchanged steps come from the cache, a changed join o
     const Reply first = c.sync(doc);
     REQUIRE(first.header["outcome"] == "ok");
     const Reply again = c.sync(doc);
-    for (int i = 0; i < 3; ++i) CHECK(again.header["steps"][i]["cached"] == true);
+    for (std::size_t i = 0; i < 3; ++i) CHECK(again.header["steps"][i]["cached"] == true);
     CHECK(again.payload == first.payload);
     CHECK(again.header["bodies"][0]["meshKey"] == first.header["bodies"][0]["meshKey"]);
 

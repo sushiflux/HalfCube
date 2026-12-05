@@ -5,10 +5,15 @@
 import type { UndoGroup } from "../../../app/src/document/store.ts";
 import type { Quantity, Vec2 } from "../../../app/src/document/types.ts";
 import type { ConstraintKind, DimensionKind } from "../../../app/src/document/types.ts";
-import type { EditOutcome, LineOptions, PointInput, SketchDrag, SketchEditor, SketchView } from "../../../app/src/model/index.ts";
+import type { ConstraintProposal, CurveOpsOutcome, EditOutcome, LineOptions, ModifyId, ModifyInputs, PointInput, SketchDrag, SketchEditor, SketchView } from "../../../app/src/model/index.ts";
+import type { LineType } from "../../../app/src/model/sketch-linetype.ts";
+import type { ShapeId, ShapeInputs } from "../../../app/src/model/sketch-shape.ts";
 import { measureDimension } from "../../../app/src/screens/sketch/measure.ts";
 import { liveDimensionGraphic } from "../../../app/src/viewport/sketch/dimensions.ts";
-import type { SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "../../../app/src/viewport/sketch/types.ts";
+import type { SketchProjector } from "../../../app/src/viewport/sketch/frame.ts";
+import { snapFractions } from "../../../app/src/viewport/sketch/fractions.ts";
+import { buildScene } from "../../../app/src/viewport/sketch/scene.ts";
+import type { FractionSnap, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "../../../app/src/viewport/sketch/types.ts";
 
 export interface Call {
   name: string;
@@ -28,11 +33,18 @@ export class FakeEditor implements SketchEditor {
   private listeners = new Set<() => void>();
   view: SketchView = {
     sketchId: "f1",
-    plane: "xy",
+    plane: { kind: "originPlane", plane: "xy" },
     frame,
     points: [],
     lines: [],
     circles: [],
+    arcs: [],
+    ellipses: [],
+    ellipseArcs: [],
+    splines: [],
+    conics: [],
+    texts: [],
+    patterns: [],
     constraints: [],
     dimensions: [],
     profiles: [],
@@ -60,6 +72,18 @@ export class FakeEditor implements SketchEditor {
     this.view = { ...this.view };
     for (const l of [...this.listeners]) l();
   }
+
+  /**
+   * A modification (trim, fillet, move ...): recorded as the call "modify" with the module id and its input; `refuse` may turn it down, otherwise it is
+   * taken and changes nothing in the fake sketch. Tests of the modifying tools replace it with a property of their own.
+   */
+  modify = <K extends ModifyId>(id: K, input: ModifyInputs[K]): Promise<EditOutcome> => Promise.resolve(this.record("modify", [id, input]) ?? { ok: true });
+  /** What the engine answers to sketch.curveOps (nothing cuts, by default); a test sets it before the tool asks. Recorded as the call "curveOps". */
+  curveOpsAnswer: CurveOpsOutcome<unknown> = { ok: true, value: [] };
+  curveOps = ((op: unknown) => {
+    this.calls.push({ name: "curveOps", args: [op] });
+    return Promise.resolve(this.curveOpsAnswer);
+  }) as SketchEditor["curveOps"];
 
   getView = (): SketchView => this.view;
   subscribe = (l: () => void): (() => void) => {
@@ -127,6 +151,14 @@ export class FakeEditor implements SketchEditor {
     return id;
   }
 
+  /** The generic entry for shapes the fake does not draw itself: recorded and accepted like any other edit. */
+  addShape<K extends ShapeId>(id: K, input: ShapeInputs[K]): Promise<EditOutcome> {
+    const refused = this.record("addShape", [id, input]);
+    if (refused) return Promise.resolve(refused);
+    this.emit();
+    return Promise.resolve({ ok: true });
+  }
+
   addLine(a: PointInput, b: PointInput, opts?: LineOptions): Promise<EditOutcome> {
     const refused = this.record("addLine", [a, b, opts]);
     if (refused) return Promise.resolve(refused);
@@ -160,15 +192,26 @@ export class FakeEditor implements SketchEditor {
     return Promise.resolve({ ok: true });
   }
 
-  addConstraint(kind: ConstraintKind, refs: string[]): Promise<EditOutcome> {
-    const refused = this.record("addConstraint", [kind, refs]);
+  addConstraint(kind: ConstraintKind, refs: string[], opts?: { explain?: boolean }): Promise<EditOutcome> {
+    const refused = this.record("addConstraint", opts ? [kind, refs, opts] : [kind, refs]);
     if (refused) return Promise.resolve(refused);
     this.view.constraints.push({ id: this.id("k"), kind, refs, state: "ok" });
     this.emit();
     return Promise.resolve({ ok: true });
   }
 
-  addDimension(kind: DimensionKind, refs: string[], value: Quantity | null, label: Vec2, opts?: { driving?: boolean }): Promise<EditOutcome> {
+  /** One recorded call "changeConstraints": the constraints go and the new ones come in one step, or (refused) nothing changes at all. */
+  changeConstraints(change: { remove: readonly string[]; add: readonly ConstraintProposal[]; explain?: number }): Promise<EditOutcome> {
+    const refused = this.record("changeConstraints", [change]);
+    if (refused) return Promise.resolve(refused);
+    const gone = new Set(change.remove);
+    this.view.constraints = this.view.constraints.filter((c) => !gone.has(c.id));
+    for (const p of change.add) this.view.constraints.push({ id: this.id("k"), kind: p.kind, refs: p.refs, state: "ok" });
+    this.emit();
+    return Promise.resolve({ ok: true });
+  }
+
+  addDimension(kind: DimensionKind, refs: string[], value: Quantity | null, label: Vec2, opts?: { driving?: boolean; explain?: boolean }): Promise<EditOutcome> {
     const refused = this.record("addDimension", [kind, refs, value, label, opts]);
     if (refused) return Promise.resolve(refused);
     const measured = measureDimension(this.view, kind, refs) ?? 1;
@@ -199,6 +242,10 @@ export class FakeEditor implements SketchEditor {
     const refused = this.record("remove", [ids]);
     return Promise.resolve(refused ?? { ok: true });
   }
+  setLineType(ids: string[], type: LineType): Promise<EditOutcome> {
+    const refused = this.record("setLineType", [ids, type]);
+    return Promise.resolve(refused ?? { ok: true });
+  }
   beginDrag(ids: string[]): SketchDrag {
     this.calls.push({ name: "beginDrag", args: [ids] });
     const d = { moves: [] as [number, number][], ended: false, cancelled: false, ids };
@@ -221,10 +268,27 @@ export class FakeEditor implements SketchEditor {
   }
 
   /** Seeds the sketch with points, lines and circles for a test. */
-  seed(parts: { points?: [string, number, number][]; lines?: [string, string, string][]; circles?: [string, string, number][] }): void {
+  seed(parts: {
+    points?: [string, number, number][];
+    lines?: [string, string, string][];
+    circles?: [string, string, number][];
+    /** Arcs: id, centre, start, end (counter-clockwise from start to end). */
+    arcs?: [string, string, string, string][];
+    /** Ellipses: id, centre, end of the major axis, end of the minor axis. */
+    ellipses?: [string, string, string, string][];
+    /** Elliptical arcs: id, centre, end of the major axis, end of the minor axis, start, end. */
+    ellipseArcs?: [string, string, string, string, string, string][];
+  }): void {
     for (const [id, x, y] of parts.points ?? []) this.view.points.push({ id, x, y, state: "under" });
     for (const [id, p1, p2] of parts.lines ?? []) this.view.lines.push({ id, p1, p2, construction: false, state: "under" });
     for (const [id, center, radius] of parts.circles ?? []) this.view.circles.push({ id, center, radius, construction: false, state: "under" });
+    for (const [id, center, start, end] of parts.arcs ?? []) {
+      const c = this.view.points.find((q) => q.id === center)!, a = this.view.points.find((q) => q.id === start)!;
+      this.view.arcs.push({ id, center, start, end, radius: Math.hypot(a.x - c.x, a.y - c.y), construction: false, state: "under" } as SketchView["arcs"][number]);
+    }
+    for (const [id, center, majorEnd, minorEnd] of parts.ellipses ?? []) this.view.ellipses.push({ id, center, majorEnd, minorEnd, construction: false, state: "under" });
+    for (const [id, center, majorEnd, minorEnd, start, end] of parts.ellipseArcs ?? [])
+      this.view.ellipseArcs.push({ id, center, majorEnd, minorEnd, start, end, construction: false, state: "under" });
     this.counter = 50;
     this.emit();
   }
@@ -259,10 +323,12 @@ export class FakeLayer implements SketchLayer {
     const v = -y / PX_PER_MM;
     const tol = tolerancePx / PX_PER_MM;
     const view = this.editor.view;
-    for (const p of view.points) if (Math.hypot(p.x - u, p.y - v) <= tol) return { kind: "point", id: p.id };
+    // Own and projected geometry (a sketch on a body face) alike; projected arcs are not picked here.
+    const points = [...view.points, ...(view.projected?.points ?? [])];
+    for (const p of points) if (Math.hypot(p.x - u, p.y - v) <= tol) return { kind: "point", id: p.id };
     if (Math.hypot(u, v) <= tol) return { kind: "origin" };
-    const at = (id: string) => view.points.find((p) => p.id === id)!;
-    for (const l of view.lines) {
+    const at = (id: string) => points.find((p) => p.id === id)!;
+    for (const l of [...view.lines, ...(view.projected?.lines ?? [])]) {
       const a = at(l.p1);
       const b = at(l.p2);
       const dx = b.x - a.x;
@@ -272,12 +338,45 @@ export class FakeLayer implements SketchLayer {
       const py = a.y + t * dy;
       if (Math.hypot(px - u, py - v) <= tol) return { kind: "line", id: l.id, u: px, v: py };
     }
-    for (const c of view.circles) {
+    for (const c of [...view.circles, ...(view.projected?.circles ?? [])]) {
       const m = at(c.center);
       const d = Math.hypot(u - m.x, v - m.y);
       if (Math.abs(d - c.radius) <= tol) return { kind: "circle", id: c.id, u: m.x + ((u - m.x) / d) * c.radius, v: m.y + ((v - m.y) / d) * c.radius };
     }
+    // Arcs (only on the arc itself) and ellipses (found by sampling the curve; an elliptical arc is hit on its whole ellipse in this stand-in).
+    for (const a of view.arcs) {
+      const m = at(a.center), s = at(a.start), e = at(a.end);
+      const r = Math.hypot(s.x - m.x, s.y - m.y), d = Math.hypot(u - m.x, v - m.y);
+      const from = Math.atan2(s.y - m.y, s.x - m.x);
+      const sweep = ((((Math.atan2(e.y - m.y, e.x - m.x) - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) || 2 * Math.PI;
+      const along = ((((Math.atan2(v - m.y, u - m.x) - from) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+      if (Math.abs(d - r) <= tol && along <= sweep) return { kind: "arc", id: a.id, u: m.x + ((u - m.x) / d) * r, v: m.y + ((v - m.y) / d) * r };
+    }
+    for (const e of [...view.ellipses, ...view.ellipseArcs]) {
+      const m = at(e.center), major = at(e.majorEnd), minor = at(e.minorEnd);
+      const ux = major.x - m.x, uy = major.y - m.y, a = Math.hypot(ux, uy), b = Math.hypot(minor.x - m.x, minor.y - m.y);
+      let best: { u: number; v: number } | null = null, bestD = tol;
+      for (let k = 0; k < 720; k++) {
+        const t = (k / 720) * 2 * Math.PI;
+        const pu = m.x + (ux / a) * a * Math.cos(t) - (uy / a) * b * Math.sin(t);
+        const pv = m.y + (uy / a) * a * Math.cos(t) + (ux / a) * b * Math.sin(t);
+        const dd = Math.hypot(pu - u, pv - v);
+        if (dd <= bestD) { bestD = dd; best = { u: pu, v: pv }; }
+      }
+      if (best) return { kind: "start" in e ? "ellipseArc" : "ellipse", id: e.id, ...best };
+    }
     return null;
+  }
+  snapFractions(x: number, y: number): FractionSnap | null {
+    // The frame is never read by the snap points.
+    const projector: SketchProjector = {
+      frame: {} as SketchProjector["frame"],
+      toScreen: (u: number, v: number) => this.toScreen(u, v),
+      toSketch: (px: number, py: number) => this.toSketch(px, py),
+      pxPerMm: PX_PER_MM,
+      mmPerPx: 1 / PX_PER_MM,
+    };
+    return snapFractions({ scene: buildScene(this.editor.view), projector }, x, y);
   }
   toSketch(x: number, y: number): { u: number; v: number } | null {
     return { u: x / PX_PER_MM, v: -y / PX_PER_MM };

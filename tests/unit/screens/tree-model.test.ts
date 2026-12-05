@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/index.ts";
 import type { HalfCubeDocument, SketchFeature } from "../../../app/src/document/types.ts";
-import { buildTree, fitTargetOfRow, initiallyExpanded, settingsRows, type TreeText } from "../../../app/src/screens/main/tree-model.ts";
+import { buildTree, fitTargetOfRow, initiallyExpanded, rowMenuOf, settingsRows, type TreeText } from "../../../app/src/screens/main/tree-model.ts";
 
 const text: TreeText = {
   origin: "Ursprung",
@@ -45,10 +45,16 @@ describe("buildTree", () => {
     expect(rows.filter((r) => r.kind === "plane" || r.kind === "axis").every((r) => r.depth === 2)).toBe(true);
   });
 
-  it("gives the origin, its planes and its axes an eye, on while nothing is hidden; other rows have none", () => {
+  it("gives the origin, its planes and its axes an eye, on while nothing is hidden; the component and the folders have none", () => {
     const rows = buildTree({ doc: docWith([sketch("f1")]), steps: [], expanded: new Set([...open, "origin"]), text });
     for (const r of rows.filter((x) => x.kind === "origin" || x.kind === "plane" || x.kind === "axis")) expect(r.eye, `${r.id}`).toEqual({ shown: true, covered: false });
-    for (const r of rows.filter((x) => x.kind === "component" || x.kind === "folder" || x.kind === "sketch")) expect(r.eye, `${r.id}`).toBeUndefined();
+    for (const r of rows.filter((x) => x.kind === "component" || x.kind === "folder")) expect(r.eye, `${r.id}`).toBeUndefined();
+  });
+
+  it("gives every sketch row an eye that shows whether the sketch is shown (the document's visible)", () => {
+    const rows = buildTree({ doc: docWith([sketch("f1"), { ...sketch("f2"), visible: false }]), steps: [], expanded: open, text });
+    expect(rows.find((r) => r.id === "sketch:f1")?.eye).toEqual({ shown: true, covered: false });
+    expect(rows.find((r) => r.id === "sketch:f2")?.eye).toEqual({ shown: false, covered: false });
   });
 
   it("shows the eye of a hidden plane or axis off, and of the planes and axes under a hidden origin off and covered", () => {
@@ -173,5 +179,27 @@ describe("the state of a body row", () => {
 
   it("the step that made the body failing is shown at it as before", () => {
     expect(rowOf([{ featureId: "f2", state: "error" }], "b1")).toMatchObject({ state: "error", failedStepId: "f2" });
+  });
+});
+
+describe("rowMenuOf", () => {
+  const doc = {
+    ...docWith([sketch("f1")]),
+    components: [{ id: "root", name: "Teil", bodies: [{ id: "b1", name: "Körper1", createdBy: "f2", visible: true }] }],
+  } as unknown as HalfCubeDocument;
+  const rows = buildTree({ doc, steps: [], expanded: new Set([...open, "origin"]), text });
+
+  it("a sketch row has the menu of its plane, a body and a component the see-through menu", () => {
+    expect(rowMenuOf(rows.find((r) => r.kind === "sketch")!)).toBe("sketchPlane");
+    expect(rowMenuOf(rows.find((r) => r.kind === "body")!)).toBe("transparency");
+    expect(rowMenuOf(rows.find((r) => r.kind === "component")!)).toBe("transparency");
+  });
+
+  it("the origin, its planes and axes, and the folders have none", () => {
+    for (const r of rows.filter((x) => x.kind === "origin" || x.kind === "plane" || x.kind === "axis" || x.kind === "folder")) expect(rowMenuOf(r), `${r.id}`).toBeNull();
+  });
+
+  it("a sketch row that is not tied to a step has none", () => {
+    expect(rowMenuOf({ id: "sketch:x", kind: "sketch", label: "x", depth: 2, hasChildren: false, expanded: false })).toBeNull();
   });
 });

@@ -1,6 +1,10 @@
 // The state of the sketch as the palette tells it: a word, the line pattern of that state and a short explanation. Derived
 // from the solved view only; the engine decides what "fully determined" means.
+import { curveElements } from "../../document/sketch-elements.ts";
+import type { DocumentSettings } from "../../document/types.ts";
+import type { Translate } from "../../i18n/core.ts";
 import type { SketchView } from "../../model/index.ts";
+import { describeElement } from "./describe.ts";
 
 export type StatusKind = "none" | "draw" | "under" | "full" | "over" | "failed";
 
@@ -14,10 +18,29 @@ export interface SketchStatus {
 export function sketchStatus(view: SketchView, drawing: boolean): SketchStatus {
   if (view.status === "conflicting" || view.status === "redundant") return { kind: "over", dof: null };
   if (view.status === "failed") return { kind: "failed", dof: null };
-  const empty = view.points.length === 0 && view.lines.length === 0 && view.circles.length === 0;
+  const empty = view.points.length === 0 && curveElements(view).length === 0;
   if (empty) return { kind: drawing ? "draw" : "none", dof: null };
-  if (view.dof === 0) return { kind: "full", dof: 0 };
+  // A count of zero or below with nothing conflicting or redundant is a fully determined sketch: the engine clamps a negative count itself, and
+  // this guard keeps a stray -1 from ever being shown as "under-defined -1".
+  if (view.dof <= 0) return { kind: "full", dof: 0 };
   return { kind: "under", dof: view.dof };
+}
+
+/**
+ * The constraints and dimensions the solver reports as partly redundant (a part of what they say is fixed already; the sketch is still solved),
+ * first the constraints, then the dimensions, each group in the order of the sketch (not one mixed order of both). Only for a solved sketch: a
+ * refused one has the bigger message.
+ */
+export function partlyFixedIds(view: SketchView): string[] {
+  if (view.status !== "solved") return [];
+  return [...view.constraints, ...view.dimensions].filter((c) => c.state === "partiallyRedundant").map((c) => c.id);
+}
+
+/** The palette line for partly redundant constraints, or null when there are none. */
+export function partlyFixedHint(t: Translate, view: SketchView, decimalComma: boolean, settings?: DocumentSettings): string | null {
+  const ids = partlyFixedIds(view);
+  if (ids.length === 0) return null;
+  return t("sketch.status.partialHint", { list: ids.map((id) => describeElement(t, view, id, decimalComma, settings)).join("; ") });
 }
 
 /** The status kinds in the order the palette reserves room for their texts. */

@@ -1,5 +1,5 @@
-// Names of the shapes of a sketch. Every line, rectangle and circle a user step drew gets a running number per kind in its sketch
-// (Line 3, Rectangle 1, Circle 2), stored with the step (SketchStep.number) and counted in SketchData.shapeCounts. Shapes that hang
+// Names of the shapes of a sketch. Every shape a user step drew (line, rectangle, circle, arc, slot, spline ...) gets a running number per
+// kind in its sketch (Line 3, Rectangle 1, Circle 2), stored with the step (SketchStep.number) and counted in SketchData.shapeCounts. Shapes that hang
 // together (they share points or are tied by constraints) form a group; a group of more than one shape is called Form <n>
 // (SketchData.forms, counted under shapeCounts.form). All numbers are stable: never renumbered when another shape is deleted, never
 // reused, kept by save, reload, undo and redo. The user sees the kind's word and the number (the word is translated where it is
@@ -10,11 +10,18 @@
 //   split   a group falls apart: the part with the most elements keeps the number, the other parts that still are groups of more
 //           than one shape get new numbers;
 //   shrink  a group shrinks to one shape: it shows its kind's name again, the number is retired.
+import { curveElements, patternRefs } from "./sketch-elements.ts";
 import type { SketchData, SketchForm, SketchStep } from "./types.ts";
 
-/** Arcs and splines have names ready (Bogen 1, Spline 1) for when the sketch can draw them; no step makes them yet. */
-export type ShapeKind = "line" | "rectangle" | "circle" | "arc" | "spline";
-export const shapeKinds: readonly ShapeKind[] = ["line", "rectangle", "circle", "arc", "spline"];
+/** The kinds of step that draw a shape: every kind of SketchStep except the two that add a rule (constraint and dimension). */
+export type ShapeKind = Exclude<SketchStep["kind"], "constraint" | "dimension">;
+export const shapeKinds: readonly ShapeKind[] = [
+  "line", "rectangle", "circle", "centerline", "arc", "polygon", "slot", "ellipse", "spline", "conic", "point", "text", "mirror", "pattern",
+  // The steps of the modifying tools are numbered like drawn shapes: "Trim 2", "Fillet 1".
+  "trim", "extend", "break", "fillet", "chamfer", "blend", "offset", "copy", "ellipseArc",
+];
+// Fails to compile when the protocol gains a shape step kind the list above does not name.
+true satisfies [ShapeKind] extends [(typeof shapeKinds)[number]] ? true : never;
 
 /** A step that drew a shape. */
 export const isShapeStep = (step: SketchStep): step is SketchStep & { kind: ShapeKind } => (shapeKinds as readonly string[]).includes(step.kind);
@@ -105,17 +112,16 @@ function groupsOf(sketch: SketchData): Group[] {
     const ra = find(a), rb = find(b);
     if (ra !== rb) parent.set(ra, rb);
   };
-  for (const l of sketch.lines) {
-    join(l.id, l.p1);
-    join(l.id, l.p2);
-  }
-  for (const c of sketch.circles) join(c.id, c.center);
+  // A curve is joined with every point it uses; a pattern with what it copies and the copies (it ties them to their sources).
+  const curves = curveElements(sketch);
+  for (const c of curves) for (const p of c.points) join(c.id, p);
+  for (const p of sketch.patterns ?? []) for (const ref of patternRefs(p)) join(p.id, ref);
   for (const c of sketch.constraints) {
     if ("driving" in c && !c.driving) continue; // a reference dimension only measures: it connects nothing
     const refs = c.refs.filter((r) => !r.startsWith("@"));
     for (const r of refs.slice(1)) join(refs[0]!, r);
   }
-  const geometry = [...sketch.points.map((p) => p.id), ...sketch.lines.map((l) => l.id), ...sketch.circles.map((c) => c.id)];
+  const geometry = [...sketch.points.map((p) => p.id), ...curves.map((c) => c.id), ...(sketch.patterns ?? []).map((p) => p.id)];
   const byRoot = new Map<string, Map<string, number>>();
   for (const id of geometry) {
     const step = owner.get(id);

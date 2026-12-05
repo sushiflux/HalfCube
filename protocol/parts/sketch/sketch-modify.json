@@ -1,0 +1,32 @@
+{
+  "$comment": "The modify tools of the sketch: the curve kind ellipse arc and the stateless command sketch.curveOps. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs. A part cannot add types, messages or enum values, so the request variants of sketch.curveOps (CurveOp ...), its answer sketchCurveOpsResult, the dimension kind offset, the new step kinds and the list ellipseArcs (SketchCurveLists in sketch-curves.json) live in those files.",
+  "problems": [
+    { "code": "offset_too_large", "doc": "sketch.curveOps (op offsetApprox): the offset reaches or passes the centre of curvature of the curve on the side it goes to (|distance| at least the smallest radius of curvature there), so the offset curve would fold back on itself (cusps). Nothing is approximated. refs: the curve. values: distance (as sent, mm), minRadius (the smallest radius of curvature on that side, mm)." },
+    { "code": "curve_not_found", "doc": "sketch.curveOps: the request names an id that is no own curve of the sketch (no element at all, a point, a pattern, a text: a text has no single curve, or projected geometry: op offsetApprox offsets own curves only). refs: the id as sent." }
+  ],
+  "documentTypes": {
+    "SketchEllipseArc": {
+      "doc": "A piece of an ellipse of the sketch, counter-clockwise seen from the sketch normal from start to end. center, majorEnd and minorEnd describe its whole ellipse exactly as for a SketchEllipse (major radius |majorEnd - center| greater than minor radius |minorEnd - center|; minorEnd a quarter turn counter-clockwise from majorEnd); majorEnd and minorEnd need not lie on the piece. start and end are points of the sketch on that ellipse; the engine keeps them on it, as it keeps the end of an arc on its circle, and keeps minorEnd on the perpendicular through center. All five are different points of the sketch (start and end equal would be a whole ellipse, which is a SketchEllipse). Parameter of a point on it: the angle t of its whole ellipse, point = center + cos t (majorEnd - center) + sin t (minorEnd - center), counted from majorEnd counter-clockwise. The tools make it by trimming or breaking an ellipse. A construction ellipse arc belongs to no profile.",
+      "fields": {
+        "id": { "type": "string" },
+        "center": { "type": "string" },
+        "majorEnd": { "type": "string" },
+        "minorEnd": { "type": "string" },
+        "start": { "type": "string" },
+        "end": { "type": "string" },
+        "construction": { "type": "boolean" }
+      }
+    }
+  },
+  "commands": {
+    "sketch.curveOps": {
+      "doc": "Geometry for the sketch tools that the application cannot work out exactly or cheaply itself, for one sketch, keeping nothing (like sketch.solve): where curves cut each other and where lines and arcs would meet other curves when extended (op cuts), or one B-spline that approximates the offset of one curve (op offsetApprox). The sketch is taken as sent and is not solved (send the geometry of the last sketch.solve). It is read and checked like the sketch of sketch.solve: bad_document and limit_exceeded name the path below sketch. The answer only describes geometry; it changes nothing and proposes no constraint (the application decides what to keep).",
+      "fields": {
+        "sketch": { "ref": "SketchData" },
+        "projected": { "ref": "ProjectedGeometry", "optional": true, "doc": "A sketch on a body face: its projected geometry as the last model.sync gave it (StepStatus.projected), in sketch coordinates. Its lines, circles and arcs take part in op cuts like own curves (their ids as the result names them); it is checked as for sketch.solve (bad_message, limit_exceeded). Absent: none." },
+        "op": { "ref": "CurveOp" }
+      },
+      "reply": "sketchCurveOpsResult"
+    }
+  }
+}

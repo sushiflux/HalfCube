@@ -43,6 +43,7 @@
   --c-dim-line: #6a3fd0;
   --c-dim-text: #6a3fd0;
   --c-constraint: #4a5f75;
+  --c-constraint-accent: #6a3fd0;
   --c-projected: #1b7a4b;
   --c-profile-fill: #1f75ae;
   --c-body-edge: #2b3a48;
@@ -54,6 +55,7 @@
   --c-axis-y: #2b8a3e;
   --c-axis-z: #1f75ae;
   --c-plane: #1f75ae;
+  --c-datum: #b0229a;
   --c-selection: #1f75ae;
   --c-hover: #b05f00;
   --c-error: #b0124a;
@@ -91,6 +93,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3;
   --d-selection: none;
   --w-hover: 2.2;
@@ -108,6 +112,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
   --wm-half: #16476e;
   --wm-cube: #1f75ae;
 }
@@ -148,6 +154,7 @@
     --c-dim-line: #b9a2ff;
     --c-dim-text: #b9a2ff;
     --c-constraint: #9db3c8;
+    --c-constraint-accent: #b9a2ff;
     --c-projected: #5fd39a;
     --c-profile-fill: #4cd1e0;
     --c-body-edge: #b9c9d6;
@@ -159,6 +166,7 @@
     --c-axis-y: #4ade80;
     --c-axis-z: #5ab0ec;
     --c-plane: #4cd1e0;
+    --c-datum: #f27fd9;
     --c-selection: #4cd1e0;
     --c-hover: #ffd166;
     --c-error: #ffa1bb;
@@ -196,6 +204,8 @@
     --d-axis-z: none;
     --w-plane: 1;
     --d-plane: none;
+    --w-datum: 1.5;
+    --d-datum: none;
     --w-selection: 3;
     --d-selection: none;
     --w-hover: 2.2;
@@ -213,6 +223,8 @@
     --o-halo: 0.4;
     --o-preview-fill: 0.34;
     --o-axis-rest: 0.65;
+    --o-see-through: 0.25;
+    --o-datum-fill: 0.13;
     --wm-half: #ffffff;
     --wm-cube: #4cd1e0;
   }
@@ -263,6 +275,7 @@
   --c-dim-line: #6a3fd0;
   --c-dim-text: #6a3fd0;
   --c-constraint: #4a5f75;
+  --c-constraint-accent: #6a3fd0;
   --c-projected: #1b7a4b;
   --c-profile-fill: #1f75ae;
   --c-body-edge: #2b3a48;
@@ -274,6 +287,7 @@
   --c-axis-y: #2b8a3e;
   --c-axis-z: #1f75ae;
   --c-plane: #1f75ae;
+  --c-datum: #b0229a;
   --c-selection: #1f75ae;
   --c-hover: #b05f00;
   --c-error: #b0124a;
@@ -311,6 +325,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3;
   --d-selection: none;
   --w-hover: 2.2;
@@ -328,6 +344,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="praezision"][data-mode="dark"] {
@@ -365,6 +383,7 @@
   --c-dim-line: #b9a2ff;
   --c-dim-text: #b9a2ff;
   --c-constraint: #9db3c8;
+  --c-constraint-accent: #b9a2ff;
   --c-projected: #5fd39a;
   --c-profile-fill: #4cd1e0;
   --c-body-edge: #b9c9d6;
@@ -376,6 +395,7 @@
   --c-axis-y: #4ade80;
   --c-axis-z: #5ab0ec;
   --c-plane: #4cd1e0;
+  --c-datum: #f27fd9;
   --c-selection: #4cd1e0;
   --c-hover: #ffd166;
   --c-error: #ffa1bb;
@@ -413,6 +433,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3;
   --d-selection: none;
   --w-hover: 2.2;
@@ -430,6 +452,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="skizze"][data-mode="light"] {
@@ -467,6 +491,7 @@
   --c-dim-line: #0e3450;
   --c-dim-text: #0e3450;
   --c-constraint: #0d7895;
+  --c-constraint-accent: #9a5a00;
   --c-projected: #1b7f8f;
   --c-profile-fill: #16476e;
   --c-body-edge: #0e3450;
@@ -478,6 +503,7 @@
   --c-axis-y: #13844a;
   --c-axis-z: #0d7895;
   --c-plane: #0d7895;
+  --c-datum: #b0229a;
   --c-selection: #0d7895;
   --c-hover: #7a4fd0;
   --c-error: #b0124a;
@@ -515,6 +541,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3;
   --d-selection: none;
   --w-hover: 2.2;
@@ -532,6 +560,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="skizze"][data-mode="dark"] {
@@ -569,6 +599,7 @@
   --c-dim-line: #c9f4fa;
   --c-dim-text: #c9f4fa;
   --c-constraint: #6fc6d4;
+  --c-constraint-accent: #f0b44a;
   --c-projected: #41d37f;
   --c-profile-fill: #9fe6ef;
   --c-body-edge: #c9f4fa;
@@ -580,6 +611,7 @@
   --c-axis-y: #41d37f;
   --c-axis-z: #4cd1e0;
   --c-plane: #4cd1e0;
+  --c-datum: #f27fd9;
   --c-selection: #4cd1e0;
   --c-hover: #bba5ff;
   --c-error: #ff92b9;
@@ -617,6 +649,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3;
   --d-selection: none;
   --w-hover: 2.2;
@@ -634,6 +668,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="graphit"][data-mode="light"] {
@@ -671,6 +707,7 @@
   --c-dim-line: #6b4fb8;
   --c-dim-text: #694db7;
   --c-constraint: #555560;
+  --c-constraint-accent: #8a3fa8;
   --c-projected: #0f7b5f;
   --c-profile-fill: #2563a8;
   --c-body-edge: #232328;
@@ -682,6 +719,7 @@
   --c-axis-y: #2e8d45;
   --c-axis-z: #2563a8;
   --c-plane: #2563a8;
+  --c-datum: #b0229a;
   --c-selection: #ad510a;
   --c-hover: #2563a8;
   --c-error: #a3123a;
@@ -719,6 +757,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3;
   --d-selection: none;
   --w-hover: 2.2;
@@ -736,6 +776,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="graphit"][data-mode="dark"] {
@@ -773,6 +815,7 @@
   --c-dim-line: #b49cf5;
   --c-dim-text: #b49cf5;
   --c-constraint: #a4a4ae;
+  --c-constraint-accent: #d29cf0;
   --c-projected: #5fd39a;
   --c-profile-fill: #6aa8f0;
   --c-body-edge: #d4d4da;
@@ -784,6 +827,7 @@
   --c-axis-y: #5fd39a;
   --c-axis-z: #6aa8f0;
   --c-plane: #6aa8f0;
+  --c-datum: #f27fd9;
   --c-selection: #f2a03d;
   --c-hover: #81b6f2;
   --c-error: #ff8faf;
@@ -821,6 +865,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3;
   --d-selection: none;
   --w-hover: 2.2;
@@ -838,6 +884,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="blaupause"][data-mode="light"] {
@@ -875,6 +923,7 @@
   --c-dim-line: #12407a;
   --c-dim-text: #12407a;
   --c-constraint: #3f6590;
+  --c-constraint-accent: #6d3fb8;
   --c-projected: #0b7a6a;
   --c-profile-fill: #2a6fd6;
   --c-body-edge: #0c2340;
@@ -886,6 +935,7 @@
   --c-axis-y: #0b7a6a;
   --c-axis-z: #1b4f9c;
   --c-plane: #1b4f9c;
+  --c-datum: #b0229a;
   --c-selection: #1b4f9c;
   --c-hover: #b45309;
   --c-error: #b0124a;
@@ -923,6 +973,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3;
   --d-selection: none;
   --w-hover: 2.2;
@@ -940,6 +992,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="blaupause"][data-mode="dark"] {
@@ -977,6 +1031,7 @@
   --c-dim-line: #cfe5ff;
   --c-dim-text: #cfe5ff;
   --c-constraint: #a9c8e8;
+  --c-constraint-accent: #c9a0ff;
   --c-projected: #6fe3c1;
   --c-profile-fill: #9fd8ff;
   --c-body-edge: #ffffff;
@@ -988,6 +1043,7 @@
   --c-axis-y: #7fe5b0;
   --c-axis-z: #9fd8ff;
   --c-plane: #9fd8ff;
+  --c-datum: #f27fd9;
   --c-selection: #9fd8ff;
   --c-hover: #ffd23f;
   --c-error: #ff9bb0;
@@ -1025,6 +1081,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3;
   --d-selection: none;
   --w-hover: 2.2;
@@ -1042,6 +1100,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="kontrast"][data-mode="light"] {
@@ -1079,6 +1139,7 @@
   --c-dim-line: #5a0a9a;
   --c-dim-text: #5a0a9a;
   --c-constraint: #222244;
+  --c-constraint-accent: #6b0aa8;
   --c-projected: #006b3c;
   --c-profile-fill: #0026c0;
   --c-body-edge: #000000;
@@ -1090,6 +1151,7 @@
   --c-axis-y: #006b3c;
   --c-axis-z: #0a3fd0;
   --c-plane: #0026c0;
+  --c-datum: #b0229a;
   --c-selection: #0026c0;
   --c-hover: #a64b00;
   --c-error: #8a0044;
@@ -1127,6 +1189,8 @@
   --d-axis-z: none;
   --w-plane: 1.5;
   --d-plane: none;
+  --w-datum: 2.2;
+  --d-datum: none;
   --w-selection: 4.5;
   --d-selection: none;
   --w-hover: 3.4;
@@ -1144,6 +1208,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="kontrast"][data-mode="dark"] {
@@ -1181,6 +1247,7 @@
   --c-dim-line: #d8a8ff;
   --c-dim-text: #e4c4ff;
   --c-constraint: #ffd0a0;
+  --c-constraint-accent: #b49cff;
   --c-projected: #5cf08c;
   --c-profile-fill: #ffe14d;
   --c-body-edge: #ffffff;
@@ -1192,6 +1259,7 @@
   --c-axis-y: #5cf08c;
   --c-axis-z: #6fb3ff;
   --c-plane: #ffe14d;
+  --c-datum: #f27fd9;
   --c-selection: #ffe14d;
   --c-hover: #4de1ff;
   --c-error: #ffb6da;
@@ -1229,6 +1297,8 @@
   --d-axis-z: none;
   --w-plane: 1.5;
   --d-plane: none;
+  --w-datum: 2.2;
+  --d-datum: none;
   --w-selection: 4.5;
   --d-selection: none;
   --w-hover: 3.4;
@@ -1246,6 +1316,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="farbsicher"][data-mode="light"] {
@@ -1283,6 +1355,7 @@
   --c-dim-line: #2f4f6f;
   --c-dim-text: #2f4f6f;
   --c-constraint: #4f5864;
+  --c-constraint-accent: #a24d80;
   --c-projected: #007a5a;
   --c-profile-fill: #0072b2;
   --c-body-edge: #1a1a1a;
@@ -1294,6 +1367,7 @@
   --c-axis-y: #1a8ccb;
   --c-axis-z: #6a284d;
   --c-plane: #10557c;
+  --c-datum: #b0229a;
   --c-selection: #10557c;
   --c-hover: #b37c00;
   --c-error: #8a1f1f;
@@ -1331,6 +1405,8 @@
   --d-axis-z: 2 4;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3.6;
   --d-selection: none;
   --w-hover: 2.6;
@@ -1348,6 +1424,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="farbsicher"][data-mode="dark"] {
@@ -1385,6 +1463,7 @@
   --c-dim-line: #b9c4d2;
   --c-dim-text: #b9c4d2;
   --c-constraint: #a3adba;
+  --c-constraint-accent: #cc79a7;
   --c-projected: #2fd0a0;
   --c-profile-fill: #56b4e9;
   --c-body-edge: #e6ebf0;
@@ -1396,6 +1475,7 @@
   --c-axis-y: #8ecdf0;
   --c-axis-z: #ba4b89;
   --c-plane: #88caef;
+  --c-datum: #f27fd9;
   --c-selection: #88caef;
   --c-hover: #f0e442;
   --c-error: #ffa07a;
@@ -1433,6 +1513,8 @@
   --d-axis-z: 2 4;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 3.6;
   --d-selection: none;
   --w-hover: 2.6;
@@ -1450,6 +1532,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="daemmerung"][data-mode="light"] {
@@ -1487,6 +1571,7 @@
   --c-dim-line: #5a4a98;
   --c-dim-text: #5a4a98;
   --c-constraint: #46516a;
+  --c-constraint-accent: #0e7377;
   --c-projected: #2f7a52;
   --c-profile-fill: #3c5a9e;
   --c-body-edge: #232b3a;
@@ -1498,6 +1583,7 @@
   --c-axis-y: #2f7a52;
   --c-axis-z: #3c5a9e;
   --c-plane: #3c5a9e;
+  --c-datum: #b0229a;
   --c-selection: #3c5a9e;
   --c-hover: #8a5f10;
   --c-error: #a3205f;
@@ -1535,6 +1621,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 2.8;
   --d-selection: none;
   --w-hover: 2.2;
@@ -1552,6 +1640,8 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }
 
 :root[data-theme="daemmerung"][data-mode="dark"] {
@@ -1589,6 +1679,7 @@
   --c-dim-line: #a99ad6;
   --c-dim-text: #a99ad6;
   --c-constraint: #8b94a6;
+  --c-constraint-accent: #5ccfc6;
   --c-projected: #68b08a;
   --c-profile-fill: #7f9bd8;
   --c-body-edge: #aeb8c8;
@@ -1600,6 +1691,7 @@
   --c-axis-y: #68b08a;
   --c-axis-z: #6f90d0;
   --c-plane: #7f9bd8;
+  --c-datum: #f27fd9;
   --c-selection: #7f9bd8;
   --c-hover: #c9a86a;
   --c-error: #e0709a;
@@ -1637,6 +1729,8 @@
   --d-axis-z: none;
   --w-plane: 1;
   --d-plane: none;
+  --w-datum: 1.5;
+  --d-datum: none;
   --w-selection: 2.8;
   --d-selection: none;
   --w-hover: 2.2;
@@ -1654,4 +1748,6 @@
   --o-halo: 0.4;
   --o-preview-fill: 0.34;
   --o-axis-rest: 0.65;
+  --o-see-through: 0.25;
+  --o-datum-fill: 0.13;
 }

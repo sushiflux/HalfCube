@@ -23,6 +23,8 @@ describe("settings store", () => {
       sketchFill: "band",
       sketchColour: "green",
       fieldLook: "dimension",
+      // Finishing a sketch sets no constraints by itself unless the user switches it on.
+      sketchAutoOnFinish: "off",
       updateCheck: "start",
       inputDevice: "mouse",
       orbitAtPointer: "on",
@@ -121,5 +123,25 @@ describe("update check setting", () => {
     expect(data.get("halfcube.settings.updateCheck")).toBe("manual");
     store.set("updateCheck", "never" as never);
     expect(store.getState().updateCheck).toBe("manual");
+  });
+});
+
+describe("setting: set constraints automatically when finishing a sketch", () => {
+  it("is off by default, also for settings stored before the option existed, and keeps a choice", () => {
+    const old = memoryPreferences({ "settings.sketchFill": "fill" });
+    expect(createSettingsStore(old.prefs).getState().sketchAutoOnFinish).toBe("off");
+    const { prefs, data } = memoryPreferences();
+    const store = createSettingsStore(prefs);
+    store.set("sketchAutoOnFinish", "on");
+    expect(data.get("halfcube.settings.sketchAutoOnFinish")).toBe("on");
+    expect(createSettingsStore(prefs).getState().sketchAutoOnFinish).toBe("on");
+  });
+
+  it("refuses a value that is not an option and falls back for a stored one that is not", () => {
+    const { prefs } = memoryPreferences();
+    const store = createSettingsStore(prefs);
+    store.set("sketchAutoOnFinish", "maybe" as "on");
+    expect(store.getState().sketchAutoOnFinish).toBe("off");
+    expect(createSettingsStore(memoryPreferences({ "settings.sketchAutoOnFinish": "maybe" }).prefs).getState().sketchAutoOnFinish).toBe("off");
   });
 });

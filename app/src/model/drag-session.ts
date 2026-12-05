@@ -20,6 +20,7 @@ import { SKETCH_SOLVE_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
 import { LatestOnly } from "./latest-only.ts";
 import { applySolved, sketchViewOf } from "./sketch-view.ts";
 import { MAX_MODEL_EXTENT_MM } from "../document/model-limits.ts";
+import type { SolvePlane } from "./sketch-frames.ts";
 
 const clampToExtent = (v: number): number => Math.min(MAX_MODEL_EXTENT_MM, Math.max(-MAX_MODEL_EXTENT_MM, v));
 
@@ -33,6 +34,8 @@ export interface DragSessionOptions {
   clock: WatchdogClock | undefined;
   /** The sketch step of the document (for its plane); read when a step is sent. */
   feature: () => SketchFeature;
+  /** The frame and projected geometry of a sketch on a body face (sent with every step); nothing for an origin plane. */
+  plane?: SolvePlane;
   /** The committed sketch the drag starts from. */
   basis: SketchData;
   pointIds: string[];
@@ -92,7 +95,7 @@ export class DragSession implements SketchDrag {
   }
 
   async end(): Promise<EditOutcome> {
-    if (this.phase !== "running") return { ok: false, reason: "invalid", message: "The drag is already over." };
+    if (this.phase !== "running") return { ok: false, reason: "invalid", message: "The drag is already over.", code: "dragOver" };
     this.phase = "ending";
     // The newest request always runs; wait until its answer is in (an overtaken one is followed by a newer one).
     for (;;) {
@@ -138,7 +141,7 @@ export class DragSession implements SketchDrag {
       points: this.offsets.map((o) => ({ id: o.id, x: clampToExtent(target.x + o.dx), y: clampToExtent(target.y + o.dy) })),
     };
     const handle = this.opts.link.request(
-      { type: "sketch.solve", sketch, plane: this.opts.feature().plane, diagnose: true, profiles: asked, drag },
+      { type: "sketch.solve", sketch, plane: this.opts.feature().plane, ...this.opts.plane, diagnose: true, profiles: asked, drag },
       { timeoutMs: SKETCH_SOLVE_TIMEOUT_MS },
     );
     const reply = handle.reply.then((r) => {
@@ -164,6 +167,6 @@ export class DragSession implements SketchDrag {
     const sent = this.sent.get(r);
     if (!sent || m.status !== "solved" || !m.drag || m.drag.steps === 0) return;
     const drag: DragView = { points: m.drag.points, complete: m.drag.complete, profilesSkipped: !sent.asked };
-    this.opts.show(sketchViewOf(this.opts.feature(), applySolved(sent.sketch, m), m, true, r.payload, drag));
+    this.opts.show(sketchViewOf(this.opts.feature(), applySolved(sent.sketch, m), m, true, r.payload, drag, this.opts.plane?.projected ?? null));
   }
 }

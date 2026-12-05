@@ -1,10 +1,14 @@
 // The status bar: what is selected, how many steps failed, the unit and the version. The version carries the channel
 // symbol; the program kind is a data attribute for tests, not text. The early-access label next to it is a button that opens
 // "About HalfCube". After "Bereit" comes the line about the active view (its room is reserved for the longest text, so nothing moves).
+// The bar never gets wider than the window: the sketch name and the selection are the parts that shrink (ellipsis, full text as the tooltip), each
+// at most 40 % of the left side; the view line, the problem count, the unit and the version keep their size, and a failure text is not in this
+// bar (it has its own dialog). The message of the bar is laid over the whole left side, so it never takes room from the names and is never cut.
 import { EARLY_ACCESS } from "../../about/catalogue.ts";
 import { aboutStore } from "../../about/state.ts";
 import { branding } from "../../branding.ts";
 import { useT } from "../../i18n/runtime.ts";
+import { useCopy } from "../../ui/clipboard.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { currentVersion } from "../../version.ts";
@@ -21,52 +25,112 @@ export interface StatusBarProps {
   editing: string | null;
   /** A confirmation or hint that is shown for a few seconds (a saved view, an empty key), or null. */
   message: StatusMessage | null;
+  /** True while the user is on a warning (pointer or focus): it stays; false: it runs out its time. */
+  onHoldMessage?: (held: boolean) => void;
   problemCount: number;
   onProblems: () => void;
   /** The document unit as the interface says it ("mm", "Zoll"). */
   unit: string;
 }
 
-export function StatusBar({ view, selection, selectNote, editing, message, problemCount, onProblems, unit }: StatusBarProps) {
+/** "Copy" for the line of a warning: small like the early-access chip; the three labels share one grid cell, so the confirmation moves nothing. */
+function CopyLine({ text }: { text: string }) {
   const t = useT();
+  const { state, copy } = useCopy(() => text);
+  const labels = [
+    { id: "idle", text: t("common.copy") },
+    { id: "copied", text: t("common.copied") },
+    { id: "failed", text: t("common.copyFailed") },
+  ] as const;
   return (
-    <footer className="flex h-[22px] flex-none items-center gap-[18px] border-t border-line bg-surface px-3 text-[12px] whitespace-nowrap text-muted" data-testid="status-bar" data-platform="desktop">
-      <span>{editing ?? t("main.status.ready")}</span>
-      {view ? (
-        // The longest possible text takes the room (a pseudo element, not text of the page), the real text stands in it.
-        <span
-          data-testid="status-view"
-          data-reserve={view.reserve}
-          className="inline-block before:invisible before:block before:h-0 before:overflow-hidden before:content-[attr(data-reserve)]"
-        >
-          {view.text}
-        </span>
-      ) : null}
-      <span data-testid="status-selection">{selection ? t("main.status.selection", { name: selection }) : t("main.status.noSelection")}</span>
-      {selectNote ? (
-        <span data-testid="status-select" className="font-semibold text-fg">
-          {selectNote}
-        </span>
-      ) : null}
-      {problemCount > 0 ? (
-        <button type="button" onClick={onProblems} data-testid="status-problems" className="inline-flex cursor-pointer items-center gap-[5px] font-semibold text-error">
-          <span className="text-[14px]">
-            <Glyph name="warning" />
-          </span>
-          {t("main.status.problems", { count: problemCount })}
-        </button>
-      ) : null}
-      {/* The message has the free room between the left and the right group and is always there (empty when there is none), so nothing moves when it comes and goes. */}
-      <span
-        role="status"
-        aria-live="polite"
-        data-testid="status-message"
-        data-tone={message?.tone ?? ""}
-        className={cx("min-w-0 flex-1 truncate", message?.tone === "warning" ? "font-semibold text-fg" : "text-fg")}
+    <>
+      <button
+        type="button"
+        onClick={copy}
+        data-testid="status-message-copy"
+        data-copy-state={state}
+        className="inline-grid h-[18px] flex-none cursor-pointer items-center rounded-ctl border border-line-strong bg-transparent px-[7px] text-[11px] leading-none font-semibold text-fg hover:bg-surface-2"
       >
-        {message?.text ?? ""}
+        {labels.map((label) => (
+          <span key={label.id} className={cx("col-start-1 row-start-1 text-center", state !== label.id && "invisible")} aria-hidden={state !== label.id}>
+            {label.text}
+          </span>
+        ))}
+      </button>
+      <span className="sr-only" role="status">
+        {state === "copied" ? t("common.copied") : state === "failed" ? t("common.copyFailed") : ""}
       </span>
-      <span className="flex gap-[18px]">
+    </>
+  );
+}
+
+export function StatusBar({ view, selection, selectNote, editing, message, onHoldMessage, problemCount, onProblems, unit }: StatusBarProps) {
+  const t = useT();
+  const open = Boolean(message?.text);
+  const warning = message?.tone === "warning";
+  return (
+    <footer className="relative flex h-[22px] flex-none items-center gap-[18px] border-t border-line bg-surface px-3 text-[12px] whitespace-nowrap text-muted" data-testid="status-bar" data-platform="desktop">
+      {/* The left side is one box that takes the room between the window edge and the right group; the message is laid over exactly that box. */}
+      <div className="relative flex min-w-0 flex-1 items-center gap-[18px] self-stretch" data-testid="status-left">
+        {/* The two names that can be long (the sketch being edited, the selection) may be cut with an ellipsis when the window is too narrow: the full text is the tooltip,
+            and the tree names the same things. They are the only shrinking parts of the left side, so the bar never gets wider than the window. */}
+        <span data-testid="status-editing" title={editing ?? undefined} className="max-w-[40%] min-w-0 truncate">
+          {editing ?? t("main.status.ready")}
+        </span>
+        {view ? (
+          // The longest possible text takes the room (a pseudo element, not text of the page), the real text stands in it.
+          <span
+            data-testid="status-view"
+            data-reserve={view.reserve}
+            className="inline-block before:invisible before:block before:h-0 before:overflow-hidden before:content-[attr(data-reserve)]"
+          >
+            {view.text}
+          </span>
+        ) : null}
+        <span data-testid="status-selection" title={selection ? t("main.status.selection", { name: selection }) : undefined} className="max-w-[40%] min-w-0 truncate">
+          {selection ? t("main.status.selection", { name: selection }) : t("main.status.noSelection")}
+        </span>
+        {selectNote ? (
+          <span data-testid="status-select" className="font-semibold text-fg">
+            {selectNote}
+          </span>
+        ) : null}
+        {problemCount > 0 ? (
+          <button type="button" onClick={onProblems} data-testid="status-problems" className="inline-flex cursor-pointer items-center gap-[5px] font-semibold text-error">
+            <span className="text-[14px]">
+              <Glyph name="warning" />
+            </span>
+            {problemCount === 1 ? t("main.status.problemsOne") : t("main.status.problems", { count: problemCount })}
+          </button>
+        ) : null}
+        {/* The message is laid over the whole left side (its left edge reaches the window padding), so it comes and goes without anything moving, and it is never cut: it takes
+            the room it needs, and a text longer than the side wraps and grows upward over the view (the bar keeps its 22 px). The element is always there (empty and see-through
+            when there is no message), so the reader of the screen announces the change. A warning stays while the pointer or the focus is on it and carries "Copy". */}
+        <div
+          data-testid="status-notice"
+          data-open={open}
+          onPointerEnter={() => warning && onHoldMessage?.(true)}
+          onPointerLeave={() => warning && onHoldMessage?.(false)}
+          onFocus={() => warning && onHoldMessage?.(true)}
+          onBlur={() => warning && onHoldMessage?.(false)}
+          className={cx(
+            "absolute bottom-0 -left-3 z-20 flex min-h-[22px] w-[calc(100%+0.75rem)] items-center gap-2 border-t border-line bg-surface pr-1 pl-3 whitespace-normal",
+            !open && "pointer-events-none opacity-0",
+          )}
+        >
+          <span
+            role="status"
+            aria-live="polite"
+            data-testid="status-message"
+            data-tone={message?.tone ?? ""}
+            className={cx("selectable min-w-0 py-[3px] leading-4 break-words", warning ? "font-semibold text-fg" : "text-fg")}
+          >
+            {message?.text ?? ""}
+          </span>
+          {open && warning && message ? <CopyLine text={message.text} /> : null}
+        </div>
+      </div>
+      <span className="flex flex-none gap-[18px]">
         <span data-testid="status-unit">{t("main.status.unit", { unit })}</span>
         <span className="inline-flex items-center gap-2">
           <span data-testid="version">

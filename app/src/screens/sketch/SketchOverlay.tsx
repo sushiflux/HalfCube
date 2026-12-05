@@ -5,18 +5,20 @@
 // looks, chosen in the settings dialog: "dimension" (the value is calm text on its dimension line, the field that is typed
 // into a light surface with an accent line) and "tag" (filled labels with a leader line to the geometry). Everything is an
 // overlay (absolute, no layout space), so showing, hiding or resizing a field moves nothing else.
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { liveLengthText, unitLabelOf } from "../../document/display.ts";
-import type { DocumentSettings } from "../../document/types.ts";
+import type { ConstraintKind, DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
-import { quantityErrorText, type SketchView } from "../../model/index.ts";
+import { fieldErrorText, quantityErrorText, type SketchView } from "../../model/index.ts";
 import type { FieldLook } from "../../prefs/settings.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { FIELD_SIZE, ValueField } from "../../ui/ValueField.tsx";
+import { OFFSET_GLYPH_SUFFIX } from "../../viewport/sketch/anchors.ts";
 import type { SketchLayer, SketchLayerOptions } from "../../viewport/sketch/types.ts";
 import { constraintGlyph } from "../main/timeline-model.ts";
+import { BADGE_CORNER_CLASSES, badgeClasses, badgeLabel, badgeLook, constraintIdOfAnchor, hotIds, isLitByHover, symbolsOperable, type BadgeLook } from "./constraint-badge.ts";
 import { clampSpot, messageSpot, placeFields, type FieldSpot, type Size } from "./field-layout.ts";
 import { dimensionName } from "../../document/parameter-names.ts";
 import { describeElement, dimensionLabelName, dimensionText, dimensionValueText } from "./describe.ts";
@@ -58,12 +60,13 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
   const selected = new Set(state.selection);
   const editingId = state.dimEdit?.id ?? null;
   const dimensions = new Map(view.dimensions.map((d) => [d.id, d]));
-  const constraints = new Map(view.constraints.map((c) => [c.id, c]));
   const dimName = (id: string): string => {
     const d = dimensions.get(id);
     return d ? `${dimensionLabelName(t, d)} ${t(`sketch.dim.${d.kind}`)} ${dimensionText(d.kind, d.driving ? d.value.value : (d.measured ?? d.value.value), decimalComma, !d.driving, settings)}` : t("sketch.element.dimension");
   };
   const dimAnchors = layer.dimensionAnchors();
+  // The layer names the offset dimensions with one more anchor each (the id of the dimension and a suffix): their number carries the symbol.
+  const withSymbol = new Set(dimAnchors.filter((a) => a.id.endsWith(OFFSET_GLYPH_SUFFIX)).map((a) => a.id.slice(0, -OFFSET_GLYPH_SUFFIX.length)));
   return (
     <div ref={boxRef} className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="sketch-overlay" aria-label={t("sketch.overlay.label")}>
       {options.showDimensions
@@ -73,7 +76,9 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
             const reference = !d.driving;
             const bad = d.state !== "ok";
             // The tooltip names the dimension: its automatic name and its value, "d3 · 40 mm".
-            const tip = t("sketch.dim.tip", { name: dimensionLabelName(t, d), value: dimensionValueText(d, decimalComma, settings) });
+            // A dimension with a formula shows it behind its value ("d1 · 20 mm = d0 / 2").
+            const valueText = dimensionValueText(d, decimalComma, settings);
+            const tip = t("sketch.dim.tip", { name: dimensionLabelName(t, d), value: d.value.expression !== undefined ? `${valueText} = ${d.value.expression}` : valueText });
             return (
               <span key={a.id} className="pointer-events-none absolute flex size-0" style={{ left: a.x, top: a.y }}>
               <Tip label={tip} className="after:mt-3">
@@ -103,41 +108,20 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
                 )}
               >
                 {dimensionText(d.kind, reference ? (d.measured ?? d.value.value) : d.value.value, decimalComma, reference, settings)}
+                {withSymbol.has(a.id) ? (
+                  // Right of the number at a fixed gap from its end, inside the button: hover, click and double-click act as on the number,
+                  // and being absolute it moves nothing when it appears.
+                  <span data-testid={`dim-symbol-${a.id}`} className="absolute top-1/2 left-full ml-1 grid size-[18px] -translate-y-1/2 place-items-center text-constraint">
+                    <Glyph name="conOffset" size={18} />
+                  </span>
+                ) : null}
               </button>
               </Tip>
               </span>
             );
           })
         : null}
-      {options.showConstraints
-        ? layer.constraintAnchors().map((a) => {
-            // A constraint that joins two curves has a second anchor named "<id>#2".
-            const id = a.id.split("#")[0]!;
-            const c = constraints.get(id);
-            if (!c) return null;
-            const bad = c.state !== "ok";
-            return (
-              <button
-                key={a.id}
-                type="button"
-                data-overlay=""
-                data-testid={`constraint-${a.id}`}
-                data-kind={c.kind}
-                aria-label={describeElement(t, view, id, decimalComma, settings)}
-                aria-pressed={selected.has(id)}
-                onClick={() => session.select([id])}
-                style={{ left: a.x, top: a.y }}
-                className={cx(
-                  "pointer-events-auto absolute grid size-[18px] -translate-x-1/2 -translate-y-1/2 cursor-pointer place-items-center rounded-sm border bg-viewport-2 text-[13px]",
-                  bad ? "border-error text-error" : "border-constraint text-constraint",
-                  selected.has(id) && "shadow-[0_0_0_2px_var(--c-selection)]",
-                )}
-              >
-                <Glyph name={constraintGlyph[c.kind] ?? "cFix"} />
-              </button>
-            );
-          })
-        : null}
+      <ConstraintSymbols layer={layer} session={session} view={view} show={options.showConstraints} operable={symbolsOperable(state.tool)} selected={selected} decimalComma={decimalComma} settings={settings} />
       {state.ghost ? <Ghost layer={layer} state={state} decimalComma={decimalComma} settings={settings} look={look} /> : null}
       {state.typed ? <DrawFields layer={layer} session={session} typed={state.typed} box={box} decimalComma={decimalComma} settings={settings} look={look} /> : null}
       {state.dimEdit ? (
@@ -154,6 +138,141 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The constraint symbols at the geometry: one button per anchor the layer places, drawn two-tone (the identifying part of the glyph in
+ * the constraint accent, which a notice or an error replaces on the button itself) with the state also told by the rim (constraint-badge.ts). A click
+ * selects the constraint (Delete removes it, the session's key handling), there is no menu (the right button belongs to the view, E101).
+ * Hover goes both ways: the pointer (or the keyboard) on a symbol lights what it is about in the view (the layer's setRelated), and the pointer on a curve
+ * or a point lights the symbols about it with a darker rim (the layer's hoveredId). Nothing here takes layout space.
+ * The symbols are for selecting: while any other tool is active (drawing, dimensioning, constraining, modifying) they stay visible but let the pointer and the
+ * clicks through to the geometry under them, and both highlights are off (see symbolsOperable).
+ */
+function ConstraintSymbols({
+  layer,
+  session,
+  view,
+  show,
+  operable,
+  selected,
+  decimalComma,
+  settings,
+}: {
+  layer: SketchLayer;
+  session: SketchSession;
+  view: SketchView;
+  show: boolean;
+  /** False while a tool other than selecting is active: the symbols are then only drawn. */
+  operable: boolean;
+  selected: ReadonlySet<string>;
+  decimalComma: boolean;
+  settings: DocumentSettings;
+}) {
+  const { t } = useI18n();
+  // The anchor id of the symbol the pointer or the keyboard is on.
+  const [on, setOn] = useState<string | null>(null);
+  const release = useCallback((id: string) => setOn((cur) => (cur === id ? null : cur)), []);
+  const anchors = show ? layer.constraintAnchors() : [];
+  const constraints = new Map(view.constraints.map((c) => [c.id, c]));
+  // A tool takes over: the symbol the pointer was on is forgotten at once (no leave event comes for a symbol that stops taking the pointer).
+  const [wasOperable, setWasOperable] = useState(operable);
+  if (wasOperable !== operable) {
+    setWasOperable(operable);
+    if (!operable) setOn(null);
+  }
+  const onConstraint = operable && on !== null && anchors.some((a) => a.id === on) ? constraints.get(constraintIdOfAnchor(on)) : undefined;
+  // What the symbol is about, as one string so the effect below runs only when the list changes.
+  const relatedKey = onConstraint ? onConstraint.refs.join("\u0000") : "";
+  useEffect(() => {
+    layer.setRelated?.(relatedKey === "" ? [] : relatedKey.split("\u0000"));
+  }, [layer, relatedKey]);
+  useEffect(() => () => layer.setRelated?.([]), [layer]);
+  if (!show) return null;
+  const hot = operable ? hotIds(layer.hoveredId?.() ?? null, view) : hotIds(null, view);
+  return (
+    <>
+      {anchors.map((a) => {
+        const id = constraintIdOfAnchor(a.id);
+        const c = constraints.get(id);
+        if (!c) return null;
+        const look = badgeLook(c.state);
+        const lit = isLitByHover(c, hot);
+        return (
+          <ConstraintSymbol
+            key={a.id}
+            anchor={a}
+            kind={c.kind}
+            look={look}
+            lit={lit}
+            operable={operable}
+            selected={selected.has(id)}
+            label={badgeLabel(t, describeElement(t, view, id, decimalComma, settings), c.state)}
+            onSelect={() => session.select([id])}
+            onEnter={() => setOn(a.id)}
+            release={release}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * One symbol. When it goes away while the pointer or the keyboard is on it (it is deleted, hidden, or the sketch changes under the pointer) no leave event
+ * comes, so its cleanup lets the parent forget it, and the highlight in the view goes with it.
+ */
+function ConstraintSymbol({
+  anchor,
+  kind,
+  look,
+  lit,
+  operable,
+  selected,
+  label,
+  onSelect,
+  onEnter,
+  release,
+}: {
+  anchor: { id: string; x: number; y: number };
+  kind: ConstraintKind;
+  look: BadgeLook;
+  lit: boolean;
+  operable: boolean;
+  selected: boolean;
+  label: string;
+  onSelect: () => void;
+  onEnter: () => void;
+  /** Lets the parent forget this symbol (by its anchor id); stable, so the cleanup below runs only when the symbol goes away. */
+  release: (id: string) => void;
+}) {
+  const anchorId = anchor.id;
+  useEffect(() => () => release(anchorId), [release, anchorId]);
+  return (
+    <button
+      type="button"
+      data-overlay=""
+      data-testid={`constraint-${anchor.id}`}
+      data-kind={kind}
+      data-state={look}
+      data-lit={lit || undefined}
+      aria-label={label}
+      aria-pressed={selected}
+      // Not operable: no pointer (the geometry under it gets the hover and the clicks) and out of the tab order.
+      data-operable={operable}
+      tabIndex={operable ? undefined : -1}
+      onClick={onSelect}
+      onPointerEnter={onEnter}
+      onPointerLeave={() => release(anchorId)}
+      onFocus={onEnter}
+      onBlur={() => release(anchorId)}
+      style={{ left: anchor.x, top: anchor.y }}
+      className={badgeClasses(look, selected, lit, operable)}
+    >
+      <Glyph name={constraintGlyph[kind] ?? "cFix"} size={18} />
+      {look === "conflict" ? <span aria-hidden="true" data-testid="constraint-corner" className={BADGE_CORNER_CLASSES} /> : null}
+    </button>
   );
 }
 
@@ -178,6 +297,12 @@ function Ghost({ layer, state, decimalComma, settings, look }: { layer: SketchLa
     </span>
   );
 }
+
+/**
+ * The sign before the number of a field that is not told by its unit alone: the diameter, and the two angles of the move tool (the direction of the shift,
+ * the turn about the base point). Signs, not words, so they read the same in both languages; the accessible name of the field names it in words.
+ */
+const FIELD_SIGN: Readonly<Record<string, string | undefined>> = { diameter: "Ø", moveDirection: "∠", moveTurn: "↻" };
 
 /** The width of the message under a value field and the room it may need; it wraps, so the height is a generous guess for the placement only. */
 const MESSAGE: Size = { w: 260, h: 96 };
@@ -276,9 +401,19 @@ function DrawFields({
   const { t } = useI18n();
   const size = FIELD_SIZE[look];
   // What follows the pointer is shown in the document unit; what the user typed stays exactly as typed.
-  const shown = typed.fields.map((f) => (f.locked ? f.text : f.kind === "angle" ? formatLive(f.live, decimalComma) : liveLengthText(f.live, settings, decimalComma)));
+  // A count is a whole number: no unit, no conversion, no decimals. A factor is a number without a unit, shown behind a "×".
+  const shown = typed.fields.map((f) => (f.locked ? f.text : f.kind === "count" ? String(Math.round(f.live)) : f.kind === "angle" || f.kind === "factor" ? formatLive(f.live, decimalComma) : liveLengthText(f.live, settings, decimalComma)));
   const activeField = typed.fields.find((f) => f.id === typed.active);
   const refs = useFocusField(typed.typing, typed.active, shown, activeField?.locked ?? false);
+  // A field that is emptied by hand shows its live value again (it follows the pointer, or its start value, until something is typed); the
+  // value is selected then, so the next character replaces it instead of being added to it.
+  const emptied = useRef(false);
+  useEffect(() => {
+    if (!emptied.current) return;
+    emptied.current = false;
+    const el = refs.current.get(typed.active);
+    if (el && document.activeElement === el && !(activeField?.locked ?? false)) el.select();
+  });
   const anchors = look === "dimension" ? layer.liveAnchors() : [];
   const spots: FieldSpot[] =
     look === "dimension"
@@ -295,8 +430,11 @@ function DrawFields({
           box,
           size,
         );
-  const failing = typed.fields.findIndex((f) => f.error);
+  // A text that does not read as a value (error) or a value the tool cannot use (note: its refusal code with the numbers it names) is the same to
+  // the eye: the field is red, aria-invalid and the message (one place, reserved over the sketch) says why.
+  const failing = typed.fields.findIndex((f) => f.error || f.note);
   const failed = failing >= 0 ? typed.fields[failing] : undefined;
+  const failedText = failed?.error ? fieldErrorText(t, failed.error, failed.kind, decimalComma) : failed?.note ? t(`sketch.reject.invalidCode.${failed.note.code}`, failed.note.params) : null;
   return (
     <div data-testid="typed-fields" data-look={look} data-typing={typed.typing || undefined} className="pointer-events-none absolute inset-0">
       {look === "tag" ? (
@@ -305,7 +443,7 @@ function DrawFields({
           {typed.fields.map((f, i) => {
             const spot = spots[i]!;
             const from = layer.toScreen(f.at[0], f.at[1]);
-            const colour = f.error ? "stroke-error fill-error" : f.id === typed.active ? "stroke-primary fill-primary" : "stroke-muted fill-muted";
+            const colour = f.error || f.note ? "stroke-error fill-error" : f.id === typed.active ? "stroke-primary fill-primary" : "stroke-muted fill-muted";
             return (
               <g key={f.id} data-testid={`leader-${f.id}`} className={colour}>
                 <line x1={from.x} y1={from.y} x2={spot.x} y2={spot.y} strokeWidth={1} />
@@ -329,16 +467,20 @@ function DrawFields({
                 else refs.current.delete(f.id);
               }}
               label={t(`sketch.typed.${f.id as "length"}`)}
-              unit={f.kind === "angle" ? "°" : unitLabelOf(settings)}
-              {...(f.id === "diameter" ? { prefix: "Ø" } : {})}
+              unit={f.kind === "count" || f.kind === "factor" ? "" : f.kind === "angle" ? "°" : unitLabelOf(settings)}
+              {...(FIELD_SIGN[f.id] !== undefined ? { prefix: FIELD_SIGN[f.id] } : f.kind === "factor" ? { prefix: "×" } : {})}
               look={look}
               value={shown[i]!}
               active={active}
-              invalid={f.error !== null}
+              invalid={f.error !== null || f.note !== null}
+              changed={f.changed}
               readOnly={!typed.typing}
               tabIndex={-1}
-              aria-describedby={f.error ? "typed-error" : undefined}
-              onChange={(text) => session.setTyped(f.id, text)}
+              aria-describedby={f.error || f.note ? "typed-error" : undefined}
+              onChange={(text) => {
+                if (text === "") emptied.current = true;
+                session.setTyped(f.id, text);
+              }}
               onFocus={() => session.focusTyped(f.id)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
@@ -356,9 +498,9 @@ function DrawFields({
           </div>
         );
       })}
-      {failed?.error && Number.isFinite(spots[failing]!.x) ? (
+      {failedText !== null && Number.isFinite(spots[failing]!.x) ? (
         <Message id="typed-error" spot={spots[failing]!} box={box} look={look}>
-          {quantityErrorText(t, failed.error, failed.kind, decimalComma)}
+          {failedText}
         </Message>
       ) : null}
     </div>
@@ -388,6 +530,8 @@ function DimBox({
   const at = anchor ?? layer.toScreen(edit.at[0], edit.at[1]);
   const first = useRef(true);
   const name = t(`sketch.dim.${edit.dimKind}`);
+  // With the names of the document the box also takes a formula; its size is the one of every value field.
+  const names = session.dimNames();
   const size = FIELD_SIZE[look];
   const spot = clampSpot(at, box, size, 6);
   return (
@@ -410,6 +554,7 @@ function DimBox({
           value={edit.text}
           active
           invalid={edit.error !== null}
+          {...(names ? { names } : {})}
           aria-describedby={edit.error ? "dim-error" : undefined}
           onChange={(text) => session.setDimText(text)}
           onBlur={() => session.cancelDimEdit()}

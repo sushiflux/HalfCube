@@ -1,7 +1,7 @@
 {
   "name": "solve-drag-free",
   "recordedWith": {
-    "engine": "v2026.11.10.4.7806",
+    "engine": "v2026.11.14.8.191",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -216,8 +216,8 @@
         "z": 1
       }
     },
-    "profilesMs": 0.3179,
-    "timeMs": 0.4111
+    "profilesMs": 0.2909,
+    "timeMs": 0.38
   },
   "payload": "solve-drag-free.bin"
 }

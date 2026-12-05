@@ -16,14 +16,14 @@ export interface DialogProps {
   /** Shows a close button in the header. Dialogs that ask a question leave it out and use their buttons. */
   showClose?: boolean;
   role?: "dialog" | "alertdialog";
-  size?: "sm" | "md" | "wide" | "lg";
+  size?: "sm" | "md" | "wide" | "lg" | "xl";
   initialFocus?: RefObject<HTMLElement | null>;
   closeOnBackdrop?: boolean;
   /** Text the dialog is about, for screen readers (alertdialog). */
   describedById?: string;
 }
 
-const widths = { sm: "w-[420px]", md: "w-[520px]", wide: "w-[600px]", lg: "w-[680px]" } as const;
+const widths = { sm: "w-[420px]", md: "w-[520px]", wide: "w-[600px]", lg: "w-[680px]", xl: "w-[980px]" } as const;
 
 /** The one dialog of the app: own overlay, title, scrolling body, footer. Never window.confirm/alert/prompt. */
 export function Dialog({
@@ -62,7 +62,7 @@ export function Dialog({
           </IconButton>
         ) : null}
       </div>
-      <ScrollArea className="px-5 py-2" viewportClassName="max-h-[min(60vh,480px)] text-sm leading-relaxed">
+      <ScrollArea className="px-5 py-2" viewportClassName={cx("text-sm leading-relaxed", size === "xl" ? "max-h-[min(66vh,600px)]" : "max-h-[min(60vh,480px)]")}>
         {children}
       </ScrollArea>
       {footer ? <div className="flex flex-wrap items-center justify-end gap-2 px-5 pt-3 pb-4">{footer}</div> : <div className="h-3" />}

@@ -4,6 +4,7 @@
 import type { EngineClient } from "../engine/client.ts";
 import { MAX_HISTORY_BYTES, MAX_THUMBNAIL_BYTES, PAYLOAD_ALIGNMENT } from "../engine/generated/protocol.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
+import { withCurrentFormat } from "../document/create.ts";
 import { serializeDocument } from "../document/validate.ts";
 
 const alignUp = (n: number): number => Math.ceil(n / PAYLOAD_ALIGNMENT) * PAYLOAD_ALIGNMENT;
@@ -11,10 +12,10 @@ const alignUp = (n: number): number => Math.ceil(n / PAYLOAD_ALIGNMENT) * PAYLOA
 /**
  * Packs the document as it is at the moment of the call (the history text is made before the first await). Throws with a
  * complete cause when the history or the thumbnail exceeds the protocol limits, when the engine refuses or is not running
- * (the engine's own error), or when its answer is not a container. The thumbnail may be left out (autosave).
+ * (the engine's own error), or when its answer is not a container. The thumbnail may be left out (autosave). A document of an older format version is written with the current one.
  */
 export async function packDocument(client: Pick<EngineClient, "request">, doc: HalfCubeDocument, thumbnail?: Uint8Array): Promise<Uint8Array> {
-  const history = new TextEncoder().encode(serializeDocument(doc));
+  const history = new TextEncoder().encode(serializeDocument(withCurrentFormat(doc)));
   if (history.byteLength > MAX_HISTORY_BYTES) throw new Error(`The document history has ${history.byteLength} bytes; at most ${MAX_HISTORY_BYTES} bytes can be saved.`);
   if (thumbnail && thumbnail.byteLength > MAX_THUMBNAIL_BYTES) throw new Error(`The thumbnail has ${thumbnail.byteLength} bytes; at most ${MAX_THUMBNAIL_BYTES} bytes are allowed.`);
 

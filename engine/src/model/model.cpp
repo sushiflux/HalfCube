@@ -1,15 +1,24 @@
 #include "model/model.hpp"
 
+#include "core/crash_note.hpp"
+#if defined(HALFCUBE_TEST_COMMANDS)
+#include "diagnostics/test_commands.hpp"
+#endif
+
+#include "features/sketch.hpp"
+#include "features/sketch_project.hpp"
 #include "model/payload.hpp"
+#include "model/sketch_plane.hpp"
+#include "naming/resolve.hpp"
 #include "sketch/sketch_freedom.hpp"
 
 #include <BRep_Tool.hxx>
 #include <TopoDS.hxx>
 
 #include <algorithm>
-#include <cmath>
 #include <chrono>
-#include <cstdio>
+#include <cstddef>
+#include <cmath>
 #include <map>
 #include <numbers>
 #include <set>
@@ -22,85 +31,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 double msSince(Clock::time_point t0) { return std::chrono::duration<double, std::milli>(Clock::now() - t0).count(); }
 
-std::string joined(const std::vector<std::string>& ids) {
-    std::string s;
-    for (const auto& id : ids) s += (s.empty() ? "" : ", ") + id;
-    return s;
-}
-
-std::string exact(double v) {
-    char buf[40];
-    std::snprintf(buf, sizeof buf, "%.17g", v);
-    return buf;
-}
-
-// Start value of the mesh key hash. The mesh key must stay stable: the UI keeps an unchanged mesh when the key is equal,
-// and keys that are stored with a geometry cache (planned in the project file) are only valid for the value they were
-// computed with. Changing it changes every mesh key; do it only together with a new key generation.
-constexpr std::uint64_t kMeshKeyBasis = 1469598103934665603ull;
-constexpr std::uint64_t kMeshKeyPrime = 1099511628211ull;
-
-// FNV-1a, 64 bit, as 16 hex digits: a short, stable mesh key.
-std::string shortHash(const std::string& s) {
-    std::uint64_t h = kMeshKeyBasis;
-    for (const char ch : s) {
-        h ^= static_cast<unsigned char>(ch);
-        h *= kMeshKeyPrime;
-    }
-    char buf[17];
-    std::snprintf(buf, sizeof buf, "%016llx", static_cast<unsigned long long>(h));
-    return buf;
-}
-
-protocol::Problem makeProblem(const char* code, const std::string& message, std::vector<std::string> refs = {}) {
-    protocol::Problem p;
-    p.code = code;
-    p.message = message;
-    if (!refs.empty()) p.refs = std::move(refs);
-    return p;
-}
-
-constexpr double kMaxExtent = static_cast<double>(protocol::kMaxModelExtentMm);
-
-// The problem of geometry that reaches beyond the model extent although every value of the document is within it.
-protocol::Problem extentProblem(const std::string& what, const std::string& ref, double reach) {
-    auto p = makeProblem(protocol::problem::kExtentExceeded,
-                         what + " reaches " + exact(reach) + " mm from the origin in one axis; every point of the model must lie within " + exact(kMaxExtent) +
-                             " mm (" + exact(kMaxExtent / 1000.0) + " m) of the origin in each axis.",
-                         {ref});
-    p.values = std::map<std::string, double>{{"extent", reach}, {"allowed", kMaxExtent}};
-    return p;
-}
-
-// Why a sketch was not solved, or nothing when it was.
-std::optional<protocol::Problem> solveProblem(const sketch::SolveResult& r) {
-    if (r.extent) return extentProblem("The solved sketch (at " + r.extent->element + ")", r.extent->element, r.extent->reach);
-    switch (r.status) {
-    case sketch::SolveStatus::Solved: return std::nullopt;
-    case sketch::SolveStatus::Conflicting:
-        return makeProblem(protocol::problem::kSketchConflicting,
-                           "Constraints of the sketch contradict each other, among them: " + joined(r.conflicting) + ". The sketch was not solved.",
-                           r.conflicting);
-    case sketch::SolveStatus::Redundant:
-        return makeProblem(protocol::problem::kSketchRedundant,
-                           "Constraints of the sketch repeat what others already fix, among them: " + joined(r.redundant) + ". The sketch was not solved.",
-                           r.redundant);
-    case sketch::SolveStatus::Failed:
-        return makeProblem(protocol::problem::kSketchUnsolvable,
-                           "The sketch cannot be solved with these constraints and dimensions; the solver found no solution and named no constraint.");
-    }
-    return std::nullopt;
-}
-
-std::optional<protocol::Problem> intersectProblem(const ProfileResult& p) {
-    if (p.intersecting.empty()) return std::nullopt;
-    std::string pairs;
-    for (const auto& [a, b] : p.crossings) pairs += (pairs.empty() ? "" : ", ") + a + " / " + b;
-    return makeProblem(protocol::problem::kProfileIntersecting,
-                       "Curves of the sketch cross or touch without sharing a point (" + pairs +
-                           "); closed regions are only found among the other curves.",
-                       p.intersecting);
-}
+using features::lostProblem;
+using features::solveProblem;
 
 // Reference dimensions as the user reads them: angles in degrees.
 double reportedValue(const sketch::Sketch& s, const std::string& id, double value) {
@@ -119,7 +51,7 @@ sketch::SolveResult solveAt(const sketch::Sketch& s, const std::string& path, co
     try {
         return sketch::solve(s, options);
     } catch (const sketch::SketchLimitError& e) {
-        throw EngineError(protocol::err::kLimitExceeded, path + ": " + e.what()).withLimit(LimitInfo{e.which(), e.actual(), e.allowed()});
+        throw EngineError(protocol::err::kLimitExceeded, path + ": " + e.what()).withLimit(e.limit());
     } catch (const sketch::SketchError& e) {
         throw EngineError(protocol::err::kBadDocument, path + ": " + e.what());
     }
@@ -128,20 +60,76 @@ sketch::SolveResult solveAt(const sketch::Sketch& s, const std::string& path, co
 Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveCommand& command, const CancelCheck& cancelled) {
     const auto t0 = Clock::now();
     throwIfCancelled(cancelled, "Command \"sketch.solve\"");
-    const sketch::Sketch input = toSketch(command.sketch, "sketch");
+    // The plane: an origin plane has its fixed frame; for a body face or a construction plane the client sends the frame the
+    // last model.sync resolved (the engine keeps nothing between commands). The projected geometry of that model.sync comes
+    // with it on every plane: the face's edges and what the sketch's projections give (features/sketch_project.hpp).
+    Frame frame;
+    const auto* face = std::get_if<protocol::BodyFacePlaneRef>(&command.plane);
+    const auto* construction = std::get_if<protocol::ConstructionPlaneRef>(&command.plane);
+    if (face || construction) {
+        const char* kind = face ? "a body face (plane.kind bodyFace)" : "a construction plane (plane.kind construction)";
+        if (!command.frame)
+            throw EngineError(protocol::err::kBadMessage, std::string("The field \"frame\" is missing; a sketch on ") + kind +
+                                                              " is solved in the frame model.sync resolved for it (StepStatus.frame).");
+        const protocol::Vec3& stored = face ? face->up : construction->up;
+        const Vec3d up{stored.x, stored.y, stored.z};
+        if (!std::isfinite(up.x) || !std::isfinite(up.y) || !std::isfinite(up.z) || (up.x == 0.0 && up.y == 0.0 && up.z == 0.0))
+            throw EngineError(protocol::err::kBadMessage, "The field \"plane.up\" must be a finite direction, not the zero vector.");
+        frame = checkedFrame(*command.frame, "frame");
+    } else {
+        if (command.frame)
+            throw EngineError(protocol::err::kBadMessage, "The field \"frame\" belongs to a sketch on a body face; an origin plane has its fixed frame.");
+        frame = frameOf(command.plane);
+    }
+    if (command.projected) checkProjected(*command.projected, "projected");
+    const SketchInput read = readSketch(command.sketch, "sketch", command.projected ? &*command.projected : nullptr);
+    const sketch::Sketch& input = read.sketch;
     sketch::SolveOptions options;
     options.diagnose = command.diagnose;
+    options.cancelled = cancelled;
     if (command.drag) {
         const auto& points = command.drag->points;
         if (points.empty()) throw EngineError(protocol::err::kBadMessage, "The field \"drag.points\" must name at least one point to drag.");
         for (std::size_t i = 0; i < points.size(); ++i) {
             const std::string where = "drag.points[" + std::to_string(i) + "]";
-            if (!input.point(points[i].id))
-                throw EngineError(protocol::err::kBadMessage, "The field \"" + where + ".id\" names \"" + points[i].id + "\", which is no point of the sketch.");
+            const sketch::Point* dragged = input.point(points[i].id);
+            if (!dragged || dragged->fixed)
+                throw EngineError(protocol::err::kBadMessage, "The field \"" + where + ".id\" names \"" + points[i].id + "\", which is no point of the sketch" +
+                                                                  (dragged ? " (projected geometry is fixed)." : "."));
             for (std::size_t j = 0; j < i; ++j)
                 if (points[j].id == points[i].id)
                     throw EngineError(protocol::err::kBadMessage, "The field \"" + where + ".id\" names \"" + points[i].id + "\" again; a point is dragged to one target only.");
             options.drag.push_back({points[i].id, points[i].x, points[i].y});
+        }
+    }
+    // Explain and proposals name constraints of the sketch as sent. One left out because its projected geometry is
+    // missing (lost) is not solved, so there is nothing to explain or check for it.
+    const auto sentKind = [&](const std::string& id) -> const protocol::SketchConstraint* {
+        for (const auto& k : command.sketch.constraints)
+            if (std::visit([](const auto& x) -> const std::string& { return x.id; }, k) == id) return &k;
+        return nullptr;
+    };
+    const auto isLost = [&](const std::string& id) {
+        return std::find(read.lostConstraints.begin(), read.lostConstraints.end(), id) != read.lostConstraints.end();
+    };
+    if (command.explain) {
+        if (!sentKind(*command.explain))
+            throw EngineError(protocol::err::kBadMessage, "The field \"explain\" names \"" + *command.explain + "\", which is no constraint or dimension of the sketch.");
+        if (!isLost(*command.explain)) options.explain = *command.explain;
+    }
+    if (command.proposals) {
+        if (command.drag)
+            throw EngineError(protocol::err::kBadMessage, "The fields \"proposals\" and \"drag\" exclude each other; proposals are checked on a sketch that is not dragged.");
+        const auto& ids = *command.proposals;
+        for (std::size_t i = 0; i < ids.size(); ++i) {
+            const std::string where = "proposals[" + std::to_string(i) + "]";
+            const protocol::SketchConstraint* k = sentKind(ids[i]);
+            if (!k) throw EngineError(protocol::err::kBadMessage, "The field \"" + where + "\" names \"" + ids[i] + "\", which is no constraint of the sketch.");
+            if (!std::holds_alternative<protocol::GeometricConstraint>(*k))
+                throw EngineError(protocol::err::kBadMessage, "The field \"" + where + "\" names the dimension \"" + ids[i] + "\"; only constraints without a value are proposals.");
+            if (std::find(ids.begin(), ids.begin() + static_cast<std::ptrdiff_t>(i), ids[i]) != ids.begin() + static_cast<std::ptrdiff_t>(i))
+                throw EngineError(protocol::err::kBadMessage, "The field \"" + where + "\" names \"" + ids[i] + "\" a second time; each proposal is named once.");
+            if (!isLost(ids[i])) options.proposals.push_back(ids[i]);
         }
     }
     const sketch::SolveResult r = solveAt(input, "sketch", options);
@@ -150,7 +138,9 @@ Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveComma
     protocol::SketchSolveResult& m = out.message;
     m.status = sketch::nameOf(r.status);
     m.dof = r.dof;
+    // Projected geometry is fixed: it comes back from model.sync, not from here.
     for (const auto& p : r.geometry.points) {
+        if (p.fixed) continue;
         protocol::SolvedPoint sp;
         sp.id = p.id;
         sp.x = p.x;
@@ -158,20 +148,25 @@ Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveComma
         m.points.push_back(sp);
     }
     for (const auto& c : r.geometry.circles) {
+        if (c.fixed) continue;
         protocol::SolvedCircle sc;
         sc.id = c.id;
         sc.radius = c.radius;
         m.circles.push_back(sc);
     }
     if (command.diagnose && r.diagnosed) {
-        for (const auto& [id, state] : sketch::entityStates(r.geometry, r)) m.entities[id] = sketch::nameOf(state);
+        for (const auto& [id, state] : sketch::entityStates(r.geometry, r))
+            if (!sketch::isReserved(id)) m.entities[id] = sketch::nameOf(state);
         for (const auto& c : r.geometry.constraints) m.constraints[c.id] = "ok";
+        for (const auto& id : read.lostConstraints) m.constraints[id] = "lost";
         for (const auto& id : r.partiallyRedundant) m.constraints[id] = "partiallyRedundant";
         for (const auto& id : r.redundant) m.constraints[id] = "redundant";
         for (const auto& id : r.conflicting) m.constraints[id] = "conflicting";
     }
     // What is still free, in facts (the palette lists them); not while dragging, where only the geometry is wanted.
     if (command.diagnose && !command.drag && r.status == sketch::SolveStatus::Solved) {
+        // The freedom analysis decomposes the whole sketch once more; a cancel that came during the solve stops before it.
+        throwIfCancelled(cancelled, "Command \"sketch.solve\"");
         for (const sketch::FreedomFact& f : sketch::analyseFreedom(r.geometry).facts) {
             protocol::FreedomFact pf;
             pf.kind = f.kind;
@@ -184,9 +179,14 @@ Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveComma
     m.conflicting = r.conflicting;
     m.redundant = r.redundant;
     m.partiallyRedundant = r.partiallyRedundant;
+    if (r.explained) m.explained = *r.explained;
+    // Present whenever the request had proposals (empty: every one was kept); a lost proposal is neither kept nor dropped.
+    if (command.proposals) m.dropped = r.dropped;
+    if (r.proposalsCut) m.proposalsCut = true;
     for (const auto& [id, value] : r.reference) m.reference[id] = reportedValue(r.geometry, id, value);
-    m.frame = toProtocol(frameOf(command.plane));
+    m.frame = toProtocol(frame);
     m.problem = solveProblem(r);
+    if (!m.problem) m.problem = lostProblem(read, "The sketch");
     if (r.drag) {
         protocol::SketchDragResult dr;
         for (const auto& p : r.drag->points) {
@@ -204,8 +204,9 @@ Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveComma
     if (command.profiles && r.status == sketch::SolveStatus::Solved) {
         throwIfCancelled(cancelled, "Command \"sketch.solve\"");
         const auto tp = Clock::now();
-        const ProfileResult profiles = findRegions(r.geometry);
-        if (!m.problem) m.problem = intersectProblem(profiles);
+        // Projected ellipses and splines bound regions like projected arcs (none: the regions are exactly as before).
+        const std::optional<sketch::Sketch> withCurves = features::withProjectedCurves(r.geometry, command.projected ? &*command.projected : nullptr);
+        const ProfileResult profiles = findRegions(withCurves ? *withCurves : r.geometry, read.arcs);
         // A region is determined when every curve of its loops is. Without the element states nothing is known.
         std::map<std::string, std::string> states;
         const bool known = command.diagnose && r.diagnosed;
@@ -213,13 +214,16 @@ Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveComma
             for (const auto& [id, state] : sketch::entityStates(r.geometry, r)) states[id] = sketch::nameOf(state);
         const auto full = [&](const Loop& loop) {
             return std::all_of(loop.curves.begin(), loop.curves.end(), [&](const LoopCurve& c) {
-                const auto it = states.find(c.id);
+                // Projected geometry is fixed: it has no state and counts as determined.
+                if (isProjectedId(c.curve)) return true;
+                // An outline of a text ("t3.0") has the state of its text ("t3").
+                const auto it = states.find(elementOf(c.curve));
                 return it != states.end() && it->second == "full";
             });
         };
         PayloadWriter w;
         for (const RegionInfo& region : profiles.regions) {
-            const RegionTriangles tri = triangulateRegion(region, r.geometry);
+            const RegionTriangles tri = triangulateRegion(region, cancelled);
             protocol::Region pr;
             pr.key = region.key;
             pr.outer = region.outerIds();
@@ -239,13 +243,132 @@ Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveComma
     return out;
 }
 
+namespace {
+
+// A body during the rebuild: the cache entry that holds its current state, and every step that made it.
+struct LiveBody {
+    CachedBody* entry = nullptr;
+    const CachedStep* step = nullptr;
+    std::string stepId;              // the step whose result the body is now
+    std::vector<std::string> chain;  // every step that created or changed it, in order
+};
+
+// The running rebuild, as the step kinds see it (features::StepContext), and the body states it keeps.
+class Rebuild final : public features::StepContext {
+public:
+    Rebuild(const protocol::HalfCubeDocument& doc, DisplayAccuracy accuracy, const CancelCheck& cancelled)
+        : doc_(doc), accuracy_(accuracy), cancelled_(cancelled) {
+        // body id -> creating step (checkDocument made sure every listed body has one)
+        for (const auto& c : doc.components)
+            for (const auto& b : c.bodies) creator_[b.id] = b.createdBy;
+    }
+
+    const protocol::HalfCubeDocument& document() const override { return doc_; }
+    const std::string& path() const override { return path_; }
+    DisplayAccuracy accuracy() const override { return accuracy_; }
+    const CancelCheck& cancelled() const override { return cancelled_; }
+
+    std::optional<features::StepRecord> step(const std::string& id) const override {
+        const auto it = done_.find(id);
+        if (it == done_.end()) return std::nullopt;
+        return features::StepRecord{it->second->key, it->second->status, it->second->data.get()};
+    }
+    bool failed(const std::string& id) const override { return failed_.count(id) > 0; }
+    std::optional<features::BodyState> body(const std::string& id) const override {
+        const auto it = bodies_.find(id);
+        if (it == bodies_.end()) return std::nullopt;
+        return features::BodyState{it->second.entry->shape, it->second.stepId, it->second.step->key};
+    }
+    const std::string& creatorOf(const std::string& body) const override {
+        const auto it = creator_.find(body);
+        if (it == creator_.end()) throw EngineError(protocol::err::kInternal, "No component lists the body " + body + ".");
+        return it->second;
+    }
+    std::optional<std::string> endedBy(const std::string& body) const override {
+        const auto it = endedBy_.find(body);
+        if (it == endedBy_.end()) return std::nullopt;
+        return it->second;
+    }
+
+    void at(std::size_t index) { path_ = "document.timeline[" + std::to_string(index) + "]"; }
+
+    // Takes over what a step (built now or taken from the cache) left: its record for later steps, and unless it failed,
+    // the bodies it created or changed and the ones it ended.
+    void settle(const std::string& id, CachedStep& step) {
+        done_[id] = &step;
+        if (step.status.state == "error") {
+            failed_.insert(id);
+            return;
+        }
+        for (CachedBody& b : step.bodies) {
+            auto [it, isNew] = bodies_.try_emplace(b.id);
+            if (isNew) order_.push_back(b.id);
+            it->second.entry = &b;
+            it->second.step = &step;
+            it->second.stepId = id;
+            it->second.chain.push_back(id);
+        }
+        for (const std::string& body : step.ended) {
+            bodies_.erase(body);
+            endedBy_[body] = id;
+            protocol::EndedBody e;
+            e.body = body;
+            e.step = id;
+            ended_.push_back(std::move(e));
+        }
+    }
+
+    // An outcome must keep the rules of features::StepOutcome: nothing changes when the step failed, a body it creates
+    // is listed as created by it, a body it ends exists. Anything else is a bug of the kind.
+    void checkOutcome(const std::string& id, const features::StepOutcome& o) const {
+        const auto broken = [&](const std::string& what) { throw EngineError(protocol::err::kInternal, "Step " + id + ": " + what); };
+        if (o.status.state == "error" && (!o.bodies.empty() || !o.ended.empty())) broken("it failed but reports bodies it created, changed or ended.");
+        for (const auto& [body, shape] : o.bodies) {
+            if (bodies_.count(body)) continue;
+            if (endedBy_.count(body)) broken("it reports the body " + body + ", which step " + endedBy_.at(body) + " ended before.");
+            if (creatorOf(body) != id) broken("it creates the body " + body + ", which the document lists as created by " + creatorOf(body) + ".");
+        }
+        for (const std::string& body : o.ended)
+            if (!bodies_.count(body)) broken("it ends the body " + body + ", which does not exist at this point of the timeline.");
+    }
+
+    const std::vector<std::string>& order() const { return order_; }
+    LiveBody* live(const std::string& body) {
+        const auto it = bodies_.find(body);
+        return it == bodies_.end() ? nullptr : &it->second;
+    }
+    const std::vector<protocol::EndedBody>& ended() const { return ended_; }
+
+private:
+    const protocol::HalfCubeDocument& doc_;
+    DisplayAccuracy accuracy_;
+    const CancelCheck& cancelled_;
+    std::string path_;
+    std::map<std::string, std::string> creator_;
+    std::map<std::string, const CachedStep*> done_;  // steps built or taken from the cache in this rebuild
+    std::set<std::string> failed_;
+    std::map<std::string, LiveBody> bodies_;
+    std::vector<std::string> order_;  // bodies in the order the rebuild created them
+    std::map<std::string, std::string> endedBy_;
+    std::vector<protocol::EndedBody> ended_;
+};
+
+// The mesh key of a body: the hash of the key of the step whose result it is. A step that leaves several bodies adds the
+// body id, so every body has its own key; a step with one body keeps the key bodies always had.
+std::string meshKeyOf(const CachedStep& step, const std::string& body) {
+    return features::shortHash(step.bodies.size() == 1 ? step.key : step.key + "\nbody\n" + body);
+}
+
+} // namespace
+
 Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& command, const CancelCheck& cancelled) {
     const auto t0 = Clock::now();
     const protocol::HalfCubeDocument& doc = command.document;
-    checkDocument(doc);
+    checkDocument(doc, registry_);
     const std::set<std::string> previewed = command.previewFeatures ? std::set<std::string>(command.previewFeatures->begin(), command.previewFeatures->end())
                                                                     : std::set<std::string>{};
     const DisplayAccuracy accuracy = displayAccuracyOf(command.displayAccuracy);
+    const bool useCache = !command.noCache.value_or(false);
     revision_ = command.revision;
     bodyStep_.clear();
 
@@ -256,221 +379,144 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     double meshMs = 0.0, encodeMs = 0.0;
     std::set<std::string> present;
 
-    // The bodies as the rebuild has made them so far: a step that changes a body reads the state the steps before it
-    // left. A failed step leaves the body as it was, so later steps compute on its last good state.
-    struct BodyState {
-        ExtrudeStep* step = nullptr;  // the step whose result the body is now
-        std::vector<std::string> chain;  // every step that built or changed it, in order
-    };
-    std::map<std::string, BodyState> state;
-    std::map<std::string, std::string> creator;  // body id -> creating step (checkDocument made sure it is one newBody step)
-    for (const auto& c : doc.components)
-        for (const auto& b : c.bodies) creator[b.id] = b.createdBy;
-    std::set<std::string> failed;  // steps that failed in this rebuild
+    Rebuild rebuild(doc, accuracy, cancelled);
+    // Steps that are not built because they are switched off: step id -> the switched-off step (suppressed: true) it
+    // comes from, which is itself for that one.
+    std::map<std::string, std::string> suppressedBy;
+    bool behindMarker = false;
+    // Steps that ended the engine in this program run: not built, each fails with step_crashed. Their statuses
+    // live here, not in the cache, so the step is built again as soon as the application leaves it out.
+    const std::set<std::string> crashed = command.crashedSteps ? std::set<std::string>(command.crashedSteps->begin(), command.crashedSteps->end())
+                                                               : std::set<std::string>{};
+    std::map<std::string, CachedStep> crashedSteps;
 
     for (std::size_t i = 0; i < doc.timeline.size(); ++i) {
         throwIfCancelled(cancelled, "The rebuild of revision " + std::to_string(command.revision));
-        const std::string path = "document.timeline[" + std::to_string(i) + "]";
+        const protocol::Feature& feature = doc.timeline[i];
+        const features::FeatureKind& kind = registry_.of(feature);
+        const std::string& id = features::idOf(feature);
+        present.insert(id);
+        rebuild.at(i);
         const auto ts = Clock::now();
-        if (const auto* sf = std::get_if<protocol::SketchFeature>(&doc.timeline[i])) {
-            present.insert(sf->id);
-            const std::string key = "sketch\n" + protocol::toJsonValue(sf->plane).dump() + "\n" + protocol::toJsonValue(sf->sketch).dump();
-            auto it = sketches_.find(sf->id);
-            if (it != sketches_.end() && it->second.key == key) {
-                it->second.status.cached = true;
-                it->second.status.ms = msSince(ts);
-                m.steps.push_back(it->second.status);
-                if (it->second.status.state == "error") failed.insert(sf->id);
-                continue;
+
+        // Not built: behind the rollback marker, switched off, or in need of a step that is switched off. Such a step
+        // keeps its cache entry, so it comes back from the cache when it counts again with the same key.
+        protocol::StepStatus skipped;
+        skipped.featureId = id;
+        skipped.cached = false;
+        if (doc.rollbackBefore && *doc.rollbackBefore == id) behindMarker = true;
+        if (behindMarker) {
+            skipped.state = "rolledBack";
+        } else if (features::suppressedOf(feature)) {
+            skipped.state = "suppressed";
+            suppressedBy[id] = id;
+        } else {
+            for (const std::string& need : kind.needs(feature, rebuild)) {
+                const auto by = suppressedBy.find(need);
+                if (by == suppressedBy.end()) continue;
+                const std::string root = by->second;
+                skipped.state = "suppressed";
+                skipped.problem = features::makeProblem(
+                    protocol::problem::kUpstreamSuppressed,
+                    "Step " + id + " is not built: it needs step " + need +
+                        (root == need ? ", which is suppressed." : ", which is not built because it needs the suppressed step " + root + "."),
+                    {root});
+                suppressedBy[id] = root;
+                break;
             }
-            SketchStep step;
-            step.key = key;
-            step.frame = frameOf(sf->plane);
-            const sketch::Sketch input = toSketch(sf->sketch, path + ".sketch");
-            sketch::SolveOptions options;
-            options.diagnose = false;  // the rebuild needs the geometry, not the element states
-            const sketch::SolveResult r = solveAt(input, path + ".sketch", options);
-            step.status.featureId = sf->id;
-            step.status.problem = solveProblem(r);
-            if (r.status == sketch::SolveStatus::Solved) {
-                step.usable = true;
-                step.solved = r.geometry;
-                step.profiles = findRegions(r.geometry);
-                step.status.problem = intersectProblem(step.profiles);
-                step.status.state = step.status.problem ? "warning" : "ok";
-            } else {
-                step.status.state = "error";
-                failed.insert(sf->id);
-            }
-            step.status.ms = msSince(ts);
-            m.steps.push_back(step.status);
-            sketches_[sf->id] = std::move(step);
+        }
+        if (!skipped.state.empty()) {
+            skipped.ms = msSince(ts);
+            m.steps.push_back(std::move(skipped));
             continue;
         }
 
-        const auto& ef = std::get<protocol::ExtrudeFeature>(doc.timeline[i]);
-        present.insert(ef.id);
-        const bool join = ef.operation == "join";
-        const SketchStep* source = ef.profile ? &sketches_.at(ef.profile->sketch) : nullptr;
-        const auto stateOf = [&](const std::string& body) -> const BodyState* {
-            const auto s = state.find(body);
-            return s == state.end() ? nullptr : &s->second;
-        };
-        const BodyState* faceBody = ef.face ? stateOf(ef.face->body) : nullptr;
-        const BodyState* target = join ? stateOf(ef.body) : nullptr;
-
-        // The cache key holds every resolved input. A new body from a sketch region keeps the key it always had, so its mesh
-        // key (the hash of this key) stays the same for existing documents. Every other form names its inputs by the keys of
-        // the body states it reads (hashed, so a long chain of joins does not grow the key). The display accuracy is part of
-        // the key: a cached mesh of another quality must never be returned. Normal adds nothing.
-        std::string key;
-        if (source && !join) {
-            key = "extrude\n" + source->key + "\n" + ef.profile->region + "\n" + ef.extent + "\n" + exact(ef.distance.value) + "\n" + ef.id + "\n" + ef.body;
-        } else {
-            const auto stateKey = [](const BodyState* s) { return s ? shortHash(s->step->key) : std::string("-"); };
-            key = "extrude " + ef.operation + "\n" +
-                  (source ? "profile\n" + shortHash(source->key) + "\n" + ef.profile->region
-                          : "face\n" + ef.face->body + "\n" + ef.face->face + "\n" + stateKey(faceBody)) +
-                  "\n" + ef.extent + "\n" + exact(ef.distance.value) + "\n" + ef.id + "\n" + ef.body + "\n" + stateKey(target);
+        if (crashed.count(id)) {
+            CachedStep& step = crashedSteps[id];
+            step.status.featureId = id;
+            step.status.cached = false;
+            step.status.state = "error";
+            step.status.problem = features::makeProblem(
+                protocol::problem::kStepCrashed,
+                "Step " + id + " is not built: building it ended the engine before. Change or suppress it to build it again.", {id});
+            step.status.ms = msSince(ts);
+            m.steps.push_back(step.status);
+            rebuild.settle(id, step);
+            continue;
         }
-        if (accuracy != DisplayAccuracy::Normal) key += std::string("\naccuracy ") + nameOf(accuracy);
 
-        const auto settle = [&](ExtrudeStep& step) {
-            if (step.body) {
-                BodyState& s = state[ef.body];
-                s.step = &step;
-                s.chain.push_back(ef.id);
-            } else {
-                failed.insert(ef.id);
-            }
-        };
-        auto it = extrudes_.find(ef.id);
-        if (it != extrudes_.end() && it->second.key == key) {
+        features::StepKey key = kind.key(feature, rebuild);
+        // The display accuracy is part of the key of a step with bodies: a cached mesh of another quality must never be
+        // returned. Normal adds nothing, so the keys of existing documents stay as they were.
+        if (kind.buildsBodies() && accuracy != DisplayAccuracy::Normal) key.text += std::string("\naccuracy ") + nameOf(accuracy);
+        if (const auto it = steps_.find(id); useCache && it != steps_.end() && it->second.key == key.text && it->second.reportKey == key.reportOnly) {
             it->second.status.cached = true;
             it->second.status.ms = msSince(ts);
             m.steps.push_back(it->second.status);
-            settle(it->second);
+            rebuild.settle(id, it->second);
             continue;
         }
 
-        ExtrudeStep step;
-        step.key = key;
-        step.status.featureId = ef.id;
-        step.status.state = "error";
-        const auto upstreamBody = [&](const std::string& body) {
-            const std::string& by = creator.at(body);
-            return makeProblem(protocol::problem::kUpstreamFailed,
-                               "Extrusion " + ef.id + " needs body " + body + ", which its step " + by + " did not build.", {by});
-        };
-        ExtrudeParams params;
-        params.featureId = ef.id;
-        params.extent = ef.extent;
-        params.distance = ef.distance.value;
-        std::optional<ExtrudeOutcome> tool;
-        if (source) {
-            if (!source->usable) {
-                step.status.problem = makeProblem(protocol::problem::kUpstreamFailed,
-                                                  "Extrusion " + ef.id + " needs sketch " + ef.profile->sketch + ", which failed.", {ef.profile->sketch});
-            } else {
-                const RegionInfo* region = nullptr;
-                for (const auto& r : source->profiles.regions)
-                    if (r.key == ef.profile->region) region = &r;
-                if (!region && source->profiles.regions.empty()) {
-                    step.status.problem = makeProblem(protocol::problem::kProfileOpen,
-                                                      "Extrusion " + ef.id + ": sketch " + ef.profile->sketch + " has no closed region.", {ef.profile->sketch});
-                } else if (!region) {
-                    step.status.problem = makeProblem(protocol::problem::kProfileNotFound,
-                                                      "Extrusion " + ef.id + ": sketch " + ef.profile->sketch + " has no region " + ef.profile->region +
-                                                          " any more (its shape changed). Choose the profile again.",
-                                                      {ef.profile->region});
-                } else {
-                    tool = extrudeRegion(*region, source->solved, source->frame, params);
-                }
-            }
-        } else if (!faceBody) {
-            step.status.problem = upstreamBody(ef.face->body);
-        } else {
-            const Named* face = findNamed(faceBody->step->body->faces, ef.face->face);
-            const std::string madeBy = ef.face->face.substr(0, ef.face->face.find(':'));
-            if (face) {
-                // The input face's plane before this step, for the dialog's distance handle (a join usually consumes the face).
-                if (auto plane = facePlaneOf(*faceBody->step->body, *face)) step.status.inputPlane = std::move(*plane);
-                tool = extrudeFace(*faceBody->step->body, *face, ef.face->body, params);
-            } else if (failed.count(madeBy)) {
-                // The face belongs to a step that failed in this rebuild: that step is the cause, not the name.
-                step.status.problem = makeProblem(protocol::problem::kUpstreamFailed,
-                                                  "Extrusion " + ef.id + " starts from the face " + ef.face->face + ", which step " + madeBy + " makes; that step failed.",
-                                                  {madeBy});
-            } else {
-                step.status.problem = makeProblem(protocol::problem::kFaceNotFound,
-                                                  "Extrusion " + ef.id + ": body " + ef.face->body + " has no face " + ef.face->face +
-                                                      " at this point of the timeline (an earlier step removed it or cut it into pieces). Choose the face again.",
-                                                  {ef.face->body, ef.face->face});
-            }
-        }
-        // Every point of a body stays within the model extent. A profile extrusion cannot leave it (its sketch and distance are
-        // within it), but a face extrusion starts where an earlier step ended and can.
-        if (tool && tool->body) {
-            if (const auto reach = extentBeyondLimit(tool->body->shape)) {
-                tool->problem = extentProblem("Extrusion " + ef.id, ef.id, *reach);
-                tool->check.reset();
-                tool->body.reset();
-            }
-        }
-        if (tool && tool->body && join) {
-            if (!target) {
-                tool->problem = upstreamBody(ef.body);
-                tool->check.reset();
-                tool->body.reset();
-            } else {
-                tool = joinInto(*target->step->body, *tool->body, ef.id, ef.body);
-            }
-        }
-        if (tool) {
-            step.status.check = tool->check;
-            step.status.problem = tool->problem;
-            if (tool->body) {
-                step.status.state = "ok";
-                step.body = std::move(tool->body);
-            }
-        }
+        features::StepOutcome built = [&] {
+            // The note the crash handler writes when building this step ends the engine (core/crash_note.hpp).
+            const crash_note::Scope note(id, "building it");
+#if defined(HALFCUBE_TEST_COMMANDS)
+            testing::crashInStepIfAsked(id);
+#endif
+            return kind.build(feature, rebuild, key.resolved.get());
+        }();
+        // A cancel that came while the step was built ends the rebuild here, whatever the kind made of it: a kernel call
+        // stopped by it may look like an ordinary failure (a boolean with errors), and such an outcome must never become the
+        // cache entry of the step. The cancel request stays set until the command ends, so this check sees every cancel
+        // that came during build. Steps before this one keep their entries: they were finished before the cancel.
+        throwIfCancelled(cancelled, "The rebuild of revision " + std::to_string(command.revision));
+        rebuild.checkOutcome(id, built);
+        CachedStep step;
+        step.key = std::move(key.text);
+        step.reportKey = std::move(key.reportOnly);
+        step.status = std::move(built.status);
+        step.status.featureId = id;
+        step.status.cached = false;
+        step.data = std::move(built.data);
+        for (auto& [body, shape] : built.bodies) step.bodies.push_back(CachedBody{body, std::move(shape), std::nullopt});
+        step.ended = std::move(built.ended);
         step.status.ms = msSince(ts);
         m.steps.push_back(step.status);
-        ExtrudeStep& stored = extrudes_[ef.id] = std::move(step);
-        settle(stored);
+        CachedStep& stored = steps_[id] = std::move(step);
+        rebuild.settle(id, stored);
     }
 
     // One cache entry per step: steps that left the document (a cancelled preview, an undone step) are dropped.
-    std::erase_if(sketches_, [&](const auto& e) { return !present.count(e.first); });
-    std::erase_if(extrudes_, [&](const auto& e) { return !present.count(e.first); });
+    std::erase_if(steps_, [&](const auto& e) { return !present.count(e.first); });
 
-    // Each body once, in the order of the steps that create it, as its last good state. Only that state is meshed; the
-    // mesh is kept with the step, so an unchanged body comes back without meshing again.
+    // Each body once, in the order the rebuild created it, as its last good state. Only that state is meshed; the mesh is
+    // kept with the step, so an unchanged body comes back without meshing again.
     PayloadWriter w;
     double placeMs = 0.0;
-    for (const auto& feature : doc.timeline) {
-        const auto* ef = std::get_if<protocol::ExtrudeFeature>(&feature);
-        if (!ef || ef->operation != "newBody") continue;
-        const auto s = state.find(ef->body);
-        if (s == state.end()) continue;
-        ExtrudeStep& step = *s->second.step;
-        const std::string& last = s->second.chain.back();
-        if (!step.mesh) {
-            MeshedBody meshed = meshBody(*step.body, ef->body, last, shortHash(step.key), accuracy);
+    for (const std::string& bodyId : rebuild.order()) {
+        LiveBody* live = rebuild.live(bodyId);
+        if (!live) continue;  // a later step ended it
+        CachedBody& b = *live->entry;
+        if (!b.mesh) {
+            // Stoppable inside the mesher; a stopped mesh leaves the shape as it was and b.mesh empty, so the next sync meshes
+            // this body from scratch exactly as an uncancelled one would.
+            const crash_note::Scope note(live->stepId, "meshing body " + bodyId);
+            MeshedBody meshed = meshBody(b.shape, bodyId, live->stepId, meshKeyOf(*live->step, bodyId), accuracy, cancelled);
             meshMs += meshed.meshMs;
             encodeMs += meshed.encodeMs;
-            step.mesh = std::move(meshed);
+            b.mesh = std::move(meshed);
         }
         const auto tp = Clock::now();
-        bodyStep_[ef->body] = last;
-        protocol::BodyResult body = step.mesh->info;
-        body.preview = std::any_of(s->second.chain.begin(), s->second.chain.end(), [&](const std::string& id) { return previewed.count(id) > 0; });
-        const std::int64_t shift = w.addBlock(step.mesh->block);
+        bodyStep_[bodyId] = live->stepId;
+        protocol::BodyResult body = b.mesh->info;
+        body.preview = std::any_of(live->chain.begin(), live->chain.end(), [&](const std::string& id) { return previewed.count(id) > 0; });
+        const std::int64_t shift = w.addBlock(b.mesh->block);
         for (protocol::BufferRef* ref : {&body.mesh.positions, &body.mesh.normals, &body.mesh.indices, &body.mesh.triangleFace, &body.mesh.edgePoints})
             ref->offset += shift;
         m.bodies.push_back(std::move(body));
         placeMs += msSince(tp);
     }
+    if (!rebuild.ended().empty()) m.endedBodies = rebuild.ended();
     out.payload = std::move(w.bytes());
     encodeMs += placeMs;
 
@@ -487,29 +533,31 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     return out;
 }
 
-const Model::ExtrudeStep* Model::builtBody(const std::string& bodyId) const {
+const CachedBody* Model::builtBody(const std::string& bodyId) const {
     const auto owner = bodyStep_.find(bodyId);
     if (owner == bodyStep_.end()) return nullptr;
-    const auto step = extrudes_.find(owner->second);
-    if (step == extrudes_.end() || !step->second.body || !step->second.mesh) return nullptr;
-    return &step->second;
+    const auto step = steps_.find(owner->second);
+    if (step == steps_.end()) return nullptr;
+    for (const CachedBody& b : step->second.bodies)
+        if (b.id == bodyId && b.mesh) return &b;
+    return nullptr;
 }
 
 Answer<protocol::SurfaceCurvatureResult> Model::surfaceCurvature(const protocol::AnalysisSurfaceCurvatureCommand& command, const CancelCheck& cancelled) const {
     const auto t0 = Clock::now();
-    const ExtrudeStep* step = builtBody(command.body);
-    if (!step)
+    const CachedBody* built = builtBody(command.body);
+    if (!built)
         throw EngineError(protocol::err::kUnknownBody,
                           "analysis.surfaceCurvature: body " + command.body + " was not built by the last model.sync (revision " + std::to_string(revision_) +
                               "): its step failed, the body does not exist, or no model.sync came first. Only built bodies can be analysed.");
     // fine and veryFine only (the protocol enum); normal is no analysis level.
     const DisplayAccuracy accuracy = displayAccuracyOf(command.accuracy);
-    SurfaceAnalysis a = analyseSurface(*step->body, command.faces ? &*command.faces : nullptr, accuracy, cancelled);
+    SurfaceAnalysis a = analyseSurface(built->shape, command.faces ? &*command.faces : nullptr, accuracy, cancelled);
 
     Answer<protocol::SurfaceCurvatureResult> out;
     protocol::SurfaceCurvatureResult& m = out.message;
     m.body = command.body;
-    m.meshKey = step->mesh->info.meshKey;
+    m.meshKey = built->mesh->info.meshKey;
     m.revision = revision_;
     m.accuracy = command.accuracy;
     m.faces = std::move(a.faces);
@@ -529,14 +577,25 @@ Answer<protocol::EdgeCombResult> Model::edgeComb(const protocol::AnalysisEdgeCom
     Answer<protocol::EdgeCombResult> out;
     protocol::EdgeCombResult& m = out.message;
     std::vector<CombEdge> edges;
+    // The name of an edge is a single reference to it, resolved like the edge of a step (naming/resolve.hpp): the edge of exactly
+    // that name, or the one piece of it that is left. An edge that is gone, or was cut into several pieces, is missing; no other
+    // edge is taken instead. One name index per body, made when the first edge of that body is asked for.
+    std::map<std::string, naming::NameIndex> indexOf;
     for (const protocol::BodyEdgeRef& ref : command.edges) {
-        const ExtrudeStep* step = builtBody(ref.body);
-        const Named* named = step ? findNamed(step->body->edges, ref.edge) : nullptr;
+        const CachedBody* built = builtBody(ref.body);
+        const Named* named = nullptr;
+        if (built) {
+            const auto index = indexOf.try_emplace(ref.body, built->shape.edges).first;
+            named = index->second.resolve(ref.edge, naming::RefUse::Single).part();
+        }
         if (!named || BRep_Tool::Degenerated(TopoDS::Edge(named->shape))) {
             m.missing.push_back(ref);
             continue;
         }
-        edges.push_back({ref.body, step->mesh->info.meshKey, ref.edge, TopoDS::Edge(named->shape)});
+        // Two names of one edge (its own and its shorter one) are one edge.
+        const auto same = [&](const CombEdge& e) { return e.body == ref.body && e.name == named->name; };
+        if (std::any_of(edges.begin(), edges.end(), same)) continue;
+        edges.push_back({ref.body, built->mesh->info.meshKey, named->name, TopoDS::Edge(named->shape)});
     }
     EdgeCombAnalysis a = sampleEdgeComb(edges, command.teeth, cancelled);
     m.revision = revision_;

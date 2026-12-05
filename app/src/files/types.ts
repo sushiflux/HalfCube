@@ -41,6 +41,11 @@ export type FileErrorCode =
   | "HC-FILE-005"
   /** The container is built in a way HalfCube refuses (engine: refused_structure) or exceeds a size limit (engine: limit_exceeded). */
   | "HC-FILE-006"
+  /**
+   * The model of the document does not finish: computing exactly this document stopped the engine twice in this program run, so it
+   * is not computed again (engine hang guard). Not opened, closed again, or (a restored backup) kept open without bodies.
+   */
+  | "HC-FILE-007"
   /** Saving failed: no space left on the target drive (or the quota is used up). */
   | "HC-FILE-010"
   /** Saving failed: no permission to write (also a read-only file, folder or drive). */

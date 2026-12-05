@@ -23,6 +23,7 @@
 // direct manipulation into editable script code is deliberately not part of this design.)
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeModel } from "../model/editors.ts";
+import { documentScope } from "../document/expression-bindings.ts";
 import type { JsonSchema, ObjectParam, ObjectOf, ParamIssue, ParseEnv, Shape } from "./params.ts";
 import type { CommandWorkspace } from "./workspace.ts";
 
@@ -216,7 +217,7 @@ export class CommandRegistry {
     try {
       const e = this.entries.get(id);
       if (!e) return { ok: false, error: { code: "unknown_command", message: `There is no command "${id}".`, details: { id } } };
-      const env: ParseEnv = { settings: this.base.store.getSnapshot().settings };
+      const env: ParseEnv = { settings: this.base.store.getSnapshot().settings, scope: () => documentScope(this.base.store.getSnapshot()) };
       const parsed = e.params.parse(params, env, "");
       if (!parsed.ok) {
         return { ok: false, error: { code: "invalid_params", message: `${id}: ${parsed.issues.map((i) => i.message).join(" ")}`, details: { issues: parsed.issues } } };

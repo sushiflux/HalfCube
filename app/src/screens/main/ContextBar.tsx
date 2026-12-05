@@ -12,8 +12,8 @@ import { Glyph } from "../../ui/Glyph.tsx";
 
 export interface ContextBarProps {
   componentName: string;
-  /** Name and plane of the sketch being edited. */
-  sketch: { name: string; planeLabel: string } | null;
+  /** Name of the sketch being edited and where it lies, as the whole phrase ("Ebene Oben (XY)", "auf Fläche von Körper1"). */
+  sketch: { name: string; contextPlane: string } | null;
 }
 
 export function ContextBar({ componentName, sketch }: ContextBarProps) {
@@ -48,11 +48,11 @@ export function ContextBar({ componentName, sketch }: ContextBarProps) {
           <b className="font-semibold">{componentName}</b>
         )}
       </span>
-      <span className="inline-flex items-center gap-1.5 font-medium text-muted">
+      <span className="inline-flex items-center gap-1.5 font-medium text-muted" data-testid="context-plane">
         <span className="flex text-[14px]">
           <Glyph name={sketch ? "plane" : "info"} />
         </span>
-        {sketch ? t("main.context.onPlane", { plane: sketch.planeLabel }) : t("main.context.single")}
+        {sketch ? sketch.contextPlane : t("main.context.single")}
       </span>
     </div>
   );

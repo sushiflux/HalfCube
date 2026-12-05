@@ -36,6 +36,16 @@ export interface FileProblem {
   writtenBy?: string | undefined;
   /** More lines for the details (the first problems of a history that failed the document check). */
   extra?: readonly string[] | undefined;
+  /**
+   * HC-FILE-007: what became of the document. notOpened: refused before it replaced anything; closed: it was open and was closed
+   * again; kept: a restored backup with unsaved work, kept open without bodies.
+   */
+  refusal?: "notOpened" | "closed" | "kept" | undefined;
+}
+
+/** HC-FILE-007: the engine client refused to compute the document (it stopped the engine twice); `error` is its complete text. */
+export function problemFromRefusal(error: Error, name: string, refusal: "notOpened" | "closed" | "kept"): FileProblem {
+  return { code: "HC-FILE-007", name, refusal, engineMessage: error.message };
 }
 
 export interface ProblemText {
@@ -112,7 +122,7 @@ function writtenByOf(message: string): string | undefined {
   return m?.[1];
 }
 
-const KEY: Record<FileErrorCode, "e001" | "e002" | "e003" | "e004" | "e005" | "e006" | "e010" | "e011" | "e012" | "e013" | "e014" | "e015" | "e016" | "e020" | "e021" | "e030"> = {
+const KEY: Record<Exclude<FileErrorCode, "HC-FILE-007">, "e001" | "e002" | "e003" | "e004" | "e005" | "e006" | "e010" | "e011" | "e012" | "e013" | "e014" | "e015" | "e016" | "e020" | "e021" | "e030"> = {
   "HC-FILE-001": "e001",
   "HC-FILE-002": "e002",
   "HC-FILE-003": "e003",
@@ -145,6 +155,10 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
   modelExtent: "files.limit.modelExtent",
   sketchConstraints: "files.limit.sketchConstraints",
   sketchGeometry: "files.limit.sketchGeometry",
+  projectedGeometry: "files.limit.projectedGeometry",
+  patternInstances: "files.limit.patternInstances",
+  patternValues: "files.limit.patternValues",
+  curveCuts: "files.limit.curveCuts",
 };
 
 /**
@@ -174,12 +188,17 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "jsonDepth":
     case "sketchConstraints":
     case "sketchGeometry":
+    case "projectedGeometry":
+    case "patternInstances":
+    case "patternValues":
+    case "curveCuts":
       return number;
   }
 }
 
 /** The words of a problem in the language of the page. */
 export function problemText(t: Translate, language: Language, problem: FileProblem): ProblemText {
+  if (problem.code === "HC-FILE-007") return refusalText(t, problem);
   const key = KEY[problem.code];
   const k = (suffix: string) => `files.problem.${key}.${suffix}` as MessageKey;
   const params: Record<string, string | number> = { name: problem.name };
@@ -216,6 +235,25 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
   if (problem.engineMessage) blocks.push({ kind: "code", text: `${t("files.problem.engineMessage")}: ${problem.engineMessage}` });
   for (const line of problem.extra ?? []) blocks.push({ kind: "code", text: line });
 
-  const text = t(textKey, params);
+  let text = t(textKey, params);
+  // Too many copied values: besides the limit, how many places a pattern of the source the engine named may have (files.limit.patternValuesPlaces).
+  const limit = problem.code === "HC-FILE-006" ? problem.limit : undefined;
+  if (limit?.what === "patternValues" && limit.perPlace !== undefined && limit.maxPlaces !== undefined) {
+    text = `${text} ${t(limit.maxPlaces < 2 ? "files.limit.patternValuesNone" : "files.limit.patternValuesPlaces", { places: limit.maxPlaces, perPlace: limit.perPlace, max: limit.allowed })}`;
+  }
   return { code: problem.code, headline: t(k("headline"), params), text, details: [{ kind: "text", text }, ...blocks] };
+}
+
+/** HC-FILE-007 (engine hang guard): the words live in the engineWatch block of the catalogue. */
+function refusalText(t: Translate, problem: FileProblem): ProblemText {
+  const params = { name: problem.name, what: t("engineWatch.refused.whatModel") };
+  const variant = problem.refusal ?? "notOpened";
+  const headline = t(variant === "kept" ? "engineWatch.refused.fileHeadlineKept" : "engineWatch.refused.fileHeadline", params);
+  const text = t(
+    variant === "kept" ? "engineWatch.refused.fileTextKept" : variant === "closed" ? "engineWatch.refused.fileTextClosed" : "engineWatch.refused.fileText",
+    params,
+  );
+  const details: ErrorBlock[] = [{ kind: "text", text }];
+  if (problem.engineMessage) details.push({ kind: "code", text: `${t("files.problem.engineMessage")}: ${problem.engineMessage}` });
+  return { code: problem.code, headline, text, details };
 }

@@ -62,7 +62,13 @@ export interface ViewportStyle {
    * in the same colour (extrude preview). The primary colour has at least 3:1 against the view colour and
    * the lit top of a body in every theme and mode (tested), so the edges read over both the body and the grid.
    */
-  preview: { fill: string; fillOpacity: number; edge: LineStyle };
+  preview: {
+    fill: string;
+    fillOpacity: number;
+    edge: LineStyle;
+    /** A preview body drawn as an outline only (a copy left out of a pattern): no fill, the same colour and weight as `edge` in a finer dash. */
+    outlineEdge: LineStyle;
+  };
   /**
    * The flat fills of pickable profiles (extrude command). At rest the fill uses the profile colour, hovered and selected ones use the
    * hover and selection colours at a higher opacity plus an outline in the line style of that state, so the three states differ in
@@ -96,12 +102,39 @@ export interface ViewportStyle {
   axisDashed: AxisDashedValues;
   /** The origin planes in their three states, from the theme's plane values (see ViewportDesign.planeChooseFactor). */
   plane: Record<PlaneState, PlaneLook>;
+  /** Construction planes, axes and points (construction.ts): the look values of the theme; the colour, weight and dash are the line kind "datum". */
+  datum: DatumLookValues;
+  /** The cosmetic thread (thread-cosmetic.ts): the colour and weight of its fine lines and the gap of its open three-quarter circle in degrees. */
+  thread: { color: string; width: number; gapDegrees: number };
   /** The origin point: a disc in the body-edge colour inside a ring in the view colour. Sizes in CSS px. */
   originPoint: { radiusPx: number; haloRadiusPx: number; color: string; haloColor: string; haloOpacity: number };
   /** Light strengths, surface roughness, exposure and the ground shadow of the shaded bodies, for the theme's mode. */
   lighting: ViewportLighting;
   /** The lines of the curvature comb (analysis-style.ts). */
   analysis: AnalysisStyle;
+}
+
+/** The theme's values for construction geometry (ViewportDesign.datum*), as the renderer and construction.ts take them. */
+export interface DatumLookValues {
+  /** Fill of a plane at rest, and what hover and selection add to it (0..1, encoded as in CSS). */
+  fillOpacity: number;
+  hoverFillAdd: number;
+  selectedFillAdd: number;
+  /** Line weight factors under the pointer and when selected. */
+  hoverWidthFactor: number;
+  selectedWidthFactor: number;
+  /** A plane's frame and corner brackets as shares of the line weight; a bracket arm as a share of its edge. */
+  planeFrameFactor: number;
+  bracketFactor: number;
+  bracketShare: number;
+  /** Half length of an axis end tick and half diagonal of a point's rhombus (CSS px). */
+  tickPx: number;
+  rhombusPx: number;
+  /** Fill of a point's rhombus at rest (hover and selection add the same as for a plane). */
+  pointFillOpacity: number;
+  /** The part of an axis inside a body: opacity share and dash pattern. */
+  hiddenOpacity: number;
+  hiddenDash: readonly number[];
 }
 
 /** The three states of an origin plane: quiet at rest, stronger while a sketch plane is chosen, strongest under the pointer. */
@@ -195,7 +228,12 @@ export function styleFromTheme(themeKey: ThemeKey, mode: Mode): ViewportStyle {
       haloWidthPx: d.haloWidth,
       haloOpacity: o.halo,
     },
-    preview: { fill: tokens.primary, fillOpacity: o.previewFill, edge: { color: tokens.primary, width: theme.weights.bodyEdge, dash: parseDash(d.previewEdgeDash) } },
+    preview: {
+      fill: tokens.primary,
+      fillOpacity: o.previewFill,
+      edge: { color: tokens.primary, width: theme.weights.bodyEdge, dash: parseDash(d.previewEdgeDash) },
+      outlineEdge: { color: tokens.primary, width: theme.weights.bodyEdge, dash: parseDash(d.previewOutlineDash) },
+    },
     profile: {
       rest: { color: tokens.profileFill, opacity: o.profileFill },
       hover: { color: lines.hover.color, opacity: o.profileHover, outline: lines.hover },
@@ -214,6 +252,22 @@ export function styleFromTheme(themeKey: ThemeKey, mode: Mode): ViewportStyle {
     },
     axis: { restWidthFactor: d.axisRestWidthFactor, restOpacity: o.axisRest, hoverWidthFactor: d.axisHoverWidthFactor, hoverFadeBoost: d.axisHoverFadeBoost },
     axisDashed: { dash: parseDash(d.axisDash), widthFactor: d.axisDashWidthFactor, negativeOpacity: d.axisNegativeOpacity, negativeHoverOpacity: d.axisNegativeHoverOpacity },
+    thread: { color: tokens.muted, width: d.threadWeight, gapDegrees: d.threadGapDegrees },
+    datum: {
+      fillOpacity: o.datumFill,
+      hoverFillAdd: d.datumHoverFillAdd,
+      selectedFillAdd: d.datumSelectedFillAdd,
+      hoverWidthFactor: d.datumHoverWidthFactor,
+      selectedWidthFactor: d.datumSelectedWidthFactor,
+      planeFrameFactor: d.datumPlaneFrameFactor,
+      bracketFactor: d.datumBracketFactor,
+      bracketShare: d.datumBracketShare,
+      tickPx: d.datumTickPx,
+      rhombusPx: d.datumRhombusPx,
+      pointFillOpacity: d.datumPointFill,
+      hiddenOpacity: d.datumHiddenOpacity,
+      hiddenDash: parseDash(d.datumHiddenDash),
+    },
     plane: {
       rest: { fillOpacity: o.plane, lineWidth: theme.weights.plane, lineOpacity: d.planeRestLineOpacity },
       choose: { fillOpacity: Math.min(d.planeFillMax, o.plane * d.planeChooseFactor), lineWidth: theme.weights.plane * d.planeChooseWidthFactor, lineOpacity: d.planeChooseLineOpacity },

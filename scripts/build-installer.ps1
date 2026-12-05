@@ -278,11 +278,18 @@ try {
             Say 'WARNUNG: dumpbin.exe nicht gefunden, die Importe der Engine-DLLs werden nicht gegen die Laufzeitliste geprueft.'
         } else {
             $imported = @{}
+            $importedOcct = @{}
             foreach ($f in ($engineFiles | Where-Object { $_.Extension -in @('.exe', '.dll') })) {
                 foreach ($line in (& $dumpbin /dependents $f.FullName)) {
                     if ($line -match '^\s+((?:vcruntime|msvcp|concrt|vccorlib|vcomp|vcamp)\w*\.dll)\s*$') { $imported[$Matches[1].ToLowerInvariant()] = $true }
+                    if ($line -match '^\s+(TK\w+\.dll)\s*$') { $importedOcct[$Matches[1].ToLowerInvariant()] = $true }
                 }
             }
+            # Every OCCT toolkit a shipped program imports must be in the engine folder (a stale build folder from before a new toolkit
+            # such as TKHLR or TKHelix would otherwise ship an engine that does not start).
+            $shipped = @($engineFiles | ForEach-Object { $_.Name.ToLowerInvariant() })
+            $absent = @($importedOcct.Keys | Where-Object { $_ -notin $shipped })
+            if ($absent.Count -gt 0) { throw "Die Engine importiert OCCT-Bibliotheken, die im Engine-Ordner fehlen: $($absent -join ', '). Engine neu bauen (engine\scripts\build-windows.ps1)." }
             $missing = @($imported.Keys | Where-Object { $_ -notin $crtNames })
             if ($missing.Count -gt 0) { throw "Die ausgelieferten Programme importieren Laufzeitdateien, die nicht in der Liste stehen: $($missing -join ', '). Liste in scripts\build-installer.ps1, NOTICE und third_party\licenses\vcrt-notice.txt anpassen." }
             $unused = @($crtNames | Where-Object { -not $imported.ContainsKey($_) })

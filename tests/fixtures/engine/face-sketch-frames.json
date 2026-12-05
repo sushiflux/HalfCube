@@ -1,0 +1,576 @@
+{
+  "$comment": "Shared cases of the sketch frame on a body face, read by the engine's unit tests (face_sketch_test.cpp) and the app's Vitest. defaultUp: the up direction a new sketch on a face with this outward normal stores. frames: the frame of a sketch from a point of the face's plane, its outward normal and the stored up direction; turned: the stored up lay within 1 degree of the normal and the axes were chosen again (warning sketch_plane_turned). Expected values are closed forms per case. Compare with the tolerance.",
+  "tolerance": 1e-12,
+  "defaultUp": [
+    {
+      "name": "top (+Z): v +Y like the plane xy",
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "up": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      }
+    },
+    {
+      "name": "underside (-Z): u +X, v -Y",
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": -1
+      },
+      "up": {
+        "x": 0,
+        "y": -1,
+        "z": 0
+      }
+    },
+    {
+      "name": "front (-Y): v up the face",
+      "normal": {
+        "x": 0,
+        "y": -1,
+        "z": 0
+      },
+      "up": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      }
+    },
+    {
+      "name": "right (+X)",
+      "normal": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "up": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      }
+    },
+    {
+      "name": "45 degrees between front and top",
+      "normal": {
+        "x": 0,
+        "y": -0.7071067811865476,
+        "z": 0.7071067811865476
+      },
+      "up": {
+        "x": 0,
+        "y": 0.7071067811865476,
+        "z": 0.7071067811865476
+      }
+    },
+    {
+      "name": "0.5 degrees off horizontal about X counts as horizontal",
+      "normal": {
+        "x": 0,
+        "y": -0.008726535498373935,
+        "z": 0.9999619230641713
+      },
+      "up": {
+        "x": 0,
+        "y": 0.9999619230641713,
+        "z": 0.008726535498373935
+      }
+    },
+    {
+      "name": "0.5 degrees off horizontal about Y counts as horizontal",
+      "normal": {
+        "x": 0.008726535498373935,
+        "y": 0,
+        "z": 0.9999619230641713
+      },
+      "up": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      }
+    },
+    {
+      "name": "2 degrees off horizontal is a side face (Z into the plane)",
+      "normal": {
+        "x": 0,
+        "y": -0.03489949670250097,
+        "z": 0.9993908270190958
+      },
+      "up": {
+        "x": 0,
+        "y": 0.9993908270190958,
+        "z": 0.03489949670250097
+      }
+    },
+    {
+      "name": "normal not unit length",
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 7
+      },
+      "up": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      }
+    }
+  ],
+  "frames": [
+    {
+      "name": "top face of the 60 x 40 x 10 box",
+      "point": {
+        "x": 5,
+        "y": 7,
+        "z": 10
+      },
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "up": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      },
+      "turned": false,
+      "frame": {
+        "origin": {
+          "x": 0,
+          "y": 0,
+          "z": 10
+        },
+        "u": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        "normal": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        }
+      }
+    },
+    {
+      "name": "underside",
+      "point": {
+        "x": 3,
+        "y": 4,
+        "z": -2
+      },
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": -1
+      },
+      "up": {
+        "x": 0,
+        "y": -1,
+        "z": 0
+      },
+      "turned": false,
+      "frame": {
+        "origin": {
+          "x": 0,
+          "y": 0,
+          "z": -2
+        },
+        "u": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": -1,
+          "z": 0
+        },
+        "normal": {
+          "x": 0,
+          "y": 0,
+          "z": -1
+        }
+      }
+    },
+    {
+      "name": "front side (-Y) like the plane xz",
+      "point": {
+        "x": 1,
+        "y": -20,
+        "z": 3
+      },
+      "normal": {
+        "x": 0,
+        "y": -1,
+        "z": 0
+      },
+      "up": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "turned": false,
+      "frame": {
+        "origin": {
+          "x": 0,
+          "y": -20,
+          "z": 0
+        },
+        "u": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        "normal": {
+          "x": 0,
+          "y": -1,
+          "z": 0
+        }
+      }
+    },
+    {
+      "name": "back side (+Y)",
+      "point": {
+        "x": 0,
+        "y": 40,
+        "z": 0
+      },
+      "normal": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      },
+      "up": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "turned": false,
+      "frame": {
+        "origin": {
+          "x": 0,
+          "y": 40,
+          "z": 0
+        },
+        "u": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        "normal": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      }
+    },
+    {
+      "name": "right side (+X) like the plane yz",
+      "point": {
+        "x": 60,
+        "y": 3,
+        "z": 4
+      },
+      "normal": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "up": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "turned": false,
+      "frame": {
+        "origin": {
+          "x": 60,
+          "y": 0,
+          "z": 0
+        },
+        "u": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        "normal": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "name": "left side (-X)",
+      "point": {
+        "x": -5,
+        "y": 2,
+        "z": 2
+      },
+      "normal": {
+        "x": -1,
+        "y": 0,
+        "z": 0
+      },
+      "up": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "turned": false,
+      "frame": {
+        "origin": {
+          "x": -5,
+          "y": 0,
+          "z": 0
+        },
+        "u": {
+          "x": 0,
+          "y": -1,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        "normal": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    {
+      "name": "inclined 45 degrees: origin is the model origin moved onto the plane",
+      "point": {
+        "x": 0,
+        "y": 0,
+        "z": 10
+      },
+      "normal": {
+        "x": 0,
+        "y": -0.7071067811865476,
+        "z": 0.7071067811865476
+      },
+      "up": {
+        "x": 0,
+        "y": 0.7071067811865476,
+        "z": 0.7071067811865476
+      },
+      "turned": false,
+      "frame": {
+        "origin": {
+          "x": 0,
+          "y": -5,
+          "z": 5
+        },
+        "u": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": 0.7071067811865476,
+          "z": 0.7071067811865476
+        },
+        "normal": {
+          "x": 0,
+          "y": -0.7071067811865476,
+          "z": 0.7071067811865476
+        }
+      }
+    },
+    {
+      "name": "stored up not unit length and turned in the plane",
+      "point": {
+        "x": 0,
+        "y": 0,
+        "z": 10
+      },
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "up": {
+        "x": 1,
+        "y": 1,
+        "z": 0
+      },
+      "turned": false,
+      "frame": {
+        "origin": {
+          "x": 0,
+          "y": 0,
+          "z": 10
+        },
+        "u": {
+          "x": 0.7071067811865476,
+          "y": -0.7071067811865476,
+          "z": 0
+        },
+        "v": {
+          "x": 0.7071067811865476,
+          "y": 0.7071067811865476,
+          "z": 0
+        },
+        "normal": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        }
+      }
+    },
+    {
+      "name": "stored up with a part along the normal: only its part in the plane counts",
+      "point": {
+        "x": 0,
+        "y": 0,
+        "z": 10
+      },
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "up": {
+        "x": 0,
+        "y": 2,
+        "z": 5
+      },
+      "turned": false,
+      "frame": {
+        "origin": {
+          "x": 0,
+          "y": 0,
+          "z": 10
+        },
+        "u": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        "normal": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        }
+      }
+    },
+    {
+      "name": "the face turned onto its up direction: axes chosen again (warning)",
+      "point": {
+        "x": 0,
+        "y": 40,
+        "z": 0
+      },
+      "normal": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      },
+      "up": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      },
+      "turned": true,
+      "frame": {
+        "origin": {
+          "x": 0,
+          "y": 40,
+          "z": 0
+        },
+        "u": {
+          "x": -1,
+          "y": 0,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        },
+        "normal": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        }
+      }
+    },
+    {
+      "name": "up within 1 degree of the normal falls back too",
+      "point": {
+        "x": 0,
+        "y": 0,
+        "z": 10
+      },
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "up": {
+        "x": 0,
+        "y": 0.008726535498373935,
+        "z": 0.9999619230641713
+      },
+      "turned": true,
+      "frame": {
+        "origin": {
+          "x": 0,
+          "y": 0,
+          "z": 10
+        },
+        "u": {
+          "x": 1,
+          "y": 0,
+          "z": 0
+        },
+        "v": {
+          "x": 0,
+          "y": 1,
+          "z": 0
+        },
+        "normal": {
+          "x": 0,
+          "y": 0,
+          "z": 1
+        }
+      }
+    }
+  ]
+}

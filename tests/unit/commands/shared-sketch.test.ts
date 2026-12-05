@@ -8,7 +8,7 @@ import { CommandRegistry } from "../../../app/src/commands/registry.ts";
 import { CommandWorkspace } from "../../../app/src/commands/workspace.ts";
 import { object } from "../../../app/src/commands/params.ts";
 import type { ExtrudeFeature, SketchFeature } from "../../../app/src/document/types.ts";
-import { ExtrudeCommand } from "../../../app/src/screens/main/extrude-command.ts";
+import { ExtrudeCommand } from "../../../app/src/steps/extrude/extrude-command.ts";
 import { okResult, regionsOf, setup, undoDepth } from "./helpers.ts";
 
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));

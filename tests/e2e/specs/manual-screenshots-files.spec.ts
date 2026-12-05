@@ -6,10 +6,10 @@
 // through the DevTools protocol at 1280 x 800 CSS pixels and scale 2, theme "Präzision", light, with made-up demo data only. The
 // native file dialogs are answered by the test. The folder of the throw-away files is replaced by a made-up path in the text of the
 // page before a figure is taken, so no real path is ever visible.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CDPSession, Locator, Page } from "@playwright/test";
+import type { CDPSession, Page } from "@playwright/test";
 import { launchElectron, type LaunchedElectron } from "../support/electron-app.ts";
 import {
   expect,
@@ -25,37 +25,12 @@ import {
   writeLock,
   type FilesHarness,
 } from "../support/files.ts";
-import { settleMotion } from "../support/layout.ts";
-import { repoRoot } from "../support/paths.ts";
+import { DOCUMENT_FORMAT } from "../../../app/src/document/types.ts";
+import { around, capture, languages, manualDisabled, saver, settle, VIEWPORT, type Lang } from "../support/manual-shots.ts";
 
-const languages = ["de", "en"] as const;
-type Lang = (typeof languages)[number];
-
-const out = process.env.HALFCUBE_MANUAL_SHOTS;
-const targetDir = (lang: Lang): string => (out === "1" ? join(repoRoot, "docs", "handbuch", lang, "bilder") : join(out ?? "", lang));
-const VIEWPORT = { width: 1280, height: 800 } as const;
 /** The path shown instead of the real folder of the throw-away files. */
 const SHOWN_FOLDER: Record<Lang, string> = { de: String.raw`C:\Users\Anna\Dokumente\Konstruktion`, en: String.raw`C:\Users\Anna\Documents\Designs` };
 const FILE_NAME: Record<Lang, string> = { de: "Halterung.hcube", en: "Bracket.hcube" };
-
-async function settle(page: Page): Promise<void> {
-  // Dialogs fade in; the figure is taken when they are fully shown.
-  await settleMotion(page);
-}
-
-async function capture(cdp: CDPSession, rect: { x: number; y: number; width: number; height: number }): Promise<Buffer> {
-  const { data } = await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...rect, scale: 1 } });
-  return Buffer.from(data, "base64");
-}
-
-/** A picture of `target` plus `pad` CSS pixels on every side. */
-async function around(cdp: CDPSession, target: Locator, pad: number): Promise<Buffer> {
-  const box = await target.boundingBox();
-  if (!box) throw new Error("The element to capture has no box.");
-  const x = Math.max(0, box.x - pad);
-  const y = Math.max(0, box.y - pad);
-  return capture(cdp, { x, y, width: Math.min(VIEWPORT.width - x, box.width + 2 * pad), height: Math.min(VIEWPORT.height - y, box.height + 2 * pad) });
-}
 
 /** Replaces the real folder of the demo files by the made-up one in every text of the page (the page's own data stays). */
 async function hideRealFolder(page: Page, realFolder: string, shown: string): Promise<void> {
@@ -88,15 +63,13 @@ async function showMain(launched: LaunchedElectron, lang: Lang): Promise<{ page:
 }
 
 test.describe("manual figures: files", () => {
-  test.skip(out === undefined || out === "", "only when HALFCUBE_MANUAL_SHOTS is set");
+  test.skip(manualDisabled, "only when HALFCUBE_MANUAL_SHOTS is set");
   test.setTimeout(300_000);
 
   for (const lang of languages) {
     test(`figures of the file chapter (${lang})`, async () => {
       const dir = mkdtempSync(join(tmpdir(), "halfcube-manual-files-"));
-      const shots = targetDir(lang);
-      mkdirSync(shots, { recursive: true });
-      const save = (name: string, body: Buffer) => writeFileSync(join(shots, `${name}.png`), body);
+      const save = saver(lang);
       let first: LaunchedElectron | undefined;
       let second: LaunchedElectron | undefined;
       try {
@@ -161,7 +134,7 @@ test.describe("manual figures: files", () => {
 
         // Figure: a project of a newer HalfCube is refused with a complete message.
         const newer = files.path(lang === "de" ? "Zukunft.hcube" : "Future.hcube");
-        writeFileSync(newer, newerFormatFile(2, "2027.3.1.1.1"));
+        writeFileSync(newer, newerFormatFile(DOCUMENT_FORMAT + 1, "2027.3.1.1.1"));
         await files.answerOpen(newer);
         await page.keyboard.press("Control+o");
         await expect(page.getByTestId("file-problem")).toBeVisible();

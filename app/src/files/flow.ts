@@ -8,14 +8,19 @@
 // - A save packs the snapshot taken at the start, marks exactly that snapshot saved, and leaves the user where he was.
 // - Every failure is shown (a problem dialog), the document stays as it was, and a failed save never loses changes.
 // - One operation at a time: a second one waits for the first (also the close question).
+// - A document whose model stopped the engine twice (engine hang guard) is not put into the window; when that only shows after it
+//   was put there, or when the user cancels its first computation, it is closed again, unless it holds unsaved work (a restored
+//   backup), which stays open without bodies.
 import { isCommandError } from "../engine/errors.ts";
+import { recalculateOpened } from "../document/expression-bindings.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
 import type { Translate } from "../i18n/core.ts";
 import type { Language } from "../i18n/types.ts";
 import { fileNotices, type NoticeStore } from "./notices.ts";
 import { DocumentCheckFailure, type FileEngine, type UnpackedDocument } from "./file-engine.ts";
-import { problemFromBridge, problemFromDocumentCheck, problemFromPack, problemFromUnpack, type FileProblem } from "./problem.ts";
+import type { ModelEngineEvent } from "../model/model-sync.ts";
+import { problemFromBridge, problemFromDocumentCheck, problemFromPack, problemFromRefusal, problemFromUnpack, type FileProblem } from "./problem.ts";
 import type { Asker, SaveContext } from "./prompts.ts";
 import { RecoveryDialogModel } from "./recovery-model.ts";
 import type { DialogLabels, FileErrorCode, FilesBridge, RecoveryBridge, RecoveryEntryInfo } from "./types.ts";
@@ -44,6 +49,8 @@ export interface FileHost {
   thumbnail?: (maxSide: number) => Promise<Uint8Array | null>;
   /** Ends what is open before the document is replaced (a sketch, a running command); never throws. */
   prepareReplace?: () => Promise<void>;
+  /** A document was opened and some of its values differed from their formulas: that many were calculated again (the formula counts). */
+  recalculated?: (count: number) => void;
 }
 
 /** Writes the entry of the open document to the recovery folder; the flow tells it when the document is another one. */
@@ -78,6 +85,8 @@ export interface FileFlowDeps {
   /** The language and the translate function at this moment (they change while the program runs). */
   text: () => { t: Translate; language: Language };
   autosave?: AutosaveControl;
+  /** Whether the engine client would refuse to compute a document (it stopped the engine twice); ModelSync.refusalFor. */
+  modelGuard?: { refusalFor(document: HalfCubeDocument): Error | null };
   identity?: IdentityStore;
   newRecoveryId?: () => string;
   now?: () => Date;
@@ -242,6 +251,13 @@ export class FileFlow {
         await this.showProblem(this.unpackProblem(error, name));
         return "failed";
       }
+      const refused = this.deps.modelGuard?.refusalFor(unpacked.doc);
+      if (refused) {
+        // The entry stays on disk; nothing in the window changes.
+        if (reply.original && reply.original.token !== this.state.token) await bridge.release(reply.original.token);
+        await this.showProblem(problemFromRefusal(refused, name, "notOpened"));
+        return "failed";
+      }
       await this.host.prepareReplace?.();
       const original = reply.original;
       await this.replaceWith(unpacked.doc, {
@@ -251,6 +267,32 @@ export class FileFlow {
       });
       if (original?.lock === "unavailable") this.lockNotice(original.displayName);
       if (reply.originalError) this.deps.notices?.show(this.restoreOriginalNotice(reply.originalError.systemText));
+      return "done";
+    });
+  }
+
+  /**
+   * The model of the document that was just opened or restored did not get computed (ModelSync.onEngineEvent with context "open"):
+   * the user cancelled its computation, or the engine client refused it. An unchanged opened document is closed again (a fresh
+   * document takes its place); one with unsaved work (a restored backup) stays open, because closing it would delete its recovery
+   * entry. A refusal is shown as HC-FILE-007. Events about another document than the one in the window are ignored.
+   */
+  modelTrouble(event: ModelEngineEvent): Promise<FileOutcome> {
+    if (event.context !== "open") return Promise.resolve("cancelled");
+    return this.run("HC-FILE-001", async () => {
+      const { store } = this.deps;
+      if (store.getSnapshot() !== event.document) return "cancelled";
+      const name = this.name;
+      const keep = store.isDirty;
+      if (!keep) {
+        await this.host.prepareReplace?.();
+        if (store.getSnapshot() !== event.document) return "cancelled";
+        await this.replaceWith(this.deps.createDocument(), { file: noFile, dirty: false });
+      }
+      if (event.kind === "refused") {
+        await this.showProblem(problemFromRefusal(event.error, name, keep ? "kept" : "closed"));
+        return "failed";
+      }
       return "done";
     });
   }
@@ -337,6 +379,12 @@ export class FileFlow {
       await this.showProblem(this.unpackProblem(error, result.displayName, result.displayPath));
       return "failed";
     }
+    const refused = this.deps.modelGuard?.refusalFor(unpacked.doc);
+    if (refused) {
+      if (result.token !== this.state.token) await bridge.release(result.token);
+      await this.showProblem(problemFromRefusal(refused, result.displayName, "notOpened"));
+      return "failed";
+    }
     await this.host.prepareReplace?.();
     await this.replaceWith(unpacked.doc, {
       file: { token: result.token, displayName: result.displayName, displayPath: result.displayPath, lastSavedAt: validDate(unpacked.savedAt) ?? this.now() },
@@ -420,7 +468,11 @@ export class FileFlow {
       }
     }
     const recoveryId = next.recoveryId ?? (this.deps.newRecoveryId ?? defaultRecoveryId)();
-    store.load(doc);
+    // A stored value that differs from its formula is replaced by the formula's result (a file edited by hand, or written by another
+    // version); the window says so quietly. The document counts as it was opened: nothing the user did.
+    const opened = recalculateOpened(doc);
+    store.load(opened.doc);
+    if (opened.count > 0) this.host.recalculated?.(opened.count);
     if (next.dirty) store.markUnsaved();
     this.recoveryId = recoveryId;
     this.setState(next.file);

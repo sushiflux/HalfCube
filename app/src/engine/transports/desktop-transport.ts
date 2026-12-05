@@ -91,6 +91,12 @@ export class DesktopTransport implements EngineTransport {
     this.port.postMessage(message);
   }
 
+  watchCancel(target: number): void {
+    if (!this.port || this.dead) return;
+    const message: ToMain = { kind: "watchCancel", target };
+    this.port.postMessage(message);
+  }
+
   kill(): void {
     if (!this.port || this.dead) return;
     this.dead = true;

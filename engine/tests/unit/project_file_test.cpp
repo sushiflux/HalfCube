@@ -25,7 +25,10 @@ namespace {
 Bytes bytes(const std::string& s) { return Bytes(s.begin(), s.end()); }
 std::string text(const Bytes& b) { return std::string(b.begin(), b.end()); }
 
-std::string historyText(const std::string& documentId = "doc-1", int format = 1) {
+// The current format version, as the tests write it into history.json and manifest.json.
+constexpr int kFormat = static_cast<int>(protocol::kDocumentFormat);
+
+std::string historyText(const std::string& documentId = "doc-1", int format = kFormat) {
     return "{\"format\":" + std::to_string(format) + ",\"documentId\":\"" + documentId +
            "\",\"settings\":{\"lengthUnit\":\"mm\"},\"nextId\":1,\"parameters\":[],\"components\":[],\"timeline\":[]}";
 }
@@ -155,7 +158,7 @@ Bytes buildZip(const std::vector<RawEntry>& entries) {
     return out;
 }
 
-std::string manifestFor(const std::string& history, const std::string& format = std::string(protocol::kDocumentFormatId), int formatVersion = 1,
+std::string manifestFor(const std::string& history, const std::string& format = std::string(protocol::kDocumentFormatId), int formatVersion = kFormat,
                         const std::string& extra = "") {
     return "{\"format\":\"" + format + "\",\"formatVersion\":" + std::to_string(formatVersion) + ",\"documentId\":\"doc-1\",\"historyDigest\":\"" +
            file::historyDigest(bytes(history)) + "\"" + extra + "}";
@@ -221,7 +224,7 @@ TEST_CASE("pack and unpack round trip: manifest first and stored, history deflat
     CHECK(contains(manifest, "\"thumbnail\": \"thumbnails/preview.png\""));
 
     const auto project = file::unpackProject(packed.file);
-    CHECK(project.formatVersion == 1);
+    CHECK(project.formatVersion == kFormat);
     CHECK(text(project.history) == history);
     REQUIRE(project.thumbnail);
     CHECK(*project.thumbnail == thumb);
@@ -252,7 +255,9 @@ TEST_CASE("pack refuses what it cannot write as a valid project file") {
     CHECK(failure([] { file::packProject(bytes("[1,2]"), std::nullopt); }).code() == "bad_document");
     CHECK(failure([] { file::packProject(bytes("{\"format\":1}"), std::nullopt); }).code() == "bad_document");
     CHECK(failure([] { file::packProject(bytes("{\"format\":1,\"documentId\":\"a\",\"documentId\":\"b\"}"), std::nullopt); }).code() == "bad_document");
-    CHECK(failure([] { file::packProject(bytes(historyText("doc-1", 2)), std::nullopt); }).code() == "unsupported_document");
+    CHECK(failure([] { file::packProject(bytes(historyText("doc-1", kFormat + 1)), std::nullopt); }).code() == "unsupported_document");
+    // An older document is upgraded by the program before it is saved: files are written with the current version only.
+    CHECK(failure([] { file::packProject(bytes(historyText("doc-1", kFormat - 1)), std::nullopt); }).code() == "bad_document");
 
     const Bytes notPng = bytes("GIF89a this is no png at all, not even close");
     CHECK(failure([&] { file::packProject(bytes(historyText()), std::span<const std::uint8_t>(notPng)); }).code() == "bad_message");
@@ -311,7 +316,7 @@ TEST_CASE("a history that does not match its digest is damaged") {
     CHECK(unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(other))), deflated("history.json", bytes(other))})).code() ==
           "damaged_project_file");
     // Unknown manifest fields are ignored.
-    CHECK(file::unpackProject(buildZip({stored("manifest.json", bytes(manifestFor(history, std::string(protocol::kDocumentFormatId), 1,
+    CHECK(file::unpackProject(buildZip({stored("manifest.json", bytes(manifestFor(history, std::string(protocol::kDocumentFormatId), kFormat,
                                                                                   ",\"futureField\":{\"a\":[1,2]},\"savedAt\":\"2026-11-27T10:00:00Z\""))),
                                         deflated("history.json", bytes(history))}))
               .savedAt == std::optional<std::string>("2026-11-27T10:00:00Z"));
@@ -321,14 +326,26 @@ TEST_CASE("a history that does not match its digest is damaged") {
           "damaged_project_file");
 }
 
+TEST_CASE("format 2 is written, a file of format 1 (the first Nightly) is still read") {
+    // Format 2 brought sketches on body faces and regions split where curves cross. A program that reads format 1 only refuses a
+    // file of format 2 as written by a newer version (it compares the manifest's formatVersion with its documentFormat).
+    CHECK(protocol::kDocumentFormat == 2u);
+    CHECK(file::unpackProject(file::packProject(bytes(historyText()), std::nullopt).file).formatVersion == 2);
+    const std::string old = historyText("doc-1", 1);
+    const auto project = file::unpackProject(buildZip({stored("manifest.json", bytes(manifestFor(old, std::string(protocol::kDocumentFormatId), 1))),
+                                                       deflated("history.json", bytes(old))}));
+    CHECK(project.formatVersion == 1);
+    CHECK(text(project.history) == old);
+}
+
 TEST_CASE("a file of a newer format version is refused with that version (HC-FILE-005)") {
-    const std::string history = historyText("doc-1", 2);
-    const EngineError e = unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(history, std::string(protocol::kDocumentFormatId), 2,
+    const std::string history = historyText("doc-1", kFormat + 1);
+    const EngineError e = unpackFailure(buildZip({stored("manifest.json", bytes(manifestFor(history, std::string(protocol::kDocumentFormatId), kFormat + 1,
                                                                                             ",\"generator\":{\"name\":\"HalfCube\",\"version\":\"v2099.1.1\"}"))),
                                                   deflated("history.json", bytes(history))}));
     CHECK(e.code() == "newer_format");
     REQUIRE(e.fileFormat());
-    CHECK(*e.fileFormat() == 2);
+    CHECK(*e.fileFormat() == kFormat + 1);
     CHECK(contains(e.what(), "v2099.1.1"));
     // Refused before the rest is read: no history at all is still newer_format.
     const EngineError bare = unpackFailure(buildZip({stored("manifest.json", bytes("{\"format\":\"" + std::string(protocol::kDocumentFormatId) +
@@ -527,7 +544,7 @@ TEST_CASE("too many entries, too large files and too large entries are refused")
     CHECK(f.limit()->what == "fileBytes");
 
     // manifest.json above 64 KiB, history.json above 12 MiB (declared sizes; nothing is unpacked).
-    RawEntry manifest = stored("manifest.json", bytes(manifestFor(historyText(), std::string(protocol::kDocumentFormatId), 1,
+    RawEntry manifest = stored("manifest.json", bytes(manifestFor(historyText(), std::string(protocol::kDocumentFormatId), kFormat,
                                                                   ",\"pad\":\"" + std::string(protocol::kMaxManifestBytes, ' ') + "\"")));
     CHECK(unpackFailure(buildZip({manifest})).limit()->what == "manifestBytes");
     auto history = projectEntries();
@@ -536,7 +553,7 @@ TEST_CASE("too many entries, too large files and too large entries are refused")
     CHECK(unpackFailure(buildZip(history)).limit()->what == "historyBytes");
 
     // JSON nested deeper than allowed inside the manifest.
-    const std::string deep = manifestFor(historyText(), std::string(protocol::kDocumentFormatId), 1, ",\"x\":" + std::string(70, '[') + std::string(70, ']'));
+    const std::string deep = manifestFor(historyText(), std::string(protocol::kDocumentFormatId), kFormat, ",\"x\":" + std::string(70, '[') + std::string(70, ']'));
     auto nested = projectEntries();
     nested[0] = stored("manifest.json", bytes(deep));
     CHECK(unpackFailure(buildZip(nested)).limit()->what == "jsonDepth");
@@ -544,7 +561,7 @@ TEST_CASE("too many entries, too large files and too large entries are refused")
 
 TEST_CASE("the thumbnail named by the manifest must exist, be a PNG and stay within its limits") {
     const std::string history = historyText();
-    const std::string withThumb = manifestFor(history, std::string(protocol::kDocumentFormatId), 1, ",\"thumbnail\":\"thumbnails/preview.png\"");
+    const std::string withThumb = manifestFor(history, std::string(protocol::kDocumentFormatId), kFormat, ",\"thumbnail\":\"thumbnails/preview.png\"");
     CHECK(unpackFailure(buildZip({stored("manifest.json", bytes(withThumb)), deflated("history.json", bytes(history))})).code() == "damaged_project_file");
     CHECK(unpackFailure(buildZip({stored("manifest.json", bytes(withThumb)), deflated("history.json", bytes(history)),
                                   stored("thumbnails/preview.png", bytes("not a png"))}))
@@ -655,14 +672,14 @@ TEST_CASE("document.pack and document.unpack through the engine, with the error 
     const Reply packed = out.replies.back();
     REQUIRE(packed.header["type"] == "documentPackResult");
     CHECK(packed.header["replyTo"] == 2);
-    CHECK(packed.header["formatVersion"] == 1);
+    CHECK(packed.header["formatVersion"] == kFormat);
     CHECK(packed.header["historyDigest"] == file::historyDigest(bytes(history)));
     const Bytes container = slice(packed, "file");
 
     run(e, Json{{"type", "document.unpack"}, {"id", 3}, {"file", {{"offset", 0}, {"byteLength", container.size()}}}}, container);
     const Reply unpacked = out.replies.back();
     REQUIRE(unpacked.header["type"] == "documentUnpackResult");
-    CHECK(unpacked.header["formatVersion"] == 1);
+    CHECK(unpacked.header["formatVersion"] == kFormat);
     CHECK(unpacked.header["writtenBy"] == build::kVersionFull);
     CHECK_FALSE(unpacked.header.contains("savedAt"));
     CHECK(text(slice(unpacked, "history")) == history);
@@ -685,12 +702,12 @@ TEST_CASE("document.pack and document.unpack through the engine, with the error 
     CHECK(limit["limit"]["what"] == "fileBytes");
     CHECK(limit["limit"]["allowed"] == protocol::kMaxProjectFileBytes);
 
-    const std::string newer = historyText("doc-1", 2);
-    const Bytes newerFile = buildZip({stored("manifest.json", bytes(manifestFor(newer, std::string(protocol::kDocumentFormatId), 2))),
+    const std::string newer = historyText("doc-1", kFormat + 1);
+    const Bytes newerFile = buildZip({stored("manifest.json", bytes(manifestFor(newer, std::string(protocol::kDocumentFormatId), kFormat + 1))),
                                       deflated("history.json", bytes(newer))});
     run(e, Json{{"type", "document.unpack"}, {"id", 7}, {"file", {{"offset", 0}, {"byteLength", newerFile.size()}}}}, newerFile);
     CHECK(out.replies.back().header["code"] == "newer_format");
-    CHECK(out.replies.back().header["fileFormat"] == 2);
+    CHECK(out.replies.back().header["fileFormat"] == kFormat + 1);
     CHECK_FALSE(out.replies.back().header.contains("limit"));
 
     run(e, Json{{"type", "document.unpack"}, {"id", 8}, {"file", {{"offset", 0}, {"byteLength", 4}}}}, bytes("nope"));

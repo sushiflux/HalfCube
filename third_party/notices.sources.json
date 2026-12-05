@@ -133,6 +133,23 @@
       "purpose": { "de": "Animationen der Oberfläche", "en": "Animations of the interface" }
     },
     {
+      "id": "fontkit",
+      "group": "ui",
+      "from": { "kind": "npm", "packages": ["fontkit", "brotli", "dfa", "fflate", "restructure", "unicode-properties", "unicode-trie"], "main": "fontkit", "fallbackLicenses": {
+        "brotli": [
+          { "path": "third_party/licenses/brotli-js-LICENSE", "sha256": "36eaefbb5228f53eb92afc521464c91d06ae4a89a82098abd4d004f1d6cbb0ab" },
+          { "path": "third_party/licenses/brotli-decoder-apache-2.0-LICENSE", "sha256": "127f00c742d676defe0f956a3190dbad9752555baa90652b9a34cd7ee28f837d" }
+        ],
+        "dfa": [{ "path": "third_party/licenses/dfa-LICENSE", "sha256": "469a994fc6bab7358b2fc3baee642ef29a2f39dee4258704116a3f3fd9df82cf" }]
+      } },
+      "name": "fontkit",
+      "purpose": { "de": "Lesen von Schrift-Umrissen (Text in Skizzen)", "en": "Reading font outlines (text in sketches)" },
+      "note": {
+        "de": "Die Pakete brotli und dfa erklären MIT in ihrer package.json und liefern keine Lizenzdatei; das gilt auch für ihr Repository. Der Brotli-Decoder in dec/ steht laut Dateikopf unter Apache-2.0 (Copyright 2013 Google Inc.).",
+        "en": "The packages brotli and dfa declare MIT in their package.json and ship no licence file, nor does their repository. The Brotli decoder in dec/ is under Apache-2.0 according to its file headers (Copyright 2013 Google Inc.)."
+      }
+    },
+    {
       "id": "tailwindcss",
       "group": "ui",
       "from": { "kind": "npm", "packages": ["tailwindcss"], "main": "tailwindcss", "cssProof": "--tw-" },
@@ -172,6 +189,27 @@
       "note": {
         "de": "SIL Open Font License, Version 1.1.",
         "en": "SIL Open Font License, Version 1.1."
+      }
+    },
+    {
+      "id": "katex-fonts",
+      "group": "ui",
+      "from": {
+        "kind": "font",
+        "fonts": ["third_party/fonts/katex/KaTeX_Math-Italic.ttf", "third_party/fonts/katex/KaTeX_Main-Regular.ttf"],
+        "licenseFile": "third_party/fonts/katex/OFL.txt",
+        "license": "OFL-1.1",
+        "source": "https://github.com/KaTeX/KaTeX",
+        "version": "0.19.1"
+      },
+      "name": "KaTeX_Math, KaTeX_Main",
+      "purpose": {
+        "de": "Umrisse von f, x und den Klammern im Symbol „Parameter ändern“",
+        "en": "Outlines of f, x and the parentheses in the \"Change parameters\" symbol"
+      },
+      "note": {
+        "de": "Die Glyphenumrisse sind unverändert aus KaTeX_Math-Italic und KaTeX_Main-Regular übernommen (Schriftdateien aus KaTeX 0.19.1, nicht Teil des Programmpakets). SIL Open Font License, Version 1.1; reservierte Schriftnamen: KaTeX_Math, KaTeX_Main.",
+        "en": "The glyph outlines are taken unchanged from KaTeX_Math-Italic and KaTeX_Main-Regular (font files from KaTeX 0.19.1, not part of the program bundle). SIL Open Font License, Version 1.1; reserved font names: KaTeX_Math, KaTeX_Main."
       }
     },
     {

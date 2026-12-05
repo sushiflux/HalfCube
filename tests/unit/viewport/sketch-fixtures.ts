@@ -58,11 +58,18 @@ export function rectangleView(o: RectOptions = {}): SketchView {
   const lines = [0, 1, 2, 3].map((i) => ({ id: `l${i + 1}`, p1: `p${i + 1}`, p2: `p${((i + 1) % 4) + 1}`, construction: o.construction ?? false, state }));
   return {
     sketchId: "s1",
-    plane: plane === "xy" ? "xy" : plane === "xz" ? "xz" : "yz",
+    plane: { kind: "originPlane", plane },
     frame: frames[plane],
     points,
     lines,
     circles: [],
+    arcs: [],
+    ellipses: [],
+    ellipseArcs: [],
+    splines: [],
+    conics: [],
+    texts: [],
+    patterns: [],
     constraints: [
       { id: "k1", kind: "horizontal", refs: ["l1"], state: "ok" },
       { id: "k2", kind: "vertical", refs: ["l2"], state: "ok" },

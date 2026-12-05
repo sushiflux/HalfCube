@@ -40,6 +40,14 @@ describe("loopsDetermined", () => {
     expect(loopsDetermined({ outer: ["c1"], holes: [["c2"]] }, undefined)).toEqual([false, false]);
   });
 
+  it("the outlines of a text take the state of their text", () => {
+    const text = { outer: ["t1.0"], holes: [["t1.1"]] };
+    expect(loopsDetermined(text, { t1: "full" })).toEqual([true, true]);
+    expect(loopsDetermined(text, { t1: "under" })).toEqual([false, false]);
+    expect(loopsDetermined(text, { "t1.0": "full" })).toEqual([false, false]);
+    expect(loopsDetermined({ outer: ["t1.0", "l1"], holes: [] }, { t1: "full", l1: "under" })).toEqual([false]);
+  });
+
   it("is delivered with the profile view, in the order of the loops, next to the whole-region flag", () => {
     const view = profileView(region(frame, [["c1"]], false), new ArrayBuffer(0), { l1: "full", l2: "full", l3: "full", l4: "full", c1: "under" });
     expect(view.loopsDetermined).toEqual([true, false]);

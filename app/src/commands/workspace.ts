@@ -10,6 +10,7 @@
 // implementation of that counting); outside a sketch undo and redo are the document's.
 import type { DocumentStore } from "../document/store.ts";
 import type { ViewPose } from "../document/types.ts";
+import { autoConstrainSketch } from "../model/auto-constrain-run.ts";
 import type { SketchEditor } from "../model/editors.ts";
 import { SketchHistory } from "../model/sketch-history.ts";
 
@@ -36,8 +37,8 @@ export interface CameraService {
   setPose(pose: ViewPose, animate: boolean): void;
 }
 
-/** An interactive dialog of the UI that owns the model preview while it is open (the extrude dialog). */
-export type DialogKind = "extrude";
+/** The interactive dialog of the UI that owns the model preview while it is open: the type of the step kind it makes ("extrude"; see steps/). */
+export type DialogKind = string;
 
 /** What an interactive dialog uses to tell the commands that it is open (CommandWorkspace implements it). */
 export interface DialogOwner {
@@ -76,6 +77,8 @@ export class CommandWorkspace implements DialogOwner {
   private readonly offStore: () => void;
   private fileService: FileService | null = null;
   private cameraService: CameraService | null = null;
+  private autoConstrainOnFinish: (() => boolean) | null = null;
+  private autoConstrainNote: ((count: number) => void) | null = null;
 
   constructor(store: DocumentStore) {
     this.store = store;
@@ -124,6 +127,22 @@ export class CommandWorkspace implements DialogOwner {
   }
 
   /**
+   * Sets (or removes, with null) the answer to "does finishing a sketch set its constraints first?": the setting "Beim Beenden Abhängigkeiten
+   * automatisch setzen" of the settings dialog, read at every finish so a change applies at once. Without it finishing never sets any.
+   */
+  provideAutoConstrainOnFinish(get: (() => boolean) | null): void {
+    this.autoConstrainOnFinish = get;
+  }
+
+  /**
+   * Sets (or removes, with null) the listener told how many constraints finishing a sketch set by itself (only called for a count above zero),
+   * so the window can say it in the status bar. The listener changes nothing in the document.
+   */
+  provideAutoConstrainNote(listener: ((count: number) => void) | null): void {
+    this.autoConstrainNote = listener;
+  }
+
+  /**
    * Makes an open sketch editor the workspace's sketch; its undo starts at this moment. Replaces an earlier one without
    * finishing it (the sketch commands never do that: sketch.create and sketch.edit need no open sketch).
    */
@@ -143,17 +162,37 @@ export class CommandWorkspace implements DialogOwner {
   /**
    * Finishes the open sketch and forgets it: what sketch.finish does, and what the file flow does before another document
    * replaces this one. Does nothing without an open sketch. The editor is forgotten even when finishing throws.
+   *
+   * With the setting "set constraints automatically when finishing" the command of that name runs first, as an undo step of its own (the
+   * document's undo takes it back after the sketch is finished). Whatever it cannot do (the engine did not answer, nothing fits) never keeps the
+   * sketch from being finished: it is logged and finishing goes on.
+   *
+   * auto: false leaves that step out. The file flow passes it when another document is about to replace this one: the sketch is thrown away
+   * with it, so constraints set on it would be work (and a status line "n constraints set") for a document nobody sees any more.
    */
-  async finishSketch(): Promise<SketchEditor | null> {
+  async finishSketch(options: { auto?: boolean } = {}): Promise<SketchEditor | null> {
     const open = this.open;
     if (!open) return null;
     try {
+      if (options.auto !== false) await this.autoConstrainBeforeFinish(open.editor);
       await open.editor.finish();
     } finally {
       // A sketch attached while this one was finishing stays.
       if (this.open === open) this.detachSketch();
     }
     return open.editor;
+  }
+
+  private async autoConstrainBeforeFinish(editor: SketchEditor): Promise<void> {
+    if (!this.autoConstrainOnFinish?.()) return;
+    try {
+      // While a gesture's undo group is open (a dimension value box) the step joins that group: this method cannot close a group it does not own.
+      const outcome = await autoConstrainSketch(editor);
+      if (!outcome.ok) console.warn("The constraints could not be set automatically before the sketch was finished.", outcome);
+      else if (outcome.added.length > 0) this.autoConstrainNote?.(outcome.added.length);
+    } catch (error) {
+      console.warn("The constraints could not be set automatically before the sketch was finished.", error);
+    }
   }
 
   claimDialog(kind: DialogKind): (() => void) | null {

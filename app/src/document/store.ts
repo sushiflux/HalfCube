@@ -16,6 +16,7 @@
 // markSaved takes the snapshot that was serialized, not whatever the document is by the time the write ends. Dirty changes
 // are announced through subscribeDirty, not subscribe: the document did not change, and subscribe listeners (engine sync)
 // must not run for it. Works with React's useSyncExternalStore: getSnapshot returns the same object until the next change.
+import { refusalMessage, settleExpressions } from "./expression-bindings.ts";
 import { nextParameterOf } from "./parameter-names.ts";
 import { documentProblems } from "./validate.ts";
 import type { IdKind, HalfCubeDocument } from "./types.ts";
@@ -166,7 +167,8 @@ export class DocumentStore {
   }
 
   /**
-   * Commits a new document state as one undo step and clears the redo stack. The document's nextId is raised to the
+   * Commits a new document state as one undo step and clears the redo stack. The values that have formulas are calculated again first
+   * (settleExpressions), so what follows from the change is part of the same step. The document's nextId is raised to the
    * store's counter. Returns the committed snapshot. Committing an identical object is a no-op.
    *
    * While a group is open only its first commit makes an undo step; later ones are merged into that step (a "join").
@@ -174,8 +176,13 @@ export class DocumentStore {
    * the group continues with that.
    */
   commit(next: HalfCubeDocument | ((current: HalfCubeDocument) => HalfCubeDocument)): HalfCubeDocument {
-    const proposed = typeof next === "function" ? next(this.doc) : next;
-    if (proposed === this.doc) return this.doc;
+    const asked = typeof next === "function" ? next(this.doc) : next;
+    if (asked === this.doc) return this.doc;
+    // Every value that has a formula follows the values it uses, inside this commit, so a change and what follows from it are one undo
+    // step. The editors check before they commit and refuse with a reason; a document that still fails here is a bug of the caller.
+    const settled = settleExpressions(asked, (kind) => this.newId(kind));
+    if (!settled.ok) throw new Error(`The document store refused a document whose formulas cannot be calculated: ${refusalMessage({ kind: "invalid", problems: settled.problems })}`);
+    const proposed = settled.doc;
     this.counter = Math.max(this.counter, proposed.nextId);
     this.parameterCounter = Math.max(this.parameterCounter, nextParameterOf(proposed));
     let doc = proposed.nextId === this.counter ? proposed : { ...proposed, nextId: this.counter };

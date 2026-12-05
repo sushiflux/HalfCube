@@ -1,17 +1,21 @@
-// The toolbar (tabs on top, tool groups with their names below them, and on the right of the sketch tab
-// "Skizze beenden" (it sits in the sketch palette as well). Tools that do not exist yet are shown quietly disabled
-// with a tooltip, never as live buttons that do nothing. The sketch tab hands its space to `sketchTools`, which brings its
-// own groups (sketch/SketchToolbar.tsx).
-import type { ReactNode } from "react";
+// The toolbar (tabs on top, tool groups with their names below them, and on the right of the sketch tab "Skizze beenden" (it sits in the
+// sketch palette as well). The body tab is built from the toolbar register (toolbar-registry.ts): each group shows its most used tools as
+// buttons and holds the others in a menu under its name. Tools that do not exist yet are shown quietly disabled with a tooltip, never as live
+// buttons that do nothing. The sketch tab hands its space to `sketchTools`, which brings its own groups (sketch/SketchToolbar.tsx) built
+// with the same group component.
+import { Fragment, useState, type ReactNode } from "react";
 import { useT } from "../../i18n/runtime.ts";
 import { Button } from "../../ui/Button.tsx";
 import { cx } from "../../ui/cx.ts";
+import { FloatingMenu, MenuItem, MenuSeparator } from "../../ui/FloatingMenu.tsx";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
+import { releaseFocusOnPress } from "../../ui/pointer-focus.ts";
 import { Tip } from "../../ui/Tip.tsx";
-import { AnalysisMenuButton } from "./AnalysisMenu.tsx";
-import { EXTRUDE_KEY_LABEL } from "./extrude-key.ts";
+import { MENU_COLUMN_PX, menuColumns } from "./menu-columns.ts";
+import { bodyGroups, menuHint, menuSections, type ToolbarWiring } from "./toolbar-registry.ts";
+import type { GroupLayout, ToolbarTab, ToolView } from "./toolbar-types.ts";
 
-export type ToolbarTab = "body" | "sketch";
+export type { ToolbarTab } from "./toolbar-types.ts";
 
 export interface ToolProps {
   glyph: GlyphName;
@@ -25,6 +29,12 @@ export interface ToolProps {
   tip?: string;
 }
 
+/** The gap between a button and its menu, and the margin a menu keeps to the window (as ui/menu-placement.ts). */
+const MENU_GAP_PX = 10;
+const MENU_MARGIN_PX = 8;
+
+const TOOL_BUTTON = "relative flex min-w-14 flex-col items-center justify-center gap-0.5 rounded-ctl px-[5px] py-px text-[11.5px] leading-[14px] font-medium whitespace-nowrap";
+
 export function Tool({ glyph, label, testId, onClick, unavailable, active, tip }: ToolProps) {
   const disabled = unavailable !== undefined;
   return (
@@ -34,13 +44,10 @@ export function Tool({ glyph, label, testId, onClick, unavailable, active, tip }
         disabled={disabled}
         aria-label={label}
         aria-pressed={active === undefined ? undefined : active}
+        onMouseDown={releaseFocusOnPress}
         onClick={onClick}
         data-testid={testId}
-        className={cx(
-          "relative flex min-w-14 flex-col items-center justify-center gap-0.5 rounded-ctl px-[5px] py-px text-[11.5px] leading-[14px] font-medium whitespace-nowrap",
-          disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2",
-          active ? "bg-primary-soft" : "",
-        )}
+        className={cx(TOOL_BUTTON, disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2", active ? "bg-primary-soft" : "")}
       >
         <span className={cx("flex text-[22px] leading-none", active ? "text-primary" : "text-fg")}>
           <Glyph name={glyph} />
@@ -52,39 +59,202 @@ export function Tool({ glyph, label, testId, onClick, unavailable, active, tip }
   );
 }
 
-export function Group({ name, children, className }: { name: string; children: ReactNode; className?: string }) {
+/** A tool with a small chevron that opens its menu under it (the window shows the menu; the click hands over the button's rectangle). */
+export function MenuTool({ glyph, label, testId, tip, open, onOpen, unavailable }: { glyph: GlyphName; label: string; testId: string; tip?: string; open: boolean; onOpen: (anchor: DOMRect) => void; unavailable?: string }) {
+  const disabled = unavailable !== undefined;
+  return (
+    <Tip label={unavailable ?? tip ?? label} align="start" className="self-stretch">
+      <button
+        type="button"
+        disabled={disabled}
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-testid={testId}
+        onMouseDown={releaseFocusOnPress}
+        onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
+        className={cx(TOOL_BUTTON, disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2", open && "bg-surface-2")}
+      >
+        <span className="flex text-[22px] leading-none text-fg">
+          <Glyph name={glyph} />
+        </span>
+        <span>{label}</span>
+        <span aria-hidden="true" className="absolute top-[5px] right-px text-[13px] text-muted">
+          <Glyph name="chevronDown" />
+        </span>
+      </button>
+    </Tip>
+  );
+}
+
+/** A small icon button of a grid (the constraints of the sketch tab): the name is its tooltip and its accessible name. */
+export function CompactTool({ glyph, label, testId, onClick, unavailable, active }: Pick<ToolProps, "glyph" | "label" | "testId" | "onClick" | "unavailable" | "active">) {
+  const off = unavailable !== undefined;
+  return (
+    <Tip label={unavailable ?? label} align="start">
+      <button
+        type="button"
+        disabled={off}
+        aria-label={label}
+        aria-pressed={active === undefined ? undefined : active}
+        data-testid={testId}
+        onMouseDown={releaseFocusOnPress}
+        onClick={onClick}
+        className={cx(
+          "relative grid size-[21px] place-items-center rounded-ctl text-[15px]",
+          off ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2",
+          active ? "bg-primary-soft text-primary" : "text-fg",
+        )}
+      >
+        <Glyph name={glyph} />
+        {active ? <span aria-hidden="true" className="absolute right-0 bottom-0 left-0 h-0.5 rounded-b-ctl bg-primary" /> : null}
+      </button>
+    </Tip>
+  );
+}
+
+export function Group({ name, children, className, nameControl }: { name: string; children: ReactNode; className?: string; nameControl?: ReactNode }) {
   return (
     <div role="group" aria-label={name} className={cx("flex flex-col px-2 first:pl-0 [&+&]:border-l [&+&]:border-line", className)}>
       <div className="flex flex-1 gap-px">{children}</div>
-      <div className="text-center text-[11px] leading-[14px] font-medium text-muted">{name}</div>
+      {nameControl ?? <div className="text-center text-[11px] leading-[14px] font-medium text-muted">{name}</div>}
     </div>
+  );
+}
+
+/** One tool as the button it is drawn as. */
+function ToolButton({ view }: { view: ToolView }) {
+  const { state } = view;
+  const common = { glyph: view.glyph, label: view.label, testId: view.testId, ...(state.unavailable !== undefined ? { unavailable: state.unavailable } : {}) };
+  const run = state.run;
+  if (view.variant === "menu") return <MenuTool {...common} {...(view.tip ? { tip: view.tip } : {})} open={state.open === true} onOpen={(anchor) => run?.(anchor)} />;
+  const click = run ? () => run(new DOMRect()) : undefined;
+  if (view.compact) return <CompactTool {...common} {...(click ? { onClick: click } : {})} {...(state.active !== undefined ? { active: state.active } : {})} />;
+  return <Tool {...common} {...(view.tip ? { tip: view.tip } : {})} {...(click ? { onClick: click } : {})} {...(state.active !== undefined ? { active: state.active } : {})} />;
+}
+
+/** The text under a group's tools that opens the menu of the other tools of the group. */
+function GroupMenu({ layout, name }: { layout: GroupLayout; name: string }) {
+  const t = useT();
+  // The button the menu hangs under while it is open; null while it is closed.
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const open = anchor !== null;
+  const label = t("main.toolbar.moreTools", { group: name });
+  // The families of the menu in as few columns as the room under the button asks for (menu-columns.ts); worked out when it is open.
+  const columns = anchor
+    ? menuColumns(
+        menuSections(layout.menu).map((section) => section.map((view) => ({ view, hint: menuHint(view) !== undefined }))),
+        window.innerHeight - anchor.getBoundingClientRect().bottom - MENU_GAP_PX,
+        Math.max(1, Math.floor((window.innerWidth - 2 * MENU_MARGIN_PX) / MENU_COLUMN_PX)),
+      )
+    : [];
+  return (
+    <>
+      <Tip label={label} align="start" className="w-full">
+        <button
+          type="button"
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          data-testid={`toolgroup-${layout.id}-menu`}
+          onClick={(event) => {
+            const el = event.currentTarget;
+            setAnchor((on) => (on ? null : el));
+          }}
+          className={cx(
+            "relative flex h-[14px] w-full min-w-max cursor-pointer items-center justify-center gap-0.5 rounded-ctl text-[11px] leading-[14px] font-medium hover:text-fg",
+            "focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary",
+            // The hit area reaches over the tools' lower edge, so the 14 px line is easy to hit. It stays inside the button's width: a
+            // pseudo-element sticking out sideways counts as overflow (scrollWidth 4 px over clientWidth) in a group only as wide as its tools.
+            "after:absolute after:-top-1.5 after:right-0 after:bottom-0 after:left-0 after:content-['']",
+            open ? "text-fg" : "text-muted",
+          )}
+        >
+          {name}
+          <span aria-hidden="true" className="text-[12px]">
+            <Glyph name="chevronDown" />
+          </span>
+        </button>
+      </Tip>
+      {anchor ? (
+        <FloatingMenu
+          anchor={{ el: anchor }}
+          label={label}
+          width={Math.max(1, columns.length) * MENU_COLUMN_PX}
+          testId={`toolgroup-${layout.id}-list`}
+          onClose={(focusBack) => {
+            setAnchor(null);
+            if (focusBack) anchor.focus();
+          }}
+        >
+          <div className="flex">
+            {columns.map((column, c) => (
+              <div key={column[0]![0]!.view.id} data-menu-column="" className={cx("min-w-0 flex-1", c > 0 && "border-l border-line")}>
+                {column.map((section, index) => (
+                  <Fragment key={section[0]!.view.id}>
+                    {index > 0 ? <MenuSeparator /> : null}
+                    {section.map(({ view }) => (
+                      <MenuItem
+                        key={view.id}
+                        label={view.label}
+                        hint={menuHint(view)}
+                        icon={<Glyph name={view.glyph} />}
+                        disabled={view.state.unavailable !== undefined}
+                        testId={`toolmenu-${view.id}`}
+                        onSelect={() => {
+                          setAnchor(null);
+                          view.state.run?.(anchor.getBoundingClientRect());
+                        }}
+                      />
+                    ))}
+                  </Fragment>
+                ))}
+              </div>
+            ))}
+          </div>
+        </FloatingMenu>
+      ) : null}
+    </>
+  );
+}
+
+/** The groups of a tab, drawn: the buttons of each, and under its name the menu of the others (when it has any). */
+export function ToolGroups({ groups }: { groups: readonly GroupLayout[] }) {
+  const t = useT();
+  return (
+    <>
+      {groups.map((layout) => {
+        const name = t(layout.labelKey);
+        const buttons = layout.buttons.map((view) => <ToolButton key={view.id} view={view} />);
+        return (
+          <Group key={layout.id} name={name} {...(layout.compact ? { className: "min-w-0" } : {})} {...(layout.menu.length > 0 ? { nameControl: <GroupMenu layout={layout} name={name} /> } : {})}>
+            {layout.compact ? (
+              <div className="grid grid-cols-4 grid-rows-2 content-center" role="group" aria-label={name}>
+                {buttons}
+              </div>
+            ) : (
+              buttons
+            )}
+          </Group>
+        );
+      })}
+    </>
   );
 }
 
 export interface ToolbarProps {
   tab: ToolbarTab;
-  /** The engine can answer: the sketch tool needs it. */
-  engineReady: boolean;
-  /** The user is choosing the plane for a new sketch. */
-  pickingPlane: boolean;
-  onSketch: () => void;
-  /** The extrude command: running (asking for an area or its dialog open), and why it cannot start (null: it can). */
-  extruding: boolean;
-  extrudeUnavailable: string | null;
-  onExtrude: () => void;
+  /** What the tools of the body tab need to know of the window. */
+  wiring: ToolbarWiring;
   onFinishSketch: () => void;
   finishing: boolean;
   /** The sketch tools with their groups, shown in the sketch tab. */
   sketchTools: ReactNode;
-  /** The menu button "Analyse" of the group "Prüfen": whether its menu is open, and the call that opens it under the button. */
-  analysisMenuOpen: boolean;
-  onAnalysisMenu: (anchor: DOMRect) => void;
 }
 
-export function Toolbar({ tab, engineReady, pickingPlane, onSketch, extruding, extrudeUnavailable, onExtrude, onFinishSketch, finishing, sketchTools, analysisMenuOpen, onAnalysisMenu }: ToolbarProps) {
+export function Toolbar({ tab, wiring, onFinishSketch, finishing, sketchTools }: ToolbarProps) {
   const t = useT();
   const sketching = tab === "sketch";
-  const later = t("main.toolbar.notYet");
   return (
     <section aria-label={t("main.toolbar.label")} className="flex-none bg-surface" data-testid="toolbar">
       <div role="tablist" aria-label={t("main.toolbar.tabs")} className="flex h-7 items-stretch gap-0.5 px-3">
@@ -126,36 +296,7 @@ export function Toolbar({ tab, engineReady, pickingPlane, onSketch, extruding, e
             </div>
           </>
         ) : (
-          <>
-            <Group name={t("main.toolbar.groupCreate")}>
-              <Tool
-                glyph="sketch"
-                label={t("main.toolbar.sketch")}
-                testId="tool-sketch"
-                onClick={onSketch}
-                active={pickingPlane}
-                tip={t("main.toolbar.pickPlane")}
-                {...(!engineReady ? { unavailable: t("main.toolbar.engineNotReady") } : extruding ? { unavailable: t("main.toolbar.extrudeRunning") } : {})}
-              />
-              <Tool
-                glyph="fnExtrude"
-                label={t("main.toolbar.extrude")}
-                testId="tool-extrude"
-                onClick={onExtrude}
-                active={extruding}
-                tip={t("main.toolbar.extrudeTip", { key: EXTRUDE_KEY_LABEL })}
-                {...(extrudeUnavailable !== null ? { unavailable: extrudeUnavailable } : {})}
-              />
-              <Tool glyph="fnRevolve" label={t("main.toolbar.revolve")} testId="tool-revolve" unavailable={later} />
-              <Tool glyph="fnHole" label={t("main.toolbar.hole")} testId="tool-hole" unavailable={later} />
-            </Group>
-            <Group name={t("main.toolbar.groupModify")}>
-              <Tool glyph="fnFillet" label={t("main.toolbar.fillet")} testId="tool-fillet" unavailable={later} />
-            </Group>
-            <Group name={t("main.toolbar.groupInspect")}>
-              <AnalysisMenuButton open={analysisMenuOpen} onOpen={onAnalysisMenu} />
-            </Group>
-          </>
+          <ToolGroups groups={bodyGroups({ ...wiring, t })} />
         )}
       </div>
     </section>

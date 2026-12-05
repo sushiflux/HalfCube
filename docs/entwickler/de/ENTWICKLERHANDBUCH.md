@@ -9,7 +9,22 @@ lang: "de"
 
 # 1 Über dieses Handbuch
 
-HalfCube befindet sich in früher Entwicklung. Dieses Handbuch ist noch unvollständig und wächst mit dem Code. Bisher beschreibt es die Update-Funktion des Windows-Programms die Projektdatei (.hcube), die automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister und das Extrudieren einer Körperfläche.
+HalfCube befindet sich in früher Entwicklung. Dieses Handbuch ist noch unvollständig und wächst mit dem Code. Es richtet sich an Entwickler, die den Quelltext verstehen oder erweitern wollen. Bisher beschreibt es:
+
+- die Update-Funktion des Windows-Programms (Kapitel 2),
+- die Projektdatei `.hcube`, die automatische Sicherung mit Wiederherstellung und die Dateibefehle im Befehlsregister (Kapitel 3),
+- das Extrudieren einer Körperfläche und die Skizze auf einer ebenen Körperfläche (Kapitel 4 und 5),
+- das Fundament für neue Schrittarten: das Protokoll in Teilen (Kapitel 6), das Register der Schrittarten in der Engine (7), die Benennung (8) und den Abbruch in OCCT (9), das Register der Schrittarten in der App (10), die Register der Skizzenformen und Zeichenwerkzeuge (11), den Dialograhmen und die Werkzeugleiste (12), die Ausdrücke (13) und das Bearbeiten der Zeitleiste (14),
+- die Ansicht: den Knopf „Gegenseite“ und die Durchsicht auf Tastendruck (Kapitel 15),
+- die Leertaste „Letzte Aktion wiederholen“ (Kapitel 16),
+- **wie du eine neue Schrittart von Anfang bis Ende anlegst** (Kapitel 17),
+- die Kurvenarten der Skizze mit Protokoll 9: Bögen, Ellipsen, Splines, Kegelschnitte, Text, Spiegeln und Anordnen, die Abbildung auf den Löser, die Bereiche und die App (Kapitel 18 bis 20),
+- die Skizzenwerkzeuge zum Ändern (Stutzen, Verlängern, Unterbrechen, Abrunden, Fase, Verschmelzkurve, Versatz, Kopieren, Verschieben, Skalieren, Anordnung bearbeiten): das Protokoll mit Ellipsenbogen, Maß `offset` und Befehl `sketch.curveOps` (Kapitel 21), die Engine mit Schnittstellen, Näherung, Löser und Wächtern (22), die Ändern-Naht der App (23), der Regelkern (24) sowie Befehle, Feldfehler und Hinweise (25),
+- die Abhängigkeiten der Skizze (Block 3): die Arten `curvature` und `polygon`, `explain` und `proposals` mit `explained`, `dropped` und `proposalsCut`, die Nachprüfung nach dem Lösen (Kapitel 26), die Engine mit Krümmungsklasse, Erklärung, Vorschlägen und der Regel für Verbindungsstellen (27) und die App mit dem Register der Abhängigkeits-Werkzeuge, den Symbolen, der Automatik und der Diagnose (28),
+- die Körperschritte (Block 4): das Protokoll mit zwanzig neuen Schrittarten, der Feldgruppe `BodyOperation`, `GeomRef` und den Projektionen der Skizze (Kapitel 29), die Wege im Geometriekern (30) und die App mit einem Ordner je Art, dem Dialograhmen, der Werkzeugleiste, der Konstruktionsanzeige und den Projektionswerkzeugen (31).
+- Kopieren und Einfügen mit Strg + C und Strg + V: die Befehle `clipboard.copy` und `clipboard.paste` und ihre Regeln (Kapitel 32).
+
+Die Protokollversion, von der dieses Handbuch ausgeht, ist 9.
 
 # 2 Update-Funktion (Windows-Programm)
 
@@ -208,7 +223,7 @@ Der Text hat feste Schlüsselreihenfolge, zwei Leerzeichen Einrückung und einen
 ```json
 {
   "format": "<Wert der Konstante documentFormatId>",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "generator": { "name": "HalfCube", "version": "<Programmversion, fünfteilig>" },
   "documentId": "<Id aus history.json>",
   "historyDigest": "<64 Kleinbuchstaben-Hexzeichen>",
@@ -219,7 +234,7 @@ Der Text hat feste Schlüsselreihenfolge, zwei Leerzeichen Einrückung und einen
 | Feld | Typ | Bedeutung |
 |---|---|---|
 | `format` | Text | **Formatkennung.** Daran erkennt HalfCube seine Dateien am Inhalt statt an der Endung. Der Wert ist die Protokollkonstante `documentFormatId` (`protocol/engine-protocol.json`). Fehlt das Feld oder weicht der Wert ab, ist die Datei keine HalfCube-Datei (`not_a_project_file`, `HC-FILE-003`). Die Konstante darf nach einer veröffentlichten Version nie geändert werden, sonst würden ältere Dateien nicht mehr erkannt. |
-| `formatVersion` | ganze Zahl ≥ 1 | Formatversion der Datei. Muss gleich dem Feld `format` in `history.json` sein. Heute immer `1` (Konstante `documentFormat`). |
+| `formatVersion` | ganze Zahl ≥ 1 | Formatversion der Datei. Muss gleich dem Feld `format` in `history.json` sein. Geschrieben wird immer die aktuelle Version, heute `2` (Konstante `documentFormat`, 3.14). |
 | `generator.name` | Text | Programmname des Schreibers (Markenname). |
 | `generator.version` | Text | Version des schreibenden Programms. Der Leser meldet sie als `writtenBy`, damit Meldungen sie nennen können. Fehlt sie, bleibt `writtenBy` leer. |
 | `documentId` | Text | Id des Dokuments; muss gleich dem Feld `documentId` in `history.json` sein. Der Schreiber verlangt einen nicht leeren Text. |
@@ -323,11 +338,14 @@ Alle Werte sind Protokollkonstanten (`protocol/engine-protocol.json`) und stehen
 | `jsonDepth` | `maxJsonDepth` | 64 | Verschachtelung von Arrays und Objekten in Manifest und Verlauf. |
 | `modelExtent` | `maxModelExtentMm` | 500 000 (500 m) | Betrag jeder Länge und Koordinate des Modells in mm: Skizzenpunkte, Kreisradien, Längenmaße, Extrusionsdistanzen, Längenparameter, Zieh-Ziele. `actual` ist der gefundene Betrag in mm. |
 | `sketchConstraints` | `maxSketchConstraints` | 10 000 | Abhängigkeiten und Maße (Referenzmaße eingeschlossen) je Skizze. |
-| `sketchGeometry` | `maxSketchGeometry` | 10 000 | Punkte, Linien und Kreise zusammen je Skizze. |
+| `sketchGeometry` | `maxSketchGeometry` | 10 000 | Punkte und Kurven (Linien, Kreise, Bögen, Ellipsen, Splines, Kegelschnitte) zusammen je Skizze, dazu je Text die Segmente seiner Umrisse. |
+| `projectedGeometry` | `maxProjectedGeometry` | 10 000 | Projizierte Punkte, Linien, Kreise und Bögen einer Skizze auf einer Körperfläche, getrennt von den eigenen Elementen (5.6). |
+| `patternInstances` | `maxPatternInstances` | 500 | Plätze einer Anordnung (19.6). |
+| `patternValues` | `maxPatternCopiedValues` | 800 | Kopierte Löserwerte aller Anordnungen einer Skizze zusammen (19.6). `LimitDetail` trägt dann zusätzlich `pattern`, `perPlace` und `maxPlaces`. |
 
-Die letzten drei Grenzen (Beschluss vom 2026-11-29) gelten für das Modell, nicht für die Datei. Sie werden in `model.sync` und `sketch.solve` geprüft, **bevor** Löser oder Kernel laufen. Beim Öffnen einer Datei ergibt ihre Überschreitung `HC-FILE-006` mit dem Namen der Grenze. Ein Wert innerhalb der Grenze, dessen Folge sie sprengt (etwa eine Maßkette, die sich aufaddiert, oder eine Fläche, die über die Grenze hinaus extrudiert wird), liefert kein `limit_exceeded`, sondern das Problem `extent_exceeded` (4.3): Die Skizze gilt als nicht gelöst, die Extrusion baut nichts.
+Die Grenzen ab `modelExtent` gelten für das Modell, nicht für die Datei (`modelExtent`, `sketchConstraints` und `sketchGeometry` sind Beschluss vom 2026-11-29). Sie werden in `model.sync` und `sketch.solve` geprüft, **bevor** Löser oder Kernel laufen. Beim Öffnen einer Datei ergibt ihre Überschreitung `HC-FILE-006` mit dem Namen der Grenze. Ein Wert innerhalb der Grenze, dessen Folge sie sprengt (etwa eine Maßkette, die sich aufaddiert, oder eine Fläche, die über die Grenze hinaus extrudiert wird), liefert kein `limit_exceeded`, sondern das Problem `extent_exceeded` (4.3): Die Skizze gilt als nicht gelöst, die Extrusion baut nichts.
 
-**Netzdichte.** Körper behalten die absolute Sehnenabweichung der Anzeigegenauigkeit; die Netzzeit wächst daher mit der Größe (Zylinder mit 500 m Radius und Höhe, gemessen am 2026-11-29: normal 3,1 s, fein 8,1 s, sehr fein 33,9 s). Skizzenflächen verwenden `max(0,05 mm, Größe der Fläche / 100 000)` als Abweichung (`kProfileRelativeDeflection`, `engine/src/model/geometry.cpp`): Bis 5 m ändert sich nichts, ein Kreis von 500 m braucht statt 1438 ms nur 13 ms.
+**Netzdichte.** Körper behalten die absolute Sehnenabweichung der Anzeigegenauigkeit; die Netzzeit wächst daher mit der Größe (Zylinder mit 500 m Radius und Höhe, gemessen am 2026-11-29: normal 3,1 s, fein 8,1 s, sehr fein 33,9 s). Skizzenflächen verwenden `max(0,05 mm, Größe der Fläche / 100 000)` als Abweichung (`kProfileRelativeDeflection`, `engine/src/model/profile_face.cpp`): Bis 5 m ändert sich nichts, ein Kreis von 500 m braucht statt 1438 ms nur 13 ms.
 
 Größen- und Verhältnisgrenzen werden aus den Angaben des Inhaltsverzeichnisses geprüft, **bevor** entpackt wird; beim Entpacken erzwingt der Puffer die angegebene Größe.
 
@@ -340,7 +358,7 @@ Die Engine antwortet mit dem Protokollfehler (`code`, `message`, optional `detai
 | `not_a_project_file` (`HC-FILE-003`) | Datei ist kein ZIP (kein Endsatz und kein ZIP-Anfang), kein `manifest.json`, das Manifest ist kein Objekt, oder `format` fehlt oder ist nicht `documentFormatId`. |
 | `damaged_project_file` (`HC-FILE-004`) | Abgeschnittener oder beschädigter Container (Endsatz fehlt bei ZIP-Anfang, Verzeichnis oder Lokalkopf unstimmig, Daten abgeschnitten, ungültige Deflate-Daten, falsche Länge, CRC-32 falsch), Pflichtfelder im Manifest fehlen, `historyDigest` stimmt nicht, `history.json` fehlt oder ist kein gültiges JSON-Objekt, `format` oder `documentId` weichen zwischen Manifest und Verlauf ab, genanntes Vorschaubild fehlt oder ist kein PNG. |
 | `refused_structure` (`HC-FILE-006`) | Aufbau, den die Engine nicht liest und nie lesen wird (Aufzählung unten). |
-| `newer_format` (`HC-FILE-005`) | `formatVersion` größer als `documentFormat`; `fileFormat` trägt die Version der Datei (höchstens 2^53 − 1). Kein Nur-Lesen-Modus (E84). |
+| `newer_format` (`HC-FILE-005`) | `formatVersion` größer als `documentFormat`; `fileFormat` trägt die Version der Datei (höchstens 2^53 − 1). Kein Nur-Lesen-Modus. |
 | `limit_exceeded` (`HC-FILE-006`) | Eine Grenze aus 3.8, auch eine Modellgrenze (`modelExtent`, `sketchConstraints`, `sketchGeometry`) in einer Datei; die Meldung nennt die Grenze. Beschädigung ohne Grenze bleibt `HC-FILE-004`. |
 
 Zu `refused_structure` gehören:
@@ -401,7 +419,7 @@ Bekannte Grenzen: Eine temporäre Datei, die bei hartem Absturz übrig bleibt, r
 
 ## 3.11 Sperrdatei
 
-Beim Öffnen und beim ersten Speichern legt der Dienst neben der Projektdatei eine Sperrdatei an (E85). Sie verhindert nichts, sie warnt.
+Beim Öffnen und beim ersten Speichern legt der Dienst neben der Projektdatei eine Sperrdatei an. Sie verhindert nichts, sie warnt.
 
 - **Name:** `~$<Projektdatei>.lock` im selben Ordner, also `~$Teil.hcube.lock`. Unter Windows setzt der Dienst das Attribut „versteckt“ (`attrib +h`); scheitert das, ist es kein Fehler.
 - **Inhalt:** ein JSON-Objekt in einer Zeile mit `user` (Benutzername), `host` (Rechnername), `pid` (Prozess-Id, ganze Zahl), `since` (ISO 8601, UTC, Beginn der Sperre) und `app` (Programmname). Höchstens 4096 Bytes, Texte höchstens 256 Zeichen, gültiges UTF-8; sonst gilt die Sperrdatei als nicht lesbar.
@@ -490,11 +508,17 @@ Wenn das Fenster geschlossen ist, gibt `closed` alle Token und Sperren des Fenst
 
 ## 3.14 Formatversionen und neuere Dateien
 
-Es gibt zwei getrennte Zahlen. Die **Protokollversion** ändert sich mit jeder Änderung der Nachrichten. Die **Dokumentformatversion** (`documentFormat`, heute `1`) ändert sich nur, wenn sich das gespeicherte Format unvereinbar ändert. Sie steht im Manifest (`formatVersion`), in `history.json` (`format`) und in `helloResult.documentFormat`.
+Es gibt zwei getrennte Zahlen. Die **Protokollversion** ändert sich mit jeder Änderung der Nachrichten. Die **Dokumentformatversion** (`documentFormat`, heute `2`) ändert sich nur, wenn sich das gespeicherte Format unvereinbar ändert. Sie steht im Manifest (`formatVersion`), in `history.json` (`format`) und in `helloResult.documentFormat`.
 
-- Der Schreiber schreibt nur die aktuelle Version.
-- Der Leser liest alle Versionen von 1 bis `documentFormat`; eine Null oder eine negative Zahl gilt als beschädigt. Umwandler für ältere Versionen gibt es nicht, weil es nur Version 1 gibt.
-- **Neuere Datei (E84):** Nennt das Manifest eine höhere Version, wird die Datei mit `newer_format` (`HC-FILE-005`) abgelehnt. Es gibt keinen Nur-Lesen-Modus und kein Manifestfeld „kleinste lesende Version“. Die Engine-Meldung nennt die Version der Datei, die lesbare Version, die schreibende Programmversion (falls bekannt) und den Hinweis, das Programm zu aktualisieren. Die Prüfung läuft nach dem Erkennen der Datei und vor der Prüfsumme (3.7).
+| Version | Inhalt |
+|---|---|
+| 1 | Bis zur ersten Nightly: Skizzen nur auf Ursprungsebenen; Bereiche ließen Kurven aus, die sich kreuzen. |
+| 2 | Skizzen auch auf ebenen Körperflächen (`BodyFacePlaneRef`, Kapitel 5); Bereiche werden an Schnittpunkten geteilt (5.9). |
+
+- Der Schreiber schreibt nur die aktuelle Version (`packProject` lehnt ein `format` kleiner als `documentFormat` mit `bad_document` ab).
+- Der Leser liest alle Versionen von 1 bis `documentFormat`; eine Null oder eine negative Zahl gilt als beschädigt. Version 1 braucht keinen Umwandler: Jedes Dokument der Version 1 ist auch eines der Version 2. Die App setzt beim Öffnen und vor dem Packen nur `format` auf die aktuelle Version (`withCurrentFormat` in `app/src/document/create.ts`, benutzt in `file-engine.ts` und `pack.ts`); so wird ein Dokument immer mit ihr gespeichert und nie unspeicherbar. `model.sync` nimmt jede Version bis `documentFormat`.
+- **Warum Version 2.** Ein Programm, das nur Version 1 liest, lehnt eine Datei der Version 2 mit `newer_format` ab („stammt aus einer neueren Version“, `HC-FILE-005`), weil es die `formatVersion` des Manifests mit seinem `documentFormat` vergleicht. Bliebe die Version 1, läse es die Datei und meldete eine Flächenskizze als beschädigt (`HC-FILE-004`): Sein Dokumentschema kennt `BodyFacePlaneRef` nicht. Auch die Bereichsschlüssel geteilter Kurven kennt es nicht.
+- **Neuere Datei:** Nennt das Manifest eine höhere Version, wird die Datei mit `newer_format` (`HC-FILE-005`) abgelehnt. Es gibt keinen Nur-Lesen-Modus und kein Manifestfeld „kleinste lesende Version“. Die Engine-Meldung nennt die Version der Datei, die lesbare Version, die schreibende Programmversion (falls bekannt) und den Hinweis, das Programm zu aktualisieren. Die Prüfung läuft nach dem Erkennen der Datei und vor der Prüfsumme (3.7).
 - `documentFormatId` und `historyDigestContext` bleiben nach einer veröffentlichten Version unverändert.
 
 ## 3.15 Automatische Sicherung und Wiederherstellung
@@ -570,7 +594,7 @@ Regeln des Registers (`app/src/commands/registry.ts`):
 
 # 4 Extrudieren einer Körperfläche
 
-Ein Extrudier-Schritt (`ExtrudeFeature`) beginnt entweder an einem Skizzenbereich oder an einer ebenen Fläche eines Körpers. Dieses Kapitel beschreibt das Datenmodell, das Verhalten der Engine, die Protokollfelder und Fehlercodes (Protokollversion 5) und die Auswertung der Fehler in der Oberfläche.
+Ein Extrudier-Schritt (`ExtrudeFeature`) beginnt entweder an einem Skizzenbereich oder an einer ebenen Fläche eines Körpers. Dieses Kapitel beschreibt das Datenmodell, das Verhalten der Engine, die Protokollfelder und Fehlercodes (eingeführt mit Protokoll 6, heute Protokoll 8) und die Auswertung der Fehler in der Oberfläche.
 
 ## 4.1 ExtrudeFeature
 
@@ -583,7 +607,7 @@ Quellen: `protocol/engine-protocol.json` (Typ `ExtrudeFeature`), `app/src/docume
 | `extent` | `oneSide` oder `symmetric`. Bei `symmetric` ist `distance` die Gesamtdicke. |
 | `distance` | Länge in mm, nicht 0. Positiv läuft entlang der Normalen, bei einer Fläche also nach außen; negativ in das Material hinein. |
 | `operation` | `newBody` oder `join`. |
-| `body` | `newBody`: Id des neuen Körpers, den dieser Schritt erzeugt. `join`: Id des Zielkörpers, in den der Schritt hineinvereinigt; bei einer Fläche meist der eigene Körper der Fläche. |
+| `body` | `newBody`: Id des neuen Körpers, den dieser Schritt erzeugt. `join`: Id des Zielkörpers, mit dem sich der Schritt verbindet; bei einer Fläche meist der eigene Körper der Fläche. |
 
 Regeln:
 
@@ -591,19 +615,19 @@ Regeln:
 - **Aus einem früheren Schritt.** Der Körper der Fläche und der Zielkörper von `join` müssen von einem früheren Schritt der Zeitleiste erzeugt worden sein; ebenso muss die Skizze von `profile` ein früherer Schritt sein. `extrusionProblems` meldet jeden Verstoß mit Pfad (`document.timeline[i]…`). `bodiesBefore` liefert die Körper, die ein Schritt an dieser Stelle verwenden darf; `laterUsesOfBody` die späteren Schritte, die ihre Grundlage verlieren, wenn ein Schritt aufhört, einen Körper zu erzeugen.
 - **Fläche nach Name.** Die Fläche wird bei jedem Neuaufbau über ihren Namen an dem Körper gesucht, wie er unmittelbar vor diesem Schritt ist. Die Engine rät nie einen Ersatz.
 - **Rückwärtsverträglich.** Beide Felder sind im gespeicherten Format optional: Jedes ältere Dokument hat `profile`. Ein älteres Programm lehnt ein Dokument mit `face` ab (sein Schema kennt das Feld nicht); das ist beabsichtigt.
-- **Vorgabe der Oberfläche.** `defaultExtrudeOperation(input)`: Ein Skizzenbereich ergibt `newBody`; eine Körperfläche ergibt `join` mit dem Körper der Fläche als Ziel (das Extrudat wächst aus diesem Körper heraus).
+- **Vorgabe der Oberfläche.** `defaultExtrudeOperation(input)`: Ein Bereich einer Skizze auf einer Ursprungsebene ergibt `newBody`; eine Körperfläche ergibt `join` mit dem Körper der Fläche als Ziel (das Extrudat wächst aus diesem Körper heraus), ebenso ein Bereich einer Skizze auf einer Körperfläche (`sketchFaceBody`, Kapitel 5). „Neuer Körper“ bleibt im Dialog wählbar.
 
 ## 4.2 Verhalten der Engine
 
-Quellen: `engine/src/model/geometry.cpp` (`extrudeFace`, `joinInto`, `mergeSameDomain`, `carryNames`, `planeOfFace`), `engine/src/model/model.cpp`.
+Quellen: `engine/src/features/extrude.cpp` (die Schrittart), `engine/src/model/extrude_ops.cpp` (`extrudeFace`), `engine/src/features/combine_ops.cpp` (`combine`), `engine/src/naming/carry.cpp` (`carryNames`, `carryBody`, `mergeSameDomain`) und `resolve.cpp`, `engine/src/model/shape_tools.cpp` (`planeOfFace`).
 
-1. **Prisma aus der Fläche.** `extrudeFace` sucht die Fläche am Körper des vorherigen Standes (`findNamed`) und zieht sie entlang ihrer nach außen zeigenden Normalen zu einem Prisma. Ist sie nicht eben, scheitert der Schritt mit `face_not_planar`.
-2. **Vereinigen.** Bei `join` verschmilzt `joinInto` das Prisma mit dem Zielkörper (`BRepAlgoAPI_Fuse`, nicht zerstörend, damit die zwischengespeicherten Körper früherer Schritte unverändert bleiben). Der Körper behält seine Id.
-3. **Prüfungen nach dem Schritt** (`checkResult`, `kernel::inspectShape`): `BRepCheck` (gültiger Körper), genau ein Volumenkörper (sonst `join_disjoint`), plausible Flächenzahl und die **Volumenidentität**: erwartet wird `V(Ziel) + V(Prisma) − V(gemeinsamer Teil)`, der gemeinsame Teil wird unabhängig per Schnitt berechnet. Ist das Ergebnis nicht größer als der Zielkörper, fügt der Schritt kein Material hinzu (`join_adds_nothing`). Abweichungen ergeben `result_invalid` oder `result_implausible`; die Zahlen stehen in `StepStatus.check`.
-4. **Zusammenfassen.** `mergeSameDomain` fasst nach dem Vereinigen Flächen auf derselben Fläche und Kanten auf derselben Kurve zusammen, **nur dort, wo der Schritt den Körper berührt**: über Kanten, an denen eine Fläche des Körpers auf eine Fläche des Prismas trifft (deren Namen beginnen mit `<Schritt>:`), und über Kanten zwischen zwei Teilen einer Fläche, die das Vereinigen zerteilt hat. Flächen, die vorher getrennt waren (zwei Skizzenlinien auf einer Geraden ergeben zwei Seitenflächen), bleiben getrennt. Es gibt zwei Durchgänge mit je eigenem Verlauf: erst Flächen, dann Kanten. Danach laufen alle Prüfungen aus Punkt 3 noch einmal; das Zusammenfassen darf nur Flächen und Kanten verbinden, nie den Körper ändern (mehr Flächen, Kanten oder Ecken als vorher ergeben `result_implausible`).
-5. **Benennung** (`carryNames`, `carryBody`). Die Namen wandern über die Verläufe (History) von Vereinigen und Zusammenfassen auf das Ergebnis; es wird nichts nach der Lage geraten.
+1. **Prisma aus der Fläche.** Die Art löst den gespeicherten Namen am Körper des vorherigen Standes auf (`NameIndex::resolve` mit `RefUse::Single`, Kapitel 8): Findet sie die Fläche nicht, scheitert der Schritt mit `reference_lost` oder `reference_ambiguous`. `extrudeFace` zieht die Fläche entlang ihrer nach außen zeigenden Normalen zu einem Prisma. Ist sie nicht eben, scheitert der Schritt mit `face_not_planar`.
+2. **Verbinden.** Bei `join` verschmilzt `combine` (`CombineOp::Join`) das Prisma mit dem Zielkörper (`BRepAlgoAPI_Fuse`, nicht zerstörend, damit die zwischengespeicherten Körper früherer Schritte unverändert bleiben). Der Körper behält seine Id.
+3. **Prüfungen nach dem Schritt** (`checkResult`, `kernel::inspectShape`): `BRepCheck` (gültiger Körper), beim Verbinden nicht mehr Volumenkörper, als der Zielkörper hatte (mindestens einer), und jeder Volumenkörper des Werkzeugs berührt den Körper (sonst `join_disjoint`), plausible Flächenzahl und die **Volumenidentität**: erwartet wird `V(Ziel) + V(Prisma) − V(gemeinsamer Teil)`, der gemeinsame Teil wird unabhängig per Schnitt berechnet. Ist das Ergebnis nicht größer als der Zielkörper, fügt der Schritt kein Material hinzu (`join_adds_nothing`). Abweichungen ergeben `result_invalid` oder `result_implausible`; die Zahlen stehen in `StepStatus.check`.
+4. **Zusammenfassen.** `mergeSameDomain` fasst nach dem Verbinden Flächen auf derselben Fläche und Kanten auf derselben Kurve zusammen, **nur dort, wo der Schritt den Körper berührt**: über Kanten, an denen eine Fläche des Körpers auf eine Fläche des Prismas trifft (deren Namen beginnen mit `<Schritt>:`), und über Kanten zwischen zwei Teilen einer Fläche, die das Verbinden zerteilt hat. Flächen, die vorher getrennt waren (zwei Skizzenlinien auf einer Geraden ergeben zwei Seitenflächen), bleiben getrennt. Es gibt zwei Durchgänge mit je eigenem Verlauf: erst Flächen, dann Kanten. Danach laufen alle Prüfungen aus Punkt 3 noch einmal; das Zusammenfassen darf nur Flächen und Kanten verbinden, nie den Körper ändern (mehr Flächen, Kanten oder Ecken als vorher ergeben `result_implausible`).
+5. **Benennung** (`carryNames`, `carryBody`). Die Namen wandern über die Verläufe (History) von Verbinden und Zusammenfassen auf das Ergebnis; es wird nichts nach der Lage geraten.
    - Wo Teile des Körpers und des Prismas eins werden, **gewinnt der Name des Körpers** (seine Namen werden zuerst vergeben, Namen des Schritts zuletzt).
-   - Zerteilt das Vereinigen eine Fläche, bekommt jedes Teil den Namen mit angehängtem `#1`, `#2` … (nach Lage geordnet).
+   - Zerteilt das Verbinden eine Fläche, bekommt jedes Teil den Namen mit angehängtem `#1`, `#2` … (nach Lage geordnet).
    - Kommen die Teile wieder zu einer Fläche zusammen, **trägt sie ihren ursprünglichen Namen** wieder (ohne `#`).
    - Eine Fläche, die der Schritt entfernt (die Startfläche, wo sie am Körper liegt), verliert ihren Namen.
    - Beispiel: Wird die Oberseite eines Quaders noch einmal extrudiert, ist die Seitenfläche weiter `f2:side:l2`, jetzt über die ganze Höhe.
@@ -611,31 +635,36 @@ Quellen: `engine/src/model/geometry.cpp` (`extrudeFace`, `joinInto`, `mergeSameD
 
 Scheitert ein Schritt, bleibt er in der Zeitleiste stehen und der Körper behält den Stand des letzten erfolgreichen Schritts; spätere Schritte, die ihn brauchen, scheitern mit `upstream_failed`.
 
-## 4.3 Protokollfelder und Fehlercodes (Protokollversion 5)
+## 4.3 Protokollfelder und Fehlercodes (eingeführt mit Protokoll 6, Stand Protokoll 8)
 
-Quelle: `protocol/engine-protocol.json` (`protocol.version` = 5); daraus erzeugt `protocol/generate.mjs` den C++- und den TypeScript-Code.
+Quelle: `protocol/engine-protocol.json` und `protocol/parts/solid/extrude.json` (`protocol.version` = 8); daraus erzeugt `protocol/generate.mjs` den C++- und den TypeScript-Code (Kapitel 6).
 
 | Feld | Typ | Bedeutung |
 |---|---|---|
 | `BodyFace.plane` | `FacePlane`, optional | Bei einer ebenen Fläche (`surface` = `plane`) ihre Ebene, für Vorschau und Griffe; bei jeder anderen Fläche fehlt das Feld. |
 | `FacePlane.point` | `Vec3` | Ein Punkt auf der Fläche selbst (der Flächenschwerpunkt, wenn er auf der Fläche liegt, sonst der nächste Punkt der Fläche auf einem 32 × 32-Raster; `planeOfFace`). |
 | `FacePlane.normal` | `Vec3` | Einheitsnormale, aus dem Material heraus. Eine positive `distance` wächst in diese Richtung. |
-| `StepStatus.inputPlane` | `FacePlane`, optional | Bei einer Flächen-Extrusion die Ebene der Eingangsfläche so, wie der Körper unmittelbar vor dem Schritt war (ein Vereinigen verbraucht die Fläche meist). Vorhanden, sobald die Fläche gefunden und eben war, auch wenn der Schritt später scheitert; fehlt bei Skizzeneingang, `face_not_found`, `face_not_planar` und `upstream_failed`. Unabhängig von Distanz, Ausdehnung und Operation des Schritts. |
+| `StepStatus.inputPlane` | `FacePlane`, optional | Bei einer Flächen-Extrusion die Ebene der Eingangsfläche so, wie der Körper unmittelbar vor dem Schritt war (ein Verbinden verbraucht die Fläche meist). Vorhanden, sobald die Fläche gefunden und eben war, auch wenn der Schritt später scheitert; fehlt bei Skizzeneingang, `reference_lost`, `reference_ambiguous`, `face_not_planar` und `upstream_failed`. Unabhängig von Distanz, Ausdehnung und Operation des Schritts. |
 
 | Fehlercode | Wann | `refs` / `values` |
 |---|---|---|
-| `face_not_found` | Der Körper hat die Fläche an dieser Stelle der Zeitleiste nicht (ein früherer Schritt hat sie entfernt oder zerteilt). Nie geraten; die Fläche muss neu gewählt werden. | `refs`: Körper-Id, Flächenname |
+| `reference_lost` | Der Körper hat die Fläche an dieser Stelle der Zeitleiste nicht, und kein Stück von ihr ist übrig (ein früherer Schritt hat sie entfernt). Gilt auch für die Ebene einer Skizze (Kapitel 5). Nie geraten; die Fläche muss neu gewählt werden. | `refs`: Körper-Id, gespeicherter Name; `Problem.reference`: Schritt, Feld, Name |
+| `reference_ambiguous` | Wie oben, aber ein früherer Schritt hat die Fläche in mehrere Stücke zerlegt (`N#1`, `N#2` …) und es ist mehr als eines übrig. Ein einziges Stück ist keine Mehrdeutigkeit, der Schritt nimmt es (Regeln in 8.3). | `refs`: wie oben; `Problem.reference.pieces`: die Namen der Stücke |
+| `body_ended` | Ein früherer Schritt hat den Körper, auf dem dieser arbeitet, schon aus dem Ergebnis genommen: **Entfernen** hat ihn entfernt, oder **Kombinieren** hat ihn als Werkzeug verbraucht. Es gilt für jede Art, die mit einem Körper arbeitet. Nie geraten; der Körper muss neu gewählt werden. | `refs`: Körper-Id, dann Id des beendenden Schritts (die App liest die Art des Schritts und sagt „entfernt durch“ oder „verbraucht von“, `endedBodyOf`) |
+| `face_not_found` | Der ältere Code für beide Fälle. Die Engine meldet ihn für `model.sync` nicht mehr; er bleibt für Antworten älterer Engines und für die eigene Prüfung der App gegen das gezeigte Modell. | `refs`: Körper-Id, Flächenname |
+| `upstream_suppressed` | Ein Schritt, auf dem dieser aufbaut, ist unterdrückt (Kapitel 7). Der Schritt hat den Zustand `suppressed`, kein Fehler. | `refs`: der unterdrückte Schritt, bei dem die Kette beginnt |
 | `face_not_planar` | Die Fläche ist nicht eben. | `refs`: Körper-Id, Flächenname |
-| `join_disjoint` | Das Extrudat berührt den Zielkörper nicht; das Ergebnis wären getrennte Volumenkörper. | `refs`: Zielkörper; `values`: `solids` |
+| `join_disjoint` | Das neue Teil oder ein Teil davon berührt den Zielkörper nicht; das Ergebnis hätte einen getrennten Volumenkörper mehr, als der Körper hatte. | `refs`: Zielkörper; `values`: `solids` |
 | `extent_exceeded` | Eine gelöste Skizze oder ein gebauter Körper reicht weiter als `maxModelExtentMm` vom Ursprung, obwohl jeder Wert des Dokuments innerhalb der Grenze liegt. Die Skizze gilt als nicht gelöst (Status `failed`, Geometrie wie gesendet) und hat keine Flächen; die Extrusion baut nichts. | `refs`: Skizzenelement oder Körper; `values`: `extent` (größter erreichter Betrag, mm), `allowed` (mm) |
-| `join_adds_nothing` | Das Extrudat liegt im Zielkörper; das Vereinigen fügt kein Material hinzu (z. B. eine Fläche mit negativer Distanz in den eigenen Körper). | `refs`: Zielkörper; `values`: `volume`, `targetVolume` |
+| `join_adds_nothing` | Das Extrudat liegt im Zielkörper; das Verbinden fügt kein Material hinzu (z. B. eine Fläche mit negativer Distanz in den eigenen Körper). | `refs`: Zielkörper; `values`: `volume`, `targetVolume` |
+| `sketch_unsupported` | Der Löser kann etwas, das die Skizze enthält, so nicht abbilden, obwohl das Dokument wohlgeformt ist (19.3). Nur dieser Skizzenschritt scheitert (Zustand `error`); der Rest des Dokuments wird gebaut, Schritte, die auf der Skizze aufbauen, scheitern mit `upstream_failed`. | `refs`: die Abhängigkeit oder Anordnung zuerst, dann die Elemente, die sie nennt |
 | `upstream_failed` | Ein Schritt, auf dem dieser aufbaut, ist gescheitert (auch: die Fläche stammt von einem Schritt, der im selben Neuaufbau scheiterte, oder der Körper fehlt). | `refs`: der gescheiterte Schritt |
 
 ## 4.4 Fehler in Baum und Zeitleiste
 
 Quelle: `app/src/model/step-failures.ts`. Baum und Zeitleiste lesen die Schrittzustände der Engine (`ModelView.steps`, Typ `StepStatus`) und fragen nur diese beiden Funktionen:
 
-- `stepFailure(steps, featureId)` liefert den Fehler eines Schritts oder `null`, wenn er nicht scheiterte (Zustand `ok`, `warning`, `skipped` oder nicht in der Antwort).
+- `stepFailure(steps, featureId)` liefert den Fehler eines Schritts oder `null`, wenn er nicht scheiterte (Zustand `ok`, `warning`, `skipped`, `suppressed`, `rolledBack` oder nicht in der Antwort).
 - `stepFailures(steps)` liefert alle gescheiterten Schritte in der Reihenfolge der Zeitleiste.
 
 Ein `StepFailure` hat vier Felder:
@@ -646,3 +675,2040 @@ Ein `StepFailure` hat vier Felder:
 | `problem` | Die eigene Antwort der Engine für diesen Schritt. |
 | `cause` | Der Schritt, dessen eigenes Problem es ist: Bei `upstream_failed` folgt die Funktion den `refs` bis zum ersten Schritt, der aus eigenem Grund scheiterte (Schleifen brechen ab). So zeigt eine lange Kette auf den einen Schritt, den man beheben muss. |
 | `causeProblem` | Das Problem dieses Verursachers (gleich `problem`, wenn der Schritt aus eigenem Grund scheiterte). |
+
+# 5 Skizze auf einer ebenen Körperfläche
+
+Eine Skizze (`SketchFeature`) liegt auf einer Ursprungsebene oder auf einer ebenen Fläche eines Körpers. Im zweiten Fall bestimmt die Engine bei jedem Neuaufbau den Rahmen der Skizze (Ursprung und Achsen) aus der Fläche und liefert deren Randkanten als feste Geometrie. Dieses Kapitel beschreibt Datenmodell, Rahmenregel, Cache-Schlüssel, Probleme, die projizierte Geometrie im Löser und das Protokoll.
+
+## 5.1 Datenmodell
+
+Quellen: `protocol/engine-protocol.json` (`PlaneRef`, `BodyFacePlaneRef`), `app/src/document/types.ts`, `app/src/document/sketch-plane.ts`, `engine/src/model/sketch_plane.hpp`.
+
+`SketchFeature.plane` ist ein `PlaneRef`, eine Union nach dem Feld `kind`: `OriginPlaneRef` (`xy`, `xz`, `yz`) oder neu `BodyFacePlaneRef`.
+
+| Feld von `BodyFacePlaneRef` | Bedeutung |
+|---|---|
+| `kind` | Immer `bodyFace`. |
+| `face` | `BodyFaceRef`: Körper-Id und dauerhafter Flächenname (z. B. `f2:end`). Der Körper muss von einem früheren Schritt der Zeitleiste erzeugt werden. |
+| `up` | `Vec3`: die Richtung, in die die v-Achse der Skizze zeigt. Wird beim Anlegen berechnet und gespeichert und bleibt, wenn die Fläche wandert oder sich dreht. Endlich und nicht der Nullvektor; Leser normieren sie. |
+
+Die Fläche wird bei jedem Neuaufbau über ihren Namen an dem Körper gesucht, wie er unmittelbar vor dem Skizzenschritt ist. Die Engine rät nie einen Ersatz und sucht nie nach Ähnlichkeit.
+
+`checkDocument` (`engine/src/model/document.cpp`) lehnt mit `bad_document` ab: einen Körper, den kein früherer Schritt erzeugt, einen leeren Flächennamen, ein `up`, das nicht endlich oder der Nullvektor ist. Der Pfad nennt `document.timeline[i].plane…`. Die App prüft dasselbe mit `sketchPlaneProblems` (`sketch-plane.ts`). `laterUsesOfBody` zählt Flächenskizzen mit: Hört ein Schritt auf, einen Körper zu erzeugen, verlieren sie ihre Grundlage.
+
+## 5.2 Rahmenregel und Anlegeregel
+
+Der **Rahmen** (`PlaneFrame`: `origin`, `u`, `v`, `normal`) einer Flächenskizze folgt aus der Außennormalen n der Fläche, einem Punkt p ihrer Ebene und dem gespeicherten `up`:
+
+| Größe | Rechnung |
+|---|---|
+| Ursprung o | n · (n · p): der Weltnullpunkt, senkrecht auf die Ebene der Fläche geschoben. Er kann neben der Fläche liegen. |
+| v | normalize(up − (up · n) n): `up`, in die Ebene projiziert. |
+| u | v × n; damit ist n = u × v (rechtshändig). |
+
+Ist |up − (up · n) n| < sin 1° (das gespeicherte `up` liegt auf der Normalen, weil sich die Fläche gedreht hat), gilt für die aktuelle Normale die Anlegeregel, und der Schritt bekommt die Warnung `sketch_plane_turned`.
+
+Die **Anlegeregel** (`defaultSketchUp`) bestimmt das `up`, das eine neue Skizze speichert:
+
+- Eine Fläche innerhalb 1° von waagerecht (|n · Z| ≥ cos 1°): u = normalize(X − (X · n) n), up = n × u. Die Oberseite hat u = +X, v = +Y wie die Ebene `xy`, die Unterseite u = +X, v = −Y.
+- Jede andere Fläche: up = normalize(Z − (Z · n) n); v zeigt an der Fläche nach oben.
+
+Die Regel steht zweimal im Code: in C++ (`engine/src/model/sketch_plane.cpp`, ohne OCCT, direkt testbar) und in TypeScript (`app/src/document/sketch-plane.ts`, damit die App `up` beim Anlegen speichern kann). Beide Seiten werden in den Tests gegen dieselbe Tabelle `tests/fixtures/engine/face-sketch-frames.json` gehalten (Toleranz 1e-12), damit sie nicht auseinanderlaufen.
+
+## 5.3 Verhalten der Engine
+
+Quellen: `engine/src/features/sketch.cpp` (`SketchKind`, `resolvePlane`), `engine/src/model/face_geometry.cpp` (`planeAndNormalOf`, `projectFaceEdges`), `engine/src/model/sketch_plane.cpp` (`faceSketchFrame`, `defaultSketchUp`).
+
+1. **Ebene auflösen.** Ursprungsebene: fester Rahmen. Fläche: Körperzustand vor dem Schritt, `NameIndex::resolve` mit `RefUse::Single` (Regeln in 8.3), danach `planeAndNormalOf` (nur die Ebene und die Außennormale, nicht das teure `facePlaneOf`), dann `faceSketchFrame`.
+2. **Randkanten projizieren.** `projectFaceEdges` liefert die Randkanten der Fläche in Skizzenkoordinaten (5.5).
+3. **Lösen.** Die Skizze wird mit dem Rahmen und der projizierten Geometrie gelöst; `StepStatus.frame` und `StepStatus.projected` kommen mit der Antwort.
+4. **Extrusion.** Ein Bereich der Skizze wird mit dem vorhandenen `extrudeRegion` auf dem Rahmen der Skizze gebaut; das Verbinden (`joinInto`) arbeitet mit einem Startdeckel, der koplanar mit der Körperfläche liegt (wie beim Extrudieren einer Fläche, `mergeSameDomain`).
+
+`StepStatus.frame` gibt es für jeden Skizzenschritt mit aufgelöster Ebene, bei Ursprungsebenen immer.
+
+## 5.4 Cache-Schlüssel
+
+Der Schlüssel eines Skizzenschritts im Cache des Neuaufbaus (`SketchKind::key` in `engine/src/features/sketch.cpp`) beginnt wie bisher mit `sketch`, der Ebene und der Skizze als JSON.
+
+- **Ursprungsebene:** unverändert, byte-gleich zum Schlüssel vor Protokoll 6. Die Netzschlüssel bestehender Dokumente bleiben deshalb gleich.
+- **Fläche:** zusätzlich der aufgelöste Rahmen und die projizierte Geometrie als exakte Zahlen (mit der Marke `turned`, wenn die Achsen neu gewählt wurden) oder, wenn die Ebene nicht gefunden wurde, das Problem (`unresolved`). Ändert sich der Körper so, dass Rahmen und Randkanten gleich bleiben, kommt die Skizze aus dem Cache; wandert die Fläche oder ändern sich ihre Kanten, wird neu gelöst.
+
+## 5.5 Projizierte Geometrie als feste Geometrie im Löser
+
+Die Skizze speichert **keine** Liste projizierter Kanten. Die Engine bestimmt die Randkanten der Fläche bei jedem Neuaufbau neu; eine gespeicherte Liste könnte Kanten nicht abbilden, die eine spätere Änderung der Fläche hinzufügt.
+
+Typen (`ProjectedGeometry`): `ProjectedPoint`, `ProjectedLine`, `ProjectedCircle`, `ProjectedArc`, je Liste nach Id sortiert.
+
+| Id | Bedeutung |
+|---|---|
+| `@edge:<Kantenname>` | Linie, Kreis oder Bogen: eine Randkante der Fläche. |
+| `@vertex:<Eckenname>` | Eine Ecke des Körpers (Endpunkt von Linien und Bögen; Kanten, die sich dort treffen, teilen ihn). |
+| `@center:<Kantenname>` | Mittelpunkt eines Kreises oder Bogens. |
+
+Die Namen sind die dauerhaften Namen von Kanten und Ecken. Darum folgt eine Bindung der Fläche, wenn sich der Körper ändert, solange die Kante ihren Namen behält.
+
+Regeln im Löser (`engine/src/sketch/sketch.hpp`, `sketch_solver.cpp`, `engine/src/model/document.cpp` `readSketch`):
+
+- **Feste Geometrie.** Punkte, Linien und Kreise mit `fixed`: alle Werte sind Konstanten des Lösers, keine Unbekannten (wie ein festgehaltener Punkt). Die Parameter stehen in fester Reihenfolge: erst die eigenen Elemente in Listenreihenfolge, dann die projizierten Listen nach Id. Die Reihenfolge ist verbindlich, weil die Ergebnisse von ihr abhängen.
+- **Gewöhnliche, symmetrische Abhängigkeiten.** Eigene Geometrie wird mit den normalen Abhängigkeiten und Maßen an projizierte Geometrie gebunden (`coincident`, `pointOnCurve`, Abstände …). Alle Abhängigkeiten werden gemeinsam in einem Löserlauf gelöst. Ein Widerspruch ist ein gewöhnlicher, benannter Löserfehler (`sketch_conflicting`).
+- **Eigene Linien und Kreise** benutzen nur eigene Punkte (sonst `bad_document`); die Bindung läuft über eine Abhängigkeit.
+- **Nur feste Bezüge.** Eine Abhängigkeit, die nur auf feste Bezüge und projizierte Geometrie zeigt, hat nichts zu lösen und wird abgelehnt (`bad_document`). Ebenso ein treibendes Maß (`driving: true`) darauf. Ein **Referenzmaß** (`driving: false`) nur auf feste Bezüge (projizierte Geometrie, `@origin`, `@axisU`, `@axisV`) ist erlaubt, etwa die Länge einer projizierten Kante: Die Engine gibt es nie dem Löser und misst es nach dem Lösen. Die App legt ein solches Maß darum direkt als Referenzmaß an und zeigt den Hinweis `fixedReference`; für eine Abhängigkeit nur aus Festem zeigt sie `fixedConstraint` (`dimension-tool.ts`, `constraint-tool.ts`).
+- **Bögen.** Ein projizierter Bogen wird gezeichnet und ist Einrastziel. Seine Endpunkte und sein Mittelpunkt können Abhängigkeiten tragen. Der Bogen selbst ist kein Bezug von Abhängigkeiten: Ein Bezug auf ihn wird wie ein fehlender Bezug behandelt (siehe „Verlorene Bindung“). Projizierte Linien, Kreise und Bögen begrenzen Bereiche wie eigene Kurven (5.9).
+- **Automatische Fangpunkte.** Die Zeichenwerkzeuge rasten auf Fangpunkten von Kurven ein, auch von projizierten: 25, 50 und 75 % der Länge einer Linie oder der Bogenlänge eines Bogens, die vier Viertelpunkte eines Kreises (+u, +v, −u, −v im Skizzenrahmen; `viewport/sketch/fractions.ts`). Die Toleranz ist fest in Bildpunkten (die eines vorhandenen Punkts, 9 px) und wird nie aus Zoom oder Kameraabstand berechnet; vorhandene Punkte und der Ursprung gehen vor, ein Fangpunkt geht vor dem bloßen „auf der Kurve“ (`screens/sketch/snap.ts`). Ein Punkt auf einem Fangpunkt einer Linie oder eines Kreises bekommt die Abhängigkeit `pointOnCurve` an die Kurve, auf einem Bogen nimmt er nur die Position (der Bogen ist kein Bezug). Nur solange ein Zeichenwerkzeug aktiv ist und der Zeiger nahe an einer Kurve steht, zeigt genau diese Kurve ihre Fangpunkte als kleine Punkte; das Auswahlwerkzeug fängt nicht.
+- **Nicht projiziert:** Ellipsen und Splines.
+- **Nicht ziehbar.** Ein Zug an einem projizierten Punkt ist `bad_message`; die App zieht und löscht projizierte Geometrie nie. Projizierte Punkte und Elemente stehen nicht in `sketchSolveResult.points`, `circles` und `entities`.
+- **Verlorene Bindung.** Eine Abhängigkeit mit einer `@`-Id, die die projizierte Geometrie nicht (mehr) hat, wird weggelassen und mit dem Problem `projected_lost` genannt; der Rest der Skizze wird gelöst. Im Ergebnis hat sie den Zustand `lost`. Das gilt ebenso für projizierte Geometrie, die es gibt, aber von anderer Art als die Abhängigkeit braucht (die Kante dieses Namens ist nach einer Änderung ein Bogen statt einer Linie, oder der Bezug nennt den Bogen selbst): Die Abhängigkeit fällt weg, nie wird das ganze `model.sync` mit `bad_document` abgelehnt. Es wird nie umgehängt oder geraten.
+
+## 5.6 Probleme
+
+| Code | Wann | `refs` |
+|---|---|---|
+| `reference_lost`, `reference_ambiguous` | Der Körper hat die Fläche an dieser Stelle der Zeitleiste nicht (verloren) oder es sind mehrere Stücke von ihr übrig (mehrdeutig, 8.3); bei genau einem Stück nimmt die Skizze es. Der Skizzenschritt ist `error`, hat keinen Rahmen und keine projizierte Geometrie. Löst `face_not_found` für `model.sync` ab. | Körper-Id, Flächenname |
+| `face_not_planar` | Die Fläche ist nicht eben; Skizzen liegen nur auf ebenen Flächen. | Körper-Id, Flächenname |
+| `upstream_failed` | Der Körper oder die Fläche stammt von einem Schritt, der gescheitert ist. Extrusionen aus einer gescheiterten Skizze scheitern damit ebenfalls. | der gescheiterte Schritt |
+| `sketch_plane_turned` | Warnung: Das gespeicherte `up` liegt innerhalb 1° der Normalen; die Achsen wurden wie beim Anlegen neu gewählt. „Skizzenebene neu wählen“ speichert ein neues `up`. | Körper-Id, Flächenname |
+| `projected_lost` | Warnung: Abhängigkeiten oder Maße zeigen auf projizierte Geometrie, die die Skizze an dieser Stelle nicht hat (die Kante ist weg oder umbenannt, oder die Skizze liegt auf einer Ursprungsebene) oder die von anderer Art ist als gebraucht (ein projizierter Bogen als Bezug, eine Kante gleichen Namens, die nach einer Änderung ein Bogen statt einer Linie ist). Diese Abhängigkeiten fallen weg. | die weggelassenen Abhängigkeiten, dann die fehlenden oder falschen Ids |
+| `projected_too_many` | Die Fläche hat mehr projizierte Punkte, Linien, Kreise und Bögen als `maxProjectedGeometry` (10.000). Nur dieser Skizzenschritt scheitert, ohne Rahmen; `values`: `count`, `allowed`. | Körper-Id, Flächenname |
+| `extent_exceeded` | Eigene Geometrie reicht nach dem Lösen über `maxModelExtentMm` hinaus, etwa ein Punkt an einer projizierten Ecke weit vom Rahmenursprung. Nur dieser Skizzenschritt scheitert. (Projizierte Geometrie jenseits von `maxProjectedReachMm` gäbe dasselbe Problem ohne Rahmen; ein Körper innerhalb der Modellgrenze erreicht das nie.) | das Element |
+
+**Grenzen.** Eigene Elemente und Abhängigkeiten einer Skizze zählen gegen `maxSketchGeometry` und `maxSketchConstraints`, projizierte Elemente getrennt davon gegen `maxProjectedGeometry` (gleich hoch). Die Grenze von 500 m (`maxModelExtentMm`) gilt für eigene Geometrie in Skizzenkoordinaten und für Welt-Koordinaten. Projizierte Geometrie ist davon in Skizzenkoordinaten ausgenommen: Der Rahmenursprung ist der Weltnullpunkt, senkrecht auf die Ebene gefällt, darum liegt ein Punkt einer Fläche innerhalb der Modellgrenze bis zu √3 × 500 m von ihm entfernt. Sie muss nur endlich sein und höchstens `maxProjectedReachMm` (1000 m) erreichen. Das Dokument selbst nennt keine projizierte Geometrie; seine Prüfung beim Öffnen und in `checkDocument` zählt nur eigene Elemente. Was an der Fläche hängt, lässt darum nie den ganzen `model.sync` scheitern, nur den Skizzenschritt mit benanntem Problem: Ein gespeichertes Dokument, das gebaut hat, wird nicht unbaubar.
+
+Die App erkennt den Zustand einer Flächenskizze in `app/src/model/sketch-frames.ts` (`sketchPlaneState`). Eine Skizze ohne aufgelöste Ebene wird nicht geöffnet; ihre Ebene wird mit dem Befehl `sketch.setPlane` neu gewählt (in der Oberfläche „Skizzenebene neu wählen“, ein Rückgängig-Schritt, die 2D-Geometrie bleibt).
+
+## 5.7 Protokoll 6
+
+`protocol.version` steigt von 5 auf 6, `documentFormat` von 1 auf 2 (3.14). Neu:
+
+| Stelle | Inhalt |
+|---|---|
+| `BodyFacePlaneRef`, `PlaneRef` | Union aus `OriginPlaneRef` und `BodyFacePlaneRef`. |
+| `StepStatus.frame` (`PlaneFrame`, optional) | Wo die Ebene eines Skizzenschritts liegt. |
+| `StepStatus.projected` (`ProjectedGeometry`, optional) | Die Randkanten der Fläche als feste Geometrie; nur bei einer Flächenskizze mit Rahmen. |
+| `sketch.solve`: `frame`, `projected` (optional) | Bei `plane.kind = bodyFace` ist `frame` Pflicht, bei einer Ursprungsebene verboten (`bad_message`); `projected` nur bei einer Fläche. Beides sind die Werte des letzten `model.sync`: Die Engine hält zwischen Befehlen nichts und sucht die Fläche hier nicht. |
+| `sketchSolveResult.constraints` | Neuer Zustand `lost`. |
+
+Prüfungen von `frame` (`checkedFrame`): alle Zahlen endlich, `u`, `v` und `normal` Einheitsvektoren innerhalb 1e-9, paarweise senkrecht, `normal` = `u` × `v`, sonst `bad_message`; ein Ursprung jenseits von `maxModelExtentMm` ist `limit_exceeded` (`modelExtent`). Prüfungen von `projected` (`checkProjected`): Ids in der richtigen Form und eindeutig, Linien, Kreise und Bögen auf eigenen Punkten, Zahlen endlich und höchstens `maxProjectedReachMm`, Radien größer als 0 (`bad_message`); mehr als `maxProjectedGeometry` Elemente sind `limit_exceeded` (`projectedGeometry`).
+
+**Warum ein älteres Programm eine Datei mit Flächenskizze ablehnt.** Die Datei hat die Formatversion 2 (3.14). Ein Programm mit Protokoll 5 liest nur Version 1 und lehnt sie darum mit `newer_format` ab („stammt aus einer neueren Version“), bevor es den Inhalt liest. Ein Dokument mit Flächenskizze darf nicht still falsch gelesen werden, wie bei `ExtrudeFeature.face` (4.1).
+
+## 5.8 Tests
+
+Engine: `engine/tests/unit/face_sketch_test.cpp` (Bereichserkennung mit Schnitten und Berührungen, Leistungstest mit 10.000 Linien, Rahmenregel gegen die gemeinsame Tabelle, Skizze auf `f2:end` des Quaders mit Kreis, verbunden und als neuer Körper, Folgen einer Höhenänderung, Cache mit gleichem Netzschlüssel, verlorene, verbrauchte und nicht ebene Fläche, `checkDocument`-Ablehnungen, projizierte Kanten und Bereiche, Bindung an eine projizierte Ecke, `projected_lost`, Widerspruch, `sketch.solve` mit und ohne Rahmen, Grenzen (`face sketch limits: …`: projizierte Geometrie jenseits von 500 m in Skizzenkoordinaten, eigene und projizierte Elemente getrennt gezählt, `projected_too_many`), keine frühere Bereichsregel auf Flächen), `engine/tests/unit/model_test.cpp`, `engine/tests/unit/limits_test.cpp`, `engine/tests/unit/project_file_test.cpp` (Formatversion 2, Version 1 lesbar). App: `tests/unit/document/sketch-plane.test.ts`, `tests/unit/model/face-sketch.test.ts` (auch: bei offener Skizze kein `model.sync`), `tests/unit/model/model.test.ts` (`waitPlaneSteps` nach einem gescheiterten Neuaufbau), `tests/unit/files/file-engine.test.ts`, `tests/unit/commands/face-sketch.test.ts`, `tests/unit/viewport/sketch-projected.test.ts` und die aufgezeichneten Engine-Antworten in `tests/fixtures/engine/`.
+
+## 5.9 Bereichserkennung
+
+Die Bereiche einer Skizze (`sketchSolveResult.profiles`, `Region`) bestimmt `findRegions` in `engine/src/model/profiles.cpp`. Seit Protokoll 6 teilt die Engine Kurven an jedem Schnitt- und Berührpunkt; die Meldung `profile_intersecting` gibt es nicht mehr.
+
+**Eingang.** Linien, Kreise und Bögen der Skizze, eigene und projizierte; Konstruktionslinien nehmen nicht teil.
+
+**Aufteilung.** Jede Kurve wird an jedem Schnittpunkt mit einer anderen Kurve geteilt, ebenso dort, wo ein Endpunkt auf einer anderen Kurve liegt oder zwei Kurven sich berühren (tangential). Stücke, die aufeinander liegen, zählen einmal: eigene Kurven vor projizierten, sonst gilt die kleinere Id. Die Bereiche sind die Flächen dieser Aufteilung; Löcher wie bisher.
+
+**Namen aus Ids, nie aus Lagen.** Dadurch bleiben sie, solange sich nur Maße ändern.
+
+| Was | Name |
+|---|---|
+| Ecke mit eigenem Punkt | die Punktgruppe: der erste Punkt in Listenreihenfolge unter den Punkten, die durch treibende `coincident`-Abhängigkeiten verbunden sind |
+| Schnittpunkt ohne eigenen Punkt | `<a>*<b>` der beiden Kurven, kleinere Id zuerst (erst Buchstabe, dann Zahl); bei zwei Treffern `#1` und `#2` (Linie: entlang von `p1`; zwei Kreise: `#1` links der Linie vom Mittelpunkt von `a` zu dem von `b`) |
+| Treffen mehrere Ecken an einer Stelle | die kleinste Punktgruppe, sonst der kleinste Schnittname |
+| Ungeteilte Kurve | ihre eigene Id |
+| Stück einer geteilten Kurve | `<Kurve>[<von>~<bis>]`; Linien von `p1` nach `p2`, Kreise und Bögen gegen den Uhrzeigersinn |
+
+`Region.key` besteht aus den Ids der Kurven und Stücke der Außenschleife, sortiert und mit Komma verbunden, dann je Loch `|` und dessen sortierte Ids, die Löcher sortiert. `Region.outer` und `Region.holes` nennen nur Kurven-Ids (eine geteilte Kurve einmal je Stück, projizierte Ids eingeschlossen); die Stück-Ids stehen nur im `key`. Eine Skizze, deren Kurven sich weder kreuzen noch berühren, ergibt byte-gleiche Bereiche und Schlüssel wie vor der Änderung.
+
+**`Region.determined`.** Wahr, wenn jede Kurve der Außenschleife und der Löcher voll bestimmt ist; projizierte Kurven sind fest und zählen als bestimmt. Es braucht die Elementzustände und ist darum falsch, wenn die Anfrage `diagnose: false` hatte.
+
+**Abgeschnürte Bereiche.** Berührt ein Kreis eine Kante von innen, entsteht eine Schleife, die sich in einem Punkt berührt. `model/profile_face.cpp` zerlegt sie in einfache Drähte mit gemeinsamem Punkt.
+
+**Alte Dokumente.** Ein `ProfileRef` nennt den Schlüssel eines Bereichs. Findet die Engine ihn nicht unter den heutigen Bereichen, sucht sie ihn exakt unter den Bereichen der früheren Regel (`findRegionsWithoutCrossings`: Kurven, die sich kreuzen oder berühren, ohne einen Punkt zu teilen, bleiben ganz außen vor; aufgerufen in `features/extrude.cpp`). So behält ein Rahmen um zwei sich kreuzende Kurven seine Extrusion als Rahmen ohne Löcher. Diese Suche greift nur, wenn der Schlüssel fehlt, und rät nie; sonst bleibt es bei `profile_not_found`. Sie gilt nur für Skizzen auf Ursprungsebenen: Dokumente der früheren Regel (Formatversion 1) hatten keine Flächenskizzen. Enger geht es nicht: Ein Dokument der Version 1 wird beim Öffnen zu Version 2, und nichts im Dokument sagt, nach welcher Regel ein Schlüssel entstand.
+
+**Leistung** (Messwerte des Engine-Tests `regions: 10000 lines, apart, in crossing chains and as a crossing grid`, im Test aufgenommen, kein Versprechen): `findRegions` brauchte für 10.000 getrennte Linien 102 bis 144 ms, für 10.000 Linien in kreuzenden Ketten 116 bis 194 ms und für ein Gitter mit 10.000 Schnitten 169 bis 222 ms. Die Brücken- und die Komponentensuche arbeiten ohne Rekursion, damit große Skizzen den Stapel nicht füllen.
+
+**App.** Beim Rahmen einer Flächenskizze wartet die App nur auf die Schritte vor der Skizze (`planeSteps` und `waitPlaneSteps` in `app/src/model/model-sync.ts`), nicht auf den ganzen Neuaufbau. Solange eine Skizze offen ist (`ModelSync.hold`), schickt nichts einen `model.sync`: Eine spätere Flächenskizze behält den Rahmen und die Bereiche der gezeigten Antwort, bis die Skizze beendet ist und der Neuaufbau sie neu auflöst. Eine Flächenskizze holt ihren Rahmen darum vor dem Halten (`openEditor` in `halfcube-model.ts`). Eine gescheiterte Antwort bekommt nur, wer auf sie gewartet hat; der nächste Aufruf fragt neu.
+
+## 5.10 Sichtbarkeit von Skizzen, gleiche Ebene, Wahl der Bereiche
+
+**`sketch.setVisible`** (`app/src/commands/builtin-sketch.ts`) blendet eine Skizze im 3D-Bild ein oder aus (das Auge im Baum). Parameter: `sketch` (Id eines Skizzenschritts) und `visible`. Die Funktion `withSketchVisible` (`app/src/model/doc-edit.ts`) setzt `visible` am Skizzenschritt und gibt dasselbe Dokument zurück, wenn die Skizze schon so steht oder nicht existiert. Der Befehl macht genau einen Rückgängig-Schritt; ändert der Aufruf nichts, gibt es keinen Schritt (`changed: false` in der Antwort). Eine unbekannte Skizze ist `not_found`. Eine ausgeblendete Skizze bietet ihre Bereiche dem Extrudieren weiterhin an. Scheitert der Befehl in der Oberfläche (`toggleSketchEye` in `MainWindow.tsx`), zeigt sie den Fehler `HC-MAIN-025`.
+
+**`sketch.create` mit `sketchPlane`.** Neben `plane` und `face` nimmt `sketch.create` den Parameter `sketchPlane`, die Id eines Skizzenschritts. Genau einer der drei muss gesetzt sein, sonst `invalid_params` (Code `onePlane`). Die neue Skizze liegt auf derselben Ebene und hat denselben 2D-Rahmen wie die Quellskizze: Eine Ursprungsebene wird übernommen; bei einer Fläche wird sie wie eine gewählte Fläche geprüft (`facePlaneRef` in `halfcube-model.ts`), bekommt aber das gespeicherte `up` der Quellskizze (`copiedSketchPlane` in `app/src/document/sketch-plane.ts`). Gleiche Skizzenkoordinaten sind damit gleiche Raumpunkte. Fehlerfälle: unbekannte Quellskizze `not_found`; eine Fläche, die nicht mehr im gezeigten Modell steht, nicht eben ist oder zu spät erzeugt wurde, `refused` mit `details.reason` (`face_not_found`, `face_not_planar`, `face_not_usable`); in diesem Fall entsteht keine Skizze.
+
+**Extrusion aus Bereichen.** Legt die Extrusion beim Bestätigen einen neuen Schritt aus Bereichen einer Skizze an, blendet sie diese Skizze aus, im selben Rückgängig-Schritt (`extrude-editor.ts`, `withSketchVisible`): Die Linien lägen sonst auf dem neuen Körper. Rückgängig zeigt die Skizze wieder. Eine Flächeneingabe blendet nichts aus, und das Bearbeiten eines vorhandenen Schritts ändert die Sichtbarkeit nie.
+
+**Wahl der Bereiche beim normalen Auswählen.** Solange nichts anderes die Maus benutzt, bietet die Ansicht die geschlossenen Bereiche der sichtbaren, fertigen Skizzen an (`restingProfiles` in `app/src/screens/main/profile-bridge.ts`; die offene Skizze gehört nicht dazu, eine ausgeblendete bietet nichts an). Die Ansicht bekommt sie mit `setProfiles(profiles, { quiet: true })` (`ProfileOptions` in `app/src/viewport/types.ts`). Im Modus `quiet` (`three-profiles.ts`) hat ein Bereich in Ruhe keine Füllung; gezeichnet werden nur der überfahrene und der gewählte Bereich, ohne Zeiger also keine Füllung. Bei der Wahl (`choosePick` in `app/src/viewport/picking.ts`) kommen Skizzenlinien und Kanten zuerst; ein Bereich, der nicht hinter dem Körper liegt, schlägt die koplanare Körperfläche. Ein Klick in einen Kreis auf einer Fläche wählt so den Kreis, nicht die ganze Fläche.
+
+# 6 Protokoll in Teilen
+
+Das Protokoll (die Nachrichten der Engine und das gespeicherte Dokument) hat eine Quelle. Aus ihr erzeugt `protocol/generate.mjs` den TypeScript- und den C++-Code und die JSON-Schemas. Jede Schrittart steht in einer eigenen Datei, damit eine neue Art keine gemeinsame Datei ändert. Die Protokollversion ist **9**. Protokoll 7 brachte den Wächter für hängende Engine-Befehle, Protokoll 8 Formeln, Unterdrücken und die Zurückroll-Marke (6.3), Protokoll 9 die Kurvenarten der Skizze (6.4 und Kapitel 18).
+
+## 6.1 Quellen und erzeugte Dateien
+
+| Quelle | Inhalt |
+|---|---|
+| `protocol/engine-protocol.json` | Kopf (`protocol.version`), Konstanten (`documentFormat`, Fristen, Grenzen), Fehler- und Problemcodes, Feldgruppen, gemeinsame Dokumenttypen (`Quantity`, `Scalar`, `SketchData`, `Body` …), Befehle und Nachrichten |
+| `protocol/parts/<Gruppe>/<Name>.json` | Je Schrittart eine Datei: `parts/sketch/sketch.json` (`SketchFeature`), `parts/sketch/sketch-curves.json` (die Kurvenarten der Skizze, Kapitel 18) und `parts/solid/extrude.json` (`ProfileRef`, `ExtrudeFeature`) |
+
+`node protocol/generate.mjs` schreibt daraus:
+
+| Erzeugte Datei | Inhalt |
+|---|---|
+| `app/src/engine/generated/protocol.ts` | TypeScript-Typen, Konstanten und die Tabelle Befehl → Antwort |
+| `app/src/document/generated/document-schema.ts` | JSON-Schema des gespeicherten Dokuments als TypeScript-Wert |
+| `engine/src/generated/protocol.hpp` | C++-Konstanten, Strukturen, JSON-Schreiber und -Leser |
+| `protocol/engine-protocol.schema.json`, `protocol/document.schema.json` | JSON-Schemas (Entwurf 2020-12) |
+| `engine/src/generated/branding.hpp`, `installer/setup/Generated/*` | Produktname aus `branding/branding.json` |
+
+```
+node protocol/generate.mjs           schreibt die erzeugten Dateien
+node protocol/generate.mjs --check   Exit 1, wenn eine erzeugte Datei fehlt oder abweicht
+```
+
+`--check` läuft als `npm run check:protocol` und gehört zu `npm run ci:checks`. Erzeugte Dateien werden nie von Hand geändert oder bei einem Merge-Konflikt von Hand zusammengeführt: Quellen zusammenführen, neu erzeugen, beide mit committen. Mit `--source-dir <Ordner>` und `--out-root <Ordner>` liest und schreibt der Generator an anderer Stelle; das brauchen nur seine Tests (`tests/unit/engine/protocol-parts.test.ts`).
+
+## 6.2 Aufbau eines Teils
+
+Ein Teil darf diese Abschnitte haben, sonst nichts (außer `$comment`):
+
+| Abschnitt | Wirkung |
+|---|---|
+| `documentTypes` | Neue Typen des gespeicherten Dokuments. Sie stehen im Ergebnis dort, wo `engine-protocol.json` in `documentTypes` den Platzhalter `$parts` hat, in der Reihenfolge der Teile. |
+| `fieldGroups` | Benannte Gruppen von Feldern, die ein Typ mit `"include"` übernimmt. `TimelineStep` (in `engine-protocol.json`) gibt jedem Schritt das Feld `suppressed`. |
+| `unionVariants` | `{ "Feature": ["ExtrudeFeature"] }` hängt Varianten an eine Union an, auch an eine, die woanders steht. |
+| `problems` | Neue Problemcodes (`{ "code", "doc" }`), hinter denen der Hauptquelle. |
+| `commands` | Neue Befehle, hinter denen der Hauptquelle. |
+
+Die Teile werden in der Reihenfolge ihrer Pfade (reine Zeichenfolge-Ordnung, nicht die des Dateisystems) zusammengeführt. Die Reihenfolge der Varianten von `Feature` ist die der Teile; darum steht `parts/sketch/` vor `parts/solid/`. Ein Name, eine Variante oder ein Code, den zwei Quellen definieren, bricht ab und nennt beide Quellen; nichts wird still überschrieben. Der Generator braucht nur Node.
+
+Das Gerüst eines Teils für eine neue Art (Beispiel `revolve`, ohne die Felder der Art):
+
+```json
+{
+  "documentTypes": {
+    "RevolveFeature": {
+      "include": ["TimelineStep"],
+      "doc": "…",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "revolve" },
+        "name": { "type": "string" },
+        "component": { "type": "string" }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["RevolveFeature"] },
+  "problems": [{ "code": "revolve_axis_on_profile", "doc": "…" }]
+}
+```
+
+Eine neue Art ist im Dokument eine neue Union-Variante und ihre Felder sind optional oder neu; ältere Dokumente lesen sich unverändert, die Netzschlüssel ihrer Körper bleiben byte-gleich.
+
+## 6.3 Neu in Protokoll 8
+
+| Stelle | Inhalt |
+|---|---|
+| `Quantity.expression`, neuer Typ `Scalar` | Der Text der Formel, aus der ein Wert berechnet wurde (Kapitel 13). `value` zählt; die Engine liest `expression` nie. `Scalar` ist eine Zahl ohne Einheit mit demselben Feld. |
+| `TimelineStep.suppressed` (Feldgruppe) | `true` schaltet einen Schritt ab (nur gespeichert, solange er wahr ist). |
+| `HalfCubeDocument.rollbackBefore` | Id eines Schrittes; ab ihm wird nichts gebaut. Ein Id, den die Zeitleiste nicht hat, ist `bad_document`. |
+| `StepStatus.state` | Zusätzlich `suppressed` und `rolledBack`. |
+| `model.sync.noCache` | Baut jeden Schritt neu und ignoriert den Zwischenspeicher (für Tests). |
+| `ModelResult.endedBodies` | Körper, die ein Schritt verbraucht oder entfernt hat (`EndedBody`: Körper und Schritt). |
+| Probleme `reference_lost`, `reference_ambiguous`, `upstream_suppressed` | Siehe 8.3 und 7.4. `Problem.reference` (`ReferenceIssue`) nennt Schritt, Feld, gespeicherten Namen, Körper und die Stücke. |
+| `BodyFace.refName`, `BodyEdge.refName` | Der Name, den ein neuer Bezug speichert, wenn er kürzer ist als der Name des Teils (8.3). |
+
+`documentFormat` bleibt 2. Ob ein Dokument mit Formel, unterdrücktem Schritt oder Marke von einem Programm mit älterem Schema als beschädigt oder als zu neu gemeldet wird, ist beim Integrationsschritt noch zu klären und hier nicht belegt.
+
+## 6.4 Neu in Protokoll 9
+
+Die Kurvenarten der Skizze: Bögen, Ellipsen, Splines, Kegelschnitte, Text und Anordnungen, die Mittellinie, die Abhängigkeiten `tangent`, `midpoint`, `concentric`, `collinear` und `symmetric` und die Maße `arcLength`, `majorRadius` und `minorRadius`. Typen, Regeln und die Änderungen an der Hauptquelle stehen in Kapitel 18, die Engine in Kapitel 19, die App in Kapitel 20. `documentFormat` bleibt 2.
+
+Für die Skizzenwerkzeuge zum Ändern wurde Protokoll 9 ergänzt, ohne die Versionsnummer zu ändern: die Kurvenart Ellipsenbogen (`SketchEllipseArc`, Id-Buchstabe `u`, Liste `ellipseArcs`), die Maßart `offset`, die Schrittarten `trim`, `extend`, `break`, `fillet`, `chamfer`, `blend`, `offset`, `copy` und `ellipseArc`, der Spline-Endwert `"cut"`, der Befehl `sketch.curveOps` mit der Antwort `sketchCurveOpsResult`, die Probleme `offset_too_large` und `curve_not_found`, die Grenze `maxCurveCuts` und die Felder `comment` und `favorite` am Parameter. Alles steht in Kapitel 21; die Engine in Kapitel 22, die App in den Kapiteln 23 bis 25.
+
+Für die Abhängigkeiten der Skizze (Block 3) wurde Protokoll 9 noch einmal ergänzt, ohne die Versionsnummer zu ändern: die Abhängigkeitsarten `curvature` und `polygon`, die Anfragefelder `explain` und `proposals` von `sketch.solve` und die Antwortfelder `explained`, `dropped` und `proposalsCut`, dazu die Nachprüfung jeder Lösung. Alles steht in Kapitel 26; die Engine in Kapitel 27, die App in Kapitel 28.
+
+Für die Körperschritte (Block 4) wurde Protokoll 9 ein drittes Mal ergänzt, ohne die Versionsnummer zu ändern: zwanzig Schrittarten (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), die Feldgruppe `BodyOperation`, die Bezüge `GeomRef`, die neuen Felder von `extrude` und `SketchFeature.projections`. Alles steht in Kapitel 29; die Engine in Kapitel 30, die App in Kapitel 31. `documentFormat` bleibt 2.
+
+# 7 Engine: Register der Schrittarten
+
+Jede Schrittart der Zeitleiste (`sketch`, `extrude`, jede spätere) ist ein Modul unter `engine/src/features/`. `Model::sync` (`engine/src/model/model.cpp`) kennt keine Art mehr: Es baut die Zeitleiste der Reihe nach und fragt bei jedem Schritt die Art, die zu seinem `type` gehört.
+
+## 7.1 Die Schnittstelle `FeatureKind`
+
+Quelle: `engine/src/features/feature.hpp`. Eine Art ist eine Klasse mit einem Standardkonstruktor, die von `FeatureKind` erbt:
+
+| Methode | Aufgabe |
+|---|---|
+| `type()` | Das Protokoll-Wort der Art (`"sketch"`, `"extrude"` …). Danach wird gewählt. |
+| `buildsBodies()` | Ob das Ergebnis Körper mit Anzeigenetz sind. Dann nimmt der Neuaufbau die Darstellungsgenauigkeit in den Schlüssel. Standard: ja. |
+| `check(f, scan, path)` | Einmal je Dokument, vor dem Bauen: Aufbau des Schritts, Verweise auf frühere Schritte und Körper, Grenzen. Wirft `bad_document` (über `scan.bad`) oder `limit_exceeded`; dann scheitert das ganze `model.sync`. Körper, die der Schritt erzeugt, meldet er mit `scan.create`. |
+| `needs(f, ctx)` | Die früheren Schritte, ohne die der Schritt nicht bestehen kann: die Skizze eines Bereichs, der Schritt, der einen gelesenen oder geänderten Körper erzeugt (`ctx.creatorOf`), der Schritt, mit dessen Id ein Flächenname beginnt (`stepOfName`). Schritte, die einen Körper früher nur verändert haben, zählen nicht. Ist einer davon unterdrückt, gilt der Schritt als unterdrückt. |
+| `key(f, ctx)` | Der Schlüssel des Zwischenspeichers aus allem, was der Schritt an dieser Stelle auflöst. Gleicher Schlüssel, gleiches Ergebnis. Was `key` auflöst (eine Ebene, eine Fläche), reicht es als `Resolved` an `build` weiter. |
+| `build(f, ctx, resolved)` | Berechnet den Schritt und liefert ein `StepOutcome`: `status`, die Körper, die er erzeugt oder ändert (Körper-Id und `BodyShape` mit Namen), die Körper, die er beendet (`ended`), und Daten für spätere Schritte (`StepData`, zum Beispiel die Bereiche einer Skizze). |
+
+`StepContext` ist die Sicht auf den laufenden Neuaufbau: das Dokument, der Pfad des Schritts, die Darstellungsgenauigkeit, die Abbruchprüfung (`cancelled()`), frühere Schritte (`step(id)`, `data<T>(id)`, `failed(id)`), Körper, wie die Schritte davor sie hinterlassen haben (`body(id)`), und `stateKey(body)` für Schlüssel.
+
+Regeln, die der Neuaufbau durchsetzt:
+
+- Ein Schritt mit Zustand `error` hat keine Körper und beendet keinen; sonst endet der Aufbau mit `internal`. Ein gescheiterter Schritt lässt alle Körper, wie sie waren.
+- Die Schlüssel bestehender Arten ändern sich für bestehende Dokumente nie: Der Netzschlüssel eines Körpers ist ein Hash des Schlüssels (`shortHash`, FNV-1a, ändert sich nie), und die App behält ein unverändertes Netz an seinem Schlüssel.
+- Eine Art, die frühere Schritte liest, nimmt deren Schlüssel (`StepRecord::key`, `BodyState::stepKey`) in ihren eigenen auf, damit sich eine Änderung weiter vorn bis zu ihr fortsetzt.
+
+## 7.2 Anmelden: `HC_REGISTER_FEATURE`
+
+Eine Art meldet sich in ihrer eigenen Datei an, ganz am Ende, außerhalb jedes Namensraums und am Zeilenanfang:
+
+```cpp
+HC_REGISTER_FEATURE(extrude, hc::features::ExtrudeKind)
+```
+
+Das Makro definiert die Funktion `hcRegisteredFeature_<name>()`. Die Registerliste entsteht beim Bauen: `engine/CMakeLists.txt` sammelt `engine/src/features/*.cpp` (`file(GLOB … CONFIGURE_DEPENDS)`), `engine/cmake/FeatureList.cmake` liest daraus die Zeilen `HC_REGISTER_FEATURE(…)` und schreibt `feature_list.inc` (je Art eine Zeile, nach Namen sortiert, nur bei geändertem Text neu). `engine/src/features/registry.cpp` bindet die Liste ein. Eine Art, die sich zweimal anmeldet, bricht den Bau ab. Warum eine erzeugte Liste und keine statische Selbstanmeldung: Der Linker wirft Objektdateien einer statischen Bibliothek weg, auf die nichts verweist, und mit ihnen die Art.
+
+Eine neue Art ändert damit **keine** gemeinsame Datei der Engine. Die Testdateien sind die Ausnahme: `engine/CMakeLists.txt` führt sie einzeln auf (Abschnitt `halfcube-engine-tests`).
+
+## 7.3 Was der Neuaufbau für jede Art tut
+
+`Model::sync` fragt je Schritt `check` (einmal, vorab), dann `needs`, `key`, `build` und kümmert sich um das, was für alle Arten gleich ist:
+
+- **Zurückrollen:** Ab `HalfCubeDocument.rollbackBefore` wird nichts gebaut; der Zustand ist `rolledBack`.
+- **Unterdrücken:** Ein Schritt mit `suppressed` oder mit einem unterdrückten Schritt in `needs` ist `suppressed` und wird nicht gebaut; abhängige Schritte bekommen das Problem `upstream_suppressed` mit dem Schritt, bei dem die Kette beginnt.
+- **Zwischenspeicher:** ein Eintrag je Schritt aus dem vorigen Neuaufbau; `noCache` ignoriert ihn. Vor dem Schreiben in den Zwischenspeicher prüft `Model::sync` noch einmal die Abbruchprüfung (Kapitel 9).
+- **Körperzustand:** Die Körper kommen aus den `components` des Dokuments, nicht mehr aus den `newBody`-Extrusionen. Jeder Schritt liest jeden Körper so, wie die Schritte davor ihn hinterlassen haben. Körper, die ein Schritt beendet, stehen in `ModelResult.endedBodies`.
+- **Anzeige:** das Netz jedes Körpers, der am Ende noch da ist, und das Ergebnis.
+
+## 7.4 Zustände und Probleme
+
+| `StepStatus.state` | Bedeutung |
+|---|---|
+| `ok`, `warning` | Gebaut, mit oder ohne Hinweis. |
+| `error` | Gescheitert; spätere Schritte, die ihn brauchen, scheitern mit `upstream_failed` oder werden übersprungen (`skipped`). |
+| `suppressed` | Abgeschaltet oder abhängig von einem abgeschalteten Schritt (`upstream_suppressed`); nicht gebaut. |
+| `rolledBack` | Hinter der Marke; nicht gebaut. |
+
+## 7.5 Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `features/feature.hpp`, `feature.cpp` | `FeatureKind`, `StepContext`, `DocumentScan`, `Registry`, Hilfen (`makeProblem`, `exactNumber`, `shortHash`, `stepOfName`) |
+| `features/registry.cpp` | Die Registerliste aus der erzeugten `feature_list.inc` |
+| `features/sketch.cpp`, `sketch.hpp` | Art `sketch`: Ebene auflösen (Ursprungsebene oder Körperfläche), lösen, Bereiche |
+| `features/extrude.cpp` | Art `extrude`: Bereich oder Fläche aufziehen, Neuer Körper oder Verbinden |
+| `features/combine_ops.cpp`, `combine_ops.hpp` | `combine(Ziel, Werkzeug, CombineOp)`: Verbinden, Abziehen, Schneiden mit Namensweitergabe und Prüfung; für jede Art, die Körper kombiniert |
+| `model/profile_face.cpp`, `extrude_ops.cpp`, `face_geometry.cpp`, `mesh.cpp`, `shape_tools.cpp`, `sketch_plane.cpp` | Kernoperationen: Fläche eines Bereichs, Prisma und seine Namen, Ebenen und Kanten benannter Flächen, Anzeigenetz, kleine Hilfen, Rahmenregel der Flächenskizze |
+
+Tests: `engine/tests/unit/registry_test.cpp` (jede Art des Protokolls hat genau eine Art im Register; der Neuaufbau durch das Register gibt die aufgezeichneten Antworten byte-gleich), `timeline_state_test.cpp` (Unterdrücken, Marke, `noCache`, Schlüssel, beendete Körper).
+
+# 8 Engine: Benennung, Mitführen und Auflösen
+
+Jede Fläche, Kante und Ecke eines Körpers hat einen dauerhaften Namen, den die Engine selbst vergibt. Ein Schritt, der sich auf ein Teil bezieht (die Ebene einer Skizze, die Fläche einer Extrusion, später die Kanten einer Abrundung), speichert diesen Namen. `engine/src/naming/` hat zwei Teile: das **Mitführen** der Namen durch eine Operation und das **Auflösen** eines gespeicherten Namens am Körper.
+
+## 8.1 Namen
+
+Ein Name hat die Form `<Schritt>:<Rolle>[:<Herkunft>]`, zum Beispiel `f12:side:l7` oder `f2:end`. Die Herkunft ist immer eine Kennung aus dem Dokument (eine Skizzenkurve, eine Punktgruppe, der Name einer Eingangsfläche), nie eine Nummer des Kerns. Zerteilt eine Operation ein Teil, bekommt jedes Stück den Namen mit angehängtem `#1`, `#2` …, nach Lage geordnet (x, dann y, dann z). Auch Stücke von Stücken kommen vor (`#1#2`).
+
+## 8.2 Mitführen (`naming/carry.hpp`)
+
+Jede Operation liefert ihren eigenen Verlauf (was sie entfernt hat, was aus jedem Eingangsteil wurde). Die Namen wandern über diesen Verlauf auf das Ergebnis; `BRepTools_History::Merge` wird nie benutzt, das Verketten über die Schritte ist Sache der Engine. Die Regeln gelten für jede Operation, die einen Körper verändert:
+
+- Ein Teil, das die Operation an seinem Platz lässt, behält seinen Namen.
+- Ein Teil, das sie in Stücke zerlegt, gibt jedem Stück seinen Namen mit `#1`, `#2` … nach Lage.
+- Werden Teile mehrerer Eingänge eins, gewinnt der Name des Eingangs, der zuerst in der Liste steht (der Körper vor den eigenen Teilen des Schritts, `carryBody`).
+- Ein Teil, das die Operation entfernt, verliert seinen Namen.
+- Teile, die die Operation neu schafft, heißen nach ihren Nachbarn (`nameTheRest`: `<Präfix>:<Namen der Nachbarn mit | verbunden>`).
+- Ein Teil, das aus allen Stücken eines zerlegten Namens wieder ganz wird, bekommt den Namen ohne `#` zurück.
+
+| Funktion | Aufgabe |
+|---|---|
+| `carryNames` | Trägt die Namen einer Teileart über den Verlauf einer Operation. |
+| `carryBody` | Dasselbe für einen ganzen Körper; Namen des Schritts zuletzt. Findet ein Teil keinen Namen, scheitert der Schritt (`NamingLost` → `kernel_failed`), statt einen zu erfinden. |
+| `unifyPass`, `mergeSameDomain` | Fassen Flächen auf derselben Fläche und Kanten auf derselben Kurve zusammen, nur dort, wo eine Fläche des Körpers auf eine des Werkzeugs trifft (Namen beginnen mit `<Schritt>:`) oder zwei Stücke einer zerteilten Fläche sich wieder treffen. |
+
+Offene Beobachtung: Die Namen aus `nameTheRest` enthalten die Stücknummern der Nachbarn (`f7:edge:f2:side:l1#1|f7:side:l14`); `baseName` schneidet am ersten `#`. Das Wieder-Ganz-Werden könnte solche Namen zusammenlegen. Prüfen, sobald Abrundung und Fase Kanten benennen.
+
+## 8.3 Auflösen (`naming/resolve.hpp`)
+
+Bei jedem Neuaufbau wird der gespeicherte Name am Körper gesucht, wie ihn die Schritte davor hinterlassen haben. Es gibt genau drei Regeln, in dieser Reihenfolge, sonst nichts:
+
+1. **Ein Teil trägt genau diesen Namen:** Es ist das Teil.
+2. **Kein Teil trägt den Namen, aber es gibt Stücke von ihm** (der Name mit `#1`, `#2` … angehängt, auch Stücke von Stücken): Ein Bezug auf **eine Menge** (`RefUse::Set`, zum Beispiel die Kanten einer Abrundung) nimmt alle Stücke, denn zusammen sind sie das ganze frühere Teil. Ein Bezug auf **genau ein Teil** (`RefUse::Single`, zum Beispiel die Ebene einer Skizze oder die Fläche einer Extrusion) nimmt das Stück nur, wenn es genau eines gibt. Sonst scheitert er mit `reference_ambiguous` und nennt die Stücke.
+3. **Sonst** ist der Bezug verloren (`reference_lost`).
+
+Nichts wird geraten: Kein Teil wird nach Lage, Form, Größe oder Ähnlichkeit gewählt, und ein Bezug wandert nie von selbst zu einem anderen Teil. Ein gescheiterter Bezug bleibt im Dokument, wie er ist, bis der Nutzer das Teil neu wählt.
+
+| Teil von `resolve.hpp` | Aufgabe |
+|---|---|
+| `NameIndex(parts).resolve(name, use)` | Liefert eine `Resolution`: `Found` (mit Teil oder Teilen), `Ambiguous` (mit den Namen der Stücke) oder `Lost`. |
+| `NameIndex::shortestName(part)` | Der Name, den ein **neuer** Bezug auf das Teil speichert: sein Name ohne angehängte Stücknummern, wenn dieser kürzere Name das Teil als einziges Stück auflöst, sonst sein ganzer Name. Er steht als `refName` in `BodyFace` und `BodyEdge`, wenn er sich vom Namen unterscheidet. Stücknummern folgen der Lage und ändern sich, wenn sich vorn etwas ändert; ein Bezug behält sie nur, wenn er nicht ohne sie auskommt. |
+| `referenceProblem(resolution, site)` | Macht aus einem nicht gefundenen Bezug das Problem `reference_lost` oder `reference_ambiguous` mit `refs` (Körper, Name) und `Problem.reference` (Schritt, Feld, Name, Stücke). Für einen gefundenen Bezug nichts. |
+| `isPieceOf(kandidat, name)` | Ob `kandidat` ein Stück von `name` ist (`f2:end#1` ja, `f2:end1` und `f2:end#1:l3` nein). |
+
+Ein Schritt, dessen Bezug scheitert, ist `error` und hat keine Körper. Eine Skizze, deren Ebene verloren ist, hat keinen Rahmen und keine projizierte Geometrie. Scheitert der Schritt, der den Namen erzeugt, im selben Neuaufbau, scheitert der abhängige mit `upstream_failed` statt mit `reference_lost`.
+
+## 8.4 In der App
+
+- `app/src/model/reference-names.ts`: `referenceName(part)` ist der Name, den ein neuer Bezug speichert (`refName` oder `name`); `isNamedBy(part, gespeichert)` sagt, ob ein gespeicherter Name ein Teil meint.
+- `app/src/steps/extrude/extrude-reference.ts`: `inputReference(state)` erkennt aus der Antwort der Engine (Code und `Problem.reference`), ob der Eingang eines Schritts verloren oder mehrdeutig ist. Die Stücke eines mehrdeutigen Eingangs werden in der Ansicht markiert, nie gewählt (`pieceFaces`). „Neu wählen“ leert nur das Feld (`ExtrudeCommand.repick`); der gespeicherte Bezug bleibt, bis der Nutzer ein Teil anklickt.
+- Die Auswahl der Ebene einer Skizze bildet `reference_lost` und `reference_ambiguous` auf die Ablehnungen `notFound` und `ambiguous` ab (`screens/main/sketch-plane-pick.ts`); die Skizze hat noch keine Oberfläche im Stil des Dialograhmens, ihre Reparatur ist „Skizzenebene neu wählen“.
+- Analysen lösen ihre Ziele in der Engine auf; ein verlorenes oder mehrdeutiges Ziel wird als fehlend gemeldet. Gespeichert bleibt der volle Name; die Suche nimmt Namen und `refName` an.
+- Regressionsrahmen: `engine/tests/unit/naming_regression_test.cpp`. Jeder Fall baut ein Modell, ändert etwas vor den benannten Teilen und erwartet dieselben Namen oder einen benannten Fehler (`reference_lost`, `reference_ambiguous`, `upstream_suppressed`). Jede neue Art bringt ihre Fälle mit.
+
+# 9 Engine: Abbruch in OCCT
+
+Ein Abbruch (`cancel`) wirkt auf den laufenden Befehl über die Abbruchprüfung (`CancelCheck`, zwei atomare Lesezugriffe, ohne Sperre). Die Algorithmen von OCCT prüfen sie nicht von selbst; sie fragen einen Fortschrittsanzeiger (`Message_ProgressIndicator`), ob abgebrochen wird. `engine/src/kernel/interrupt.hpp` und `interrupt.cpp` stellen diesen Anzeiger für ein Stück Arbeit.
+
+## 9.1 `kernel::Interrupt`
+
+| Methode | Aufgabe |
+|---|---|
+| `Interrupt(cancelled)` | Mit der Abbruchprüfung des Befehls. Eine leere Prüfung heißt: nicht abbrechbar; die Bereiche sind trotzdem gültig. |
+| `range()` | Der `Message_ProgressRange` für den nächsten OCCT-Aufruf, ein Bereich je Aufruf. Der `Interrupt` muss den Aufruf überleben. |
+| `stopped()` | Ob abgebrochen werden soll. Die erste Antwort `true` wird festgehalten, damit OCCT und der Aufrufer bis zum Ende dieselbe Antwort sehen. |
+| `throwIfStopped(was)` | Wirft `EngineError` mit dem Code `cancelled` („<was> was cancelled.“), wenn `stopped()`. |
+| `polls()` | Wie oft OCCT gefragt hat (Messungen und Tests). |
+
+## 9.2 Wo er benutzt wird
+
+- **Boole'sche Operationen** (`combine` in `features/combine_ops.cpp`): `BRepAlgoAPI…::Build(range)`.
+- **Netz** (`model/mesh.cpp`): `BRepMesh_IncrementalMesh::Perform(range)`; dazu je Fläche, in der Rastersuche für den Punkt einer Fläche (`planeOfFace`, vor jeder Zeile) und alle 256 Kanten eine Abfrage.
+- **`Model::sync`:** zusätzliche Abfrage vor dem Schreiben in den Zwischenspeicher.
+
+Nach **jedem** OCCT-Aufruf mit Bereich fragt der Aufrufer `throwIfStopped`, bevor er das Ergebnis liest. Ein abgebrochener Aufruf liefert ein unfertiges Ergebnis (eine Boole'sche Operation mit Fehlern statt einer Form, ein Netz mit einigen fertigen Flächen), das OCCT wie einen gewöhnlichen Fehler meldet. So wird ein abgebrochener Aufruf nie ein `kernel_failed`, nie ein Schrittergebnis und nie ein Eintrag im Zwischenspeicher: Der Befehl endet mit dem Fehler `cancelled`.
+
+**Das Netz wird zurückgesetzt.** Der Netzer schreibt die Dreiecke jeder Fläche in die Form selbst, sobald die Fläche fertig ist, auch halb fertige, wenn der Abbruch mitten in einer Fläche kommt. Die Form ist ein zwischengespeichertes Schrittergebnis, deren Flächen sich frühere und spätere Körperzustände teilen, und der nächste Aufruf nimmt jede passende Triangulation für vollständig. `MeshWrites` (`mesh.cpp`) hält deshalb vor dem Netzen fest, was OCCT in Flächen und Kanten schreibt (Triangulationen, Kantendarstellungen, Zustandsmarken), und stellt es nach einem Abbruch exakt wieder her. Danach gibt dieselbe Arbeit dieselben Bytes wie ohne Abbruch (`engine/tests/unit/kernel_cancel_test.cpp`).
+
+## 9.3 Was nicht von innen abbrechbar ist
+
+`BRepPrimAPI_MakePrism` (das Aufziehen), `BRepCheck_Analyzer` (417 ms bei einer Platte mit 625 Löchern), `BRepGProp` (Volumen und Oberfläche), `ShapeUpgrade_UnifySameDomain` (Zusammenfassen) und die Vorbereitung der Delaunay-Triangulation im Netzer nehmen keinen Bereich. Der Aufrufer fragt `throwIfStopped` nach ihnen. Was länger dauert, fängt weiter die Frist des Hauptprozesses auf: 3 s nach der Antwort `cancelResult` mit `state: "running"` startet er die Engine neu (`cancelGraceMs`).
+
+Gemessen am Entwicklungs-PC (Testfall `kernel cancel: a cancel that reaches the engine …`, der die Zeiten als Meldung ausgibt; Einzelwerte hier nicht nachgemessen): ein Abbruch in einer Verbindung oder im Netz kommt typisch nach 18 bis 160 ms an, der schlechteste Fall war 1,86 s bei einer Platte mit 625 Löchern. Die Frist von 3 s bleibt.
+
+Die Rastersuche in `planeOfFace` (bis zu 32 × 32 Punkte gegen jede Kante der Fläche) braucht bei einer Fläche mit vielen Löchern Sekunden (1,5 s bei 625 Löchern). Sie ist abbrechbar, aber teuer und läuft bei jedem neuen Netz und jeder Flächen-Extrusion.
+
+# 10 App: Register der Schrittarten
+
+Die App fragt alles, was nicht das Eigene einer Schrittart ist (Symbol, Name in Baum und Zeitleiste, ob sie einen Körper macht, welche Körper sie liest oder ändert, wovon sie abhängt, wo ihr Werkzeug sitzt), im Register `app/src/steps/registry.ts`, statt im gemeinsamen Code `if (type === "extrude")` zu schreiben.
+
+## 10.1 Ein Ordner je Schrittart
+
+```
+app/src/steps/<art>/
+  index.ts    default-exportiert den Beschreiber (defineStep)
+  ui.tsx      default-exportiert das UI-Modul (defineStepUi)
+  …           Befehl, Dialog, Formular, Meldungen der Art
+app/src/i18n/de/<art>.ts, app/src/i18n/en/<art>.ts
+```
+
+`registry.ts` sammelt `steps/*/index.ts` mit `import.meta.glob`; der Ordner wird also durch sein Dasein gefunden. Die Sammlung entsteht erst beim ersten Gebrauch, nicht beim Laden der Datei (die Module der Ordner importieren Code, der `registry.ts` wieder importiert). Die Liste ist nach `type` sortiert und hängt nicht von der Reihenfolge der Dateien ab. Zwei Beschreiber mit demselben `type` oder ein Modul ohne Beschreiber bricht mit einer Meldung ab, die Typ oder Datei nennt.
+
+`StepDescriptor` (`defineStep<ExtrudeFeature>({ … })`):
+
+| Feld | Aufgabe |
+|---|---|
+| `type`, `is(feature)` | Das Protokoll-Wort und der Typwächter der Art. |
+| `glyph`, `label(feature)` | Symbol und Name in Baum und Zeitleiste. |
+| `glyphOf(feature)` | Optional: das Symbol eines einzelnen Schritts, wenn es davon abhängt, wie er gemacht ist (Muster: je Anordnung; Konstruktionsebene: je Methode). Ohne das Feld gilt `glyph`. `glyphOfStep` in `registry.ts` fragt es. |
+| `makesBody(feature)` | Ob der Schritt einen eigenen neuen Körper macht. |
+| `affectedBodies(feature)` | Körper, auf denen der Schritt arbeitet, ohne sie zu machen (die Fläche, die er aufzieht; der Körper, in den er verbindet). Ein Fehler des Schritts erscheint im Baum auch an diesen Körpern. |
+| `needs(feature, doc)` | Die Spiegelung von `FeatureKind::needs` der Engine: die Schritte, die mit ihm gelöscht werden und deren Unterdrückung ihn unterdrückt. |
+| `changesBodies(feature)` | Körper, deren Form der Schritt ändert (ein Verbinden), im Gegensatz zu denen, die er nur liest. |
+| `defaults` | Startwerte; eine Länge startet bei 10 mm. |
+| `toolbar` | Platz und Worte des Werkzeugs in der Werkzeugleiste (Kapitel 12). Ohne den Eintrag hat die Art kein eigenes Werkzeug. |
+| `subSteps(feature, text)` | Die inneren Schritte, die die Zeitleiste unter dem Schritt zeigt (nur die Skizze). |
+| `defineCommands(registry)` | Die Befehle der Art im Befehlsregister (die Namen, die Befehlsschnittstelle, Kürzel und Tests aufrufen). |
+
+Für eine Art, deren Ordner es nicht gibt (Dokument einer neueren Version), liefert `stepFor` den Platzhalter `unknownStep`: schlicht angezeigt, mit Warnzeichen und eigenem Namen, ohne einen Körper zu berühren. Er wirft nie; Engine und Dokumentprüfung sagen, was an dem Schritt falsch ist.
+
+## 10.2 Das UI-Modul
+
+`steps/<art>/ui.tsx` default-exportiert `defineStepUi({ type, useCommand })`. `useCommand(context)` ist ein React-Hook, der den Funktionsbefehl der Art im Hauptfenster betreibt: Start aus der Werkzeugleiste, aus der Auswahl und mit der Taste, die Wahl in der Ansicht, Vorschau, Ziehpfeil, Esc, Dialog. Er liefert ein `StepCommandUi` (`start`, `edit`, `cancel`, `repick`, `draft`, `editingId`, `overlay` …). `ui-registry.ts` sammelt `steps/*/ui.tsx` getrennt von den Beschreibern, damit Dokument- und Baumcode eine Art nachschlagen können, ohne ihren React-Code zu laden. `use-step-commands.ts` ruft die Hooks aller Arten bei jedem Aufbau in der Reihenfolge der Arten auf; das Hauptfenster kennt nur „ein Funktionsbefehl läuft“ und „diese Befehle lassen sich starten“.
+
+## 10.3 Texte
+
+Die Texte einer Art stehen in `app/src/i18n/de/<art>.ts` und `en/<art>.ts`; die Datei heißt wie die Art und exportiert die Texte als Vorgabe. `i18n/core.ts` sammelt beide Ordner mit `import.meta.glob` und hängt sie als `steps.<art>.*` in den Katalog. Die deutsche Datei erweitert die Schnittstelle `StepMessages` (`declare module "../types.ts" { interface StepMessages { <art>: typeof <art> } }`); die englische ist mit `StepTexts<"<art>">` gegen die Form der deutschen getippt, die Sprachen können also nicht auseinanderlaufen. Der Ordner enthält auch Module, die keine Art sind (`timeline.ts`: die Texte zum Bearbeiten der Zeitleiste, Kapitel 14); maßgeblich ist nur der Dateiname als Schlüssel.
+
+## 10.4 Warum die Dokumentebene je Art fest bleibt
+
+`app/src/document/` kennt die Regeln der Arten ohne das Register der App. Jede Art hat dort eine Regeldatei `app/src/document/kinds/<art>.ts`, geschrieben mit `defineKind` (Typ `KindRules`):
+
+| Feld | Aufgabe |
+|---|---|
+| `refs(feature)` | Alles, worauf der Schritt verweist, in der Reihenfolge der Dokumentprüfung. |
+| `operation(feature)` | Was der Schritt mit seinem Körper macht (`newBody`, `join`, `cut`, `intersect`, die Zielkörper). Fehlt bei Arten, die über dieses Feld keinen Körper machen (Skizze, Bohrung, Rippe). |
+| `bodiesPerCopy` | Muster und Spiegeln: Bei `newBody` gehört ein Körper zu jeder Kopie. |
+| `reconcileBodies` | Bringt die Körper eines Schritts in Übereinstimmung mit seinen Werten, wenn sich deren Zahl nach den Werten richtet (Muster). |
+| `fieldSigns`, `plainLengths` | Vorzeichenregeln von Werten nach ihrem Pfad im Schritt, und Längen in mm, die einfache Zahlen sind. |
+| `problems(feature, check)` | Regeln, die die Bezüge nicht sagen können. |
+
+Die Tabelle `KIND_RULES` in `kinds/index.ts` ist von Hand geschrieben. Der Compiler prüft sie gegen die Union `Feature`: Eine Art ohne Eintrag oder ein Eintrag für eine Art, die das Protokoll nicht hat, lässt sich nicht übersetzen. `step-problems.ts` (aufgerufen von `validate.ts`), `model-limits.ts`, `expression-bindings.ts` und `sketch-plane.ts` fragen diese Tabelle (`kindRules`, `fieldSign`); eine neue Art braucht dort keinen Code. Die Prüfungen der Extrusion stehen weiter in `extrude-input.ts`.
+
+Grund für die Handarbeit: Sechs End-to-End-Spezifikationen, die Skripte und der Desktop-Prozess laden Module der App direkt in Node, wo `import.meta.glob` nicht existiert; ein Modul, das es aufruft, scheitert beim Laden. Die Dokumentebene darf darum das Register der App (`steps/registry.ts`) von keinem dieser Wege aus erreichen. Der Wächtertest `tests/unit/steps/node-safe.test.ts` geht die Importe dieser Einstiege durch (Typimporte zählen nicht) und nennt die Kette, die ein Modul mit `import.meta.glob` erreicht.
+
+## 10.5 Was noch an die Art Extrudieren gebunden ist
+
+Die neuen Arten von Block 4 gehen eigene Wege und brauchen nichts davon: Jede hat in ihrem Ordner eine Datei `<art>-start.ts` mit einer Funktion `<art>ContextOf(model, t)` (zum Beispiel `coilContextOf`, `holeContextOf`). Sie nimmt Speicher und Vorschau aus dem Editor-Host des Modells (`app/src/model/preview-host.ts`) und gibt den Kontext, aus dem `start<Art>Editor` und `edit<Art>Editor` (zum Beispiel `startCoilEditor`) den Editor der Art bauen. Der Schrittname der Art steht in ihren Texten unter `steps.<art>.stepName`.
+
+An die Art Extrudieren gebunden sind noch: `HalfCubeModel.startExtrude`, `startFaceExtrude` und `editExtrude` (`app/src/model/editors.ts`), `FeatureNames.extrude` (`model/texts.ts`) und `DevHooks.extrude` (`screens/main/main-model.ts`). Die Skizze behält ihre Sonderbehandlung in `screens/main/tree-model.ts` und `kind !== "sketch"` in `Timeline.tsx`, weil sie als einzige Art innere Schritte hat.
+
+# 11 App: Skizzenformen und Zeichenwerkzeuge
+
+Zwei weitere Register, nach demselben Muster: eine Datei je Eintrag, gefunden durch `import.meta.glob`, geprüft beim Laden (doppelte Ids brechen ab).
+
+## 11.1 Skizzenformen
+
+Eine **Form** sagt, welche Punkte, Kurven und Abhängigkeiten eine gezeichnete Form in die Skizze setzt (Linie, Rechteck, Kreis). Der Editor (`model/sketch-editor.ts`) öffnet einen Entwurf, lässt die Form ihn füllen, nimmt den einen Skizzenschritt auf, löst und übernimmt das Ergebnis.
+
+- Ordner: `app/src/model/sketch-shapes/<form>.ts`, Register `model/sketch-shape-registry.ts`.
+- Eine Datei default-exportiert ein `ShapeModule`: `id`, `step` (die Art des Skizzenschritts, die der Editor aufnimmt und die die Form benennt, zum Beispiel „Rechteck 2“) und `build(draft, input)`. `build` wirft `Invalid`, wenn die Eingabe keine Form ergibt.
+- Die Eingabe ist nach der Id getippt: Das Modul trägt seinen Eintrag in `ShapeInputs` aus der eigenen Datei ein (`declare module "../sketch-shape.ts" { interface ShapeInputs { arc: ArcInput } }`). Dann ist `editor.addShape("arc", input)` geprüft, und keine gemeinsame Liste ändert sich.
+- Der Entwurf (`ShapeDraft`) bietet neue Ids (`id(kind)`), Punkte (`newPoint`, `point(input)`), Linien, Abhängigkeiten und Maße; `sketch` darf auch direkt gefüllt werden.
+- Eine neue Form braucht ein Teil des Protokolls (`protocol/parts/sketch/sketch.json`: Skizzenschrittart), eine Prüfung im Dokument und einen Wert in `SubStepKind` (`screens/main/timeline-model.ts`); die Befehle in `commands/builtin-sketch.ts` rufen `editor.addShape(id, input)`.
+- Eine Form kann sich auch als Befehl beschreiben (`command`), das Löschen ihrer Elemente regeln (`removal`) und eine Normalform ihrer Skizze verlangen (`normalize`); `ShapeDraft` kennt alle Kurvenarten, `Invalid` kann einen Code tragen. Alles steht in 20.1.
+- Eine Form fügt nur hinzu. Was ändert, ersetzt und entfernt (Stutzen, Abrunden, Versatz, Verschieben), ist ein **Ändern-Modul** mit eigenem Register nach demselben Muster (`model/sketch-modify/<modul>.ts`, `model/sketch-modify-registry.ts`); es steht in Kapitel 23.
+
+## 11.2 Zeichenwerkzeuge
+
+- Ordner: `app/src/screens/sketch/draw/<werkzeug>.ts`, Register `screens/sketch/draw-registry.ts`.
+- Eine Datei default-exportiert ein `DrawToolModule`: `id`, `key` (ein Großbuchstabe oder eine Ziffer, eindeutig unter den Werkzeugen), `glyph`, `draws` (zeichnet es Geometrie: dann bekommt es den quadratischen Zeiger mit Symbol und rastet auf die Fangpunkte von Kurven ein), `order` (Reihenfolge in Werkzeugleiste und Menüs), `toolbar` (Gruppe und ob ein eigener Knopf), `repeatable` (ob die Leertaste das Werkzeug wieder einschaltet, Kapitel 16; **Pflicht**, das Register bricht beim Laden ab, wenn ein Modul es nicht als `true` oder `false` sagt) und `create(ctx)`, das die Zustandsmaschine des Werkzeugs (`Tool`) liefert.
+- Die Id kommt in den Typ `DrawToolId` aus der eigenen Datei (`declare module "../tool.ts" { interface DrawToolIds { circle: true } }`), ebenso die Hinweise (`DrawPromptIds`).
+- Die Werkzeugleiste des Reiters „Skizze“ (`SketchToolbar.tsx`) baut ihre Gruppen aus diesem Register, mit denselben Regeln wie die des Reiters „Körper“ (Kapitel 12). Die Abhängigkeiten sind noch eingebaute Werkzeuge (`BuiltinToolId`).
+- Der Test `tests/unit/sketch/sketch-cursor-session.test.ts` erwartet genau die heutigen Zeichenwerkzeuge; mit einem neuen ist er bewusst anzupassen.
+- Die Ändern-Werkzeuge liegen im Ordner `app/src/screens/sketch/modify/<werkzeug>.ts` (zweiter Glob in `draw-registry.ts`), mit `toolbar.group: "modify"`, `draws: false` (sie zeigen den normalen Pfeil, nicht den Zeichenzeiger) und `repeatable: true`. Sie rufen ihr Ändern-Modul über `modifyThrough` und fragen die Engine über `curveOpsThrough` (Kapitel 23).
+- Werkzeuge mit fester Klickzahl erben von `MultiPointTool`, ein Spline endet mit `Tool.finish`, und `toolbar.family` ordnet das Gruppenmenü nach Art. Die Einzelheiten stehen in 20.2.
+
+# 12 App: Dialograhmen und Werkzeugleiste
+
+## 12.1 Der Dialograhmen
+
+`app/src/ui/feature-dialog/` ist der gemeinsame Rahmen aller Funktionsdialoge. Eine Art liefert ihre **Felder als Daten** (`FieldSpec`, `types.ts`); der Rahmen zeichnet sie im einen Aussehen aller Funktionsdialoge (eine Zeile je Feld, links der Name, rechts das Bedienelement) und schreibt nie das Gerüst einer Zeile.
+
+| Teil | Aufgabe |
+|---|---|
+| `FeatureDialog.tsx` | Das schwebende Fenster mit Kerbe und Schließknopf, Kopf (Symbol, Titel), eine Zeile je Feld, eine Meldungszeile unter den Feldern mit Platz für die längste mögliche Meldung von Anfang an (`messageReserve`, ohne Angabe zwei Zeilen), **Abbrechen** und **OK**. Bestätigt mit Enter. Keine Zeile verschiebt sich, wenn eine Meldung, ein Hinweis oder ein Problem kommt oder geht. Kopf und Knöpfe stehen fest, die Zeilen dazwischen scrollen (unten). `FeatureDialogPanel` und `PickHint` für die Meldung mit Fehlerkasten und die Hinweiszeile der Wahl. |
+| `failure.ts` | `FeatureFailure` (`headline`, `reason?`, `code`, `details`), `failureBlocks` (erst der Grund, dann die Einzelheiten), `failureReserveOf` (die Texte für den freigehaltenen Platz des zugeklappten Kastens). Alle Arten, auch das Muster, geben ihre Meldung als `FeatureFailure` ab. |
+| `fields.tsx` | Die Feldarten: `NumberField` (Länge, Winkel, Zahl; ein `ValueField` mit Formeln), `PickField` (Auswahlfeld), `ChoiceField` (Wahl), `OperationField` (Neuer Körper / Verbinden / Abziehen / Schneiden), `CheckField`. |
+| `types.ts` | `PickKind` (`profile`, `face`, `edge`, `body`, `axis`, `plane`, `point`), `FeatureOperation`, die Feldtypen. |
+| `keys.ts` | Tastenregeln: Enter bestätigt (außer auf einem gewöhnlichen Knopf), wer die Tastatur nimmt (`useTakeKeyboard`: beim Öffnen und wenn die Wahl wechselt, nie von einem Textfeld außerhalb des Dialogs), Esc (`useEscapeToCancel`: für den ganzen Befehl, auch vor dem Öffnen des Fensters). |
+| `number.ts`, `validate.ts`, `operation.ts`, `pick.ts`, `defaults.ts` | Lesen eines Zahlenfelds mit den Namen des Dokuments, Prüfung der Felder, Angebot der Vorgänge, Text eines Auswahlfelds, `FEATURE_START_LENGTH` (10 mm). |
+
+**„Bezug verloren“ im Rahmen:** Ein `PickField` mit `lost: { onRepick, kind, text?, tip? }` zeichnet sich rot mit dem Symbol der gebrochenen Verbindung (`linkOff`, `ui/glyphs/reference.ts`), dem Text „Bezug verloren“ (bei `ambiguous` „Mehrdeutig: N Stücke“) und dem Knopf „Neu wählen“. `data-lost` und `data-lost-kind` sagen es dem Leser des DOM. Der Rahmen zeichnet nur; was verloren ist und was „Neu wählen“ tut, entscheidet der Befehl der Art.
+
+**Eine Meldung unter dem Fenster:** Eine Art übergibt dem `FeatureDialogPanel` eine `FeatureFailure`. `headline` sagt kurz, was scheiterte („Vorschau nicht möglich“, „Spirale nicht übernommen“), und nie den Grund. `reason` ist der Grund in einfachen Worten, `code` die Kennung (`HC-<ART>-<PROBLEMCODE>`, bei einem Engine-Ausfall `…-ENGINE`, bei einer abgelehnten Eingabe `…-INVALID`), `details` der Rest (der einleitende Satz, die Zeile der Engine als `copyOnly`-Block). `ErrorNotice` (`app/src/ui/ErrorNotice.tsx`) zeigt die Überschrift mit dem Code in Klammern und den Pfeil „Details anzeigen“ / „Details ausblenden“. Hinter dem Pfeil steht der Grund als erster Absatz, dann die Einzelheiten (`failureBlocks`). „Kopieren“ legt den ganzen Text in die Zwischenablage (`buildErrorText`, `ui/errorText.ts`: Überschrift, alle Blöcke einschließlich der `copyOnly`-Blöcke, Code, Version, Umgebung, Zeit), auch bei zugeklappten Details. Das Muster macht es wie die anderen Arten. Ein Sonderfall: Lehnt die Dokumentprüfung die Werte ab und der Dialog hat dafür keine eigenen Worte (`InvalidReason` mit `kind: "document"`), sagt die Meldungszeile im Fenster den Grund in der Sprache der Oberfläche (`invalidWords`). Die Sätze der Prüfung selbst (englisch, mit Pfaden im Dokument) stehen nur im kopierten Text: `invalidFailure` in `app/src/steps/pattern/pattern-messages.ts` legt sie als `copyOnly`-Block unter `HC-PATTERN-INVALID`, und der aufgeklappte Kasten zeigt sie nicht.
+
+**Platz und Scrollen:** Das Fenster ist 372 px breit, steht links oben in der Ansicht unter dem Kontextabzeichen und wird nie höher als der Platz, den `FeatureDialogPanel` ihm lässt. Kopf mit Titel und die Knöpfe **Abbrechen** und **OK** stehen fest, die Zeilen dazwischen liegen in einem `ScrollArea` (`app/src/ui/ScrollArea.tsx`). Dessen Leiste liegt über dem Inhalt und nimmt keinen Platz weg; sie erscheint nur, wenn es etwas zu scrollen gibt, beim Scrollen, beim Zeigen und beim Ziehen. Ein negativer Rand mit gleich großer Polsterung legt ihren Daumen an den Fensterrand. Unter dem Fenster hält `ErrorNoticeReserve` den Platz eines zugeklappten Kastens von Anfang an frei (unsichtbar, so hoch wie der längste mögliche Text; die Arten nennen ihre Überschriften mit `failureReserve(t, art)`, in der Sprache der Oberfläche). Das Fenster schrumpft dafür, und nichts springt, wenn ein Fehler kommt oder geht. Reicht der Platz unter dem Fenster für aufgeklappte Details nicht (weniger als `LEAST_DETAILS_ROOM`, 88 px), wächst der Kasten nach oben über den unteren Teil des Fensters, und seine Details scrollen in ihm.
+
+**Die Meldungszeile im Fenster:** Unter den Feldern (unter dem Feld, das `messageAfter` nennt, sonst unter dem letzten) steht die Zeile mit dem Hinweis oder dem Grund, warum OK aus ist (`message`). Sie hat von Anfang an den Platz der längsten Meldung, die die Art zeigen kann: Die Art zählt alle ihre Hinweise und Ablehnungen in `messageReserve` auf, und die Texte liegen unsichtbar in derselben Zelle, sodass keine Meldung eine Zeile verschiebt. Was jedes Zahlenfeld zu einem nicht lesbaren Text sagt, kommt aus `quantityReserve` (`app/src/steps/common/message-reserve.ts`); es zählt auch alle Formelfehler mit (`expressionReserve`), weil sie schon beim Tippen erscheinen. Das Muster stellt seine Liste in `patternMessageReserve` (`pattern-messages.ts`) zusammen: die Hinweise aller drei Anordnungen, die Fehler der Zählfelder und `quantityReserve` für Länge und Winkel.
+
+**Was beim Befehl der Art bleibt:** die Vorschau der Werte über `model.sync` und der eine Rückgängig-Schritt bei OK. Der Rahmen ruft nur `onConfirm` und `onCancel`.
+
+## 12.2 Das Werkzeugleisten-Register
+
+`app/src/screens/main/toolbar-registry.ts` (Typen in `toolbar-types.ts`). Eine Werkzeugleiste kennt kein Werkzeug mit Namen; die Zeile entsteht aus dem Register.
+
+- **Gruppen:** Reiter „Körper“: `create`, `modify`, `construct`, `inspect`, `insert`; Reiter „Skizze“: `create`, `modify`, `dimension`, `constraints` (`TAB_GROUPS`). Eine Gruppe ohne Werkzeug wird nicht gezeigt.
+- **Ein Werkzeug anmelden:** Eine Schrittart trägt es über `toolbar` in ihrem Beschreiber ein (`{ group, rank, button, repeatable, label, tip }`); es startet dann den Funktionsbefehl der Art (`stepTool`). Ein Werkzeug, das keine Schrittart ist (neue Skizze, eine Analyse, eine Messung), ist ein Modul `screens/main/toolbar/<name>.ts`, das `defineToolbarTools({ id, group, rank, button, repeatable, glyph, label, state, … })` als Vorgabe exportiert.
+- **`repeatable` ist Pflicht:** Jedes Werkzeug sagt, ob die Leertaste es wieder starten darf (`ToolbarSlot.repeatable: boolean`, Kapitel 16). `buildToolbarTools` bricht ab, wenn ein Modul es nicht sagt; bei einer Schrittart erzwingt es der Typ. `true` gilt für ein Werkzeug, das einen eigenen Befehl startet (eine Funktion, eine neue Skizze), `false` für eines, das nur ein Menü öffnet oder etwas wählt (`toolbar/analysis.ts`).
+- **Knopf und Fokus:** Die Knopfkomponenten `Tool`, `MenuTool` und `CompactTool` in `Toolbar.tsx` setzen `onMouseDown={releaseFocusOnPress}` (`app/src/ui/pointer-focus.ts`). Ein Mausklick behält den Fokus nicht auf dem Knopf, sonst nähme der Knopf die Leertaste für sich (Kapitel 16). Tab, Fokusring, Enter und Leertaste auf dem Knopf bleiben unberührt.
+- **Begrenzte Knöpfe:** Eine Gruppe zeigt höchstens `MAX_GROUP_BUTTONS` (4) Werkzeuge mit `button: true` als Knöpfe, eine Gruppe aus kleinen Knöpfen (die Abhängigkeiten) `MAX_COMPACT_BUTTONS` (8). Alle übrigen stehen in einem Menü, das der Name der Gruppe öffnet (`layoutGroups`, `GroupMenu` in `Toolbar.tsx`). Eine Gruppe, in der kein Werkzeug `button` trägt, zeigt trotzdem das erste (nie nur ein Name).
+- **Das Gruppenmenü in Spalten:** `GroupMenu` (`Toolbar.tsx`) legt die Abschnitte mit `menuColumns` (`screens/main/menu-columns.ts`, rein, Test `tests/unit/screens/menu-columns.test.ts`) auf so wenige Spalten, wie die Höhe unter dem Knopf verlangt. Ein Abschnitt (eine Familie) wird nie geteilt, die Reihenfolge bleibt (erst die erste Spalte hinunter, dann die nächste), die Spalten sind ausgeglichen (`pack` sucht per Halbierung die kleinste Spaltenhöhe). Gerechnet wird mit festen Höhen: Eintrag `MENU_ENTRY_PX` (32), Eintrag mit zweiter Zeile `MENU_ENTRY_WITH_HINT_PX` (46), Trenner `MENU_SEPARATOR_PX` (9), Rahmen `MENU_BOX_PX` (10) und Spaltenbreite `MENU_COLUMN_PX` (296). Die Obergrenze der Spalten ist die Zahl der Abschnitte und was die Fensterbreite zulässt (`MENU_MAX_COLUMNS` ist nur der Vorgabewert von `menuColumns`; `GroupMenu` übergibt `Math.floor((window.innerWidth - 2 × MENU_MARGIN_PX) / MENU_COLUMN_PX)`). Reicht auch die größte Spaltenzahl nicht, scrollt das Menü in sich. Die zweite Zeile eines Eintrags (`menuHint`, `toolbar-registry.ts`) ist der Sperrgrund (`state.unavailable`); sonst der Hinweistext, aber nur, wenn er etwas anderes sagt als der Name (ohne Taste ist er gleich dem Namen und ergibt keine Zeile). Die Tasten bearbeitet `FloatingMenu.tsx`: Esc schließt das Menü und hält das Ereignis an (`stopPropagation`), Tab schließt es, Auf und Ab laufen mit `nextMenuIndex`, Links und Rechts wechseln mit `menuColumnStep` (`ui/menu-keys.ts`) in die nächste Spalte und nehmen den Eintrag, dessen Mitte der des aktuellen am nächsten liegt (nicht wählbare werden übersprungen, eine Spalte ohne wählbaren Eintrag wird übergangen). Die Spalten tragen `data-menu-column`.
+- **Geplante Werkzeuge:** Eines ohne `state` bleibt als ausgegrauter Eintrag mit „Kommt in einer späteren Version.“ stehen (`toolbar/planned.ts`); beim Bau zieht der Eintrag in den Beschreiber der Art um und wird dort gelöscht.
+- **Sperre durch einen laufenden Befehl:** `commandRunning` („Bestätige oder beende zuerst die offene Funktion.“) sperrt Werkzeuge, die dem Befehl in die Quere kämen, etwa „Skizze“.
+- Der Reiter „Skizze“ (`screens/sketch/SketchToolbar.tsx`) baut seine Sicht mit denselben Regeln aus den Zeichenwerkzeugen (Kapitel 11) und zeichnet sie mit derselben Gruppenkomponente.
+
+# 13 App: Ausdrücke
+
+Die App rechnet Formeln aus, die Engine liest nur Zahlen. Ein Wert ist eine `Quantity` oder `Scalar` mit `value` (zählt) und optional `expression` (der Text, aus dem `value` berechnet wurde). Eine Zahl ohne Formel hat kein `expression`: Dokumente, Netzschlüssel und Dateien ohne Formeln bleiben, wie sie waren.
+
+## 13.1 Bausteine (`app/src/document/`)
+
+| Datei | Aufgabe |
+|---|---|
+| `expressions.ts` | Zerleger, Parser (rekursiver Abstieg) und Auswerter mit Größenrechnung. Reine Funktionen, kein `eval`: Der Text wird nur hier gelesen. Fehler tragen Code, Stelle und Länge und die Meldung `expression.error.<Code>`. |
+| `expression-graph.ts` | Abhängigkeitsgraph über benannte Werte (Parameter, Maße `d0`, `d1` …, Felder von Schritten): Reihenfolge der Berechnung (Algorithmus von Kahn), Kreisbezüge, Neuberechnung dessen, was eine Änderung berührt. Alle Wege laufen iterativ, damit eine lange Kette in einer feindlichen Datei den Stapel nicht füllt. |
+| `expression-input.ts` | Was ein Wertfeld mit dem getippten Text tut: `parseValueInput` (Länge und Winkel), `parseScalarInput`. Eine Zahl mit Einheit liest weiter `quantity.ts` und speichert sie ohne `expression`; nur eine echte Formel behält ihren Text. `NameScope` liefert die Namen und meldet einen Kreisbezug schon beim Tippen. |
+| `expression-bindings.ts` | Formeln im Dokument: `collectSlots` (jeder Wert, der benannt wird oder eine Formel hat), `settleExpressions` (rechnet alle Formeln in der Reihenfolge ihrer Abhängigkeiten und schreibt die Ergebnisse in `value`, im selben Dokument, also im selben Rückgängig-Schritt), `documentScope` (die Namen für ein Feld), `removalRefusal` (was verhindert, dass ein Wert verschwindet, den eine Formel braucht), `recalculateOpened`, `expressionProblems` (die Dateiprüfung), `renameInFormulas`. |
+| `parameter-names.ts`, `parameters.ts` | Namen der Maße (`d` + Nummer) und die Parameter des Dokuments (Befehle `parameter.add`, `.set`, `.rename`, `.remove`; eine Oberfläche gibt es nicht). |
+| `model/expression-texts.ts` | Die Worte zu Verweigerungen (`bindingRefusalText`) und der Hinweis nach dem Öffnen (`recalculatedText`). |
+
+**Sprache der Formeln:** Grammatik und Regeln stehen im Kopf von `expressions.ts` (Rangfolge, Zahlen ohne Einheit, Trigonometrie im Bogenmaß, Trennzeichen, Namen, Grenzen: `MAX_EXPRESSION_LENGTH` 1000, `MAX_EXPRESSION_DEPTH` 32). Der Text einer Formel wird mit der Einheit des Dokuments an jeder Stelle gespeichert, an der eine Zahl ohne Einheit auf eine Länge traf (`pinBareLengths`: „d0 + 5“ wird „d0 + 5 mm“), damit sie bei einer späteren Änderung der Einheit dasselbe bedeutet.
+
+## 13.2 Wann gerechnet wird
+
+- Der Speicher (`document/store.ts`) lässt bei jedem `commit` `settleExpressions` laufen. Ergibt eine Formel einen Fehler oder einen unzulässigen Wert für ihr Feld (Länge 0 einer Extrusion, negativer Durchmesser, Winkel zwischen zwei Linien über 180°), wird der Commit verweigert. Die Editoren rufen es vorher selbst auf, damit sie vor dem Lösen und vor der Frage an die Engine ablehnen können.
+- Eine Skizze, die nicht offen ist, wird nicht neu gelöst, wenn ihre Maße einer Formel folgen. Ihre gespeicherten Punktlagen sind nur der Start des Lösers beim nächsten Neuaufbau, und beim Öffnen der Skizze wird sie gelöst.
+- Beim Öffnen (`files/flow.ts`, `replaceWith`) rechnet `recalculateOpened` jede Formel; weicht ein gespeicherter Wert ab, gilt die Formel, und `host.recalculated(count)` zeigt den Hinweis in der Statuszeile. Das Dokument gilt dabei als so geöffnet, nicht als geändert. Ein Dokument mit einer Formel, die sich nicht berechnen lässt, besteht die Dateiprüfung (`expressionProblems`) nicht.
+
+## 13.3 Was die Engine bekommt
+
+`app/src/model/engine-input.ts`: `withoutFormulas(data)` entfernt jedes `expression` neben einer Zahl `value` (ein Parameter mit seinem eigenen Text behält ihn, die Engine las ihn schon immer); `forEngine(command)` wendet es auf `model.sync` und `sketch.solve` an. `model/engine-link.ts` ruft es bei jeder Anfrage. Die Engine sieht damit nur Zahlen: Ändert sich eine Formel, ohne dass sich ihr Ergebnis ändert, ist es für die Engine dieselbe Arbeit (ihr Zwischenspeicher ist nach dem Gesendeten verschlüsselt), und eine Engine, die das Feld noch nicht kennt, liest das Dokument weiter. `document.pack` und `document.unpack` bekommen die Formeln: Sie gehören in die Datei. Dass die neue Engine `Quantity.expression` dort annimmt, ist beim Integrationsschritt mit einer Datei mit Formeln zu prüfen.
+
+## 13.4 Felder
+
+`ui/ValueField.tsx` liest mit `names` (`ValueNames`: Art, `NameScope`, Einstellungen, Vorzeichenregel) bei jedem Tastendruck, wird rot, wenn der Text weder Wert noch Formel ist, und zeigt das Ergebnis klein anstelle der Einheit („= 24 mm“); die Größe des Feldes ändert sich nie. Die Meldung gehört dem Rahmen des Feldes (`readFieldText`, `quantityErrorText`). Verwendet in: dem Maßfeld der Skizze (`screens/sketch/SketchOverlay.tsx`, `session.dimNames()`), den Feldern beim Zeichnen (`TypedFields`, `NameScope` aus `documentScope`) und dem Dialograhmen (`ui/feature-dialog/number.ts`, `fieldNames`). Eine Extrusion mit Richtung umgekehrt speichert die Formel als `-(…)` (`signedDistance`), das Feld zeigt sie wieder ohne Vorzeichen.
+
+# 14 App: Zeitleiste bearbeiten
+
+Löschen, Unterdrücken, Zurückrollen und Umbenennen eines Schrittes. Die Regeln sind reine Funktionen des Dokuments; Befehle, Menüs und später die KI-Schnittstelle rufen dieselben.
+
+| Schicht | Datei | Inhalt |
+|---|---|---|
+| Regeln | `app/src/document/timeline-rules.ts` | `rollbackProblems`: Die Marke steht vor einem Schritt, den die Zeitleiste hat (die Engine lehnt sonst mit `bad_document` ab). |
+| Operationen | `app/src/model/timeline-edit.ts` | `needsOf`, `dependentsOf`, `suppressedWith`, `planDelete`, `deleteSteps`, `withSuppressed`, `setSuppressed`, `rollTo`, `markerOf`, Namensprüfung (`stepNameError`, `bodyNameError`, `renameStep`, `renameBody`). |
+| Befehle | `app/src/commands/builtin-timeline.ts` | `timeline.delete`, `timeline.setSuppressed`, `timeline.rollTo`, `timeline.rename`, `body.rename`. Jeder Aufruf ist ein Rückgängig-Schritt. Löschen, Unterdrücken und Marke sind bei offener Skizze nicht verfügbar (`needsNoOpenSketch`); das Umbenennen berührt nur einen Namen. |
+| Anzeige | `app/src/screens/main/timeline-edit-model.ts` | Welche Einträge ein Menü hat und warum einer aus ist (`editEntries`, `editBlockReason`, `renameBlockReason`, `lineAboveEntry`), wie ein Schritt aussieht (`stepLook`), wohin eine gezogene Marke fällt (`markerIndexAt`), was die Rückfrage zum Löschen aufzählt (`deleteSummary`). Ohne React. |
+| Ablauf | `app/src/screens/main/use-timeline-edit.tsx` | Verbindet Menüs, Namensfeld, Rückfrage, Marke und Befehle; eine Sperre (offene Skizze, laufender Schritt) und eine belegte Engine zeigen eine Zeile in der Statusleiste, jeder andere Fehler den Fehlerdialog mit den Codes `HC-MAIN-027` (Löschen), `-028` (Unterdrücken), `-029` (Marke), `-030` (Umbenennen). |
+| Zeichnen | `Timeline.tsx`, `BrowserTree.tsx`, `StepEdit.tsx` | Menü, Namensfeld (`NameField`), Zeichen für „unterdrückt“ und „zurückgerollt“ (`StateMark`: nie nur Farbe), Marke (`RollMarker`: Zeiger, Pfeiltasten, Esc, ein Befehl beim Loslassen). |
+
+**Was von was abhängt.** Die Abhängigkeit eines Schritts ist die Liste `needs` seiner Art (`StepDescriptor.needs`, die Spiegelung der Engine). Es wird nichts geraten: Ein Bezug wird nie auf einen anderen Schritt umgehängt, wenn einer verschwindet. Zusätzlich gilt ein Schritt, dessen **Formeln** Werte eines verschwindenden Schritts benutzen, als abhängig (er könnte seinen Wert nicht mehr berechnen); die Formel eines Parameters oder eines bleibenden Schrittes verhindert dagegen das Löschen (`removalRefusal`).
+
+**Sperre bei offener Skizze und laufendem Schritt.** Eine einzige Regel sagt, was wartet; Menü, Tasten und Marke fragen sie, damit keiner etwas startet, das das Modell ablehnen würde.
+
+- `editBlockReason(block)` (`timeline-edit-model.ts`, `block` = `{ sketchOpen, commandRunning }`) liefert `"SketchOpen"` (zuerst), sonst `"StepRunning"` (ein Befehl mit eigenem Dialog läuft), sonst `null`. Sie sperrt Löschen, Unterdrücken, Zurückrollen und „Neu wählen“.
+- `renameBlockReason(block)` ist die Regel des Umbenennens: nur `"StepRunning"`. Ein Name gehört nicht zu dem, was gebaut wird, darum bleibt „Umbenennen“ bei offener Skizze an.
+- Das Menü (`editEntries`) lässt einen gesperrten Eintrag stehen, grau, mit dem Grund (`reasonText`: `steps.timeline.menuReason<Grund>`) als Hinweistext und `aria-description`.
+- Die Tasten und die Marke melden die Sperre vor allem anderen in `use-timeline-edit.tsx`: `refuse(reason)` schreibt `reasonText(t, reason)` mit `tone: "warning"` in die Statusleiste und liefert `true`. `askDelete` und `moveMarker` rufen `refuseWhileBlocked()` (Regel `editBlockReason`) als Erstes, es gibt also weder die Rückfrage noch einen Befehl. `startRename` ruft `refuseRenameWhileBlocked()` (Regel `renameBlockReason`), bevor `setRenaming` das Feld öffnet; das gilt für F2 (Zeitleiste und Browser) und für den Menüeintrag.
+- Die Marke bekommt die Sperre als Eigenschaften: `markerBlocked: string | null` (der Grund in Worten) und `onMarkerBlocked`. `RollMarker` (`Timeline.tsx`) startet bei `markerBlocked !== null` kein Ziehen (`onPointerDown` meldet nur), meldet eine Taste, die die Marke bewegen würde (am Rand ohne Bewegung nicht), zeigt den Grund als Hinweistext (`Tip` mit festem Platz, nichts verschiebt sich), trägt ihn in `aria-disabled` und `aria-description` und hat den Zeiger `cursor-not-allowed`.
+- Die Codes `HC-MAIN-027` bis `-030` stehen damit nur für echte Fehler: `run` zeigt bei der Antwort `busy` die Zeile `steps.timeline.busy`, bei jedem anderen Fehler den Fehlerdialog. `needsNoOpenSketch` in den Befehlen bleibt die zweite Sicherung für Wege, die nicht über die Oberfläche gehen.
+- `HC-MAIN-031` gehört nicht zur Zeitleiste, sondern zur Linienart in der Skizzen-Palette: `onLineType` in `screens/main/MainWindow.tsx` ruft `sketch.element.linetype` über `runCommand`. Scheitert der Befehl, zeigt das Fenster den Fehlerdialog mit dem Titel `sketch.palette.lineTypeFailed` („Linienart nicht geändert“) und diesem Code (20.3).
+- **Linien im Menü:** Jeder `EditEntry` trägt `separatorAbove`. `lineAboveEntry(index, entry, separatorFirst)` entscheidet: Über dem ersten Eintrag steht eine Linie genau dann, wenn das Menü davor einen eigenen Eintrag hat (`separatorFirst`: „Skizzenebene neu wählen“ im Menü einer Skizze, „Durchsichtigkeit“ im Menü einer Körperzeile); über jedem späteren dort, wo er eine Gruppe beginnt (Unterdrücken, Löschen, und Umbenennen nach „Neu wählen“).
+
+**Löschen.** `planDelete` bildet die Hülle (jeder spätere Schritt, der einen gelöschten braucht, einmal in Reihenfolge der Zeitleiste), entfernt die Körper, die die gelöschten Schritte gemacht haben, und räumt Analysen auf (`pruneAnalyses`). Eine Marke vor einem gelöschten Schritt rückt auf den nächsten bleibenden. `DeleteImpact` nennt, was geht und was sich ändert; die Rückfrage zeigt es mit den Namen, nie mit Ids. Den Körper-Eintrag im Baum löscht derselbe Befehl über den Schritt, der ihn gemacht hat.
+
+**Marke.** `rollbackBefore` steht im Dokument (`rollTo(store, id | null)`; am Ende wird nichts gespeichert). Neue Schritte entstehen an der Marke: `insertionIndex` und `appendFeature` (`model/doc-edit.ts`) setzen sie vor den Schritt, vor dem die Marke steht, und lassen die Marke, wo sie ist. `bodiesBefore` (`document/extrude-input.ts`) nimmt für einen neuen Schritt die Körper vor der Marke.
+
+**Namen.** Höchstens `MAX_NAME_LENGTH` (64) Zeichen, nicht leer, ohne Steuerzeichen; eindeutig unter den Schritten (gleichgültig welcher Art) bzw. unter den Körpern, ohne Rücksicht auf Groß- und Kleinschreibung und Leerzeichen an den Enden.
+
+**Reparatur („Neu wählen“).** `editEntries(doc, target, block, repair?)` stellt der Aktion `repick` voran, durch eine Linie von `rename` getrennt, wenn `repair` sagt, dass der Eingang des Schrittes fehlt: `hasLostInput(status)` ist wahr bei Zustand `error` und einem Code aus `LOST_INPUT_CODES` (`reference_lost`, `reference_ambiguous`, das ältere `face_not_found` und `profile_not_found` für einen Bereich, den die Skizze nicht mehr hat), und die UI-Art des Schrittes kann es (`RepairInfo.repickable`, aus `StepCommands.canRepick(type)`; ein UI-Modul sagt es mit `StepCommandUi.repick`). Ein Schritt, der nur auf einem gescheiterten aufbaut (`upstream_failed`), hat keinen eigenen Eingang zu wählen und bekommt den Eintrag nicht; Skizzen bekommen ihn nicht, weil ihre Art keine solche UI hat, sie behalten „Skizzenebene neu wählen“. Für eine Körperzeile ist `repair` der Schritt, der an diesem Körper scheiterte (`row.failedStepId`, derselbe, den der Doppelklick öffnet), nicht immer der, der ihn erzeugt hat. Der Eintrag ist wie alle, die etwas ändern, bei offener Skizze (`SketchOpen`) oder laufendem Dialog (`StepRunning`) aus. `use-timeline-edit.tsx` ruft `StepCommands.repick(featureId, type)`; das öffnet den Dialog des Schrittes (`ExtrudeCommand.edit(id, { repick: true })`) gleich im Zustand der Wahl: Das Feld ist leer, `OK` ist aus, der alte Bezug bleibt gespeichert, bis etwas gewählt ist (Abbrechen ändert nichts), und die Wahl ist mit `OK` ein Rückgängig-Schritt.
+
+**Hinweis bei Analysen für Körper ohne Netz.** `app/src/screens/main/analysis-unbuilt.ts` (reine Funktionen, ohne React): `unbuiltBodies(doc, view, bodyIds)` nennt die Körper des Ziels einer Analyse, die die Antwort der Engine nicht als festgeschriebenen Körper hat (eine Vorschau eines Dialogs zählt nicht) und deren erzeugender Schritt den Zustand `suppressed`, `rolledBack`, `error` oder `skipped` hat, jeweils mit dem Grund `suppressed`, `rolledBack` oder `failed` und, wenn alle denselben haben, als Gesamtgrund (sonst `mixed`). Nur ein Zustand, den die Engine nennt, zählt: Fehlt ein Körper, obwohl sein Schritt in Ordnung ist, lädt die Antwort noch, und der Eintrag sagt dazu nichts. `unbuiltHint(unbuilt, names)` wählt den Satz (`main.analysis.hint.unbuilt<Fall>`: ein Körper nennt sich und seinen Schritt, mehrere zählen nur, gemischte Gründe haben einen allgemeinen Satz). `analysis-content.ts` füllt damit `EntryStatus.unbuilt`, für Flächenziele wie für den Krümmungskamm an Kanten; `AnalysisProperties.tsx` zeigt es als Hinweiszeile (`analysis-hint-unbuilt`), mit Info-Zeichen bei bewusst abgeschaltetem Schritt, mit Warnzeichen bei einem fehlgeschlagenen. Die Größe der Eigenschaften ändert sich dabei nicht.
+
+# 15 App: Ansicht, Gegenseite und Durchsicht
+
+Zwei Funktionen der 3D-Ansicht (`app/src/viewport/`), die nichts am Dokument ändern: der Knopf „Gegenseite“ und die Durchsicht, solange die rechte Alt-Taste (AltGr) gehalten wird.
+
+## 15.1 Gegenseite
+
+Der Knopf zeigt das Ziel aus genau der Gegenrichtung.
+
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Rechnung | `camera.ts`: `viewFromOppositeSide(view)` | Reine Funktion, getestet in Node. |
+| Kamera | `three-viewport.ts`: `flipView(animate = true)` | Fährt die Ansicht an. Deklariert in `types.ts` (`Viewport.flipView`). |
+| Mehrfachansicht | `view-group.ts`: `ViewGroup.flipView` | Ruft die aktive Pane; jede Pane hat ihren eigenen Knopf (`ViewportView.tsx` gibt `OppositeButton` das `PaneViewport` der Pane). |
+| Knopf | `OppositeButton.tsx` | Symbol `flipSide` (`ui/glyphs/view.ts`), Name `viewport.opposite`. |
+
+**Die Rechnung.** `cameraBasis(view)` liefert `forward`, `right` und `up` der Ansicht. `viewFromOppositeSide` baut mit `viewFromOrientation(view, [...view.target], −forward, up)` die Ansicht, die in die Gegenrichtung schaut und denselben `up` hat. Das ist eine halbe Drehung der Kamera um ihren eigenen Hochvektor: `forward` und `right` kehren sich um, `up` bleibt. Ziel, Abstand und Projektion kommen aus `view`. Eine Rolle steckt im `up` und bleibt damit auf dem Bildschirm, wie sie ist; an den Polen geht die Drehung um die Senkrechte in den Azimut, die Rolle ist 0 (`viewFromOrientation`). Die Funktion geht aus jeder Ansicht und in beiden Projektionen, ohne Fallunterscheidung; zweimal angewendet ergibt sie die Ausgangsansicht (`tests/unit/viewport/opposite-side.test.ts`).
+
+**Der Unterschied zum Klick auf ein Achsenende.** `viewFromAxis` führt immer zu einer der sechs Standardansichten (`levelView`: eine Rolle fällt weg, der Azimut ist ein Vielfaches von 90°). `viewFromOppositeSide` lässt die Ansicht sonst, wie sie ist. Für die vier Seitenansichten kommt dieselbe Kamerabasis heraus wie bei `viewFromAxis` mit dem Gegenende. Oben und Unten unterscheiden sich um 180° auf dem Bildschirm (gerechnet mit `cameraBasis`, Azimut 0):
+
+| Ansicht | `right` | `up` |
+|---|---|---|
+| Oben (`viewFromAxis(view, "+z")`) | +X | +Y |
+| Gegenseite aus Oben | −X | +Y |
+| Unten (`viewFromAxis(view, "-z")`, auch der zweite Klick auf „Oben“) | +X | −Y |
+
+**Die Kamera.** `flipView` kehrt sofort zurück, wenn die Pane ihre Blickrichtung hält (`directionLock`, gekoppelte Ansicht; `setDirectionLock`, wie jedes Drehen). Sonst ruft es `moveTo(viewFromOppositeSide(this.animation?.to ?? this.view), animate)`. Der Ausgangspunkt ist das Ende einer laufenden Bewegung, nicht die halb gefahrene Ansicht, darum führen zwei schnelle Klicks zurück. `moveTo` fährt animiert (`TRANSITION_MS`) und springt, wenn die Bewegung reduziert ist (`motionReduced()`).
+
+**Der Knopf.** `OppositeButton` nimmt `viewport` und `locked` (`pane.locked`). Bei `locked` ist er `aria-disabled` und nicht `disabled`, damit er mit Tab erreichbar bleibt und der Hinweis sichtbar ist; `onClick` tut dann nichts, `aria-description` und der Hinweistext tragen den Grund (`viewport.multi.lockedTip`, mit dem Namen des Knopfes davor). `ViewportView.tsx` setzt ihn in dieselbe Spalte wie `HomeButton`, darunter. Die Startansicht fehlt in einer gekoppelten Ansicht (`pane-chrome.ts`: `home: !locked`), der Knopf „Gegenseite“ bleibt dort allein, abgeblendet. Er hängt nicht vom Skizzenmodus ab. Er zeigt keinen Würfel und keine Fläche, Kante oder Ecke eines Körpers und folgt nicht dem Zeiger.
+
+**Tests.** Unit: `tests/unit/viewport/opposite-side.test.ts`. E2E: `opposite-side.spec.ts`, `opposite-contrast.spec.ts`.
+
+## 15.2 Durchsicht auf Tastendruck
+
+Solange die Taste gehalten wird, zeichnet die Ansicht jeden Körper stark durchsichtig, mit durchgezogenen sichtbaren und gestrichelten verdeckten Kanten. Es ist nur eine Anzeige: kein Befehl, kein Rückgängig-Schritt, keine Änderung an Dokument oder Einstellungen.
+
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Zustand der Taste | `see-through-key.ts`: `seeThroughAfter`, `attachSeeThroughKey`, `isTypingPlace` | Reine Zustandsfunktion plus Anbindung ans Fenster. |
+| Look-Tabelle | `display-style.ts`: `SEE_THROUGH_LOOK`, `SEE_THROUGH_OPACITY`, `seeThroughOpacity`, `drawnLook` | Was gezeichnet wird. |
+| Zeichnen | `three-viewport.ts`: `setSeeThrough`, `look()`, `shownOpacity`, `applyBodyOpacity`, `applyDisplayTo`, `syncGhostPasses`, `updateGround`, `configureRest` | Schaltet Sichtbarkeit und Material um. |
+| Mehrfachansicht | `view-group.ts`: `setSeeThrough` | Sendet an alle Panes; steht in `replayOrder`, eine neue Pane übernimmt den Zustand. |
+| Anbindung | `ViewportView.tsx` | Ein `useEffect` je Gruppe ruft `attachSeeThroughKey((on) => group.setSeeThrough(on))`, auch im Skizzenmodus. |
+
+**Die Taste.** Gezählt wird die Lage der Taste, nicht ihr Zeichen: `event.code === "AltRight"` (`SEE_THROUGH_CODE`). Auf einer deutschen Belegung schickt Chromium `ControlLeft` und dann `AltRight` mit `key: "AltGraph"`, auf einer US-Belegung hat `AltRight` den `key` `"Alt"`. `seeThroughAfter(held, input)` entscheidet:
+
+| Ereignis | Ergebnis |
+|---|---|
+| `away` (Fenster verliert den Fokus, wird unsichtbar) | aus |
+| `keydown` von `AltRight` | `held \|\| !inField`: In einem Eingabeort startet sie nie (AltGr tippt dort @, €, Klammern), eine gehaltene Taste bleibt an (Tastenwiederholung) |
+| `keyup` von `AltRight` | aus, auch wenn der Fokus inzwischen in einem Feld liegt |
+| jedes andere Ereignis mit Modifikatoren (Zeiger, Rad) | aus, wenn sie anhielt und weder `altKey` noch `getModifierState("AltGraph")` gesetzt sind (ein verlorenes `keyup` nach Alt+Tab oder einem Systemdialog darf die Ansicht nicht durchsichtig lassen); sonst unverändert; schaltet nie ein |
+
+`isTypingPlace(target)` ist `keysBelongToTarget(target)` aus `ui/typing-target.ts` (`input`, `textarea`, `select`, `[contenteditable='true']`, alles in `[role='dialog']`, `[role='alertdialog']` oder `[role='menu']`, ein Haken oder Radioknopf außerhalb von Dialogen nicht; ein offenes Menü besitzt seine Tasten: Esc schließt zuerst es, die Pfeile bewegen sich in ihm, und die Tastenkürzel des Fensters warten) oder ein Element mit `isContentEditable`. Der Funktionsdialog „Extrudieren“ hat `role="dialog"`, die Taste wirkt dort also nicht, solange der Fokus in ihm liegt.
+
+`attachSeeThroughKey(apply, win = window, typing = isTypingPlace)` hört im Fangen-Durchgang (`capture`) und passiv auf `keydown`, `keyup`, `pointerdown`, `pointermove`, `pointerup` und `wheel` des Fensters, auf `blur` und auf `visibilitychange`. Es verhindert und stoppt nie ein Ereignis: Alt + Ziehen (Drehen), Alt + Umschalt + Ziehen (Verschieben), Alt + Mausrad (verdeckte Treffer) und AltGr + 8 oder 9 (`[` und `]`, Pinselgröße der Auswahlart Malen) arbeiten wie zuvor. `apply` wird nur bei einer Änderung gerufen; die zurückgegebene Funktion beendet einen laufenden Look und entfernt alle Hörer.
+
+**Die Look-Tabelle.** `drawnLook(style, seeThrough)` liefert `SEE_THROUGH_LOOK`, solange die Taste gehalten wird, sonst den Look des Darstellungsstils:
+
+| Feld | Wert | Wirkung |
+|---|---|---|
+| `faces` | `"ghost"` | Flächen mit `SEE_THROUGH_OPACITY` (`sharedOpacity.seeThrough`, 0,25, also 75 % Durchsichtigkeit). Ein Körper, der selbst durchsichtiger ist, behält seinen Wert (`seeThroughOpacity(own)` = `min(own, 0.25)`). |
+| `edges` | `true` | Sichtbare Kanten durchgezogen (Stil `bodyEdge`). |
+| `hiddenEdges` | `true` | Verdeckte Kanten gestrichelt (Stil `hiddenEdge`). |
+| `silhouettes` | `true` | Umrisse gewölbter Flächen. |
+| `linesSeeThrough` | `false` | Gilt nur für das Auswählen und wird dort nie aus diesem Look gelesen. |
+
+**Die Fläche „ghost“.** Eine Geisterfläche wird im undurchsichtigen Durchgang zwischen den verdeckten und den sichtbaren Kanten gezeichnet, ohne Tiefentest und ohne Tiefenschreiben, mit eigener Mischung (`CustomBlending`, `SrcAlpha` und `OneMinusSrcAlpha` auf die Farbe, der Alphakanal der Zeichenfläche bleibt). Dadurch scheint jede Lage jedes Körpers durch die davor, und Raster, Achsen und Skizzen scheinen mit durch. Damit die Kanten sich trotzdem in sichtbar und verdeckt trennen, legt `syncGhostPasses` je Körper zwei Zusatzdurchgänge an (`GHOST_DEPTH_ORDER` vor den Flächen: nur Tiefe; `GHOST_RESET_ORDER` danach: gibt die Tiefe zurück). Sie teilen die Geometrie des Körpers und sind nur sichtbar, solange der Look gilt.
+
+**Was ruht oder ausgeblendet ist.** Die Prüfung ist überall `look().faces === "shaded"`: `updateGround` (Bodenschatten und Spiegelboden), `configureRest` (Umgebungsverdeckung und Spiegelungen im Ruhebild), `updatePrepassLayer` (die Tiefen- und Normalen-Durchgänge dafür) und `analysis.setSurfacesVisible` (die Farbflächen von Zebra und Krümmungskarte; die Linien eines Krümmungskamms hängen nicht daran und bleiben). Beim Ende wird der Schatten einmal neu gemacht. Vorschaukörper eines Befehls (`b.preview`) bleiben unberührt. Das Umschalten lädt nichts hoch, es setzt nur Sichtbarkeit und Material.
+
+**Das Auswählen liest den Look nie.** Die Auswahl in `three-viewport.ts` (Treffer unter dem Zeiger, Auswahl durch einen Strahl, Rahmen) liest `displayLook(this.displayStyle).linesSeeThrough`, also den Look des Darstellungsstils, nie `drawnLook`. Ein Klick trifft mit gedrückter Taste, was er ohne sie trifft.
+
+**Tests.** Unit: `tests/unit/viewport/see-through.test.ts` (Look-Tabelle, Deckkraft, Zustand der Taste, Anbindung). E2E: `see-through.spec.ts`, `body-transparency.spec.ts`.
+
+# 16 App: Letzte Aktion wiederholen
+
+Die Leertaste startet den zuletzt gestarteten Befehl noch einmal, frisch, wie ein weiterer Klick auf seinen Knopf. Es gibt keine Liste früherer Befehle und keine Aufzeichnung von Werten; das Fenster merkt sich je Bereich genau eine Id.
+
+| Teil | Datei | Aufgabe |
+|---|---|---|
+| Logik | `app/src/screens/main/repeat-last-model.ts` | `RepeatMemory`, `decideRepeat`, `sketchIsBusy`, `isRepeatKey`, `focusZoneOf`. Ohne React und ohne DOM. |
+| Anbindung | `app/src/screens/main/use-repeat-last.ts` | Hook `useRepeatLast`: notiert, hört auf die Taste, liest den Zustand des Fensters, startet und meldet. |
+| Verdrahtung | `MainWindow.tsx` | Besitzt `repeatMemory` (`useState(() => new RepeatMemory())`), gibt der `SketchSession` die Option `onTool`, der Werkzeugleiste `onToolStarted` und ruft `useRepeatLast`. |
+| Fokus | `app/src/ui/pointer-focus.ts` | `releaseFocusOnPress`. |
+
+## 16.1 Der Merker
+
+`RepeatMemory` ist eine `Map` von Bereich zu Id mit `note(context, id)` und `recall(context)`. Die Bereiche (`RepeatContext`) sind `"part"` (die Werkzeuge des Reiters „Körper“) und `"sketch"` (die Werkzeuge einer offenen Skizze). Er ist nicht Teil des Dokuments und nicht persistent; es gibt einen je Hauptfenster.
+
+Wer notiert:
+
+- **Teil, Klick:** `toolViews` (`toolbar-registry.ts`) umhüllt `run` jedes Werkzeugs mit `repeatable === true`: erst `onToolStarted(tool.id)`, dann der Start. Das gilt für den Knopf und für den Eintrag im Menü einer Gruppe.
+- **Teil, andere Wege:** Entsteht ein Schritt auf anderem Weg als über den Knopf (die Taste E), notiert `use-repeat-last.ts` die Art, die `stepCommands.creating` nennt, wenn `descriptorOf(kind)?.toolbar?.repeatable === true`. Das Ändern eines vorhandenen Schritts (Doppelklick) setzt `creating` nicht.
+- **Skizze:** `SketchSession` ruft `onTool(id)` bei jeder Wahl eines Werkzeugs (Knopf, Taste, Esc, der Start durch die Wiederholungstaste selbst; das Werkzeug, mit dem die Sitzung beginnt, nicht). `MainWindow` notiert die Id, wenn `isRepeatableTool(id)`. Das Auswählen (`select`) ist nie wiederholbar und lässt den Merker, wie er war.
+
+## 16.2 Die Entscheidung
+
+`decideRepeat(last, busy, targets, running)` prüft in dieser Reihenfolge und liefert `{ kind: "start", target }` oder `{ kind: "idle", why }`:
+
+| Reihenfolge | Bedingung | `why` |
+|---|---|---|
+| 1 | `busy` | `"busy"` |
+| 2 | `last === null` | `"nothing"` |
+| 3 | `last` ist nicht unter `targets` oder `target.unavailable !== null` | `"unavailable"` |
+| 4 | `running === last` | `"already"` |
+
+`targets` enthält nur die wiederholbaren Befehle des Bereichs, eine Id sonstiger Herkunft startet also nie.
+
+- **Teil** (`repeatInPart`): `targets` aus `toolViews("body", …)` gefiltert nach `view.repeatable`; `unavailable` ist `view.state.unavailable`, sonst „Kommt in einer späteren Version“, wenn der Knopf noch kein `run` hat. `busy` ist `partBusy = commandRunning || pickingPlane || analysisPicking || analyses.menuAnchor !== null`. Start: erst die Zeile der Statusleiste, dann `view.state.run(new DOMRect())`; die Zeile kommt zuerst, damit die Meldung eines Befehls, der gleich ablehnt (keine ebene Fläche), nicht von ihr überdeckt wird.
+- **Skizze** (`repeatInSketch`): `targets` aus `repeatableToolIds` (`sketch/tools.ts`: die Zeichenwerkzeuge mit `repeatable: true`, dann `constraintToolIds`), `unavailable` immer `null`. `busy` ist `sketchIsBusy(state, finishing)`, also `finishing || state.inProgress || state.dimEdit !== null || state.typed !== null`; `running` ist `state.tool`. Start: `session.setTool(id)`.
+
+Die Zeile der Statusleiste ist `main.repeat.done` mit dem Namen des Werkzeugs (`view.label`; in der Skizze `sketch.tools.<id>`), `tone: "info"`.
+
+## 16.3 Die Taste und der Fokus
+
+`useRepeatLast` hört mit `window.addEventListener("keydown", …)` (Blasen-Phase), liest dann den Zustand frisch und ruft `isRepeatKey(event, facts)`:
+
+- `event.code === "Space"` (die Taste, nicht das Zeichen), ohne `ctrlKey`, `altKey` (damit auch ohne AltGr), `metaKey` und `shiftKey`; nicht `defaultPrevented`, nicht `repeat`, nicht `isComposing`.
+- `facts.zone !== "other"`: `focusZoneOf(target, document)` ist `"page"` für `null`, `document.body`, `document.documentElement` und Nicht-Elemente, `"view"` für `canvas,[data-view-area]`, sonst `"other"`. In allen anderen Elementen (Feld, Auswahlfeld, Knopf, Menüeintrag, Baumzeile, Dialog, die Bedienelemente über der Ansicht) behält die Leertaste ihre Bedeutung.
+- `!facts.inert`: `#root` trägt `inert`, solange ein modaler Dialog das Fenster bedeckt.
+- `!facts.menuOpen`: `menuIsOpen(document)` (`[role='menu'],[role='listbox']`).
+
+Hat der Hook einen Befehl gestartet, ruft er `event.preventDefault()`.
+
+**Knöpfe und Fokus.** Ein Knopf, der nach einem Mausklick den Fokus behält, nähme die nächste Leertaste für sich und drückte sich selbst noch einmal. Darum setzen die Werkzeugknöpfe `onMouseDown={releaseFocusOnPress}`: `preventDefault()` verhindert, dass der Knopf den Fokus nimmt, und was ihn hatte (eine Baumzeile, ein Feld), wird mit `blur()` entlassen, außer `document.body`. Der Klick bleibt ein Klick. Die Tastatur bleibt unberührt: Tab erreicht die Knöpfe, der Fokusring erscheint, Enter und Leertaste auf einem Knopf drücken ihn.
+
+## 16.4 Wiederholbar angeben
+
+Jedes Werkzeug sagt, ob es wiederholbar ist; es gibt keinen Vorgabewert, damit keines es aus Versehen wird.
+
+| Wo | Feld | Prüfung |
+|---|---|---|
+| Schrittart: `StepDescriptor.toolbar` (`StepToolbar`, erweitert `ToolbarSlot`) | `repeatable: boolean` | der Typ |
+| Werkzeugmodul `screens/main/toolbar/<name>.ts` (`defineToolbarTools`) | `repeatable` | `buildToolbarTools` bricht beim Laden ab: „does not say whether it is repeatable“ |
+| Zeichenwerkzeug `draw/<werkzeug>.ts` (`DrawToolModule`) | `repeatable` | `buildDrawRegistry` bricht ebenso ab |
+| Abhängigkeiten | `isRepeatableTool(id)` | alle `constraintToolIds` sind wiederholbar, `select` nie |
+
+Die Regel für die Wahl: `true` für ein Werkzeug, das einen eigenen Befehl startet (eine Funktion, eine neue Skizze, ein Zeichenwerkzeug, das Maß, eine Abhängigkeit), `false` für eines, das nur ein Menü öffnet oder etwas auswählt. Heute ist `toolbar/analysis.ts` das einzige mit `false`: Der Knopf öffnet nur ein Menü, und eine verirrte Leertaste darf keinen weiteren Eintrag ins Dokument legen. Die Platzhalter in `toolbar/planned.ts` tragen `true`, weil sie wiederholbar werden, sobald es sie gibt; bis dahin sind sie grau, und die Taste startet sie nicht.
+
+**Tests.** Unit: `tests/unit/screens/repeat-last.test.ts` (Merker, Entscheidung, Taste und Fokus, jedes Werkzeug sagt es). E2E: `repeat-last.spec.ts`, `repeat-last-contrast.spec.ts`.
+
+# 17 Eine neue Schrittart anlegen: von Anfang bis Ende
+
+Die Reihenfolge, in der eine Art entsteht (Beispiel: `revolve`). Jeder Punkt nennt die Dateien.
+
+1. **Protokoll.** `protocol/parts/solid/revolve.json` mit `RevolveFeature` (`include: ["TimelineStep"]`, `type` als `const`), `unionVariants`, neuen Problemcodes (6.2). `node protocol/generate.mjs` erzeugt TypeScript, C++ und Schemas; `node protocol/generate.mjs --check` muss grün sein. Die Protokollversion steigt im Integrationsschritt, der Nachrichten ändert, nicht je Art. Neue gespeicherte Arten bringt das nächste `documentFormat` (3.14); die Art ist im Dokument eine neue Union-Variante, ältere Dokumente lesen sich unverändert.
+2. **Engine.** `engine/src/features/revolve.cpp` mit einer Klasse von `FeatureKind` (`type`, `check`, `needs`, `key`, `build`) und am Ende `HC_REGISTER_FEATURE(revolve, hc::features::RevolveKind)` (7.1, 7.2). Körper verbinden, abziehen oder schneiden mit `combine` (7.5). Bezüge auf Flächen, Kanten und Ecken lösen mit `naming::NameIndex::resolve` und melden mit `naming::referenceProblem` (8.3); Namen der neuen Teile mit `carryBody` und `nameTheRest` (8.2). Nach jeder Kernoperation `BRepCheck_Analyzer` und Plausibilität (`kernel::inspectShape`, `checkResult`). Lange OCCT-Aufrufe bekommen einen Bereich von `kernel::Interrupt` und fragen danach `throwIfStopped` (Kapitel 9). Der Schlüssel enthält alles, was der Schritt auflöst, und den Schlüssel früherer Schritte, die er liest. Die Datei braucht keine Änderung einer gemeinsamen Datei.
+3. **Engine-Tests.** `engine/tests/unit/revolve_test.cpp`, eingetragen in `engine/CMakeLists.txt` (Abschnitt `halfcube-engine-tests`); Fälle für den Regressionsrahmen der Benennung (`naming_regression_test.cpp`) und für Unterdrücken und Marke (`timeline_state_test.cpp`); die aufgezeichneten Antworten `tests/fixtures/engine/cases.ts` neu aufnehmen, wenn sich Antworten bestehender Fälle ändern.
+4. **Dokumentebene.** Die Regeln der Art, die auch ohne Bündler laufen müssen, stehen in einer Datei `app/src/document/kinds/revolve.ts` (`defineKind`, 10.4): `refs`, `operation`, `fieldSigns`, `plainLengths`, `problems`. Sie wird von Hand in die Tabelle `KIND_RULES` in `kinds/index.ts` eingetragen; ohne Eintrag lässt der Compiler die Art nicht zu. Dokumentprüfung, Längen und Formelfelder holen sich die Regeln von dort. Der Wächtertest (10.4) muss grün bleiben.
+5. **App-Ordner.** `app/src/steps/revolve/index.ts` mit `defineStepFromRules("revolve", glyph, { … })` (`app/src/steps/from-rules.ts`): Welche Körper der Schritt macht, liest und ändert und welche früheren Schritte er braucht, antworten die Regeln aus Punkt 4; die Datei liefert nur, was die Art darüber hinaus hat: `toolbar`, `defaults`, `defineCommands`, bei Bedarf ein eigenes `label`. Wer von den Regeln abweichen muss, nimmt `defineStep<RevolveFeature>({ … })` (10.1) mit allen Feldern. Das Symbol ist eine Datei unter `app/src/ui/glyphs/` (ein Satz Symbole je Datei, Namen aus der eigenen Datei) oder ein Eintrag in `glyph-data.ts`; selbst gezeichnet, isometrisch, Linien neutral, nur der geänderte Teil farbig.
+6. **UI-Modul.** `app/src/steps/revolve/ui.tsx` mit `defineStepUi` (10.2): Start aus Werkzeugleiste, Auswahl und Taste, Wahl in der Ansicht, Vorschau, ein Dialog aus dem Rahmen (`FeatureDialog` mit `FieldSpec`s, 12.1), Esc mit `useEscapeToCancel`, ein Rückgängig-Schritt bei OK. Für den „Bezug verloren“-Zustand ein `lost` im Auswahlfeld und `repick` im `StepCommandUi`.
+7. **Texte.** `app/src/i18n/de/revolve.ts` und `en/revolve.ts` (10.3) mit allen Worten der Art, auch den Meldungen der Probleme, die sie auslösen kann. Die Schlüssel stehen unter `steps.revolve.*`.
+8. **Werkzeugleiste.** Der Eintrag `toolbar` im Beschreiber (12.2) mit `repeatable` (Pflicht: `true`, wenn die Leertaste den Befehl wiederholen darf, Kapitel 16); steht die Art noch in `screens/main/toolbar/planned.ts` (nur Werkzeuge, die es noch nicht gibt, stehen dort; heute nur Abrunden), wandert der Eintrag in den Beschreiber und wird dort gelöscht.
+9. **Zeitleiste und Baum.** Nichts, wenn die Art die Felder des Beschreibers ausfüllt. Wie eine Art ohne die Stellen auskommt, die noch an Extrudieren gebunden sind, zeigt 10.5 (`<art>-start.ts`).
+10. **Bearbeiten.** Löschen, Unterdrücken, Zurückrollen und Umbenennen laufen über `needs` und die Felder des Beschreibers (Kapitel 14); die Art braucht dafür keinen eigenen Code.
+11. **Dokumentation.** `docs/funktionen/funktionen.json` (dann `npm run features`), die Kapitel im Handbuch (Deutsch und Englisch), dieses Handbuch bei Änderungen am Format oder an den Regeln.
+12. **Prüfung.** `npm run ci:checks` (Typen, Lint, Tests, Protokoll), die Engine-Tests und die Spezifikationen für die Art; für Flächenbezüge der Test der Benennung. Die End-to-End-Spezifikationen laufen mit `npm run test:e2e` gegen das echte Programm (Electron mit der nativen Engine). Welche Engine sie starten, bestimmt `tests/e2e/support/electron-app.ts`: die Umgebungsvariable `HALFCUBE_E2E_ENGINE_EXE`, wenn sie gesetzt ist (ein Pfad zu einer `halfcube-engine.exe`, etwa zu der Kopie `engine/_build/e2e-snapshot/bin/halfcube-engine.exe`; so läuft ein Test mit einem frischen Bau, während ein laufendes Programm den Ordner `windows-release` festhält), sonst `engine/_build/windows-release/bin/halfcube-engine.exe` und, wenn es den nicht gibt, `engine/_build/windows-release-testing/bin/halfcube-engine.exe`. Zeigt die Variable auf eine Datei, die es nicht gibt, bricht der Lauf mit einer Meldung ab. Nach einer Änderung an Engine oder Protokoll muss die Engine, die die Spezifikationen starten, neu gebaut sein; eine Engine mit anderer Protokollversion lehnt schon den Gruß `hello` ab, und eine ältere Engine derselben Version liefert die alten Antworten (zum Beispiel `face_not_found` statt `reference_lost`).
+
+# 18 Protokoll 9: Kurvenarten der Skizze
+
+Protokoll 9 erweitert die Skizze um Bögen, Ellipsen, Splines, Kegelschnitte, Text und Anordnungen, um die Mittellinie und um neue Abhängigkeits- und Maßarten. Dieses Kapitel beschreibt die Protokollseite. Kapitel 19 beschreibt, was die Engine damit tut, Kapitel 20 die App.
+
+## 18.1 Das Teil `sketch-curves.json`
+
+Die neuen Typen stehen in `protocol/parts/sketch/sketch-curves.json`, neben `parts/sketch/sketch.json`. Der Pfad sortiert vor `parts/solid/` (6.2). Die Hauptquelle `engine-protocol.json` änderte sich nur dort, wo ein Teil nichts ändern kann: die Version, die Aufzählungen und die zwei `include`.
+
+| Typ | Felder (Kern) | Regel |
+|---|---|---|
+| `SketchArc` | `id`, `center`, `start`, `end` (Punkt-Ids), `construction` | Gegen den Uhrzeigersinn von `start` nach `end` um `center`. Der Radius ist \|start − center\| und nicht gespeichert; die Engine hält `end` auf demselben Kreis. `start` und `end` verschieden (ein ganzer Kreis ist ein `SketchCircle`). |
+| `SketchEllipse` | `id`, `center`, `majorEnd`, `minorEnd`, `construction` | Drei Punkte der Skizze. `minorEnd` liegt eine Vierteldrehung gegen den Uhrzeigersinn von `majorEnd`; die Engine hält es auf der Senkrechten durch `center`. Hauptradius größer als Nebenradius. Gleiche Radien sind ein Kreis, den dieser Typ nicht beschreibt. |
+| `SplineFitPoint` | `point`, `knot` | Der Punkt, durch den die Kurve beim Knoten `knots[knot]` läuft. |
+| `SketchSpline` | `id`, `degree` (2 bis 5), `poles[]`, `knots[]`, `mults[]`, `periodic?`, `fit?[]`, `startTangent?`, `endTangent?`, `construction` | B-Spline ohne Gewichte. Offen (`periodic` fehlt): geklemmt, `mults` am Rand `degree + 1`, innen 1 bis `degree`, Summe der `mults` gleich Pole + Grad + 1. Geschlossen: Summe der `mults` ohne die letzte gleich der Polzahl, erste und letzte Vielfachheit gleich. `fit` nur beim Spline durch Punkte (Grad 3): jeder Knoten genau ein Anpassungspunkt, der erste und der letzte sind beim offenen Spline der erste und der letzte Pol (dieselben Ids). Die inneren Pole sind für den Nutzer unsichtbar. `startTangent` oder `endTangent` gleich `"free"` oder `"cut"`: Die natürliche Endbedingung (zweite Ableitung null) entfällt, bei `"free"`, weil etwas anderes die Richtung hält, bei `"cut"`, weil die Kurve hier gestutzt wurde und ihre Krümmung behält (21.6). |
+| `SketchConic` | `id`, `start`, `apex`, `end`, `rho` (`Scalar`), `construction` | Rationaler quadratischer Bézier-Bogen mit den Polen `start`, `apex`, `end` und den Gewichten 1, rho / (1 − rho), 1. `0 < rho < 1`; `rho` ist nie eine Unbekannte des Lösers. |
+| `TextContour` | `path` (Zahlenliste) | Eine geschlossene Umrisslinie im Textrahmen (mm, x entlang der Grundlinie vom Anker, y quer dazu nach links). Segmente: Code 0 `x y` (Start, genau einmal und zuerst), 1 `x y` (Linie), 2 `cx cy x y` (quadratisch), 3 `c1x c1y c2x c2y x y` (kubisch). |
+| `SketchText` | `id`, `text`, `font` (`Geist` oder `Geist Mono`), `weight` (100 bis 900), `height` (`Quantity`, mm), `anchor`, `direction`, `advance`, `contours[]`, `construction` | Die Umrisse stehen fest im Dokument. Nur `anchor` und `direction` (Punkte der Skizze) sind Unbekannte; die Engine hält \|direction − anchor\| = `advance`. Der Text lässt sich verschieben und drehen, nicht strecken. Nie Bezug einer Abhängigkeit (seine zwei Punkte schon). |
+| `SketchPatternInstance` | `index[]`, `copies[]`, `suppressed?` | Eine Stelle der Anordnung: die Kopie jeder Quelle in der Reihenfolge von `sources`. Rechteckig `[i, j]`, rund `[i]` mit `i ≥ 1`; die Quellen selbst (`[0, 0]`) sind nie eine Instanz. `suppressed: true` heißt: `copies` ist leer, nichts davon steht in der Skizze. |
+| `SketchPattern` | `id`, `kind` (`rectangular` oder `circular`), `sources[]`, `count1`, `count2?`, `direction1?`, `spacing1?`, `direction2?`, `spacing2?`, `center?`, `angle?`, `instances[]` | Die Kopien sind gewöhnliche Elemente; die Engine bindet jeden ihrer Punkte linear an den Quellpunkt. `direction`, `spacing` und `angle` sind `Quantity` und dürfen Formeln sein; die Anzahlen sind ganze Zahlen. |
+
+Zwei Feldgruppen hängen die neuen Felder an vorhandene Typen: `SketchCurveLists` an `SketchData` (`arcs`, `ellipses`, `splines`, `conics`, `texts`, `patterns`, alle optional) und `SketchLineRole` an `SketchLine` (`role: "centerline"`, immer mit `construction: true`). Der Generator schreibt eine optionale Liste nur, wenn sie etwas enthält.
+
+Die Id-Buchstaben der neuen Arten sind `r` (Bogen), `e` (Ellipse), `n` (Spline), `o` (Kegelschnitt), `t` (Text), `m` (Anordnung) und `u` (Ellipsenbogen, Kapitel 21). Dazu kommen die bisherigen `p`, `l`, `c`, `k`, `d`, `f`.
+
+## 18.2 Änderungen an der Hauptquelle
+
+| Stelle | Änderung |
+|---|---|
+| `protocol.version` | 8 auf **9**. |
+| `GeometricConstraint.kind` | zusätzlich `tangent`, `midpoint`, `concentric`, `collinear`, `symmetric`. |
+| `Dimension.kind` | zusätzlich `arcLength`, `majorRadius`, `minorRadius`; `radius` und `diameter` gelten auch für Bögen, `distance` nimmt einen Bogen wie einen Kreis (sein Rand ist der ganze Kreis). |
+| `SketchStep.kind` | zusätzlich `centerline`, `arc`, `polygon`, `slot`, `ellipse`, `spline`, `conic`, `point`, `text`, `mirror`, `pattern`. Ein Skizzenschritt gilt für alle Formen, die der Nutzer in einem Zug zeichnet. |
+| `SketchData.shapeCounts` | Die Schlüssel sind die Formarten von `SketchStep.kind` außer `constraint` und `dimension`. |
+| `maxSketchConstraints` | Zählt zusätzlich die Gleichungen der Anordnungen: je Anordnung 2 für jeden Punkt ihrer Quellen (Punkt 1, Linie 2, Kreis 1, Bogen 3, Ellipse 3, Spline seine Pole, Kegelschnitt 3, Text 2) mal die Instanzen, die nicht unterdrückt sind. |
+| `maxSketchGeometry` | Zählt Punkte und Kurven (Linien, Kreise, Bögen, Ellipsen, Splines, Kegelschnitte) und je Text die Zahl der Segmente seiner Umrisse (Codes 1, 2 und 3 von `TextContour.path`). Projizierte Geometrie zählt getrennt (`maxProjectedGeometry`). |
+| `maxPatternInstances`, `maxPatternCopiedValues`, `copiedValues*` | Höchstens 500 Plätze je Anordnung und höchstens 800 kopierte Löserwerte je Skizze über alle Anordnungen; die Zählregel und der Grund stehen in 19.6. |
+| `StepProblemCode` (`problems`) | zusätzlich `sketch_unsupported` (19.3). |
+| `Region` | Bereiche mit allgemeinen Kurven; Benennung siehe 19.5. |
+| `FreedomFact`, `freedom` | Zusätzlich die Arten `majorRadius`, `minorRadius`, `arcLength` und `slide` und die Formen `arc` und `ellipse`. Für Skizzen mit Splines, Kegelschnitten oder Text leer: Diese Kurven werden nicht analysiert. |
+| `entities` | Zustand auch für jede neue Kurve und jeden Text, aus allen ihren Parametern, den verborgenen eingeschlossen. |
+| `sketch.solve` (Ziehen) | Zieht man einen Anpassungspunkt, hält die Engine die übrigen Anpassungspunkte desselben Splines mit derselben weichen Bindung fest. |
+
+`sketchSolveResult` bekommt keine neuen Felder: Jede Kurve ist durch Punkte bestimmt (Bogenradius aus Anfang und Mittelpunkt, Ellipsenradien aus den Achsenenden, Pole sind Punkte, Text aus Anker und Richtung), und `points` liefert alle Punkte. Hilfsgrößen des Lösers wie der Brennpunkt einer Ellipse, Bogenwinkel und Kurvenparameter bleiben in der Engine.
+
+`documentFormat` bleibt 2. Der Sprung auf 3 ist geplant und wird erst mit der ersten Nightly gemacht, die diese Arten enthält (siehe die Beschreibung der Konstante in `engine-protocol.json`). Wie ein älteres Programm eine Datei mit den neuen Listen meldet, als beschädigt oder als zu neu, ist nicht geprüft.
+
+## 18.3 Abhängigkeiten und Maße
+
+| Art | `refs` | Bedeutung |
+|---|---|---|
+| `tangent` | Kurve, Kurve | Sie berühren sich. Teilen sie einen Endpunkt (dieselbe Punkt-Id oder zwei durch `coincident` verbundene Punkte), laufen sie dort mit gleicher oder entgegengesetzter Richtung weiter. Die Wahl trifft die Engine aus der aktuellen Lage, danach ist sie fest. |
+| `midpoint` | Punkt, Linie oder Bogen | Der Punkt ist die Mitte der Linie oder des Bogens. |
+| `concentric` | zwei aus Kreis, Bogen, Ellipse | Gleicher Mittelpunkt. |
+| `collinear` | Linie, Linie | Beide auf einer Geraden. |
+| `symmetric` | Punkt, Punkt, Linie oder Punkt; oder Kurve, Kurve, Linie | Spiegelbilder an der Linie oder am Punkt. Mit Kurven ist die zweite das Spiegelbild der ersten, beide von gleicher Art (eine Mittellinie zählt als Linie). Das ist die Abhängigkeit des Werkzeugs „Spiegeln“. |
+| `equal` | zusätzlich Bogen und Bogen, Bogen und Kreis; Ellipse und Ellipse | Gleiche Radien, bei der Ellipse beide. |
+| `pointOnCurve` | zusätzlich Punkt auf Bogen (ganzer Kreis), Ellipse, Spline oder Kegelschnitt (innerhalb des Parameterbereichs) | Würde die Lösung den Punkt über ein Ende des Splines oder Kegelschnitts hinaus schieben, lehnt die Engine sie als `sketch_conflicting` ab und nennt diese Abhängigkeit. Beim Ziehen bleibt der Punkt am Ende stehen. |
+| `radius`, `diameter` | auch Bogen | Wie beim Kreis. |
+| `arcLength` | Bogen | Länge entlang des Bogens. |
+| `majorRadius`, `minorRadius` | Ellipse | \|majorEnd − center\| und \|minorEnd − center\|. |
+
+Ein Text ist nie Bezug einer Abhängigkeit. Paarungen, die der Löser so nicht abbilden kann, sind **kein** Formatfehler, sondern das Problem `sketch_unsupported` der Skizze (19.3). Das gilt zum Beispiel für eine Tangente zwischen zwei Linien, zwischen Ellipse und Kreis oder Bogen und für einen Spline oder Kegelschnitt, der nicht an einem Endpunkt der anderen Kurve endet, auch wenn nur eine gelöschte Koinzidenz das herbeigeführt hat. `bad_document` mit Pfad bleibt für Aussagen ohne Inhalt, etwa eine Tangente oder Kollinearität einer Kurve mit sich selbst.
+
+## 18.4 Prüfregeln beim Lesen und alte Dokumente
+
+Die Engine prüft ein Dokument beim Lesen (`engine/src/model/document.cpp`, `checkSketchLimits`) und lehnt Verstöße mit `bad_document` und dem Pfad ab:
+
+- Alle Punkt-Ids der Kurven existieren in der Skizze, Kurven-Ids sind über alle Listen eindeutig.
+- Bogen: Mittelpunkt, Anfang und Ende paarweise verschieden, \|start − center\| größer als 0.
+- Ellipse: drei verschiedene Punkte, Hauptradius größer als Nebenradius größer als 0.
+- Spline: Grad 2 bis 5, die Vielfachheiten und Knoten wie in 18.1, Knoten endlich und streng steigend; `fit` nur mit Grad 3, `startTangent` und `endTangent` nur mit `fit`.
+- Kegelschnitt: drei verschiedene Punkte, `rho` in (0, 1).
+- Text: `advance` und `height` größer als 0, mindestens ein Umriss, jeder beginnt mit Code 0, jeder Code hat die richtige Zahl von Zahlen, alle endlich, jede Koordinate höchstens `maxModelExtentMm`, `anchor` ungleich `direction`.
+- Anordnung: Quellen existieren und sind keine Kopien einer Anordnung; `count1` ab 1; die Pflichtfelder je `kind`; `angle` in (0°, 360°]; jede Instanz hat so viele Kopien wie Quellen, von gleicher Art und Rolle; ein Element ist Kopie in höchstens einer Instanz; unterdrückt heißt `copies` leer.
+- `symmetric` mit Kurven: beide Kurven von gleicher Art, die dritte Referenz eine Linie, kein Text.
+- **Zeichenregel für Ids:** Die Ids der Punkte, Kurven, Texte und Anordnungen einer Skizze enthalten keines der Zeichen `. [ ] ~ * # + , |` und beginnen nicht mit `@`. Die Engine baut aus ihnen die Namen von Bereichsstücken, Schnitten und Textumrissen (`<Kurve>[<von>~<bis>]`, `<a>*<b>#k`, `<Text>.<k>`), und ein Id mit einem dieser Zeichen machte die Namen mehrdeutig. Ein Verstoß ist `bad_document` mit Pfad (`kNameCharacters` in `engine/src/model/document.cpp`). Die Ids der App (Buchstabe plus Zähler, 18.1) halten die Regel von selbst ein.
+
+**Alte Dokumente und Schlüssel.** Die neuen Listen und `role` fehlen in älteren Dokumenten. Generator und Engine schreiben fehlende optionale Felder nicht, darum bleiben das Skizzen-JSON, der Schrittschlüssel (`engine/src/features/sketch.cpp`) und die Netzschlüssel einer Skizze ohne die neuen Arten byte-gleich. Ein Test liest die aufgezeichneten Antworten `tests/fixtures/engine/solve-*.json` und schreibt sie wieder (`engine/tests/unit/sketch_format_test.cpp`). Das gilt nur, solange die App nie eine leere Liste schreibt. Sie entfernt eine leere Liste nach jeder Änderung (`withoutEmptyLists` in `app/src/model/sketch-normalize.ts`, 20.1).
+
+# 19 Engine: Löser, Kopien und Bereiche mit allgemeinen Kurven
+
+## 19.1 Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `engine/src/sketch/sketch.hpp`, `sketch.cpp` | Das Datenmodell der Engine: `Point`, `Line` (mit `centerline`), `Circle`, `Arc`, `Ellipse`, `Spline`, `Conic`, `Text`, `Pattern`, `Constraint` mit allen Arten. |
+| `engine/src/sketch/sketch_curves.hpp`, `sketch_curves.cpp` | Die Kurven als reine Zahlen (Ellipse aus drei Punkten, Spline und Kegelschnitt als B-Spline mit Gewichten, ausgewertet nach de Boor) und die planegcs-Seite: Ellipsen, Splines, Kegelschnitte, Text und die Abhängigkeiten, die sie nehmen. |
+| `engine/src/sketch/sketch_relations.hpp`, `sketch_relations.cpp` | Spiegeln und Anordnungen als Gleichungen zwischen Quelle und Kopie, einschließlich der Zeilenauswahl (19.3). |
+| `engine/src/sketch/sketch_check.hpp`, `sketch_check.cpp` | Messen der Referenzmaße nach dem Lösen und Prüfen der Restfehler jeder Gleichung. |
+| `engine/src/sketch/sketch_system.hpp` | Die Reihenfolge des Parameterblocks. |
+| `engine/src/sketch/sketch_freedom.cpp` | Die Freiheitsanalyse für Punkte, Linien, Kreise, Bögen, Ellipsen und Ellipsenbögen; Splines, Kegelschnitte und Text nimmt sie nicht. |
+| `engine/src/model/profile_curves.hpp`, `profile_curves.cpp` | Die allgemeinen Kurven der Bereiche (Schnitte, Fläche, Streckenzug), OCCT dahinter. |
+| `engine/src/model/profile_face.cpp` | Baut aus einer Schleife die Kanten und die Fläche für das Extrudieren. |
+| `engine/tests/unit/sketch_curves_test.cpp`, `sketch_relations_test.cpp`, `profiles_curves_test.cpp`, `sketch_format_test.cpp` | Die Tests dieses Kapitels. |
+
+**Was die Tests prüfen.** `sketch_curves_test.cpp` prüft die Freiheitsgrade jeder Art allein, jede neue Abhängigkeit (Gleichungszahl, Lösen aus gestörter Lage, Name im Konflikt), die Referenzmaße, das Festhalten der Anpassungspunkte beim Ziehen, Ellipsen nahe am Kreis, Splines von Grad 2 bis 5 und geschlossene Splines. `sketch_relations_test.cpp` prüft Spiegeln und Anordnungen (eine gespiegelte Kette Linie, Bogen, Linie; ein gespiegeltes Langloch mit Mittellinie; sechs Kreise rund; drei mal zwei Rechtecke mit einer unterdrückten Stelle; ein Text, der mitdreht und nie gespiegelt wird; ein Zehn-mal-zehn-Raster als Messung). `profiles_curves_test.cpp` prüft die Bereiche (Ellipse, Schnitte mit `#1` und `#2`, Berührung, Spline und Kegelschnitt, die Acht, die Buchstaben H, t, o und 8, die Seitenflächen eines Buchstabens, die Stabilität der Namen).
+
+## 19.2 Parameter und Kurven im Löser
+
+Die Parameter von planegcs liegen zusammenhängend in einem Block in fester Reihenfolge. Das ist Pflicht (Zeiger auf die Parameter bleiben gültig, Ergebnisse hängen von der Lage im Speicher ab). Die Zahl der Parameter steht vor dem Befüllen fest (`countParameters`); eine Abweichung ist ein `std::logic_error`. Die Reihenfolge in `sketch_system.hpp`:
+
+1. die festen Bezüge (6 Konstanten), nur wenn eine Abhängigkeit sie nennt,
+2. Punkte in Listenreihenfolge (x, y), eigene vor projizierten,
+3. Kreisradien,
+4. Bögen: Radius, Anfangswinkel, Endwinkel,
+5. Ellipsen: x und y des Brennpunkts 1 und der Nebenradius (verborgene Unbekannte),
+6. Splines: ein Gewicht (Konstante 1) je Pol, die Knoten, bei einem Spline durch Punkte mit natürlichem Ende eine Konstante 0,
+7. Kegelschnitte: drei Gewichte und zwei Knoten (Konstanten),
+8. Texte: der Vorschub (Konstante),
+9. je treibende Abhängigkeit in Listenreihenfolge: ihr Wert, der gesperrte Winkel einer Tangente an einem gemeinsamen Endpunkt, die Konstanten von „Fest“ und der verborgene Kurvenparameter bei „Punkt auf Spline oder Kegelschnitt“,
+10. Anordnungen in Listenreihenfolge, mit ihren Konstanten,
+11. die Ziele beim Ziehen (je zwei Konstanten), darunter die festgehaltenen Anpassungspunkte.
+
+**Eine Skizze ohne die neuen Arten bekommt dieselben Parameter in derselben Reihenfolge wie vorher.** Ein Test in `sketch_curves_test.cpp` prüft es bitweise (`sketches without … kinds solve bit for bit as before`).
+
+| Art | Abbildung auf planegcs | Freiheitsgrade allein |
+|---|---|---|
+| Bogen | `GCS::Arc` mit `addConstraintArcRules`; die Winkel starten über `atan2`, der Endwinkel liegt über dem Anfangswinkel | 5 |
+| Mittellinie | wie eine Linie | 4 |
+| Ellipse | `GCS::Ellipse` mit Mittelpunkt, Brennpunkt 1 und Nebenradius; `InternalAlignmentPoint2Ellipse` bindet die beiden Achsenenden (4 Gleichungen, Tag 0) | 5 |
+| Spline mit Kontrollpunkten | `GCS::BSpline`, Pole sind die Punkte, Gewichte und Knoten Konstanten; Anfang und Ende sind Aliase der Endpole | 2 mal Pole |
+| Spline durch Punkte | wie oben, dazu je innerem Anpassungspunkt `InternalAlignmentKnotPoint`; die natürlichen Enden als lineare Gleichung mit konstanten Faktoren (`naturalEndFactors`, zweite Ableitung am Ende null) | 2 mal Anpassungspunkte, plus 2 je freiem Ende |
+| Kegelschnitt | `GCS::BSpline` Grad 2 mit den Polen `start`, `apex`, `end` | 6 |
+| Text | `anchor` und `direction` als Punkte; `addConstraintP2PDistance` hält den Vorschub | 3 |
+
+Gleichungen, die zu einer Kurve gehören (Bogenregeln, Ausrichtung der Ellipse, Knotenpunkte, natürliche Enden, Vorschub), haben **Tag 0**. `idsOfTags` übergeht Tags kleiner oder gleich 0, ein Konflikt nennt sie darum nie. Gleichungen einer Abhängigkeit tragen deren Tag. Die Gleichungen einer Anordnung tragen Tags hinter denen der Abhängigkeiten, und `idsOfTags` bildet sie auf die Id der Anordnung ab, damit ein Konflikt die Anordnung nennt.
+
+Wie bisher gelten: Durchmesser verdoppeln wie FreeCAD, immer das sechsargumentige `addConstraintP2PAngle`, und **Referenzmaße gehen nie an planegcs**: Sie werden nach dem Lösen gemessen (`measure` in `sketch_check.cpp`).
+
+**Ziehen.** Zieht der Nutzer einen Anpassungspunkt, bekommen die anderen Anpassungspunkte desselben Splines dieselbe weiche Ziel-Bindung an ihre Lage vor dem Ziehen wie der gezogene Punkt (Tag −1). Ohne das wandern sie mit. Die Knoten bleiben beim Ziehen unverändert.
+
+**Ellipse nahe am Kreis.** Fällt der Unterschied der Radien beim Lösen unter 1e-6 mm, ist die Ausrichtung der Hauptachse unbestimmt. Die Engine meldet dann `sketch_unsolvable` und nennt die Ellipse in `refs`. Beim Lesen verlangt sie Hauptradius größer als Nebenradius.
+
+## 19.3 Spiegeln und Anordnungen: die Abbildung auf den Löser
+
+Eine Kopie ist ein gewöhnliches Element. Die Engine bindet seine Punkte an die der Quelle, nach der Rolle des Elements:
+
+| Element | Gleichungen |
+|---|---|
+| Punkt, Linie, Mittellinie | alle Punkte als Paare |
+| Kreis | Mittelpunkt als Paar, gleicher Radius |
+| Bogen | beide Enden als Paare (beim Spiegeln `Kopie.start` mit `Quelle.end`), gleicher Radius; der Mittelpunkt nie |
+| Ellipse | Mittelpunkt und `majorEnd` als Paare, gleicher Nebenradius; `minorEnd` folgt |
+| Spline und Kegelschnitt | jeder Pol, bei Splines durch Punkte jeder Anpassungspunkt und bei freiem Ende der Nachbarpol, in gleicher Reihenfolge |
+| Text (nur Anordnung) | der Anker als Paar, der Winkel zwischen den Grundlinien von Quelle und Kopie als Konstante (`addConstraintL2LAngle`) |
+
+Ein Punktpaar entsteht je Gruppe (eine Spiegellinie, eine Instanz einer Anordnung) höchstens einmal, auch wenn mehrere Kurven den Punkt teilen. Paargleichungen: Spiegeln mit zwei Zeilen (die Verbindung senkrecht zur Linie, `addConstraintPerpendicular`, und die Mitte auf der Linie, `addConstraintMidpointOnLine`), rechteckige Anordnung mit `addConstraintDifference` (Versatz als Konstante), runde Anordnung als lineare Gleichung mit konstanten Drehfaktoren, deren Faktoren sich zu 1 summieren; die Konstanten stehen im Parameterblock. Ein Punkt, der sein eigenes Spiegelbild ist (er liegt auf der Linie), bekommt `addConstraintPointOnLine`.
+
+**Warum eine Zeilenauswahl (Weg B).** Teilen Kopien Punkte, entstehen mehr Gleichungen, als es Freiheitsgrade gibt. Ein Beispiel ist ein gespiegeltes Langloch mit seiner Mittellinie: Die Mittellinie paart die beiden Mittelpunkte, die Seitenlinien paaren die Enden. planegcs unterscheidet redundant von widersprüchlich, indem es ohne die redundanten Zeilen löst. Bleibt dann eine Doppelwurzel (der Mittelpunkt eines Halbkreises aus seinen zwei Enden und dem Radius), nennt es die Beziehung widersprüchlich, obwohl sie es nicht ist. Die Engine reicht darum nicht alle Zeilen weiter. Je Beziehungsgruppe behält `planRelations` nur Zeilen, die von den Gleichungen der Kopierkurven und den schon behaltenen Zeilen linear unabhängig sind. Sie prüft das mit einem Rangtest der Gradienten an der Startlage, in der Planreihenfolge, bei einem Punktpaar die größere der beiden Zeilen zuerst. Die behaltenen Gleichungen legen jede Kopie genau einmal fest, und der Löser sieht unter ihnen nie eine Redundanz. Die Auswahl gilt gleich für jedes Lösen und jede Ziehanfrage, beim Ziehen wird nichts abgeschaltet. Eine Abhängigkeit des Nutzers, die eine Spiegelung wiederholt, bleibt redundant und wird gemeldet.
+
+`planRelations` wirft eine `SketchUnsupported` (abgeleitet von `SketchError`, `sketch_solver.hpp`) bei Beziehungen, die sich nicht abbilden lassen: ein Text als Spiegelbild, Kopien, die ihrer Quelle nicht deckungsgleich sind (ein Spline mit anderen Knoten, ein Kegelschnitt mit anderem `rho`, ein Text mit anderem Vorschub), ein Punkt, den eine Verschiebung auf sich selbst abbildet, eine Kopie, die das Bild zweier verschiedener Quellen wäre, eine geschlossene Kopie eines offenen Splines. Dasselbe wirft der Löser bei einer Tangente ohne Gleichung (zwei Linien, Ellipse und Kreis, ein Spline oder Kegelschnitt ohne gemeinsamen Endpunkt, `sketch_curves.cpp`).
+
+**`sketch_unsupported` ist ein Problem der Skizze, kein Formatfehler.** Es hängt davon ab, was die Skizze gerade enthält (eine gelöschte Koinzidenz kann es herbeiführen), und darf darum ein gültiges Dokument nicht unlesbar machen. `solve()` lässt die Ausnahme nie entweichen: Das Ergebnis hat den Status `failed` und `SolveResult::unsupported`, die Geometrie bleibt, wie sie gesendet wurde, nichts wird diagnostiziert, und die Skizze hat keine Bereiche (`markUnsupported`, `sketch_solver.cpp`). Der Skizzenschritt eines Neuaufbaus (`engine/src/features/sketch.cpp`) meldet es als Problem `sketch_unsupported` mit den `refs` der Ausnahme (die Abhängigkeit oder Anordnung zuerst, dann ihre Elemente); nur dieser Schritt scheitert, der Rest wird gebaut. Die App zeigt es als Skizzenmeldung mit dem Titel der Aktion (`HC-SKETCH-UNSUPPORTED`) und, am Schritt, als `HC-STEP-SKETCH_UNSUPPORTED` (Text `model.problem.sketch_unsupported`). Test: `engine/tests/unit/model_test.cpp` (`a tangency the solver cannot map fails its own sketch step`).
+
+## 19.4 Was die Engine zurückgibt
+
+- `points` enthält alle Punkte, auch Pole, Anpassungspunkte, Achsenenden und Textanker.
+- `entities` nennt den Zustand jedes Punkts, jeder Linie, jedes Kreises und jeder neuen Kurve und jedes Textes. „full“ heißt: Alle Parameter der Kurve sind bestimmt, die Pole eines Splines durch Punkte mitgezählt. „over“ heißt: Eine widersprüchliche Abhängigkeit nennt sie.
+- `reference` enthält die gemessenen Referenzmaße, auch der neuen Arten.
+- `freedom` bleibt leer, sobald die Skizze einen Spline, einen Kegelschnitt oder einen Text hat (`analyseFreedom` kehrt vorher zurück). `dof` kommt wie bisher von planegcs. Die App zeigt in der Liste „Was noch fehlt“ dann statt der Einträge den Satz `sketch.missing.uncovered` (`hasUncoveredCurves` in `screens/sketch/missing-model.ts`, nur solange die Skizze noch Freiheitsgrade hat).
+- **Bögen, Ellipsen und Ellipsenbögen werden analysiert.** Ihre Punkte (Mittelpunkt, Anfang, Ende, Achsenenden) sind die Parameter. Die Gleichungen, die sie zur Kurve halten (das Ende des Bogens auf seinem Kreis, die Nebenachse senkrecht zur Hauptachse, Anfang und Ende eines Ellipsenbogens auf der Ellipse), sind Zeilen der Jacobi-Matrix wie die Abhängigkeiten. Ihre freien Bewegungen werden also so gezählt wie bei planegcs. Neue `FreedomFact.kind`: `majorRadius` und `minorRadius` (Ellipsen und Ellipsenbögen), `arcLength` (die Ausdehnung eines Bogens oder Ellipsenbogens, der Winkel zwischen seinen Enden) und `slide` (der Bogen lässt sich bei gleicher Ausdehnung auf seinem Kreis oder seiner Ellipse entlangschieben; die Lage wird nicht noch einmal gesagt, wo dieselbe Bewegung schon die Ausdehnung ändert). `radius` nennt Kreise oder Bögen, nie beides in einer Tatsache. `direction` gilt auch für die Hauptachse. `shape` kennt zusätzlich `arc` und `ellipse` (auch für den Ellipsenbogen).
+- **Tangenten.** Enden zwei Kurven an einem gemeinsamen Punkt tangential (`detail::tangentJoint`), nimmt die Analyse dieselbe Zeile wie der Löser in `addJointTangent`: den Sinus des Winkels zwischen den beiden Richtungen an dieser Stelle (`directionAt`: bei einer Linie ihre Richtung, bei einem Bogen senkrecht zum Radius, bei einem Ellipsenbogen die Tangente der Ellipse). Die Abstandsform hat dort eine Doppelwurzel, ihr Gradient ist null, und eine Linearisierung sähe sie nicht. Ohne gemeinsamen Endpunkt bleibt es bei der Abstandsform.
+- **Nicht analysiert.** Hat eine treibende Abhängigkeit keine Gleichung für die Analyse (Krümmung, Versatz mit Bögen) oder hat eine verbundene Form mehr als 360 Parameter (`kMaxParameters`), meldet `analyseFreedom` `analysed = false`, und `freedom` bleibt leer, obwohl die Skizze Freiheitsgrade hat. Die App erkennt das an `isNotAnalysed` (`screens/sketch/missing-model.ts`: Zustand „offen“, keine Tatsachen, keine Splines, Kegelschnitte oder Texte, kein Ziehen, keine Vorschau) und zeigt statt einer leeren Liste den Satz `sketch.missing.notAnalysed` mit der Zahl der Freiheitsgrade.
+
+## 19.5 Bereiche mit allgemeinen Kurven
+
+`findRegions` in `engine/src/model/profiles.cpp` behält die Benennung für Linien, Kreise und Bögen und den analytischen Pfad. **Eine Skizze nur aus Linien, Kreisen und Bögen gibt exakt dieselben Bereiche und Schlüssel wie vor Protokoll 9.** Neu sind Ellipsen, B-Splines (Splines und Kegelschnitte) und die Umrisse von Text, die allgemeinen Kurven (`GeneralCurve`, `LoopEllipse`, `LoopBSpline`). Sie gelten wie alle Kurven, wenn sie nicht `construction` sind.
+
+**Schnitte.** Nur Paare mit mindestens einer allgemeinen Kurve schneidet OCCT: `Geom2dAPI_InterCurveCurve` für Kreuzungen (auch eine Kurve mit sich selbst) und `Geom2dAPI_ExtremaCurveCurve` für Berührungen. Treffer, die näher beieinanderliegen als eine Toleranz, sind einer. Vorfilter sind die Hüllrechtecke (`profile_curves.cpp`, `intersect` und `selfIntersect`).
+
+**Parameter und Namen.**
+
+- Linie 0 am ersten, 1 am zweiten Punkt; Kreis der Winkel ab +u; Bogen der Winkel ab seinem Anfang; Ellipse `t` ab `majorEnd` gegen den Uhrzeigersinn; B-Spline seine Knoten, ein geschlossener ab Knoten 0.
+- Ein Schnittpunkt ohne eigenen Punkt heißt `<a>*<b>` (kleinere Id zuerst). Schneiden sich zwei Kurven mehrfach, kommt `#1`, `#2` … nach dieser Regel (`generalPair`, `selfCrossings` in `engine/src/model/profiles.cpp`):
+  - **Entlang einer offenen Kurve:** Hat eine der beiden Kurven zwei Enden (Linie ab `p1`, Bogen gegen den Uhrzeigersinn, offener Spline oder Kegelschnitt ab dem Anfang), zählt `#k` in deren Richtung; haben beide Enden, gilt die mit der kleineren Id. Entlang einer solchen Kurve tauschen zwei Kreuzungen ihre Reihenfolge nur dort, wo sie zusammenfallen und verschwinden.
+  - **Zwei geschlossene Kurven mit genau 2 Schnitten:** wie zwei Kreise. `#1` liegt links der Linie vom Bezugspunkt der Kurve mit der kleineren Id zum Bezugspunkt der anderen (geometrische Regel). Der Bezugspunkt (`referenceOf`) ist der Mittelpunkt eines Kreises oder einer Ellipse, der Mittelwert der Pole eines geschlossenen Splines oder der Mittelpunkt des Rahmens eines Textumrisses (im Rahmen des Textes gerechnet, er wandert und dreht sich also mit dem Text). So folgt jede Nummer ihrer Kurve beim Verschieben und Drehen und ändert sich bei einem Maß nur wenig.
+  - **Zwei geschlossene Kurven mit 3 oder mehr Schnitten** und **ein geschlossener Spline, der sich 3-mal oder öfter kreuzt:** nach dem Parameter der Kurve mit der kleineren Id (Ellipse ab `majorEnd` gegen den Uhrzeigersinn, geschlossener Spline ab Knoten 0). Das ist die eine Grenze der Regel: Wandert bei einer Maßänderung eine Kreuzung über diesen Anfang, werden die Schnitte neu nummeriert, und die Schlüssel der Bereiche dort ändern sich. Eine Extrusion eines solchen Bereichs scheitert dann mit `profile_not_found`, der Bereich muss neu gewählt werden. Der Text steht so im Protokoll (`Region`).
+
+  Eine Kurve, die sich selbst kreuzt, heißt `<a>*<a>`, bei mehreren Kreuzungen mit `#k` in ihrer Parameterrichtung (offener Spline ab dem Anfang, Textumriss ab seinem ersten Punkt, der sich nur mit dem Text bewegt und dreht). Ein geschlossener Spline, der sich genau zweimal kreuzt, nennt `#1` die Kreuzung, von der aus die andere, vom Mittelwert seiner Pole gesehen, gegen den Uhrzeigersinn liegt; diese Drehung hängt nicht vom Knoten 0 ab.
+- Stücke heißen `<Kurve>[<von>~<bis>]` in Parameterrichtung (Ellipsen gegen den Uhrzeigersinn). Eine Kurve, die sich kreuzt, kann mehrere Stücke zwischen denselben Ecken haben (die zwei Schleifen einer Acht). Das zweite und jedes weitere in Parameterfolge bekommt `+2`, `+3` … angehängt.
+- Die Umrisse eines Textes sind die Kurven `<Text-Id>.<k>` (`k` der Index des Umrisses in `contours`). `elementIdOfCurve` (`app/src/document/element-kind.ts`) und `elementOf` in `profiles.cpp` nehmen den Teil vor dem Punkt, um den Zustand des Textes für den Umriss zu finden.
+- Ordnung an Ecken: nach dem Tangentenwinkel, bei gleicher Tangente nach der vorzeichenbehafteten Krümmung, wie bei Bögen. Die Ableitungen kommen aus `Geom2d_Curve::D2`.
+
+**Text nach der Nichtnull-Regel.** Die Umrisse einer Schrift überlappen sich bei vielen Zeichen (Geist und Geist Mono, gemessen an den mitgelieferten Dateien). Eine Kante zwischen zwei Flächen der Anordnung entfällt, wenn beide Seiten nach der Windungszahl der Umrisse desselben Textes innen liegen und die Kante zu diesem Text gehört. So wird ein Buchstabe ein Bereich, Gegenräume wie im „o“ bleiben Löcher und eigene Bereiche, und eine Kurve, die durch den Buchstaben läuft, teilt ihn weiter. Ein Umriss ist als periodischer kubischer B-Spline mit den Knoten 0, 1 … n (je Vielfachheit 3) ausgedrückt: ein Bézier-Stück je Knotenspanne. Umrisse mit weniger als zwei Stücken oder ohne Fläche entfallen (`textOutlines`).
+
+**Die App speichert vereinigte Umrisse.** Die Schriften bauen viele Buchstaben aus Umrissen, die sich überlappen oder selbst kreuzen (das Dreieck im „L“, der Querbalken im „t“). `app/src/fonts/union.ts` (rein, auf Zahlen im Format von `TextContour.path`) schneidet jedes Segment an allen Treffern mit anderen, behält ein Stück, wenn die gefüllte Fläche nach der Nichtnull-Regel auf genau einer Seite liegt, und kettet die Stücke zu geschlossenen Umrissen. Die Stücke bleiben exakte Teile der Ursprungssegmente (Linie bleibt Linie, Bézier-Segment behält seinen Grad). Gespeichert sind also die Umrisse der gefüllten Fläche, ohne innere Linien: Ein „t“ ist ein Umriss, ein „B“ hat drei (außen und zwei Löcher). Lässt sich die Rechnung nicht schließen, gehen die Umrisse unverändert weiter. Die Engine verlässt sich nicht darauf: Rohe, sich selbst kreuzende Umrisse (etwa aus einer älteren Datei) schneidet sie Stück gegen Stück (`selfIntersectPieces`, `profile_curves.cpp`; aufgerufen in `selfCrossings`, `profiles.cpp`) und führt dann die Nichtnull-Regel wie oben aus.
+
+**Fläche und Streckenzug.** Die Fläche eines Stücks liefert `chordArea` (Gauß-Legendre über jede Knotenspanne), den Streckenzug für `Region.loops` und `fill` `polyline` mit derselben Sehnenabweichung wie die Kreise (`GCPnts_TangentialDeflection`).
+
+**Extrudieren.** `profile_face.cpp` baut aus den Daten einer Schleife Kanten: `Geom2d_Ellipse` und `Geom2d_BSplineCurve` auf die Skizzenebene übertragen, je glattem Abschnitt eine Kante. Die Seitenflächen nach dem Extrudieren tragen den Namen der Kurve mit `/k` je Abschnitt (`<Kurve>/<k>`, die Ecke zwischen Abschnitt `k` und `k+1` `<Kurve>/<k>~<k+1>`). Danach gilt wie immer `BRepCheck_Analyzer` plus die Plausibilitätsprüfung von Fläche und Volumen.
+
+## 19.6 Grenzen der Anordnungen
+
+Zwei Grenzen begrenzen Anordnungen. Die Engine prüft beide, **bevor** der Löser läuft, in `model.sync` (`document.cpp`, `checkPatternValues`) und in `sketch.solve` (`sketch_solver.cpp`), und antwortet mit `limit_exceeded`.
+
+| `limit.what` | Konstante | Wert | Was sie zählt |
+|---|---|---|---|
+| `patternInstances` | `maxPatternInstances` | 500 | Die Plätze **einer** Anordnung: `count1` × `count2` rechteckig, `count1` rund, der Platz der Quellen und unterdrückte Plätze eingeschlossen. Dieselbe Grenze halten die Werkzeuge der App. |
+| `patternValues` | `maxPatternCopiedValues` | 800 | Die Werte, die **alle** Anordnungen einer Skizze zusammen in den Löser kopieren. |
+
+**Zählregel für `patternValues`.** Je Anordnung zählen die Werte, die ein Platz kopiert, mal die Plätze, die nicht unterdrückt sind. Der Platz der Quellen kopiert nichts (`copiedValuesPerPlace`, `copiedValues`, `patternValuesOverrun` in `sketch_relations.cpp`; die App rechnet dasselbe in `app/src/model/pattern-values.ts`). Die Werte je Platz kommen aus den Protokollkonstanten:
+
+| Konstante | Wert | Gezählt |
+|---|---|---|
+| `copiedValuesPoint` | 2 | je Punkt, den die Quellen benutzen, einmal, wie viele Quellen ihn auch nutzen (Enden einer Linie, Mittelpunkt eines Kreises, Mittelpunkt, Anfang und Ende eines Bogens, Mittelpunkt und Achsenenden einer Ellipse, jeder Pol und Anpassungspunkt eines Splines, Anfang, Spitze und Ende eines Kegelschnitts, Anker und Richtungspunkt eines Textes) |
+| `copiedValuesLine` | 0 | zusätzlich zu den Punkten |
+| `copiedValuesCircle` | 1 | der Radius |
+| `copiedValuesArc` | 3 | Radius, Anfangs- und Endwinkel |
+| `copiedValuesEllipse` | 3 | der Brennpunkt (zwei Werte) und der Nebenradius |
+| `copiedValuesSpline`, `copiedValuesConic`, `copiedValuesText` | 0 | nichts zusätzlich |
+
+Beispiele für eine einzelne Anordnung in einer sonst leeren Skizze (die Zahl der Plätze ist `1 + ⌊800 / Werte je Platz⌋`, höchstens 500):
+
+| Quelle | Werte je Platz | Höchstens Plätze |
+|---|---|---|
+| Punkt | 2 | 401 |
+| Kreis | 3 | 267 |
+| Rechteck aus vier Linien (4 Punkte) | 8 | 101 |
+
+**Warum je Skizze und nicht je Anordnung.** Jede Kopie ist mit ihrer Quelle verbunden, und planegcs löst alle Kopien einer Skizze als ein zusammenhängendes Gleichungssystem mit dichten Matrizen. Seine Zeit wächst etwa mit der dritten Potenz der kopierten Werte, gleich aus welcher Anordnung sie stammen. Gemessen mit einem Rechteck aus vier Linien als Quelle (8 Werte je Platz): 100 Plätze (792 Werte) rechnen in etwa 0,9 s, 200 Plätze (1592 Werte) in etwa 5 s (7 s mit einer überflüssigen Abhängigkeit), 300 Plätze (2392 Werte) in 25 s (32 s). 800 hält ein Lösen und jeden Schritt eines Ziehens bei etwa einer Sekunde. Die 500 Plätze je Anordnung begrenzen nur ihre Größe, nicht die Zeit.
+
+**In der App.** `patternRoom(sketch, sources)` rechnet für die gewählte Quelle aus, wie viele Plätze neben den vorhandenen Anordnungen noch passen (`maxPlaces = min(1 + ⌊Rest / Werte je Platz⌋, 500)`, 1, wenn nicht einmal eine Kopie passt). Die Anzahlfelder der beiden Anordnungswerkzeuge (`draw/patternRect.ts`, `draw/patternCirc.ts`) melden bei zu vielen Plätzen schon beim Tippen den Fehler `valuesTooMany` mit `sketch.count.valuesMax`; die Form (`sketch-shapes/pattern.ts`) lehnt mit dem `InvalidCode` `patternValues` ab, mit denselben Zahlen, die die Engine nennen würde. Bleibt gar kein Platz für eine Kopie (`maxPlaces` unter 2), heißt der Fehler im Feld `sketch.count.valuesNone` und die Ablehnung `InvalidCode` `patternNoRoom`. Die Meldung zu `limit_exceeded` beim Öffnen einer Datei ist `HC-FILE-006` mit dem Namen der Grenze; `problemText` (`files/problem.ts`) hängt bei `patternValues` den Satz mit den möglichen Plätzen an (`files.limit.patternValuesPlaces`, bei weniger als 2 Plätzen `files.limit.patternValuesNone`), aus `pattern`, `perPlace` und `maxPlaces` des `LimitDetail`. Tests: `tests/unit/model/pattern-values.test.ts`, `tests/unit/model/sketch-pattern-values-engine.test.ts` (gegen die echte Engine), `engine/tests/unit/sketch_relations_test.cpp`.
+
+
+# 20 App: Formen, Werkzeuge, Kopien und Text
+
+## 20.1 Die Nähte der Skizzenformen
+
+Eine Form ist ein `ShapeModule` in `app/src/model/sketch-shapes/<form>.ts` (11.1). Für die Kurvenarten wuchsen die Nähte so, dass eine neue Form nur neue Dateien anlegt:
+
+- **`ShapeDraft`** (`model/sketch-shape.ts`) bietet jetzt `arc`, `ellipse`, `spline`, `conic`, `text` und `pattern`, dazu `line(…, { role: "centerline" })` und `constraint(kind, refs)` mit bis zu drei Bezügen (`symmetric`). Neue Ids kommen aus `id(kind)` mit den Buchstaben aus 18.1 (`IdKind` in `document/types.ts`, `element-kind.ts`).
+- **`ShapeModule.command`** (`defineShapeCommand`) beschreibt die Form als Befehl. `defineShapeCommands` (`commands/builtin-sketch.ts`) macht daraus `sketch.<Formwort>.add`, wobei ein Bindestrich der Form-Id ein Großbuchstabe wird (`line-midpoint` wird `sketch.lineMidpoint.add`). Der Titel ist `commands.sketch.<Formwort>.add` im Katalog. Linie, Rechteck und Kreis haben eigene Befehle und keine Beschreibung.
+- **`ShapeModule.removal`** gibt eine `RemovalHook` je Elementart (`line`, `circle`, `arc`, `ellipse`, `spline`, `conic`, `text`, `pattern`) an. Zwei Module, die dieselbe Art setzen, brechen beim Laden ab (`collectRemovalHooks`). Eine Art ohne Hook folgt `defaultFate` (`model/sketch-removal.ts`): Eine Kurve fällt mit jedem ihrer Punkte, die Punkte, die nur sie benutzte, fallen mit, Abhängigkeiten und Maße fallen mit jedem Element, das sie nennen.
+- **`RemovalHook.fate(element, removed, points)`** antwortet `"keep"`, `"remove"` oder `{ replace, remove? }` (das Element geändert, dazu Ids, die mitgehen). `RemovalHook.together(sketch, removed)` nennt vor dem ersten Durchgang Ids, die mit den genannten gehen müssen, weil gleich gebaute Elemente gleich fallen müssen. Der Spline-Hook (`spline.ts`) benutzt das: Eine Spiegelung oder Anordnung eines Splines verliert denselben Punkt an derselben Stelle in allen Kopien, sonst fände die Engine Kopie und Quelle verschieden gebaut. Der Anordnungs-Hook (`pattern.ts`) macht aus dem Löschen einer Kopie das Unterdrücken ihrer ganzen Instanz (`suppressed`, die übrigen Kopien der Instanz gehen mit) und lässt die Anordnung erst mit einer Quelle oder dem Mittelpunkt fallen; die Kopien der übrigen Instanzen bleiben gewöhnliche Elemente.
+- **Kopien nach einer Formel (`layPatternCopies`).** Folgt der Abstand, die Richtung oder der Winkel einer Anordnung einer Formel, ändert ein Parameter die Zahlen der Anordnung, ohne dass die Punkte des Dokuments sich bewegen. Der Löser startet aber bei den gesendeten Punkten und fände Quellen und Kopien gleich falsch. `layPatternCopies` (`model/sketch-relations.ts`) legt darum jede Kopie vor dem Senden auf das Bild ihrer Quelle nach den aktuellen Zahlen (Kopien innerhalb `SAME_PLACE_MM` bleiben, ein gelöstes Dokument, ein Zug und eine frische Anordnung kommen als dasselbe Objekt zurück; unterdrückte Plätze und eine Anordnung, der eine Zahl fehlt, bleiben). `forEngine` (`model/engine-input.ts`) ruft es für `model.sync` (jede Skizze der Zeitleiste) und `sketch.solve` auf, vor `withoutFormulas`. Beim Öffnen einer Skizze (`SketchEditorImpl.open`, `sketch-editor.ts`) zeigt die App danach das gelöste Ergebnis (`applySolved`), nicht die Punkte, wie das Dokument sie hält. Dieser gelöste Stand steht im Feld `shown`, solange das Dokument noch die älteren Punkte hält (nach einer Parameteränderung; sonst `null`). `workBasis()` liefert `shown ?? basis`: Jede Bearbeitung, jedes Ziehen und jede Messung beginnt auf dem, was der Nutzer sieht. Das Öffnen allein ändert das Dokument nicht und kostet keinen Rückgängig-Schritt; erst die erste Änderung schreibt die gelöste Skizze ins Dokument. Test: `tests/unit/model/sketch-pattern-formulas.test.ts`.
+- **`ShapeModule.normalize`** nimmt `Normalizer`s auf (`model/sketch-normalize.ts`): Regeln, die jede Skizze nach jeder Änderung in ihre Normalform bringen und das gleiche Objekt zurückgeben, wenn nichts zu tun ist. Eingebaut sind `emptyLists` (leere optionale Listen nie schreiben, 18.4) und `forms`. Der Spline setzt `startTangent` und `endTangent` auf `"free"`, wenn eine Tangente das Ende hält, und nimmt sie zurück, wenn nicht; die Marke `"cut"` eines gestutzten Endes lässt er stehen (24.4).
+- **`Invalid`** (`model/sketch-shape.ts`) ist die Ablehnung einer Eingabe. Ihre Meldung ist englisch (Befehle und Protokolle lesen sie). Hat sie einen **`code`** (`InvalidCode`), formuliert die Oberfläche sie selbst: `reject-model.ts` nimmt `sketch.reject.invalidCode.<code>` statt der Meldung. `INVALID_CODES` (`model/sketch-shape.ts`) ist die Liste aller Codes mit den Namen der Zahlen, die ihr Text nennt (nur ganze Zahlen: Eine Länge bräuchte die Einheit des Dokuments und das Dezimalzeichen der Sprache, darum nennen Sätze zu Längen keine Zahl). `InvalidCode` und `InvalidParams` sind daraus abgeleitet, und `new Invalid(Meldung, code, Zahlen)` ist so getippt, dass ein Code ohne seine Zahlen nicht übersetzt. Die Texte stehen in `i18n/de/sketch/invalid.ts` und `i18n/en/sketch/invalid.ts` (`reject.invalidCode.<code>`); die englische Datei ist gegen die deutsche getippt, ein fehlender Text bricht die Typprüfung. Ein Satz sagt, was an der Eingabe falsch ist und was zu tun ist; **was der Nutzer machte, steht im Titel** (`sketch.reject.<Werkzeug>Title`, zum Beispiel „Ellipse nicht übernommen“, „Spiegeln nicht möglich“; `reject-model.ts`). Ein Maß und eine Formel behalten den allgemeinen Titel („Diese Änderung ist nicht möglich“). Jede Ablehnung ohne Code erscheint mit ihrer englischen Meldung hinter „Diese Änderung ist nicht möglich“ (`HC-SKETCH-INVALID`); das ist nur dort erlaubt, wo nur ein Befehl oder ein Skript hinkommt (Prüfungen von Einheiten, Vorzeichen und Ids, die Werkzeuge und Felder vorher erledigen). Der Quelltexttest `tests/unit/model/invalid-codes.test.ts` liest `app/src` und bricht, wenn ein neues `new Invalid(…)` oder ein von Hand gebautes Ablehnungsergebnis (`reason: "invalid"`) ohne Code dasteht und nicht in `COMMAND_ONLY` mit Grund steht; ein Eintrag dort, den es nicht mehr gibt, bricht ihn ebenfalls. Er prüft außerdem, dass jeder Code einen deutschen und einen englischen Text hat (mit genau den Zahlen, die der Code nennt) und dass der Dialog (`rejectText`) den Satz unter dem Titel dessen zeigt, was der Nutzer machte.
+
+## 20.2 Die Zeichenwerkzeuge
+
+Ein Werkzeug ist ein `DrawToolModule` in `app/src/screens/sketch/draw/` (11.2). Neu:
+
+- **`toolbar.family`** ordnet ein Werkzeug einer Familie zu (`line`, `rectangle`, `circle`, `arc`, `polygon`, `slot`, `curve` für Ellipse, Splines und Kegelschnitt, `mark` für Punkt und Text, `relation` für Spiegeln und die Anordnungen). `menuSections` (`screens/main/toolbar-registry.ts`) bildet daraus die Abschnitte des Gruppenmenüs, einen je Familie, mit einer Linie dazwischen; die Reihenfolge ist `order`, dann Id. Eine Familie, deren `order`-Nummern nicht zusammenhängen, teilte sich in zwei Abschnitte. Wie die Abschnitte auf Spalten verteilt werden, steht in 12.2. Eine Gruppe zeigt höchstens vier Knöpfe (`toolbar.button`): In „Erstellen“ sind es Linie, Rechteck und Kreis, alle anderen stehen im Menü.
+- **`MultiPointTool`** (`screens/sketch/multi-point-tool.ts`) ist die Grundlage der Werkzeuge mit fester Klickzahl (`clicks`): Die Klicks bleiben als `Anchor` (Punkt der Skizze, Ursprung, Fangpunkt, Kurve oder frei). Beim letzten Klick ruft es `commit()`. Drücken, Ziehen und Loslassen setzt die ersten zwei Punkte. `commitTyped()` gilt, wenn nur der letzte Punkt fehlt. `SegmentTool` (Mittellinie, Linie von der Mitte), `TangentCircleTool`, `StraightSlotTool` und `ArcSlotTool` und die Polygonwerkzeuge bauen darauf.
+- **`SplinePointsTool`** ist die Ausnahme: Ein Spline hat keine feste Klickzahl. Ein Doppelklick (`DOUBLE_CLICK_MS`, `DRAG_DRAW_PX`) oder **`Tool.finish()`** beendet ihn. `finish` ist optional im Vertrag `Tool` (`tool.ts`); die Sitzung (`finishTool` in `session.ts`) ruft es bei Enter, wenn kein Feld offen ist und das Werkzeug begonnen hat, und veröffentlicht danach den Zustand. Bis dahin steht nichts in der Skizze.
+- **`RelationTool`** (`relation-tool.ts`) ist die Grundlage von Spiegeln und Anordnungen: Die Quellen sind die Auswahl beim Start (`copyableSources`) oder werden angeklickt, ein Klick ins Leere beendet die Wahl. `applyAndLeave` führt die Änderung aus, wenn kein Befehl eine Rückgängig-Gruppe offen hält, und schaltet danach auf Auswählen.
+- **`TextTool`** (`draw/text.ts`) hält den Zustand des Dialogs; `TextDialog.tsx` ist nur die Ansicht darauf (`FeatureDialog`), und `text-form.ts` prüft rein: aus Text, Schrift, Stärke und Höhe wird `TextVerdict` (die Umrisse oder genau ein Problem).
+- Der Test `tests/unit/sketch/sketch-cursor-session.test.ts` erwartet genau die vorhandenen Zeichenwerkzeuge.
+
+## 20.3 Kopien, Gruppen und Linienart
+
+`model/sketch-relations.ts` enthält die reinen Funktionen: `applyTransform`, `copySources` (legt die Kopien eines Satzes Quellen als neue Elemente an die Zielstelle; Quellen, die einen Punkt teilen, haben Kopien, die den kopierten Punkt teilen), `rectangularInstances`, `circularInstances`, `ownMirrorImage` (ein Element, das auf seinem Spiegelbild liegt, bekommt keine Kopie), `checkedSources` (Quellen prüfen, die Kopie einer Anordnung beim Spiegeln mit dem Code `mirrorPatternCopy` ablehnen) und **`copyGroups`**. `copyGroups(sketch)` bildet die Gruppen von Kurven, die Kopien voneinander sind: Quelle, Spiegelbilder (die `symmetric`-Abhängigkeit mit zwei Kurven und einer Linie) und Kopien einer Anordnung, über Spiegelungen von Spiegelungen. Zwei Dinge hängen daran: `withLineType` (`model/sketch-linetype.ts`) setzt die Linienart auf die ganze Gruppe, weil die Engine eine Kopie mit anderer Rolle als ihre Quelle ablehnt, und der Spline-Hook (20.1) löscht denselben Punkt in der ganzen Gruppe.
+
+Der Befehl **`sketch.element.linetype`** (`ids`, `type`: `normal`, `construction` oder `centerline`) nimmt Linien, Kreise, Bögen, Ellipsen, Splines, Kegelschnitte und Texte; eine Mittellinie ist nur für Linien möglich. Die Skizzen-Palette (`SketchPalette.tsx`, `line-type-model.ts`) zeigt `Segmented` mit den drei Wahlen für die Auswahl. `MainWindow.tsx` ruft den Befehl mit `runCommand` und meldet einen Fehler mit dem Titel `sketch.palette.lineTypeFailed` („Linienart nicht geändert“) und dem Code **`HC-MAIN-031`**.
+
+## 20.4 Anzahlfelder
+
+Ein Feld der Art `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) liest mit `parseCount` (`document/quantity.ts`) nur ganze Zahlen (Vorzeichen und Ziffern, keine Einheit, keine Formel). Eine `CountRule` hat `min`, `max` und `word` (`sides` oder `places`). Der Fehler (`notWhole`, `tooFew`, `tooMany`, bei der rechteckigen Anordnung `totalTooFew` und `totalTooMany`) wird mit `countErrorText` in `sketch.count.*` übersetzt; der Text nennt die getippte Zahl, damit er bei jedem Tastendruck stimmt. Regeln: `SIDES_RULE` 3 bis 100 (`arc-tool-parts.ts`), `CIRCULAR_COUNT_RULE` ab 2, `RECTANGULAR_COUNT_RULE` ab 1, beide bis `MAX_PATTERN_INSTANCES` (500, `sketch-shapes/pattern.ts`). Die rechteckige Anordnung prüft zusätzlich das Produkt der beiden Zahlen (`PlaceFields` in `draw/patternRect.ts`). Beide Anordnungswerkzeuge prüfen danach, ob die Plätze neben den vorhandenen Anordnungen der Skizze noch Platz haben (`patternRoom`, 19.6): Sonst ist der Fehler `valuesTooMany` (Text `sketch.count.valuesMax`: „Mit dieser Quelle gehen höchstens {places} Plätze (jeder Platz kopiert {perPlace} Werte, höchstens {limit} je Skizze).“). Der Gesamtwinkel der runden Anordnung hat die Grenze 360° (`MAX_ANGLE_DEG`, `draw/patternCirc.ts`); darüber meldet das Feld `angleTooLarge` (`model.quantity.angleTooLarge`: „Der Winkel darf höchstens {max}° betragen.“).
+
+## 20.5 Text, Schriften und die Texte je Paket
+
+`app/src/fonts/` macht aus Text, Schrift und Stärke die Umrisse: `load.ts` lädt die beiden mitgelieferten variablen WOFF2-Dateien beim Programmstart, `outline.ts` macht mit fontkit (Version 3, MIT) aus der Zeile mit `font.layout` (Kerning und Ligaturen der Schrift eingeschlossen) die Umrisse, `flatten.ts` macht sie für die Vorschau zu Streckenzügen. Die Stärke ist die Achse `wght` (100 bis 900). Die Höhe ist die der Großbuchstaben (`capHeight`). Die Koordinaten behalten fünf Nachkommastellen. Eine Höhe mit Formel lehnt die Form `text` ab (`sketch-shapes/text.ts`): Gespeicherte Umrisse folgen keinem Parameter. Nach `textOutline` prüft `text-form.ts` die Grenzen: Breite plus Lage höchstens `MAX_MODEL_EXTENT_MM`, Punkte, Kurven und Umrisssegmente höchstens `MAX_SKETCH_GEOMETRY`. fontkit steht mit seinen Abhängigkeiten in der Liste der Drittbausteine (`third_party/notices.sources.json`, `npm run check:notices`).
+
+**Texte je Paket.** Die Texte der Skizzenwerkzeuge stehen nicht in `de.ts` und `en.ts`, sondern je Paket in `app/src/i18n/de/sketch/<paket>.ts` und `en/sketch/<paket>.ts` (`draw-lines`, `draw-arcs`, `draw-curves`, `relations`, `text`). Eine Datei trägt ihren Typ aus der eigenen Datei in `SketchMessages` ein (`declare module "../../types.ts"`), die englische Datei ist dagegen getippt (`SketchTexts<"draw-lines">`). `mergeSketchTexts` (`i18n/core.ts`) führt sie unter `sketch.*` zusammen und bricht bei einem Text ab, den zwei Dateien oder der Kern setzen.
+
+## 20.6 Fangpunkte, Krümmungskamm und Tests der App
+
+- **Fangpunkte** (`viewport/sketch/fractions.ts`, `fractionMarks`): Linie und Bogen 25, 50 und 75 Prozent, Kreis die vier Viertelpunkte, Ellipse die vier Achsenenden. Spline, Kegelschnitt und Text haben keine. `anchorOf` (`screens/sketch/snap.ts`) bindet einen Punkt auf einer Kurve der Skizze (Linie, Kreis, Bogen, Ellipse, Spline, Kegelschnitt) mit `onCurve`; auf einem projizierten Bogen und auf Text nimmt er nur die Lage.
+- **Krümmungskamm** (`model/curvature-comb.ts`, `curveOfSketch`): Linie und Kreis in geschlossener Form, Bogen, Ellipse, B-Spline und Kegelschnitt als parametrische Kurve mit einer Tabelle der Bogenlänge. Ein Text hat keinen Kamm (`SketchCurveType` in `document/analysis-targets.ts`); `drawnCurvesOf` lässt Hilfskurven aus.
+
+**Tests.** `tests/unit/sketch/draw-<werkzeug>.test.ts` je Werkzeug, dazu `count-fields.test.ts`, `snap-fractions.test.ts`, `line-type-model.test.ts`, `text-form.test.ts`, `text-session.test.ts`, `draw-spline.test.ts`, `draw-line-tangent-arc.test.ts`. Die Formen: `tests/unit/model/sketch-shapes-curves.test.ts`, `sketch-shapes-lines.test.ts`, `sketch-relations.test.ts`, `sketch-pattern-removal.test.ts`, `sketch-pattern-formulas.test.ts`, `sketch-copy-links.test.ts`, `sketch-copy-links-engine.test.ts` (gegen die echte Engine), `sketch-mirror-self-image.test.ts`, `sketch-normalize.test.ts`, `sketch-typed-dimensions.test.ts`, `spline-math.test.ts`. Die Schriften: `tests/unit/fonts/text-outline.test.ts`.
+
+# 21 Protokoll: Ellipsenbogen, Maß `offset` und `sketch.curveOps`
+
+Die Skizzenwerkzeuge zum Ändern (Stutzen, Verlängern, Unterbrechen, Abrunden, Fase, Verschmelzkurve, Versatz, Kopieren, Verschieben, Skalieren, Anordnung bearbeiten) brauchen vom Protokoll wenig: eine Kurvenart, eine Maßart, neue Schrittarten und einen lesenden Befehl. Die Buchführung (Ids, Abhängigkeiten, Kopien, Formeln, Schritte) bleibt vollständig in der App (Kapitel 23 und 24). Die Engine liefert nur, was die App nicht billig oder nicht genau selbst kann: die Schnittstellen aller Kurven und die Näherung eines Versatzes allgemeiner Kurven. Die Protokollversion bleibt **9**, `documentFormat` bleibt 2.
+
+## 21.1 Das Teil `sketch-modify.json`
+
+`protocol/parts/sketch/sketch-modify.json` enthält den Dokumenttyp `SketchEllipseArc`, die Probleme `offset_too_large` und `curve_not_found` und den Befehl `sketch.curveOps`. Ein Teil darf keine `types` und `messages` und keine Aufzählungen erweitern (6.2). Darum stehen die Typen des Befehls (`CurveOp` und die Folgetypen), seine Antwort `sketchCurveOpsResult`, die Maßart `offset` und die Schrittarten in der Hauptquelle `engine-protocol.json` und die Liste `ellipseArcs` in `sketch-curves.json` (Feldgruppe `SketchCurveLists`).
+
+| Stelle | Änderung |
+|---|---|
+| `SketchCurveLists` (`sketch-curves.json`) | zusätzlich `ellipseArcs`, optional wie `ellipses`. |
+| `Dimension.kind` | zusätzlich `offset` (21.3). |
+| `SketchStep.kind` | zusätzlich `trim`, `extend`, `break`, `fillet`, `chamfer`, `blend`, `offset`, `copy`, `ellipseArc`. Das sind die Schritte der Ändern-Werkzeuge; ihre Mitglieder sind die Elemente, die der Schritt angelegt hat. Verschieben, Skalieren und das Bearbeiten einer Anordnung legen keinen Schritt an, wie das Ziehen. |
+| `SketchSpline.startTangent`, `endTangent` | zusätzlich zu `"free"` der Wert `"cut"` (21.6). |
+| `Parameter` | zusätzlich `comment` (höchstens `maxParameterCommentChars` = 500 Zeichen, gezählt in Unicode-Codepunkten; die Engine liest es nur für diese Prüfung) und `favorite` (nur `true` oder fehlend). |
+| Konstanten | `copiedValuesEllipseArc` = 5, `maxCurveCuts` = 100000, `maxParameterCommentChars` = 500. |
+| `LimitDetail.what` | zusätzlich `curveCuts` (21.5). |
+| `maxSketchConstraints` | Das Maß `offset` zählt mit seinen Zeilen (21.3). |
+| Id-Buchstabe | `u` für den Ellipsenbogen (`IdKind` in `app/src/document/types.ts`). |
+
+Der erzeugte Code steht wie immer in `app/src/engine/generated/protocol.ts` (`SketchEllipseArc`, `CurveOp`, `CurveCuts`, `OffsetSpline`, `SketchCurveOpsCommand`, `SketchCurveOpsResult`), `app/src/document/generated/document-schema.ts` und `engine/src/generated/protocol.hpp`.
+
+## 21.2 Der Ellipsenbogen `SketchEllipseArc`
+
+Ein Stück einer Ellipse, gegen den Uhrzeigersinn von `start` nach `end`.
+
+| Feld | Regel |
+|---|---|
+| `id`, `construction` | wie bei den anderen Kurven. Ein Hilfs-Ellipsenbogen gehört zu keinem Bereich. |
+| `center`, `majorEnd`, `minorEnd` | beschreiben die ganze Ellipse genau wie bei `SketchEllipse` (Hauptradius größer als Nebenradius, `minorEnd` eine Vierteldrehung gegen den Uhrzeigersinn nach `majorEnd`). `majorEnd` und `minorEnd` müssen nicht auf dem Stück liegen. |
+| `start`, `end` | Punkte der Skizze auf dieser Ellipse; die Engine hält sie darauf, wie sie das Ende eines Bogens auf seinem Kreis hält. Alle fünf Punkte sind verschieden (`start` gleich `end` wäre eine ganze Ellipse, also eine `SketchEllipse`). |
+
+Der Parameter eines Punktes ist der Winkel `t` der ganzen Ellipse: Punkt = `center` + cos t · (`majorEnd` − `center`) + sin t · (`minorEnd` − `center`), von `majorEnd` aus gegen den Uhrzeigersinn gezählt. Die Werkzeuge machen den Bogen durch Stutzen oder Unterbrechen einer Ellipse (24.2). Alles, was eine Ellipse nimmt, nimmt auch einen Ellipsenbogen als seine ganze Ellipse: `pointOnCurve`, `concentric`, `equal`, `majorRadius`, `minorRadius`.
+
+## 21.3 Das Maß `offset`
+
+`Dimension.kind` `offset` hält Kopien in einem festen Abstand zu ihren Quellen. Es ist immer treibend; ein Referenzmaß `offset` ist `bad_document`.
+
+| Feld | Regel |
+|---|---|
+| `refs` | Paare `[Quelle, Kopie, Quelle, Kopie, …]`, mindestens ein Paar, gerade Zahl. Ein Paar ist Linie–Linie oder zwei aus Kreis und Bogen (Kreis–Kreis, Bogen–Bogen, Kreis und Bogen in beliebiger Reihenfolge). Jede Id kommt in dem Maß höchstens einmal vor. Quellen dürfen projiziert oder eine Achse sein (ein projizierter Bogen ist nie Bezug des Lösers: das Maß fällt wie jede Abhängigkeit, die einen nennt, mit dem Problem `projected_lost` weg). Kopien sind eigene Kurven der Skizze. |
+| `value` | größer als 0, in mm. |
+
+Falsche Paarungen sind Fehler des Dokuments (`bad_document` mit Pfad; `readOffset` in `engine/src/model/document.cpp`). Die App zeigt den Wert an dem ersten Paar.
+
+**Zählung gegen `maxSketchConstraints`:** je Bezug eine Gleichung (2 je Paar) und zusätzlich 2 für jede Kopie, die eine Linie oder ein Bogen ist. Das ist das Höchste, was der Löser einem Paar gibt (22.5): eine Zeile für die Lage (parallel oder konzentrisch), die Wertzeile und je eine Normale an den beiden Enden der Kopie. Die Engine zählt in `offsetEquations` (`document.cpp`), die App ebenso in `app/src/document/model-limits.ts`.
+
+## 21.4 Der Befehl `sketch.curveOps`
+
+Zustandslos wie `sketch.solve`: Die Engine behält nichts. Der Befehl ändert nichts und schlägt keine Abhängigkeit vor.
+
+| Feld | Regel |
+|---|---|
+| `sketch` | `SketchData`, wie ihn der letzte `sketch.solve` hatte. Die Skizze wird **nicht gelöst**, sondern genommen, wie sie ist. Sie wird wie bei `sketch.solve` gelesen und geprüft: `bad_document` und `limit_exceeded` nennen den Pfad unter `sketch`. |
+| `projected` | optional, bei einer Skizze auf einer Körperfläche: ihre projizierte Geometrie (`StepStatus.projected`). Ihre Linien, Kreise und Bögen nehmen an `cuts` teil. |
+| `op` | `CurveOp`, getaggt über `op`: `cuts` oder `offsetApprox`. |
+
+Antwort `sketchCurveOpsResult`: `op`, je nach Operation `cuts` oder `offset`, bei einem Misserfolg `problem` (und sonst nichts von der Operation) und `timeMs`.
+
+### Operation `cuts`
+
+Eingabe: nur `{ "op": "cuts" }`. Antwort `cuts`: ein Eintrag `CurveCuts` je Kurve, die teilnimmt, in der Reihenfolge der Skizze (Linien, Kreise, Bögen, Ellipsen, Ellipsenbögen, Splines, Kegelschnitte, danach die projizierten Linien, Kreise und Bögen), auch für eine Kurve, die nichts trifft. Es nehmen alle Kurven teil, auch Hilfskurven und Mittellinien; Texte nicht. Eine Kurve ohne Länge oder ohne Form im Kernel hat einen leeren Eintrag.
+
+| Feld von `CurveCuts` | Inhalt |
+|---|---|
+| `curve` | die Id der Kurve (eigen oder projiziert). |
+| `cuts` | die Stellen, an denen sie eine andere Kurve (oder sich selbst) trifft, sortiert nach `t`, bei gleichem `t` nach `with`. |
+| `extensions` | nur bei Linien, Bögen und Ellipsenbögen: die Treffer ihrer Verlängerung. Fehlt bei jeder anderen Kurve und bei einer Linie, einem Bogen oder Ellipsenbogen ohne Länge; leer, wenn die Verlängerung nichts trifft. |
+
+`CurveCut`:
+
+| Feld | Inhalt |
+|---|---|
+| `t` | der Parameter auf dieser Kurve (Tabelle unten). |
+| `x`, `y` | der Ort in Skizzenkoordinaten (mm). |
+| `with` | die Id der anderen Kurve; bei einem Spline oder Kegelschnitt, der sich selbst kreuzt, seine eigene Id (der Ort steht dann bei beiden Parametern). |
+| `kind` | `end`: ein Endpunkt einer der beiden Kurven liegt dort (auf der anderen Kurve, oder beide enden dort). Sonst `cross`, wenn sich die Richtungen unterscheiden (Betrag des Kreuzprodukts der Einheitsrichtungen größer als 1e-5), und `touch`, wenn die Kurven dort entlang einander laufen. |
+
+`CurveExtensionHit`: `end` (`start` oder `end`: über welches Ende hinaus verlängert wird), `t`, `x`, `y`, `with`. Je Ende steht der nächste Treffer zuerst. Ein Treffer am Ende selbst oder am anderen Ende eines Bogens ist ein Schnitt, kein Verlängerungstreffer. `t` liegt außerhalb des eigenen Bereichs der Kurve: bei einer Linie unter 0 oder über 1, bei Bogen und Ellipsenbogen auf dem ganzen Kreis oder der ganzen Ellipse (über das Ende hinaus bis wieder zum Anfang, oder vor dem Anfang zurück bis zum Ende).
+
+**Der Parameter `t` je Kurvenart** (`CurveCut.t`, dieselbe Zählung wie in `app/src/model/curve-pieces.ts`, damit eine Antwort der Engine dort unverändert gilt):
+
+| Kurve | `t` |
+|---|---|
+| Linie | 0 bei `p1`, 1 bei `p2`. |
+| Kreis | Winkel in rad ab +u, gegen den Uhrzeigersinn, 0 bis 2 π. |
+| Bogen | Winkel in rad ab seinem Anfang, gegen den Uhrzeigersinn, 0 bis zu seinem Öffnungswinkel. |
+| Ellipse | der Winkel `t` der ganzen Ellipse ab `majorEnd` (21.2), 0 bis 2 π. |
+| Ellipsenbogen | derselbe Winkel `t`, vom `t` seines Anfangs bis zu dem seines Endes; kann über 2 π hinausgehen. |
+| Spline | seine Knoten, vom ersten bis zum letzten. |
+| Kegelschnitt | 0 am Anfang, 1 am Ende. |
+| projizierte Kurven | wie eigene Kurven ihrer Art. |
+
+### Operation `offsetApprox`
+
+Eingabe: `{ "op": "offsetApprox", curve, distance, tolerance }`.
+
+| Feld | Regel |
+|---|---|
+| `curve` | Id einer eigenen Kurve (kein Text, nicht projiziert). |
+| `distance` | mm, nicht 0, höchstens `maxModelExtentMm` im Betrag. **Positiv: links von der Richtung, in der die Kurve läuft** (von oben auf die Skizzenebene gesehen; Linie von `p1` nach `p2`, Bogen, Ellipse und Ellipsenbogen gegen den Uhrzeigersinn, also zu ihrer Mitte hin; Spline entlang der Knoten, Kegelschnitt von Anfang nach Ende). Negativ: rechts. OCCT zählt umgekehrt; die Engine dreht das Vorzeichen. |
+| `tolerance` | größter erlaubter Abstand der Näherung vom genauen Versatz in mm, 1e-7 bis 1, Standard 0,001. |
+
+Außerhalb dieser Grenzen antwortet die Engine mit `bad_message`; der erzeugte Leser prüft die Grenzen von Zahlen nicht, das tut die Engine selbst (`checkOffsetRequest` in `engine/src/sketch_ops/sketch_ops.cpp`).
+
+Antwort `offset`: ein `OffsetSpline`, ein ungewichteter B-Spline, gebaut wie ein `SketchSpline` (Pole in Kurvenreihenfolge, Knoten streng steigend, offen und geklemmt mit der Vielfachheit Grad + 1 an beiden Enden). Grad 2 bis 5: Der Versatz einer Geraden kommt vom Kernel mit Grad 1 und wird auf Grad 2 angehoben, dieselbe Kurve. Der Versatz einer geschlossenen Kurve beginnt und endet an einem Ort (erster und letzter Pol gleich). `periodic` ist im Typ erlaubt, die Engine liefert aber nie einen periodischen Spline (`fitOffset` in `engine/src/model/profile_curves.cpp` weist ihn als falsche Art zurück). `maxError` ist der größte gemessene Abstand zum genauen Versatz, höchstens `tolerance`.
+
+## 21.5 Probleme, Fehler und Grenzen
+
+Was die Operation nicht berechnen kann, ist eine **normale Antwort mit `problem`**, nie eine Fehlernachricht:
+
+| Code | Wann | `refs`, `values` |
+|---|---|---|
+| `curve_not_found` | `curve` nennt keine eigene Kurve: keine Id, ein Punkt, eine Anordnung, ein Text, eine projizierte Kante. | `refs`: die Id, wie gesendet. |
+| `offset_too_large` | Der Betrag von `distance` erreicht den kleinsten Krümmungsradius auf der Seite des Versatzes. Der Versatz würde sich zurückfalten (Spitzen). Nichts wird genähert. | `refs`: die Kurve; `values`: `distance` (wie gesendet, mm) und `minRadius` (mm). |
+| `kernel_failed` | Der Kernel kann die Kurve nicht versetzen oder nicht innerhalb von `tolerance` nähern (Kurve ohne Länge, Spline mit Knick, zu lang oder zu stark gewunden), oder er liefert einen anderen B-Spline als einen offenen, nicht rationalen vom Grad höchstens 5. | `refs`: die Kurve; `values`: `maxError` (der letzte gemessene Fehler, bei einer Kurve ohne Form 0) und `tolerance`. |
+
+Als Fehlernachricht kommen die allgemeinen Codes: `bad_message` (Feld außerhalb der Grenzen), `bad_document` (die Skizze ist fehlerhaft, mit Pfad unter `sketch`) und `limit_exceeded` (die üblichen Grenzen der Skizze, dazu die folgende).
+
+**Grenze `maxCurveCuts` = 100000.** Gezählt werden alle Stellen der Antwort `cuts` zusammen, Schnitte und Verlängerungstreffer, jede Begegnung an beiden Kurven (bei kurzen Ids etwa 12 MB JSON, unter `maxHeaderBytes`). Mehr lehnt die Engine mit `limit_exceeded` und `limit.what` = `curveCuts` ab (`actual`: die Zahl, bei der sie aufgehört hat zu zählen; `allowed`: 100000), statt eine Antwort zu bauen, die der Rahmen nicht tragen könnte.
+
+**Grenze der Näherung: 200 Segmente.** Die Näherung wird mit höchstens 200 Segmenten und Grad höchstens 5 gesucht. Reicht das nicht, ist es `kernel_failed`. Ist der gemessene Fehler größer als `tolerance` (der Kernel schätzt ihn nur), versucht die Engine es bis zu dreimal mit der halben Toleranz.
+
+## 21.6 Spline-Enden: `"free"` und `"cut"`
+
+`startTangent` und `endTangent` eines Anpassungs-Splines (offen, mit `fit`) sagen, dass an diesem Ende die natürliche Endbedingung (zweite Ableitung null) entfällt.
+
+| Wert | Bedeutung |
+|---|---|
+| fehlt | natürliches Ende: die Anpassungspunkte allein bestimmen die Kurve. |
+| `"free"` | Etwas anderes hält die Richtung, ein Tangential an einer anderen Kurve. Die App nimmt die Marke weg, sobald kein Tangential das Ende mehr hält. |
+| `"cut"` | Die Kurve wurde hier gestutzt oder unterbrochen und behält die Krümmung, die sie dort hatte. Die Bedingung entfällt für immer; die App lässt die Marke stehen, auch wenn kein Tangential das Ende hält. |
+
+Der Löser liest beide Werte gleich. Der Unterschied gilt nur der App: Ohne `"cut"` würde der Normalisierer die Marke am Schnittende wegnehmen, die Kurve bekäme die natürliche Endbedingung zurück und änderte ihre Form (24.4).
+
+# 22 Engine: `sketch.curveOps` und Löser für Ellipsenbogen und Versatz
+
+Dieses Kapitel beschreibt, was die Engine für die Ändern-Werkzeuge tut: den Befehl `sketch.curveOps` (22.1 bis 22.3), den Ellipsenbogen im Löser (22.4), das Maß `offset` (22.5) und die Wächter des Lösers (22.6). Die Protokollseite steht in Kapitel 21.
+
+## 22.1 Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `engine/src/core/engine.cpp` | Der Befehl ist fest eingetragen (`cmd::kSketchCurveOps`), wie `sketch.solve`; es gibt kein Befehlsregister. Ein fehlerhaftes Feld unter `sketch` ist `bad_document` mit Pfad, jedes andere `bad_message`. |
+| `engine/src/sketch_ops/sketch_ops.cpp` | `run`: prüft die Anfrage, liest die Skizze mit `model::readSketch` (wie `sketch.solve`) und ruft `computeCuts` oder `offsetApprox`. |
+| `engine/src/sketch_ops/curve_set.cpp` | `collectCurves`: alle Kurven der Skizze als `CurveRec` (Art, Kernel-Geometrie, Enden und deren Parameter, Umrandungskasten), in der Reihenfolge der Antwort. |
+| `engine/src/sketch_ops/cuts.cpp` | `computeCuts`: Schnittstellen und Verlängerungstreffer. |
+| `engine/src/sketch_ops/offset.cpp` | `offsetApprox` und die Krümmungsprüfung (`detail::sideCurvature`). |
+| `engine/src/model/profile_curves.cpp` | die Kurvenrechnung, die auch die Bereiche benutzen: `curves::intersect`, `selfIntersect`, `nearest` und `fitOffset`. |
+| `engine/CMakeLists.txt` | sammelt alle `engine/src/sketch_ops/*.cpp` mit einem Glob; eine neue Quelldatei dort braucht keinen Eintrag. |
+| `engine/tests/unit/sketch_ops_test.cpp`, `sketch_offset_test.cpp` | Tests des Befehls und des Maßes `offset`. |
+
+Die Operationen sind abbrechbar (`throwIfCancelled`, bei `cuts` alle 64 Kurvenpaare, bei `offsetApprox` vor und nach der Krümmungsprüfung).
+
+## 22.2 Schnittstellen (`cuts`)
+
+Die Stellen kommen aus derselben Rechnung wie die Schnitte der Bereiche: gleicher Berührabstand `kTouch` = 1e-6 mm, gleiches Zusammenfassen von Treffern, die näher als `kCluster` = 1e-5 mm beieinander liegen. Eine Stelle dieser Antwort liegt darum dort, wo ein Stück eines Bereichs endet.
+
+1. **Paare finden.** Die Kurven werden nach der linken Kante ihres Umrandungskastens sortiert; nur Paare, deren Kästen sich berühren (Abstand `kBoxGap` = 2 · `kTouch`), werden gerechnet. Ohne diese Vorprüfung wären es bei 1.000 Kurven bis zu 500.000 Paare.
+2. **Treffer je Paar.** Linien, Kreise und Bögen untereinander rechnen mit den geschlossenen Formeln (`exactMeetings`), jedes Paar mit einer Ellipse, einem Ellipsenbogen, einem Spline oder einem Kegelschnitt mit `curves::intersect` von OCCT. Dazu kommen die Endpunkte, die auf der anderen Kurve liegen (`meetings`): OCCT meldet sie nicht immer, die Bereiche fügen sie genauso hinzu.
+3. **Art der Stelle.** Liegt ein Ende einer der Kurven dort, ist es `end`, und `t` ist exakt der Parameter dieses Endes. Sonst entscheidet das Kreuzprodukt der Einheitsrichtungen: über 1e-5 `cross`, sonst `touch`.
+4. **Selbstschnitte.** Ein Spline oder Kegelschnitt, der sich kreuzt (`selfIntersect`), bekommt die Stelle zweimal, bei beiden Parametern, mit seiner eigenen Id als `with`.
+5. **Sortieren.** Jeder Eintrag wird nach `t`, dann nach `with` sortiert.
+6. **Verlängerungen.** Für jede Linie, jeden Bogen und jeden Ellipsenbogen (auch projizierte) wird über jedes Ende hinaus eine Hilfskurve gelegt: bei einer Linie ein Strahl, bei einem Bogen und einem Ellipsenbogen der Rest des ganzen Kreises oder der ganzen Ellipse. Ihre Treffer mit allen anderen Kurven kommen als `extensions`, je Ende der nächste zuerst. Die Hilfskurve ist nie Teil der Skizze.
+7. **Zählen.** Jede Stelle zählt gegen `maxCurveCuts` (21.5); die Zählung bricht bei der ersten Stelle über der Grenze ab.
+
+## 22.3 Näherung des Versatzes (`offsetApprox`)
+
+Reihenfolge in `offsetApprox` (`offset.cpp`):
+
+1. Die Kurve wird unter den eigenen Kurven gesucht (`findOwnCurve`); keine: Problem `curve_not_found`. Hat sie keine Kernel-Geometrie: `kernel_failed` mit `maxError` 0.
+2. **Krümmungsprüfung.** `detail::sideCurvature` tastet die Krümmung der Kurve auf der Seite des Versatzes mit 4096 Stützstellen ab und verfeinert jedes echte Maximum durch eine Goldene-Schnitt-Suche. Gilt |`distance`| · Krümmung ≥ 1 − 1e-12, ist es `offset_too_large` mit `minRadius` = 1 / Krümmung. Die Prüfung läuft vor der Näherung, damit sich nichts zurückfaltet.
+3. **Näherung.** `curves::fitOffset` baut `Geom2d_OffsetCurve` (OCCT versetzt nach rechts, das Protokoll nach links: das Vorzeichen wird gedreht) und nähert sie mit `Geom2dConvert_ApproxCurve` (Stetigkeit C2, höchstens 200 Segmente, Grad höchstens 5). Der Fehler wird gegen den genauen Versatz am selben Parameter gemessen, dicht in jeder Spanne und an beiden Enden; liegt er über `tolerance`, kommt ein Versuch mit der halben Toleranz, höchstens dreimal. Das Ergebnis muss ein offener, nicht rationaler B-Spline sein; ein Grad-1-Ergebnis wird auf Grad 2 angehoben.
+4. Eine Kurve mit Knick (ein Spline mit einem Knoten voller Vielfachheit) kann OCCT nicht versetzen; das ist `kernel_failed` („the kernel cannot offset this curve“).
+
+Linien, Bögen und Kreise versetzt die App selbst und genau (23.7); diese Operation ist für Ellipse, Ellipsenbogen, Spline und Kegelschnitt da und nimmt auch jede andere Kurve.
+
+## 22.4 Der Ellipsenbogen im Löser
+
+Der Ellipsenbogen ist die ganze Ellipse (Mittelpunkt, Endpunkte der beiden Achsen, dazu die verborgenen Größen Brennpunkt und Nebenradius, wie bei der Ellipse) plus zwei verborgene Winkel, den Parameter `t` seines Anfangs und seines Endes. Pro Bogen sind es fünf eigene Unbekannte: Brennpunkt (x, y), Nebenradius, Anfangswinkel, Endwinkel (`PlanegcsModel::addCurves` in `sketch_curves.cpp`).
+
+- Der Aufbau nimmt die Winkel aus den Punkten der Skizze (`ellipseParameter`); liegt der Endwinkel nicht über dem Anfangswinkel, kommt 2 π dazu.
+- Die Punkte `majorEnd` und `minorEnd` sind wie bei der Ellipse mit vier Ausrichtungsgleichungen an die Ellipse gebunden (`addConstraintInternalAlignmentPoint2Ellipse`). Dazu kommen die Bogenregeln von planegcs (`addConstraintArcOfEllipseRules`: Anfangs- und Endpunkt liegen auf der Ellipse bei ihren Winkeln). Beides gehört dem Bogen selbst und hat die Kennung 0.
+- Abhängigkeiten, die eine Ellipse nehmen, nehmen den Ellipsenbogen als ihre ganze Ellipse (`pointOnCurve`, `concentric`, `equal`, die Radien). Ein Tangential einer Linie zu einem Ellipsenbogen, der nicht an der Linie endet, ist ein Tangential zur ganzen Ellipse, wie ein Bogen zu seinem ganzen Kreis. Ein Tangential am gemeinsamen Endpunkt geht über denselben Weg wie bei anderen Kurven (`calculateAngleViaPoint`, Richtung beim Aufbau festgelegt).
+- `fix` hält Mittelpunkt, Brennpunkt, Nebenradius und beide Winkel auf ihren Werten.
+- Der Bogen zählt in den Grenzen mit fünf Punkten (`copiedValuesEllipseArc` = 5) und einer Geometrie. Die Prüfung beim Lesen verlangt fünf verschiedene Punkte und die Maße einer Ellipse.
+
+## 22.5 Das Maß `offset` im Löser
+
+`planOffset` (`engine/src/sketch/sketch_relations.cpp`) zerlegt das Maß beim Aufbau in gewöhnliche Zeilen, jede mit der Kennung des Maßes. Ein Konflikt oder eine Redundanz nennt darum das Maß, nicht eine Zeile. Die Zeilen sind zweiseitig: Zieht man an einer Kopie, darf sich die Quelle mitbewegen; es gibt keine Rechenreihenfolge von der Quelle zur Kopie.
+
+| Paar | Zeilen (`OffsetRowKind`) |
+|---|---|
+| Linie–Linie | `Parallel`: Kopie parallel zur Quelle. `LineDistance`: der erste Punkt (`p1`) der Kopie hat den Wert als Abstand von der Quellgeraden. |
+| Kreis oder Bogen | `Concentric`: die Mittelpunkte fallen zusammen (entfällt, wenn beide derselbe Punkt sind; ein Paar von Mittelpunkten nur einmal je Maß). `RadiusDifference`: Radius der Kopie minus Radius der Quelle gleich dem Wert, oder Radius der Quelle minus Radius der Kopie bei einer Kopie innen. Innen oder außen wird beim Aufbau aus der aktuellen Lage festgelegt, wie das Tangential seine 0 oder π. |
+| offenes Kettenende | Ein Endpunkt einer Kopie, der kein Endpunkt einer anderen Kopie desselben Maßes ist (derselbe Punkt oder durch `coincident` verbunden), liegt auf der Normalen der Quelle am passenden Ende; Punkte passen nach Rolle (`p1` zu `p1`, `start` zu `start`). `LineNormal`: senkrecht zur Quelllinie durch ihr Ende. `ArcNormal`: auf der Geraden durch Quellmittelpunkt und Quellende. Quellen ohne Ende dort (eine Achse, ein Kreis) geben keine Normale. |
+
+**Glatte Gelenke.** Setzen sich zwei Quellen an einem Gelenk ohne Knick fort (kollinear, Linie und tangentialer Bogen, tangentiale Bögen, Bögen um einen Mittelpunkt; an der Geometrie erkannt, innerhalb 1e-7), bilden ihre Kopien einen Lauf. Dann gilt:
+
+- Nur eine Kopie des Laufs (die erste in der Reihenfolge der Bezüge) behält die Wertzeile.
+- Jedes glatte Gelenk bekommt statt einer Wertzeile die Normale der späteren Quelle an ihrem Ende.
+- Ein geschlossener Lauf hat eine Zeile zu viel. Eine Linie im Lauf behält die Wertzeile und verliert ihre `Parallel`-Zeile; ein Lauf nur aus Bögen verliert die Normale am schließenden Gelenk oder legt den Mittelpunkt der späteren Kopie auf diese Normale.
+
+Der Grund: An einem exakt tangentialen Gelenk haben die einfachen Zeilen eine doppelte Nullstelle; der Rangtest liest sie als einen freien Freiheitsgrad oder als Konflikt, sobald das Gelenk genau ist, so wie die App die Kopien anlegt. Mit der Normalen an jedem glatten Gelenk und einer Wertzeile je Lauf ist jeder Gelenkpunkt der Schnitt einer Kurve mit einer Normalen. Ein Langloch und ein Oval haben so Freiheitsgrad 0 und einen Rest unter 1e-9 mm, auch wenn sie genau gestartet werden.
+
+## 22.6 Wächter des Lösers
+
+Der Löser prüft das gelöste Ergebnis (`checkSolved` in `engine/src/sketch/sketch_solver.cpp`) und setzt bei einem Verstoß die Geometrie auf die Eingabe zurück.
+
+| Wächter | Prüft | Ergebnis |
+|---|---|---|
+| `turnedOffset` | Die Zeilen des Maßes `offset` sind ohne Vorzeichen (Abstand von einer Linie, Radiusdifferenz mit einmal festgelegter Richtung, Normalen). Ein Wert, der größer ist als der Platz der Kopie, würde die Kopie darum umdrehen. Verglichen werden Eingabe und Lösung je Paar: ein Kreis oder Bogen mit Radius ≤ 1e-9 mm, eine Kopie auf der anderen Seite der Quelle (Linie: Seite ihres Anfangspunkts; Kreis und Bogen: außen oder innen), eine Linie, die gegen die Richtung ihrer Quelle läuft. Eine Kopie, die vorher genau auf der Quelle lag oder keine Länge hatte, hat keine Seite und keine Richtung zu halten; für sie gilt nur der positive Radius. | Problem `sketch_conflicting`; `refs` und `conflicting` nennen **das Maß** (seine Id). |
+| `nonPositiveRadius` | Ein eigener (nicht fester) Kreis oder Bogen mit Radius ≤ 0 in der Lösung. planegcs führt Radien als gewöhnliche Unbekannte und kann sie durch 0 führen. | Problem `sketch_unsolvable`; `refs`: die Id des Kreises oder Bogens. |
+
+Dahinter prüft der Löser noch die Ausdehnung des Modells (`extent_exceeded`) und entartete Ellipsen (`sketch_unsolvable`). Die Zuordnung der Wächter zu Problemen steht in `solveProblem` (`engine/src/features/sketch.cpp`).
+
+## 22.7 Bereiche mit Ellipsenbögen
+
+Der Ellipsenbogen nimmt als getrimmte Ellipse (`PlaneCurve::ellipseArc`) an der Bereichserkennung teil (`profiles.cpp`). Sein Parameter ist der Winkel der ganzen Ellipse ab `majorEnd`; ein Bogen behält den Winkel ab seinem Anfang. Namen und Stücke folgen den Regeln der allgemeinen Kurven (19.5).
+
+# 23 App: Die Ändern-Naht
+
+Eine **Form** (11.1) fügt nur hinzu. Ein **Ändern-Modul** ändert, was da ist: Es ersetzt und entfernt Elemente und schreibt die Bezüge um, die auf sie zeigen. Stutzen, Verlängern, Unterbrechen, Abrunden, Fase, Verschmelzkurve, Versatz, Kopieren, Verschieben, Skalieren und das Bearbeiten einer Anordnung sind solche Module. Der Editor besitzt alles drumherum wie bei den Formen: Er öffnet einen Entwurf, lässt das Modul darauf arbeiten, nimmt den einen Schritt auf, lehnt ein Ergebnis ab, das einen Wert aus einer Formel nähme, löst und übernimmt das Ergebnis als einen Rückgängig-Schritt. Ein Modul ist eine reine Funktion vom Entwurf und seiner Eingabe zum geänderten Entwurf und lässt sich ohne Engine testen.
+
+## 23.1 Ein Ändern-Modul
+
+- Ordner: `app/src/model/sketch-modify/<modul>.ts`, Register `model/sketch-modify-registry.ts` (`import.meta.glob`, doppelte Ids brechen beim Laden ab, `modifyModule(id)`, `modifyIds`). Typen und Entwurf: `model/sketch-modify.ts`.
+- Eine Datei default-exportiert ein `ModifyModule`:
+
+| Feld | Bedeutung |
+|---|---|
+| `id` | die Id des Moduls; auch der Schlüssel in `ModifyInputs`. |
+| `step` | die Art des einen Skizzenschritts, den der Editor aufnimmt und der den Schritt benennt („Stutzen 2“). **Fehlt** bei Modulen, die keinen Schritt sind (Verschieben, Skalieren, Anordnung bearbeiten): Der Editor nimmt nichts auf und übernimmt nichts, wenn nichts geändert wurde. |
+| `apply(draft, input)` | ändert den Entwurf. Wirft `Invalid` mit Code, wenn die Eingabe nicht anzuwenden ist; ein Fall, den keine Regel deckt, wird abgelehnt, nicht geraten. Darf `{ notes }` zurückgeben (23.4). |
+| `verify?(context, input)` | prüft das **gelöste** Ergebnis, bevor es übernommen wird. `apply` sieht die Skizze vor dem Lösen; der Löser ist der letzte Richter und kann verschieben, was das Modul irgendwohin gesetzt hat. `VerifyContext` hat `before` (die Skizze vorher), `asked` (was an den Löser ging) und `solved` (was zurückkam, in Normalform). Wirft `Invalid`, wird nichts übernommen. |
+| `command?` | bietet das Modul als Befehl an (25.1). |
+
+Die Eingabe ist nach der Id getippt wie bei den Formen: Das Modul trägt seinen Eintrag aus der eigenen Datei in `ModifyInputs` ein, dann ist `editor.modify("trim", input)` geprüft und keine gemeinsame Liste ändert sich.
+
+```ts
+// app/src/model/sketch-modify/trim.ts (shortened)
+declare module "../sketch-modify.ts" {
+  interface ModifyInputs { trim: TrimInput }
+}
+
+const trim: ModifyModule<"trim"> = {
+  id: "trim",
+  step: "trim", // the one step the editor records
+  apply(draft, input) {
+    const refusal = modifyRefusal(draft.sketch, input.curve);
+    if (refusal) throw refusal; // an Invalid with a code
+    return { notes: [{ kind: "dropped", items: cutCurve(draft, input).dropped }] };
+  },
+  command: defineModifyCommand({ params, input }), // optional: sketch.trim.modify
+};
+export default trim;
+```
+
+Aufruf aus der App: `await editor.modify("trim", input)`. Aus einem Werkzeug: `ctx.run(action, () => modifyThrough(ctx, "trim", input))` (`screens/sketch/tool.ts`), damit eine Ablehnung die Meldung öffnet wie jede andere Änderung.
+
+## 23.2 Der Entwurf `ModifyDraft`
+
+`ModifyDraft` erweitert den `ShapeDraft` der Formen (neue Ids, Punkte, alle Kurvenarten einschließlich `ellipseArc`, Abhängigkeiten, Maße; jede vergebene Id gehört zum Schritt des Moduls) um:
+
+| Aufruf | Wirkung |
+|---|---|
+| `replace(element)` | setzt `element` an die Stelle des Elements mit derselben Id (Punkt, Kurve, Anordnung, Abhängigkeit, Maß), an dieselbe Listenstelle. Die Bezüge darauf bleiben, wie sie sind. Wirft `Invalid` für eine unbekannte Id. |
+| `remove(ids)` | entfernt die Elemente und alles, was an ihnen hängt, nach den Regeln des Löschens (`model/sketch-removal.ts` mit den Lösch-Haken der Formen): eine Kurve mit ihren Punkten, die Punkte, die nur sie benutzten, die Abhängigkeiten und Maße, die eines davon nennen. Unbekannte Ids werden übergangen. |
+| `rewriteRefs(map)` | lässt jeden Bezug auf einen Schlüssel der Abbildung auf den Wert zeigen: Bezüge von Abhängigkeiten und Maßen, die Punkte der Kurven, Quellen, Mittelpunkt und Kopien der Anordnungen, die Mitglieder der Schritte. So behält ein Kreis, der ein Bogen wurde, seine Maße. Die Schlüssel selbst bleiben stehen; sie entfernt das Modul mit `remove`. |
+| `joinStep(stepId, members)` | fügt Elemente einem Schritt hinzu, der schon in der Skizze steht (23.5). |
+| `projected` | die festen Kanten der Fläche, auf der die Skizze liegt (Linien, Kreise, Bögen, Punkte; Ids `@edge:…`, `@vertex:…`, `@center:…`), oder `null` auf einer Ursprungsebene. Nur lesend; projizierte Geometrie wird nie geändert. |
+| `formulaUses` | wie die Formeln des Dokuments die Maße dieser Skizze benutzen (`formulaUses` in `curve-rewrite.ts`): jedes Maß, das eine Formel benutzt, mit Namen, Slot und den Slots der Werte, die es benutzen. Wird beim ersten Zugriff aus dem Dokument gelesen, wie es **vor** der Änderung war. |
+
+Beispiel „Kreis wird Bogen“: `draft.arc(…)`, dann `draft.rewriteRefs(new Map([[circleId, arcId]]))`, dann `draft.remove([circleId])`.
+
+**Projizierte Kanten.** Ein Werkzeug reicht sie als Teil der Eingabe weiter (`projected`); ein Befehl oder ein Skript kann das nicht. Ein Modul liest darum `input.projected ?? draft.projected ?? undefined`. Auf einer Ursprungsebene ist es `null` oder fehlt.
+
+**Formeln.** Ein Modul, das Maße entfernt (alles, was Kurven schneidet), nennt das Maß, das eine Formel benutzt, mit `modifyFormulaInUse` aus `formulaUses`. So bekommt jede Änderung, die Kurven schneidet, die benannte Ablehnung, ob Werkzeug, Befehl oder Skript. Unabhängig davon prüft der Editor nach dem Modul noch einmal (23.3).
+
+## 23.3 Der Weg durch den Editor
+
+`SketchEditor.modify(id, input)` (`model/sketch-editor.ts`) läuft in der Warteschlange der Änderungen der Skizze (`serial`) und gibt ein `Promise<EditOutcome>` zurück. In dieser Reihenfolge:
+
+1. **Modul suchen** (`deps.modifiers(id)` für Tests, sonst die Registry). Keines: `Invalid`.
+2. **Entwurf** aus der Arbeitsgrundlage der Skizze (`workBasis`) anlegen, `module.apply` aufrufen. Ein einfacher `Error` des Moduls (eine unbekannte Id, Stücke in falscher Reihenfolge) wird zu `MalformedInput` (23.4).
+3. **Hinweise** sammeln: Von den „Entfallen“-Einträgen bleiben nur die Abhängigkeiten und Maße, die der Nutzer vor der Änderung kannte (was das Modul selbst anlegte und wieder wegnahm, ist kein Verlust); `mergeNotes` führt gleiche Arten zusammen (23.4).
+4. **Schritt:** mit `step` hängt `draft.finish(step)` genau einen Schritt an; ohne `step` gilt `finishWithoutStep`, und eine Änderung, die nichts geändert hat (`sameElements`), bleibt ohne Übernahme und ohne Rückgängig-Schritt.
+5. **Formelprüfung:** Ist ein Maß weggefallen, das Formeln anderer Werte benutzen (`removedDimensionSlots`, `removalRefusal`), wird die ganze Änderung abgelehnt (`binding`), wie beim Löschen.
+6. **`solveAndCommit`:** Formeln der Skizze rechnen (`settle`), die Skizze in Normalform bringen, die Grenze der Modellausdehnung prüfen, an die Engine geben (`sketch.solve`). Ist der Status nicht `solved`, ist das Ergebnis `rejected` mit dem Problem der Engine. Sonst wird die Lösung normalisiert und, falls das Modul `verify` hat, geprüft: wirft es `Invalid`, wird nichts übernommen und die Ansicht springt auf den übernommenen Stand zurück. Dann folgt die Übernahme als **ein** Rückgängig-Schritt (`store.commit`).
+7. Das Ergebnis `{ ok: true, notes? }` trägt die Hinweise des Moduls.
+
+Die `edit`-Schicht fängt `Invalid` als „invalid“-Ergebnis und einen `RangeError` der Splinerechnung als Ablehnung `splineNoFit`; alles andere wirft sie weiter.
+
+## 23.4 Ergebnis, Ablehnungen und Hinweise
+
+`EditOutcome`:
+
+| Ergebnis | Bedeutung |
+|---|---|
+| `{ ok: true, notes? }` | Die Änderung ist gemacht (ein Rückgängig-Schritt oder keiner). `notes` nur, wenn es etwas zu sagen gibt. |
+| `{ ok: false, reason: "rejected", problem, conflicting, redundant }` | Die Engine hat die vorgeschlagene Skizze abgelehnt (widersprüchlich, überbestimmt, nicht lösbar). Nichts ist übernommen. |
+| `{ ok: false, reason: "engine", error }` | Die Engine hat nicht geantwortet. |
+| `{ ok: false, reason: "invalid", message, code?, params?, binding?, malformed? }` | Die Änderung selbst ist nicht möglich. `code` und `params` für eine Ablehnung, die die Oberfläche in der Sprache des Nutzers formuliert; `message` bleibt Englisch. `binding`, wenn Formeln der Grund sind. `malformed`, wenn die Eingabe selbst fehlerhaft war. |
+
+**Ablehnungen (`Invalid`).** `new Invalid(englischeMeldung, "code", { name })` (`model/sketch-shape.ts`). Die Codes stehen in `INVALID_CODES` mit den Namen der Zahlen, die ihr Text trägt (`{name}` bei `moveBound`, `scaleFormula`, `modifyFormulaInUse`: der Name, den der Nutzer sieht, etwa `d3`), die Texte in `i18n/{de,en}/sketch/invalid.ts` als `sketch.reject.invalidCode.<code>`. Der Test `tests/unit/model/invalid-codes.test.ts` liest den Quelltext: Ein `new Invalid(…)` ohne Code ist nur dort erlaubt, wo nur ein Befehl oder ein Skript hinkommt, und jede solche Stelle steht dort mit einem Grund.
+
+| Gruppe | Codes |
+|---|---|
+| Was sich nicht ändern lässt | `modifyProjected` (projizierte Geometrie ist fest), `modifyText` (ein Text wird nie gestutzt), `modifyPatternCopy` (Kopie einer Anordnung: die Quelle ändern, die Kopien folgen), `conicRhoFormula` (die Fülle eines Kegelschnitts ist eine Formel), `modifyFormulaInUse` (ein Maß, das Formeln benutzen, würde wegfallen) |
+| Stutzen, Verlängern, Unterbrechen | `trimNoCut`, `extendNoHit`, `breakNoCut`, `breakGap` |
+| Ecke | `cornerNoCorner`, `filletTangent`, `filletTooLarge`, `chamferNotLines`, `chamferNoFit` |
+| Verschmelzkurve | `blendNoEnds`, `blendSameCurve` |
+| Versatz | `offsetTooLarge`, `offsetApproxFailed` |
+| Bewegen | `moveBound` (die bindenden Abhängigkeiten werden genannt), `scaleFormula` (ein Maß mit Formel würde dem Faktor nicht folgen) |
+| Anordnungen | `patternValues` und `patternNoRoom` (die neuen Stücke einer Anordnungsquelle würden mehr Werte kopieren, als die Skizze erlaubt), `patternTooFew` und `patternTooMany` (Anzahl der Stellen beim Bearbeiten einer Anordnung) |
+
+**`MalformedInput`.** Eine Eingabe, die nur ein Befehl oder ein Skript falsch schicken kann (eine unbekannte Id, ein Schnitt ohne Parameter `t`, Stücke außer der Reihe, eine Anzahl, die keine ganze Zahl ist), ist ein `MalformedInput` (eine `Invalid` ohne Code). Auch ein einfacher `Error` des Moduls wird dazu gemacht (`isMalformedInput`). Das Ergebnis trägt `malformed: true`, und der Befehl antwortet mit `invalid_params` (`failParams`, `commands/common.ts`) statt mit einem Fehler des Programms. Ein Werkzeug schickt so etwas nie.
+
+**Hinweise (`ModifyNote`).** Eine Änderung, die gelungen ist, kann dem Nutzer etwas sagen, ohne eine Ablehnung zu sein. Zwei Arten:
+
+| Art | Inhalt |
+|---|---|
+| `dropped` | `items`: Abhängigkeiten und Maße, die die Regeln der Änderung weggenommen haben (die Länge einer Linie nach dem Stutzen, der Mittelpunkt eines Bogens, ein Tangential an einem Gelenk, das es nicht mehr gibt). Jedes Element nennt, was der Nutzer kannte: ein Maß mit Namen und Art, eine Abhängigkeit mit Art und Bezügen (`DroppedItem`). |
+| `offsetOpen` | `curves`: die Quellkurven an Ecken, an denen sich die Kopien eines nicht verknüpften Versatzes nicht treffen (in Paaren). |
+
+Nichts fällt still weg: Was die Regeln entfernen, steht in `SplitResult.dropped` und wird als Hinweis weitergegeben (Statuszeile und Befehlsantwort, 25.5).
+
+## 23.5 Ein Element gehört genau einem Schritt
+
+Jeder Schritt der Skizze führt seine Mitglieder; jedes Element gehört **genau einem** Schritt. `Draft.finish` hängt den Schritt des Moduls an und listet als Mitglieder nur, was der Entwurf angelegt hat, was noch keinem Schritt gehört und was nach einer Entfernung noch lebt. Ein Element, das an die Stelle eines anderen getreten ist (der Bogen, der aus einem Kreis wurde, über `rewriteRefs`), bleibt im Schritt des anderen.
+
+Neue Elemente in einen schon vorhandenen Schritt kommen mit `draft.joinStep(stepId, ids)`: Die neue Kopie einer Anordnung gehört zum Schritt der Anordnung, damit die Zeitleiste sie nicht als loses Element zeigt (Beispiel `model/sketch-modify/pattern-edit.ts`). Bereits vorhandene Mitglieder werden übersprungen. Ein unbekannter Schritt oder ein unbekanntes Element wirft eine `Invalid` ohne Code, die nur der Befehlsweg erreicht. Entfernt der Entwurf danach ein Mitglied, bereinigt `ModifyDraft.remove()` den Schritt mit: Es läuft über `removeElements` (`model/sketch-removal.ts`, Abschnitt "Schritte"), das die entfernten Ids aus den Schritten nimmt und einen Schritt ohne Mitglieder fallen lässt.
+
+Alle Schrittarten außer `constraint` und `dimension` sind Formarten und werden nummeriert (`isShapeStep`, `shapeCounts`): „Stutzen 2“.
+
+## 23.6 Fragen an die Engine: `curveOps`
+
+Die Engine liefert, was ein Werkzeug vor dem Klick wissen muss (Schnitte, die Näherung eines Versatzes). Ein Modul ruft sie nie selbst, denn `modify` rechnet synchron. Das Werkzeug fragt vorher und gibt die Antwort als Teil der Eingabe mit (`approx` beim Versatz, die Stücke aus den Schnitten bei Stutzen, Verlängern, Unterbrechen).
+
+- `SketchEditor.curveOps(op)` (`model/sketch-editor.ts`): wartet auf laufende Änderungen, damit die Antwort die Skizze beschreibt, die der Nutzer sieht, schickt `sketch.curveOps` mit der Arbeitsgrundlage der Skizze und ihrer projizierten Geometrie (Zeitgrenze `SKETCH_SOLVE_TIMEOUT_MS`, 60 Sekunden). Nichts wird übernommen, es gibt keinen Rückgängig-Schritt.
+- Antwort `CurveOpsOutcome<T>`: `{ ok: true, value }` (`CurveCuts[]` für `cuts`, `OffsetSpline` für `offsetApprox`), `{ ok: false, reason: "problem", problem }` (was die Engine nicht berechnen konnte, 21.5) oder `{ ok: false, reason: "engine", error }` (Absturz, Neustart, Zeitüberschreitung).
+- Aus einem Werkzeug: `curveOpsThrough(ctx, { op: "cuts" })` und `curveOpsThrough(ctx, { op: "offsetApprox", curve, distance, tolerance })`. Der Text des Problems kommt aus `problemText(t, problem)`.
+
+## 23.7 Die Module
+
+| Modul (Befehl) | Schritt | Eingabe (Kern) | Was es tut |
+|---|---|---|---|
+| `trim` (`sketch.trim.modify`) | `trim` | `curve`, `pieces` (die Stücke, die bleiben) | Das Stück zwischen zwei Schnitten oder zwischen einem Schnitt und einem Ende geht. |
+| `extend` (`sketch.extend.modify`) | `extend` | wie `trim`, ein Stück | Linie, Bogen oder Ellipsenbogen wird bis zum Treffer verlängert. Anderes: `extendNoHit`. |
+| `break` (`sketch.break.modify`) | `break` | wie `trim`, die Stücke decken die Kurve ohne Lücke | Teilt eine Kurve in mehrere. |
+| `fillet` (`sketch.fillet.modify`) | `fillet` | `corners` (je `a`, `b`, `pickA`, `pickB`), `radius`, `projected?` | Rundet Ecken: Beide Kurven werden an den Berührpunkten geschnitten, der neue Bogen ist ein gewöhnlicher Bogen mit zwei Tangentialen und einem Radiusmaß. Mehrere Ecken teilen einen Radius: Der erste Bogen trägt das Maß, jeder weitere ist `equal` zu ihm. |
+| `chamfer` (`sketch.chamfer.modify`) | `chamfer` | `corners`, `mode` (`equal`, `distAngle`, `twoDist`), `distance`, `distance2?`, `angle?` | Nur Linien. Die Fase ist eine gewöhnliche Linie; ihre Maße hängen am Eckpunkt, der immer bleibt (24.3). Mehrere Ecken: Die Maße der weiteren sind Formeln auf die Namen des ersten. |
+| `blend` (`sketch.blend.modify`) | `blend` | `a`, `endA`, `b`, `endB` | Verschmelzkurve (G1) zwischen zwei freien Enden: ein Kontrollpunkt-Spline mit vier Polen. Pol 0 und 3 sind die Endpunkte, Pol 1 und 2 liegen auf den Tangenten im Abstand eines Drittels der Sehne. Zwei Freiheitsgrade bleiben. Nur freie Enden offener Kurven. |
+| `offset` (`sketch.offset.modify`) | `offset` | `curve`, `chain?`, `distance`, `toward?`, `projected?`, `approx?` | Siehe unten. |
+| `copy` (`sketch.copy.modify`) | `copy` | wie `move` | Legt die Auswahl verschoben und gedreht als neue Elemente gleicher Art an. Abhängigkeiten und Maße kommen mit, wenn alle ihre Bezüge in der Auswahl liegen und auf der Kopie noch gelten; Formeln auf kopierte Maße verweisen auf die Kopien. Eine ganze Anordnung wird eine neue Anordnung (mit Prüfung von `patternRoom`). |
+| `move` (`sketch.move.modify`) | keiner | `ids`, `dx`, `dy`, `angle?`, `pivot?` | Verschiebt und dreht Punkte, Kurven und ganze Anordnungen und löst von dort. |
+| `scale` (`sketch.scale.modify`) | keiner | `ids`, `factor` (größer als 0), `center?` | Skaliert um einen Punkt; Längenmaße der Auswahl folgen dem Faktor, Text bekommt `height` mal Faktor und neue Umrisse. |
+| `pattern-edit` (`sketch.patternEdit.modify`) | keiner | `pattern`, `count1?`, `count2?`, Abstände, Richtungen, Winkel, unterdrückte Stellen | Ändert eine Anordnung nachträglich: Vorhandene Stellen behalten ihre Kopien (Schlüssel `index`); neue Stellen bekommen Kopien über `copySources` und `joinStep`; wegfallende verlieren sie über `remove`. |
+
+**Versatz.** Linien, Bögen und Kreise versetzt die App selbst (`model/offset-math.ts`) und genau: Die Kopien teilen ihre Gelenke, bei einem glatten Gelenk den Punkt im Abstand entlang der Normalen, an einer Ecke den Punkt, an dem sich die verlängerten Versatzkurven treffen (außen bleibt die Ecke scharf, innen wird sie abgeschnitten). **Ein** Maß `offset` mit allen Paaren `[Quelle, Kopie, …]` (die angeklickte Kurve zuerst; die Zahl steht an diesem Paar) hält sie danach (22.5). Eine Kopie, die sich umdrehen oder verschwinden würde, ist `offsetTooLarge`; nichts fällt still weg. Die Kette sind die angeklickte Kurve und alle, die an einem Ende an sie anschließen (gleicher Punkt oder `coincident`, gleiche Linienart), bis zu einem Punkt, an dem mehr als eine andere Kurve zusammenkommt; `chain: false` nimmt nur die eine Kurve.
+
+Enthält die Kette eine Ellipse, einen Ellipsenbogen, einen Spline oder einen Kegelschnitt, kann der Löser sie nicht im Abstand halten: Die ganze Kette wird **ohne Verknüpfung** versetzt. Linien, Bögen und Kreise exakt, die anderen Kurven als die Näherung der Engine (`approx`, je Kurvenid ein `OffsetSpline`, Toleranz `APPROX_TOLERANCE_MM` = 1e-3 mm), und jede Kopie bekommt `fix`. Wo die Kopien glatt weiterlaufen, teilen sie ihr Gelenk (die Enden der Näherung dürfen höchstens 2e-3 mm auseinanderliegen); an einer scharfen Ecke neben einer Näherung treffen sie sich nicht, und das Ergebnis trägt den Hinweis `offsetOpen`. Das Werkzeug zeigt außerdem den festen Hinweis „Näherung, nicht verknüpft“ (25.5).
+
+**Verschieben und Skalieren** (`model/sketch-transform.ts`) lösen keine Abhängigkeiten auf. Abhängigkeiten und Maße zur übrigen Skizze bleiben. Ob die Auswahl ihr Ziel erreichen kann, beantwortet `checkMotion` **vor** dem Lösen, indem es jede Abhängigkeit an der Geometrie nach der Bewegung misst; was das nicht messen kann (ein Tangential von Splines, eine Symmetrie von Kurven, alles an projizierter Geometrie), gilt als gehalten, wenn alles, was es nennt, mit der Auswahl als ein Stück wandert, sonst als bindend. Bindet etwas, lehnt das Modul mit `moveBound` ab und nennt die Namen. `verify` prüft nach dem Lösen mit `missedArrival`, dass die Punkte der Auswahl bis auf `BIND_TOLERANCE_MM` = 1e-6 mm dort angekommen sind, wohin das Modul sie gesetzt hat; sonst lehnt es ebenfalls mit `moveBound` ab. Nichts wird abgeschaltet und später wieder eingeschaltet.
+
+Der Text von `moveBound` ist neutral, weil auch das Skalieren ihn benutzt: „Die Auswahl lässt sich so nicht ändern. Festgehalten wird sie von: …“ (`sketch.reject.invalidCode.moveBound`). Die Ids der haltenden Elemente stehen in `Invalid.ids` und gehen nicht in den Text; `heldBack` (`model/sketch-modify/move.ts`) setzt sie dort ein und nennt sie dem Befehlsweg weiter als `params.name` (`d3, k7`). Die Oberfläche benennt die Elemente wie die Skizze selbst, zum Beispiel „d3 · 60 mm; Vertikal: Rechteck 1“ (`namedParams` in `screens/sketch/reject-model.ts` über `describeElement`), nie mit Ids.
+
+## 23.8 Texte und Befehlstitel eines Moduls
+
+Die Texte eines Pakets stehen je Paket in `app/src/i18n/{de,en}/sketch/<paket>.ts` (11.2, 20.5), neu auch die Titel der Befehle in `app/src/i18n/{de,en}/commands/<paket>.ts` (Schlüssel `commands.sketch.<wort>.modify`) und Texte des Hauptfensters in `app/src/i18n/{de,en}/main/<paket>.ts` (`main.*`). `app/src/i18n/core.ts` sammelt sie mit je einem Glob; ein Schlüssel, den zwei Teile setzen, bricht beim Laden ab. `de.ts` und `en.ts` bleiben unberührt. Die Ablehnungstexte jedes Codes stehen in `i18n/{de,en}/sketch/invalid.ts`.
+
+# 24 App: Der Regelkern des Änderns
+
+Stutzen, Verlängern, Unterbrechen, Abrunden und Fase schneiden Kurven. Was dabei mit dem Rest der Skizze geschieht, regeln drei reine Dateien ohne Engine und Editor; die Module (23.7) sagen nur, welche Stücke bleiben, und der Kern erledigt alles Übrige für alle gleich:
+
+| Datei | Inhalt |
+|---|---|
+| `app/src/model/curve-pieces.ts` | exakte Stücke aller Kurvenarten, Parameter und Punkt ineinander. |
+| `app/src/model/curve-rewrite.ts` | die Regeln: `splitCurve`, `modifyRefusal`, `formulaUses`, die Eckpunktregel. |
+| `app/src/model/curve-cuts.ts` | der Zwischenspeicher der Schnitte und die Suche der Stücke unter dem Zeiger. |
+
+Dazu kommen `corner-build.ts` und `fillet-math.ts` (Ecken, 24.3), `offset-math.ts` und `sketch-transform.ts` (23.7). Nichts hier läuft von selbst: Die Funktionen laufen nur, wenn ein Werkzeug sie für einen ausdrücklichen Klick ruft.
+
+## 24.1 Stücke (`curve-pieces.ts`)
+
+Der Parameter `t` jeder Art ist derselbe wie `CurveCut.t` des Protokolls (21.4), sodass eine Schnittstelle der Engine hier unverändert gilt. Ein Stück ist wieder eine Kurve einer Art, die die Skizze kennt, und liegt genau auf der ursprünglichen Kurve:
+
+| Art | Stück |
+|---|---|
+| Linie | wieder eine Linie. |
+| Kreis | ein **Bogen** (derselbe Kreis, zwei Winkel). |
+| Bogen | wieder ein Bogen. |
+| Ellipse | ein **Ellipsenbogen**. |
+| Ellipsenbogen | wieder ein Ellipsenbogen. |
+| Spline | Einfügen der Parameter der Enden als Knoten (Boehm) bis zur Klemmung, die Pole dazwischen bleiben. Das Stück eines Anpassungs-Splines hat wieder zwei Pole mehr als Knoten (dieselbe Zahl einfacher innerer Knoten wie vorher); das Stück eines geschlossenen Splines ist **offen**. |
+| Kegelschnitt | rationale de-Casteljau-Teilung seiner Bézier-Kurve, zurück auf die Standardform mit Endgewichten 1: das neue mittlere Gewicht w′ = W1 / √(W0 · W2) ergibt die neue Fülle ρ = w′ / (1 + w′). |
+
+Die Funktionen: `curveGeometry(quelle, id)` (eigene oder projizierte Kurve als `CurveGeom`), `parameterRange`, `wrapParameter`, `pointAt`, `derivativesAt`, `curveEnds`, `nearestParameter` (der nächste Punkt auf der Kurve, mit Newton-Schritten verfeinert) und `curvePiece(g, t0, t1)`. Auf einer geschlossenen Kurve läuft ein Stück von `t0` vorwärts nach `t1` und darf über die Naht gehen; auf einer offenen gilt `t0 < t1`, und Linie, Bogen und Ellipsenbogen dürfen über ihre Enden hinausreichen (Verlängerung). Ein leeres Stück wirft `RangeError`. `pieceKind` sagt, welche Art ein Stück hat (`circle` wird `arc`, `ellipse` wird `ellipseArc`).
+
+## 24.2 Ein Schnitt: `splitCurve`
+
+Eingabe `SplitInput`: `curve`, `pieces` (die Stücke, die bleiben, in Kurvenreihenfolge, mindestens eines), `keep` (das Stück, das die Id behält; Standard: das, das den Anfang hält, sonst das erste), `keepPoints` (Punkte, die bleiben, auch wenn keine Kurve sie mehr braucht: der Eckpunkt, 24.4), `formulaUses`, `projected`.
+
+Ein Ende eines Stücks (`PieceEnd`) ist `{ at: "start" }`, `{ at: "end" }` oder ein Schnitt `{ at: "cut", t, point?, boundary? }`. `point` ist ein vorhandener Punkt, der dort liegt und das Ende wird; fehlt er, entsteht ein neuer Punkt bei `t`. `boundary` ist die Kurve, die das Stück dort begrenzt: Der neue Endpunkt bekommt `pointOnCurve` zu ihr, außer wo nichts ihn halten kann (ein projizierter Bogen, den keine Abhängigkeit nennen kann) oder wo ein Bogen ihn selbst hält (Abrunden).
+
+Die Begriffe: Das **behaltene Stück** behält die Id; jedes andere Stück ist ein **neues Stück** mit neuer Id. Ein Kreis oder eine Ellipse wird ein Bogen oder Ellipsenbogen mit neuer Id, und jeder Bezug darauf wird auf die neue Id umgeschrieben (`rewriteRefs`). Neue Bögen teilen den Mittelpunkt, neue Ellipsenbögen Mittelpunkt und Achsenpunkte mit dem Original.
+
+**Was die neuen Stücke zusammenhält** (`tieRootPieces`): Linien `collinear`; Bögen `equal` (nur wo sie keinen Endpunkt teilen, sonst wäre es redundant); Ellipsenbögen über ihre geteilten Punkte; Splines und Kegelschnitte `tangent` an einem gemeinsamen Punkt, wenn die Kurve dort glatt war. Ist die Kurve mit `fix` festgelegt, bekommen die neuen Stücke ebenfalls `fix` und sonst keine Bindungen.
+
+**Regeln für Abhängigkeiten und Maße** (`ruleOf`; die Auswahl ist erschöpfend über alle Arten, eine Art ohne Regel kompiliert nicht):
+
+| Art | Regel |
+|---|---|
+| `horizontal`, `vertical`, `parallel`, `perpendicular`, `concentric`, `collinear`, `angle`, `radius`, `diameter`, `majorRadius`, `minorRadius`, `fix` | Lage und Form: gelten für die unendliche Gerade, den ganzen Kreis, die ganze Ellipse, bleiben also beim behaltenen Stück. |
+| `coincident`, `distanceX`, `distanceY` | bleiben; fällt ein Punkt weg, geht sie mit ihm (das Entfernen erledigt das). |
+| `equal` | Bei Linien ist es die Länge (Ausdehnung): fällt. Bei Kreisen, Bögen, Ellipsen die Radien (Form): bleibt. |
+| `arcLength`, `midpoint` | Ausdehnung: fallen. |
+| `distance` | Mit einer Bezugsgröße die Länge der Linie: fällt. Mit zweien ein Abstand von der unendlichen Geraden oder dem ganzen Kreis: bleibt. |
+| `pointOnCurve` | Liegt der Punkt jetzt am Ende eines Stücks, ist sie überflüssig und fällt. Bei Linie, Bogen und Ellipsenbogen bleibt sie beim behaltenen Stück (unendliche Gerade, ganzer Kreis, ganze Ellipse). Bei Spline und Kegelschnitt hält sie den Punkt nur im Parameterbereich: Sie geht zu dem Stück, auf dem der Punkt liegt, und fällt, wenn er auf dem Weggeschnittenen liegt. |
+| `tangent` | Am Gelenk (die Kurven enden an einem Punkt oder an zwei durch `coincident` verbundenen) folgt sie dem Stück, das dieses Ende noch hat, und fällt, wenn das Ende weg ist. Ein Tangential, das kein Gelenk ist (eine Linie an einem Kreis), ist Lage und bleibt. |
+| `symmetric` | als Spiegellinie (dritter Bezug): bleibt. Als Kurvenpaar: siehe unten. |
+| `offset` | bleibt unverändert stehen. Ob es nach dem Schnitt noch hält, entscheidet der Löser (22.6); kann er das Ende nicht halten, lehnt er die Änderung ab und nennt das Maß. |
+
+Was fällt, steht in `SplitResult.dropped` (`droppedBy`: die Abhängigkeiten und Maße, die vorher da waren und nachher nicht mehr; eine `coincident`, deren Punkte alle weg sind, zählt nicht). Die Punkte, die keine Kurve und keine Anordnung mehr braucht, gehen mit allem, was sie nennt; Punkte, auf die eine Anordnung verweist, werden nie entfernt.
+
+**Spiegelbilder und Anordnungen ändern sich mit.** Eine Kurve, die eine `symmetric`-Abhängigkeit zu einer anderen hält, wird gleich geschnitten (Spiegeln ist eine Involution, beide Seiten sind erlaubt); die neuen Stücke werden neue Spiegelpaare mit neuer `symmetric`. Ist die geschnittene Kurve die Quelle einer Anordnung, wird jede nicht unterdrückte Stelle gleich geschnitten; die neuen Stücke werden neue Quellen der Anordnung mit je einer Kopie an jeder Stelle (`index` bleibt). Die Punkte der Kopien sind Bilder der Punkte der Quelle und bekommen keine eigenen Abhängigkeiten. Die neuen Kopienstücke gehören zum Schritt des Schnitts, nicht zu dem der Anordnung.
+
+**Ablehnungen** (alle mit Code, 23.4): projizierte Geometrie, ein Text, die Kopie einer Anordnung, ein Kegelschnitt, dessen Fülle `rho` eine Formel ist (`modifyRefusal`, auch für die Anzeige beim Überfahren, bevor geklickt wird; die Prüfung gilt auch für jedes Spiegelbild und jede Kopie, die sich mitändern würde). Dazu `patternValues` oder `patternNoRoom`, wenn eine Anordnung mit den neuen Stücken mehr Werte kopieren würde, als die Skizze erlaubt (`checkPatternRoom`), und `modifyFormulaInUse`, wenn ein wegfallendes Maß von der Formel eines Werts benutzt wird, der bleibt (`checkFormulaUses`). Fehlerhafte Eingaben (unbekannte Ids, Stücke außer der Reihe) sind einfache `Error` und damit `MalformedInput` (23.4).
+
+## 24.3 Die Eckpunktregel
+
+Beim Abrunden und bei der Fase fragt `cornerPointRule(s, [a, b], eckpunkte, art)`, ob der Eckpunkt zwischen den Kurven stehen bleibt. Der Eckpunkt ist ein gewöhnlicher Skizzenpunkt mit je einem `pointOnCurve` zu beiden Nachbarn; keine Rundung speichert, wo sie relativ zu den Kurven liegt.
+
+- **Fase:** immer. Ihre Maße sind Abstände von ihm.
+- **Abrunden:** nur wenn etwas den Eckpunkt an andere Geometrie bindet **und** beide Kurven einen Punkt über ihr neues Ende hinaus tragen können. Gebunden heißt: eine Abhängigkeit oder ein Maß am Eckpunkt, die etwas anderes nennen als die beiden Kurven und die Eckpunkte selbst; eine andere Kurve, die einen Eckpunkt benutzt; eine Anordnung, die auf ihn verweist. Tragen können Linie, Bogen, Kreis, Ellipsenbogen und Ellipse (ihre unendliche Gerade, ihr ganzer Kreis, ihre ganze Ellipse); ein Spline oder Kegelschnitt hält einen Punkt nur innerhalb seines Bereichs, dort kann der Eckpunkt nicht stehen bleiben, und was ihn hält, fällt.
+- Sonst fällt der Eckpunkt mit den abgeschnittenen Teilen; ein Maß, das Formeln benutzen, lehnt die Änderung dann ab.
+
+`keepCorner(draft, regel, [a, b])` hält den Eckpunkt nach dem Schneiden beider Nachbarn: Die Eckpunkte werden zu einem (dem ersten), die Koinzidenz zwischen ihnen geht, und der Punkt bekommt `pointOnCurve` zu jedem behaltenen Stück, sodass er im Schnittpunkt der Verlängerungen bleibt. `trimCorner` und `finishCorner` (`corner-build.ts`) schneiden beide Kurven an ihren neuen Enden; die Geometrie von Rundung, Fase und Verschmelzkurve rechnet `fillet-math.ts` in der App, weil die Startlage schon beim Bewegen des Zeigers gebraucht wird. Genau wird das Ergebnis erst im Löser: Der Bogen ist tangential an beiden Kurven mit einem Radiusmaß.
+
+Die Lage der Rundung: Für Linie, Kreis und Bogen als Kreis geschlossen (`tangentCircles`, das Problem des Apollonius), für jedes andere Paar (Ellipse, Ellipsenbogen, Spline, Kegelschnitt) mit einem Newton-Verfahren auf den zwei Kurvenparametern. Welcher der bis zu acht Kreise gemeint ist und welcher Teil jeder Kurve bleibt, entscheidet der Zeiger: der Weg „behaltener Teil von A, Rundungsbogen, behaltener Teil von B“ muss glatt sein, und der Zeiger wählt den Kreis, dessen Berührpunkte der Stelle am nächsten liegen. Der Rundungsbogen ist immer der kurze (weniger als eine halbe Drehung). Abgelehnt wird mit `filletTooLarge` (kein Kreis dieses Radius oder eine Kurve zu kurz für den Berührpunkt), `filletTangent` (die Kurven berühren sich dort schon tangential), `cornerNoCorner` (dieselbe Kurve zweimal, eine Kurve ohne Enden, parallele Linien, Kurven, die sich an der Ecke kreuzen). Die Fase gibt es nur für Linien (`chamferNotLines`).
+
+## 24.4 Spline-Enden im Normalisierer
+
+Eine Skizze wird nach jeder Änderung normalisiert (`sketch-normalize.ts`). Für Anpassungs-Splines legt der Normalisierer `spline.ends` (`model/sketch-shapes/spline.ts`) fest, welche Marke jedes Ende trägt (`endMarks`):
+
+- `"cut"` bleibt `"cut"`: Die Krümmung, die die Kurve beim Schneiden dort hatte, ist ihre Form; nichts hält sie, nichts darf sie wegnehmen.
+- Ein Ende, das eine andere Kurve tangential hält, ist `"free"`; sobald das Tangential geht, hat es wieder die natürliche Endbedingung.
+- Jedes andere Ende hat keine Marke, ebenso jeder Spline, der kein offener Anpassungs-Spline ist.
+- Eine Kopie (Spiegelbild, Kopie einer Anordnung) hat die Marken ihrer Quelle, was immer sie selbst hält: Die Engine prüft, dass Quelle und Kopie dieselben freien Enden haben.
+
+`splitCurve` schreibt am Schnittende `"free"`, was der Normalisierer wieder wegnähme, sobald kein Tangential das Ende hält: Die Kurve bekäme die natürliche Endbedingung zurück und änderte ihre Form. Deshalb ruft jedes Schneiden danach `markCutEnds(draft, pieces, result)` (`cutCurve` in `model/cut-input.ts` und `corner-build.ts` tun es): Die Schnittenden des behaltenen Stücks, der neuen Stücke und ihrer Kopien werden `"cut"`; ein Ende, das schon ein Ende der alten Kurve war, behält seine Marke. Ein Kontrollpunkt-Spline bekommt alle Pole neu und braucht keine Marke.
+
+## 24.5 Zwischenspeicher und Suche (`curve-cuts.ts`)
+
+Die Werkzeuge Stutzen, Verlängern, Unterbrechen und die Eckwerkzeuge brauchen die Schnitte der Kurven, aber nicht bei jeder Mausbewegung eine Frage an die Engine.
+
+`CurveCutsCache` hält die Antwort auf `sketch.curveOps` (`cuts`) **einmal je Skizzenstand**:
+
+- Der Schlüssel ist der übernommene Stand der Ansicht (`SketchEditor.getView()`, solange `view.preview` falsch ist). Er ändert sich genau dann, wenn sich die Skizze ändert, auf der der Editor aufbaut: eine Änderung, Rückgängig, Wiederholen, eine Formel, die die Skizze bewegt hat. Ein neuer Schlüssel vergisst die alte Antwort.
+- `get(schlüssel, frage)` fragt einmal; fragt man mit demselben Schlüssel, während die erste Frage läuft, kommt dasselbe `Promise` zurück.
+- Ein Fehler der Engine (`reason: "engine"`) wird **nicht** gespeichert, die nächste Frage fragt wieder. Ein Problem der Skizze (`reason: "problem"`) wird mit dem Stand gespeichert.
+- `current(schlüssel)` liefert die Antwort, wenn sie da ist, sonst `null` (der Zeiger zeigt dann noch kein Stück). `clear()` vergisst alles (das Werkzeug endet).
+
+Aus der Antwort rechnet `curve-cuts.ts` lokal: `cutsOf(alle, kurve)`; `curveUnderPointer` (die Kurve, die dem Zeiger am nächsten liegt, innerhalb einer Toleranz, die das Werkzeug aus der Pickweite in Pixeln und dem Maßstab der Ansicht in mm umrechnet; eigene und, wenn gewünscht, projizierte Kurven); `dividingCuts` und `pieceAround` (das Stück um den Zeiger, für die Vorschau); `trimPieces` (die Stücke, die bleiben; `null` heißt `trimNoCut`), `breakPieces`; `nearerEnd`, `extensionHit` und `extendPieces` (`null` heißt `extendNoHit`). Aus einem Schnitt wird das Ende eines Stücks mit `t`, dem vorhandenen Punkt, der dort liegt (ein T-Stoß an einem Ende), und der Kurve, die begrenzt. Gerechnet wird nur für die Kurve unter dem Zeiger und nur, um zu zeigen und beim Klick zu übergeben.
+
+# 25 App: Befehle, Feldfehler und Hinweise der Ändern-Werkzeuge
+
+Dieses Kapitel beschreibt, wie ein Skript oder ein Werkzeug von den Ändern-Modulen (Kapitel 23) hört: über Befehle, über Fehler an einem Wert und über Hinweise nach dem Schritt.
+
+## 25.1 Die Befehle der Ändern-Module
+
+`defineModifyCommands` (`app/src/commands/builtin-sketch.ts`) bietet jedes Modul, das ein `command` hat, als **`sketch.<wort>.modify`** an, wie die Formen als `.add`. Das Wort ist die Id des Moduls mit camelCase statt Bindestrichen (`commandWord`: `pattern-edit` wird `patternEdit`). Ein neues Modul braucht keine Befehlsdatei; sein Titel steht unter `commands.sketch.<wort>.modify` im Katalog (23.8).
+
+| Befehl | Parameter (Kern) |
+|---|---|
+| `sketch.trim.modify`, `sketch.extend.modify`, `sketch.break.modify` | `curve`, `pieces[]` (je `from` und `to`), `keep?` |
+| `sketch.fillet.modify` | `a`, `b`, `radius`, `pickA?`, `pickB?` (eine Ecke je Aufruf) |
+| `sketch.chamfer.modify` | `kind` (`equal`, `distAngle`, `twoDist`), `a`, `b`, `distance`, `distance2?`, `angle?`, `pickA?`, `pickB?` |
+| `sketch.blend.modify` | `a`, `endA`, `b`, `endB` |
+| `sketch.offset.modify` | `curve`, `distance`, `toward?`, `chain?` |
+| `sketch.move.modify`, `sketch.copy.modify` | `ids[]`, `dx`, `dy`, `angle?`, `pivot?` |
+| `sketch.scale.modify` | `ids[]`, `factor`, `center?` |
+| `sketch.patternEdit.modify` | `pattern`, `count1?`, `count2?`, `direction1?`, `spacing1?`, `direction2?`, `spacing2?`, `angle?`, `suppressed?` |
+
+Alle sind nur verfügbar, solange eine Skizze offen ist (`needsOpenSketch`). Der Befehl liest die Parameter mit den Namen und Einheiten des Dokuments (`parseEnvOf`; Werte mit Einheit und Formeln sind erlaubt), baut daraus die Eingabe des Moduls (`command.input`) und ruft `editor.modify(modul, eingabe)`. Die Parameter eines Befehls sind nicht immer die Eingabe des Moduls: Der Befehl `fillet` rundet eine Ecke je Aufruf, und `sketch.offset.modify` kann keine Näherung der Engine mitgeben. Eine Kette mit Ellipse, Ellipsenbogen, Spline oder Kegelschnitt lehnt er darum mit `offsetApproxFailed` ab; das Werkzeug fragt die Näherung vor dem Klick und gibt sie als `approx` mit.
+
+**Antwort.** `{ added, notes? }`:
+
+- `added` sind die angelegten Ids je Art (`SketchIds` in `commands/common.ts`): immer `points`, `lines`, `circles`, `constraints` (Maße stehen bei den Abhängigkeiten), dazu `arcs`, `ellipses`, `ellipseArcs`, `splines`, `conics`, `texts`, `patterns`, wenn etwas davon hinzukam.
+- `notes` nur, wenn die Änderung etwas zu sagen hat: die `ModifyNote` des Moduls (23.4). Ein Skript erfährt so, was ein Werkzeug in der Statuszeile zeigt.
+
+```json
+{
+  "added": { "points": ["p9"], "lines": [], "circles": [], "constraints": ["k12"] },
+  "notes": [
+    { "kind": "dropped", "items": [ { "id": "d7", "what": "dimension", "kind": "distance", "name": "d3" } ] }
+  ]
+}
+```
+
+**Fehler.** `expectOk` (`commands/common.ts`) übersetzt das Ergebnis des Editors:
+
+| Ergebnis des Editors | Fehler des Befehls |
+|---|---|
+| `rejected` | `refused`, mit `problem`, `conflicting` und `redundant` in den Details, dazu `explained` (die Ids der beteiligten Abhängigkeiten und Maße, siehe 28.7), wenn der Editor sie genannt hat; die Meldung hängt sie an („ Taking part with it: …“). |
+| `engine` | `engine`. |
+| `invalid`, `malformed` gesetzt | `invalid_params` (`failParams`): Die Parameter sind falsch, etwa ein Schnitt ohne `t`. |
+| `invalid` sonst | `invalid` mit der englischen Meldung; hat die Ablehnung einen Code, stehen `invalidCode` und `invalidParams` in den Details. `commandErrorText` formuliert sie dann in der Sprache des Nutzers (`sketch.reject.invalidCode.<code>`). |
+
+## 25.2 Der Befehl `sketch.curveCuts`
+
+Die Befehle Stutzen, Verlängern und Unterbrechen nehmen die Stücke einer Kurve als Parameter entlang der Kurve (`t`), die nur die Engine sagen kann. `sketch.curveCuts` ist die lesende Seite dazu für ein Skript: Er fragt `sketch.curveOps` (`cuts`) und ändert nichts (`undo: "none"`, kein Rückgängig-Schritt), verfügbar bei offener Skizze.
+
+| Parameter | Bedeutung |
+|---|---|
+| `curve?` | die Id einer Kurve. Fehlt sie, kommen alle Kurven, die teilnehmen (eigene und projizierte Kanten; Texte nicht). |
+
+Antwort: `{ sketch, curves }`. Je Kurve ein Eintrag `{ curve, cuts, extensions? }` wie in 21.4 (`t`, `x`, `y`, `with`, `kind`; bei Verlängerungen `end` statt `kind`). Jede Stelle trägt zusätzlich **`point`**, wenn an dem Schnitt schon ein Punkt der anderen Kurve liegt (ein T-Stoß an deren Ende): derselbe vorhandene Punkt, den auch die Werkzeuge als Ende des Stücks nehmen (`cutPoint` in `model/curve-cuts.ts`). Fehlt `point`, entsteht ein neuer Punkt. Gibt ein Skript `point` und `with` weiter, schneidet es genau wie das Werkzeug:
+
+```json
+{
+  "curve": "l1",
+  "pieces": [
+    { "from": { "at": "start" }, "to": { "at": "cut", "t": 0.4, "point": "p7", "boundary": "l2" } }
+  ]
+}
+```
+
+(Parameter von `sketch.trim.modify`: `l1` behält das Stück vom Anfang bis zur Stelle, an der `l2` sie bei `t` = 0,4 schneidet; `p7` ist der Punkt von `l2`, der dort liegt, `boundary` die Kurve, die das Stück begrenzt. Was dahinter lag, geht.)
+
+Fehler: ein Problem der Engine ist `refused` („The cuts could not be worked out“, mit `problem`); die Engine antwortet nicht: `engine`; eine Id, die keine Kurve mit Schnitten ist: `not_found` mit der Id.
+
+## 25.3 Die Parameterbefehle
+
+Die Befehle des Parameterdialogs stehen in `app/src/commands/builtin-parameters.ts`. Sie antworten mit `{}`, nicht mit `added` und `notes`.
+
+| Befehl | Parameter | Verhalten |
+|---|---|---|
+| `parameter.comment` | `id`, `comment` | setzt die Notiz eines Parameters, höchstens `MAX_PARAMETER_COMMENT_CHARS` = 500 Zeichen (Unicode-Codepunkte). Ein leerer Text entfernt sie (die App schreibt nie `""`). Zu lang: `invalid_params` mit dem Code `tooLong`, nichts ändert sich. Derselbe Text ist keine Änderung und kein Rückgängig-Schritt. Unbekannte Id: `not_found`. Nur verfügbar, wenn das Dokument Parameter hat. |
+| `parameter.favorite` | `id`, `favorite` | setzt oder nimmt die Favoritenmarke (gespeichert wird `favorite: true` oder nichts). |
+| `parameter.setModelValue` | `slot`, `value` | setzt einen Wert des Modells außerhalb seines Schritts. `slot` ist `dimension:<skizze>/<maß>` oder `field:<schritt>/<feld>`, wie der Dialog sie auflistet; `value` eine Zahl mit Einheit oder eine Formel über Parameter und Maße. Der Wert behält seine Art. Nicht verfügbar, solange eine Skizze offen ist (sie besitzt ihre Werte, bis sie beendet ist). Unbekannter Slot: `not_found`; nicht lesbarer Wert: `invalid_params`; eine Formel, die sich nicht rechnen lässt: `refused` (Grund `formula_failed`). |
+| `parameters.open` | – | bittet das Hauptfenster, den Dialog „Parameter ändern“ zu öffnen (für die S-Suche; die Werkzeugleiste öffnet ihn auf demselben Weg). Kein Rückgängig-Schritt, läuft auch bei offenem Dialog. Hört kein Fenster zu: `unavailable` (Grund `no_window`). |
+
+Jeder Befehl, der das Dokument ändert, ist ein Rückgängig-Schritt. Die Rechenlogik steht in `app/src/document/parameters.ts` und `document/model-values.ts`.
+
+## 25.4 Feldfehler im Werkzeug (`fieldNote`)
+
+Ein Wert, der als Zahl lesbar ist, kann trotzdem nicht zur Geometrie passen: ein Radius, der an der Ecke nicht untergebracht werden kann, ein Versatz, der eine Kopie umdrehen würde. Das Werkzeug sagt es mit `Tool.fieldNote?(id)` (`screens/sketch/tool.ts`):
+
+```ts
+import { BaseTool, fieldNoteOf, type FieldNote } from "../tool.ts";
+
+override fieldNote(id: string): FieldNote | null {
+  if (id !== "filletRadius") return null;
+  try {
+    planFillet(this.ctx.view(), /* … */ this.radius());
+    return null;
+  } catch (e) {
+    // e.g. Invalid("…", "filletTooLarge"): the code and its numbers become the note
+    if (e instanceof Invalid) return fieldNoteOf(e);
+    throw e;
+  }
+}
+```
+
+- `FieldNote` ist `{ code, params? }`: ein Ablehnungscode aus `INVALID_CODES` mit den Zahlen, die sein Text nennt. `fieldNoteOf(e)` baut ihn aus einer `Invalid`; eine `Invalid` ohne Code gibt `null`, denn es gäbe keinen Text.
+- Die Sitzung fragt das Werkzeug **bei jedem Zustand für jedes gezeigte Feld** (Taste, Zeigerbewegung). Die Prüfung muss billig sein; das Werkzeug merkt sich das Ergebnis (Beispiel: `evaluate` in `screens/sketch/modify/offset.ts`).
+- Liest sich der Text nicht als Wert, zeigt das Feld den Lesefehler. Eine Notiz kommt **nie zusammen** mit einem Lesefehler (`TypedFieldState.note` in `session.ts`).
+- Das Feld wird rot (`aria-invalid`) und zeigt in einer reservierten Zeile den Text `sketch.reject.invalidCode.<code>` (`SketchOverlay.tsx`). Eigene Texte braucht die Notiz nicht.
+- Solange eine Notiz steht, übernimmt nichts den Wert: nicht Enter im Feld, nicht ein Klick bei offenem Feld (er steht für Enter) und nicht Enter ohne offenes Feld (`hasNote` in `session.ts`). Das Werkzeug sperrt nichts selbst.
+- Das Werkzeug prüft beim Übernehmen trotzdem noch einmal, falls `finish()` direkt kommt: eine Ablehnung dann über `ctx.run` (Beispiel `OffsetTool.commit`).
+
+## 25.5 Hinweise nach dem Schritt (Statuszeile)
+
+Ein Hinweis ist eine kurze, ruhige Zeile in der Hinweisleiste, die an die Stelle der Aufforderung tritt, bis zum nächsten Klick oder zur nächsten Taste. Er sagt etwas über einen Schritt, der gelungen ist.
+
+`ctx.notify(notice)` nimmt eine `Notice`: eine `NoticeId` oder `NoticeLines` (`{ id: "lines", lines }`, jede Zeile ist eine `NoticeId` oder eine `ModifyNote`). Feste Hinweise (`NoticeId`): `alreadyFixed`, `noDistance`, `fixedReference`, `fixedConstraint`, `noTangentCurve`, `tangentCurveTaken` und `approxNotLinked` („Die Kopie ist eine feste Näherung und nicht mit der Quelle verknüpft: Ändert sich die Quelle, folgt sie nicht.“).
+
+```ts
+this.ctx.done();
+// Always AFTER done(): done() goes back to selecting, which clears the notice.
+notifyOutcome(this.ctx, outcome, notLinked ? ["approxNotLinked"] : []);
+```
+
+`notifyOutcome(ctx, outcome, fixed)` (`screens/sketch/tool.ts`) macht aus dem Ergebnis einer gelungenen Änderung den Hinweis: nichts, wenn es nichts zu sagen gibt; ein einzelner fester Hinweis bleibt eine einfache `NoticeId`; sonst `NoticeLines` mit den festen Hinweisen zuerst und danach den `notes` des Ergebnisses. Die Leiste zeigt jede Zeile für sich, nichts wird abgeschnitten (`SketchMode.tsx`). Der Hinweis verschwindet mit dem nächsten Klick oder Tastendruck; ein Werkzeug, das aktiv bleibt (Stutzen, Dehnen, Unterbrechen), ruft `notifyOutcome` gleich nach dem Schritt auf, die Werkzeuge, die danach zum Auswählen zurückkehren, erst nach `ctx.done()`.
+
+Die Worte stehen in `screens/sketch/notice-text.ts`: eine feste Zeile aus `sketch.notice.<id>`, eine `ModifyNote` über `modifyNoteText` (`model/texts.ts`): `dropped` als „Entfallen: d0 (Länge), Mittelpunkt“ (die Liste getrennt mit `sketch.dropped.separator`; ein Maß mit Namen und Art, eine Abhängigkeit mit ihrem Wort), `offsetOpen` als „Kontur nicht geschlossen: An einer Ecke neben einer angenäherten Kurve treffen sich die Kopien nicht.“
+
+Ein neuer Hinweis: die Id in `NoticeId` ergänzen und den Text unter `notice.*` in die eigene i18n-Datei des Pakets schreiben (Deutsch und Englisch); der Schlüssel darf nicht doppelt zu `design.ts` und `modify-seam.ts` stehen.
+
+# 26 Protokoll: Abhängigkeiten, Erklärung und Vorschläge
+
+Dieses Kapitel gehört zu Block 3 „Skizze: Abhängigkeiten“. Es beschreibt, was das Protokoll 9 dafür kennt. Die Versionsnummer bleibt 9, `documentFormat` bleibt 2. Die Quelle ist `protocol/engine-protocol.json` (die Texte stehen dort im Feld `doc`; die Dateien `engine-protocol.schema.json`, `document.schema.json` und `app/src/engine/generated/protocol.ts` entstehen daraus mit `protocol/generate.mjs`).
+
+## 26.1 Neue Arten von Abhängigkeiten
+
+`GeometricConstraint.kind` kennt jetzt fünfzehn Arten: `coincident`, `pointOnCurve`, `horizontal`, `vertical`, `parallel`, `perpendicular`, `equal`, `fix`, `tangent`, `midpoint`, `concentric`, `collinear`, `symmetric` und neu `curvature` und `polygon`.
+
+| Art | `refs` | Bedeutung |
+|---|---|---|
+| `curvature` | Kurve, Kurve | Zwei Kurven mit Enden (Linie, Bogen, Ellipsenbogen, offener Spline, Kegelschnitt) laufen an einem gemeinsamen Endpunkt mit gleicher Tangente und gleichem Krümmungsvektor ineinander über (G2). Das Wort „gemeinsam“ gilt wie bei `tangent`: dieselbe Punkt-Id oder Punkte, die `coincident` verbindet. Bogen und Bogen: gemeinsamer Endpunkt und gleicher Mittelpunkt. |
+| `polygon` | Kreis, Linie 1 … Linie n (n ≥ 3) | Ein regelmäßiges Polygon: Die Linien sind eigene Linien der Skizze in Kettenreihenfolge, die Ecken liegen auf dem Kreis, alle Seiten sind gleich lang. Die Engine nimmt sie als n Gleichungen „Punkt auf Kreis“ und n − 1 Gleichungen „gleiche Länge“; ein Konflikt nennt das Polygon, nie einen Teil davon. |
+
+Fehler beim Lesen: Eine Kette, die nicht in dieser Reihenfolge geschlossen ist, weniger als drei Linien, ein erster Bezug, der kein Kreis ist, und eine doppelt genannte Linie oder Ecke sind `bad_document`. Eine Krümmung einer Kurve mit sich selbst oder zweier Linien ist ebenfalls `bad_document`; was die Engine nur nicht abbilden kann (kein gemeinsamer Endpunkt, Kreis, Ellipse, geschlossener Spline), ist das Problem `sketch_unsupported` der Skizze. Eine Linie mit Bogen, Ellipsenbogen oder Kegelschnitt wird angenommen, lässt sich aber nicht lösen (ihre Krümmung ist nie 0): Die Engine meldet `sketch_conflicting` mit dieser Abhängigkeit.
+
+Das Dokument speichert beide Arten wie jede andere Abhängigkeit (`SketchStep` mit der Art `constraint`). Die App schreibt ein Polygon als **einen** Eintrag `polygon`, nicht mehr als Einzelgleichungen (Kapitel 28.5).
+
+## 26.2 `sketch.solve`: neue Anfragefelder
+
+| Feld | Bedeutung |
+|---|---|
+| `explain` | Id einer Abhängigkeit oder eines Maßes, das neu ist. Ist die Skizze danach redundant oder widersprüchlich, sucht die Engine die kleinste Menge der anderen Abhängigkeiten und Maße, die zusammen mit dieser die Redundanz oder den Widerspruch ergibt. Nur eine Diagnose: Zustand und Listen `conflicting` und `redundant` bleiben wie ohne das Feld. Eine Id, die es nicht gibt, ist `bad_message`. Die Suche bricht nach 1 s ab. |
+| `proposals` | Ids von Abhängigkeiten (keine Maße), die nur Vorschläge sind, in der Reihenfolge ihrer Wichtigkeit, jede höchstens einmal. Nie zusammen mit `drag` (`bad_message`). |
+
+`explain` hat eine Ausnahme: Eine Skizze, deren Lösung scheiterte, obwohl der Löser nichts nannte (Zustand `failed` ohne Namen, zum Beispiel ein Vertikal neben einem Horizontal gegen ein Winkelmaß von 89,7°), wird durch Lösen untersucht. Findet sich ohne die neue Abhängigkeit eine Lösung und eine Menge, ist die Antwort `conflicting` mit der Menge in `explained`. Ein Neuaufbau (`model.sync`) hat kein `explain` und behält `failed`.
+
+## 26.3 `sketchSolveResult`: neue Antwortfelder
+
+| Feld | Bedeutung |
+|---|---|
+| `explained` | Die Ids der kleinsten Menge, in Skizzenreihenfolge, ohne die erklärte Abhängigkeit selbst. Sie nennt nur, was beteiligt ist, und schlägt nichts vor. Fehlt, wenn die Suche die Zeit überschritt oder nichts fand. |
+| `dropped` | Nur mit `proposals`: die Vorschläge, die die Engine ausgelassen hat (leer, wenn alle bleiben), in der Reihenfolge der Anfrage. Geometrie, Zustände und Freiheitsgrade der Antwort sind die der Skizze ohne sie. |
+| `proposalsCut` | Nur mit `proposals` und nur wahr: Die Prüfung brauchte mehr als 2 s; die nicht mehr geprüften Vorschläge stehen in `dropped`. |
+
+Die Zeiten sind Festwerte der Engine (Kapitel 27.3). Ein Vorschlag bleibt nur, wenn die Skizze mit ihm weder redundant noch widersprüchlich noch teilweise redundant noch unlösbar wird. Fehlt schon ohne Vorschläge etwas (Skizze redundant oder widersprüchlich), fallen alle Vorschläge weg, und die Antwort ist die der Skizze ohne sie.
+
+## 26.4 Ziehen
+
+`drag` bleibt wie in Kapitel 19 beschrieben. Neu: Ein Widerspruch, der nur entstand, weil ein Ziehziel unerreichbar ist, gilt nicht als Widerspruch. Die Engine diagnostiziert die Skizze dann noch einmal ohne die Ziele. Ist sie danach weder widersprüchlich noch redundant, zieht sie weiter (die Punkte bewegen sich, soweit die Abhängigkeiten es zulassen). Eine Skizze, die auch ohne Ziele widersprüchlich oder redundant ist, wird nicht gezogen (Zustand und Geometrie bleiben wie gesendet).
+
+## 26.5 Nachprüfung nach dem Lösen
+
+Die Engine misst jede Lösung noch einmal mit einfachen Formeln nach (`unsatisfiedBy` in `engine/src/sketch/sketch_solver.cpp`; die Toleranz ist `kSatisfiedTolerance = 1e-6`, in mm, rad oder dem Sinus des Winkels bei Parallel und Senkrecht). Der Grund: planegcs prüft seine eigenen Gleichungen, und eine entartete Lösung kann sie erfüllen, ohne die Abhängigkeit zu erfüllen (ein Senkrecht-Produkt wird 0, wenn eine Linie auf fast nichts schrumpft). Eine solche Lösung gilt nicht als gelöst: Die Geometrie wird auf die Eingabe zurückgesetzt, die nicht erfüllten Abhängigkeiten stehen in `conflicting`, und das Ergebnis trägt `unsatisfied` (`worst`, `residual`). Sind nur innere Gleichungen einer Kurve nicht erfüllt, ist der Zustand `failed`.
+
+# 27 Engine: Krümmung, Erklärung, Vorschläge und Verbindungsstellen
+
+Dateien im Ordner `engine/src/sketch/` (neu oder geändert in Block 3):
+
+| Datei | Inhalt |
+|---|---|
+| `curvature_constraint.hpp/.cpp` | Die eigene Gleichung der Krümmungsstetigkeit. |
+| `sketch_explain.hpp/.cpp` | `explainDependency` und `checkProposals` (Erklärung und Vorschläge). |
+| `sketch_relations.hpp/.cpp` | Wie jede Abhängigkeit auf Gleichungen des Lösers abgebildet wird; die Verbindungsstellen. |
+| `sketch_system.hpp` | `detail::JoinedPoints`, `TangentJoint`, `curveJoint`. |
+| `sketch_solver.cpp` | Lösen, Nachprüfung (`unsatisfiedBy`), die Klemme der Freiheitsgrade. |
+| `sketch_check.cpp` | Messen jeder Abhängigkeit mit einfachen Formeln (`checkConstraints`). |
+
+## 27.1 Die Krümmungsklasse
+
+Die Krümmungsstetigkeit (G2) ist eine **eigene Zeile** des Lösers, keine Zusammensetzung aus vorhandenen. In `curvature_constraint.hpp` steht die Regel:
+
+- Der Krümmungsvektor am Ende einer Kurve C ist K = (C″ − (C″·t) t) / |C′|² mit t = C′ / |C′|. Er hängt nicht von der Laufrichtung ab. Die Zeile ist r = (K_a − K_b) · n, n die Normale der gemeinsamen Tangente an der Verbindungsstelle.
+- Die Tangente selbst hält eine zweite Zeile (der feste Winkel 0 oder π, wie bei `tangent` an einem gemeinsamen Endpunkt). Eine Krümmungsabhängigkeit gibt dem Löser also zwei Zeilen.
+- Bogen und Bogen laufen nicht über diese Zeile, sondern über den gemeinsamen Endpunkt und „konzentrisch“: Zwei Bögen mit gleicher Krümmung an einer glatten Stelle liegen auf einem Kreis, während „gleicher Radius und tangential“ auch eine S-Kurve zuließe.
+- Keine neuen Unbekannten: Die Zeile liest nur Parameter, die die Kurven schon haben; der Parameterblock behält Reihenfolge und Größe (die Ergebnisse hängen von den Speicheradressen ab, siehe Kapitel 19.2).
+- Der Gradient ist exakt (Vorwärtsmodus mit Dualzahlen, ein Durchgang je Parameter eines Endes), nie eine Differenz. `rescale()` behält den Faktor 1.
+- Es ist eine gewöhnliche Gleichung, die mit allen anderen zusammen gelöst wird. Es gibt keinen Mehrgitter-Löser, keine hinzugefügten Knoten oder Punkte, kein Verschieben von Kontrollpunkten nach Schwellen und keine Kurve mit Krümmung als Polynom der Bogenlänge. (Das sind feste Bauregeln; Kapitel 28.8.)
+
+Die unterstützten Kurvenarten sind in `CurveEndKind` aufgezählt: Linie, Bogen, Ellipsenbogen, Spline, Kegelschnitt. Für Spline und Kegelschnitt liest die Zeile die drei Pole nächst der Verbindungsstelle (ein Kegelschnitt ist der rationale quadratische Spline).
+
+## 27.2 Verbindungsstellen: eine feste Regel
+
+Bei `tangent` und `curvature` fragt die Engine, wo zwei Kurven sich an einem Endpunkt treffen. Dafür gibt es **eine** Regel, `detail::JoinedPoints` (`sketch_system.hpp`; die Umsetzung in `sketch_relations.cpp`): ein Union-Find über Punkt-Ids, das alle treibenden `coincident`-Abhängigkeiten über Ketten verfolgt. Feste Bezüge und projizierte Punkte nehmen wie jeder Punkt teil. `curveJoint(s, a, b)` wendet in dieser Reihenfolge an:
+
+1. Ein Ende von a und ein Ende von b sind dieselbe Punkt-Id (Enden von a in der Reihenfolge Anfang, Ende; von b ebenso).
+2. Ein Ende von a und ein Ende von b sind durch eine treibende `coincident`-Abhängigkeit unmittelbar verbunden, die erste in Skizzenreihenfolge.
+3. Ein Ende von a und ein Ende von b liegen in derselben Gruppe von Punkten, die `coincident`-Abhängigkeiten über Ketten verbinden (drei Kurven an einer Ecke, jede mit demselben Punkt verbunden). Das erste Paar in der Reihenfolge von Regel 1.
+
+Regel 3 kam mit der Code-Prüfung von Block 3 (Befund F2); Skizzen von früher behalten die Verbindungsstellen der Regeln 1 und 2. Zwei Kurven können sich an beiden Enden treffen (ein D aus Bogen und Spline); der Löser hält die Abhängigkeit an **einer** Stelle, und die Nachprüfung (`sketch_check.cpp`) misst an derselben. Dieselbe Regel benutzt die Planung des Versatzes (`planOffset`). Die App urteilt „diese Kurven teilen einen Endpunkt“ gleich (`app/src/model/constraint-check.ts`).
+
+## 27.3 Erklärung und Vorschläge
+
+Beides steht in `sketch_explain.hpp/.cpp` und wird nur von `solve()` aufgerufen. Beide verändern nur eines: Sie lassen Abhängigkeiten **weg**, um zu diagnostizieren. Sie tauschen keine aus, zeigen keine Vorschau und wählen keinen Ersatz (feste Bauregel, Kapitel 28.8).
+
+**`explainDependency`** sucht die kleinste Menge der übrigen Abhängigkeiten und treibenden Maße, die zusammen mit der erklärten redundant (Zustand `Redundant`) oder widersprüchlich (`Conflicting`) ist.
+
+- Kandidaten sind die Abhängigkeiten und treibenden Maße der zusammenhängenden Gruppe der erklärten (Geometrie, die über Abhängigkeiten, Kurven und Anordnungen verbunden ist; feste Bezüge und feste Geometrie verbinden nichts). Die inneren Gleichungen der Kurven und die Anordnungen gehören zu jeder Diagnose, Abhängigkeiten außerhalb der Gruppe zu keiner.
+- Verfahren: ein Löschen mit Halbieren (wie QuickXplain): Einen Block der Kandidaten weglassen und diagnostizieren, ob die erklärte mit dem Rest noch von ihnen abhängt; ist das so, bleibt der Block draußen, sonst wird er geteilt. Das braucht O(k log n) Diagnosen für k von n Kandidaten.
+- „Hängt ab“ heißt bei `Conflicting` eine Liste `conflicting`, bei `Redundant` irgendeine Liste (redundant, widersprüchlich oder teilweise redundant über das hinaus, was die Gruppe ohne die erklärte schon hatte).
+- `bySolving` gilt für einen Widerspruch, den `solve()` nur durch Messen der Lösung fand (`unsatisfied`) oder eine gescheiterte Lösung ohne genannte Abhängigkeit: Jede Teilmenge wird dann so gelöst wie von `solve()` statt diagnostiziert, und die Gruppe ohne die erklärte muss sauber lösen.
+- Zeitbudget `kExplainBudgetMs = 1000` (1 s). Danach gibt es kein `explained`, und die App nennt die Abhängigkeiten wie vorher. Zwischen zwei Diagnosen wird `options.cancelled` abgefragt (`EngineError "cancelled"`).
+- Nichts kommt zurück, wenn die Gruppe ohne die erklärte schon redundant oder widersprüchlich ist oder keine Abhängigkeit des Nutzers beteiligt ist (nur innere Gleichungen).
+
+**`checkProposals`** gibt zurück, was bleibt (`kept`), was ausgelassen wurde (`dropped`) und ob die Zeit ablief (`cut`). Jede Probe wird so gelöst wie von `solve()` und nach der Diagnose beurteilt, die zu ihrem Zustand gehört, an der gelösten Geometrie.
+
+1. Die Skizze ohne jeden Vorschlag lösen; lehnt `solve()` sie ab oder lässt sie sich nicht lösen, entfallen alle Vorschläge.
+2. Mit allen Vorschlägen lösen; ist sie gelöst und nennt keine Liste etwas Neues, bleiben alle.
+3. Sonst die auslassen, die planegcs als redundant oder teilweise redundant nennt, und neu lösen (höchstens 3 Runden). Nennt planegcs einen Widerspruch, nennt seine Liste die ganze Gruppe, die nicht zusammenhält, auch Vorschläge, die ohne die anderen passen. Dann werden die Vorschläge in der Reihenfolge ihrer Wichtigkeit halbiert: Eine Hälfte, die die Skizze sauber lässt, bleibt, eine andere wird weiter geteilt, ein einzelner Vorschlag, der es nicht tut, entfällt.
+4. „Neu“ ignoriert, was die gelöste Skizze ohne die Vorschläge schon nennt.
+
+Die Proben führen die Abhängigkeiten des Nutzers in Skizzenreihenfolge und danach die Vorschläge in der Reihenfolge der Wichtigkeit; planegcs nennt von gleich beliebten Zeilen die letzte, also zuerst die Vorschläge mit der niedrigeren Wichtigkeit. Zeitbudget `kProposalsBudgetMs = 2000`; die danach noch nicht geprüften Vorschläge gelten als ausgelassen (`proposalsCut`). Auch hier wird `options.cancelled` abgefragt.
+
+## 27.4 Winkelzeile für Parallel und Senkrecht
+
+`parallel` und `perpendicular` laufen als Winkelzeile (`lockedLineAngle`, `addLineAngle` in `sketch_relations.cpp`). Das Prüfmaß ist der Sinus des Winkels. Eine Linie ohne Länge erfüllt beide nie (die Nachprüfung 26.5 lehnt die Lösung ab).
+
+## 27.5 Freiheitsgrade
+
+Mit vollem Rang zählt planegcs Freiheitsgrade = Parameter − nicht redundante Zeilen. Eine innere Gruppe von Bogenregeln, die voneinander abhängen (zwei Bögen, die einen ganzen Kreis bilden), löst es nie auf; die Zählung ist dann um eins zu klein (−1). Ohne Widerspruch ist der Rang hier voll, also ist der wahre Wert 0: `sketch_solver.cpp` (um Zeile 976) klemmt `dof < 0` ohne Widerspruch auf 0. Eine Skizze mit Widerspruch behält die Zählung von planegcs. Was planegcs als teilweise redundant nennt, steht in `partiallyRedundant`; die App zeigt es als „Zum Teil schon festgelegt“ (Kapitel 28.7).
+
+## 27.6 Tests
+
+`engine/tests/unit/sketch_explain_test.cpp` (Erklärung und Vorschläge) und `engine/tests/unit/sketch_satisfied_test.cpp` (Nachprüfung). Die Engine-Tests laufen mit dem Ziel `halfcube-engine-tests`.
+
+# 28 App: Abhängigkeiten als Register, Symbole, Automatik und Diagnose
+
+## 28.1 Ein Modul je Werkzeug (`screens/sketch/constraints/`)
+
+Jedes Abhängigkeits-Werkzeug ist eine Datei in `app/src/screens/sketch/constraints/*.ts`, die ein `DrawToolModule` als Standardwert ausgibt. `draw-registry.ts` findet sie mit `import.meta.glob("./constraints/*.ts")`; ein neues Werkzeug braucht darum nur eine neue Datei. Die Ids stehen als Schnittstellen-Ergänzung in `ConstraintToolIds` (und die Aufforderungen und Hinweise in `DrawPromptIds` und `ConstraintNoticeIds`) im jeweiligen Modul.
+
+```ts
+const tangent: DrawToolModule<"tangent"> = {
+  id: "tangent", glyph: "cTangent", draws: false,
+  order: 1045, repeatable: true,
+  toolbar: { group: "constraints", button: true },
+  create: (ctx) => new ConstraintTool(ctx, "tangent"),
+};
+```
+
+Ein Modul sagt nur, wo das Werkzeug steht: `order` (Rang in der Gruppe und in der Reihenfolge der Leertaste), `toolbar.button` (ein kleiner Knopf der Gruppe) oder `toolbar.family` (ein Eintrag des Gruppenmenüs, nach Familie getrennt), `repeatable`. Alle Abhängigkeits-Werkzeuge sind `repeatable` und haben keine Taste. Die Reihenfolge: coincident 1010, horizontal 1020, vertical 1030, fix 1040, tangent 1045, parallel 1050, perpendicular 1060, equal 1070, pointOnCurve 1080, midpoint 1100, concentric 1110, collinear 1120, symmetric 1130, curvature 1140, auto 1200. Acht davon haben einen Knopf, die anderen stehen im Menü.
+
+Die Regeln des Auswählens und der Aufruf der Engine stehen in `constraint-tool.ts`:
+
+- Eine Spezifikation je Werkzeug sagt, welche Wahl als Nächste passt (`judgePick`; die Ansicht hebt nur auf, was passt, ein Klick auf etwas anderes ändert nichts), was die Hinweiszeile bei jedem Schritt fragt und in welcher Reihenfolge die Engine die Bezüge will (`makeConstraint`).
+- `constraintMadeFromSelection` wendet dieselben Regeln auf die Auswahl an, die schon da ist: Passt sie, wird die Abhängigkeit sofort gesetzt, die Auswahl danach geleert und das Werkzeug eingeschaltet gelassen; passt sie nicht, wird das Werkzeug eingeschaltet.
+- `applyConstraint` fügt hinzu und kann zwei Sonderfälle: `toggleFix` (fest schaltet um; sind alle Gewählten schon fest, wird gelöst, sonst werden die nicht festen fest, ein Rückgängig-Schritt) und `replaceTangent` (Krümmung ersetzt eine Tangente an denselben Kurven; Entfernen und Hinzufügen laufen als **ein** Bearbeiten über `changeConstraints`, damit das Rückgängig einen Schritt braucht).
+- Die Regeln der Geometrie (welche Kurven Enden haben, welche sich treffen) stehen in `constraint-ends.ts`; `model/constraint-check.ts` benutzt dieselbe Verbindungsstellen-Regel wie die Engine (27.2).
+- Rechtsklick oder Esc ruft `cancelStep` und nimmt nur die letzte Wahl zurück.
+
+Das Werkzeug „Abhängigkeiten automatisch setzen“ (`constraints/auto.ts`, `AutoConstrainTool`) wählt nichts: Seine `launch()` führt `autoConstrainSketch` aus, und das Werkzeug beendet sich selbst.
+
+## 28.2 Auswahlregeln im Überblick
+
+Die Regeln stehen im Code, nicht im Handbuch für Benutzer; die wichtigsten:
+
+- Tangential: Linie mit Kreis, Bogen, Ellipse oder Ellipsenbogen und Kreis/Bogen mit Kreis/Bogen gehen überall; alle anderen Paare nur an einem gemeinsamen Endpunkt, und beide Kurven brauchen Enden. Zwei Linien gehen nicht.
+- Krümmung: nur Kurven mit Enden am gemeinsamen Endpunkt; zwei Linien und Linie mit Bogen, Ellipsenbogen oder Kegelschnitt gehen nicht, Linie mit Spline geht.
+- Koinzident: Punkt und Punkt, oder Punkt und Kurve (daraus wird `pointOnCurve`). Horizontal und Vertikal: eine Linie.
+- Symmetrie: zwei Punkte oder zwei Kurven gleicher Art, die Spiegellinie zuletzt; bei der Auswahl vorab darf sie an beliebiger Stelle stehen.
+- Konzentrisch lehnt Paare ab, die schon denselben Mittelpunkt haben.
+
+## 28.3 Symbole in der Skizze
+
+Die Symbole sind HTML-Knöpfe im Überlagerungs-Element (`SketchOverlay.tsx`). Zustand und Rahmen legt `constraint-badge.ts` fest, die Platzierung `viewport/sketch/anchors.ts` (zwei Anker, `#2`, bei Parallel, Senkrecht, Gleich, Kollinear und Symmetrie; das Polygon hat eines in der Mitte seines Hilfskreises). Die Zustände: in Ordnung (schmaler Rahmen), teilweise redundant (gestrichelter Rahmen in der Hinweisfarbe), widersprüchlich oder doppelt (kräftiger roter Rahmen und Eckmarke), gewählt (Ring), Zeiger darüber (dunkler Rahmen).
+
+Der Zeiger über einem Symbol hebt die beteiligten Elemente hervor (`setRelated`); über einer Kurve oder einem Punkt macht er die zugehörigen Symbole dunkel. Die Symbole nehmen **nur im Auswahlmodus** Zeiger und Klick an: Klick wählt, Entf löscht. Mit einem aktiven Werkzeug gehen Klicks durch zur Geometrie. Die Symbolzeichnungen sind eigene (`app/src/ui/glyphs/`, Kapitel 28.8).
+
+## 28.4 Richtungen beim Zeichnen von Linien
+
+`auto-constraints.ts` (Auswahl der Richtung), `snap.ts` (`inferLineEnd`) und `draw/line.ts` setzen beim Zeichnen die passende Abhängigkeit:
+
+- Reihenfolge: waagerecht/senkrecht, tangential, senkrecht, parallel; die erste, die passt, gilt.
+- Bezüge: die vorige Strecke oder die Linie, die am Startpunkt endet, und die Bezugslinie (die zuletzt überfahrene Linie).
+- Der Fangabstand ist `DIRECTION_TOLERANCE_PX = 7` Bildpunkte, ein fester Wert, **nie** aus dem Zoom (`matchDirection` rechnet mit `pxPerMm`, vergleicht aber in Bildpunkten).
+- Die Linie und ihre Abhängigkeit sind **ein** Rückgängig-Schritt. Lehnt die Engine die Abhängigkeit ab, bleibt die Linie, und es gibt keine Meldung.
+- Nichts greift bei getippter Länge oder getipptem Winkel oder wenn das Ende auf einem Punkt oder einer Kurve liegt. Bekannte Folge: Am Ende eines Bogens mit waagerechter oder senkrechter Tangente gewinnt waagerecht/senkrecht.
+
+## 28.5 Das Polygon als eine Abhängigkeit
+
+Die Form (`model/sketch-shapes/polygon.ts`) schreibt eine einzige Abhängigkeit `polygon` mit den Bezügen `[Kreis, Linien …]`. Es gibt kein Werkzeug dafür. Das Löschen einer Seite, einer Ecke oder des Hilfskreises entfernt die Regel ganz; die übrigen Seiten bleiben (`tests/unit/model/sketch-polygon-bundle.test.ts`).
+
+## 28.6 „Abhängigkeiten automatisch setzen“
+
+Ein Lauf ist `autoConstrainSketch(editor)` (`model/auto-constrain-run.ts`). Er ist für drei Dinge derselbe: den Befehl `sketch.autoConstrain` (`commands/builtin-sketch.ts`), das Werkzeug der Gruppe und die Einstellung „beim Beenden“.
+
+1. `proposeAutoConstraints` (`model/auto-constrain.ts`) ist eine reine Funktion: Skizze hinein, Vorschlagsliste heraus; keine Engine, kein Dokument, kein Zoom. Die Toleranzen sind feste Zahlen: `AUTO_POINT_TOLERANCE_MM = 0.05` und `AUTO_ANGLE_TOLERANCE_DEG = 0.5`. Kein Wert hängt vom Zoom oder von der Größe der Skizze ab, und keine Einstellung ändert sie.
+2. Die Reihenfolge der Vorschläge ist die Wichtigkeit: koinzident, Punkt auf Kurve, horizontal/vertikal, tangential, senkrecht, parallel (als Kette, nicht jede mit jeder), konzentrisch. Nie vorgeschlagen werden gleich, symmetrisch, Mittelpunkt, Krümmung, fest und Maße. Ursprung, Achsen, projizierte Geometrie und Anordnungskopien sind keine Ziele. Das Modul lässt außerdem schon weg, was die vorhandenen Abhängigkeiten und früheren Vorschläge ohnehin sagen.
+3. `SketchEditor.propose` (`model/sketch-editor.ts`) legt alle Vorschläge in **einen** Entwurf und ruft `sketch.solve` mit `proposals` auf; der Rest läuft wie jede Bearbeitung und endet als **ein** Rückgängig-Schritt. Antwort: `ProposeOutcome` mit `added`, `dropped` und `proposalsCut`. Kein Vorschlag, keine Anfrage.
+4. Hinweise: „n Abhängigkeiten gesetzt.“, „Keine passenden Abhängigkeiten gefunden.“, „Nicht alle geprüft, führe den Befehl erneut aus.“ (`autoNone`, `autoCut`). Hat der Editor kein `propose` (der Ersatz in den Unit-Tests), meldet das Werkzeug `autoUnavailable`, der Befehl `fail("unavailable")`.
+
+Die Einstellung `sketchAutoOnFinish` (`prefs/settings.ts`, Standard `"off"`; Schalter Ein/Aus im Reiter „Skizze“ von `SettingsDialog.tsx`): `workspace.finishSketch()` führt den Lauf vor dem Beenden aus (`provideAutoConstrainOnFinish` in `commands/index.ts`); die Statuszeile sagt „Skizze beendet. n Abhängigkeiten automatisch gesetzt.“ Ein Fehler im Lauf verhindert das Beenden nicht. Die Abhängigkeiten sind ein **eigener** Rückgängig-Schritt (`SketchEditor.propose`), den das Rückgängig des Dokuments nach dem Beenden zurücknimmt. Steht beim Beenden aber eine offene Gruppe von Bearbeitungen (zum Beispiel das Wertfeld eines Maßes), gehört der Schritt zu dieser Gruppe, denn `finishSketch` kann keine Gruppe schließen, die es nicht geöffnet hat (`workspace.ts`, `autoConstrainBeforeFinish`). `finishSketch({ auto: false })` lässt den Lauf aus; das nimmt der Ablauf der Dateien, wenn ein anderes Dokument das offene ersetzt.
+
+## 28.7 Diagnose: Ablehnung und „Zum Teil schon festgelegt“
+
+- `reject-model.ts` baut den Dialog „Abhängigkeit nicht übernommen“ und nennt die Beteiligten aus `explained`: „Widerspricht:“ oder „Schon festgelegt durch:“. Die neue Abhängigkeit heißt „diese Abhängigkeit“. Fehlt `explained` (Zeit abgelaufen), steht die Liste der Engine wie vorher da. Der Dialog zeigt nur an; „Als Referenzmaß anlegen“ gibt es nur bei Maßen. Es gibt keine Vorschau mit vertauschter Abhängigkeit und keinen Ersatzvorschlag.
+- `SketchPartlyFixed.tsx` zeigt den Kasten „Zum Teil schon festgelegt: {Liste}. Die Skizze wird trotzdem gelöst.“ unter der Skizzenpalette. Die Liste ist `partiallyRedundant` der Antwort (`status-model.ts`, Zeile 36); der Kasten erscheint nur, solange es Einträge gibt, und das Symbol der Abhängigkeit bekommt den gestrichelten Rahmen (28.3). Die Texte stehen in `i18n/{de,en}/sketch/diagnosis.ts`.
+- `SketchEditor.addConstraint` und `addDimension` übergeben `explain` mit der Id der neuen Abhängigkeit oder des neuen Maßes an die Engine; `opts.explain: false` lässt die Suche aus (die Automatik beim Linienzeichnen und das Maß-Werkzeug, die die Ablehnung selbst behandeln). `changeConstraints` erklärt nur, wenn `explain` den Index in `add` nennt, etwa beim Ersetzen von Tangente durch Krümmung. Die Ids kommen als `explained` im Ergebnis `rejected` an.
+- Für Skripte gilt dasselbe: `expectOk` (`commands/common.ts`) legt `explained` in die Details des Fehlers `refused` und hängt die Beteiligten an die englische Meldung. Das betrifft `sketch.constraint.add` und `sketch.dimension.add`; Befehle ohne neue Abhängigkeit haben kein `explained`.
+- Eine Abhängigkeit, die eine Kurve auf Länge oder Radius 0 zusammenfallen ließe (Horizontal und Vertikal auf einer Linie), erkennt die Engine nach dem Lösen (`collapsedCurve`, `sketch_solver.cpp`) und lehnt sie ab (`sketch_unsolvable`; mit `explain` wird daraus `conflicting` samt `explained`). Beim Ziehen gilt der Schritt, der eine Kurve zusammenfallen ließe, als nicht gegangen.
+
+## 28.8 Feste Bauregeln der Abhängigkeiten
+
+Diese Regeln gelten für alle Änderungen an diesem Teil; der Code hält sie ein:
+
+| Regel | Wo |
+|---|---|
+| Alle Abhängigkeiten sind zweiseitige Gleichungen ohne Richtung. | Löser, Kapitel 27.1 |
+| Krümmung ist eine gewöhnliche Gleichung: kein Mehrgitter-Löser, keine Knoten oder Punkte hinzugefügt, keine Kontrollpunkte nach Schwellen verschoben. | `curvature_constraint.hpp` |
+| Schwellen beim Fangen und bei der Automatik sind feste Zahlen in Bildpunkten oder mm/Grad, nie aus dem Zoom, lokal gerechnet. | `auto-constraints.ts`, `auto-constrain.ts` |
+| Automatisches Setzen ist ein eigener Befehl und setzt nur gewöhnliche Abhängigkeiten. | `sketch.autoConstrain` |
+| Die Ablehnung zeigt Beteiligte nur an, ohne Vorschau, ohne ausgewählte Ersatzkandidaten. | `reject-model.ts`, `sketch_explain.hpp` |
+| Symbolzeichnungen und die Platzierung sind eigene. | `app/src/ui/glyphs/`, `anchors.ts` |
+
+# 29 Protokoll: Körperschritte (Block 4)
+
+Mit Block 4 kamen zwanzig Schrittarten dazu: `revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis` und `constructionPoint`. `extrude` bekam neue Felder. Alles steht in Protokoll 9: Die Versionsnummer blieb, wie bei den Skizzenarten (6.4); `documentFormat` bleibt 2 (29.5). Die Quelle sind die Teile unter `protocol/parts/` (6.1).
+
+## 29.1 Teile und Schrittarten
+
+| Teil | Typen | Neue Problemcodes |
+|---|---|---|
+| `solid/body-operation.json` | Feldgruppe `BodyOperation` | `unsupported_feature`, `cut_misses`, `intersect_empty`, `taper_closes`, `taper_unsupported`, `to_object_misses` |
+| `solid/geom-ref.json` | `GeomRef` und seine Varianten, `ConstructionPlaneRef`, `BodyVertexRef`, `OriginAxisRef`, `OriginPointRef` | `reference_unsuitable`, `datum_degenerate` |
+| `solid/extrude.json` | `ExtrudeFeature` mit `extent` `twoSides`/`toObject`, `taper`, `taper2`, `distance2`, `startOffset`, `regions`, `toObject` | (siehe `body-operation`) |
+| `solid/revolve.json` | `RevolveFeature` | `revolve_zero_angle`, `revolve_axis_crosses` |
+| `solid/sweep.json` | `SweepFeature` | `sweep_self_intersects` |
+| `solid/loft.json` | `LoftFeature`, `LoftSection`, `LoftRail` | `loft_incompatible`, `rail_off_section` |
+| `solid/hole.json` | `HoleFeature`, `HolePlacement`, `HoleStandard`, `CosmeticThread` | |
+| `solid/thread.json` | `ThreadFeature`, `ThreadGeometry` | `thread_not_cylinder`, `thread_size_mismatch`, `thread_too_long` |
+| `solid/primitive.json` | `BoxFeature`, `CylinderFeature`, `SphereFeature`, `TorusFeature` | |
+| `solid/coil.json`, `solid/pipe.json` | `CoilFeature`, `PipeFeature` | |
+| `solid/pattern.json`, `solid/mirror.json` | `PatternFeature`, `PatternPlace`, `MirrorFeature` | `pattern_overlap_none`, `pattern_too_many`, `pattern_path_too_short`, `pattern_centre_on_axis`, `pattern_directions_parallel`, `mirror_overlap_none` |
+| `solid/rib.json` | `RibFeature`, `WebFeature` | `rib_no_contact` |
+| `solid/emboss.json` | `EmbossFeature` | `emboss_outside_face`, `emboss_trimmed` |
+| `solid/thicken.json` | `ThickenFeature` | `thicken_failed` |
+| `construction/plane.json`, `axis.json`, `point.json` | `ConstructionPlaneFeature`, `ConstructionAxisFeature`, `ConstructionPointFeature` mit je einer Definition je Methode | |
+| `sketch/sketch-project.json` | `SketchProjection`, `ProjectionSource`, `WholeBodyRef`, `ProjectedOrigin` | `projection_empty` |
+
+Jede Art ist eine Variante der Union `Feature` mit `include: ["TimelineStep"]` und `type` als Konstante (6.2).
+
+## 29.2 Die Feldgruppe BodyOperation
+
+Körperbildende Arten nehmen `BodyOperation` mit `include` über. Sie sagt, was der Schritt mit dem Körper macht, den er erzeugt (seinem Werkzeugkörper):
+
+| Feld | Bedeutung |
+|---|---|
+| `operation` | `newBody`, `join`, `cut` oder `intersect`. |
+| `body` | Bei `newBody` die Id des neuen Körpers, sonst die Id des (ersten) Zielkörpers aus einem früheren Schritt. |
+| `moreTargets` | Nur bei `cut` und `intersect`: weitere Zielkörper. Bei `newBody` und `join` ist das Feld `bad_document`: Ein Verbinden mit mehreren Körpern würde sein Material in jedem wiederholen oder die Körper zusammenfassen, und das tut nur der Schritt Kombinieren. |
+
+`join`, `cut` und `intersect` beenden nie einen Zielkörper. Ein Zielkörper, den das Werkzeug nicht erreicht, bleibt wie er ist. Erreicht es keinen, scheitert der Schritt mit `cut_misses`; bei `intersect` mit `intersect_empty`, wenn nichts übrig bliebe. Ein Zielkörper, der beim Abziehen in mehrere Stücke zerfällt, bleibt ein Körper.
+
+## 29.3 GeomRef
+
+`GeomRef` nennt eine Ebene, eine Achse oder einen Punkt, auf dem ein Schritt aufbaut. Die Varianten:
+
+- ein Ursprungselement (`OriginAxisRef`, `OriginPointRef`, eine Ursprungsebene),
+- ein Konstruktionsschritt (`ConstructionGeomRef`),
+- ein Teil eines Körpers über seinen dauerhaften Namen: Fläche, Kante, Ecke (`BodyFaceGeomRef`, `BodyEdgeGeomRef`, `BodyVertexGeomRef`),
+- ein Element einer Skizze: Kurve oder Punkt (`SketchCurveGeomRef`, `SketchPointGeomRef`).
+
+`ConstructionPlaneRef` ist die Ebene einer Skizze auf einer Konstruktionsebene; sie ist eine Variante von `PlaneRef`.
+
+Die Engine prüft einen Bezug in drei Stufen (`engine/src/features/geom_ref.hpp`), passend zu den drei Fragen des Neuaufbaus (7.3):
+
+1. `checkGeomRef` bei `checkDocument`: Was das Dokument allein sagen kann. Eine Art von Bezug, die nie passt (eine Ursprungsachse als Ebene, eine Ecke als Achse), und ein Bezug auf einen Schritt oder ein Element, das es nicht gibt oder das nicht früher kommt, sind `bad_document`.
+2. `geomNeeds`: Welche früheren Schritte der Bezug braucht (für `needs`).
+3. `resolveGeom` bei jedem Neuaufbau: Die Geometrie, wie die Schritte davor sie hinterlassen haben. Teile von Körpern werden über ihren dauerhaften Namen gefunden (Kapitel 8). Passt das Teil nicht zu dem, was der Schritt braucht, entsteht `reference_unsuitable`; fehlt es oder ist es mehrdeutig, `reference_lost` oder `reference_ambiguous`. Die Engine rät nie, was gemeint war.
+
+`datum_degenerate` meldet ein Konstruktionselement, das aus seinen Bezügen nicht entsteht: drei Punkte auf einer Geraden, eine Mittelebene aus zwei deckungsgleichen Ebenen oder eine Achse durch zwei Punkte am selben Ort.
+
+**Rollen, die es nur als Menge gibt.** Die Flächen der Nut eines modellierten Gewindes (`flank+`, `flank-`, `root`, `start`, `end`) kommen in Stücken, deren Zahl mit den Werten des Gewindes wechselt. Ein anderer Schritt darf sie darum nur als Menge nennen, mit dem Namen ohne Stücknummer (`threadSetName` in `app/src/document/kinds/thread.ts`; die App setzt ihn bei jedem Klick in der Ansicht, `storedFaceName` in `steps/common/part-name.ts`). Welche Rollen das sind, sagt `StepData::setOnlyRole` (`feature.hpp`). Ein einzelner Bezug darauf als Ebene, etwa für die Spirale, ist `reference_unsuitable` mit dem Feld `plane.face` (`geom_ref.cpp`, Test `coil_plane_test.cpp`); ein Stück, das es nicht gibt, bleibt `reference_lost`.
+
+## 29.4 Projektionen einer Skizze
+
+`SketchFeature.projections` (Typ `SketchProjection`) hält die Quellen, die in die Skizze projiziert werden: eine Kante, eine Fläche oder ein ganzer Körper (`WholeBodyRef`). Gespeichert werden nur die Quellen. Die projizierte Geometrie rechnet die Engine bei jedem Neuaufbau und schickt sie als `ProjectedGeometry`. Jedes Element trägt ein `ProjectedOrigin` mit dem Index der Projektion (`projection`) und der Quelle in ihr (`source`), aus dem die App erkennt, woher es stammt; ohne beide Felder ist es eine Kante oder Ecke der Fläche, auf der die Skizze liegt. Die Geometrie ist fest im Löser (5.5): Jeder Wert ist eine Konstante, nie eine Unbekannte. `projection_empty` meldet eine Quelle, aus der nichts Neues entsteht.
+
+Die Kanten der Fläche, auf der die Skizze liegt, bestimmt `model::projectFaceEdges` (`engine/src/model/face_geometry.cpp`) für sich: Es kennt nur Linien, Kreise und Kreisbögen. Ellipsen und Splines am Rand der Fläche bringt erst eine Projektion der Quelle `project` hinein (`sketch_project.cpp` kennt sie und überspringt nur die Kanten, die `projectFaceEdges` schon geliefert hat).
+
+## 29.5 documentFormat
+
+`documentFormat` bleibt 2. Das Feld `value` der Konstante in `protocol/engine-protocol.json` führt die Stufe 3 als geplant auf (Bögen, Ellipsen, Splines, Kegelschnitte, Text, Anordnungen, Mittellinien, neue Abhängigkeits- und Maßarten, die Schrittarten der Änderungswerkzeuge und von Block 4, Projektionen). Sie wird erst geschrieben, wenn der erste Nightly sie trägt. Ob ein Programm mit älterem Schema ein Dokument mit den neuen Arten als zu neu meldet, ist nicht geprüft.
+
+# 30 Engine: Körperschritte (Block 4)
+
+Jede Art ist ein Modul unter `engine/src/features/` (Kapitel 7): `<art>.cpp` mit der Klasse von `FeatureKind` und `HC_REGISTER_FEATURE`, und `<art>_ops.cpp` mit der Kernarbeit ohne Dokument, damit sie sich einzeln messen lässt.
+
+## 30.1 Der Weg eines Schritts
+
+Eine körperbildende Art baut ihren **Werkzeugkörper** und gibt ihn an `applyBodyOperations` (`body_operation.cpp`) weiter. Dort entscheidet `BodyOperation` (29.2), was daraus wird; das Verbinden, Abziehen und Schneiden selbst macht `combine_ops.cpp`. So gibt es die vier Wahlen nur einmal für alle Arten. `ToolBodyData` hält, was ein Schritt vor dem Verbinden gemacht hat; das braucht das Muster mit `source: "steps"`.
+
+`replicate.cpp` ist der gemeinsame Teil von Muster und Spiegeln: Eine Art sagt nur, wohin die Kopien kommen (eine `gp_Trsf` je Ort); das Einsammeln der Quellen, die Kopien mit ihren Namen (`naming::transformedCopy`, jeder Name bekommt `@<Kopiewort>`) und ihre Prüfung (gültig, dieselben Flächen und Körper, Volumen mal Maßstabsfaktor hoch drei) sind für alle gleich.
+
+## 30.2 Wege im Geometriekern
+
+Was im Code steht, nicht der ursprüngliche Plan:
+
+| Art | Weg | Dateien |
+|---|---|---|
+| `extrude` mit Verjüngung | `BRepOffsetAPI_DraftAngle` an den Seitenflächen; wo das nicht geht (freie Kurven), ein `BRepOffsetAPI_ThruSections` | `extrude_taper.cpp` |
+| `revolve` | `BRepPrimAPI_MakeRevol` | `revolve_ops.cpp` |
+| `hole` | Der Werkzeugkörper entsteht mit `BRepPrimAPI_MakeRevol` aus dem Lochprofil | `hole_ops.cpp` |
+| `sweep`, `pipe` | `BRepOffsetAPI_MakePipeShell` | `sweep_ops.cpp`, `pipe_ops.cpp` |
+| `loft` | `BRepOffsetAPI_ThruSections`; bei Schienen eigene Querschnitte (`loft_rails.cpp`) | `loft_ops.cpp` |
+| `coil` | Schraubenlinie aus `HelixBRep_BuilderHelix`, Draht mit `BRepOffsetAPI_MakePipeShell` | `helix.cpp`, `coil_ops.cpp` |
+| `thread` (modelliert) | Gewindegang aus der Schraubenlinie, dann `BRepAlgoAPI_Common` mit dem Körper | `thread_model.cpp`, `helix.cpp` |
+| `rib`, `web` | Eigener boolescher Weg, Wand für Wand. Nicht `BRepFeat_MakeLinearForm`: Mit einem Bogen beendet es den Prozess (gemessen im Spike) | `rib_ops.cpp` |
+| `emboss` | Platte mit der Tiefe, geschnitten mit einem Prisma: `BRepAlgoAPI_Common` | `emboss_ops.cpp` |
+| `thicken` | `BRepOffset_MakeOffset` im Verdickungsmodus mit Verbindungsart „Schnitt“; ein Wert über dem Krümmungsradius wird vorher gefunden und als `thicken_failed` abgelehnt, weil der Kern sonst einen falschen Körper ohne Fehler liefert | `thicken_ops.cpp` |
+| `pattern`, `mirror` | Kopien mit `gp_Trsf` (30.1) | `replicate.cpp`, `pattern_ops.cpp`, `mirror_ops.cpp` |
+| `constructionPlane`, `constructionAxis`, `constructionPoint` | Reine Geometrie, kein Körper | `construction_*.cpp` |
+| Projektionen der Skizze | `project`: Kante exakt, Fläche als ihre Kanten; `silhouette`: Umriss über `HLRBRep_Algo`; `intersect`: `BRepAlgoAPI_Section` | `sketch_project.cpp` |
+
+`thread_model.cpp`, `helix.cpp` und `sketch_project.hpp` erklären im Kopf, warum sie so gebaut sind und welche Fälle gemessen wurden.
+
+## 30.3 Benennung
+
+Die Namen folgen `<Schritt-Id>:<Rolle>[:<Herkunft>]`, zum Beispiel `f5:base:<Fläche>` beim Verdicken, wobei `<Fläche>` der dauerhafte Name der gewählten Fläche ist. Dadurch folgt ein Bezug auf das Ergebnis den Namen des Körpers (Kapitel 8). Die Kopien von Muster und Spiegeln hängen `@<Kopiewort>` an. Die Flächen der Nut eines modellierten Gewindes tragen die Rollen aus 29.3; ihre Stücke werden mit `#1`, `#2` … durchnummeriert.
+
+# 31 App: Körperschritte, Dialoge und Konstruktionsanzeige (Block 4)
+
+## 31.1 Ein Ordner je Art, Regeln je Art
+
+Jede Art hat einen Ordner `app/src/steps/<art>/` mit `index.ts`, einem UI-Modul `ui.tsx` und den Hilfsdateien (Befehl, Editor, Formular, Meldungen, `<art>-start.ts`, 10.5). Gemeinsam gebaut sind die Grundkörper (`primitive-common`: `box`, `cylinder`, `sphere`, `torus`), Rippe und Steg (`wall-common`) und die Konstruktionsschritte (`construction-common`). Die Beschreiber entstehen mit `defineStepFromRules` (`app/src/steps/from-rules.ts`): Die Fragen, welche Körper ein Schritt macht und braucht, beantworten die Regeln der Art in `app/src/document/kinds/<art>.ts` (10.4), und das nur einmal. Der Ordner liefert nur Symbol, Werkzeugleiste, Befehle und Dialog. Die Texte stehen in `app/src/i18n/{de,en}/<art>.ts` unter `steps.<art>.*`.
+
+`app/src/document/kinds/` hält auch die gemeinsamen Regeln: `body-operation.ts` (die Wahl und die Zielkörper), `geom-ref.ts` und `refs.ts` (Bezüge prüfen), `plane-ref.ts` (Skizzenebenen), `derive.ts` (was ein Schritt macht und braucht, aus den Regeln abgeleitet) und `reconcile.ts`.
+
+## 31.2 Der Dialograhmen
+
+`app/src/ui/feature-dialog/` ist der gemeinsame Rahmen (12.1). Für Block 4 kamen dazu:
+
+- `operation.ts`: die Zeile Ergebnis (`newBody`, `join`, `cut`, `intersect`); eine Art meldet nur, welche sie anbietet. Die Worte stehen unter `featureDialog.operation.*`.
+- `targets.ts`: die Wahl der Zielkörper. Verbinden nimmt genau einen, Abziehen und Schneiden einen oder mehrere (`toggledTargets`, `targetsForOperation`).
+- `geom-pick.ts`: das Wählen eines Bezugs in der Ansicht.
+- `keys.ts`: Enter bestätigt, Esc bricht ab (`useEscapeToCancel`).
+- `failure.ts`: die `FeatureFailure` (12.1). Jede Art baut sie in ihrer Meldungsdatei (`<art>-messages.ts`, `messages.ts`, bei Bohrung, Spirale und Leitung im Dialog, bei den Konstruktionswerkzeugen in `construction-common/datum-dialog.ts`) und nennt ihre Überschriften für den freigehaltenen Platz mit `failureReserve(t, art)` (die Konstruktionswerkzeuge rufen `failureReserveOf` selbst). Die Worte stehen unter `steps.<art>.*` (`previewFailedTitle`, `commitFailedTitle`, `previewFailedLead`, `engineTitle`, `invalidTitle` und so fort, bei den Konstruktionswerkzeugen `failedTitle` und `failedEditTitle`), die Codes heißen `HC-<ART>-…` (Rippe und Steg `HC-WALL-`, die Grundkörper `HC-PRIMITIVE-`, die Konstruktionswerkzeuge `HC-CONSTRUCT-`).
+- `app/src/steps/common/message-reserve.ts`: die Texte, für die der Platz freigehalten wird: `failureReserve` für den Kasten und für die Meldungszeile die Bausteine `quantityReserve` (was ein Zahlenfeld zu einem nicht lesbaren Text sagt, mit allen Formelfehlern über `expressionReserve`), `namedTexts` und `inUseText` (Namen in realistischer Länge für die Platzhalter).
+- Eine eigene Meldung der Spirale: Lehnt die Berechnung die Ebene der Spirale als Bezug ab (`reference_unsuitable` am Feld `plane.face`, etwa eine einzelne Fläche der Nut eines modellierten Gewindes), nimmt `failureText` in `CoilDialog.tsx` statt des Katalogtexts `steps.coil.planeUnsuitable`, denn der Katalogtext spricht von Drehachsen.
+
+Ein verlorener Bezug zeigt der Rahmen als Zeile „Bezug verloren“ mit „Neu wählen“ (`featureDialog.lost`, `featureDialog.repick`). Die Zeile für die Zielkörper heißt bei Verbinden `featureDialog.targets.labelJoin`, sonst `featureDialog.targets.labelMany`. Meldung, Kasten und Scrollen: 12.1.
+
+## 31.3 Werkzeugleiste und Symbole
+
+Jeder Beschreiber hat einen `toolbar`-Eintrag mit Gruppe, `rank`, `button` und `repeatable` (12.2, Kapitel 16). Die Gruppe `create` hat in dieser Version vier Knöpfe (`MAX_GROUP_BUTTONS`): Skizze (`rank` 10), Extrudieren (20), Drehen (30) und Bohrung (40). Die übrigen stehen im Menü, nach `rank` geordnet: Entlang Pfad 45, Erhebung 50, Quader bis Torus 60 bis 63, Spirale 70, Leitung 71, Muster 75, Spiegeln 77, Rippe 80, Steg 81, Prägen 85, Gewinde 90, Verdicken 95. Die Konstruktionswerkzeuge stehen in `screens/main/toolbar/construction.ts`, Gruppe `construct`: eine Methode je Werkzeug, mit dem Knopf „Ebene versetzt“. `toolbar/planned.ts` hält nur noch die Werkzeuge, die es noch nicht gibt: heute Abrunden.
+
+Jede Art hat ein eigenes Symbol (`glyph`, die Zeichnungen unter `app/src/ui/glyphs/`). Hängt das Symbol davon ab, wie ein einzelner Schritt gemacht ist, gibt `glyphOf(feature)` im Beschreiber es an, und `glyphOfStep` in `steps/registry.ts` fragt zuerst danach: Das Muster hat je Anordnung eines (`steps/pattern/glyphs.ts`: rechteckig, rund, entlang eines Pfads), die Konstruktionsebene je Methode.
+
+## 31.4 Konstruktionsanzeige und Baum
+
+`app/src/viewport/construction.ts` bestimmt als reine Funktionen, aus welchen Linien und Flächen eine Konstruktionsebene, -achse und ein -punkt bestehen und in welcher Farbe (Linienart `datum`) in den drei Zuständen Ruhe, Zeiger und Auswahl; `three-construction.ts` bringt das auf den Bildschirm, `construction-pick.ts` und `construction-extent.ts` liefern das Wählen und die Größe. Der Baum (`screens/main/tree-model.ts`) hat den Ordner `folder:construction` mit einem Auge, das alle ein- und ausblendet, und je einer Zeile je Schritt.
+
+## 31.5 Projektionswerkzeuge
+
+`app/src/screens/sketch/project/` hat die Werkzeuge „Projizieren“ und „Schnittmenge“ (`tools/project.ts`, `tools/intersect.ts`, beide über `ProjectionPickTool` in `projection-tool.ts`) und „Verknüpfung lösen“ (`unlink.ts`, `UnlinkCard.tsx`). Jeder Klick schreibt über `model/sketch-projections.ts` eine Quelle in `SketchFeature.projections`, mit einem Schritt für Rückgängig. „Verknüpfung lösen“ macht aus den Kurven einer Quelle eigene Geometrie, gehalten durch `fix`-Abhängigkeiten, und lässt jede Abhängigkeit, die sich auf sie bezog, die Kopie nennen.
+
+## 31.6 Muster: ausgelassene Kopien
+
+Das Feld `skipped` von `PatternFeature` (29.1) hält die Stellen (`PatternPlace`: `index1`, `index2` ab 0), an denen die Engine keine Kopie macht; die eigene Stelle der Quelle (0, 0) steht nie darin. Die App hält das Wissen darum in `app/src/steps/pattern/pattern-skip.ts` (reine Funktionen, laufen in Node):
+
+- `toggledPlace` nimmt eine Stelle auf oder wieder heraus. `copiesLeft` zählt, was zu kopieren bleibt; wäre es danach nichts, nimmt `PatternCommand.toggleSkipped` den Klick nicht an und liefert `"last"`, und `ui.tsx` zeigt die Zeile `steps.pattern.skippedLast`. Auch das Dokument lehnt ein Muster ohne Kopie ab (`patternCopies` in `document/kinds/pattern.ts`).
+- Welche Stelle ein Klick in der Ansicht meint, liest `placeOfName` aus dem Namen der Fläche oder Kante: Die Kopien tragen ihre Stelle im Namen (`<Quellname>@<Schritt>.<index1>[.<index2>]`, `engine/src/features/replicate.hpp`). `copyOfFace` erkennt so die Kopie des Schritts und die Kopie seines Schattens, `facesOfCopy` liefert alle Flächen der Kopie für die Hervorhebung beim Zeigen.
+- Die ausgelassenen Kopien zeigt die Vorschau als Umriss: `PatternEditor` baut neben dem Schritt einen zweiten, den Schatten (`ghost`, `ghostSkips`), der genau die ausgelassenen Stellen als neue Körper kopiert und kurz vor dem Schritt in der Zeitleiste der Vorschau steht. Seine Körper (`ghostBodies`) zeichnet die Ansicht als Umrisse (`setPreviewOutline`). Sie erreichen nie das festgeschriebene Dokument: Übernehmen und die Prüfungen bauen das Dokument ohne sie.
+- Ändert sich die Zahl der Kopien oder entfällt die zweite Richtung, behält das Dokument nur die Stellen, die es noch gibt (`livePatternSkips`). Im Dialog warten die übrigen im Vorrat (`splitPlaces`, `stashed` in `pattern-command.ts`), bis eine Zahl sie wieder hat; ein Wechsel der Anordnung (`setLayout`) leert Auslassungen und Vorrat.
+
+Die Zeile „Ausgelassen“ in `PatternPanel.tsx` zeigt „Keine“ oder die Zahl und bietet „Alle wieder kopieren“ an. Die Spaltenköpfe der Zahlenfelder („Anzahl“ / „Abstand“, „Gesamtlänge“, „Winkel“) stehen unter `steps.pattern.*`.
+
+## 31.7 Tests
+
+Je Art gibt es `tests/unit/steps/<art>.test.ts` (Knoten, kein Fenster). Dazu kommen `registry.test.ts` (alle Arten sind angemeldet), `switchover.test.ts`, `node-safe.test.ts` (kein Modul der Dokumentebene ruft `import.meta.glob`) und `construction.test.ts`. Die Engine-Tests liegen unter `engine/tests/unit/`.
+
+
+# 32 App: Kopieren und Einfügen (Strg + C, Strg + V)
+
+Strg + C und Strg + V arbeiten mit der eigenen Zwischenablage des Programms. Es gibt keinen Dialog, keine Vorschau und keine Einstellung. Die Regeln stehen in den Befehlen, das Fenster hört nur auf die Tasten und zeigt, was geschah.
+
+## 32.1 Dateien
+
+| Datei | Aufgabe |
+|---|---|
+| `app/src/commands/builtin-clipboard.ts` | Die Befehle `clipboard.copy` und `clipboard.paste` mit allen Regeln und Ablehnungen. |
+| `app/src/clipboard/store.ts` | `ClipboardStore`: hält, **was** kopiert wurde (Ids), nie die Kopie selbst. Einer je `DocumentStore` (`clipboardOf`), geleert, wenn der Speicher ein anderes Dokument lädt (Öffnen, Neu). Nichts geht in die Zwischenablage von Windows. |
+| `app/src/clipboard/place.ts` | Reine Rechnung: wohin die Kopie eines Körpers kommt (`placeCopy`, `placeCentre`). |
+| `app/src/clipboard/sketch-bounds.ts` | Das Rechteck um kopierte Skizzenelemente und seine Mitte (der Ankerpunkt). |
+| `app/src/clipboard/keys.ts` | `clipboardKeyAction`: welche Tastenereignisse uns gehören (rein, ohne DOM). |
+| `app/src/clipboard/use-clipboard.ts` | Verbindet die Tasten mit dem Hauptfenster: liest Auswahl und Zeiger, führt die Befehle aus, meldet Ergebnis und Ablehnung. |
+| `app/src/clipboard/notice.ts`, `ClipboardNotice.tsx` | Aus dem Grund einer Ablehnung (`details.reason`) wird der ruhige Hinweis über der Ansicht. |
+| `app/src/viewport/paste-target.ts`, `three-paste-target.ts` | Die Markierung der Zielfläche und das Ankerkreuz. |
+| `app/src/i18n/de/clipboard.ts`, `en/clipboard.ts` | Alle Texte (`steps.clipboard.*`). |
+
+## 32.2 Die Befehle
+
+| Befehl | Parameter | Wirkung |
+|---|---|---|
+| `clipboard.copy` | genau eines von `bodies` (Körper-Ids) und `elements` (Ids von Punkten, Kurven und Anordnungen der offenen Skizze) | Legt die Auswahl auf die Zwischenablage; was dort lag, ist weg. Ändert das Dokument nicht (`undo: "none"`). Projizierte Geometrie wird nicht kopiert. Maße und Abhängigkeiten zählen nicht als Elemente: Sie gehen mit den Elementen mit. |
+| `clipboard.paste` | Körper: `point` (Pflicht, mm) und optional `normal`; Skizzenelemente: `at` (Pflicht, mm) | Fügt in **einem** Schritt für Rückgängig ein. |
+
+- **Körper.** Das Einfügen ist ein Schritt `move` mit `copy: true`, gebaut mit denselben Bausteinen wie `move.create` (`commitMotion`, `moveDraftFrom`), nicht durch Aufruf dieses Befehls: Ein Befehl, der in einem laufenden Befehl einen anderen aufruft, würde ewig auf ihn warten (`CommandRegistry.run`). Der Anker ist die Mitte des Kastens (`bbox`) aller kopierten Körper, so wie sie beim Einfügen sind. Ohne `normal` kommt die Mitte des Kastens auf `point`. Mit `normal` (die nach außen zeigende Richtung der Fläche an `point`) liegt der Kasten mit der zugewandten Seite auf der Tangentialebene, nur verschoben und nicht gedreht. Im freien Raum (Zeiger über nichts) schneidet das Fenster die Zeigerlinie mit der Ebene parallel zum Boden durch den Anker des Originals; nur X und Y ändern sich.
+- **Skizzenelemente.** Nur in die offene Skizze, aus der sie stammen (`other_sketch` sonst). Das Einfügen läuft über die Änderung `copy` des Skizzeneditors (`editor.modify("copy", { ids, dx, dy })`), den Weg des Werkzeugs Verschieben mit dem Schalter „Kopieren“ (`model/sketch-modify/copy.ts`): ein Schritt für Rückgängig der Skizze, Maße und Abhängigkeiten unter den kopierten Elementen gehen mit. Der Anker ist die Mitte des Rechtecks um die Elemente.
+- Die Zwischenablage hält Verweise. `clipboard.paste` liest das Dokument, wie es dann ist: Ein Körper, der nach dem Kopieren geändert wurde, wird so eingefügt, wie er jetzt ist; einer, den es nicht mehr gibt, wird ruhig genannt, und es wird nichts eingefügt.
+- Verschiebungen werden mit höchstens 1e-6 mm geschrieben (`tidy` in `place.ts`).
+
+## 32.3 Ablehnungen
+
+Jede Ablehnung trägt `details.reason`. `notice.ts` macht daraus den Satz aus `steps.clipboard.notice…`. Eine Ablehnung ohne eigenen Grund (die Engine antwortet nicht, ein Schritt scheitert) hat keinen Hinweis: Das Fenster zeigt dann seinen gewohnten Fehlerdialog (Titel `failCopyTitle` / `failPasteTitle`).
+
+| `reason` | Wann |
+|---|---|
+| `nothing_chosen` | `clipboard.copy` ohne Auswahl (nur im Fenster). |
+| `clipboard_empty` | `clipboard.paste` ohne Inhalt. |
+| `no_open_sketch`, `sketch_open` | Skizzenelemente ohne offene Skizze; Körper bei offener Skizze. |
+| `other_sketch` | Die Elemente stammen aus einer anderen Skizze (`details.sketch`). |
+| `source_gone` | Das Original gibt es beim Einfügen nicht mehr (`details.ids`, `details.names`). |
+| `copy_source_gone` | Das Gewählte gibt es beim Kopieren nicht mehr. |
+| `on_original` | Die Kopie läge genau auf dem Original. |
+| `out_of_range` | Das Ziel liegt außerhalb der Modellgrenze (`withinModelExtent`). |
+| `projected_only`, `constraints_only` | Die Auswahl besteht nur aus projizierter Geometrie oder nur aus Maßen und Abhängigkeiten. |
+| `not_copyable` | Die Skizze kann die Auswahl nicht kopieren (`invalidCode`, `invalidParams` des Skizzenfehlers, falls vorhanden). |
+
+Nur im Fenster entstehen außerdem „der Zeiger steht nicht über der Ansicht“, „kein Punkt im Raum“ (Blick parallel zum Boden) und „es läuft noch eine Änderung“.
+
+## 32.4 Die Tasten
+
+`clipboardKeyAction` entscheidet, wie bei der Leertaste (Kapitel 16): Nur mit dem Fokus auf der Seite oder in der 3D-Ansicht, nie in einem Textfeld, einer Auswahlliste, einem Menü oder einem Dialog; `Strg` oder `Cmd` genau eines, `Umschalt` und `Alt` (auch AltGr) machen ein anderes Kürzel; eine gehaltene Taste fügt nur einmal ein; Ereignisse eines früheren Handlers und einer Eingabemethode gehören nie uns. Das Fenster liest die Auswahl erst beim Druck, nie beim Zeichnen. Ein eingefügter Körper bleibt in Ansicht, Baum und Zeitleiste gewählt (`select`, `selectStep`). Die Markierung der Zielfläche bleibt `MARK_MS` (2,5 s) oder bis zum nächsten Mausdruck oder Tastendruck; ein Hinweis bleibt `NOTICE_MS` (5 s).
+
+Tests: `tests/unit/clipboard/`, `tests/unit/commands/clipboard.test.ts` und `tests/unit/engine/clipboard-engine.test.ts`.

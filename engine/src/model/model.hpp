@@ -1,11 +1,13 @@
 // The two computing commands of protocol 2.
 //   sketch.solve  stateless: sketch in, solved sketch (states, conflicts, reference dimensions, regions) out.
-//   model.sync    the whole document in; the timeline is rebuilt in order, and every step whose resolved inputs are
-//                 unchanged since the previous rebuild comes from the cache (one entry per step). The engine keeps no
-//                 editing state: after a restart the client simply sends the document again.
+//   model.sync    the whole document in; the timeline is rebuilt in order, every step by its kind (features/feature.hpp),
+//                 and every step whose resolved inputs are unchanged since the previous rebuild comes from the cache (one
+//                 entry per step). The engine keeps no editing state: after a restart the client simply sends the document
+//                 again.
 #pragma once
 
 #include "core/errors.hpp"
+#include "features/feature.hpp"
 #include "generated/protocol.hpp"
 #include "model/analysis.hpp"
 #include "model/document.hpp"
@@ -15,6 +17,7 @@
 
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -32,8 +35,35 @@ sketch::SolveResult solveAt(const sketch::Sketch& s, const std::string& path, co
 
 Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveCommand& command, const CancelCheck& cancelled);
 
+// A body as one step left it, with its display mesh once it was shown. Part of a step's cache entry.
+struct CachedBody {
+    std::string id;
+    BodyShape shape;
+    std::optional<MeshedBody> mesh;
+};
+
+// The cache entry of one step: what its kind built for this key.
+struct CachedStep {
+    std::string key;
+    std::string reportKey;  // features::StepKey::reportOnly: part of the cache check, not of the mesh key
+    protocol::StepStatus status;
+    std::shared_ptr<const features::StepData> data;
+    std::vector<CachedBody> bodies;
+    std::vector<std::string> ended;
+};
+
 class Model {
 public:
+    // The step kinds the rebuild dispatches to; the built-in ones unless a test hands its own (it must outlive the model).
+    explicit Model(const features::Registry& registry = features::builtinRegistry()) : registry_(registry) {}
+
+    // The rebuild, in timeline order:
+    // - steps from HalfCubeDocument.rollbackBefore on are not built (state rolledBack); the bodies are those at the marker;
+    // - a step with suppressed: true is not built (state suppressed), and neither is a step that needs one that is not
+    //   built for that reason (FeatureKind::needs; state suppressed, problem upstream_suppressed naming the switched-off step);
+    // - every other step is taken from the cache when its key is unchanged (never with noCache), otherwise built;
+    // - every body that exists after the last built step is meshed (or its cached mesh reused) and listed, in the order
+    //   in which the rebuild created the bodies; bodies a step ended are listed in endedBodies.
     Answer<protocol::ModelResult> sync(const protocol::ModelSyncCommand& command, const CancelCheck& cancelled);
 
     // Analysis data of bodies built by the last sync (zebra and curvature map; curvature comb). They read the cached
@@ -42,30 +72,15 @@ public:
     Answer<protocol::EdgeCombResult> edgeComb(const protocol::AnalysisEdgeCombCommand& command, const CancelCheck& cancelled) const;
 
     // For tests: number of cached steps.
-    std::size_t cachedSteps() const { return sketches_.size() + extrudes_.size(); }
+    std::size_t cachedSteps() const { return steps_.size(); }
 
 private:
-    struct SketchStep {
-        std::string key;
-        protocol::StepStatus status;
-        bool usable = false;  // solved: its regions can be extruded
-        sketch::Sketch solved;
-        Frame frame;
-        ProfileResult profiles;
-    };
-    struct ExtrudeStep {
-        std::string key;
-        protocol::StepStatus status;
-        std::optional<BodyShape> body;
-        std::optional<MeshedBody> mesh;
-    };
+    // A body the last sync built: its entry in the cache.
+    const CachedBody* builtBody(const std::string& bodyId) const;
 
-    // The step whose result a body is, for the bodies the last sync built (body id -> step id); and that sync's revision.
-    const ExtrudeStep* builtBody(const std::string& bodyId) const;
-
-    std::map<std::string, SketchStep> sketches_;
-    std::map<std::string, ExtrudeStep> extrudes_;
-    std::map<std::string, std::string> bodyStep_;
+    const features::Registry& registry_;
+    std::map<std::string, CachedStep> steps_;    // step id -> cache entry
+    std::map<std::string, std::string> bodyStep_;  // body id -> step whose result it is, for the bodies the last sync built
     std::int64_t revision_ = 0;
 };
 

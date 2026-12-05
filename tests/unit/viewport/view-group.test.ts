@@ -42,6 +42,8 @@ class FakePane {
   disposed = false;
   readonly listeners = new Map<string, Set<Listener>>();
   readonly sketchCalls: unknown[] = [];
+  /** The ids lit by setRelated, as the last call left them. */
+  related: readonly string[] = [];
   readonly canvas: { getBoundingClientRect: () => ReturnType<typeof domRect> };
   readonly host: FakeHost;
   constructor(host: FakeHost) {
@@ -87,6 +89,9 @@ class FakePane {
   sketchLayer() {
     return {
       setSketch: (v: unknown) => this.sketchCalls.push(v),
+      setRelated: (ids: readonly string[]) => {
+        this.related = ids;
+      },
       subscribe: () => () => undefined,
     };
   }
@@ -309,7 +314,10 @@ describe("four views", () => {
 });
 
 describe("the open sketch", () => {
-  const sketch = (plane: "xy" | "xz" | "yz") => ({ sketchId: "f1", plane }) as unknown as SketchView;
+  const normals = { xy: { x: 0, y: 0, z: 1 }, xz: { x: 0, y: -1, z: 0 }, yz: { x: 1, y: 0, z: 0 } } as const;
+  const sketch = (plane: "xy" | "xz" | "yz") => ({ sketchId: "f1", plane: { kind: "originPlane", plane }, frame: { normal: normals[plane] } }) as unknown as SketchView;
+  /** A sketch on a sloped body face: no standard view looks along its normal. */
+  const sloped = { sketchId: "f2", plane: { kind: "bodyFace" }, frame: { normal: { x: 0, y: -Math.SQRT1_2, z: Math.SQRT1_2 } } } as unknown as SketchView;
   const options = { highlight: "band" as const, colour: "green" as const, showConstraints: true, showDimensions: true };
 
   it("opens in the active free view and stays there: other views cannot become active, the layout cannot change", async () => {
@@ -341,6 +349,19 @@ describe("the open sketch", () => {
     expect(paneAt(s, 2).lock).not.toBeNull();
   });
 
+  it("a sketch on a sloped body face, which no standard view looks along, opens in the free view", async () => {
+    const s = await setup(four);
+    s.group.activate(2);
+    s.group.sketchLayer().setSketch(sloped, options);
+    expect(s.group.getSketchSlot()).toBe(1);
+    expect(paneAt(s, 1).sketchCalls).toHaveLength(1);
+    s.group.sketchLayer().setSketch(null, options);
+    // An axis-parallel face (the top of a box, normal +Z) is faced by the coupled top view like the plane xy.
+    s.group.activate(0);
+    s.group.sketchLayer().setSketch(sketch("xy"), options);
+    expect(s.group.getSketchSlot()).toBe(0);
+  });
+
   it("when every view is coupled, the active one is released for the sketch and held again afterwards", async () => {
     const all: ViewLayout = { kind: "three", contents: ["top", "front", "right"], coupled: true };
     const s = await setup(all);
@@ -350,6 +371,45 @@ describe("the open sketch", () => {
     expect(paneAt(s, 2).lock).toBeNull();
     s.group.sketchLayer().setSketch(null, options);
     expect(paneAt(s, 2).lock).not.toBeNull();
+  });
+});
+
+describe("what a hovered constraint symbol lights (setRelated)", () => {
+  const plane = { sketchId: "f1", plane: { kind: "originPlane", plane: "xy" }, frame: { normal: { x: 0, y: 0, z: 1 } } } as unknown as SketchView;
+  const options = { highlight: "band" as const, colour: "green" as const, showConstraints: true, showDimensions: true };
+
+  it("goes to the pane the sketch is in, and a refused layout change leaves it there", async () => {
+    const s = await setup(four);
+    s.group.sketchLayer().setSketch(plane, options);
+    s.group.sketchLayer().setRelated?.(["l1", "l2"]);
+    expect(paneAt(s, 1).related).toEqual(["l1", "l2"]);
+    s.group.setLayoutKind("twoH");
+    s.group.activate(3);
+    expect(s.group.getLayout().kind).toBe("four");
+    expect([0, 2, 3].map((i) => paneAt(s, i).related)).toEqual([[], [], []]);
+  });
+
+  it("goes out in the old pane when the pane that is current has changed since: nothing stays lit behind", async () => {
+    const s = await setup(four);
+    s.group.sketchLayer().setSketch(plane, options);
+    s.group.sketchLayer().setRelated?.(["l1"]);
+    s.group.sketchLayer().setSketch(null, options);
+    // Another view becomes the active one; the call that switches the highlight off (the overlay leaving) arrives there.
+    s.group.activate(3);
+    s.group.sketchLayer().setRelated?.([]);
+    expect(paneAt(s, 1).related).toEqual([]);
+    expect(paneAt(s, 3).related).toEqual([]);
+  });
+
+  it("a new set in another pane takes the old one out", async () => {
+    const s = await setup(four);
+    s.group.sketchLayer().setSketch(plane, options);
+    s.group.sketchLayer().setRelated?.(["l1"]);
+    s.group.sketchLayer().setSketch(null, options);
+    s.group.activate(2);
+    s.group.sketchLayer().setRelated?.(["l9"]);
+    expect(paneAt(s, 1).related).toEqual([]);
+    expect(paneAt(s, 2).related).toEqual(["l9"]);
   });
 });
 
@@ -532,7 +592,7 @@ describe("one view shown alone", () => {
     expect(s.group.getSnapshot()).toBe(alone);
     s.group.showAll();
     await s.attach();
-    const sketch = { sketchId: "f1", plane: "xy" } as unknown as SketchView;
+    const sketch = { sketchId: "f1", plane: { kind: "originPlane", plane: "xy" }, frame: { normal: { x: 0, y: 0, z: 1 } } } as unknown as SketchView;
     const options = { highlight: "band" as const, colour: "green" as const, showConstraints: true, showDimensions: true };
     s.group.sketchLayer().setSketch(sketch, options);
     const open = s.group.getSnapshot();
@@ -545,7 +605,7 @@ describe("one view shown alone", () => {
     const s = await setup(four);
     s.group.showAlone(1);
     await s.attach();
-    const sketch = { sketchId: "f1", plane: "xy" } as unknown as SketchView;
+    const sketch = { sketchId: "f1", plane: { kind: "originPlane", plane: "xy" }, frame: { normal: { x: 0, y: 0, z: 1 } } } as unknown as SketchView;
     const options = { highlight: "band" as const, colour: "green" as const, showConstraints: true, showDimensions: true };
     s.group.sketchLayer().setSketch(sketch, options);
     expect(s.group.getSketchSlot()).toBe(0);

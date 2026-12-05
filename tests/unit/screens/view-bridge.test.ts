@@ -67,4 +67,24 @@ describe("bodyData", () => {
     const body = { id: "b2", edges: [], mesh: empty } as unknown as BodyView;
     expect(bodyData(body).edges).toBeUndefined();
   });
+
+  it("hands the corners over as the view's xyz buffer, in the order of the engine's list (the vertex id of the view is the index)", () => {
+    const empty = { positions: new Float32Array(0), normals: new Float32Array(0), indices: new Uint32Array(0), triangleFace: new Uint32Array(0), edgePoints: new Float32Array(0) };
+    const body = {
+      id: "b3",
+      edges: [],
+      mesh: empty,
+      vertices: [
+        { name: "f2:start:p1", point: { x: 0, y: 0, z: 0 } },
+        { name: "f2:start:p2", point: { x: 60, y: 1, z: 2 } },
+      ],
+    } as unknown as BodyView;
+    expect(Array.from(bodyData(body).vertices ?? [])).toEqual([0, 0, 0, 60, 1, 2]);
+  });
+
+  it("has no vertices entry for a body without corners, or from an engine that sends none", () => {
+    const empty = { positions: new Float32Array(0), normals: new Float32Array(0), indices: new Uint32Array(0), triangleFace: new Uint32Array(0), edgePoints: new Float32Array(0) };
+    expect(bodyData({ id: "b4", edges: [], mesh: empty, vertices: [] } as unknown as BodyView).vertices).toBeUndefined();
+    expect("vertices" in bodyData({ id: "b5", edges: [], mesh: empty } as unknown as BodyView)).toBe(false);
+  });
 });

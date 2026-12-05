@@ -21,10 +21,18 @@ interface Hooks {
       addLine(a: unknown, b: unknown): Promise<{ ok: boolean }>;
     } | null;
     layer: { toScreen(u: number, v: number): { x: number; y: number } } | null;
+    viewport: { setGraphics(options: Record<string, unknown>): void } | null;
   };
 }
 
 const tokensOf = (mode: Mode) => getTheme("praezision").tokens[mode];
+
+/** How far (largest channel difference) a pixel may be from the line colour mixed with the ground to count as that colour. */
+const PIXEL_MATCH = 25;
+/** The same for ruling a colour out: a line really in it is within a few levels of its mixtures, but a tint of the band beside the line can be a chance match at 25. */
+const PIXEL_MATCH_STRICT = 12;
+/** The least share of its colour at which some pixel shows that a line is there (the tint of the band beside it reaches about 0.15). */
+const LINE_SHARE = 0.5;
 
 async function openSketch(app: AppUnderTest, mode: Mode, extra = ""): Promise<Page> {
   const { page } = app;
@@ -88,13 +96,49 @@ async function shoot(page: Page) {
   const box = (await host.boundingBox())!;
   const scale = img.width / box.width;
   const pixel = (p: { x: number; y: number }): Rgb => pixelAt(img, Math.round((p.x - box.x) * scale), Math.round((p.y - box.y) * scale));
-  /** The pixel around p that is closest to `colour`: the line's own colour, wherever the anti-aliasing put it (3 px each way). */
-  const closest = (p: { x: number; y: number }, colour: Rgb): number => {
-    let best = Infinity;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) best = Math.min(best, colourDistance(pixel({ x: p.x + dx, y: p.y + dy }), colour));
+  /**
+   * How much of `colour` the line around p shows, 0 to 1, whatever its sub-pixel position. A line about two device pixels wide covers a
+   * pixel only partly (a thin line is anti-aliased, so with the line on a pixel border no pixel shows its full colour, and in the light
+   * themes, where the lines are far from the ground, even a quarter missing is a large step): a pixel of it is the ground mixed with the
+   * line colour, `ground + share * (colour - ground)`. Of the pixels around p (3 px each way) those within `tolerance` of such a mixture
+   * (largest channel difference, share clamped to 0 .. 1) are in the colour; the answer is the largest share among them, 0 when none is.
+   * Another colour is not near its own mixture at any share, so it answers about 0.
+   */
+  const shareOf = (p: { x: number; y: number }, colour: Rgb, ground: Rgb, tolerance = PIXEL_MATCH): number => {
+    const m = [colour[0] - ground[0], colour[1] - ground[1], colour[2] - ground[2]] as const;
+    const mm = m[0] * m[0] + m[1] * m[1] + m[2] * m[2];
+    let best = 0;
+    for (let dy = -3; dy <= 3; dy++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const q = pixel({ x: p.x + dx, y: p.y + dy });
+        const d = [q[0] - ground[0], q[1] - ground[1], q[2] - ground[2]] as const;
+        const share = Math.min(1, Math.max(0, (d[0] * m[0] + d[1] * m[1] + d[2] * m[2]) / mm));
+        const off = Math.max(Math.abs(d[0] - share * m[0]), Math.abs(d[1] - share * m[1]), Math.abs(d[2] - share * m[2]));
+        if (off <= tolerance && share > best) best = share;
+      }
+    }
     return best;
   };
-  return { pixel, closest };
+  /** The pixel around p that is closest to `colour` (3 px each way): the core of a line that is wide enough to have one. */
+  const nearest = (p: { x: number; y: number }, colour: Rgb): Rgb => {
+    let best: Rgb = pixel(p);
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+      const q = pixel({ x: p.x + dx, y: p.y + dy });
+      if (colourDistance(q, colour) < colourDistance(best, colour)) best = q;
+    }
+    return best;
+  };
+  /** The largest channel difference between this picture and `other` inside the rectangle (page coordinates, 1 px grown). */
+  const differenceFrom = (other: { image: ReturnType<typeof decodePng> }, rect: { x0: number; y0: number; x1: number; y1: number }): number => {
+    let worst = 0;
+    for (let y = Math.floor((rect.y0 - box.y) * scale) - 1; y <= Math.ceil((rect.y1 - box.y) * scale) + 1; y++) {
+      for (let x = Math.floor((rect.x0 - box.x) * scale) - 1; x <= Math.ceil((rect.x1 - box.x) * scale) + 1; x++) {
+        worst = Math.max(worst, colourDistance(pixelAt(img, x, y), pixelAt(other.image, x, y)));
+      }
+    }
+    return worst;
+  };
+  return { pixel, shareOf, nearest, image: img, differenceFrom };
 }
 
 const statusOf = (page: Page) => page.getByTestId("sketch-status");
@@ -121,9 +165,9 @@ for (const mode of ["light", "dark"] as const) {
 
     const band = await shoot(page);
     const edge = await at(page, -40, 20);
-    expect(band.closest(edge, under), "the bottom edge is drawn in the colour of the under-constrained lines").toBeLessThan(40);
-    expect(band.closest(edge, hexToRgb(tokens.sketchFullBlue)), "and it is no longer the old blue").toBeGreaterThan(60);
-    expect(band.closest(edge, hexToRgb(tokens.sketchFull)), "nor the green of a fully constrained line").toBeGreaterThan(60);
+    expect(band.shareOf(edge, under, bg), "the bottom edge is drawn in the colour of the under-constrained lines").toBeGreaterThan(LINE_SHARE);
+    expect(band.shareOf(edge, hexToRgb(tokens.sketchFullBlue), bg, PIXEL_MATCH_STRICT), "and it is no longer the old blue").toBeLessThan(LINE_SHARE);
+    expect(band.shareOf(edge, hexToRgb(tokens.sketchFull), bg, PIXEL_MATCH_STRICT), "nor the green of a fully constrained line").toBeLessThan(LINE_SHARE);
     // The inner band: right inside the contour the ground is tinted (reddish), further in the middle of the area it is not.
     const inside = band.pixel(await at(page, -40, 20, 0, -3.5));
     expect(colourDistance(inside, bg), "a band along the inside of the closed loop").toBeGreaterThan(14);
@@ -140,6 +184,30 @@ for (const mode of ["light", "dark"] as const) {
   });
 }
 
+test("the drawing of a sketch does not depend on tone mapping, environment light, ground shadow or ambient occlusion", async ({ app }) => {
+  // Lines, band and fill are work graphics: their colours come from the theme alone. The effects of the graphics levels light and shade the
+  // bodies; none of them may reach the sketch (the colour set for a line would not be the one on the screen, and its contrast with the ground
+  // would no longer be the one the theme guarantees).
+  const page = await openSketch(app, "light");
+  const drawn = await page.evaluate(() => (window as unknown as Hooks).__halfcube!.editor!.addRectangle({ x: -60, y: 20 }, { x: -20, y: 50 }));
+  expect(drawn.ok).toBe(true);
+  await page.keyboard.press("Escape");
+  await setFill(page);
+  const plain = { toneMapping: false, environment: false, groundShadow: false, shadowMapSize: 2048, resolutionScale: 1, restSamples: 0, ambientOcclusion: false, reflections: false };
+  const effects = { ...plain, toneMapping: true, environment: true, groundShadow: true, ambientOcclusion: true };
+  const setGraphics = (g: typeof plain) => page.evaluate((x) => (window as unknown as Hooks).__halfcube!.viewport!.setGraphics(x), g);
+  await setGraphics(plain);
+  await page.waitForTimeout(800);
+  const without = await shoot(page);
+  await setGraphics(effects);
+  await page.waitForTimeout(1500);
+  const withEffects = await shoot(page);
+  const [a, b] = [await at(page, -60, 20), await at(page, -20, 50)];
+  const rect = { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) };
+  expect(withEffects.differenceFrom(without, rect), "the lines and the fill look the same with every effect on").toBeLessThanOrEqual(2);
+  expect(app.errors).toEqual([]);
+});
+
 test("an open chain of lines is light red and gets no highlight, band or fill", async ({ app }) => {
   const tokens = tokensOf("light");
   const page = await openSketch(app, "light");
@@ -153,7 +221,7 @@ test("an open chain of lines is light red and gets no highlight, band or fill", 
   await page.keyboard.press("Escape");
   const bg = hexToRgb(tokens.viewport);
   const band = await shoot(page);
-  expect(band.closest(await at(page, -40, 20), hexToRgb(tokens.sketchUnder)), "the open chain is drawn light red").toBeLessThan(40);
+  expect(band.shareOf(await at(page, -40, 20), hexToRgb(tokens.sketchUnder), bg), "the open chain is drawn light red").toBeGreaterThan(LINE_SHARE);
   expect(colourDistance(band.pixel(await at(page, -40, 20, 0, -4)), bg), "no band beside it").toBeLessThan(10);
   expect(colourDistance(band.pixel(await at(page, -40, 35)), bg), "no area where nothing is closed").toBeLessThan(10);
   await setFill(page);
@@ -181,9 +249,10 @@ for (const mode of ["light", "dark"] as const) {
     await page.keyboard.press("Escape");
     const bg = hexToRgb(tokens.viewport);
     const shot = await shoot(page);
-    const edge = await at(page, -30, 0);
-    expect(shot.closest(edge, hexToRgb(tokens.sketchFull)), "fully constrained lines are green").toBeLessThan(40);
-    expect(shot.closest(edge, hexToRgb(tokens.sketchUnder)), "not the under-constrained red").toBeGreaterThan(60);
+    // The left edge: the bottom one lies on the origin axis, whose red is no help for telling green from the under-constrained red.
+    const edge = await at(page, -60, 20);
+    expect(shot.shareOf(edge, hexToRgb(tokens.sketchFull), bg), "fully constrained lines are green").toBeGreaterThan(LINE_SHARE);
+    expect(shot.shareOf(edge, hexToRgb(tokens.sketchUnder), bg, PIXEL_MATCH_STRICT), "not the under-constrained red").toBeLessThan(LINE_SHARE);
     const inside = shot.pixel(await at(page, -30, 0, 0, -3.5));
     expect(colourDistance(inside, bg)).toBeGreaterThan(14);
     expect(inside[1], "the band is green").toBeGreaterThan(inside[0]);
@@ -212,7 +281,10 @@ test("a conflict is a different colour than the under-constrained lines, and the
   const b = view.points.find((p) => p.id === over!.p2)!;
   const shot = await shoot(page);
   const mid = await at(page, (a.x + b.x) / 2, (a.y + b.y) / 2);
-  expect(shot.closest(mid, hexToRgb(tokens.sketchOver)), "a conflicting line is drawn in the conflict colour").toBeLessThan(40);
-  expect(shot.closest(mid, hexToRgb(tokens.sketchUnder)), "which is clearly not the under-constrained one").toBeGreaterThan(30);
+  // The conflict line is the thick one: some pixel shows its full colour. Its anti-aliased fringe is a blend with the ground and
+  // passes through the under-constrained colour on its way, so only that core says which colour the line has.
+  const core = shot.nearest(mid, hexToRgb(tokens.sketchOver));
+  expect(colourDistance(core, hexToRgb(tokens.sketchOver)), "a conflicting line is drawn in the conflict colour").toBeLessThan(40);
+  expect(colourDistance(core, hexToRgb(tokens.sketchUnder)), "which is clearly not the under-constrained one").toBeGreaterThan(30);
   expect(app.errors).toEqual([]);
 });

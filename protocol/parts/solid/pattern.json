@@ -1,0 +1,49 @@
+{
+  "$comment": "The pattern step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "PatternPlace": {
+      "doc": "One place of a pattern by its position in the layout, never by the order copies are made in: index1 along the first direction (or around the axis, or along the path), index2 along the second direction of a rectangular pattern. The place of the source is index1 0 (and index2 0).",
+      "fields": {
+        "index1": { "type": "integer", "minimum": 0 },
+        "index2": { "type": "integer", "minimum": 0, "optional": true, "doc": "rectangular only. Absent: 0." }
+      }
+    },
+    "PatternFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "Copies of bodies or of the tool bodies of earlier steps, laid out in rows, around an axis or along a path (in rows and around an axis also with a progression: the copies grow or shrink and their distance changes evenly from place to place), combined by the operation (BodyOperation; newBody makes one body per copy of each object: body names the first, the others are the bodies the components list as created by this step, in the order of the places (index1 fastest, then index2; the source place and skipped places left out) and within a place in the order of objects). A copy of a step is all of its tool bodies together, as one body.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "pattern" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "source": { "type": "string", "enum": ["bodies", "steps"], "doc": "bodies: the bodies as the steps before left them; steps: the tool bodies of earlier body steps (what they made before joining or cutting)." },
+        "objects": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies or of earlier steps, as source says; not empty." },
+        "layout": { "type": "string", "enum": ["rectangular", "circular", "path"] },
+        "direction1": { "ref": "GeomRef", "optional": true, "doc": "rectangular: the first direction (GeomRef as an axis)." },
+        "direction2": { "ref": "GeomRef", "optional": true, "doc": "rectangular: the second direction. Absent: one row." },
+        "axis": { "ref": "GeomRef", "optional": true, "doc": "circular: the axis (GeomRef as an axis)." },
+        "path": { "type": "array", "items": { "ref": "GeomRef" }, "optional": true, "doc": "path: the path chain in order (sketch curves or body edges)." },
+        "count1": { "ref": "Scalar", "doc": "Places along the first direction (around the axis, along the path), the source included; a whole number of at least 2." },
+        "count2": { "ref": "Scalar", "optional": true, "doc": "rectangular with direction2: places along it, the source included." },
+        "distribution": { "type": "string", "enum": ["spacing", "extent"], "doc": "spacing: spacing1 and spacing2 are the distance (circular: the angle) from one place to the next; extent: from the first place to the last." },
+        "spacing1": { "ref": "Quantity", "doc": "mm (circular: deg) as distribution says." },
+        "spacing2": { "ref": "Quantity", "optional": true },
+        "sizeStart": { "ref": "Scalar", "optional": true, "doc": "rectangular and circular: the size at place 0 in percent of the source, at least 1. The size changes evenly along the first direction (around the axis): place i has sizeStart + (sizeEnd - sizeStart) x i / (count1 - 1), the same in every row. A copy is scaled about the centre of the sources (the centre of mass of all objects together) before it is moved to its place. The source itself is never changed, so a start other than 100 changes only the sizes of the copies. Absent: 100." },
+        "sizeEnd": { "ref": "Scalar", "optional": true, "doc": "rectangular and circular: the size at the last place (count1 - 1) in percent of the source, at least 1. Absent: 100." },
+        "spacingEnd": { "ref": "Quantity", "optional": true, "doc": "rectangular with distribution spacing: the distance (mm) from the next-to-last place to the last one along the first direction, not 0 and with the sign of spacing1. The distances between neighbours (centre to centre) then change evenly from spacing1 to spacingEnd: from place k to place k + 1 it is spacing1 + (spacingEnd - spacing1) x k / (count1 - 2); with 2 places only spacing1 counts. Absent: spacing1 between all places." },
+        "radiusStart": { "ref": "Quantity", "optional": true, "doc": "circular: the distance (mm, at least 0) of the centre of place 0 from the axis. The distance changes evenly around the axis: place i lies at radiusStart + (radiusEnd - radiusStart) x i / (count1 - 1); a copy is moved straight away from the axis (or towards it) until its centre lies at that distance, then turned to its place, so the places form a spiral. The source itself is never moved. Absent: the distance of the centre of the sources from the axis." },
+        "radiusEnd": { "ref": "Quantity", "optional": true, "doc": "circular: the distance (mm, at least 0) of the centre of the last place from the axis. Absent: as radiusStart." },
+        "orientation": { "type": "string", "enum": ["identical", "path"], "optional": true, "doc": "path only: identical keeps every copy turned as the source is; path turns each copy with the path, as the direction of the path at its place differs from the direction at the start of the path. Absent: identical." },
+        "skipped": { "type": "array", "items": { "ref": "PatternPlace" }, "optional": true, "doc": "Places left out (never the place of the source). Absent: none." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "pattern_overlap_none", "doc": "A pattern that joins: a copy touches neither the target body nor another copy, so the result would be separate solids. refs: the place (index1, index2 as text)." },
+    { "code": "pattern_too_many", "doc": "A pattern or a mirror would make more solids than one such step may (at most 1000). The count is the places times the solids of all objects together (a pattern: every place but the source place and the skipped places; a mirror: one place), where a body counts its solids and a step (source steps) all the solids of its tool bodies together (a pattern of an earlier pattern copies all of its copies), and an object without a solid counts as one; so a chain of patterns and mirrors cannot multiply past the limit. The document check refuses nothing for it: a pattern whose places times objects is over the limit fails with this problem before anything is made, and every other count is known only when the objects are gathered, still before any copy is made. Every copied solid costs a boolean operation. refs: the step. values: copies (that count of solids), allowed (the limit)." },
+    { "code": "pattern_path_too_short", "doc": "A pattern along a path: the places reach beyond the end of the path (an open path, or a closed one where the places would run past the start again). refs: the step. values: needed (mm along the path to the last place), length (mm, the length of the path)." },
+    { "code": "pattern_centre_on_axis", "doc": "A circular pattern with a radius (radiusStart or radiusEnd) that moves the copies: the centre of the sources lies on the axis, so there is no direction to move them away from it. refs: the step." },
+    { "code": "pattern_directions_parallel", "doc": "A rectangular pattern: its two directions are parallel as they lie at this point of the timeline, so the places of the two rows would lie on one line. refs: the step." }
+  ],
+  "unionVariants": { "Feature": ["PatternFeature"] }
+}

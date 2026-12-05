@@ -1,6 +1,6 @@
 // "What is still missing" (roadmap item "Skizzenpalette sagt genau, was noch fehlt"). Collapsed by default: a small chip in the status
 // line of the palette tells at a glance (a count of open things, a check when everything is determined, a warning triangle only
-// for a real problem); a click opens the list over the view under the palette - the palette itself never changes size, so nothing
+// for a real problem); a click opens the list under the palette (the column scrolls where the height does not fit) - the palette itself never changes size, so nothing
 // moves. The list names what is still free in plain words and names the shapes ("Kreis 2 lässt sich noch verschieben"). An entry
 // lights up the elements it is about while the pointer or the focus is on it; a click selects them and brings them into sight.
 import { useEffect, useRef } from "react";
@@ -9,7 +9,7 @@ import type { SketchView } from "../../model/index.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
-import { chipState, missingList, MISSING_SHOWN } from "./missing-model.ts";
+import { chipState, hasUncoveredCurves, isNotAnalysed, missingList, MISSING_SHOWN } from "./missing-model.ts";
 import type { SketchSession } from "./session.ts";
 
 export const MISSING_LIST_ID = "sketch-missing-list";
@@ -29,6 +29,7 @@ export function MissingChip({ view, open, onToggle }: MissingChipProps) {
       {state.kind === "none" ? null : (
         <Tip
           align="end"
+          fixed
           label={`${t("sketch.missing.heading")}: ${state.kind === "open" ? t("sketch.missing.chip.open", { count: state.count }) : state.kind === "full" ? t("sketch.missing.chip.full") : t("sketch.missing.chip.problem")}. ${open ? t("sketch.missing.chip.hide") : t("sketch.missing.chip.show")}.`}
         >
           <button
@@ -106,7 +107,7 @@ export function SketchMissing({ session, view, open, onClose }: SketchMissingPro
           onClose();
         }
       }}
-      className="pointer-events-auto max-h-[360px] overflow-auto rounded-card border border-line-strong bg-surface text-[12px] leading-[1.35] shadow-card"
+      className="pointer-events-auto shrink-0 overflow-hidden rounded-card border border-line-strong bg-surface text-[12px] leading-[1.35] shadow-card"
     >
       <div className="border-b border-line py-1.5 pr-3 pl-3.5 text-[11.5px] font-semibold text-muted">{t("sketch.missing.heading")}</div>
       {state.kind === "full" ? (
@@ -145,6 +146,16 @@ export function SketchMissing({ session, view, open, onClose }: SketchMissingPro
           </li>
         ))}
       </ul>
+      {state.kind === "open" && hasUncoveredCurves(view) ? (
+        <p className="border-t border-line py-2 pr-3 pl-3.5 text-muted" data-testid="missing-uncovered">
+          {t("sketch.missing.uncovered")}
+        </p>
+      ) : null}
+      {state.kind === "open" && isNotAnalysed(view) ? (
+        <p className="py-2 pr-3 pl-3.5 text-muted" data-testid="missing-not-analysed">
+          {t("sketch.missing.notAnalysed", { count: state.count })}
+        </p>
+      ) : null}
       {rest > 0 ? (
         <p className="border-t border-line py-1.5 pr-3 pl-3.5 text-muted" data-testid="missing-more">
           {t("sketch.missing.more", { count: rest })}

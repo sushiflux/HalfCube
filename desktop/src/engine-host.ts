@@ -7,6 +7,15 @@
 // from MAX_REQUEST_ID, the page's count up from 1 (ids.ts), and pongs for the host's ids are consumed here and never
 // reach the page.
 //
+// Cancel watch: pings cannot see an engine that is stuck in work it cannot interrupt (one phase of the sketch solver, one
+// kernel operation): its reader thread still answers. When the user cancels a request, the page first says so
+// ({ kind: "watchCancel", target }) and then sends the cancel. As soon as the engine answers that cancel with state
+// "running", the request has CANCEL_GRACE_MS to answer; otherwise the engine is stopped and reported as a hang with
+// stuckRequest = target. The answer to the request can arrive before the cancelResult (the engine's reader and compute
+// threads write independently), so the ids answered last are remembered and such a cancel arms nothing. Cancels the page
+// makes on its own (a superseded request) are not watched: fast dragging in a large sketch would restart the engine again and
+// again.
+//
 // Restart: the host never restarts the engine on its own, because the page has to repeat its handshake and decide what
 // to redo. After a crash or hang the page gets an "exit" message and the port closes; the page's session (session.ts)
 // asks for a new engine through start(), which kills a previous one of the same host first.
@@ -14,7 +23,7 @@
 // This file has no Electron imports: the channel to the page is injected (engine-ipc.ts supplies the Electron one,
 // the tests a Node one).
 import type { FromMain, StartEngineResult, ToMain } from "../../app/src/engine/bridge.ts";
-import { MAX_REQUEST_ID, PING_INTERVAL_MS, PING_TIMEOUT_MS } from "../../app/src/engine/generated/protocol.ts";
+import { CANCEL_GRACE_MS, MAX_REQUEST_ID, PING_INTERVAL_MS, PING_TIMEOUT_MS } from "../../app/src/engine/generated/protocol.ts";
 import { HOST_ID_FLOOR } from "../../app/src/engine/ids.ts";
 import type { ExitInfo } from "../../app/src/engine/transport.ts";
 import { NativeTransport } from "./native-transport.ts";
@@ -45,6 +54,8 @@ export interface EngineHostOptions {
   log?: (line: string) => void;
   pingIntervalMs?: number;
   pingTimeoutMs?: number;
+  /** Time a request cancelled by the user has to answer after the engine reported it running (ms). Default CANCEL_GRACE_MS. */
+  cancelGraceMs?: number;
   /** Delay before the port closes after an exit report, so the report can leave first (ms). */
   closeDelayMs?: number;
 }
@@ -58,7 +69,17 @@ interface Running {
   /** Outstanding liveness ping: id and send time (performance.now). */
   ping: { id: number; sentAt: number } | null;
   ended: boolean;
+  /** Requests the user cancelled whose cancelResult has not arrived yet. */
+  userCancels: Set<number>;
+  /** Grace timers of cancelled requests the engine reported running, by request id. */
+  graceTimers: Map<number, NodeJS.Timeout>;
+  /** The page's request ids answered last (oldest first), so a late cancelResult arms nothing. */
+  answered: number[];
+  answeredSet: Set<number>;
 }
+
+/** How many answered request ids the host remembers for the cancel watch. */
+const ANSWERED_MEMORY = 256;
 
 const isPayload = (v: unknown): v is ArrayBuffer | ArrayBufferView | null => v === null || v instanceof ArrayBuffer || ArrayBuffer.isView(v);
 
@@ -76,11 +97,13 @@ export class EngineHost {
   private readonly opts: EngineHostOptions;
   private readonly pingIntervalMs: number;
   private readonly pingTimeoutMs: number;
+  private readonly cancelGraceMs: number;
 
   constructor(opts: EngineHostOptions) {
     this.opts = opts;
     this.pingIntervalMs = opts.pingIntervalMs ?? PING_INTERVAL_MS;
     this.pingTimeoutMs = opts.pingTimeoutMs ?? PING_TIMEOUT_MS;
+    this.cancelGraceMs = opts.cancelGraceMs ?? CANCEL_GRACE_MS;
   }
 
   /** Process id of the running engine, for tests and diagnostics. */
@@ -114,7 +137,19 @@ export class EngineHost {
       return { ok: false, message: "A newer engine start replaced this one." };
     }
     const channel = this.opts.createChannel();
-    const r: Running = { generation, transport, port: channel.host, timer: null, helloDone: false, ping: null, ended: false };
+    const r: Running = {
+      generation,
+      transport,
+      port: channel.host,
+      timer: null,
+      helloDone: false,
+      ping: null,
+      ended: false,
+      userCancels: new Set(),
+      graceTimers: new Map(),
+      answered: [],
+      answeredSet: new Set(),
+    };
     this.running = r;
 
     transport.onMessage = (header, payload) => this.fromEngine(r, header, payload);
@@ -164,6 +199,16 @@ export class EngineHost {
       this.end(r, null);
       return;
     }
+    if (m && m.kind === "watchCancel") {
+      const target = (m as { target?: unknown }).target;
+      if (typeof target === "number" && Number.isInteger(target) && target > 0 && target < HOST_ID_FLOOR) {
+        // Already answered: there is nothing left to stop.
+        if (!r.answeredSet.has(target)) r.userCancels.add(target);
+      } else {
+        this.opts.log?.(`engine ${r.generation}: ignored a cancel watch from the page without a valid request id`);
+      }
+      return;
+    }
     if (!m || m.kind !== "msg" || typeof m.header !== "string" || !isPayload(m.payload ?? null)) {
       this.opts.log?.(`engine ${r.generation}: ignored a message from the page that is not a valid engine message`);
       return;
@@ -191,12 +236,63 @@ export class EngineHost {
       if (r.ping && replyTo === r.ping.id) r.ping = null;
       return;
     }
+    if (replyTo !== null) {
+      if (type === "cancelResult") {
+        this.cancelAnswered(r, header);
+      } else {
+        // Every message with replyTo is the final answer to that request (the protocol has no interim messages).
+        this.rememberAnswer(r, replyTo);
+      }
+    }
     if (type === "helloResult" && !r.helloDone) {
       r.helloDone = true;
       r.timer = setInterval(() => this.watchdog(r), this.pingIntervalMs);
     }
     // MessagePortMain can only transfer ports, so the payload is copied once into the page.
     r.port.postMessage({ kind: "msg", header, payload });
+  }
+
+  /** A request was answered: its grace ends, and a cancelResult that arrives later arms nothing. */
+  private rememberAnswer(r: Running, id: number): void {
+    const timer = r.graceTimers.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      r.graceTimers.delete(id);
+    }
+    r.userCancels.delete(id);
+    if (r.answeredSet.has(id)) return;
+    r.answered.push(id);
+    r.answeredSet.add(id);
+    if (r.answered.length > ANSWERED_MEMORY) r.answeredSet.delete(r.answered.shift() as number);
+  }
+
+  /** The engine answered a cancel: when the user cancelled a request that is still running, its grace starts. */
+  private cancelAnswered(r: Running, header: string): void {
+    let target: unknown;
+    let state: unknown;
+    try {
+      const h = JSON.parse(header) as { target?: unknown; state?: unknown };
+      target = h.target;
+      state = h.state;
+    } catch {
+      return;
+    }
+    if (typeof target !== "number" || !r.userCancels.has(target)) return;
+    r.userCancels.delete(target);
+    // "queued" and "notFound" end at once inside the engine; only a running request can be stuck.
+    if (state !== "running" || r.answeredSet.has(target) || r.graceTimers.has(target)) return;
+    const timer = setTimeout(() => {
+      r.graceTimers.delete(target);
+      this.end(r, {
+        kind: "hang",
+        message:
+          `The engine did not stop request ${target} within ${this.cancelGraceMs / 1000} s after it was cancelled ` +
+          `and was stopped. Its process id was ${r.transport.pid ?? "unknown"}.`,
+        stuckRequest: target,
+        diagnostics: r.transport.diagnostics,
+      });
+    }, this.cancelGraceMs);
+    r.graceTimers.set(target, timer);
   }
 
   private watchdog(r: Running): void {
@@ -228,6 +324,8 @@ export class EngineHost {
     if (r.ended) return;
     r.ended = true;
     if (r.timer) clearInterval(r.timer);
+    for (const timer of r.graceTimers.values()) clearTimeout(timer);
+    r.graceTimers.clear();
     r.transport.onExit = null;
     r.transport.onMessage = null;
     r.transport.kill();

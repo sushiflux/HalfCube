@@ -36,6 +36,17 @@ describe("failureWords", () => {
     expect(`${words.reason} ${words.cause} ${words.detail}`).not.toMatch(/\bf[234]\b/);
   });
 
+  it("sketch_unsupported: a sketch the solver cannot map as it stands is said in words with the elements it names", () => {
+    const failure = stepFailure([step("f1", "error", "sketch_unsupported", ["t1", "l1", "l2"])], "f1")!;
+    const de = failureWords(german, failure, name);
+    expect(de.reason).toContain("lässt sich so nicht lösen");
+    expect(de.reason).toContain("t1, l1, l2");
+    expect(de.reason).not.toContain("{refs}");
+    const en = failureWords(english, failure, name);
+    expect(en.reason).toContain("cannot be solved this way");
+    expect(en.reason).toContain("t1, l1, l2");
+  });
+
   it("a code this version does not know shows the engine\x27s own sentence", () => {
     const words = failureWords(german, stepFailure([step("f2", "error", "something_new")], "f2")!, name);
     expect(words.reason).toBe("engine: something_new");

@@ -1,0 +1,24 @@
+{
+  "$comment": "The sweep step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "SweepFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "A closed profile swept along a path into a tool body (BodyOperation). The whole path is swept in one kernel call; a path the kernel cannot follow is reported, never repaired piece by piece.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "sweep" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "profiles": { "type": "array", "items": { "ref": "ProfileRef" }, "doc": "The closed regions to sweep, of one sketch; not empty." },
+        "path": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "The path as a chain in order: sketch curves (SketchCurveGeomRef) or body edges (BodyEdgeGeomRef), each joined to the next at an end; not empty." },
+        "orientation": { "type": "string", "enum": ["frenet", "fixed"], "doc": "frenet: the profile turns with the path (its Frenet frame); fixed: it keeps its direction in space." },
+        "twist": { "ref": "Quantity", "optional": true, "doc": "deg the profile turns around the path from its start to its end. Absent: 0." },
+        "scale": { "ref": "Scalar", "optional": true, "doc": "Size of the profile at the end of the path relative to its start, greater than 0. Absent: 1." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "sweep_self_intersects", "doc": "Sweeping: the swept body would run into itself (the path bends tighter than the profile is wide, or crosses itself). refs: the path elements where the kernel found it, when known." }
+  ],
+  "unionVariants": { "Feature": ["SweepFeature"] }
+}

@@ -955,11 +955,26 @@ for (const renderer of renderers) {
             }),
           frames,
         );
-      /** The best of three runs of back-to-back frames without waiting for the screen (the GPU and CPU time of one frame). */
-      const gpuFrames = async () => {
+      /**
+       * The GPU and CPU time of one frame (back-to-back frames without waiting for the screen): one run that is thrown away (the pipelines and caches
+       * of this size warm up in it), then five runs of 40 frames; every run is returned. Each side (one view, four views) is measured in two rounds
+       * between which the layout is switched, so a stretch of load from another program on this PC cannot hit only one side.
+       */
+      const gpuRuns = async (): Promise<number[]> => {
+        await page.evaluate(() => (window as unknown as Hooks).__halfcube.viewport!.benchmarkFrames(40, 3, "motion"));
         const runs: number[] = [];
-        for (let r = 0; r < 3; r++) runs.push((await page.evaluate(() => (window as unknown as Hooks).__halfcube.viewport!.benchmarkFrames(40, 3, "motion"))).msPerFrame);
-        return Math.min(...runs);
+        for (let r = 0; r < 5; r++) runs.push((await page.evaluate(() => (window as unknown as Hooks).__halfcube.viewport!.benchmarkFrames(40, 3, "motion"))).msPerFrame);
+        return runs;
+      };
+      /**
+       * The cost of a frame is the fastest run: load from other programs on this PC (a stall of 25 to 35 ms per frame lasting several runs was
+       * seen) only ever makes a run slower, so the minimum of many runs is the stable value and a median is moved by such a stall. The bound below
+       * is compared on these values, unchanged.
+       */
+      const median = (xs: number[]): number => {
+        const sorted = [...xs].sort((x, y) => x - y);
+        const mid = sorted.length >> 1;
+        return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
       };
       /** Milliseconds from a camera change of the active view until every view has finished its rest image. */
       const restTime = () =>
@@ -975,7 +990,7 @@ for (const renderer of renderers) {
 
       const oneBytes = await page.evaluate(() => (window as unknown as Hooks).__halfcube.viewport!.resourceStats().bufferBytes);
       const one = await orbitFrames(90);
-      const oneGpu = await gpuFrames();
+      const oneRuns = await gpuRuns();
       const oneRest = Math.min(await restTime(), await restTime());
 
       await chooseLayout(page, "four", 4);
@@ -986,7 +1001,7 @@ for (const renderer of renderers) {
       const idleCounts = () => page.evaluate(() => [0, 2, 3].map((s) => (window as unknown as Hooks).__halfcube.viewport!.paneViewport(s)!.renderCount));
       const before = await idleCounts();
       const four = await orbitFrames(90);
-      const fourGpu = await gpuFrames();
+      const fourRuns = await gpuRuns();
       const after = await idleCounts();
       const fourRest = Math.min(await restTime(), await restTime());
       // Every view's camera changes at once: until all four rest images are finished.
@@ -1005,13 +1020,24 @@ for (const renderer of renderers) {
       const fourBytes = await page.evaluate(() => (window as unknown as Hooks).__halfcube.viewport!.resourceStats().bufferBytes);
       const starts = await page.evaluate(() => [0, 1, 2, 3].map((s) => (window as unknown as Hooks).__halfcube.viewport!.paneViewport(s)!.backend.initMs));
 
+      // Second round: back to one view, then four again; the pooled runs of each side are what is compared.
+      await chooseLayout(page, "one", 1);
+      oneRuns.push(...(await gpuRuns()));
+      await chooseLayout(page, "four", 4);
+      await page.mouse.click((await quietPoint(page, 1)).x, (await quietPoint(page, 1)).y);
+      expect(await activeSlot(page)).toBe(1);
+      await page.evaluate(() => (window as unknown as Hooks).__halfcube.viewport!.whenIdle());
+      fourRuns.push(...(await gpuRuns()));
+      const oneGpu = Math.min(...oneRuns);
+      const fourGpu = Math.min(...fourRuns);
+
       const f = (x: number) => x.toFixed(2);
       test.info().annotations.push({
         type: "measurement",
         description:
           `orbit, 1 view: ${f(one.meanMs)} ms mean, ${f(one.p95Ms)} ms p95, CPU ${f(one.meanCpuMs)} ms (${one.frames} frames); ` +
           `orbit, 4 views (the moving one): ${f(four.meanMs)} ms mean, ${f(four.p95Ms)} ms p95, CPU ${f(four.meanCpuMs)} ms (${four.frames} frames); ` +
-          `GPU+CPU per frame without the screen: 1 view ${f(oneGpu)} ms, 4 views (moving one) ${f(fourGpu)} ms; ` +
+          `GPU+CPU per frame without the screen (fastest of 10 runs in two rounds): 1 view ${f(oneGpu)} ms (median ${f(median(oneRuns))}), 4 views (moving one) ${f(fourGpu)} ms (median ${f(median(fourRuns))}); runs 1 view ${oneRuns.map(f).join("/")}, 4 views ${fourRuns.map(f).join("/")}; ` +
           `rest image after a camera change: 1 view ${f(oneRest)} ms, 4 views ${f(fourRest)} ms; all four views at once ${f(allRest)} ms; ` +
           `400 bodies; GPU buffers: 1 view ${(oneBytes / 1024).toFixed(0)} KiB, 4 views ${(fourBytes / 1024).toFixed(0)} KiB; start of each view ${starts.map((x) => x.toFixed(0)).join(", ")} ms; ` +
           `frames of the three resting views while orbiting: ${after.map((a, i) => a - before[i]!).join(", ")}`,

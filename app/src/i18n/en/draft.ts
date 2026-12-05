@@ -1,0 +1,67 @@
+// English texts of the step kind "draft" (steps.draft.*), typed against de/draft.ts.
+import type { StepTexts } from "../types.ts";
+
+const draft: StepTexts<"draft"> = {
+  title: "Draft",
+  toolLabel: "Draft",
+  toolTip: "Draft: tilt faces of a body against a pull direction",
+  dialogLabel: "Draft",
+  close: "Close the “Draft” window",
+  stepName: "Draft{n}",
+  noBody: "There is no body yet whose faces can be tilted.",
+  faces: "Faces",
+  facesNone: "No face chosen",
+  facesTip:
+    "Clicking more faces of the same body adds them; clicking a chosen face takes it out again. Faces that join a chosen face smoothly (a fillet, for example) are tilted along with it, even if you do not choose them.",
+  faceChosen: "Face · {body}",
+  facesLost: "A chosen face no longer exists on the body at this point of the timeline. Choose the faces again.",
+  facesAmbiguous: "An earlier step cut a chosen face into pieces. Choose the faces again.",
+  facesUnsuitable: "These faces cannot be tilted. Planar, cylindrical and conical faces can be tilted; choose other faces.",
+  neutral: "Neutral plane",
+  neutralNone: "No plane chosen",
+  neutralTip:
+    "The plane that stays where it is: the chosen faces turn about the line where they meet it. Click a planar face, an origin plane or a construction plane.",
+  neutralLost: "The chosen neutral plane is no longer there at this place of the timeline. Choose it again.",
+  neutralAmbiguous: "An earlier step cut the neutral plane into pieces. Choose it again.",
+  neutralUnsuitable: "The chosen neutral plane does not fit at this place of the timeline. Choose a planar face, an origin plane or a construction plane.",
+  neutralWrongKind: "That is not a plane. A planar face, an origin plane or a construction plane can be the neutral plane.",
+  pull: "Pull direction",
+  pullFollows: "Normal of the neutral plane",
+  pullTip:
+    "The direction the tool is pulled away from the part. Without a choice it is the normal of the neutral plane. Click a plane (its normal), an axis or a straight edge; “Clear” puts the normal of the neutral plane back.",
+  pullLost: "The chosen pull direction is no longer there at this place of the timeline. Choose it again; without a choice it is the normal of the neutral plane.",
+  pullAmbiguous: "An earlier step cut the pull direction into pieces. Choose it again; without a choice it is the normal of the neutral plane.",
+  pullUnsuitable: "The chosen pull direction does not fit at this place of the timeline. Choose a plane, an axis or a straight edge.",
+  pullWrongKind: "That is not a direction. A plane (its normal), an axis, a straight edge or a sketch line can be the pull direction.",
+  flip: "Reverse pull direction",
+  flipTip: "Turns the pull direction around: what became narrower along the pull direction becomes wider, and the other way round.",
+  angle: "Angle",
+  angleTip:
+    "The angle between the tilted face and the pull direction, greater than −90° and less than 90°, not 0. Positive makes the body narrower along the pull direction, negative wider. A formula with parameters works too.",
+  angleLabel: "{name} (unit: degrees)",
+  twoSided: "Both sides",
+  twoSidedTip: "The neutral plane splits the faces: above it (along the pull direction) the angle applies, below it the angle of the other side, measured against the reversed pull direction.",
+  angle2: "Angle of other side",
+  angle2Tip:
+    "The angle on the other side of the neutral plane, measured against the reversed pull direction, greater than −90° and less than 90°. 0 leaves that side as it is. A formula with parameters works too.",
+  errorZero: "{name} must not be 0: a draft of 0 degrees tilts nothing.",
+  errorRange: "{name} must be greater than −90° and less than 90°.",
+  hint: "The faces are tilted about the line where they meet the neutral plane. Positive makes the body narrower along the pull direction, negative wider.",
+  hintTwoSided: "The neutral plane splits the faces: above it the angle applies, below it the angle of the other side. Positive angles make the body narrower away from the plane.",
+  pickHintFaces: "Choose the faces you want to tilt",
+  pickHintNeutral: "Choose the neutral plane",
+  pickHintKey: "Esc",
+  otherBody: "This face belongs to another body. A draft works on the faces of one body.",
+  faceNotNamed: "This face has no name yet because it belongs to the preview. Wait until the preview is done.",
+  invalidNoFaces: "Choose the faces you want to tilt first.",
+  invalidNoNeutral: "Choose the neutral plane first.",
+  previewFailedTitle: "No preview possible",
+  commitFailedTitle: "Draft not applied",
+  previewFailedLead: "There is no body with these values. Change the angle, the neutral plane, the pull direction or the faces.",
+  commitFailedLead: "The draft was not applied; the document is unchanged.",
+  engineTitle: "The engine did not compute the preview",
+  engineText: "The engine crashed or did not answer. It is being restarted, and the preview comes back by itself afterwards. Your input is kept.",
+  invalidTitle: "This draft is not possible",
+};
+
+export default draft;

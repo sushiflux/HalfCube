@@ -2,13 +2,17 @@
 // order (the order of the type description), so the same document always gives the same text: stable files,
 // readable diffs, and an engine cache key that does not depend on how an object was built.
 import { analysisProblems } from "./analysis-rules.ts";
+import { bundleProblems } from "./constraint-rules.ts";
+import { MAX_PARAMETER_COMMENT_CHARS } from "../engine/generated/protocol.ts";
 import { DOCUMENT_SCHEMA } from "./generated/document-schema.ts";
 import type { HalfCubeDocument } from "./types.ts";
 import { componentsTransparencyProblems } from "./body-transparency.ts";
-import { extrusionProblems } from "./extrude-input.ts";
+import { expressionProblems } from "./expression-bindings.ts";
+import { stepProblems } from "./step-problems.ts";
 import { modelLimitProblems } from "./model-limits.ts";
 import { originHiddenProblems } from "./origin-hidden.ts";
 import { startViewProblems } from "./start-view.ts";
+import { rollbackProblems } from "./timeline-rules.ts";
 import { viewProblems } from "./views.ts";
 
 interface Schema {
@@ -98,9 +102,30 @@ function check(value: unknown, schema: Schema, path: string, out: string[]): voi
   }
 }
 
+export { MAX_PARAMETER_COMMENT_CHARS };
+
+/** How many characters a note of a parameter has: Unicode code points, the way the engine counts them (an emoji is one, not two). */
+export function parameterCommentLength(text: string): number {
+  return Array.from(text).length;
+}
+
+/** The notes of the parameters that are longer than MAX_PARAMETER_COMMENT_CHARS (the schema cannot count code points). Tolerant: any input. */
+function parameterCommentProblems(doc: unknown): string[] {
+  const parameters = (doc as { parameters?: unknown } | null)?.parameters;
+  if (!Array.isArray(parameters)) return [];
+  const out: string[] = [];
+  parameters.forEach((p: unknown, i) => {
+    const comment = (p as { comment?: unknown } | null)?.comment;
+    if (typeof comment !== "string") return;
+    const chars = parameterCommentLength(comment);
+    if (chars > MAX_PARAMETER_COMMENT_CHARS) out.push(`document.parameters[${i}].comment has ${chars} characters; a comment has at most ${MAX_PARAMETER_COMMENT_CHARS}.`);
+  });
+  return out;
+}
+
 /**
  * Every violation of the document with its path ("document.timeline[1].distance.value ..."); empty = valid. The schema first;
- * the rules it cannot say (one view per key, a camera that can be set, one input per extrusion, analysis entries that point at things that exist) only for a
+ * the rules it cannot say (one view per key, a camera that can be set, a sketch face on a body made before it, one input per extrusion, a polygon that is a closed chain, analysis entries that point at things that exist) only for a
  * document that matches it.
  */
 export function documentProblems(doc: unknown): string[] {
@@ -108,13 +133,17 @@ export function documentProblems(doc: unknown): string[] {
   check(doc, ROOT, "document", out);
   // The model limits the schema cannot say (length quantities, list counts); the walk is tolerant, so it runs on any input.
   out.push(...modelLimitProblems(doc));
+  out.push(...parameterCommentProblems(doc));
   if (out.length === 0) {
     out.push(...viewProblems((doc as HalfCubeDocument).views ?? []));
     out.push(...originHiddenProblems((doc as HalfCubeDocument).originHidden));
     out.push(...startViewProblems((doc as HalfCubeDocument).startView));
     out.push(...componentsTransparencyProblems((doc as HalfCubeDocument).components));
-    out.push(...extrusionProblems(doc as HalfCubeDocument));
+    out.push(...stepProblems(doc as HalfCubeDocument));
+    out.push(...bundleProblems(doc as HalfCubeDocument));
+    out.push(...rollbackProblems(doc as HalfCubeDocument));
     out.push(...analysisProblems(doc as HalfCubeDocument));
+    out.push(...expressionProblems(doc as HalfCubeDocument));
   }
   return out;
 }

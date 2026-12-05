@@ -1,0 +1,51 @@
+// English hints of the constraint tools (typed against de/sketch/constraints.ts).
+import type { SketchTexts } from "../../types.ts";
+
+const texts: SketchTexts<"constraints"> = {
+  prompt: {
+    coincidentFirst: "Coincident: pick a point (the origin counts too), then a second point or a curve.",
+    coincidentAfterPoint: "Pick the second point, or a curve the point is to lie on.",
+    coincidentAfterCurve: "Pick the point that is to lie on the curve.",
+    pointOnCurveFirst: "Point on curve: pick a point and a curve, in either order.",
+    pointOnCurveAfterPoint: "Pick the curve: line, circle, arc, ellipse, elliptical arc, spline or conic.",
+    pointOnCurveAfterCurve: "Pick the point that is to lie on the curve.",
+    parallelSecond: "Pick the second line (an axis works too).",
+    perpendicularSecond: "Pick the second line (an axis works too).",
+    equalFirst: "Equal: pick two lines, two circles or arcs, or two ellipses.",
+    equalSecondLine: "Pick the second line.",
+    equalSecondRound: "Pick the second circle or arc.",
+    equalSecondEllipse: "Pick the second ellipse or elliptical arc.",
+    fixFirst: "Fix: pick a point or a curve. What is fixed already is released again.",
+    tangentFirst: "Tangent: pick a curve.",
+    tangentSecond: "Pick the second curve. A line and a circle, arc or ellipse work anywhere, other curves only at an end point they share.",
+    midpointFirst: "Midpoint: pick a point and a line or an arc.",
+    midpointAfterPoint: "Pick the line or arc the point is to be the middle of.",
+    midpointAfterCurve: "Pick the point that is to be the middle.",
+    concentricFirst: "Concentric: pick a circle, arc, ellipse or elliptical arc.",
+    concentricSecond: "Pick the second circle, arc, ellipse or elliptical arc.",
+    collinearFirst: "Collinear: pick a line (an axis works too).",
+    collinearSecond: "Pick the second line (an axis works too).",
+    symmetricFirst: "Symmetry: pick a point or a curve. The mirror line comes last.",
+    symmetricSecondPoint: "Pick the second point.",
+    symmetricSecondCurve: "Pick the second curve of the same kind.",
+    symmetricMirrorPoints: "Pick the mirror line: a line, centre line or axis, or a point to mirror about.",
+    symmetricMirrorCurves: "Pick the mirror line: a line, centre line or axis.",
+    curvatureFirst: "Curvature: pick a curve that has an end point (line, arc, elliptical arc, spline or conic).",
+    curvatureSecond: "Pick the second curve that joins at the same end point.",
+  },
+  notice: {
+    fixReleased: "Fix released.",
+    curvatureReplacesTangent: "Tangent replaced by curvature.",
+    tangentTwoLines: "Two lines cannot be tangent. To make them run on in one line, use “Collinear”.",
+    tangentNoJoint: "These two curves are only tangent at an end point they share. Pick a second curve that ends there.",
+    tangentEllipse: "An ellipse can only be tangent to a line.",
+    curvatureNoJoint: "Curvature only works between two curves that meet at a shared end point.",
+    curvatureNoEnds: "A circle, an ellipse and a closed spline have no end points; curvature needs a shared end point.",
+    curvatureTwoLines: "Two lines have no curvature. To make them run on in one line, use “Collinear”.",
+    curvatureLineCurved: "A line is straight, but an arc, elliptical arc or conic is curved at every point. They cannot have equal curvature where they meet.",
+    curvatureSelf: "A curve cannot be joined to itself with curvature continuity.",
+    concentricSameCentre: "Both already share the same centre.",
+  },
+};
+
+export default texts;

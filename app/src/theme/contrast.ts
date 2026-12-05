@@ -150,6 +150,8 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "l5", label: "Centre line", kind: "line", fg: "centre", bgs: view },
   { id: "l6", label: "Dimension line", kind: "line", fg: "dimLine", bgs: view },
   { id: "l7", label: "Constraint symbols", kind: "line", fg: "constraint", bgs: view },
+  // The accent of the constraint symbols (the identifying part of each symbol, E116): in the toolbar (its surface, the hover surface of a button and the selected one) and in the view at the geometry.
+  { id: "l27", label: "Constraint symbol accent in the view, on the toolbar and its buttons", kind: "line", fg: "constraintAccent", bgs: [...view, "surface", "surface2", "primarySoft"] },
   { id: "l8", label: "Projected geometry", kind: "line", fg: "projected", bgs: view },
   { id: "l9", label: "Body edges", kind: "line", fg: "bodyEdge", bgs: [...view, ...bodyFaces] },
   { id: "l10", label: "Silhouette edges", kind: "line", fg: "silhouette", bgs: [...view, ...bodyFaces] },
@@ -160,6 +162,8 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "l15", label: "Axis Y", kind: "line", fg: "axisY", bgs: view },
   { id: "l16", label: "Axis Z", kind: "line", fg: "axisZ", bgs: view },
   { id: "l17", label: "Origin plane outline", kind: "line", fg: "plane", bgs: view },
+  // Construction planes, axes and points in their own colour (E123), drawn over the view; hover and selection take their own colours (l18, l19).
+  { id: "l28", label: "Construction geometry (own colour)", kind: "line", fg: "datum", bgs: view },
   { id: "l18", label: "Selection highlight", kind: "line", fg: "selection", bgs: [...view, "faceLeft"] },
   { id: "l19", label: "Hover highlight", kind: "line", fg: "hover", bgs: [...view, "faceTop"] },
   { id: "l20", label: "Error", kind: "line", fg: "error", bgs: [...view, "faceTop", "faceLeft"] },

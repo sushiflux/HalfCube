@@ -36,14 +36,14 @@ describe("the selection mode menu", () => {
 });
 
 describe("the filter menu", () => {
-  it("lists the five filters of the viewport, each with an icon and a name in both languages", () => {
+  it("lists the six filters of the viewport, each with an icon and a name in both languages", () => {
     expect(filterEntries.map((e) => e.key)).toEqual([...selectFilterKeys]);
     for (const e of filterEntries) {
       expect(glyphData[e.glyph]).toBeDefined();
       expect(text("de", e.label).length).toBeGreaterThan(2);
       expect(text("en", e.label).length).toBeGreaterThan(2);
     }
-    expect(text("de", filterEntries[4]!.label)).toBe("Skizze, Konstruktion");
+    expect(text("de", filterEntries[5]!.label)).toBe("Skizze, Konstruktion");
   });
 });
 
@@ -175,7 +175,21 @@ describe("the words for a selection", () => {
     expect(summarizeSelection([face(1)], names, de)).toBe("Fläche · Körper 1");
     expect(summarizeSelection([face(1), face(2), { kind: "edge", bodyId: "b1", edgeId: 1 }], names, de)).toBe("2 Flächen, 1 Kante");
     expect(summarizeSelection([{ kind: "component", componentId: "c1" }, { kind: "body", bodyId: "b1" }], names, text.bind(null, "en"))).toBe("1 component, 1 body");
-    // Planes and profiles belong to other commands and are not counted.
+    // A plane belongs to another command and is not counted.
     expect(summarizeSelection([{ kind: "plane", plane: "xy" }], names, de)).toBeNull();
+  });
+
+  it("names a selected closed area of a sketch by its number in the sketch, like the extrude dialog, and counts several", () => {
+    const numbered = selectNamesOf(doc, (sketchId, regionId) => (sketchId === "s1" ? ({ c1: 1, ring: 2 } as Record<string, number>)[regionId] ?? null : null));
+    const area = (regionId: string): EntityRef => ({ kind: "profile", sketchId: "s1", regionId });
+    expect(describeRef(area("c1"), numbered, de)).toBe("Fläche 1 · Skizze 1");
+    expect(describeRef(area("ring"), numbered, text.bind(null, "en"))).toBe("Area 2 · Skizze 1");
+    expect(summarizeSelection([area("c1")], numbered, de)).toBe("Fläche 1 · Skizze 1");
+    expect(summarizeSelection([area("c1"), area("ring")], numbered, de)).toBe("2 Skizzenflächen");
+    expect(summarizeSelection([face(1), area("c1")], numbered, text.bind(null, "en"))).toBe("1 face, 1 sketch area");
+    // An area whose number is not known (yet) still says what it is.
+    expect(describeRef(area("gone"), numbered, de)).toBe("");
+    expect(summarizeSelection([area("gone")], numbered, de)).toBe("1 Skizzenfläche");
+    expect(summarizeSelection([area("c1")], names, de)).toBe("1 Skizzenfläche");
   });
 });

@@ -1,0 +1,121 @@
+{
+  "$comment": "DRAFT (Block 1, package P1), to be copied to protocol/parts/sketch/sketch-curves.json. Further curve kinds of a sketch and the optional line role. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs. SketchData takes the lists over with include SketchCurveLists, SketchLine the role with include SketchLineRole (two edits of engine-protocol.json, a part cannot add fields to a type). Every list and the role are optional and written only when they hold something, so a sketch without them keeps its exact JSON and its step key.",
+  "documentTypes": {
+    "SketchArc": {
+      "doc": "A circular arc of the sketch, counter-clockwise seen from the sketch normal, from start to end around center; all three are points of the sketch. The radius is |start - center| and is not stored: the engine keeps end on the same circle. Start and end must differ (a full circle is a SketchCircle). A construction arc belongs to no profile.",
+      "fields": {
+        "id": { "type": "string" },
+        "center": { "type": "string" },
+        "start": { "type": "string" },
+        "end": { "type": "string" },
+        "construction": { "type": "boolean" }
+      }
+    },
+    "SketchEllipse": {
+      "doc": "A full ellipse of the sketch from three points of the sketch: center, majorEnd (an end of the major axis; major radius |majorEnd - center|) and minorEnd (an end of the minor axis, counter-clockwise a quarter turn from majorEnd seen from the sketch normal; minor radius |minorEnd - center|). The engine keeps minorEnd on the perpendicular through center. The major radius must stay greater than the minor one; equal radii make the ellipse a circle, which this kind cannot describe (the sketch then fails to solve; draw a circle instead). A construction ellipse belongs to no profile.",
+      "fields": {
+        "id": { "type": "string" },
+        "center": { "type": "string" },
+        "majorEnd": { "type": "string" },
+        "minorEnd": { "type": "string" },
+        "construction": { "type": "boolean" }
+      }
+    },
+    "SplineFitPoint": {
+      "doc": "A point of the sketch that a fit point spline passes through, at the parameter of one of its knots.",
+      "fields": {
+        "point": { "type": "string" },
+        "knot": { "type": "integer", "minimum": 0, "doc": "Index into SketchSpline.knots." }
+      }
+    },
+    "SketchSpline": {
+      "doc": "A B-spline curve of the sketch, non-rational (every weight 1). poles are points of the sketch in curve order. Open (periodic absent): clamped, first and last of mults are degree + 1, the inner ones 1 to degree, sum(mults) = poles + degree + 1; the curve starts at poles[0] and ends at the last pole. Closed (periodic true): sum of mults without the last = number of poles, first and last multiplicity equal. knots strictly increasing, finite, in mm of chord length when the application made them (any increasing values are valid). A control point spline has no fit; a fit point spline has fit: the curve passes through each fit point at its knot, every knot has exactly one fit point, and for an open spline the first and last fit point are poles[0] and the last pole themselves (the same ids). The poles of a fit point spline are inner points of the curve: the application neither shows nor picks them. A construction spline belongs to no profile.",
+      "fields": {
+        "id": { "type": "string" },
+        "degree": { "type": "integer", "minimum": 2, "maximum": 5 },
+        "poles": { "type": "array", "items": { "type": "string" } },
+        "knots": { "type": "array", "items": { "type": "number" } },
+        "mults": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+        "periodic": { "type": "boolean", "const": true, "optional": true, "doc": "The spline is closed and smooth where it closes. Absent: open." },
+        "fit": { "type": "array", "items": { "ref": "SplineFitPoint" }, "optional": true, "doc": "Fit point spline only (absent: control point spline). Degree 3." },
+        "startTangent": { "type": "string", "enum": ["free"], "optional": true, "doc": "Open fit point spline only. Absent: natural end (no bending at the start, the second derivative is zero there), so the fit points alone define the curve. free: the start direction is held by something else (a tangent constraint or a handle the user set); the natural condition is left out." },
+        "endTangent": { "type": "string", "enum": ["free"], "optional": true, "doc": "As startTangent, for the end of the curve." },
+        "construction": { "type": "boolean" }
+      }
+    },
+    "SketchConic": {
+      "doc": "A conic curve of the sketch from start to end, tangent at start to the line start - apex and at end to the line apex - end; all three are points of the sketch. rho (greater than 0, less than 1) sets how full it is: below 0.5 a piece of an ellipse, 0.5 a parabola, above 0.5 a piece of a hyperbola. Mathematically a rational quadratic Bezier curve with the poles start, apex, end and the weights 1, rho / (1 - rho), 1. rho is a fixed value, never an unknown of the solver. A construction conic belongs to no profile.",
+      "fields": {
+        "id": { "type": "string" },
+        "start": { "type": "string" },
+        "apex": { "type": "string" },
+        "end": { "type": "string" },
+        "rho": { "ref": "Scalar" },
+        "construction": { "type": "boolean" }
+      }
+    },
+    "TextContour": {
+      "doc": "One closed outline of a text, in the text frame: mm, x along the baseline from the anchor, y across it (towards the left of the baseline direction).",
+      "fields": {
+        "path": { "type": "array", "items": { "type": "number" }, "doc": "Segments, each a code and its numbers: 0 x y start (first and only once), 1 x y straight line, 2 cx cy x y quadratic Bezier, 3 c1x c1y c2x c2y x y cubic Bezier. The outline closes from the last end back to the start." }
+      }
+    },
+    "SketchText": {
+      "doc": "A line of text of the sketch. Its outlines are stored as fixed curves in the text frame, so the document shows the same letters on every computer; only anchor and direction are unknowns of the solver. The engine keeps |direction - anchor| = advance, so the text can be moved and turned (three degrees of freedom) but not stretched. The outlines take part in profiles (each closed outline a loop; counters of letters are holes).",
+      "fields": {
+        "id": { "type": "string" },
+        "text": { "type": "string" },
+        "font": { "type": "string", "enum": ["Geist", "Geist Mono"], "doc": "Font family the outlines were taken from (the fonts that ship with the program)." },
+        "weight": { "type": "integer", "minimum": 100, "maximum": 900 },
+        "height": { "ref": "Quantity", "doc": "Cap height in mm, greater than 0." },
+        "anchor": { "type": "string", "doc": "Point of the sketch at the start of the baseline." },
+        "direction": { "type": "string", "doc": "Point of the sketch at the end of the baseline." },
+        "advance": { "type": "number", "doc": "Length of the baseline in mm (the advance width of the text at this height), greater than 0." },
+        "contours": { "type": "array", "items": { "ref": "TextContour" } },
+        "construction": { "type": "boolean" }
+      }
+    },
+    "SketchPatternInstance": {
+      "doc": "One copy of the sources of a pattern.",
+      "fields": {
+        "index": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "doc": "Position in the pattern: rectangular [i, j] (direction 1, direction 2; [0, 0] are the sources and never an instance), circular [i] with i >= 1." },
+        "copies": { "type": "array", "items": { "type": "string" }, "doc": "The copy of each source, in the order of sources (a curve's copy is a curve of the same kind, a point's copy a point). The points of a copied curve correspond to those of its source by role (p1, center, start, poles[k] ...)." },
+        "suppressed": { "type": "boolean", "const": true, "optional": true, "doc": "The copy is left out: copies is empty and nothing of it is in the sketch. Absent: present." }
+      }
+    },
+    "SketchPattern": {
+      "doc": "A rectangular or circular pattern of sketch elements. The copies are ordinary elements of the sketch; the engine ties every point of a copy to its source point by the pattern's transformation (linear in the coordinates, with the values below as constants), so the copies follow the sources and need no constraints of their own. rectangular: copy = source + i * spacing1 * (cos direction1, sin direction1) + j * spacing2 * (cos direction2, sin direction2). circular: copy = source turned about center by i * step, step = angle / count when angle is 360 degrees, otherwise angle / (count - 1).",
+      "fields": {
+        "id": { "type": "string" },
+        "kind": { "type": "string", "enum": ["rectangular", "circular"] },
+        "sources": { "type": "array", "items": { "type": "string" }, "doc": "Curves and points of the sketch that are copied." },
+        "count1": { "type": "integer", "minimum": 1, "doc": "rectangular: number along direction 1 including the sources; circular: number around including the sources." },
+        "count2": { "type": "integer", "minimum": 1, "optional": true, "doc": "rectangular only: number along direction 2 including the sources. Absent: 1." },
+        "direction1": { "ref": "Quantity", "optional": true, "doc": "rectangular only: angle of direction 1 against the sketch's u axis, deg." },
+        "spacing1": { "ref": "Quantity", "optional": true, "doc": "rectangular only: distance between neighbours along direction 1, mm." },
+        "direction2": { "ref": "Quantity", "optional": true, "doc": "rectangular with count2 > 1 only, deg." },
+        "spacing2": { "ref": "Quantity", "optional": true, "doc": "rectangular with count2 > 1 only, mm." },
+        "center": { "type": "string", "optional": true, "doc": "circular only: the point the copies turn about." },
+        "angle": { "ref": "Quantity", "optional": true, "doc": "circular only: total angle, deg, greater than 0 and at most 360." },
+        "instances": { "type": "array", "items": { "ref": "SketchPatternInstance" } }
+      }
+    }
+  },
+  "fieldGroups": {
+    "SketchCurveLists": {
+      "fields": {
+        "arcs": { "type": "array", "items": { "ref": "SketchArc" }, "optional": true, "doc": "Written only when the sketch has arcs (also the lists below), so a sketch without them keeps its JSON and its step key." },
+        "ellipses": { "type": "array", "items": { "ref": "SketchEllipse" }, "optional": true },
+        "splines": { "type": "array", "items": { "ref": "SketchSpline" }, "optional": true },
+        "conics": { "type": "array", "items": { "ref": "SketchConic" }, "optional": true },
+        "texts": { "type": "array", "items": { "ref": "SketchText" }, "optional": true },
+        "patterns": { "type": "array", "items": { "ref": "SketchPattern" }, "optional": true }
+      }
+    },
+    "SketchLineRole": {
+      "fields": {
+        "role": { "type": "string", "enum": ["centerline"], "optional": true, "doc": "centerline: a centre line, drawn dash-dot; always construction (construction is true and it belongs to no profile). Absent: an ordinary or construction line." }
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { Problem } from "../../../app/src/engine/generated/protocol.ts";
 import type { EditOutcome, ExtrudeEditor, ExtrudeParams, ExtrudePatch, ExtrudeView, ProfileView } from "../../../app/src/model/index.ts";
-import { ExtrudeCommand, type CommittedStep, type ExtrudeModelApi } from "../../../app/src/screens/main/extrude-command.ts";
+import { ExtrudeCommand, type CommittedStep, type ExtrudeModelApi } from "../../../app/src/steps/extrude/extrude-command.ts";
 
 const area = (key: string): ProfileView => ({
   key,
@@ -548,5 +548,135 @@ describe("a planar face of a body as the input", () => {
     expect(editors[0]!.sets.filter((x) => x.face)).toHaveLength(0);
     release({ ok: true });
     await waiting;
+  });
+});
+
+describe("a step whose face is lost or cut into pieces is repaired by choosing again", () => {
+  const lostProblem = (code: "reference_lost" | "reference_ambiguous" = "reference_lost"): Problem => ({
+    code,
+    message: "The face is gone.",
+    refs: ["b1", "f1:end"],
+    reference: { step: "face-step", field: "face", kind: "face", body: "b1", name: "f1:end", ...(code === "reference_ambiguous" ? { pieces: ["f1:end#1", "f1:end#2"] } : {}) },
+  });
+  const answer = (editor: FakeEditor, problem: Problem): void => editor.report({ step: { featureId: "face-step", state: "error", cached: false, ms: 0, problem }, pending: false });
+
+  it("opens the dialog with the step's own values and the old face; nothing is dropped or chosen for the user", () => {
+    const { command, editors } = setup();
+    command.edit("face-step");
+    answer(editors[0]!, lostProblem());
+    expect(command.getState()).toMatchObject({ phase: "dialog", mode: "edit", face: { body: "b1", face: "f1:end" }, repicking: false });
+    expect(command.getState().failure).toMatchObject({ kind: "preview", problem: { code: "reference_lost" } });
+    expect(editors[0]!.sets.filter((x) => x.face)).toHaveLength(0);
+  });
+
+  it("'Neu wählen' only empties the field: the step keeps its old face until one is picked, and OK does nothing meanwhile", async () => {
+    const { command, editors, committed } = setup();
+    command.edit("face-step");
+    answer(editors[0]!, lostProblem());
+    command.repick();
+    expect(command.getState()).toMatchObject({ repicking: true, face: { body: "b1", face: "f1:end" } });
+    expect(editors[0]!.sets).toEqual([]);
+    expect(await command.confirm()).toBeNull();
+    expect(committed).toEqual([]);
+    // A second press changes nothing.
+    command.repick();
+    expect(editors[0]!.sets).toEqual([]);
+  });
+
+  it("'Neu wählen' is offered only for an input that is lost or ambiguous", () => {
+    const { command, editors } = setup();
+    command.edit("face-step");
+    command.repick();
+    expect(command.getState().repicking).toBe(false);
+    answer(editors[0]!, problem("result_invalid"));
+    command.repick();
+    expect(command.getState().repicking).toBe(false);
+  });
+
+  it("the picked face goes into the same editor and OK writes it as one step; the refusal of the old face is gone", async () => {
+    const { command, editors, committed } = setup();
+    command.edit("face-step");
+    const editor = editors[0]!;
+    answer(editor, lostProblem());
+    command.repick();
+    command.pickFace({ body: "b1", face: "f3:end" });
+    expect(editors).toHaveLength(1);
+    expect(editor.sets.at(-1)).toEqual({ face: { body: "b1", face: "f3:end" } });
+    expect(command.getState()).toMatchObject({ face: { body: "b1", face: "f3:end" }, repicking: false, failure: null });
+    expect((await command.confirm())?.ok).toBe(true);
+    expect(committed).toEqual([{ featureId: "face-step", bodyId: "bface-step", mode: "edit" }]);
+    expect(command.getState().phase).toBe("idle");
+  });
+
+  it("an ambiguous face is never chosen by the command: no piece is taken, however many the engine lists", () => {
+    const { command, editors } = setup();
+    command.edit("face-step");
+    answer(editors[0]!, lostProblem("reference_ambiguous"));
+    command.repick();
+    expect(command.getState()).toMatchObject({ repicking: true, face: { body: "b1", face: "f1:end" } });
+    expect(editors[0]!.sets.filter((x) => x.face)).toHaveLength(0);
+  });
+
+  it("Cancel after 'Neu wählen' commits nothing and the next dialog starts clean", async () => {
+    const { command, editors, committed } = setup();
+    command.edit("face-step");
+    answer(editors[0]!, lostProblem());
+    command.repick();
+    command.cancel();
+    expect(editors[0]!.cancelled).toBe(true);
+    expect(committed).toEqual([]);
+    expect(command.getState()).toMatchObject({ phase: "idle", repicking: false });
+    command.edit("face-step");
+    expect(command.getState().repicking).toBe(false);
+  });
+
+  it("opened from the menu entry 'Neu wählen' the dialog starts in the choosing state at once, before the engine has answered, and changes nothing", async () => {
+    const { command, editors, committed } = setup();
+    command.edit("face-step", { repick: true });
+    // Straight away: the field is empty and waits for a click, OK is off, the old face is still the stored one, nothing was sent.
+    expect(command.getState()).toMatchObject({ phase: "dialog", mode: "edit", repicking: true, face: { body: "b1", face: "f1:end" }, failure: null });
+    expect(editors[0]!.sets).toEqual([]);
+    expect(await command.confirm()).toBeNull();
+    // The answer of the engine for the old face does not end the state; it only keeps the notice.
+    answer(editors[0]!, lostProblem());
+    expect(command.getState()).toMatchObject({ repicking: true, failure: { kind: "preview", problem: { code: "reference_lost" } } });
+    expect(editors[0]!.sets).toEqual([]);
+    // A click in the view ends it like after the dialog's own button, in the same editor.
+    command.pickFace({ body: "b1", face: "f3:end" });
+    expect(command.getState()).toMatchObject({ repicking: false, face: { body: "b1", face: "f3:end" }, failure: null });
+    expect((await command.confirm())?.ok).toBe(true);
+    expect(committed).toEqual([{ featureId: "face-step", bodyId: "bface-step", mode: "edit" }]);
+  });
+
+  it("opened from the menu entry, Cancel changes nothing and the next ordinary open is not in the choosing state", () => {
+    const { command, editors, committed } = setup();
+    command.edit("face-step", { repick: true });
+    command.cancel();
+    expect(editors[0]!.cancelled).toBe(true);
+    expect(committed).toEqual([]);
+    command.edit("face-step");
+    expect(command.getState().repicking).toBe(false);
+    command.edit("face-step", { repick: false });
+    expect(command.getState().repicking).toBe(false);
+  });
+
+  it("opened from the menu entry for a step that starts from a sketch area, the area is chosen again too", () => {
+    const { command } = setup();
+    command.edit("f7", { repick: true });
+    expect(command.getState()).toMatchObject({ repicking: true, profile: ref("r1") });
+    // Choosing the same area again ends the state as well (it is a choice, not a no-op).
+    command.pick(ref("r1"));
+    expect(command.getState()).toMatchObject({ repicking: false, profile: ref("r1") });
+  });
+
+  it("a sketch area the sketch lost is chosen again the same way: 'Neu wählen' empties, the picked area ends the state", () => {
+    const { command, editors } = setup();
+    command.edit("f7");
+    editors[0]!.report({ profiles: [area("other1"), area("other2")] });
+    expect(command.getState()).toMatchObject({ profile: null, profileGone: true });
+    command.repick();
+    expect(command.getState().repicking).toBe(true);
+    command.pick(ref("other2"));
+    expect(command.getState()).toMatchObject({ profile: ref("other2"), profileGone: false, repicking: false });
   });
 });

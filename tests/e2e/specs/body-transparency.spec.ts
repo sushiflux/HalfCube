@@ -4,7 +4,7 @@
 // pickable at 90 %, every view of a multi-view, and the value in the saved file.
 import type { Page } from "@playwright/test";
 import { expect, extrudeWithDialog, openMain, test } from "../support/files.ts";
-import { expectNothingMoved, snapshot, type Targets } from "../support/layout.ts";
+import { expectNothingMoved, expectTipInsideWindow, snapshot, tipBoxOf, type Targets } from "../support/layout.ts";
 
 type P = { x: number; y: number };
 
@@ -623,3 +623,90 @@ test("the texts of the menu are German in the German interface", async ({ app })
   expect(app.errors).toEqual([]);
 });
 
+
+test.describe("the quick option All opaque in the display menu", () => {
+  test("it is off while no body is see-through (with the reason in its tip); with see-through bodies one click makes every body opaque in ONE undo step, and undo brings the values back", async ({ app }) => {
+    const { page } = app;
+    await openMain(app, "en");
+    const first = await makeBody(page, 0, 40);
+    const second = await makeBody(page, 60, 100);
+    await settle(page);
+
+    // Nothing is see-through: the entry is there but off, its reason is the tooltip, and a click or Enter changes nothing and keeps the menu open.
+    await page.getByTestId("nav-display").click();
+    const entry = page.getByTestId("nav-all-opaque");
+    await expect(entry).toBeVisible();
+    await expect(entry).toContainText("All opaque");
+    await expect(entry).toHaveAttribute("role", "menuitem");
+    await expect(entry).toHaveAttribute("aria-disabled", "true");
+    const base = await facts(page);
+    await entry.hover();
+    await expect.poll(async () => (await tipBoxOf(entry)).text, { message: "the reason is the tooltip" }).toBe("No body is see-through");
+    // The tooltip is fully inside the window, not clipped by the menu.
+    await expectTipInsideWindow(entry, await page.evaluate(() => ({ width: innerWidth, height: innerHeight })), "the reason of the switched-off entry", "No body is see-through");
+    // Playwright treats aria-disabled as disabled for its own checks; the click is meant to reach the entry anyway.
+    await entry.click({ force: true });
+    await expect(page.getByTestId("nav-display-menu")).toBeVisible();
+    expect(await facts(page)).toEqual(base);
+    // The keyboard reaches it (it stays focusable) and Enter does nothing either.
+    await entry.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("nav-display-menu")).toBeVisible();
+    expect(await facts(page)).toEqual(base);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("nav-display-menu")).toHaveCount(0);
+
+    // Two different values on two bodies (two undo steps of their own).
+    expect((await setValueByCommand(page, [first], 25)).ok).toBe(true);
+    expect((await setValueByCommand(page, [second], 50)).ok).toBe(true);
+    await expect.poll(() => valuesOf(page)).toEqual([25, 50]);
+    expect(await opacityOf(page, first)).toBeCloseTo(0.75, 6);
+    const seeThrough = await facts(page);
+
+    await page.getByTestId("nav-display").click();
+    await expect(entry).toHaveAttribute("aria-disabled", "false");
+    await entry.hover();
+    await expect.poll(async () => (await tipBoxOf(entry)).text).toContain("back to 0 %");
+    await entry.click();
+    await expect(page.getByTestId("nav-display-menu")).toHaveCount(0);
+    await expect.poll(() => valuesOf(page)).toEqual([0, 0]);
+    const after = await facts(page);
+    // The stored form of opaque is no field at all, the view draws both fully, and it is exactly one change (one undo step).
+    expect(after.bodies.every((b) => !b.stored)).toBe(true);
+    expect(after.changes, "exactly one change").toBe(seeThrough.changes + 1);
+    expect(await opacityOf(page, first)).toBe(1);
+    expect(await opacityOf(page, second)).toBe(1);
+    await expect(page.getByTestId(`tree-transparency-body:${first}`)).toHaveCount(0);
+    await expect(page.getByTestId(`tree-transparency-body:${second}`)).toHaveCount(0);
+
+    // The entry is off again, and one undo brings both values back.
+    await page.getByTestId("nav-display").click();
+    await expect(entry).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    expect(await undo(page)).toBe(true);
+    await expect.poll(() => valuesOf(page)).toEqual([25, 50]);
+    expect(await opacityOf(page, second)).toBeCloseTo(0.5, 6);
+    expect(app.errors).toEqual([]);
+  });
+
+  test("the entry is in German in the German interface and the menu still ends with the keyboard on it", async ({ app }) => {
+    const { page } = app;
+    await openMain(app, "de");
+    const body = await makeBody(page, 0, 40);
+    await setValueByCommand(page, [body], 40);
+    await page.getByTestId("nav-display").focus();
+    await page.keyboard.press("ArrowUp");
+    await expect(page.getByTestId("nav-display-menu")).toBeVisible();
+    // End is the last entry of the menu: the quick option, after the two radio groups.
+    await page.keyboard.press("End");
+    const entry = page.getByTestId("nav-all-opaque");
+    await expect(entry).toBeFocused();
+    await expect(entry).toContainText("Alle undurchsichtig");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("nav-display-menu")).toHaveCount(0);
+    await expect.poll(() => valuesOf(page)).toEqual([0]);
+    // The focus goes back to the button of the menu.
+    await expect(page.getByTestId("nav-display")).toBeFocused();
+    expect(app.errors).toEqual([]);
+  });
+});

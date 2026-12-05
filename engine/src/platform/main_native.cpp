@@ -6,12 +6,15 @@
 // network port. A reader thread answers hello, ping and cancel at once while the main thread computes.
 // Exit codes: 0 after "shutdown" or at the end of the input, 2 when the input is not a valid frame stream,
 // 64 for unknown command-line arguments. Hardware faults (access violation, integer division by zero) are not
-// turned into exceptions: the process ends and the desktop supervisor restarts it.
+// turned into exceptions: the process ends and the desktop supervisor restarts it. Before it ends, a crash handler writes the
+// crash note (core/crash_note.hpp: the step model.sync was building or meshing) to stderr; the exit itself is unchanged.
 
+#include "core/crash_note.hpp"
 #include "core/engine.hpp"
 #include "core/frame.hpp"
 
 #include <algorithm>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -35,6 +38,51 @@
 #endif
 
 namespace {
+
+// ------------------------------------------------------------------------------------------------ crash note
+
+// Writes the crash note, if any, to stderr with a plain system call (no allocation, no locks: the process is failing).
+void writeCrashNote() noexcept {
+    const std::string_view line = hc::crash_note::line();
+    if (line.empty()) return;
+#ifdef _WIN32
+    DWORD written = 0;
+    WriteFile(GetStdHandle(STD_ERROR_HANDLE), line.data(), static_cast<DWORD>(line.size()), &written, nullptr);
+#else
+    const ssize_t written = ::write(2, line.data(), line.size());
+    (void)written;
+#endif
+    hc::crash_note::clear();  // once, even if a second fault follows
+}
+
+#ifdef _WIN32
+// Hardware faults reach this filter because /EHsc never turns them into C++ exceptions. It only writes the note and lets the
+// fault go on, so the process ends exactly as before (no error dialog, see SetErrorMode in main).
+LONG WINAPI onUnhandledException(EXCEPTION_POINTERS*) {
+    writeCrashNote();
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+void onAbort(int) { writeCrashNote(); }  // std::abort raises SIGABRT; the default action ends the process afterwards
+#else
+// The handler runs once (SA_RESETHAND), writes the note and raises the signal again, which now ends the process as before.
+void onFatalSignal(int sig) {
+    writeCrashNote();
+    std::raise(sig);
+}
+#endif
+
+void installCrashNote() {
+#ifdef _WIN32
+    SetUnhandledExceptionFilter(onUnhandledException);
+    std::signal(SIGABRT, onAbort);
+#else
+    struct sigaction action {};
+    action.sa_handler = onFatalSignal;
+    action.sa_flags = SA_RESETHAND;
+    sigemptyset(&action.sa_mask);
+    for (const int sig : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) sigaction(sig, &action, nullptr);
+#endif
+}
 
 #ifdef _WIN32
 int sysRead(int fd, void* buf, unsigned n) { return _read(fd, buf, n); }
@@ -104,12 +152,14 @@ int main(int argc, char** argv) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
     _setmode(0, _O_BINARY);
+    installCrashNote();
     // Frames go to a private copy of stdout; fd 1 is pointed at stderr so stray library output cannot corrupt the
     // frame stream.
     const int frameFd = _dup(1);
     _setmode(frameFd, _O_BINARY);
     _dup2(2, 1);
 #else
+    installCrashNote();
     const int frameFd = ::dup(1);
     ::dup2(2, 1);
 #endif

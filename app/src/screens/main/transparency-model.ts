@@ -29,18 +29,21 @@ export interface TransparencyRequest {
   source: TransparencySource;
 }
 
-/** The bodies a thing in the view stands for: a body, a face or an edge of it, or every body of a component. Nothing else has any. */
+/** The bodies a thing in the view stands for: a body, a face, an edge or a corner of it, or every body of a component. Nothing else has any. */
 export function bodiesOfRef(doc: Pick<HalfCubeDocument, "components">, ref: EntityRef): string[] {
   switch (ref.kind) {
     case "body":
     case "face":
     case "edge":
+    case "vertex":
       return allBodies(doc).some((b) => b.id === ref.bodyId) ? [ref.bodyId] : [];
     case "component":
       return bodyIdsOfComponent(doc, ref.componentId);
     case "plane":
+    case "construction":
     case "profile":
     case "sketch":
+    case "sketchPoint":
       return [];
   }
 }

@@ -1,16 +1,18 @@
 // Our own menu that opens over everything at a place of the window: under a button (the menu of a view's name, the choices of the
 // Home button) or at the pointer (a right-click). Drawn into the page's body, so no cell or panel clips it. It places itself once its
 // size is known (flipping above a button near the bottom edge, never leaving the window), moves the focus to its first entry, and
-// is used with the keyboard: arrows, Home and End move, Enter and Space take an entry, Esc closes and gives the focus back to the
+// is used with the keyboard: arrows, Home and End move (Left and Right change the column of a menu in columns), Enter and Space take an entry, Esc closes and gives the focus back to the
 // button, Tab closes. A press outside, a scroll anywhere or a resize close it without moving the focus.
-// The rows (MenuItem) are shared with the menus of the navigation bar: icon, name and an optional second line, a check mark and the
-// accent line on the left for the chosen one.
+// A menu that is taller than the room its place has (a low window) is limited to that room and scrolls inside itself, with an overlay
+// scrollbar that takes no width; it never covers the button it hangs under. The rows (MenuItem) are shared with the menus of the
+// navigation bar: icon, name and an optional second line, a check mark and the accent line on the left for the chosen one.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "./cx.ts";
 import { Glyph } from "./Glyph.tsx";
-import { nextMenuIndex } from "./menu-keys.ts";
-import { placeFloatingMenu } from "./menu-placement.ts";
+import { menuColumnStep, nextMenuIndex } from "./menu-keys.ts";
+import { placeFloatingMenu, type MenuPlace } from "./menu-placement.ts";
+import { ScrollArea } from "./ScrollArea.tsx";
 
 export type MenuAnchor = { el: HTMLElement } | { x: number; y: number };
 
@@ -29,7 +31,7 @@ const ITEMS = "[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]";
 
 export function FloatingMenu({ anchor, label, width, testId, onClose, children }: FloatingMenuProps) {
   const box = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
+  const [place, setPlace] = useState<MenuPlace | null>(null);
   const closeRef = useRef(onClose);
   const anchorRef = useRef(anchor);
   useEffect(() => {
@@ -60,6 +62,11 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
 
   useEffect(() => {
     const close = () => closeRef.current(false);
+    // The menu's own scrolling (a menu limited to a low window) is no reason to close it; a scroll anywhere else is.
+    const onScroll = (event: Event) => {
+      if (box.current?.contains(event.target as Node)) return;
+      close();
+    };
     const onDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (box.current?.contains(target)) return;
@@ -69,11 +76,11 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
       close();
     };
     window.addEventListener("resize", close);
-    document.addEventListener("scroll", close, true);
+    document.addEventListener("scroll", onScroll, true);
     document.addEventListener("pointerdown", onDown, true);
     return () => {
       window.removeEventListener("resize", close);
-      document.removeEventListener("scroll", close, true);
+      document.removeEventListener("scroll", onScroll, true);
       document.removeEventListener("pointerdown", onDown, true);
     };
   }, []);
@@ -88,6 +95,19 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
     if (event.key === "Tab") {
       event.preventDefault();
       onClose(true);
+      return;
+    }
+    // A menu in several columns (marked data-menu-column): Left and Right change the column and keep the row as near as they can.
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const columns = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-menu-column]"), (col) => Array.from(col.querySelectorAll<HTMLElement>(ITEMS)));
+      const here = columns.findIndex((col) => col.includes(document.activeElement as HTMLElement));
+      if (here < 0) return;
+      const middle = (el: HTMLElement) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+      const target = menuColumnStep(columns.map((col) => col.map((el) => ({ y: middle(el), disabled: el.getAttribute("aria-disabled") === "true" }))), here, middle(document.activeElement as HTMLElement), event.key === "ArrowRight" ? 1 : -1);
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      columns[target.column]![target.index]!.focus();
       return;
     }
     const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(ITEMS));
@@ -111,7 +131,8 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
       style={{ left: place?.left ?? 0, top: place?.top ?? 0, width, visibility: place ? "visible" : "hidden" }}
       className="fixed z-[90] overflow-hidden rounded-ctl border border-muted bg-surface py-1 text-fg shadow-dialog"
     >
-      {children}
+      {/* Limited only when the place has less room than the menu needs (the 10 px are the border and the padding of the box). */}
+      <ScrollArea {...(place?.maxHeight !== undefined ? { style: { maxHeight: Math.max(0, place.maxHeight - 10) } } : {})}>{children}</ScrollArea>
     </div>,
     document.body,
   );

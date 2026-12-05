@@ -57,6 +57,17 @@
     transition: none;
   }
 }
+/* Tip with `fixed`: placed against the window by Tip.tsx (left, top, shift and largest width are set on hover), so no scrolling
+   ancestor clips it and it stays inside the window. Declared after the align and side rules so it wins over them. */
+.hc-tip[data-fixed]::after {
+  position: fixed;
+  left: var(--hc-tip-left, 0);
+  top: var(--hc-tip-top, 0);
+  right: auto;
+  bottom: auto;
+  max-width: var(--hc-tip-max, 260px);
+  transform: translate(var(--hc-tip-tx, 0), var(--hc-tip-ty, 0));
+}
 /* A tooltip box that holds a Tip of its own shows only the inner one while the pointer is over it. */
 .hc-tipbox:has(.hc-tip:hover)::after {
   opacity: 0;

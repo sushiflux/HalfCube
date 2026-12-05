@@ -236,14 +236,30 @@ export function activeAfterInput(slot: number, sketchSlot: number | null): numbe
 const planeNormalAxis: Record<"xy" | "xz" | "yz", "x" | "y" | "z"> = { xy: "z", xz: "y", yz: "x" };
 
 /**
- * Where a sketch opens: in the active view; only when that view is coupled (direction held) and does not look along the sketch
- * plane's normal, in the first view that is free to turn. `unlock` is true when the chosen view still is a coupled one that would
- * have to turn (every view is coupled): its direction is released while the sketch is open.
+ * The world axis a plane normal runs along (either way), or null for a normal that is not parallel to an axis (a sloped face, or a
+ * side face turned about Z): no standard view looks along it, so a sketch there needs a view that is free to turn.
  */
-export function sketchSlotFor(layout: ViewLayout, active: number, plane: "xy" | "xz" | "yz"): { slot: number; unlock: boolean } {
+export function normalAxisOf(normal: Vec3): "x" | "y" | "z" | null {
+  const l = Math.hypot(normal[0], normal[1], normal[2]);
+  if (!(l > 0)) return null;
+  const tolerance = 1e-9;
+  if (Math.abs(normal[0]) / l > 1 - tolerance) return "x";
+  if (Math.abs(normal[1]) / l > 1 - tolerance) return "y";
+  if (Math.abs(normal[2]) / l > 1 - tolerance) return "z";
+  return null;
+}
+
+/**
+ * Where a sketch opens: in the active view; only when that view is coupled (direction held) and does not look along the sketch
+ * plane's normal, in the first view that is free to turn ("freie Ansicht"). `unlock` is true when the chosen view still is a coupled
+ * one that would have to turn (every view is coupled): its direction is released while the sketch is open. plane: an origin plane,
+ * or the normal of the sketch frame (a sketch on a body face); a normal that is not parallel to an axis is faced by no coupled view.
+ */
+export function sketchSlotFor(layout: ViewLayout, active: number, plane: "xy" | "xz" | "yz" | Vec3): { slot: number; unlock: boolean } {
+  const axis = typeof plane === "string" ? planeNormalAxis[plane] : normalAxisOf(plane);
   const facing = (slot: number): boolean => {
     const content = layout.contents[slot];
-    return content !== undefined && content !== "perspective" && contentAxis[content][1] === planeNormalAxis[plane];
+    return axis !== null && content !== undefined && content !== "perspective" && contentAxis[content][1] === axis;
   };
   if (!isLocked(layout, active) || facing(active)) return { slot: active, unlock: false };
   const free = layout.contents.findIndex((_, i) => !isLocked(layout, i));

@@ -1,0 +1,32 @@
+{
+  "$comment": "The chamfer step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "ChamferSet": {
+      "doc": "Edges chamfered the same way. The kernel always takes the whole chain of smooth edges of a given edge (one edge of a slot gives all four, and the chain goes on over a rounded corner), so there is no option to stop it; a chain has one set of values, and the chain takes the values of the first of its edges that this set names.",
+      "fields": {
+        "edges": { "type": "array", "items": { "ref": "BodyEdgeRef" }, "doc": "Edges of the step's body (all sets name the same body); not empty. Found as a set." },
+        "kind": { "type": "string", "enum": ["equal", "twoDistances", "distanceAngle"], "doc": "equal: distance on both faces. twoDistances: distance on the first face of the edge, distance2 on the other. distanceAngle: distance on the first face and the chamfer face at angle to it. The first face of an edge is the one of its two faces whose persistent name sorts first (a name never changes when the model is edited); flip makes the other one the first." },
+        "distance": { "ref": "Quantity", "doc": "mm, at least 0.001." },
+        "distance2": { "ref": "Quantity", "optional": true, "doc": "twoDistances only: mm, at least 0.001." },
+        "angle": { "ref": "Quantity", "optional": true, "doc": "distanceAngle only: deg, greater than 0 and less than 90." },
+        "flip": { "type": "boolean", "optional": true, "doc": "twoDistances and distanceAngle only: swap the two faces of every edge of the set (which one is the first). Absent: false." }
+      }
+    },
+    "ChamferFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Chamfers edges of one body. The body keeps its id and is changed in place. Faces the chamfer makes are named <step>:chamfer:<edge name> (also for the edges its chains take along) and <step>:corner:<vertex name>.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "chamfer" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "sets": { "type": "array", "items": { "ref": "ChamferSet" }, "doc": "Not empty; an edge belongs to one set only, and so does a chain of smooth edges (chamfer_chain_shared)." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "chamfer_failed", "doc": "Chamfering: the kernel cannot chamfer the edges with these values (a distance too large for a face next to the edge, chamfers that run into each other), or what it made is no chamfer (it lost more volume than the chamfers can cut off, or a face of the body vanished), or an edge has no two faces to measure on. refs: the step. values: distance (mm) and, where they apply, distance2 (mm) and angle (deg) of the set concerned; set (1-based) when the set is known." },
+    { "code": "chamfer_chain_shared", "doc": "Chamfering: the edges of two sets lie on the same chain of smooth edges, and the kernel chamfers a chain with one set of values only. refs: the step. values: set and otherSet (1-based): the set of the edge that is refused and the set that has the chain already." }
+  ],
+  "unionVariants": { "Feature": ["ChamferFeature"] }
+}

@@ -1,8 +1,11 @@
-// Kernel side of the slice: the planar face of a sketch region (built from our own vertices and edges, so the sketch
-// id behind every edge and vertex is known without asking OCCT's wire history), its triangles for display, the
-// extrusion with persistent names, the result checks, and the triangle mesh of a body.
+// Kernel side of the model: the planar face of a sketch region (built from our own vertices and edges, so the sketch
+// id behind every edge and vertex is known without asking OCCT's wire history) and its triangles for display
+// (profile_face.cpp), the extrusion with persistent names (extrude_ops.cpp), planes and edges of named body faces
+// (face_geometry.cpp), the extent check (shape_tools.cpp) and the triangle mesh of a body (mesh.cpp). Combining bodies
+// with join, cut and intersect is features/combine_ops.hpp; carrying names through an operation is naming/carry.hpp.
 #pragma once
 
+#include "core/errors.hpp"
 #include "generated/protocol.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/document.hpp"
@@ -30,8 +33,8 @@ struct MeshQuality {
     double angleDeg;
 };
 
-// The levels of the protocol field model.sync.displayAccuracy. Normal is what the engine always used (the values of the
-// kernel test), so the meshes and mesh keys of existing documents stay exactly as they were.
+// The levels of the protocol field model.sync.displayAccuracy. Normal is what the engine always used, so the meshes and mesh
+// keys of existing documents stay exactly as they were.
 enum class DisplayAccuracy { Normal, Fine, VeryFine };
 
 MeshQuality meshQuality(DisplayAccuracy accuracy);
@@ -43,14 +46,24 @@ DisplayAccuracy displayAccuracyOf(const std::string& name);
 
 struct ProfileFace {
     TopoDS_Face face;
-    std::vector<std::pair<std::string, TopoDS_Edge>> edges;       // curve id -> edge, in loop order
-    std::vector<std::pair<std::string, TopoDS_Vertex>> vertices;  // point group -> vertex (line loops)
+    std::vector<std::pair<std::string, TopoDS_Edge>> edges;       // curve or piece id -> edge, in loop order
+    std::vector<std::pair<std::string, TopoDS_Vertex>> vertices;  // vertex name (point group or crossing) -> vertex (lines and arcs)
     std::vector<std::pair<std::string, TopoDS_Vertex>> seams;     // circle id -> the vertex of its closed edge
 };
 
-// Builds the planar face of a region of the solved sketch on the plane frame. Throws EngineError(internal) when the
-// kernel refuses to build it; check the face with kernel::inspectShape.
-ProfileFace buildProfileFace(const RegionInfo& region, const sketch::Sketch& solved, const Frame& frame);
+// Builds the planar face of a region (which carries its own geometry) on the plane frame. Throws EngineError(internal)
+// when the kernel refuses to build it; check the face with kernel::inspectShape.
+ProfileFace buildProfileFace(const RegionInfo& region, const Frame& frame);
+
+// The planar face of a region, built (buildProfileFace) and checked with BRepCheck_Analyzer: the face, or the problem
+// result_invalid "<what>: the profile face of region <key> is not valid (<findings>)." with refs [region key]. Every step that
+// builds from a profile takes its face from here (features/sketch_input.hpp), the extrusion included. Asks cancelled after
+// each kernel call and throws EngineError(cancelled) "<what> was cancelled." when it answers true.
+struct CheckedProfileFace {
+    std::optional<ProfileFace> face;
+    std::optional<protocol::Problem> problem;
+};
+CheckedProfileFace checkedProfileFace(const RegionInfo& region, const Frame& frame, const std::string& what, const CancelCheck& cancelled = {});
 
 // Triangles of a region in sketch coordinates: (u, v) pairs and indices, counter-clockwise seen from the normal.
 // loops: the outline of every loop (the outer loop first, then the holes in the order of region.holes) as (u, v)
@@ -62,7 +75,8 @@ struct RegionTriangles {
     std::vector<std::uint32_t> indices;
     std::vector<std::vector<float>> loops;
 };
-RegionTriangles triangulateRegion(const RegionInfo& region, const sketch::Sketch& solved);
+// The mesher polls `cancelled`; when it comes, EngineError(cancelled) is thrown (the face is built for this call only).
+RegionTriangles triangulateRegion(const RegionInfo& region, const CancelCheck& cancelled = {});
 
 // One named sub-shape of a body. Names: <step>:<role>[:<origin>], e.g. f12:side:l7, f12:start, f12:lateral:p3.
 struct Named {
@@ -93,6 +107,9 @@ struct ExtrudeParams {
     std::string featureId;
     std::string extent;  // oneSide or symmetric
     double distance = 0.0;  // mm; oneSide: sign = direction along the normal; symmetric: total thickness
+    // Asked after every kernel call of the extrusion; when it answers true the extrusion throws EngineError(cancelled)
+    // instead of returning a result. Empty: never cancelled.
+    CancelCheck cancelled;
 };
 
 struct ExtrudeOutcome {
@@ -104,7 +121,7 @@ struct ExtrudeOutcome {
 // Extrudes one region and checks the result: BRepCheck_Analyzer on the profile face and on the solid, solid count 1,
 // volume = region area x thickness (relative 1e-6), faces = curves of all loops + 2, and every face, edge and vertex
 // carrying exactly one name.
-ExtrudeOutcome extrudeRegion(const RegionInfo& region, const sketch::Sketch& solved, const Frame& frame, const ExtrudeParams& p);
+ExtrudeOutcome extrudeRegion(const RegionInfo& region, const Frame& frame, const ExtrudeParams& p);
 
 // Extrudes a planar face of a body along its outward normal (a negative distance goes into the material) into a prism of
 // its own; the body itself is not changed. The face is copied, so the prism shares no topology with the body. Names:
@@ -114,22 +131,13 @@ ExtrudeOutcome extrudeRegion(const RegionInfo& region, const sketch::Sketch& sol
 // valid, one solid, volume = face area x thickness, faces = edges of the face + 2. bodyId only goes into problem refs.
 ExtrudeOutcome extrudeFace(const BodyShape& source, const Named& face, const std::string& bodyId, const ExtrudeParams& p);
 
-// Fuses `tool` (an extruded part with its names) into `target` and carries the names through the boolean's history:
-// a face, edge or vertex the fuse leaves in place keeps its name; one it cuts into pieces gives each piece its name with
-// #1, #2 ... appended, ordered by position; where a part of the target and a part of the tool become one, the target's
-// name wins; a part the fuse removes loses its name (history entry "deleted"). Parts that the fuse creates from scratch
-// (intersection edges and vertices) are named after their neighbours: <step>:edge:<face>|<face>, <step>:vertex:<edge>|...
-// Then, as post-processing of the finished result, faces on one surface and edges on one curve are merged where a face
-// of the target meets a face of the tool (or two pieces of one face meet again); the merged part keeps the target's
-// name, and a part made whole from all pieces of one name gets that name back. Neither input is changed
-// (non-destructive boolean). Checks: valid; one solid (otherwise join_disjoint); the join adds material (otherwise
-// join_adds_nothing); volume = target + tool - their common volume (relative 1e-6), on the fused and again on the merged
-// result; the merge may only lower the counts of faces, edges and vertices. targetId only goes into problem refs.
-ExtrudeOutcome joinInto(const BodyShape& target, const BodyShape& tool, const std::string& featureId, const std::string& targetId);
-
 // The largest absolute coordinate of the shape when it reaches beyond the model extent (protocol::kMaxModelExtentMm,
 // with one micrometre of slack for the bounding box computation), otherwise nothing.
 std::optional<double> extentBeyondLimit(const TopoDS_Shape& shape);
+
+// Whether a reach (the largest absolute coordinate of a shape's box) is within the model extent, with the same slack as extentBeyondLimit:
+// a check made before the kernel runs then agrees with the check of the built shape.
+bool reachWithinLimit(double reach);
 
 // Triangle mesh of a body: buffers in `block` with offsets relative to the block start.
 struct MeshedBody {
@@ -140,12 +148,31 @@ struct MeshedBody {
 };
 // The plane of a named face of a body (a point on the face and its outward normal, see FacePlane), or nothing when the face
 // is not planar. The same rule as BodyFace.plane, so a face that stays whole has the same plane in both.
-std::optional<protocol::FacePlane> facePlaneOf(const BodyShape& body, const Named& face);
+// When the cancel check answers true during the search for a point on the face, EngineError(cancelled) "<what> was cancelled."
+// is thrown (see detail::planeOfFace).
+std::optional<protocol::FacePlane> facePlaneOf(const BodyShape& body, const Named& face, const CancelCheck& cancelled = {}, const std::string& what = {});
+
+// The plane of a named face, cheaply (no area, no classification; for every rebuild of a sketch on the face): a point of
+// the plane and the outward unit normal (pointing out of the material), or nothing when the face is not planar. The point
+// is the location of the face's plane, which is not on the face in general; a sketch only needs the plane.
+struct PlanePlacement {
+    Vec3d point, normal;
+};
+std::optional<PlanePlacement> planeAndNormalOf(const BodyShape& body, const Named& face);
+
+// The edges of a named planar face as projected geometry in the sketch frame (ids from the persistent edge and vertex
+// names, see sketch_plane.hpp): straight edges as lines between their vertices, closed circular edges as circles, other
+// circular edges as arcs counter-clockwise seen from frame.normal; edges of other curve types and degenerated edges are
+// left out. Each list is sorted by id.
+protocol::ProjectedGeometry projectFaceEdges(const BodyShape& body, const Named& face, const Frame& frame);
 
 // The kind of surface a face lies on, as BodyFace.surface names it (plane, cylinder, cone, sphere, torus, bspline, other).
 const char* surfaceKindOf(const TopoDS_Face& face);
 
+// The mesher polls `cancelled` (kernel/interrupt.hpp); when it comes, the shape gets back exactly the triangulations and edge
+// polygons it had before (a partial mesh left on a cached shape would be reused by the next call as if it were complete) and
+// EngineError(cancelled) is thrown.
 MeshedBody meshBody(const BodyShape& body, const std::string& bodyId, const std::string& featureId, const std::string& meshKey,
-                    DisplayAccuracy accuracy = DisplayAccuracy::Normal);
+                    DisplayAccuracy accuracy = DisplayAccuracy::Normal, const CancelCheck& cancelled = {});
 
 } // namespace hc::model

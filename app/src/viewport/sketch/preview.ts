@@ -2,6 +2,7 @@
 // what the tool is about to do (horizontal, coincident, tangent ...). Glyphs are drawn a fixed number of pixels big, so they
 // are built from the current scale. Pure functions, tested in Node.
 import { tessellateArc } from "../geometry.ts";
+import { tessellateEllipse, tessellateEllipseArc } from "./curves.ts";
 import type { Seg } from "./dimensions.ts";
 import type { UV } from "./scene.ts";
 import type { SketchPreview } from "./types.ts";
@@ -48,10 +49,22 @@ export function hintSegments(hints: readonly Hint[], mmPerPx: number): Seg[] {
   return out;
 }
 
-/** The polylines of the rubber band lines (a circle is one closed polyline, subdivided for `pxPerMm`), split by whether they are construction lines. */
-export function previewPolylines(preview: SketchPreview, pxPerMm?: number): { solid: UV[][]; construction: UV[][] } {
-  const solid: UV[][] = [], construction: UV[][] = [];
-  for (const l of preview.lines ?? []) (l.construction ? construction : solid).push([l.a, l.b]);
+/**
+ * The polylines of the rubber band lines (circles, arcs, ellipses and elliptical arcs are subdivided for `pxPerMm`, a circle and an ellipse are one closed
+ * polyline, the sampled polylines of splines, conics and texts are taken as given), split by whether they are solid, construction or centre lines.
+ */
+export function previewPolylines(preview: SketchPreview, pxPerMm?: number): { solid: UV[][]; construction: UV[][]; centre: UV[][]; removing: UV[][] } {
+  const solid: UV[][] = [], construction: UV[][] = [], centre: UV[][] = [];
+  for (const l of preview.lines ?? []) (l.centerline ? centre : l.construction ? construction : solid).push([l.a, l.b]);
   for (const c of preview.circles ?? []) (c.construction ? construction : solid).push(tessellateArc(c.c, c.r, 0, Math.PI * 2, pxPerMm));
-  return { solid, construction };
+  for (const a of preview.arcs ?? []) (a.construction ? construction : solid).push(tessellateArc(a.c, a.r, a.start, a.end, pxPerMm));
+  for (const e of preview.ellipses ?? []) (e.construction ? construction : solid).push(tessellateEllipse(e.c, e.a, e.b, e.angle, pxPerMm));
+  for (const e of preview.ellipseArcs ?? []) (e.construction ? construction : solid).push(tessellateEllipseArc(e.c, e.a, e.b, e.angle, e.start, e.end, pxPerMm));
+  for (const p of preview.polylines ?? []) {
+    if (p.points.length < 2) continue;
+    (p.construction ? construction : solid).push(p.closed && p.points.length > 2 ? [...p.points, p.points[0]!] : [...p.points]);
+  }
+  // What the click would take away: every shape of it as one list, whatever its line kind (it is drawn as a gap with a dashed line on it).
+  const gone = preview.removing ? previewPolylines(preview.removing, pxPerMm) : null;
+  return { solid, construction, centre, removing: gone ? [...gone.solid, ...gone.construction, ...gone.centre] : [] };
 }

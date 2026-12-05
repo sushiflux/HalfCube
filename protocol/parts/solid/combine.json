@@ -1,0 +1,20 @@
+{
+  "$comment": "The combine step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "CombineFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Combines tool bodies with a target body, one tool after the other in the order given: join fuses them into the target, cut removes them from it, intersect keeps only what the target has in common with every tool. The target keeps its id and is changed in place. The tools end with this step (ModelResult.endedBodies) unless keepTools; a kept tool stays as it is. Uses the problems of a body operation (join_disjoint, join_adds_nothing, cut_misses, intersect_empty).",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "combine" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "target": { "type": "string", "doc": "Id of a body an earlier step creates." },
+        "tools": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies earlier steps create, each once and none the target; not empty." },
+        "operation": { "type": "string", "enum": ["join", "cut", "intersect"] },
+        "keepTools": { "type": "boolean" }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["CombineFeature"] }
+}

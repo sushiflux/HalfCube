@@ -11,6 +11,7 @@
 //  - Things that exist only as engine geometry (the persistent name of a face or an edge) and the curve ids inside an existing
 //    sketch are soft: they are kept, resolution lists the curve gaps, and the engine answer names the missing faces and edges
 //    (missingFaces, missing). A face can come back (a parameter change, an undo), so it is never guessed and never pruned.
+import { curveElements } from "./sketch-elements.ts";
 import type { Analysis, BodyEdgeRef, CombTarget, CurvatureMapAnalysis, HalfCubeDocument, SketchData, SketchFeature, SurfaceTarget, ZebraAnalysis } from "./types.ts";
 
 /** A reference of an entry that leads nowhere. component, body and sketch are structural; curve (a curve id the sketch does not have) is soft. */
@@ -96,22 +97,27 @@ export function resolveSurfaceTarget(doc: HalfCubeDocument, target: SurfaceTarge
   }
 }
 
-/** One curve of a sketch as a comb needs it named: its id and which list of the sketch it is in. */
+/** The kinds of curve a comb can sit on: every curve of a sketch but a text (its outlines are letters, not a curve to read the bend of). */
+export type SketchCurveType = "line" | "circle" | "arc" | "ellipse" | "ellipseArc" | "spline" | "conic";
+
+/** One curve of a sketch as a comb needs it named: its id and what kind of curve it is. */
 export interface SketchCurveRef {
   id: string;
-  type: "line" | "circle";
+  type: SketchCurveType;
+}
+
+/** The curve of a sketch element, or null for a text. */
+function combRef(c: { id: string; kind: string }): SketchCurveRef | null {
+  return c.kind === "text" ? null : { id: c.id, type: c.kind as SketchCurveType };
 }
 
 export type ResolvedCombTarget =
   | { kind: "edges"; edges: BodyEdgeRef[]; gaps: TargetGap[] }
   | { kind: "sketch"; sketch: string; curves: SketchCurveRef[]; gaps: TargetGap[] };
 
-/** The curves of a sketch that are not construction curves: lines first, then circles, each in list order. */
+/** The curves of a sketch that are not construction curves (every kind but text): lines first, then circles, arcs and so on, each in list order. */
 export function drawnCurvesOf(sketch: SketchData): SketchCurveRef[] {
-  return [
-    ...sketch.lines.filter((l) => !l.construction).map((l): SketchCurveRef => ({ id: l.id, type: "line" })),
-    ...sketch.circles.filter((c) => !c.construction).map((c): SketchCurveRef => ({ id: c.id, type: "circle" })),
-  ];
+  return curveElements(sketch).flatMap((c) => (c.construction ? [] : (combRef(c) ?? [])));
 }
 
 /**
@@ -137,11 +143,12 @@ export function resolveCombTarget(doc: HalfCubeDocument, target: CombTarget): Re
   }
   if (target.kind === "sketch") return { kind: "sketch", sketch: target.sketch, curves: drawnCurvesOf(step.sketch), gaps };
   const curves: SketchCurveRef[] = [];
+  const all = curveElements(step.sketch);
   for (const id of target.curves) {
-    const line = step.sketch.lines.some((l) => l.id === id);
-    const circle = !line && step.sketch.circles.some((c) => c.id === id);
-    if (line || circle) {
-      if (!curves.some((c) => c.id === id)) curves.push({ id, type: line ? "line" : "circle" });
+    const found = all.find((c) => c.id === id);
+    const ref = found ? combRef(found) : null;
+    if (ref) {
+      if (!curves.some((c) => c.id === id)) curves.push(ref);
     } else {
       pushGap(gaps, { kind: "curve", sketch: target.sketch, id });
     }

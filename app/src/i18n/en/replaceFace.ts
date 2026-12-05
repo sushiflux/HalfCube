@@ -1,0 +1,43 @@
+// English texts of the step kind "replaceFace" (steps.replaceFace.*), typed against de/replaceFace.ts.
+import type { StepTexts } from "../types.ts";
+
+const replaceFace: StepTexts<"replaceFace"> = {
+  title: "Replace face",
+  toolLabel: "Replace face",
+  toolTip: "Replace face: replace planar faces of a body by a target face",
+  close: "Close the “{title}” window",
+  stepName: "Replace face{n}",
+  faces: "Faces",
+  facesNone: "No face chosen",
+  facesTip: "Planar faces of one body. Clicking more faces of the same body adds them; clicking a chosen face takes it out again.",
+  faceChosen: "Face · {body}",
+  facesLost: "A chosen face no longer exists on the body at this point of the timeline. Choose the faces again.",
+  facesAmbiguous: "An earlier step cut a chosen face into pieces. Choose the faces again.",
+  facesUnsuitable: "A chosen face cannot be replaced at this point of the timeline. Choose the faces again.",
+  target: "Target face",
+  targetNone: "No target face chosen",
+  targetTip: "The face the body reaches to: a face of a body (curved ones too), an origin plane or a construction plane.",
+  targetLost: "The target face no longer exists at this point of the timeline. Choose the target face again.",
+  targetAmbiguous: "An earlier step cut the target face into pieces. Choose the target face again.",
+  targetUnsuitable: "The target face cannot be used at this point of the timeline. Choose the target face again.",
+  targetWrongKind: "A target face can be a face of a body, an origin plane or a construction plane.",
+  hint: "Along the normals of the faces the body reaches to the target face: it grows up to it or is cut back to it. The neighbouring faces continue straight.",
+  noBody: "There is no body yet whose faces could be replaced.",
+  pickHintFaces: "Choose the planar faces you want to replace",
+  pickHintTarget: "Choose the target face",
+  pickHintKey: "Esc",
+  otherBody: "This face belongs to another body. Only faces of one body can be replaced together.",
+  faceNotNamed: "This face has no name yet because it belongs to the preview. Wait until the preview is done.",
+  invalidNoFaces: "Choose the faces you want to replace first.",
+  invalidNoTarget: "Choose the target face first.",
+  invalidDocument: "This selection cannot be replaced. Choose the faces of one body again.",
+  previewFailedTitle: "No preview possible",
+  commitFailedTitle: "Replacement not applied",
+  previewFailedLead: "With this choice the body cannot be changed. Choose other faces or another target face.",
+  commitFailedLead: "The replacement was not applied; the document stays unchanged.",
+  engineTitle: "The engine did not compute the preview",
+  engineText: "The engine crashed or did not answer. It is being restarted, and the preview comes back by itself afterwards. Your choice is kept.",
+  invalidTitle: "This replacement is not possible",
+};
+
+export default replaceFace;

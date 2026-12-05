@@ -1,7 +1,7 @@
 {
   "name": "sync-rectangle-preview",
   "recordedWith": {
-    "engine": "v2026.11.11.37.70921",
+    "engine": "v2026.11.14.8.191",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -198,13 +198,35 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.2284
+        "ms": 0.157,
+        "frame": {
+          "origin": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "u": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          },
+          "v": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "normal": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          }
+        }
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 0.9838,
+        "ms": 0.8833,
         "check": {
           "valid": true,
           "volume": 48000,
@@ -431,14 +453,80 @@
             "offset": 768,
             "byteLength": 288
           }
-        }
+        },
+        "vertices": [
+          {
+            "name": "f2:start:p1",
+            "point": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "name": "f2:end:p1",
+            "point": {
+              "x": 0,
+              "y": 0,
+              "z": -20
+            }
+          },
+          {
+            "name": "f2:start:p2",
+            "point": {
+              "x": 60,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "name": "f2:end:p2",
+            "point": {
+              "x": 60,
+              "y": 0,
+              "z": -20
+            }
+          },
+          {
+            "name": "f2:start:p3",
+            "point": {
+              "x": 60,
+              "y": 40,
+              "z": 0
+            }
+          },
+          {
+            "name": "f2:end:p3",
+            "point": {
+              "x": 60,
+              "y": 40,
+              "z": -20
+            }
+          },
+          {
+            "name": "f2:start:p4",
+            "point": {
+              "x": 0,
+              "y": 40,
+              "z": 0
+            }
+          },
+          {
+            "name": "f2:end:p4",
+            "point": {
+              "x": 0,
+              "y": 40,
+              "z": -20
+            }
+          }
+        ]
       }
     ],
     "timings": {
-      "rebuildMs": 1.2763,
-      "meshMs": 0.7215,
-      "encodeMs": 0.4656,
-      "totalMs": 2.4634
+      "rebuildMs": 1.0840999999999998,
+      "meshMs": 0.5423,
+      "encodeMs": 0.483,
+      "totalMs": 2.1094
     }
   },
   "payload": "sync-rectangle-preview.bin"

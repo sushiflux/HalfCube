@@ -3,19 +3,21 @@
 // and the order of the hits under the pointer for "Durch auswählen". No three.js, no DOM.
 import { refKey, type EntityRef, type PickResult } from "./types.ts";
 
-/** The kinds the five filters stand for. "sketch" is the filter "Skizze, Konstruktion": the lines of finished sketches. */
+/** The kinds the six filters stand for. "sketch" is the filter "Skizze, Konstruktion": the lines of finished sketches and the registered construction geometry. */
 export interface SelectFilter {
   component: boolean;
   body: boolean;
   face: boolean;
   edge: boolean;
+  /** The corners of bodies. */
+  vertex: boolean;
   sketch: boolean;
 }
 
 export type SelectFilterKey = keyof SelectFilter;
 /** The filters in the order the menu lists them. */
-export const selectFilterKeys: readonly SelectFilterKey[] = ["component", "body", "face", "edge", "sketch"];
-export const ALL_SELECT_FILTERS: SelectFilter = { component: true, body: true, face: true, edge: true, sketch: true };
+export const selectFilterKeys: readonly SelectFilterKey[] = ["component", "body", "face", "edge", "vertex", "sketch"];
+export const ALL_SELECT_FILTERS: SelectFilter = { component: true, body: true, face: true, edge: true, vertex: true, sketch: true };
 
 export function countFilters(filter: SelectFilter): number {
   return selectFilterKeys.filter((k) => filter[k]).length;
@@ -51,6 +53,10 @@ export function filteredRef(filter: SelectFilter, ref: EntityRef, componentOf: (
   switch (ref.kind) {
     case "face": return surfaceRef(filter, ref.bodyId, ref.faceId, componentOf(ref.bodyId));
     case "edge": return filter.edge ? ref : null;
+    case "vertex": return filter.vertex ? ref : null;
+    // Construction planes, axes and points belong to the filter "Skizze, Konstruktion".
+    case "construction":
+    case "sketchPoint":
     case "sketch": return filter.sketch ? ref : null;
     case "body":
     case "component":
@@ -95,10 +101,13 @@ export interface HitEntry extends PickResult {
   hidden: boolean;
 }
 
-/** Lines count as in front of the surface they lie on: within this depth (mm) a line comes before the surface. */
+/**
+ * Lines count as in front of the surface they lie on: within this depth (mm) a line comes before the surface. A corner comes before the
+ * lines that meet in it (it lies on them), so the order of the stack is corner, line, surface, as it is for a click.
+ */
 export function orderHits(entries: readonly HitEntry[], epsilon: number): HitEntry[] {
-  const lineKinds = new Set<string>(["sketch", "edge"]);
-  const key = (e: HitEntry) => e.depth - (lineKinds.has(e.ref.kind) ? epsilon : 0);
+  const lineKinds = new Set<string>(["sketch", "edge", "construction"]);
+  const key = (e: HitEntry) => e.depth - (e.ref.kind === "vertex" || e.ref.kind === "sketchPoint" ? 2 * epsilon : lineKinds.has(e.ref.kind) ? epsilon : 0);
   const sorted = [...entries].sort((a, b) => key(a) - key(b) || a.distancePx - b.distancePx);
   const seen = new Set<string>();
   const out: HitEntry[] = [];
@@ -128,18 +137,20 @@ export interface SelectionCounts {
   body: number;
   face: number;
   edge: number;
+  vertex: number;
   sketch: number;
   other: number;
   total: number;
 }
 
 export function countSelection(refs: readonly EntityRef[]): SelectionCounts {
-  const c: SelectionCounts = { component: 0, body: 0, face: 0, edge: 0, sketch: 0, other: 0, total: refs.length };
+  const c: SelectionCounts = { component: 0, body: 0, face: 0, edge: 0, vertex: 0, sketch: 0, other: 0, total: refs.length };
   for (const r of refs) {
     if (r.kind === "component") c.component++;
     else if (r.kind === "body") c.body++;
     else if (r.kind === "face") c.face++;
     else if (r.kind === "edge") c.edge++;
+    else if (r.kind === "vertex") c.vertex++;
     else if (r.kind === "sketch") c.sketch++;
     else c.other++;
   }

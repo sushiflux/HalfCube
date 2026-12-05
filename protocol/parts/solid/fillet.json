@@ -1,0 +1,57 @@
+{
+  "$comment": "The fillet step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "FilletLinearRadius": {
+      "doc": "A radius that changes along the tangent chain of the set's edges, by length: the set's radius at the start of the chain, end at its end. The kernel interpolates smoothly and keeps the radius flat at both ends (on one edge an S-shaped change, not a straight one). The start of a chain is reached by walking back from the start of the set's first edge on that chain (in the direction of the edge's curve) to the end of the chain; on a closed chain it is the start of that edge, and start and end need the same radius there (fillet_loop_radius).",
+      "fields": {
+        "kind": { "type": "string", "const": "linear" },
+        "end": { "ref": "Quantity", "doc": "mm, at least 0.001: the radius at the end of the chain." }
+      }
+    },
+    "FilletRadiusPoint": {
+      "doc": "One support point of a variable radius: where along the chain (0 its start, 1 its end, by length; the start as for FilletLinearRadius) and the radius there.",
+      "fields": {
+        "at": { "type": "number", "minimum": 0, "maximum": 1 },
+        "radius": { "ref": "Quantity", "doc": "mm, at least 0.001." }
+      }
+    },
+    "FilletPointsRadius": {
+      "doc": "A radius given at support points along the tangent chain of the set's edges. The set's radius holds at the start (0) and at the end (1) unless a point is given there. Between two points the radius goes along a straight line at the ends of the chain's edges, and the kernel interpolates smoothly through all of them, flat at both ends of the chain (never a law function). On a closed chain the radius at 0 and at 1 must be the same (fillet_loop_radius).",
+      "fields": {
+        "kind": { "type": "string", "const": "points" },
+        "points": { "type": "array", "items": { "ref": "FilletRadiusPoint" }, "doc": "At least one, in increasing order of at, each at once." }
+      }
+    },
+    "FilletVariableRadius": {
+      "doc": "How the radius of a fillet set changes along its chain.",
+      "union": { "tag": "kind", "variants": ["FilletLinearRadius", "FilletPointsRadius"] }
+    },
+    "FilletSet": {
+      "doc": "Edges rounded with one radius. The kernel always rounds the whole tangent chain of a given edge (edges that continue it smoothly), so a set may round more edges than it names (BodyEdge.chain shows the chains).",
+      "fields": {
+        "edges": { "type": "array", "items": { "ref": "BodyEdgeRef" }, "doc": "Edges of the step's body (all sets name the same body); not empty. Found as a set (a cut edge is rounded with all its pieces)." },
+        "radius": { "ref": "Quantity", "doc": "mm, at least 0.001; with variable the radius at the start of the chain." },
+        "variable": { "ref": "FilletVariableRadius", "optional": true, "doc": "Absent: the same radius along the whole chain." }
+      }
+    },
+    "FilletFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Rounds edges of one body. The body keeps its id and is changed in place. Faces the fillet makes are named <step>:fillet:<edge name> after the edge they replace and <step>:corner:<vertex name> after the corner they fill.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "fillet" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "sets": { "type": "array", "items": { "ref": "FilletSet" }, "doc": "Not empty; an edge belongs to one set only." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "fillet_failed", "doc": "Filleting: the kernel cannot round the edges of one set with its radius (a radius too large for a face next to the chain, fillets that run into each other or into a corner that cannot be filled, a full round over a whole face), or what it made for the step's only set is no fillet (a face of the body vanished, or the volume moved against the bend of the edges). refs: the step. values: radius (mm, the set's radius; the start radius of a variable one) and set (1-based)." },
+    { "code": "fillet_sets_failed", "doc": "Filleting: the sets can each be rounded alone but not together (their fillets run into each other or meet in a corner that cannot be filled), or what the kernel made for several sets is no fillet and it is not known which set causes it. refs: the step. No values." },
+    { "code": "fillet_chain_shared", "doc": "Filleting: the edges of two sets lie on the same chain of smooth edges, and the kernel rounds a chain with one radius law only. refs: the step. values: set and otherSet (1-based): the set of the edge that is refused and the set that has the chain already." },
+    { "code": "fillet_loop_radius", "doc": "Filleting: a set with a variable radius rounds a closed chain, whose start and end are one point, with different radii at the start and at the end. refs: the step. values: set (1-based)." },
+    { "code": "fillet_edge_unsuitable", "doc": "Filleting: an edge of a set has nothing to round: it does not lie between two different faces (a seam, a free edge), or its two faces meet smoothly there. refs: the step. values: set (1-based)." }
+  ],
+  "unionVariants": { "Feature": ["FilletFeature"] }
+}

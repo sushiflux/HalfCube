@@ -64,8 +64,9 @@ configure_file(src/core/build_info.hpp.in "${CMAKE_BINARY_DIR}/generated/halfcub
 # ------------------------------------------------------------------------------------------------ OCCT
 
 find_package(OpenCASCADE 8.0.2 EXACT CONFIG REQUIRED)
+# TKHLR (silhouettes of sketch projections) and TKHelix (coils) came with Block 4 (creating bodies).
 set(HC_OCCT_LIBS TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKShHealing TKBool
-    TKFillet TKOffset TKMesh)
+    TKFillet TKOffset TKMesh TKHLR TKHelix)
 
 # ------------------------------------------------------------------------------------------------ compile flags
 
@@ -101,18 +102,55 @@ add_library(halfcube_engine_core STATIC
     src/file/zip_reader.cpp
     src/file/project_file.cpp
     src/kernel/shape_check.cpp
+    src/kernel/interrupt.cpp
     src/kernel/kernel_selftest.cpp
     src/model/document.cpp
     src/model/profiles.cpp
-    src/model/geometry.cpp
+    src/model/profile_curves.cpp
+    src/model/shape_tools.cpp
+    src/model/profile_face.cpp
+    src/model/extrude_ops.cpp
+    src/model/face_geometry.cpp
+    src/model/mesh.cpp
+    src/naming/carry.cpp
+    src/naming/copy.cpp
+    src/naming/resolve.cpp
     src/model/analysis.cpp
     src/model/model.cpp
+    src/model/sketch_plane.cpp
     src/sketch/sketch.cpp
     src/sketch/sketch_solver.cpp
     src/sketch/sketch_check.cpp
     src/sketch/sketch_freedom.cpp
+    src/sketch/sketch_curves.cpp
+    src/sketch/sketch_relations.cpp
+    src/sketch/curvature_constraint.cpp
+    src/sketch/sketch_explain.cpp
     src/sketch/solver_selftest.cpp
     src/diagnostics/test_commands.cpp)
+
+# The step kinds of the timeline: every source under src/features is compiled in, and the list the registry is made from
+# is generated from their HC_REGISTER_FEATURE lines at build time (cmake/FeatureList.cmake), so adding a kind changes no
+# shared file. A generated list, not static self-registration: the linker drops object files of a static library that
+# nothing refers to, and with them a kind that only registers itself.
+file(GLOB HC_FEATURE_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/features/*.cpp")
+list(SORT HC_FEATURE_SOURCES)
+string(REPLACE ";" "|" _hc_feature_sources_arg "${HC_FEATURE_SOURCES}")
+set(HC_FEATURE_LIST "${CMAKE_BINARY_DIR}/generated/halfcube/feature_list.inc")
+add_custom_command(OUTPUT "${HC_FEATURE_LIST}"
+    COMMAND ${CMAKE_COMMAND} "-DSOURCES=${_hc_feature_sources_arg}" "-DOUT=${HC_FEATURE_LIST}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/FeatureList.cmake"
+    DEPENDS ${HC_FEATURE_SOURCES} "${CMAKE_CURRENT_SOURCE_DIR}/cmake/FeatureList.cmake" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/feature_list.inc.in"
+    COMMENT "Collecting the step kinds of src/features"
+    VERBATIM)
+target_sources(halfcube_engine_core PRIVATE ${HC_FEATURE_SOURCES} "${HC_FEATURE_LIST}")
+
+# sketch.curveOps (src/sketch_ops/sketch_ops.hpp): every source of the module is compiled in, so it can be split into further
+# files without touching this list. It uses OCCT TKG2d (Geom2d_OffsetCurve, Geom2d_BSplineCurve), TKGeomBase
+# (Geom2dConvert_ApproxCurve) and TKGeomAlgo (Geom2dAPI_InterCurveCurve), all in HC_OCCT_LIBS.
+file(GLOB HC_SKETCH_OPS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/sketch_ops/*.cpp")
+list(SORT HC_SKETCH_OPS_SOURCES)
+target_sources(halfcube_engine_core PRIVATE ${HC_SKETCH_OPS_SOURCES})
 target_include_directories(halfcube_engine_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_BINARY_DIR}/generated")
@@ -155,17 +193,40 @@ if(HALFCUBE_BUILD_TESTS)
         tests/unit/engine_test.cpp
         tests/unit/kernel_test.cpp
         tests/unit/sketch_solver_test.cpp
+        tests/unit/sketch_format_test.cpp
+        tests/unit/sketch_curves_test.cpp
+        tests/unit/sketch_relations_test.cpp
+        tests/unit/sketch_offset_test.cpp
+        tests/unit/sketch_ops_test.cpp
+        tests/unit/sketch_curvature_test.cpp
+        tests/unit/sketch_explain_test.cpp
+        tests/unit/sketch_satisfied_test.cpp
         tests/unit/model_test.cpp
+        tests/unit/profiles_curves_test.cpp
         tests/unit/face_extrude_test.cpp
+        tests/unit/face_sketch_test.cpp
         tests/unit/analysis_test.cpp
         tests/unit/mesh_fixtures_test.cpp
         tests/unit/project_file_test.cpp
-        tests/unit/limits_test.cpp)
-    target_link_libraries(halfcube-engine-tests PRIVATE halfcube_engine_core hc::doctest hc::boost)
+        tests/unit/limits_test.cpp
+        tests/unit/cancel_test.cpp
+        tests/unit/combine_test.cpp
+        tests/unit/registry_test.cpp
+        tests/unit/timeline_state_test.cpp
+        tests/unit/naming_regression_test.cpp
+        tests/unit/kernel_cancel_test.cpp)
+    # The tests of the step kinds (Block 4 on), one file per kind and the shared seams, picked up without editing this list.
+    file(GLOB HC_FEATURE_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/features/*_test.cpp")
+    target_sources(halfcube-engine-tests PRIVATE ${HC_FEATURE_TESTS})
+    target_include_directories(halfcube-engine-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit")
+    # hc::planegcs: sketch_curvature_test.cpp checks the gradient of the curvature equation directly on its planegcs class.
+    target_link_libraries(halfcube-engine-tests PRIVATE halfcube_engine_core hc::doctest hc::boost hc::planegcs)
     # Project files written by other ZIP tools, read by project_file_test.cpp.
     target_compile_definitions(halfcube-engine-tests PRIVATE "HC_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures\"")
     # Real display meshes read by the 3D view tests (tests/fixtures/meshes), written and checked by mesh_fixtures_test.cpp.
     target_compile_definitions(halfcube-engine-tests PRIVATE "HC_MESH_FIXTURES_DIR=\"${HC_REPO_DIR}/tests/fixtures/meshes\"")
+    # Cases shared with the app tests (tests/fixtures/engine), e.g. the frame rule of sketches on body faces.
+    target_compile_definitions(halfcube-engine-tests PRIVATE "HC_ENGINE_FIXTURES_DIR=\"${HC_REPO_DIR}/tests/fixtures/engine\"")
     target_compile_options(halfcube-engine-tests PRIVATE ${HC_WARNING_FLAGS})
     if(WIN32)
         add_custom_command(TARGET halfcube-engine-tests POST_BUILD

@@ -10,10 +10,14 @@
 // Everything is in sketch coordinates (u, v) in mm; putting the comb on its plane in space is the caller's business. A circle
 // starts at angle 0 on the +u axis and runs counter-clockwise, like the circle edge the engine builds from it.
 //
-// Extension point for arcs and B-splines: a curve kind is a CombCurve (length, closed or not, and a sample at an arc length).
-// Add a constructor for the new kind and a case in curveOfSketch; the sampler, the spacing rule and the tooth helpers do not change.
+// A curve kind is a CombCurve (length, closed or not, and a sample at an arc length). The straight line and the circle are worked out in
+// closed form; the arc, the ellipse, the B-spline and the conic curve are parametric curves with derivatives (parametricCurve below): their
+// arc length is integrated into a table once, a sample at an arc length is found in it, and the curvature and the direction to the centre
+// come from the first and second derivative. A new kind gets a constructor and a case in curveOfSketch; the sampler, the spacing rule and
+// the tooth helpers do not change.
 import type { SketchCurveRef } from "../document/analysis-targets.ts";
 import type { SketchData, Vec2 } from "../document/types.ts";
+import { evaluateSpline, parameterRange, type SplineData } from "./spline-math.ts";
 
 /** Fewest intervals an open curve gets (a line has two samples at least). */
 export const MIN_OPEN_INTERVALS = 1;
@@ -82,12 +86,198 @@ export function circleCurve(id: string, center: Vec2, radius: number): CombCurve
   };
 }
 
+// ---------------------------------------------------------------------------------------------------- parametric curves
+
+/** A point of a parametric curve with its first and second derivative against the parameter. */
+export interface CurvePoint {
+  p: Vec2;
+  d1: Vec2;
+  d2: Vec2;
+}
+
+/** The parametric curve a CombCurve is made from: the parameter range, the places inside it where the curve is only piecewise smooth, and its evaluation. */
+export interface ParametricSpec {
+  id: string;
+  closed: boolean;
+  from: number;
+  to: number;
+  /** Parameters inside the range at which the derivatives may jump (the knots of a spline); each piece between two is integrated on its own. */
+  breaks?: readonly number[];
+  at(t: number): CurvePoint;
+}
+
+/** Intervals per piece of the arc length table; a curve of few pieces gets more, so a smooth curve is never integrated coarsely. */
+const TABLE_INTERVALS_PER_PIECE = 64;
+const TABLE_MIN_INTERVALS = 512;
+
+// Three point Gauss-Legendre rule on [-1, 1].
+const GAUSS: readonly (readonly [number, number])[] = [
+  [-Math.sqrt(0.6), 5 / 9],
+  [0, 8 / 9],
+  [Math.sqrt(0.6), 5 / 9],
+];
+
+const speedAt = (spec: ParametricSpec, t: number): number => {
+  const { d1 } = spec.at(t);
+  return Math.hypot(d1.x, d1.y);
+};
+
 /**
- * The comb curve of a line or circle of a sketch, or undefined when the sketch does not have it (or one of its points). The one
- * place that knows the curve kinds of a sketch: an arc or a spline gets its constructor and its case here.
+ * A comb curve over a parametric curve. The arc length is integrated (Gauss-Legendre on a fine table of parameters) and a sample at an
+ * arc length s takes its parameter from the table by interpolation, so the samples are evenly spaced by arc length like the engine's.
+ * The curvature is |x'y'' - y'x''| / |P'|^3, the direction to the centre is the side the curve bends to; a piece with a curvature below the
+ * engine's tolerance counts as straight and has no direction. The error of the arc length is far below a micrometre for the curves of a sketch.
  */
-export function curveOfSketch(sketch: SketchData, ref: SketchCurveRef): CombCurve | undefined {
+export function parametricCurve(spec: ParametricSpec): CombCurve {
+  const pieces = [spec.from, ...(spec.breaks ?? []).filter((b) => b > spec.from && b < spec.to), spec.to];
+  const per = Math.max(TABLE_INTERVALS_PER_PIECE, Math.ceil(TABLE_MIN_INTERVALS / (pieces.length - 1)));
+  const params: number[] = [spec.from];
+  for (let i = 1; i < pieces.length; i += 1) {
+    for (let k = 1; k <= per; k += 1) params.push(pieces[i - 1]! + ((pieces[i]! - pieces[i - 1]!) * k) / per);
+  }
+  const cumulative: number[] = [0];
+  for (let i = 1; i < params.length; i += 1) {
+    const half = (params[i]! - params[i - 1]!) / 2;
+    const centre = (params[i]! + params[i - 1]!) / 2;
+    cumulative.push(cumulative[i - 1]! + half * GAUSS.reduce((sum, [x, w]) => sum + w * speedAt(spec, centre + half * x), 0));
+  }
+  const length = cumulative[cumulative.length - 1]!;
+  const parameterAt = (s: number): number => {
+    if (s <= 0) return spec.from;
+    if (s >= length) return spec.to;
+    let lo = 0;
+    let hi = cumulative.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (cumulative[mid]! <= s) lo = mid;
+      else hi = mid;
+    }
+    const span = cumulative[hi]! - cumulative[lo]!;
+    return span > 0 ? params[lo]! + ((params[hi]! - params[lo]!) * (s - cumulative[lo]!)) / span : params[lo]!;
+  };
+  return {
+    id: spec.id,
+    closed: spec.closed,
+    length,
+    sampleAt: (s) => {
+      const { p, d1, d2 } = spec.at(parameterAt(s));
+      const speed = Math.hypot(d1.x, d1.y);
+      const turn = d1.x * d2.y - d1.y * d2.x;
+      const curvature = speed > 0 ? Math.abs(turn) / speed ** 3 : 0;
+      if (!(curvature > STRAIGHT)) return { point: p, toCentre: NONE, curvature: 0 };
+      // The left-hand normal of the direction of travel, turned to the side the curve bends to.
+      const side = turn > 0 ? 1 : -1;
+      return { point: p, toCentre: { x: (-d1.y / speed) * side, y: (d1.x / speed) * side }, curvature };
+    },
+  };
+}
+
+/** A circular arc counter-clockwise from start to end around the centre (the radius is the distance of start from it). */
+export function arcCurve(id: string, center: Vec2, start: Vec2, end: Vec2): CombCurve {
+  const radius = Math.hypot(start.x - center.x, start.y - center.y);
+  const a0 = Math.atan2(start.y - center.y, start.x - center.x);
+  const a1 = Math.atan2(end.y - center.y, end.x - center.x);
+  // Counter-clockwise from start to end; the full turn when they coincide.
+  let sweep = a1 - a0;
+  while (sweep <= 0) sweep += 2 * Math.PI;
+  return parametricCurve({
+    id,
+    closed: false,
+    from: a0,
+    to: a0 + sweep,
+    at: (t) => ({
+      p: { x: center.x + radius * Math.cos(t), y: center.y + radius * Math.sin(t) },
+      d1: { x: -radius * Math.sin(t), y: radius * Math.cos(t) },
+      d2: { x: -radius * Math.cos(t), y: -radius * Math.sin(t) },
+    }),
+  });
+}
+
+/**
+ * A full ellipse from its centre and the ends of its major and minor axes, counter-clockwise from the end of the major axis. The minor
+ * axis stands a quarter turn counter-clockwise from the major one (the document keeps it there); only its length is read from the point.
+ */
+export function ellipseCurve(id: string, center: Vec2, majorEnd: Vec2, minorEnd: Vec2): CombCurve {
+  return ellipsePiece(id, center, majorEnd, minorEnd, 0, 2 * Math.PI, true);
+}
+
+/**
+ * An elliptical arc: the ellipse of ellipseCurve from the point `start` counter-clockwise to the point `end` (both on the ellipse; the
+ * parameter of a point is its angle on the unit circle the ellipse is stretched from, counted from the major end). Not closed.
+ */
+export function ellipseArcCurve(id: string, center: Vec2, majorEnd: Vec2, minorEnd: Vec2, start: Vec2, end: Vec2): CombCurve {
+  const a = Math.hypot(majorEnd.x - center.x, majorEnd.y - center.y);
+  const b = Math.hypot(minorEnd.x - center.x, minorEnd.y - center.y);
+  const ux = a > 0 ? (majorEnd.x - center.x) / a : 1;
+  const uy = a > 0 ? (majorEnd.y - center.y) / a : 0;
+  const parameterOf = (p: Vec2): number => {
+    const dx = p.x - center.x, dy = p.y - center.y;
+    const x = dx * ux + dy * uy, y = -dx * uy + dy * ux;
+    return Math.atan2(b > 0 ? y / b : 0, a > 0 ? x / a : 0);
+  };
+  const from = parameterOf(start);
+  let sweep = parameterOf(end) - from;
+  // Counter-clockwise from start to end; the whole ellipse when they coincide (the document never stores that).
+  while (sweep <= 0) sweep += 2 * Math.PI;
+  return ellipsePiece(id, center, majorEnd, minorEnd, from, from + sweep, false);
+}
+
+/** The ellipse of the three points between the parameters from and to (see ellipseCurve for the frame). */
+function ellipsePiece(id: string, center: Vec2, majorEnd: Vec2, minorEnd: Vec2, from: number, to: number, closed: boolean): CombCurve {
+  const a = Math.hypot(majorEnd.x - center.x, majorEnd.y - center.y);
+  const b = Math.hypot(minorEnd.x - center.x, minorEnd.y - center.y);
+  const ux = a > 0 ? (majorEnd.x - center.x) / a : 1;
+  const uy = a > 0 ? (majorEnd.y - center.y) / a : 0;
+  // P(t) = c + a cos t * u + b sin t * v, with v the quarter turn of u: (cos, sin) -> (a cos, b sin) in the frame (u, v).
+  const frame = (cos: number, sin: number): Vec2 => ({ x: a * cos * ux - b * sin * uy, y: a * cos * uy + b * sin * ux });
+  return parametricCurve({
+    id,
+    closed,
+    from,
+    to,
+    at: (t) => {
+      const [c, s] = [Math.cos(t), Math.sin(t)];
+      const p = frame(c, s);
+      return { p: { x: center.x + p.x, y: center.y + p.y }, d1: frame(-s, c), d2: frame(-c, -s) };
+    },
+  });
+}
+
+/** The curve of an open spline (rational when it has weights) from its first to its last knot. */
+export function splineCurve(id: string, spline: SplineData): CombCurve {
+  const [from, to] = parameterRange(spline);
+  return parametricCurve({
+    id,
+    closed: false,
+    from,
+    to,
+    breaks: spline.knots.slice(1, -1),
+    at: (t) => {
+      const [p, d1, d2] = evaluateSpline(spline, t, 2);
+      return { p: p!, d1: d1!, d2: d2! };
+    },
+  });
+}
+
+/** A conic curve: the rational quadratic Bezier curve over start, apex and end with the weights 1, rho / (1 - rho), 1. */
+export function conicCurve(id: string, start: Vec2, apex: Vec2, end: Vec2, rho: number): CombCurve {
+  return splineCurve(id, { degree: 2, poles: [start, apex, end], knots: [0, 1], mults: [3, 3], weights: [1, rho / (1 - rho), 1] });
+}
+
+/** The kinds of curve of a sketch a comb can sit on. */
+export type CombCurveType = "line" | "circle" | "arc" | "ellipse" | "ellipseArc" | "spline" | "conic";
+
+/**
+ * The comb curve of a curve of a sketch, or undefined when the sketch does not have it (or one of its points), when the kind has no comb
+ * (a text) or when it is a closed spline (the application makes none yet). The one place that knows the curve kinds of a sketch: a new kind
+ * gets its constructor and its case here.
+ */
+export function curveOfSketch(sketch: SketchData, ref: { id: string; type: CombCurveType | SketchCurveRef["type"] }): CombCurve | undefined {
   const point = (id: string): Vec2 | undefined => sketch.points.find((p) => p.id === id);
+  const points = (ids: readonly string[]): Vec2[] | undefined => {
+    const found = ids.map(point);
+    return found.every((p) => p !== undefined) ? found : undefined;
+  };
   switch (ref.type) {
     case "line": {
       const line = sketch.lines.find((l) => l.id === ref.id);
@@ -100,10 +290,33 @@ export function curveOfSketch(sketch: SketchData, ref: SketchCurveRef): CombCurv
       const center = circle && point(circle.center);
       return circle && center ? circleCurve(ref.id, center, circle.radius) : undefined;
     }
-    default: {
-      const unreachable: never = ref.type;
-      throw new Error(`The sketch curve type ${String(unreachable)} has no curvature comb yet.`);
+    case "arc": {
+      const arc = sketch.arcs?.find((a) => a.id === ref.id);
+      const at = arc && points([arc.center, arc.start, arc.end]);
+      return at ? arcCurve(ref.id, at[0]!, at[1]!, at[2]!) : undefined;
     }
+    case "ellipse": {
+      const ellipse = sketch.ellipses?.find((e) => e.id === ref.id);
+      const at = ellipse && points([ellipse.center, ellipse.majorEnd, ellipse.minorEnd]);
+      return at ? ellipseCurve(ref.id, at[0]!, at[1]!, at[2]!) : undefined;
+    }
+    case "ellipseArc": {
+      const arc = sketch.ellipseArcs?.find((e) => e.id === ref.id);
+      const at = arc && points([arc.center, arc.majorEnd, arc.minorEnd, arc.start, arc.end]);
+      return at ? ellipseArcCurve(ref.id, at[0]!, at[1]!, at[2]!, at[3]!, at[4]!) : undefined;
+    }
+    case "spline": {
+      const spline = sketch.splines?.find((n) => n.id === ref.id);
+      const poles = spline && !spline.periodic ? points(spline.poles) : undefined;
+      return spline && poles ? splineCurve(ref.id, { degree: spline.degree, poles, knots: spline.knots, mults: spline.mults }) : undefined;
+    }
+    case "conic": {
+      const conic = sketch.conics?.find((o) => o.id === ref.id);
+      const at = conic && points([conic.start, conic.apex, conic.end]);
+      return conic && at ? conicCurve(ref.id, at[0]!, at[1]!, at[2]!, conic.rho.value) : undefined;
+    }
+    default:
+      return undefined;
   }
 }
 

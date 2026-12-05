@@ -29,7 +29,7 @@ function stable(value: unknown): string {
 /** What makes two requests the same for the engine (ids and revisions excluded, defaults filled in). */
 export function requestKey(command: CommandInput): string | null {
   if (command.type === "sketch.solve") {
-    return stable({ t: command.type, s: command.sketch, p: command.plane, d: command.diagnose ?? true, f: command.profiles ?? false, g: command.drag ?? null });
+    return stable({ t: command.type, s: command.sketch, p: command.plane, fr: command.frame ?? null, pr: command.projected ?? null, d: command.diagnose ?? true, f: command.profiles ?? false, g: command.drag ?? null });
   }
   if (command.type === "model.sync") {
     return stable({ t: command.type, d: command.document, p: command.purpose, f: command.previewFeatures ?? [], a: command.displayAccuracy ?? "normal" });

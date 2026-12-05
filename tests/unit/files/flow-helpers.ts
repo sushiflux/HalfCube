@@ -147,7 +147,7 @@ export interface Rig {
 }
 
 /** A flow on real stores with fake bridge, engine and asker. The language is German, the clock fixed. */
-export function rig(options: { identity?: unknown; language?: "de" | "en" } = {}): Rig {
+export function rig(options: { identity?: unknown; language?: "de" | "en"; modelGuard?: FileFlowDeps["modelGuard"] } = {}): Rig {
   const store = new DocumentStore(newDoc());
   const bridge = fakeBridge();
   const engine = fakeEngine();
@@ -180,6 +180,7 @@ export function rig(options: { identity?: unknown; language?: "de" | "en" } = {}
       },
     },
     newRecoveryId: () => `rec-${++n}`,
+    ...(options.modelGuard ? { modelGuard: options.modelGuard } : {}),
     now: () => new Date("2026-11-27T12:00:00.000Z"),
     log: (line) => logs.push(line),
   };

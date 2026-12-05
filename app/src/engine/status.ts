@@ -1,6 +1,7 @@
 // What the engine session tells the rest of the app: the startup progress for the loading screen and, when something
 // goes wrong, a problem with the complete, copyable details. Types only, so the UI can import them cheaply.
 import type { HelloResult, KernelSelftestResult, SolverSelftestResult } from "./generated/protocol.ts";
+import type { CrashedStep } from "./transport.ts";
 
 /**
  * Where the session is.
@@ -59,6 +60,11 @@ export interface EngineProblem {
   details: string;
   /** When it happened, ISO 8601. */
   occurredAt: string;
+  /**
+   * The step the engine was working on when it crashed, as its crash note named it. The window names it by its name in
+   * the document, so the id is only for the report. Absent: the engine ended outside a step, or without a note.
+   */
+  crashedStep?: CrashedStep;
 }
 
 export interface EngineStatus {

@@ -1,14 +1,18 @@
 // The "Grafik" tab of the settings dialog: the quality level of the 3D view (a preset of the viewport), its individual options and
-// the display accuracy of the model. A choice applies to the open view at once and is stored; there is no save button. Every
+// the display accuracy of the model. The individual options sit in one section "Einzeln einstellen" below the level and the accuracy:
+// closed at first, open while the level is "Benutzerdefiniert" or after the user opened it (remembered while the program runs), so the
+// tab is about one screen high. A choice applies to the open view at once and is stored; there is no save button. Every
 // text that can change with a choice has its room reserved (the candidates lie on top of each other, only the current one is
 // visible), so nothing in the dialog moves when a level, an option or the accuracy changes.
-import { useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import { useI18n } from "../../i18n/runtime.ts";
 import { displayAccuracies, type DisplayAccuracy } from "../../model/display-accuracy.ts";
 import {
   effectiveGraphics,
   graphicsOptionSpecs,
   graphicsQualitySettings,
+  individualOptionsMemory,
+  individualOptionsOpen,
   optionToText,
   patchForOption,
   patchForQuality,
@@ -19,6 +23,7 @@ import {
 import { settingsStore, useSettings } from "../../prefs/settings-runtime.ts";
 import { Button } from "../../ui/Button.tsx";
 import { cx } from "../../ui/cx.ts";
+import { Glyph } from "../../ui/Glyph.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
@@ -84,6 +89,19 @@ export function GraphicsSettingsTab() {
     ],
     [t],
   );
+  const individualId = useId();
+  const [individualOpen, setIndividualState] = useState(() => individualOptionsOpen(quality, individualOptionsMemory.get()));
+  const setIndividual = (open: boolean) => {
+    individualOptionsMemory.set(open);
+    setIndividualState(open);
+  };
+  // A level of "Benutzerdefiniert" shows its options: coming to it opens the section (state adjusted while rendering; it is not the
+  // user's own choice, so the memory of the session stays as it was).
+  const [seenQuality, setSeenQuality] = useState(quality);
+  if (seenQuality !== quality) {
+    setSeenQuality(quality);
+    if (quality === "custom") setIndividualState(true);
+  }
   const activeText = quality === "custom" ? `custom-${settings.graphicsBase}` : quality;
 
   return (
@@ -108,9 +126,6 @@ export function GraphicsSettingsTab() {
           </Tip>
         </div>
       </Row>
-      {graphicsOptionRows.map((row) => (
-        <OptionRow key={row.name} row={row} settings={settings} />
-      ))}
       <Row label={t("main.settings.graphics.accuracy")} testId="setting-display-accuracy">
         <Segmented<DisplayAccuracy>
           label={t("main.settings.graphics.accuracyGroup")}
@@ -125,6 +140,29 @@ export function GraphicsSettingsTab() {
         <p className={cx("mt-1.5", noteClass)}>{t("main.settings.graphics.accuracyHelp")}</p>
         <p className={cx("mt-1", noteClass)}>{t("main.settings.graphics.accuracyCost")}</p>
       </Row>
+      {/* The section comes last, so opening it moves nothing above it. */}
+      <div data-testid="setting-graphics-individual">
+        <button
+          type="button"
+          aria-expanded={individualOpen}
+          aria-controls={individualId}
+          onClick={() => setIndividual(!individualOpen)}
+          data-testid="graphics-individual-toggle"
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-[13.5px] font-medium text-fg hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        >
+          <span className="text-[16px] text-muted">
+            <Glyph name={individualOpen ? "chevronDown" : "chevronRight"} />
+          </span>
+          {t("main.settings.graphics.individual")}
+        </button>
+        {individualOpen ? (
+          <div id={individualId} data-testid="graphics-individual" className="border-t border-line">
+            {graphicsOptionRows.map((row) => (
+              <OptionRow key={row.name} row={row} settings={settings} />
+            ))}
+          </div>
+        ) : null}
+      </div>
     </>
   );
 }

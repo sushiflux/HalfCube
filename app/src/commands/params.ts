@@ -6,9 +6,11 @@
 // Quantities are accepted in two shapes, both JSON:
 //   - an object { value, unit } with an explicit unit (mm, cm, m, in, ft for lengths; deg, rad for angles), or
 //   - text as the user types it ("40", "4 cm", "1,5 in", "30°"); a length without a unit means the document unit.
-// Both are read by document/quantity.ts, so a command accepts exactly what an input field accepts, with the same limits.
+// Both are read by document/expression-input.ts, so a command accepts exactly what an input field accepts, with the same limits: a plain
+// number as before, or a formula over the parameters and dimensions of the document ("2 * d1", "Breite / 2 + 3 mm").
 // Sketch coordinates (points, label positions) are plain numbers in mm, like everywhere in the model layer.
-import { parseQuantity, type ParseOptions, type QuantityErrorCode, type QuantityKind } from "../document/quantity.ts";
+import { isPlainValueText, parseValueInput, type NameScope } from "../document/expression-input.ts";
+import type { ParseOptions, QuantityErrorCode, QuantityKind } from "../document/quantity.ts";
 import type { DocumentSettings, LengthUnit, Quantity, Vec2 } from "../document/types.ts";
 import { MAX_MODEL_EXTENT_MM } from "../document/model-limits.ts";
 import { LENGTH_UNITS } from "../document/units.ts";
@@ -28,6 +30,8 @@ export interface ParamIssue {
 /** What reading a value needs from the document. */
 export interface ParseEnv {
   settings: Pick<DocumentSettings, "lengthUnit">;
+  /** The names of the document a formula may use; read only when a text is a formula. Absent: formulas may not use names. */
+  scope?: () => NameScope;
 }
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; issues: ParamIssue[] };
@@ -240,7 +244,9 @@ const QUANTITY_MESSAGES: Record<QuantityErrorCode, string> = {
   wrongUnit: "has a unit of the wrong kind",
   notPositive: "must be greater than zero",
   zero: "must not be zero",
+  angleTooLarge: "is above the largest angle this value may have",
   tooLarge: `is beyond the accepted range (${MAX_MODEL_EXTENT_MM / 1000} m, ten turns)`,
+  expression: "is not a valid formula",
 };
 
 /** The text document/quantity.ts reads for an input: the text itself, or "<value> <unit>" for the object form. */
@@ -250,10 +256,13 @@ export function quantityText(input: QuantityInput): string {
 
 /** Reads a quantity input as a stored quantity (mm or deg) of the given kind; a length without a unit is in the document unit. */
 export function resolveQuantity(input: QuantityInput, kind: QuantityKind, env: ParseEnv, path: string, sign: ParseOptions["sign"] = "any"): Parsed<Quantity> {
-  const r = parseQuantity(quantityText(input), kind, { sign, settings: env.settings });
+  const text = quantityText(input);
+  const scope = env.scope && !isPlainValueText(text) ? env.scope() : undefined;
+  const r = parseValueInput(text, { kind, sign, settings: env.settings, ...(scope ? { scope } : {}) });
   if (r.ok) return ok(r.value);
   const unit = r.unit !== undefined ? ` ("${r.unit}")` : "";
-  return issue(path, `${label(path)} ${QUANTITY_MESSAGES[r.error]}${unit}: "${quantityText(input)}" is not a valid ${kind}.`, r.error);
+  const why = r.expression ? ` (${r.expression.code} at ${r.expression.position})` : "";
+  return issue(path, `${label(path)} ${QUANTITY_MESSAGES[r.error]}${unit}${why}: "${text}" is not a valid ${kind}.`, r.error);
 }
 
 /** A length or an angle, resolved to the stored form (mm or deg). */

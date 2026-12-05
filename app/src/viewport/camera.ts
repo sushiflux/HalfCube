@@ -465,6 +465,17 @@ export function viewAfterAxisClick(view: ViewState, key: AxisKey): ViewState {
   return viewFromAxis(view, alignedAxis(view) === key ? oppositeAxis[key] : key);
 }
 
+/**
+ * The same target seen from exactly the opposite side (the button "Gegenseite"): the viewing direction is negated about the target; the
+ * zoom distance, the projection and the up direction of the screen stay. That is a half turn of the camera about its own up vector, so it
+ * works from every view (a standard one or not, rolled or not) and in both projections. Front becomes Back, Top becomes Bottom with the
+ * same up on the screen, and a second call returns to the first view.
+ */
+export function viewFromOppositeSide(view: ViewState): ViewState {
+  const basis = cameraBasis(view);
+  return viewFromOrientation(view, [...view.target], scale(basis.forward, -1), basis.up);
+}
+
 // --- 90-degree steps (the arrows at the axis navigator) -----------------------------------------------------------
 
 export type TurnDirection = "left" | "right";

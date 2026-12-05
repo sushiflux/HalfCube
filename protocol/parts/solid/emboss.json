@@ -1,0 +1,25 @@
+{
+  "$comment": "The emboss step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "EmbossFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Closed sketch regions (also the letters of a text) raised from or sunk into faces of one body: a shell of the faces at the depth, cut to the regions projected along the direction, joined (emboss) or cut away (engrave). Exact B-rep operations, never a mesh or voxel form.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "emboss" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "profiles": { "type": "array", "items": { "ref": "ProfileRef" }, "doc": "The closed regions, of one sketch; not empty." },
+        "faces": { "type": "array", "items": { "ref": "BodyFaceRef" }, "doc": "The faces to emboss on, all of one body; not empty. The regions are cut to them." },
+        "depth": { "ref": "Quantity", "doc": "mm, greater than 0." },
+        "mode": { "type": "string", "enum": ["emboss", "engrave"] },
+        "direction": { "ref": "GeomRef", "optional": true, "doc": "The direction the regions are projected in (GeomRef as an axis). Absent: the sketch normal." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "emboss_outside_face", "doc": "Embossing: a region lies entirely outside the chosen faces, seen along the direction. refs: the region key." },
+    { "code": "emboss_trimmed", "doc": "Warning of an emboss that built: a region reaches beyond the border of the chosen faces, seen along the direction, and was cut off there (the tool has rim faces, <step>:rim). The step still built; choosing more faces embosses the region whole. refs: the body id and the names of the chosen faces." }
+  ],
+  "unionVariants": { "Feature": ["EmbossFeature"] }
+}

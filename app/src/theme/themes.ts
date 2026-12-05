@@ -3,12 +3,12 @@
 // carry their own colours.
 
 /** Colour tokens of one theme in one mode. */
-export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","projected","profileFill","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","selection","hover","error"] as const;
+export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","constraintAccent","projected","profileFill","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error"] as const;
 export type ColourTokenName = (typeof colourTokenNames)[number];
 export type ColourTokens = Record<ColourTokenName, string>;
 
 /** Line types that carry a weight (px at the 1600 x 900 design size) and a dash pattern ("" = solid). */
-export const lineTypeNames = ["sketchUnder","sketchFull","sketchOver","construction","centre","dimLine","constraint","projected","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","selection","hover","error"] as const;
+export const lineTypeNames = ["sketchUnder","sketchFull","sketchOver","construction","centre","dimLine","constraint","projected","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error"] as const;
 export type LineTypeName = (typeof lineTypeNames)[number];
 
 /**
@@ -18,9 +18,13 @@ export type LineTypeName = (typeof lineTypeNames)[number];
  * - sketchFill: the full fill of determined regions (E56, 25 %); sketchBand: the inner band of determined regions (34 %);
  * - halo: the band on a hovered or selected sketch line and the halo of a point;
  * - previewFill: the translucent body of a command's preview;
- * - axisRest: the origin axes at rest (full opacity under the pointer).
+ * - axisRest: the origin axes at rest (full opacity under the pointer);
+ * - seeThrough: the faces of every body in the see-through look while the right Alt key is held (75 % transparency; a body that is more
+ *   transparent itself keeps its own value);
+ * - datumFill: the fill of a construction plane at rest (the own colour of construction geometry, E123; hover and selection add to it, see
+ *   ViewportDesign.datumHoverFillAdd).
  */
-export const opacityNames = ["profileFill","profileHover","profileSelected","plane","selection","hover","sketchFill","sketchBand","halo","previewFill","axisRest"] as const;
+export const opacityNames = ["profileFill","profileHover","profileSelected","plane","selection","hover","sketchFill","sketchBand","halo","previewFill","axisRest","seeThrough","datumFill"] as const;
 export type OpacityName = (typeof opacityNames)[number];
 
 /**
@@ -46,6 +50,8 @@ export interface ViewportDesign {
   hintWeight: number;
   /** Dash pattern of the edges of a command's preview body (weight: bodyEdge, colour: primary). */
   previewEdgeDash: string;
+  /** Dash pattern of a preview body drawn as an outline only (a copy left out of a pattern): finer than previewEdgeDash, same colour and weight. */
+  previewOutlineDash: string;
   /** Origin axes: share of their line weight at rest, factor under the pointer, and how much steeper the fade is under the pointer. */
   axisRestWidthFactor: number;
   axisHoverWidthFactor: number;
@@ -77,6 +83,32 @@ export interface ViewportDesign {
   originPointRadius: number;
   originPointHaloWidth: number;
   originPointHaloOpacity: number;
+  /**
+   * Construction planes, axes and points (own colour, E123): the line weight is the theme's datum weight; under the pointer and when selected
+   * every line is this much wider and a plane's fill this much stronger (added to datumFill; the colour is then the hover or selection colour).
+   * The frame of a plane is datumPlaneFrameFactor, its corner brackets datumBracketFactor of the weight; a bracket arm is datumBracketShare of the
+   * edge it lies on. An axis end carries a tick and a point is a rhombus: sizes in CSS px (the tick grows with the state like the lines).
+   */
+  datumHoverWidthFactor: number;
+  datumSelectedWidthFactor: number;
+  datumHoverFillAdd: number;
+  datumSelectedFillAdd: number;
+  datumPlaneFrameFactor: number;
+  datumBracketFactor: number;
+  datumBracketShare: number;
+  datumTickPx: number;
+  datumRhombusPx: number;
+  /** The fill of a construction point's rhombus at rest (0..1; hover and selection add datumHoverFillAdd and datumSelectedFillAdd). */
+  datumPointFill: number;
+  /** The part of an axis inside a body: shown dotted behind the solid, as a share of the line's opacity, with this dash pattern. */
+  datumHiddenOpacity: number;
+  datumHiddenDash: string;
+  /**
+   * The cosmetic thread (E123, drawing standard): its fine lines in the theme's muted colour, this thick (CSS px); the open three-quarter circle
+   * leaves a gap of threadGapDegrees. The part inside a body is dotted like that of construction geometry (datumHiddenOpacity, datumHiddenDash).
+   */
+  threadWeight: number;
+  threadGapDegrees: number;
   /** The extrude arrow: shaft width, head length and radius, the halo beyond it, how much the head grows and the shaft widens under the pointer. */
   handleWidth: number;
   handleHeadLength: number;
@@ -144,6 +176,7 @@ export const viewportDesign: ViewportDesign = {
   guideDash: "5 4",
   hintWeight: 1.4,
   previewEdgeDash: "5 3",
+  previewOutlineDash: "1.5 4",
   axisRestWidthFactor: 0.7,
   axisHoverWidthFactor: 1.5,
   axisHoverFadeBoost: 1.6,
@@ -162,6 +195,20 @@ export const viewportDesign: ViewportDesign = {
   originPointRadius: 4.2,
   originPointHaloWidth: 2.3,
   originPointHaloOpacity: 0.9,
+  datumHoverWidthFactor: 1.55,
+  datumSelectedWidthFactor: 2.1,
+  datumHoverFillAdd: 0.07,
+  datumSelectedFillAdd: 0.13,
+  datumPlaneFrameFactor: 0.56,
+  datumBracketFactor: 1.17,
+  datumBracketShare: 0.14,
+  datumTickPx: 5,
+  datumRhombusPx: 6.8,
+  datumPointFill: 0.3,
+  datumHiddenOpacity: 0.32,
+  datumHiddenDash: "2 4",
+  threadWeight: 1,
+  threadGapDegrees: 90,
   handleWidth: 2,
   handleHeadLength: 20,
   handleHeadRadius: 8,
@@ -191,6 +238,8 @@ export const sharedOpacity = {
   halo: 0.4,
   previewFill: 0.34,
   axisRest: 0.65,
+  seeThrough: 0.25,
+  datumFill: 0.13,
 } as const satisfies Partial<Record<OpacityName, number>>;
 
 export const themeKeys = ["praezision","skizze","graphit","blaupause","kontrast","farbsicher","daemmerung"] as const;
@@ -231,7 +280,7 @@ export const themes: readonly Theme[] = [
     isDefault: true,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, selection: 3, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -250,6 +299,7 @@ export const themes: readonly Theme[] = [
       axisY: "",
       axisZ: "",
       plane: "",
+      datum: "",
       selection: "",
       hover: "",
       error: "",
@@ -291,6 +341,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#6a3fd0",
         dimText: "#6a3fd0",
         constraint: "#4a5f75",
+        constraintAccent: "#6a3fd0",
         projected: "#1b7a4b",
         profileFill: "#1f75ae",
         bodyEdge: "#2b3a48",
@@ -302,6 +353,7 @@ export const themes: readonly Theme[] = [
         axisY: "#2b8a3e",
         axisZ: "#1f75ae",
         plane: "#1f75ae",
+        datum: "#b0229a",
         selection: "#1f75ae",
         hover: "#b05f00",
         error: "#b0124a",
@@ -340,6 +392,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#b9a2ff",
         dimText: "#b9a2ff",
         constraint: "#9db3c8",
+        constraintAccent: "#b9a2ff",
         projected: "#5fd39a",
         profileFill: "#4cd1e0",
         bodyEdge: "#b9c9d6",
@@ -351,6 +404,7 @@ export const themes: readonly Theme[] = [
         axisY: "#4ade80",
         axisZ: "#5ab0ec",
         plane: "#4cd1e0",
+        datum: "#f27fd9",
         selection: "#4cd1e0",
         hover: "#ffd166",
         error: "#ffa1bb",
@@ -363,7 +417,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, selection: 3, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -382,6 +436,7 @@ export const themes: readonly Theme[] = [
       axisY: "",
       axisZ: "",
       plane: "",
+      datum: "",
       selection: "",
       hover: "",
       error: "",
@@ -423,6 +478,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#0e3450",
         dimText: "#0e3450",
         constraint: "#0d7895",
+        constraintAccent: "#9a5a00",
         projected: "#1b7f8f",
         profileFill: "#16476e",
         bodyEdge: "#0e3450",
@@ -434,6 +490,7 @@ export const themes: readonly Theme[] = [
         axisY: "#13844a",
         axisZ: "#0d7895",
         plane: "#0d7895",
+        datum: "#b0229a",
         selection: "#0d7895",
         hover: "#7a4fd0",
         error: "#b0124a",
@@ -472,6 +529,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#c9f4fa",
         dimText: "#c9f4fa",
         constraint: "#6fc6d4",
+        constraintAccent: "#f0b44a",
         projected: "#41d37f",
         profileFill: "#9fe6ef",
         bodyEdge: "#c9f4fa",
@@ -483,6 +541,7 @@ export const themes: readonly Theme[] = [
         axisY: "#41d37f",
         axisZ: "#4cd1e0",
         plane: "#4cd1e0",
+        datum: "#f27fd9",
         selection: "#4cd1e0",
         hover: "#bba5ff",
         error: "#ff92b9",
@@ -495,7 +554,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, selection: 3, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -514,6 +573,7 @@ export const themes: readonly Theme[] = [
       axisY: "",
       axisZ: "",
       plane: "",
+      datum: "",
       selection: "",
       hover: "",
       error: "",
@@ -555,6 +615,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#6b4fb8",
         dimText: "#694db7",
         constraint: "#555560",
+        constraintAccent: "#8a3fa8",
         projected: "#0f7b5f",
         profileFill: "#2563a8",
         bodyEdge: "#232328",
@@ -566,6 +627,7 @@ export const themes: readonly Theme[] = [
         axisY: "#2e8d45",
         axisZ: "#2563a8",
         plane: "#2563a8",
+        datum: "#b0229a",
         selection: "#ad510a",
         hover: "#2563a8",
         error: "#a3123a",
@@ -604,6 +666,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#b49cf5",
         dimText: "#b49cf5",
         constraint: "#a4a4ae",
+        constraintAccent: "#d29cf0",
         projected: "#5fd39a",
         profileFill: "#6aa8f0",
         bodyEdge: "#d4d4da",
@@ -615,6 +678,7 @@ export const themes: readonly Theme[] = [
         axisY: "#5fd39a",
         axisZ: "#6aa8f0",
         plane: "#6aa8f0",
+        datum: "#f27fd9",
         selection: "#f2a03d",
         hover: "#81b6f2",
         error: "#ff8faf",
@@ -627,7 +691,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.2, hiddenEdge: 1.1, gridMajor: 0.9, gridMinor: 0.5, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, selection: 3, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.2, hiddenEdge: 1.1, gridMajor: 0.9, gridMinor: 0.5, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -646,6 +710,7 @@ export const themes: readonly Theme[] = [
       axisY: "",
       axisZ: "",
       plane: "",
+      datum: "",
       selection: "",
       hover: "",
       error: "",
@@ -687,6 +752,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#12407a",
         dimText: "#12407a",
         constraint: "#3f6590",
+        constraintAccent: "#6d3fb8",
         projected: "#0b7a6a",
         profileFill: "#2a6fd6",
         bodyEdge: "#0c2340",
@@ -698,6 +764,7 @@ export const themes: readonly Theme[] = [
         axisY: "#0b7a6a",
         axisZ: "#1b4f9c",
         plane: "#1b4f9c",
+        datum: "#b0229a",
         selection: "#1b4f9c",
         hover: "#b45309",
         error: "#b0124a",
@@ -736,6 +803,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#cfe5ff",
         dimText: "#cfe5ff",
         constraint: "#a9c8e8",
+        constraintAccent: "#c9a0ff",
         projected: "#6fe3c1",
         profileFill: "#9fd8ff",
         bodyEdge: "#ffffff",
@@ -747,6 +815,7 @@ export const themes: readonly Theme[] = [
         axisY: "#7fe5b0",
         axisZ: "#9fd8ff",
         plane: "#9fd8ff",
+        datum: "#f27fd9",
         selection: "#9fd8ff",
         hover: "#ffd23f",
         error: "#ff9bb0",
@@ -759,7 +828,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: true,
     colourSafe: false,
-    weights: { sketchUnder: 2.4, sketchFull: 2.4, sketchOver: 3.2, construction: 2, centre: 2, dimLine: 1.8, constraint: 2, projected: 2.2, bodyEdge: 2.4, silhouette: 1.8, hiddenEdge: 1.8, gridMajor: 1.4, gridMinor: 1, axisX: 2.4, axisY: 2.4, axisZ: 2.4, plane: 1.5, selection: 4.5, hover: 3.4, error: 4.5 },
+    weights: { sketchUnder: 2.4, sketchFull: 2.4, sketchOver: 3.2, construction: 2, centre: 2, dimLine: 1.8, constraint: 2, projected: 2.2, bodyEdge: 2.4, silhouette: 1.8, hiddenEdge: 1.8, gridMajor: 1.4, gridMinor: 1, axisX: 2.4, axisY: 2.4, axisZ: 2.4, plane: 1.5, datum: 2.2, selection: 4.5, hover: 3.4, error: 4.5 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -778,6 +847,7 @@ export const themes: readonly Theme[] = [
       axisY: "",
       axisZ: "",
       plane: "",
+      datum: "",
       selection: "",
       hover: "",
       error: "",
@@ -819,6 +889,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#5a0a9a",
         dimText: "#5a0a9a",
         constraint: "#222244",
+        constraintAccent: "#6b0aa8",
         projected: "#006b3c",
         profileFill: "#0026c0",
         bodyEdge: "#000000",
@@ -830,6 +901,7 @@ export const themes: readonly Theme[] = [
         axisY: "#006b3c",
         axisZ: "#0a3fd0",
         plane: "#0026c0",
+        datum: "#b0229a",
         selection: "#0026c0",
         hover: "#a64b00",
         error: "#8a0044",
@@ -868,6 +940,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#d8a8ff",
         dimText: "#e4c4ff",
         constraint: "#ffd0a0",
+        constraintAccent: "#b49cff",
         projected: "#5cf08c",
         profileFill: "#ffe14d",
         bodyEdge: "#ffffff",
@@ -879,6 +952,7 @@ export const themes: readonly Theme[] = [
         axisY: "#5cf08c",
         axisZ: "#6fb3ff",
         plane: "#ffe14d",
+        datum: "#f27fd9",
         selection: "#ffe14d",
         hover: "#4de1ff",
         error: "#ffb6da",
@@ -891,7 +965,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: true,
-    weights: { sketchUnder: 2, sketchFull: 2, sketchOver: 3.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, selection: 3.6, hover: 2.6, error: 3.6 },
+    weights: { sketchUnder: 2, sketchFull: 2, sketchOver: 3.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3.6, hover: 2.6, error: 3.6 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -910,6 +984,7 @@ export const themes: readonly Theme[] = [
       axisY: "10 4",
       axisZ: "2 4",
       plane: "",
+      datum: "",
       selection: "",
       hover: "6 3",
       error: "2 2",
@@ -951,6 +1026,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#2f4f6f",
         dimText: "#2f4f6f",
         constraint: "#4f5864",
+        constraintAccent: "#a24d80",
         projected: "#007a5a",
         profileFill: "#0072b2",
         bodyEdge: "#1a1a1a",
@@ -962,6 +1038,7 @@ export const themes: readonly Theme[] = [
         axisY: "#1a8ccb",
         axisZ: "#6a284d",
         plane: "#10557c",
+        datum: "#b0229a",
         selection: "#10557c",
         hover: "#b37c00",
         error: "#8a1f1f",
@@ -1000,6 +1077,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#b9c4d2",
         dimText: "#b9c4d2",
         constraint: "#a3adba",
+        constraintAccent: "#cc79a7",
         projected: "#2fd0a0",
         profileFill: "#56b4e9",
         bodyEdge: "#e6ebf0",
@@ -1011,6 +1089,7 @@ export const themes: readonly Theme[] = [
         axisY: "#8ecdf0",
         axisZ: "#ba4b89",
         plane: "#88caef",
+        datum: "#f27fd9",
         selection: "#88caef",
         hover: "#f0e442",
         error: "#ffa07a",
@@ -1023,7 +1102,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, selection: 2.8, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 2.8, hover: 2.2, error: 3 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -1042,6 +1121,7 @@ export const themes: readonly Theme[] = [
       axisY: "",
       axisZ: "",
       plane: "",
+      datum: "",
       selection: "",
       hover: "",
       error: "",
@@ -1083,6 +1163,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#5a4a98",
         dimText: "#5a4a98",
         constraint: "#46516a",
+        constraintAccent: "#0e7377",
         projected: "#2f7a52",
         profileFill: "#3c5a9e",
         bodyEdge: "#232b3a",
@@ -1094,6 +1175,7 @@ export const themes: readonly Theme[] = [
         axisY: "#2f7a52",
         axisZ: "#3c5a9e",
         plane: "#3c5a9e",
+        datum: "#b0229a",
         selection: "#3c5a9e",
         hover: "#8a5f10",
         error: "#a3205f",
@@ -1132,6 +1214,7 @@ export const themes: readonly Theme[] = [
         dimLine: "#a99ad6",
         dimText: "#a99ad6",
         constraint: "#8b94a6",
+        constraintAccent: "#5ccfc6",
         projected: "#68b08a",
         profileFill: "#7f9bd8",
         bodyEdge: "#aeb8c8",
@@ -1143,6 +1226,7 @@ export const themes: readonly Theme[] = [
         axisY: "#68b08a",
         axisZ: "#6f90d0",
         plane: "#7f9bd8",
+        datum: "#f27fd9",
         selection: "#7f9bd8",
         hover: "#c9a86a",
         error: "#e0709a",

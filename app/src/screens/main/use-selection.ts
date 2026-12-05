@@ -145,6 +145,17 @@ export function useSelection({ viewport, enabled, content }: UseSelectionOptions
     };
   }, [viewport]);
 
+  // The selection this hook made is taken out of the view the moment the mode ends, in the cleanup: cleanups run before the effects of
+  // the same render, so a command that starts with that very selection (E with a selected area) and marks it again keeps its mark.
+  useEffect(() => {
+    if (!enabled || !viewport) return;
+    return () => {
+      if (viewport.getSelection().map(refKey).join("|") !== mineRef.current) return;
+      mineRef.current = "";
+      viewport.setSelection([]);
+    };
+  }, [enabled, viewport]);
+
   // Leaving the mode ends what was going on in it: a drag, the hit badge, the selection.
   useEffect(() => {
     if (enabled || !viewport) return;
@@ -166,7 +177,8 @@ export function useSelection({ viewport, enabled, content }: UseSelectionOptions
     if (!viewport || !enabled) return;
     return viewport.on("pick", (pick, mods) => {
       const mode = combineMode(mods);
-      if (pick && (pick.ref.kind === "plane" || pick.ref.kind === "profile")) return;
+      // A closed area of a finished sketch is selected like anything else (E or "Extrudieren" then start with it); a plane is not.
+      if (pick && pick.ref.kind === "plane") return;
       const current = viewport.getSelection();
       if (!pick) {
         if (mode === "replace" && current.length > 0) commit([]);

@@ -161,10 +161,13 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     createDocument: () => createEmptyDocument({ rootName: featureNames(i18n.getState().t).root }),
     text,
     autosave,
+    modelGuard: model.sync,
     identity: sessionIdentityStore(),
     log: (line) => console.warn(line),
   });
   holder.flow = flow;
+  // A just opened document whose computation was cancelled or refused is the flow's business (closed again, HC-FILE-007).
+  const offModelTrouble = model.sync.onEngineEvent((event) => void flow.modelTrouble(event));
   autosave.start(flow.documentRecoveryId, flow.inheritedEntry);
 
   const service: FileService = {
@@ -189,6 +192,7 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     services,
     off: () => {
       offClose();
+      offModelTrouble();
       model.commands.workspace.provideFiles(null);
       autosave.stop();
       flow.dispose();

@@ -8,11 +8,13 @@
 // blended with the colour factors only: the canvas alpha must stay 1 (see the blend setup below), or thin lines break into dots.
 // In the rest image (accumulation.ts) every frame is shifted by a fraction of a pixel; the shader undoes the shift for its lines
 // (setJitter, planeShift in grid-math.ts), so they look the same at rest as while moving.
+// Depth: the ground grid lies behind every body face; the grid of a sketch plane lies in front of the faces that lie in that plane (a
+// sketch on a body face) and still behind anything in front of the plane (depth.ts, gridDepthState).
 // The origin axes are not drawn here any more (three-axes.ts). The grid is display only: it never snaps or catches anything.
 import * as THREE from "three/webgpu";
 import { abs, clamp, dot, float, floor, length, max, mix, positionLocal, positionWorld, select, smoothstep, uniform, vec2, vec3, vec4 } from "three/tsl";
 import type { Lens, ViewState } from "./camera.ts";
-import { FACE_OFFSET_FACTOR, FACE_OFFSET_UNITS, GRID_DEPTH_SLOT } from "./depth.ts";
+import { gridDepthState } from "./depth.ts";
 import { setDepthSlot } from "./three-depth-bias.ts";
 import { DENSE_FULL_PX, DENSE_NONE_PX, gridCamera, gridLayout, MAX_GRID_LEVELS, REACH_FADE_START, type GridLayout } from "./grid-math.ts";
 import type { Vec3 } from "./math.ts";
@@ -37,7 +39,13 @@ export class GridView {
   /** Holds the grid quad: it lies in the XY plane, or in the sketch plane while a sketch is shown (setFrame). */
   private readonly gridGroup = new THREE.Group();
   private readonly quad: THREE.Mesh;
-  private readonly material = new THREE.NodeMaterial();
+  /**
+   * The grid's material in its two depth places (applyDepth): `behind` for the ground grid, `front` for the grid of a sketch plane.
+   * Two materials share one shader graph because the polygon offset is part of the pipeline; switching needs no rebuild.
+   */
+  private readonly behind = new THREE.NodeMaterial();
+  private readonly front = new THREE.NodeMaterial();
+  private reversed = true;
   private styled: ViewportStyle | null = null;
   private frame: Frame3 | null = null;
   /** The layout of the frame being drawn (layoutFor), so the depth range and the uniforms use the same one. */
@@ -139,9 +147,24 @@ export class GridView {
       colour = layer.color.mul(layer.alpha).add(colour.mul(float(1).sub(layer.alpha)));
       alpha = layer.alpha.add(alpha.mul(float(1).sub(layer.alpha)));
     }
-    this.material.fragmentNode = vec4(colour.div(max(alpha, 1e-5)), alpha.mul(farFade));
+    const fragmentNode = vec4(colour.div(max(alpha, 1e-5)), alpha.mul(farFade));
+    for (const m of [this.behind, this.front]) {
+      m.fragmentNode = fragmentNode;
+      this.configure(m);
+    }
+    this.applyDepth();
 
-    const m = this.material;
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    this.quad = new THREE.Mesh(geometry, this.behind);
+    this.quad.renderOrder = 10;
+    this.quad.frustumCulled = false;
+    this.gridGroup.matrixAutoUpdate = false;
+    this.gridGroup.add(this.quad);
+    this.group.add(this.gridGroup);
+  }
+
+  /** The blending state both materials share. */
+  private configure(m: THREE.NodeMaterial): void {
     m.side = THREE.DoubleSide;
     m.depthWrite = false;
     // Blended over what is drawn already, but kept in the opaque pass: that way it is drawn in order with the line layers (the
@@ -156,30 +179,34 @@ export class GridView {
     // much paler than their coverage (about coverage cubed) and the soft edge of a thin line all but vanishes, so it breaks into dots.
     m.blendSrcAlpha = THREE.ZeroFactor;
     m.blendDstAlpha = THREE.OneFactor;
-    // Behind every body face (depth.ts: the slope part of the face offset, and the grid's depth slot, set by setReversedDepth):
-    // a face lying in the grid plane covers the grid instead of mixing with it.
-    m.polygonOffset = true;
-    m.polygonOffsetFactor = FACE_OFFSET_FACTOR;
-    m.polygonOffsetUnits = FACE_OFFSET_UNITS;
-    setDepthSlot(m, GRID_DEPTH_SLOT, true);
-
-    const geometry = new THREE.PlaneGeometry(2, 2);
-    this.quad = new THREE.Mesh(geometry, m);
-    this.quad.renderOrder = 10;
-    this.quad.frustumCulled = false;
-    this.gridGroup.matrixAutoUpdate = false;
-    this.gridGroup.add(this.quad);
-    this.group.add(this.gridGroup);
   }
 
-  /** Which depth buffer the renderer has (the grid's depth slot is pushed back the way that buffer needs, depth.ts). */
+  /**
+   * The depth place of both materials (depth.ts, gridDepthState). The ground grid lies behind every body face: a face lying in the XY
+   * plane covers it instead of mixing with it. The grid of a sketch plane lies in front of the faces that lie in that plane (a sketch
+   * on a body face), in the slot of the sketch lines; bodies in front of the plane still cover it, as before.
+   */
+  private applyDepth(): void {
+    for (const [m, inSketchPlane] of [[this.behind, false], [this.front, true]] as const) {
+      const d = gridDepthState(inSketchPlane);
+      m.polygonOffset = true;
+      m.polygonOffsetFactor = d.offsetFactor;
+      m.polygonOffsetUnits = d.offsetUnits;
+      setDepthSlot(m, d.slot, this.reversed);
+    }
+  }
+
+  /** Which depth buffer the renderer has (the grid's depth slots are pushed the way that buffer needs, depth.ts). */
   setReversedDepth(reversed: boolean): void {
-    setDepthSlot(this.material, GRID_DEPTH_SLOT, reversed);
+    this.reversed = reversed;
+    this.applyDepth();
   }
 
   /** Puts the grid into a plane (the sketch plane); null puts it back into the XY plane. The world axes are then left to the sketch layer. */
   setFrame(frame: Frame3 | null): void {
     this.frame = frame;
+    // A sketch plane may hold a body face (sketch on a face): its grid is drawn in front of the faces lying in the plane.
+    this.quad.material = frame ? this.front : this.behind;
     const m = this.gridGroup.matrix;
     if (frame) {
       m.set(
@@ -282,6 +309,7 @@ export class GridView {
 
   dispose(): void {
     this.quad.geometry.dispose();
-    this.material.dispose();
+    this.behind.dispose();
+    this.front.dispose();
   }
 }

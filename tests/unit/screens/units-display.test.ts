@@ -5,8 +5,8 @@ import { angleNumberText, lengthNumberText, liveLengthText, unitLabelOf } from "
 import type { DocumentSettings } from "../../../app/src/document/types.ts";
 import { dimensionLabel, dimensionText, dimensionValueText } from "../../../app/src/screens/sketch/describe.ts";
 import { TypedFields } from "../../../app/src/screens/sketch/typed-fields.ts";
-import { checkDistance, distanceText, formFromHandle, formFromParams } from "../../../app/src/screens/main/extrude-form.ts";
-import { ExtrudeCommand } from "../../../app/src/screens/main/extrude-command.ts";
+import { checkDistance, distanceText, formFromHandle, formFromParams } from "../../../app/src/steps/extrude/extrude-form.ts";
+import { ExtrudeCommand } from "../../../app/src/steps/extrude/extrude-command.ts";
 import { moveIndex, typeAhead } from "../../../app/src/screens/main/select-model.ts";
 import { settingsRows, SETTINGS_ROW_ID, UNITS_ROW_ID } from "../../../app/src/screens/main/tree-model.ts";
 import { unitName, unitShort, unitSymbol } from "../../../app/src/screens/main/unit-labels.ts";

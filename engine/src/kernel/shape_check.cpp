@@ -4,10 +4,17 @@
 #include <BRepCheck_Analyzer.hxx>
 #include <BRepCheck_Result.hxx>
 #include <BRepGProp.hxx>
+#include <BRep_Tool.hxx>
 #include <GProp_GProps.hxx>
+#include <GeomAdaptor_Curve.hxx>
+#include <GeomAdaptor_Surface.hxx>
+#include <Geom_Curve.hxx>
+#include <Geom_Surface.hxx>
 #include <NCollection_IndexedMap.hxx>
 #include <TopExp.hxx>
+#include <TopExp_Explorer.hxx>
 #include <TopTools_ShapeMapHasher.hxx>
+#include <TopoDS.hxx>
 
 #include <algorithm>
 #include <cmath>
@@ -19,6 +26,11 @@ namespace hc::kernel {
 namespace {
 
 using ShapeMap = NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher>;
+
+// Relative accuracy asked of the adaptive volume rule (BRepGProp::VolumePropertiesGK) per face for free-form shapes. With the
+// integration span by span (IsUseSpan) the result lands within about 1e-10 of the exact volume, far inside every tolerance a
+// check uses (the tightest is 1e-9 relative, the drafted prisms of extrude_taper.cpp), and stays fast (see measureVolume).
+constexpr double kFreeFormVolumeEps = 1e-9;
 
 int countShapes(const TopoDS_Shape& s, TopAbs_ShapeEnum type) {
     ShapeMap m;
@@ -73,7 +85,50 @@ std::string listFaults(const TopoDS_Shape& s, const BRepCheck_Analyzer& analyzer
     return out.empty() ? "BRepCheck_Analyzer reports the shape as invalid without naming a sub-shape" : out;
 }
 
+bool freeFormCurve(GeomAbs_CurveType t) { return t == GeomAbs_BSplineCurve || t == GeomAbs_BezierCurve; }
+
 } // namespace
+
+bool hasFreeForm(const TopoDS_Shape& shape) {
+    for (TopExp_Explorer it(shape, TopAbs_EDGE); it.More(); it.Next()) {
+        double first = 0.0, last = 0.0;
+        const occ::handle<Geom_Curve> curve = BRep_Tool::Curve(TopoDS::Edge(it.Current()), first, last);
+        if (!curve.IsNull() && freeFormCurve(GeomAdaptor_Curve(curve).GetType())) return true;
+    }
+    for (TopExp_Explorer it(shape, TopAbs_FACE); it.More(); it.Next()) {
+        const occ::handle<Geom_Surface> surface = BRep_Tool::Surface(TopoDS::Face(it.Current()));
+        if (surface.IsNull()) continue;
+        const GeomAdaptor_Surface s(surface);
+        switch (s.GetType()) {
+        case GeomAbs_BSplineSurface:
+        case GeomAbs_BezierSurface: return true;
+        case GeomAbs_SurfaceOfExtrusion:
+        case GeomAbs_SurfaceOfRevolution:
+            if (freeFormCurve(s.BasisCurve()->GetType())) return true;
+            break;
+        case GeomAbs_OffsetSurface:
+        case GeomAbs_OtherSurface:
+        case GeomAbs_Plane:
+        case GeomAbs_Cylinder:
+        case GeomAbs_Cone:
+        case GeomAbs_Sphere:
+        case GeomAbs_Torus: break;
+        }
+    }
+    return false;
+}
+
+double measureVolume(const TopoDS_Shape& shape) {
+    GProp_GProps props;
+    if (hasFreeForm(shape)) {
+        // OnlyClosed false, IsUseSpan true: the adaptive rule runs between the knots of a B-spline face instead of over the
+        // whole face (OCCT: it has an effect only for B-spline faces; every other face is integrated as before).
+        BRepGProp::VolumePropertiesGK(shape, props, kFreeFormVolumeEps, false, true);
+    } else {
+        BRepGProp::VolumeProperties(shape, props);
+    }
+    return props.Mass();
+}
 
 ShapeFacts inspectShape(const TopoDS_Shape& shape) {
     ShapeFacts f;
@@ -84,9 +139,7 @@ ShapeFacts inspectShape(const TopoDS_Shape& shape) {
     const BRepCheck_Analyzer analyzer(shape);
     f.valid = analyzer.IsValid();
     if (!f.valid) f.faults = listFaults(shape, analyzer);
-    GProp_GProps props;
-    BRepGProp::VolumeProperties(shape, props);
-    f.volume = props.Mass();
+    f.volume = measureVolume(shape);
     f.faceCount = countShapes(shape, TopAbs_FACE);
     f.solidCount = countShapes(shape, TopAbs_SOLID);
     return f;

@@ -144,7 +144,7 @@ internal static class Program
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            Dialogs.Error(null, SetupTexts.ErrStartFailed(ex.Message));
+            Dialogs.Error(null, SetupTexts.ErrLaunchFailed(ex.Message));
         }
     }
 

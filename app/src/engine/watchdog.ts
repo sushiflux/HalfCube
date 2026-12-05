@@ -40,6 +40,8 @@ interface Entry {
   sentAt: number;
   /** When the time limit started to run; null while the command still waits behind others in its lane. */
   budgetStart: number | null;
+  /** When the engine started working on the command (its lane reached it); interim messages do not move it. */
+  startedAt: number | null;
 }
 
 const hasLimit = (ms: number) => Number.isFinite(ms) && ms > 0;
@@ -70,6 +72,7 @@ export class CommandWatchdog {
       lane,
       sentAt: now,
       budgetStart: lane === "direct" || laneIsEmpty ? now : null,
+      startedAt: lane === "direct" || laneIsEmpty ? now : null,
     });
     this.reschedule();
   }
@@ -81,7 +84,10 @@ export class CommandWatchdog {
     const [removed] = this.entries.splice(index, 1);
     if (removed && removed.lane === "serial" && removed.budgetStart !== null) {
       const next = this.entries.find((e) => e.lane === "serial");
-      if (next && next.budgetStart === null) next.budgetStart = this.clock.now();
+      if (next && next.budgetStart === null) {
+        next.budgetStart = this.clock.now();
+        next.startedAt = next.budgetStart;
+      }
     }
     this.reschedule();
   }
@@ -92,6 +98,15 @@ export class CommandWatchdog {
     if (!entry || entry.budgetStart === null) return;
     entry.budgetStart = this.clock.now();
     this.reschedule();
+  }
+
+  /**
+   * The serial command the engine works on now (the first of the serial lane) and when it started, null when the lane is
+   * empty. The client uses it for the "still computing" notice.
+   */
+  runningSerial(): { id: number; startedAt: number } | null {
+    const first = this.entries.find((e) => e.lane === "serial");
+    return first && first.startedAt !== null ? { id: first.id, startedAt: first.startedAt } : null;
   }
 
   clear(): void {

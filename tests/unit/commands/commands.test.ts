@@ -5,6 +5,7 @@ import type { FileService } from "../../../app/src/commands/index.ts";
 import type { CommandRegistry } from "../../../app/src/commands/registry.ts";
 import type { DocumentStore } from "../../../app/src/document/store.ts";
 import type { ExtrudeFeature, SketchFeature } from "../../../app/src/document/types.ts";
+import { EngineRefusedError } from "../../../app/src/engine/errors.ts";
 import { okResult, setup, undoDepth } from "./helpers.ts";
 
 type Added = { added: { points: string[]; lines: string[]; circles: string[]; constraints: string[] } };
@@ -143,6 +144,30 @@ describe("sketch.create, sketch.edit and sketch.finish", () => {
     expect(await commands.run("sketch.edit", { sketch: id })).toMatchObject({ ok: false, error: { code: "engine" } });
   });
 
+  it("sketch.edit names a refusal of the engine client (the sketch stopped the engine twice) in the details, a plain crash not", async () => {
+    const ok = setup();
+    const sketch = await withRectangle(ok.commands);
+    const refusal = new EngineRefusedError({
+      fingerprint: "0123456789abcdef",
+      type: "sketch.solve",
+      strikes: 2,
+      causes: [
+        { kind: "hang", userCancelled: false, message: "first" },
+        { kind: "hang", userCancelled: false, message: "second" },
+      ],
+    });
+    const refused = setup({ fail: new Map([["sketch.solve", refusal]]) });
+    refused.store.commit(ok.store.getSnapshot());
+    const answer = await refused.commands.run("sketch.edit", { sketch });
+    expect(answer).toMatchObject({ ok: false, error: { code: "engine", details: { refused: true } } });
+    expect(!answer.ok && answer.error.message).toContain("0123456789abcdef");
+    const crashed = setup({ crash: new Set(["sketch.solve"]) });
+    crashed.store.commit(ok.store.getSnapshot());
+    const plain = await crashed.commands.run("sketch.edit", { sketch });
+    expect(plain).toMatchObject({ ok: false, error: { code: "engine" } });
+    expect(!plain.ok && plain.error.details?.refused).toBeUndefined();
+  });
+
   it("sketch.edit opens an existing sketch, not_found for an unknown one", async () => {
     const { commands } = setup();
     const sketch = await withRectangle(commands);
@@ -168,6 +193,27 @@ describe("sketch edits", () => {
     const r = await s.commands.run("sketch.line.add", { start: { x: 0, y: 0 }, end: { x: 10, y: 0 } });
     expect(r).toMatchObject({ ok: false, error: { code: "refused", details: { conflicting: ["k9"] } } });
     expect(s.store.getSnapshot()).toBe(before);
+  });
+
+  it("sketch.constraint.add and sketch.dimension.add name the other constraints that take part, in the message and in details.explained", async () => {
+    // The stand-in refuses every sketch that has any constraint or dimension, and answers a request that asks to explain with its list.
+    const s = await withSketch({ refuse: (sketch) => (sketch.constraints.length > 0 ? "redundant" : null), explained: ["k1", "d2"] });
+    const { added } = okResult<Added>(await s.commands.run("sketch.line.add", { start: { x: 0, y: 0 }, end: { x: 10, y: 0 } }));
+    const line = added.lines[0]!;
+    const before = s.store.getSnapshot();
+    const constraint = await s.commands.run("sketch.constraint.add", { kind: "horizontal", refs: [line] });
+    expect(constraint).toMatchObject({ ok: false, error: { code: "refused", details: { explained: ["k1", "d2"], redundant: ["d3"] } } });
+    expect(!constraint.ok && constraint.error.message).toContain("Taking part with it: k1, d2.");
+    const dimension = await s.commands.run("sketch.dimension.add", { kind: "distance", refs: [line], value: "10" });
+    expect(dimension).toMatchObject({ ok: false, error: { code: "refused", details: { explained: ["k1", "d2"] } } });
+    expect(!dimension.ok && dimension.error.message).toContain("Taking part with it: k1, d2.");
+    expect(s.store.getSnapshot()).toBe(before);
+    // Without a list from the engine the answer is as it was: no details.explained, no sentence about it.
+    const quiet = await withSketch({ refuse: (sketch) => (sketch.constraints.length > 0 ? "redundant" : null) });
+    const second = okResult<Added>(await quiet.commands.run("sketch.line.add", { start: { x: 0, y: 0 }, end: { x: 10, y: 0 } }));
+    const answer = await quiet.commands.run("sketch.constraint.add", { kind: "horizontal", refs: [second.added.lines[0]!] });
+    expect(!answer.ok && answer.error.details?.["explained"]).toBeUndefined();
+    expect(!answer.ok && answer.error.message).not.toContain("Taking part");
   });
 
   it("sketch.rectangle.add adds four lines as one undo step; corners on one line are invalid", async () => {
@@ -196,7 +242,7 @@ describe("sketch edits", () => {
     const c = okResult<Added>(await s.commands.run("sketch.constraint.add", { kind: "horizontal", refs: [line] }));
     expect(c.added.constraints).toHaveLength(1);
     expect(await s.commands.run("sketch.constraint.add", { kind: "horizontal", refs: ["l999"] })).toMatchObject({ ok: false, error: { code: "invalid" } });
-    expect(await s.commands.run("sketch.constraint.add", { kind: "tangent", refs: [line] })).toMatchObject({ ok: false, error: { code: "invalid_params" } });
+    expect(await s.commands.run("sketch.constraint.add", { kind: "banana", refs: [line] })).toMatchObject({ ok: false, error: { code: "invalid_params" } });
   });
 
   it("sketch.dimension.add and sketch.dimension.set read values with the document unit", async () => {

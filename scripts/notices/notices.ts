@@ -77,8 +77,19 @@ type From =
       cutTextAt?: Record<string, string>;
       /** For a package that ships CSS instead of JavaScript: a string that proves its output is in the built stylesheet. */
       cssProof?: string;
+      /** For a package that declares a licence in its package.json but ships no licence file: texts kept in third_party/licenses/, pinned by SHA-256. */
+      fallbackLicenses?: Record<string, { path: string; sha256?: string }[]>;
     }
-  | { kind: "font"; fonts: string[]; licenseFile: string; license: string; source: string }
+  | {
+      kind: "font";
+      /** WOFF2 or TrueType files; the copyright (and, without `version`, the version) is read from their name tables. */
+      fonts: string[];
+      licenseFile: string;
+      license: string;
+      source: string;
+      /** The version of the package the fonts come from, for fonts whose name tables carry none that names it. */
+      version?: string;
+    }
   | {
       kind: "static";
       name: string;
@@ -425,6 +436,37 @@ export function readWoff2Names(file: Buffer): { copyright: string | null; versio
   return { copyright: read(0), version: read(5) };
 }
 
+/** Reads the name table of a TrueType font (sfnt): copyright (name ID 0) and version (name ID 5). */
+export function readTtfNames(file: Buffer): { copyright: string | null; version: string | null } {
+  if (file.length < 12 || file.readUInt32BE(0) !== 0x00010000) throw new Error("not a TrueType file");
+  const numTables = file.readUInt16BE(4);
+  let name: Buffer | null = null;
+  for (let i = 0; i < numTables; i++) {
+    const record = 12 + i * 16;
+    if (file.toString("latin1", record, record + 4) === "name") {
+      const offset = file.readUInt32BE(record + 8);
+      name = file.subarray(offset, offset + file.readUInt32BE(record + 12));
+    }
+  }
+  if (!name) return { copyright: null, version: null };
+  const count = name.readUInt16BE(2);
+  const stringOffset = name.readUInt16BE(4);
+  const read = (id: number): string | null => {
+    for (let i = 0; i < count; i++) {
+      const record = 6 + i * 12;
+      if (name.readUInt16BE(record + 6) !== id) continue;
+      const length = name.readUInt16BE(record + 8);
+      const start = stringOffset + name.readUInt16BE(record + 10);
+      const raw = name.subarray(start, start + length);
+      // Windows records are UTF-16BE, Macintosh records single-byte Roman.
+      if (name.readUInt16BE(record) === 3) return Buffer.from(raw).swap16().toString("utf16le");
+      if (name.readUInt16BE(record) === 1) return raw.toString("latin1");
+    }
+    return null;
+  };
+  return { copyright: read(0), version: read(5) };
+}
+
 // ------------------------------------------------------------------------------------------ npm
 
 function repositoryUrl(pkg: { repository?: string | { url?: string }; homepage?: string }): string | null {
@@ -484,7 +526,9 @@ function buildEntries(ctx: Context, sources: Sources, texts: Map<string, string>
     if (!/^[a-z0-9][a-z0-9-]*$/.test(source.id)) ctx.add(`Entry id "${source.id}" must be lowercase letters, digits and hyphens.`);
     const copyright: string[] = [];
     const add = (lines: string[]): void => {
-      for (const line of lines) if (!copyright.includes(line)) copyright.push(line);
+      // The same line may come from the licence file and from a font's name table, only differing in a comma or a URL in brackets.
+      const key = (line: string): string => line.replace(/\s*\(<[^>]*>\)/g, "").replace(/[,.;]/g, "").trim().toLowerCase();
+      for (const line of lines) if (!copyright.some((existing) => existing === line || key(existing) === key(line))) copyright.push(line);
     };
     const blocks: TextBlock[] = [];
     let name = source.name ?? source.id;
@@ -556,10 +600,31 @@ function buildEntries(ctx: Context, sources: Sources, texts: Map<string, string>
       if (missingMain) ctx.add(`${source.id}: main package ${from.main} is not in its packages list.`);
       for (const packageName of from.packages) {
         const pkg = ctx.json<NpmPackage>(`node_modules/${packageName}/package.json`, `${source.id}: package.json of ${packageName}`);
-        const licensePath = licenseFileOf(ctx, packageName);
-        if (!pkg || !licensePath) continue;
+        const fallback = from.fallbackLicenses?.[packageName];
+        const licensePath = fallback ? null : licenseFileOf(ctx, packageName);
+        if (!pkg || (!licensePath && !fallback)) continue;
         if (!pkg.license) ctx.add(`${source.id}: ${packageName} declares no licence in its package.json.`);
         else if (!licenses.includes(pkg.license)) licenses.push(pkg.license);
+        if (fallback) {
+          if (readdirSync(ctx.abs(`node_modules/${packageName}`)).some((f) => /^(licen[sc]e|copying)(.(md|txt))?$/i.test(f))) {
+            ctx.add(`${source.id}: ${packageName} ships a licence file now; remove its fallbackLicenses entry in third_party/notices.sources.json.`);
+          }
+          for (const file of fallback) {
+            const fallbackText = ctx.text(file.path, `${source.id}: licence file`);
+            if (fallbackText === null) continue;
+            if (file.sha256 && sha256(fallbackText) !== file.sha256) {
+              ctx.add(`${source.id}: ${file.path} has SHA-256 ${sha256(fallbackText)}, third_party/notices.sources.json pins ${file.sha256}. Confirm the new text and update the pin.`);
+            }
+            blocks.push({ names: [`${packageName} ${pkg.version} (${posix.basename(file.path)})`], text: fallbackText });
+            add(licenseCopyrightLines(fallbackText, []));
+          }
+          if (packageName === from.main) {
+            version = pkg.version;
+            url = repositoryUrl(pkg) ?? "";
+          }
+          continue;
+        }
+        if (!licensePath) continue;
         let text = ctx.text(licensePath, `${source.id}: licence file`);
         if (text === null) continue;
         const cut = from.cutTextAt?.[packageName];
@@ -597,9 +662,10 @@ function buildEntries(ctx: Context, sources: Sources, texts: Map<string, string>
           continue;
         }
         try {
-          const names = readWoff2Names(readFileSync(file));
-          if (names.copyright) add([names.copyright.replace(/\.git\)$/, ")")]);
-          const v = names.version?.replace(/^Version\s*/i, "").trim();
+          const bytes = readFileSync(file);
+          const names = fontPath.toLowerCase().endsWith(".ttf") ? readTtfNames(bytes) : readWoff2Names(bytes);
+          if (names.copyright) add(names.copyright.split(/\r?\n/).map((line) => line.replace(/\.git\)$/, ")")));
+          const v = from.version ?? names.version?.replace(/^Version\s*/i, "").trim();
           if (!v) ctx.add(`${source.id}: ${fontPath} has no version in its name table.`);
           else if (!versions.includes(v)) versions.push(v);
         } catch (error) {

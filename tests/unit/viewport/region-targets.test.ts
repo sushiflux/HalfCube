@@ -34,7 +34,7 @@ function screenBox(v: ViewState, min: Vec3, max: Vec3): { x0: number; y0: number
 }
 const frame = (b: { x0: number; y0: number; x1: number; y1: number }, pad: number, rtl = false): Region =>
   (rtl ? rectRegion([b.x1 + pad, b.y0 - pad], [b.x0 - pad, b.y1 + pad]) : rectRegion([b.x0 - pad, b.y0 - pad], [b.x1 + pad, b.y1 + pad]))!;
-const only = (...keys: (keyof SelectFilter)[]): SelectFilter => ({ component: false, body: false, face: false, edge: false, sketch: false, ...Object.fromEntries(keys.map((k) => [k, true])) });
+const only = (...keys: (keyof SelectFilter)[]): SelectFilter => ({ component: false, body: false, face: false, edge: false, vertex: false, sketch: false, ...Object.fromEntries(keys.map((k) => [k, true])) });
 const keys = (refs: EntityRef[]): string[] => refs.map(refKey).sort();
 
 // A small box close to the eye and a big one behind it; from this view the small one hides a part of the big one.

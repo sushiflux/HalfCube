@@ -2,18 +2,20 @@
 // testable. One component for now (the root); the structure already has the component as its top row, so more of them
 // slot in later. Origin planes and axes are fixed (they are always there); only whether they are shown is stored in the document
 // (OriginHidden), and a row says so with its eye.
-import type { StepStatus } from "../../engine/generated/protocol.ts";
+import type { EndedBody, StepStatus } from "../../engine/generated/protocol.ts";
 import type { Analysis, HalfCubeDocument, NamedView, OriginPlane } from "../../document/types.ts";
 import { originVisibilityOf } from "../../document/origin-hidden.ts";
 import { transparencyOf } from "../../document/body-transparency.ts";
+import { stepsAffectingBody } from "../../steps/registry.ts";
+import { bodyIsBuilt, stepLook, type StepLook } from "./timeline-edit-model.ts";
 import type { FitTarget } from "../../viewport/types.ts";
 
-export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "sketch" | "body" | "settings" | "units" | "views" | "view" | "analyses" | "analysis";
-export type StepState = "ok" | "warning" | "error" | "skipped";
+export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "settings" | "units" | "views" | "view" | "analyses" | "analysis";
+export type StepState = StepStatus["state"];
 
 /**
  * The eye of a row: whether the thing is shown in the 3D view. A row has it only where hiding is possible (the origin and its planes and
- * axes today; bodies and sketches follow with roadmap 3.7, by setting this field in buildTree and nothing else).
+ * axes, the sketches; bodies follow with roadmap 3.7, by setting this field in buildTree and nothing else).
  */
 export interface RowEye {
   /** The row's own eye: on = shown. */
@@ -33,14 +35,18 @@ export interface TreeRow {
   expanded: boolean;
   plane?: OriginPlane;
   axis?: "x" | "y" | "z";
-  /** The timeline step behind a sketch or body row. */
+  /** On a construction row: what kind of construction step it is (its symbol). */
+  datum?: "plane" | "axis" | "point";
+  /** The timeline step behind a sketch, construction or body row. */
   featureId?: string;
   bodyId?: string;
   state?: StepState;
   /** A body row: the step that failed on the body (a later step that joins into it or extrudes one of its faces, or the step that made it). */
   failedStepId?: string;
-  /** Why the step behind the row failed (and which step to fix, when it is another one); only on a failed step. */
+  /** Why the step behind the row failed (and which step to fix, when it is another one), or what its warning says; only on a failed step or a step with a warning. */
   reason?: string;
+  /** On a sketch row whose step is switched off or lies behind the rollback marker (and on no other row): how it is shown differently. */
+  look?: StepLook;
   /** The saved view behind a "view" row. */
   viewId?: string;
   /** The number of views, on the "views" node, or of analysis entries, on the "analyses" node. */
@@ -53,6 +59,11 @@ export interface TreeRow {
   eye?: RowEye;
   /** The component behind a component row. */
   componentId?: string;
+  /**
+   * On a body row: the step that used the body up (a combine that did not keep its tools, a remove), as the engine reports it (ModelResult.endedBodies).
+   * The body is no longer in the model, so the row says so and offers nothing that needs the body (no see-through menu, nothing to zoom to).
+   */
+  endedBy?: { stepId: string; stepName: string; /** "usedUp": a combine took it as a tool; "removed": a remove took it out. */ how: "usedUp" | "removed" };
   /** On a body row: how see-through the body is, in percent (only while above 0; absent = opaque). */
   transparency?: number;
   /** On a collapsed row that holds bodies (the component, the folder "Körper"): some body below it is see-through, so the row shows the drop. */
@@ -65,11 +76,15 @@ export interface TreeText {
   axes: Record<"x" | "y" | "z", string>;
   sketches: string;
   bodies: string;
+  /** The name of the folder of the construction planes, axes and points; without it the tree has no such folder. */
+  construction?: string;
 }
 
 export interface TreeInput {
   doc: HalfCubeDocument;
   steps: readonly StepStatus[];
+  /** The bodies that a step used up, with that step (the engine's answer of the shown model); absent: none. */
+  endedBodies?: readonly EndedBody[];
   /** Ids of folders and rows that are open. Rows that are not listed are closed. */
   expanded: ReadonlySet<string>;
   text: TreeText;
@@ -79,6 +94,10 @@ export interface TreeInput {
 export const ORIGIN_ROW_ID = "origin";
 
 export const planeOrder: readonly OriginPlane[] = ["xy", "xz", "yz"];
+
+/** The folder of the construction steps (planes, axes, points): its eye shows and hides all of them, each row has its own. */
+export const CONSTRUCTION_FOLDER_ID = "folder:construction";
+const DATUM_OF_TYPE = { constructionPlane: "plane", constructionAxis: "axis", constructionPoint: "point" } as const;
 
 /** The row ids of the document settings node and its "Einheiten" row; they stand above the component and are not part of buildTree. */
 export const SETTINGS_ROW_ID = "settings";
@@ -127,12 +146,24 @@ export function analysisRows(entries: readonly Analysis[], expanded: boolean, te
 }
 
 /**
+ * The context menu a row has: the see-through value for a body and a component, "Skizzenebene neu wählen" for a sketch; none for every other
+ * row (origin, planes, axes, folders, views, analyses, settings). A row has at most one.
+ */
+export type RowMenu = "transparency" | "sketchPlane";
+export function rowMenuOf(row: TreeRow): RowMenu | null {
+  if (row.kind === "body" && row.bodyId !== undefined) return row.endedBy ? null : "transparency";
+  if (row.kind === "component" && row.componentId !== undefined) return "transparency";
+  if (row.kind === "sketch" && row.featureId !== undefined) return "sketchPlane";
+  return null;
+}
+
+/**
  * What "Zoom auf Auswahl" frames for the item selected in the tree: a body, a component that holds bodies or a sketch. Everything else
  * (document settings, units, the origin and its parts, folders, views, analyses) has no extent in the view and gives null.
  */
 export function fitTargetOfRow(row: TreeRow | undefined, doc: Pick<HalfCubeDocument, "components">): FitTarget | null {
   if (!row) return null;
-  if (row.kind === "body" && row.bodyId) return { kind: "body", bodyId: row.bodyId };
+  if (row.kind === "body" && row.bodyId) return row.endedBy ? null : { kind: "body", bodyId: row.bodyId };
   if (row.kind === "sketch" && row.featureId) return { kind: "sketch", sketchId: row.featureId };
   if (row.kind === "component" && row.componentId) {
     const component = doc.components.find((c) => c.id === row.componentId);
@@ -142,30 +173,33 @@ export function fitTargetOfRow(row: TreeRow | undefined, doc: Pick<HalfCubeDocum
 }
 
 /** Rows that are open when the window starts. */
-export const initiallyExpanded: readonly string[] = ["component:root", "folder:sketches", "folder:bodies"];
+export const initiallyExpanded: readonly string[] = ["component:root", "folder:sketches", CONSTRUCTION_FOLDER_ID, "folder:bodies"];
 
 /**
  * The state a body row shows: the step that made it, and every later step that works on the body (a join into it, an extrusion of one of
  * its faces). A failure of any of them is shown at the body, with the step that failed; a warning only when nothing failed.
  */
-function bodyState(doc: Pick<HalfCubeDocument, "timeline">, stateOf: ReadonlyMap<string, StepState>, body: { id: string; createdBy: string }): { state: StepState | undefined; failedStepId?: string } {
-  const ids = [body.createdBy];
-  for (const f of doc.timeline) if (f.type === "extrude" && f.id !== body.createdBy && (f.face?.body === body.id || (f.operation === "join" && f.body === body.id))) ids.push(f.id);
+export function bodyState(doc: Pick<HalfCubeDocument, "timeline">, stateOf: ReadonlyMap<string, StepState>, body: { id: string; createdBy: string }): { state: StepState | undefined; failedStepId?: string } {
+  const ids = [body.createdBy, ...stepsAffectingBody(doc, body.id, body.createdBy)];
   const failed = ids.find((id) => stateOf.get(id) === "error");
   if (failed) return { state: "error", failedStepId: failed };
   const warned = ids.find((id) => stateOf.get(id) === "warning");
   return { state: warned ? "warning" : stateOf.get(body.createdBy) };
 }
 
-export function buildTree({ doc, steps, expanded, text }: TreeInput): TreeRow[] {
+export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput): TreeRow[] {
   const stateOf = new Map(steps.map((s) => [s.featureId, s.state]));
+  const statusOf = new Map(steps.map((s) => [s.featureId, s]));
   const rows: TreeRow[] = [];
   const open = (id: string) => expanded.has(id);
   const component = doc.components[0];
   const sketches = doc.timeline.filter((f) => f.type === "sketch");
-  const bodies = component?.bodies ?? [];
+  // A body whose step is switched off or lies behind the rollback marker is not built: the engine has no such body, so it is not listed.
+  const bodies = (component?.bodies ?? []).filter((b) => bodyIsBuilt(stateOf.get(b.createdBy)));
 
-  const anyTransparent = bodies.some((b) => transparencyOf(b) > 0);
+  // A body a step used up is still listed (it was made by a step that stays), with the step that ended it; it is not in the model any more.
+  const endedStep = new Map((endedBodies ?? []).map((e) => [e.body, e.step]));
+  const anyTransparent = bodies.some((b) => !endedStep.has(b.id) && transparencyOf(b) > 0);
   const rootOpen = open("component:root");
   rows.push({
     id: "component:root",
@@ -192,7 +226,20 @@ export function buildTree({ doc, steps, expanded, text }: TreeInput): TreeRow[] 
     if (open("folder:sketches")) {
       for (const f of sketches) {
         const state = stateOf.get(f.id);
-        rows.push({ id: `sketch:${f.id}`, kind: "sketch", label: f.name, depth: 2, hasChildren: false, expanded: false, featureId: f.id, ...(state ? { state } : {}) });
+        const look = stepLook(doc, statusOf.get(f.id));
+        rows.push({ id: `sketch:${f.id}`, kind: "sketch", label: f.name, depth: 2, hasChildren: false, expanded: false, featureId: f.id, ...(state ? { state } : {}), ...(look ? { look } : {}), eye: { shown: f.visible, covered: false } });
+      }
+    }
+  }
+
+  const datums = text.construction === undefined ? [] : doc.timeline.flatMap((f) => (f.type === "constructionPlane" || f.type === "constructionAxis" || f.type === "constructionPoint" ? [f] : []));
+  if (text.construction !== undefined && datums.length > 0) {
+    rows.push({ id: CONSTRUCTION_FOLDER_ID, kind: "folder", label: text.construction, depth: 1, hasChildren: true, expanded: open(CONSTRUCTION_FOLDER_ID), eye: { shown: datums.some((f) => f.visible), covered: false } });
+    if (open(CONSTRUCTION_FOLDER_ID)) {
+      for (const f of datums) {
+        const state = stateOf.get(f.id);
+        const look = stepLook(doc, statusOf.get(f.id));
+        rows.push({ id: `datum:${f.id}`, kind: "datum", label: f.name, depth: 2, hasChildren: false, expanded: false, datum: DATUM_OF_TYPE[f.type], featureId: f.id, ...(state ? { state } : {}), ...(look ? { look } : {}), eye: { shown: f.visible, covered: false } });
       }
     }
   }
@@ -201,9 +248,24 @@ export function buildTree({ doc, steps, expanded, text }: TreeInput): TreeRow[] 
     rows.push({ id: "folder:bodies", kind: "folder", label: text.bodies, depth: 1, hasChildren: true, expanded: open("folder:bodies"), ...(!open("folder:bodies") && anyTransparent ? { transparentBelow: true } : {}) });
     if (open("folder:bodies")) {
       for (const b of bodies) {
-        const percent = transparencyOf(b);
+        const endedId = endedStep.get(b.id);
+        const ender = endedId === undefined ? undefined : doc.timeline.find((f) => f.id === endedId);
+        const percent = ender ? 0 : transparencyOf(b);
         const { state, failedStepId } = bodyState(doc, stateOf, b);
-        rows.push({ id: `body:${b.id}`, kind: "body", label: b.name, depth: 2, hasChildren: false, expanded: false, bodyId: b.id, featureId: b.createdBy, ...(state ? { state } : {}), ...(failedStepId ? { failedStepId } : {}), ...(percent > 0 ? { transparency: percent } : {}) });
+        rows.push({
+          id: `body:${b.id}`,
+          kind: "body",
+          label: b.name,
+          depth: 2,
+          hasChildren: false,
+          expanded: false,
+          bodyId: b.id,
+          featureId: b.createdBy,
+          ...(state ? { state } : {}),
+          ...(failedStepId ? { failedStepId } : {}),
+          ...(ender ? { endedBy: { stepId: ender.id, stepName: ender.name, how: ender.type === "remove" ? ("removed" as const) : ("usedUp" as const) } } : {}),
+          ...(percent > 0 ? { transparency: percent } : {}),
+        });
       }
     }
   }

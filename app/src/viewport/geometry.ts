@@ -277,6 +277,7 @@ export function validateBody(b: BodyData): string | null {
   if (b.faceIds.length !== b.indices.length / 3) return `Body ${b.id}: faceIds has ${b.faceIds.length} entries for ${b.indices.length / 3} triangles.`;
   const vertexCount = b.positions.length / 3;
   for (let i = 0; i < b.indices.length; i++) if (b.indices[i]! >= vertexCount) return `Body ${b.id}: index ${i} points at vertex ${b.indices[i]}, but there are only ${vertexCount}.`;
+  if (b.vertices && b.vertices.length % 3 !== 0) return `Body ${b.id}: vertices has ${b.vertices.length} values, not a multiple of 3.`;
   if (b.edges) {
     const e = b.edges;
     if (e.offsets.length !== e.ids.length + 1) return `Body ${b.id}: edges.offsets has ${e.offsets.length} entries for ${e.ids.length} edges (needs one more than ids).`;

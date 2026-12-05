@@ -1,7 +1,7 @@
 // Faces of bodies as the input of the extrude command: finding a face by its persistent name, whether any flat face exists, and the
 // one drag arrow of a face extrusion.
 import { describe, expect, it } from "vitest";
-import { faceByName, faceHandle, hasPlanarFace, inputFacePlane, type FaceBody } from "../../../app/src/screens/main/profile-bridge.ts";
+import { faceByName, faceHandle, faceReferenceOf, hasPlanarFace, inputFacePlane, type FaceBody } from "../../../app/src/screens/main/profile-bridge.ts";
 
 const top = { name: "f1:end", plane: { point: { x: 1, y: 2, z: 5 }, normal: { x: 0, y: 0, z: 1 } } };
 const side = { name: "f1:side:l2" };
@@ -58,5 +58,45 @@ describe("inputFacePlane", () => {
     expect(inputFacePlane(null, bodies, { body: "b1", face: "f1:end" })).toEqual(top.plane);
     expect(inputFacePlane(null, bodies, { body: "b1", face: "gone" })).toBeNull();
     expect(inputFacePlane(null, bodies, null)).toBeNull();
+  });
+});
+
+describe("faces named by their shorter reference name", () => {
+  // The top of the box was cut by a later step: of its two pieces only the left one is left, which the engine also names f2:end.
+  const piece = { name: "f2:end#1", refName: "f2:end", plane: top.plane };
+  const flat = { name: "f2:start", plane: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: -1 } } };
+  const shown: FaceBody[] = [
+    { id: "b1", preview: false, faces: [flat, piece, { name: "f2:side:l1" }] },
+    { id: "b1", preview: true, faces: [{ name: "f2:end", plane: top.plane }] },
+  ];
+
+  it("faceByName finds a face by its own name or by its reference name, in the committed body only", () => {
+    expect(faceByName(shown, { body: "b1", face: "f2:end#1" })).toEqual({ faceId: 1, plane: top.plane });
+    expect(faceByName(shown, { body: "b1", face: "f2:end" })).toEqual({ faceId: 1, plane: top.plane });
+    expect(faceByName([shown[1]!], { body: "b1", face: "f2:end" })).toBeNull();
+    // A name that is neither is not guessed from a similar one.
+    expect(faceByName(shown, { body: "b1", face: "f2:end#2" })).toBeNull();
+    expect(faceByName(shown, { body: "b1", face: "f2:en" })).toBeNull();
+  });
+
+  it("the arrow of a stored reference name stands on the face it names", () => {
+    expect(inputFacePlane(null, shown, { body: "b1", face: "f2:end" })).toEqual(top.plane);
+  });
+
+  it("a picked face is stored by its reference name where it has one, else by its persistent name", () => {
+    expect(faceReferenceOf(shown, "b1", 1)).toEqual({ name: "f2:end", plane: top.plane });
+    expect(faceReferenceOf(shown, "b1", 0)).toEqual({ name: "f2:start", plane: flat.plane });
+    expect(faceReferenceOf(shown, "b1", 2)).toEqual({ name: "f2:side:l1" });
+  });
+
+  it("a face of a preview body, an unknown body or an index that is not there has no reference", () => {
+    expect(faceReferenceOf([shown[1]!], "b1", 0)).toBeUndefined();
+    expect(faceReferenceOf(shown, "b9", 0)).toBeUndefined();
+    expect(faceReferenceOf(shown, "b1", 7)).toBeUndefined();
+  });
+
+  it("a model without pieces stores the persistent name as it always did", () => {
+    expect(faceReferenceOf(bodies, "b1", 1)).toEqual({ name: "f1:end", plane: top.plane });
+    expect(faceReferenceOf(bodies, "b1", 0)).toEqual({ name: "f1:side:l2" });
   });
 });

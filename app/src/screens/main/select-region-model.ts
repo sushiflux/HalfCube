@@ -65,3 +65,28 @@ export function polylineD(points: readonly Vec2[], close = false): string {
   const body = points.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
   return close ? `${body} Z` : body;
 }
+
+/** The widest the tag next to the pointer gets before its text wraps. */
+export const TAG_MAX_WIDTH = 460;
+const TAG_EDGE = 8;
+
+/**
+ * Where the tag next to the pointer goes in a view of `size`: right of the pointer, or left of it when the right side has less
+ * than the full width and the left one has more; below, or above when below has less than `needHeight` and above has more.
+ * `maxWidth` is the room of the chosen side (at most TAG_MAX_WIDTH), so a long result wraps inside the view instead of leaving it.
+ */
+export function tagPlacement(
+  point: Vec2,
+  size: { width: number; height: number },
+  margin: number,
+  needHeight = 90,
+): { anchorRight: boolean; anchorBottom: boolean; maxWidth: number } {
+  if (size.width <= 0 || size.height <= 0) return { anchorRight: false, anchorBottom: false, maxWidth: TAG_MAX_WIDTH };
+  const roomRight = size.width - point[0] - margin - TAG_EDGE;
+  const roomLeft = point[0] - margin - TAG_EDGE;
+  const anchorRight = roomRight < TAG_MAX_WIDTH && roomLeft > roomRight;
+  const roomBelow = size.height - point[1] - margin - TAG_EDGE;
+  const roomAbove = point[1] - margin - TAG_EDGE;
+  const anchorBottom = roomBelow < needHeight && roomAbove > roomBelow;
+  return { anchorRight, anchorBottom, maxWidth: Math.max(120, Math.min(TAG_MAX_WIDTH, anchorRight ? roomLeft : roomRight)) };
+}

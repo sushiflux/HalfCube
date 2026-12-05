@@ -1,0 +1,18 @@
+{
+  "$comment": "The split face step of the timeline. Its tools (SplitTool) and split_misses are in split-body.json. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "SplitFaceFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Splits faces of one body by a tool; the body stays one solid with the same volume. The body keeps its id and is changed in place; a split face becomes pieces <name>#k (by position), neighbours keep their names.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "splitFace" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "faces": { "type": "array", "items": { "ref": "BodyFaceRef" }, "doc": "Faces of one body; not empty. Found as a set." },
+        "tool": { "ref": "SplitTool", "doc": "plane, face or curves." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["SplitFaceFeature"] }
+}

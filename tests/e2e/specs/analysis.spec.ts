@@ -286,7 +286,9 @@ for (const renderer of renderers) {
       await expect(legend).toContainText("1/mm²");
       await expect(page.getByTestId("analysis-legend-ticks")).toContainText("≥ +0.01");
 
-      // A comb: starts on the newest sketch (the circle of the cylinder); its teeth are drawn.
+      // A comb: starts on the newest sketch (the circle of the cylinder); its teeth are drawn. The extrusion hid that sketch and a comb
+      // belongs to its sketch while the sketch is shown, so its eye is switched on first.
+      await page.locator("[data-testid^='tree-eye-sketch:']").first().click();
       await addFromMenu(page, "curvatureComb");
       const comb = (await entries(page)).find((e) => e.kind === "curvatureComb")!;
       expect(comb.target.kind).toBe("sketch");
@@ -502,7 +504,7 @@ for (const renderer of renderers) {
       await openAnalysis(app, renderer);
       await page.getByTestId("tool-analysis").click();
       await expect(page.getByTestId("analysis-new-curvatureComb")).toHaveAttribute("aria-disabled", "true");
-      await expect(page.getByTestId("analysis-new-curvatureComb")).toHaveAttribute("data-tip", /sketch with lines or circles/);
+      await expect(page.getByTestId("analysis-new-curvatureComb")).toHaveAttribute("data-tip", /sketch with drawn lines or curves/);
       await expect(page.getByTestId("analysis-new-zebra")).toHaveAttribute("aria-disabled", "false");
       // A click on a disabled entry does nothing.
       await page.getByTestId("analysis-new-curvatureComb").click({ force: true });
@@ -510,5 +512,75 @@ for (const renderer of renderers) {
       expect(await entries(page)).toEqual([]);
       expect(app.errors).toEqual([]);
     });
+  });
+}
+
+// A body that is not built (its step switched off, or behind the rollback marker) has no mesh, so its analysis shows nothing. The entry says why,
+// in the area under the properties that is reserved for its notes, and nothing around it moves. Not tied to a graphics backend.
+const unbuiltTexts = {
+  en: {
+    suppressed: (body: string, step: string) => `The body “${body}” is not computed right now: its step “${step}” is suppressed.`,
+    rolledBack: (body: string, step: string) => `The body “${body}” is not computed right now: its step “${step}” is behind the rollback marker.`,
+  },
+  de: {
+    suppressed: (body: string, step: string) => `Der Körper „${body}“ ist gerade nicht berechnet: Sein Schritt „${step}“ ist unterdrückt.`,
+    rolledBack: (body: string, step: string) => `Der Körper „${body}“ ist gerade nicht berechnet: Sein Schritt „${step}“ liegt hinter der Zurückroll-Marke.`,
+  },
+} as const;
+
+for (const lang of ["en", "de"] as const) {
+  test(`an entry whose body is not built says why (suppressed, behind the marker) in its reserved note area and nothing moves: ${lang}`, async ({ app }) => {
+    test.setTimeout(150_000);
+    const { page } = app;
+    await openMain(app, lang);
+    await makeBlock(page);
+    await addFromMenu(page, "zebra");
+    await expect.poll(async () => (await info(page)).surfaces, { timeout: 30_000 }).toBe(1);
+
+    const names = await page.evaluate(() => {
+      type Doc = { timeline: { id: string; type: string; name: string }[]; components: { bodies: { id: string; name: string }[] }[] };
+      const doc = (window as unknown as { __halfcube: { model: { document: { getSnapshot(): Doc } } } }).__halfcube.model.document.getSnapshot();
+      const extrude = doc.timeline.find((f) => f.type === "extrude")!;
+      return { stepId: extrude.id, step: extrude.name, sketchId: doc.timeline.find((f) => f.type === "sketch")!.id, body: doc.components[0]!.bodies[0]!.name };
+    });
+    const stepMenu = async (id: string, action: string) => {
+      await page.getByTestId(`timeline-step-${id}`).click({ button: "right" });
+      await page.getByTestId(`edit-menu-${action}`).click();
+    };
+    const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
+    const hintNote = page.getByTestId("analysis-hint-unbuilt");
+    const props = await box("analysis-properties");
+    const area = await box("analysis-hint");
+    const rows = await box("analysis-spacing");
+    await expect(page.getByTestId("analysis-hint")).toHaveAttribute("data-state", "ready");
+    await expect(hintNote).toHaveCount(0);
+
+    // Switched off: no mesh, nothing drawn, and the note names the body and the step and the case.
+    await stepMenu(names.stepId, "suppress");
+    await expect(hintNote).toHaveText(unbuiltTexts[lang].suppressed(names.body, names.step));
+    await expect(page.getByTestId("analysis-hint")).toHaveAttribute("data-state", "empty");
+    await expect.poll(async () => (await info(page)).surfaces).toBe(0);
+    expect(await box("analysis-properties")).toEqual(props);
+    expect(await box("analysis-hint")).toEqual(area);
+    expect(await box("analysis-spacing")).toEqual(rows);
+
+    // Switched on again: the note is gone and the analysis is drawn again.
+    await stepMenu(names.stepId, "unsuppress");
+    await expect(hintNote).toHaveCount(0);
+    await expect(page.getByTestId("analysis-hint")).toHaveAttribute("data-state", "ready");
+    await expect.poll(async () => (await info(page)).surfaces, { timeout: 30_000 }).toBe(1);
+    expect(await box("analysis-hint")).toEqual(area);
+
+    // Behind the rollback marker: another case, another sentence.
+    await stepMenu(names.stepId, "rollBefore");
+    await expect(hintNote).toHaveText(unbuiltTexts[lang].rolledBack(names.body, names.step));
+    await expect.poll(async () => (await info(page)).surfaces).toBe(0);
+    expect(await box("analysis-properties")).toEqual(props);
+    expect(await box("analysis-hint")).toEqual(area);
+    expect(await box("analysis-spacing")).toEqual(rows);
+    await stepMenu(names.sketchId, "rollEnd");
+    await expect(hintNote).toHaveCount(0);
+    await expect.poll(async () => (await info(page)).surfaces, { timeout: 30_000 }).toBe(1);
+    expect(app.errors).toEqual([]);
   });
 }

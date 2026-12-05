@@ -1,7 +1,7 @@
 // What the URL remembers, so a reload (F5) keeps the user exactly where they were: past the welcome screen (`screen=main`),
 // the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|view|graphics|navigation|sketch|updates`) and the open "About
 // HalfCube" view with its tab and chosen component (`about=info|licenses`, `item=occt`), the update views (`update=window|restart|error`)
-// "Was ist neu" (`news=1`), "Alle Änderungen" (`changes=app|update`), the feature overview "Was kann HalfCube?" with its chosen area (`features=sketch|body|view|ui|install|general`), and the open edit of a saved view in the tree
+// the parameter dialog (`parameters=1`), "Was ist neu" (`news=1`), "Alle Änderungen" (`changes=app|update`), the feature overview "Was kann HalfCube?" with its chosen area (`features=sketch|body|view|ui|install|general`), and the open edit of a saved view in the tree
 // (`view=v3&viewop=rename|key|delete`: the inline rename, the key picker, the delete question) and the split of the 3D view
 // into several views (`views=four.top-perspective-front-right.k1`, view-layout.ts; absent = one view). The dev-only
 // parameters (theme, mode, lang, demo ...) are left untouched. Parsing and building are pure functions; only patchUrl
@@ -52,6 +52,8 @@ export interface UrlState {
   item?: string;
   /** Which update view is open (the update window, the restart warning, the error of a failed check). */
   update?: UpdateView;
+  /** The parameter dialog "Parameter ändern" is open. */
+  parameters?: "1";
   /** "Was ist neu" is open. */
   news?: "1";
   /** "Alle Änderungen" is open, with the source of its entries. */
@@ -98,6 +100,7 @@ export function parseUrlState(search: string): UrlState {
   const update = q.get("update");
   if (isUpdateView(update)) out.update = update;
   if (q.get("news") === "1") out.news = "1";
+  if (q.get("parameters") === "1") out.parameters = "1";
   const changes = q.get("changes");
   if (isChangesSource(changes)) out.changes = changes;
   const features = q.get("features");
@@ -116,7 +119,7 @@ export function parseUrlState(search: string): UrlState {
 /** The query string after applying the patch: null removes a key, undefined leaves it, everything else is kept. */
 export function applyUrlPatch(search: string, patch: UrlPatch): string {
   const q = new URLSearchParams(search);
-  for (const key of ["screen", "sketch", "settings", "about", "item", "update", "news", "changes", "features", "view", "viewop", "views"] as const) {
+  for (const key of ["screen", "sketch", "settings", "about", "item", "update", "news", "changes", "features", "view", "viewop", "views", "parameters"] as const) {
     const value = patch[key];
     if (value === undefined) continue;
     if (value === null) q.delete(key);

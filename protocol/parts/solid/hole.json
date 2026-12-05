@@ -1,0 +1,69 @@
+{
+  "$comment": "The hole step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "HoleAtPoints": {
+      "doc": "Holes at points (one hole per point), drilled along the normal of the sketch the points belong to, into the material.",
+      "fields": {
+        "kind": { "type": "string", "const": "points" },
+        "points": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "Sketch points (SketchPointGeomRef); not empty." }
+      }
+    },
+    "HoleOnFace": {
+      "doc": "One hole on a planar face, placed by its distances from two edges of that face, drilled against the face's outward normal.",
+      "fields": {
+        "kind": { "type": "string", "const": "face" },
+        "face": { "ref": "BodyFaceRef" },
+        "edge1": { "ref": "BodyEdgeRef" },
+        "distance1": { "ref": "Quantity", "doc": "mm from edge1, at least 0." },
+        "edge2": { "ref": "BodyEdgeRef" },
+        "distance2": { "ref": "Quantity", "doc": "mm from edge2, at least 0." }
+      }
+    },
+    "HolePlacement": {
+      "doc": "Where the holes go.",
+      "union": { "tag": "kind", "variants": ["HoleAtPoints", "HoleOnFace"] }
+    },
+    "HoleStandard": {
+      "doc": "The standard a hole size was taken from. The sizes themselves are stored in the hole's fields, so the hole does not change when the tables do.",
+      "fields": {
+        "norm": { "type": "string", "doc": "For example ISO 273." },
+        "size": { "type": "string", "doc": "For example M6." },
+        "fit": { "type": "string", "doc": "For example medium." }
+      }
+    },
+    "CosmeticThread": {
+      "doc": "A thread shown on the wall of a hole without modelling it.",
+      "fields": {
+        "standard": { "type": "string", "doc": "For example ISO metric." },
+        "size": { "type": "string", "doc": "For example M6." },
+        "pitch": { "ref": "Quantity", "doc": "mm, greater than 0." },
+        "fit": { "type": "string", "doc": "For example 6H." },
+        "length": { "ref": "Quantity", "optional": true, "doc": "mm, greater than 0. Absent: the whole depth." }
+      }
+    },
+    "HoleFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Holes cut into one body: simple, counterbored or countersunk, blind or through all.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "hole" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "placement": { "ref": "HolePlacement" },
+        "holeType": { "type": "string", "enum": ["simple", "counterbore", "countersink"] },
+        "diameter": { "ref": "Quantity", "doc": "mm, greater than 0." },
+        "depth": { "ref": "Quantity", "optional": true, "doc": "mm, greater than 0, without the tip. Exactly one of depth and throughAll." },
+        "throughAll": { "type": "boolean", "const": true, "optional": true, "doc": "Through the whole body. Exactly one of depth and throughAll." },
+        "tipAngle": { "ref": "Quantity", "optional": true, "doc": "deg, greater than 0 and below 180: the drill point of a blind hole. Absent: a flat bottom." },
+        "counterboreDiameter": { "ref": "Quantity", "optional": true, "doc": "counterbore: mm, greater than diameter." },
+        "counterboreDepth": { "ref": "Quantity", "optional": true, "doc": "counterbore: mm, greater than 0." },
+        "countersinkDiameter": { "ref": "Quantity", "optional": true, "doc": "countersink: mm, greater than diameter." },
+        "countersinkAngle": { "ref": "Quantity", "optional": true, "doc": "countersink: deg, greater than 0 and below 180." },
+        "standard": { "ref": "HoleStandard", "optional": true },
+        "thread": { "ref": "CosmeticThread", "optional": true },
+        "body": { "type": "string", "doc": "Id of the body the holes are cut into, created by an earlier step." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["HoleFeature"] }
+}

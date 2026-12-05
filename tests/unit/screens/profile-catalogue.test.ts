@@ -75,6 +75,30 @@ describe("ProfileCatalogue", () => {
     expect(c.getSnapshot()[0]?.profiles.map((p) => p.key)).toEqual(["new"]);
   });
 
+  it("asks again when what a sketch is solved on changed (the frame or projected edges of a face sketch), with the same data", async () => {
+    const { probe, calls } = fakeProbe();
+    const c = new ProfileCatalogue(probe);
+    const a = feature("f1");
+    let key = "pending";
+    c.sync([a], true, () => key);
+    expect(calls).toHaveLength(1);
+    calls[0]?.reject(new Error("The plane is not known yet"));
+    await flush();
+    c.sync([a], true, () => key);
+    expect(calls).toHaveLength(2); // a failed one is asked again while the engine is ready
+    key = "frame-1";
+    c.sync([a], true, () => key);
+    expect(calls).toHaveLength(3);
+    calls[2]?.resolve({ frame, profiles: [area("c5")] });
+    await flush();
+    expect(c.getSnapshot().map((e) => e.sketchId)).toEqual(["f1"]);
+    c.sync([a], true, () => key);
+    expect(calls).toHaveLength(3);
+    key = "frame-2";
+    c.sync([a], true, () => key);
+    expect(calls).toHaveLength(4);
+  });
+
   it("forgets sketches that are gone and notifies listeners only when the list changes", async () => {
     const { probe, calls } = fakeProbe();
     const c = new ProfileCatalogue(probe);

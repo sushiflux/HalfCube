@@ -151,3 +151,66 @@ export async function expectNotTruncated(locator: Locator, what: string): Promis
   expect(info.clipX, `${what}: cut off horizontally`).toBeLessThanOrEqual(1);
   expect(info.clipY, `${what}: cut off vertically`).toBeLessThanOrEqual(1);
 }
+
+/**
+ * The box a tooltip of `locator` (inside a Tip, class hc-tip) takes, read from the computed style of its ::after: its text, and its left,
+ * top, right and bottom edges in window pixels. Meaningful for a Tip with `fixed`, which is placed against the window (position: fixed).
+ *
+ * A fixed box is positioned against the window only while no ancestor (or the Tip itself) forms a containing block for fixed
+ * descendants: a transform, translate, scale, rotate, perspective, filter, backdrop-filter, contain (layout, paint, strict, content),
+ * content-visibility: auto, container-type (size, inline-size) or a will-change naming one of them. When the nearest such ancestor
+ * exists, the box lies in its padding box, so that box's corner is added. This is only computed for a pure translation of that ancestor
+ * (or no geometry-changing transform at all); anything else (scale, rotate, skew) fails with a clear message instead of a wrong number.
+ */
+export async function tipBoxOf(locator: Locator): Promise<{ text: string; left: number; top: number; right: number; bottom: number }> {
+  return locator.evaluate((el) => {
+    const tip = el.closest(".hc-tip") ?? el;
+    const cs = getComputedStyle(tip, "::after");
+    const m = new DOMMatrixReadOnly(cs.transform === "none" ? undefined : cs.transform);
+    let left = parseFloat(cs.left) + m.m41;
+    let top = parseFloat(cs.top) + m.m42;
+    if (cs.position === "fixed") {
+      for (let a: Element | null = tip; a; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        const none = (v: string) => v === "" || v === "none";
+        const willChange = s.willChange.split(",").map((w) => w.trim());
+        const reasons: string[] = [];
+        if (!none(s.transform)) reasons.push(`transform: ${s.transform}`);
+        if (!none(s.translate)) reasons.push(`translate: ${s.translate}`);
+        if (!none(s.scale)) reasons.push(`scale: ${s.scale}`);
+        if (!none(s.rotate)) reasons.push(`rotate: ${s.rotate}`);
+        if (!none(s.perspective)) reasons.push(`perspective: ${s.perspective}`);
+        if (!none(s.filter)) reasons.push(`filter: ${s.filter}`);
+        if (!none(s.backdropFilter)) reasons.push(`backdrop-filter: ${s.backdropFilter}`);
+        if (/\b(layout|paint|strict|content)\b/.test(s.contain)) reasons.push(`contain: ${s.contain}`);
+        if (s.contentVisibility === "auto") reasons.push("content-visibility: auto");
+        if (/size|inline-size/.test(s.containerType)) reasons.push(`container-type: ${s.containerType}`);
+        const wc = willChange.filter((w) => /^(transform|translate|scale|rotate|perspective|filter|backdrop-filter|contain|layout|paint)$/.test(w));
+        if (wc.length > 0) reasons.push(`will-change: ${wc.join(", ")}`);
+        if (reasons.length === 0) continue;
+        const label = `${a.tagName.toLowerCase()}${a.getAttribute("data-testid") ? `[data-testid=${a.getAttribute("data-testid")}]` : ""}`;
+        // Only a pure translation keeps the bounding rect's corner equal to the corner of the padding box.
+        const t = new DOMMatrixReadOnly(none(s.transform) ? undefined : s.transform);
+        const pure = t.a === 1 && t.b === 0 && t.c === 0 && t.d === 1 && none(s.scale) && none(s.rotate);
+        if (!pure) throw new Error(`tipBoxOf: ${label} (an ancestor of the tooltip) scales, rotates or skews (${reasons.join("; ")}) and forms the containing block of the fixed tooltip; its position cannot be computed reliably`);
+        const r = a.getBoundingClientRect();
+        left += r.left + (a as HTMLElement).clientLeft;
+        top += r.top + (a as HTMLElement).clientTop;
+        break;
+      }
+    }
+    return { text: tip.getAttribute("data-tip") ?? "", left, top, right: left + parseFloat(cs.width), bottom: top + parseFloat(cs.height) };
+  });
+}
+
+/** The tooltip of `locator` lies fully inside the window (of `size`), and says `text` when that is given. */
+export async function expectTipInsideWindow(locator: Locator, size: { width: number; height: number }, what: string, text?: string | RegExp): Promise<void> {
+  const box = await tipBoxOf(locator);
+  if (typeof text === "string") expect(box.text, `${what}: the text of the tooltip`).toContain(text);
+  else if (text) expect(box.text, `${what}: the text of the tooltip`).toMatch(text);
+  expect(box.right - box.left, `${what}: the tooltip has a width`).toBeGreaterThan(20);
+  expect(box.left, `${what}: left edge of the tooltip`).toBeGreaterThanOrEqual(0);
+  expect(box.top, `${what}: top edge of the tooltip`).toBeGreaterThanOrEqual(0);
+  expect(box.right, `${what}: right edge of the tooltip`).toBeLessThanOrEqual(size.width);
+  expect(box.bottom, `${what}: bottom edge of the tooltip`).toBeLessThanOrEqual(size.height);
+}

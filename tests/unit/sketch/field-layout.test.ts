@@ -8,6 +8,8 @@ import {
   liveCircle,
   liveLine,
   liveRectangle,
+  liveClearOffset,
+  liveStackOffsets,
   messageSpot,
   outward,
   placeFields,
@@ -128,6 +130,44 @@ describe("the live dimensions of the look Maßlinie", () => {
   it("a circle is measured along the pointer direction, to the right while the pointer is on the centre", () => {
     expect(liveCircle([10, 10], 30, [0, 5])).toEqual({ shape: "diameter", c: [10, 10], r: 15, dir: [0, 1] });
     expect(liveCircle([10, 10], 0, [0, 0])).toMatchObject({ dir: [1, 0], r: 0 });
+  });
+});
+
+describe("the two lines beside a row of copies", () => {
+  it("stack on one side, 30 and 60 px, when the row runs sideways (its normal runs up or down): 26 px high fields fit", () => {
+    expect(liveStackOffsets([0, 1])).toEqual([30, 60]);
+    expect(liveStackOffsets([0, -1])).toEqual([30, 60]);
+  });
+  it("stand a field width apart, behind the row, when it runs up or down (its normal runs sideways): 112 px wide fields would lie on each other", () => {
+    const [first, second] = liveStackOffsets([1, 0]);
+    expect(first).toBeLessThan(0);
+    expect(second).toBeLessThan(first);
+    // The centres of the two fields are at least a field width apart, and the first is clear of the row by more than half a field.
+    expect(Math.abs(second - first)).toBeGreaterThanOrEqual(112);
+    expect(Math.abs(first)).toBeGreaterThan(56);
+  });
+  it("never lets two fields lie on each other, at any angle of the normal", () => {
+    for (let deg = 0; deg < 360; deg += 5) {
+      const n: [number, number] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+      const [first, second] = liveStackOffsets(n);
+      const dx = Math.abs(n[0] * (second - first)), dy = Math.abs(n[1] * (second - first));
+      expect(dx >= 112 || dy >= 26).toBe(true);
+    }
+  });
+});
+
+describe("the room two fields need beside each other", () => {
+  it("is the width of a field along a sideways direction, its height along an up and down one, and the smaller way between", () => {
+    expect(liveClearOffset([1, 0])).toBe(112 + 8);
+    expect(liveClearOffset([0, 1])).toBe(26 + 8);
+    expect(liveClearOffset([Math.SQRT1_2, Math.SQRT1_2])).toBe(Math.ceil(26 / Math.SQRT1_2) + 8);
+  });
+  it("never lets two fields lie on each other, at any angle", () => {
+    for (let deg = 0; deg < 360; deg += 5) {
+      const n = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+      const off = liveClearOffset([n[0]!, n[1]!]);
+      expect(Math.abs(n[0]! * off) >= 112 || Math.abs(n[1]! * off) >= 26).toBe(true);
+    }
   });
 });
 

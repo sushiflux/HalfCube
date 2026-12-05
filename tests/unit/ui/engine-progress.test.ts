@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { catalogues, createI18nStore, formatMessage, lookup } from "../../../app/src/i18n/core.ts";
 import type { EngineProblem, EngineProblemCode, EngineStatus, StartupStep } from "../../../app/src/engine/status.ts";
 import {
+  crashWords,
   engineProblemHeadline,
   engineProblemToError,
   engineStatusToProgress,
@@ -140,6 +141,47 @@ describe("while the app runs (panel)", () => {
     expect(p.steps[0]?.label).toBe("The engine crashed");
     expect(p.error).toBeUndefined();
     expect(overallProgress(p)).toBe(0);
+  });
+
+  it("a crash that named a step: the sub line and the note name it by its name, never by its id, in both languages", () => {
+    const restarting = (crashedStep: EngineProblem["crashedStep"]) =>
+      status({
+        phase: "restarting",
+        restarts: 1,
+        problem: problem("engine_crashed", { message: "The engine stopped unexpectedly. Exit code 0xC0000005", ...(crashedStep ? { crashedStep } : {}) }),
+        steps: [step("engine", "running"), step("kernel", "skipped"), step("solver", "skipped")],
+      });
+    const names = { step: (id: string) => (id === "f2" ? "Extrusion 2" : `?${id}`), body: (id: string) => (id === "b1" ? "Körper 1" : `?${id}`) };
+
+    const building = engineStatusToProgress(restarting({ id: "f2", body: null }), en, "running", names);
+    expect(building.subtitle).toBe("The engine crashed while computing the step “Extrusion 2”.");
+    expect(building.note).toContain("“Extrusion 2” is then not computed again and shows as failed");
+    expect(building.steps[0]?.label).toBe("The engine crashed");
+    const buildingDe = engineStatusToProgress(restarting({ id: "f2", body: null }), de, "running", names);
+    expect(buildingDe.subtitle).toBe("Die Engine ist beim Berechnen des Schritts „Extrusion 2“ abgestürzt.");
+    expect(buildingDe.note).toContain("Der Schritt „Extrusion 2“ wird dann nicht noch einmal berechnet und erscheint als fehlgeschlagen");
+
+    const meshing = engineStatusToProgress(restarting({ id: "f2", body: "b1" }), de, "running", names);
+    expect(meshing.subtitle).toBe("Die Engine ist beim Darstellen des Körpers „Körper 1“ abgestürzt, den der Schritt „Extrusion 2“ erzeugt hat.");
+    expect(engineStatusToProgress(restarting({ id: "f2", body: "b1" }), en, "running", names).subtitle).toBe(
+      "The engine crashed while displaying the body “Körper 1”, which the step “Extrusion 2” made.",
+    );
+    for (const text of [building.subtitle, building.note, buildingDe.subtitle, buildingDe.note, meshing.subtitle]) {
+      expect(text).not.toMatch(/\bf2\b|\bb1\b|[{}]/);
+    }
+  });
+
+  it("without a step in the crash note, or without names, the window says what it said before", () => {
+    const restarting = (extra: Partial<EngineProblem>) =>
+      status({ phase: "restarting", problem: problem("engine_crashed", { message: "The engine stopped unexpectedly.", ...extra }), steps: [step("engine", "running")] });
+    const names = { step: () => "x", body: () => "y" };
+    const plain = engineStatusToProgress(restarting({}), en, "running", names);
+    expect(plain.subtitle).toBe("The engine stopped unexpectedly.");
+    expect(plain.note).toBe("This happens automatically, you do not need to do anything.");
+    const unnamed = engineStatusToProgress(restarting({ crashedStep: { id: "f2", body: null } }), en, "running");
+    expect(unnamed.subtitle).toBe("The engine stopped unexpectedly.");
+    expect(unnamed.note).toBe("This happens automatically, you do not need to do anything.");
+    expect(crashWords(problem("engine_crashed"), en, names)).toBeNull();
   });
 
   it("the restart limit shows the full error with a retry", () => {

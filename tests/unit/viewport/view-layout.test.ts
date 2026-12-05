@@ -27,6 +27,7 @@ import {
   paneTitle,
   parseLayout,
   shiftRegion,
+  normalAxisOf,
   sketchSlotFor,
   soloLayout,
   viewContents,
@@ -265,6 +266,28 @@ describe("the active view and the open sketch", () => {
     const allCoupled: ViewLayout = { kind: "three", contents: ["top", "front", "right"], coupled: true };
     expect(sketchSlotFor(allCoupled, 1, "yz")).toEqual({ slot: 1, unlock: true });
     expect(sketchSlotFor(allCoupled, 2, "yz")).toEqual({ slot: 2, unlock: false });
+  });
+
+  it("a sketch on a body face goes by the normal of its frame: an axis normal like an origin plane, any other into the free view", () => {
+    // The top face of a box (normal +Z) in the top view; its underside (-Z) too: the top view looks along the axis.
+    expect(sketchSlotFor(four, 0, [0, 0, 1])).toEqual({ slot: 0, unlock: false });
+    expect(sketchSlotFor(four, 0, [0, 0, -1])).toEqual({ slot: 0, unlock: false });
+    // The right side (+X) from the front view: the free perspective view.
+    expect(sketchSlotFor(four, 2, [1, 0, 0])).toEqual({ slot: 1, unlock: false });
+    // A sloped face: no coupled view looks along it.
+    const sloped: [number, number, number] = [0, -Math.SQRT1_2, Math.SQRT1_2];
+    expect(sketchSlotFor(four, 0, sloped)).toEqual({ slot: 1, unlock: false });
+    expect(sketchSlotFor(four, 1, sloped)).toEqual({ slot: 1, unlock: false });
+    const allCoupled: ViewLayout = { kind: "three", contents: ["top", "front", "right"], coupled: true };
+    expect(sketchSlotFor(allCoupled, 0, sloped)).toEqual({ slot: 0, unlock: true });
+  });
+
+  it("finds the axis a normal lies along, of any length and sign", () => {
+    expect(normalAxisOf([0, 0, 5])).toBe("z");
+    expect(normalAxisOf([-2, 0, 0])).toBe("x");
+    expect(normalAxisOf([0, -1, 0])).toBe("y");
+    expect(normalAxisOf([0, 1, 1])).toBeNull();
+    expect(normalAxisOf([0, 0, 0])).toBeNull();
   });
 });
 

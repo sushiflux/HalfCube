@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { checkDistance, distanceText, formFromHandle, formFromParams, mayTakeKeyboard, signedDistance, type ExtrudeForm } from "../../../app/src/screens/main/extrude-form.ts";
+import { checkDistance, distanceText, formFromHandle, formFromParams, signedDistance, type ExtrudeForm } from "../../../app/src/steps/extrude/extrude-form.ts";
+import type { NameScope } from "../../../app/src/document/expression-input.ts";
+import { mayTakeKeyboard } from "../../../app/src/ui/feature-dialog/keys.ts";
 
 const form = (patch: Partial<ExtrudeForm> = {}): ExtrudeForm => ({ text: "10", reversed: false, extent: "oneSide", ...patch });
 
@@ -73,5 +75,60 @@ describe("mayTakeKeyboard", () => {
     expect(mayTakeKeyboard({ inTextField: false, insideDialog: false })).toBe(true); // the 3D view, a button, nothing
     expect(mayTakeKeyboard({ inTextField: true, insideDialog: true })).toBe(true); // the dialog's own field
     expect(mayTakeKeyboard({ inTextField: true, insideDialog: false })).toBe(false); // a rename in the tree, a settings field
+  });
+});
+
+describe("a formula in the distance field", () => {
+  // The document has a length d0 of 40 mm and a plain number "n" of 3.
+  const scope: NameScope = {
+    resolve: (key) => (key === "d0" ? { value: 40, kind: "length" } : key === "n" ? { value: 3, kind: "scalar" } : undefined),
+  };
+  const names = { scope, decimalComma: false };
+
+  it("is read with the names of the document and keeps the formula as the expression of the length", () => {
+    const r = checkDistance("d0 / 2", undefined, undefined, names);
+    expect(r).toEqual({ ok: true, value: { value: 20, unit: "mm", expression: "d0 / 2" } });
+  });
+
+  it("a plain number stays a plain number, without an expression", () => {
+    expect(checkDistance("12,5", undefined, undefined, names)).toEqual({ ok: true, value: { value: 12.5, unit: "mm" } });
+  });
+
+  it("keeps the rules of the field: zero and a negative result are refused with their own errors", () => {
+    expect(checkDistance("d0 - 40", undefined, undefined, names)).toMatchObject({ ok: false, error: "zero" });
+    expect(checkDistance("10 - d0", undefined, undefined, names)).toMatchObject({ ok: false, error: "notPositive" });
+  });
+
+  it("names a wrong formula, and an unknown name, in the parse error", () => {
+    expect(checkDistance("d0 +", undefined, undefined, names)).toMatchObject({ ok: false, error: "expression" });
+    expect(checkDistance("breite * 2", undefined, undefined, names)).toMatchObject({ ok: false, error: "expression" });
+  });
+
+  it("without the names a formula is no distance, as before", () => {
+    expect(checkDistance("d0 / 2")).toMatchObject({ ok: false });
+  });
+
+  it("a formula the program wrote is read again, not taken for a number (the baseline holds only numbers)", () => {
+    const written = checkDistance("d0 / 2", undefined, { text: "10", mm: 10 }, names);
+    expect(written).toMatchObject({ ok: true, value: { value: 20, expression: "d0 / 2" } });
+  });
+
+  it("is stored with its direction: one side against the sketch normal turns the formula, symmetric never does", () => {
+    const length = { value: 20, unit: "mm" as const, expression: "d0 / 2" };
+    expect(signedDistance(form(), length)).toEqual({ value: 20, unit: "mm", expression: "d0 / 2" });
+    expect(signedDistance(form({ reversed: true }), length)).toEqual({ value: -20, unit: "mm", expression: "-(d0 / 2)" });
+    expect(signedDistance(form({ reversed: true, extent: "symmetric" }), length)).toEqual({ value: 20, unit: "mm", expression: "d0 / 2" });
+    expect(signedDistance(form({ reversed: true }), { value: 5, unit: "mm" })).toEqual({ value: -5, unit: "mm" });
+  });
+
+  it("an existing step opens with the formula it was typed as, also when its direction was turned", () => {
+    expect(formFromParams({ extent: "oneSide", distance: { value: 20, unit: "mm", expression: "d0 / 2" } }, false)).toEqual({ text: "d0 / 2", reversed: false, extent: "oneSide" });
+    expect(formFromParams({ extent: "oneSide", distance: { value: -20, unit: "mm", expression: "-(d0 / 2)" } }, false)).toEqual({ text: "d0 / 2", reversed: true, extent: "oneSide" });
+    // A formula that gives a negative value by itself keeps its sign inside the text.
+    expect(formFromParams({ extent: "oneSide", distance: { value: -20, unit: "mm", expression: "d0 / -2" } }, false)).toEqual({ text: "-(d0 / -2)", reversed: true, extent: "oneSide" });
+    // "-(a) + (b)" is a formula of its own, not a turned one.
+    expect(formFromParams({ extent: "oneSide", distance: { value: -20, unit: "mm", expression: "-(d0) + (d0 / 2)" } }, false).text).toBe("-(-(d0) + (d0 / 2))");
+    const back = checkDistance("-(d0 / -2)", undefined, undefined, names);
+    expect(back).toMatchObject({ ok: true, value: { value: 20 } });
   });
 });

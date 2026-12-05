@@ -210,7 +210,7 @@ test("pick the area with a real click: dialog and live preview for one side, the
   await expect(page.getByTestId("extrude-join")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("extrude-no-target")).toBeVisible();
   await expect(page.getByTestId("extrude-hint")).toHaveAttribute("data-invalid", "true");
-  await expect(page.getByTestId("extrude-hint")).toContainText("Choose the body to join to.");
+  await expect(page.getByTestId("extrude-hint")).toContainText("Choose the body the extrusion works on.");
   await expect(page.getByTestId("extrude-ok")).toBeDisabled();
   await page.getByTestId("extrude-new-body").click();
   await expect(page.getByTestId("extrude-new-body")).toHaveAttribute("aria-checked", "true");
@@ -618,7 +618,12 @@ test("when a changed sketch no longer has the area of a step, the step fails wit
   await page.getByTestId(`timeline-step-${step.id}`).dblclick();
   await expect(page.getByTestId("extrude-dialog")).toBeVisible();
   await expect(page.getByTestId("extrude-profile-gone")).toContainText("no longer exists");
-  await expect(page.getByTestId("extrude-profile")).toHaveText("No area chosen");
+  // The field is in the state "reference lost" with its way to choose again; "Choose again" empties it and waits for the click.
+  await expect(page.getByTestId("extrude-profile")).toHaveAttribute("data-lost", "true");
+  await expect(page.getByTestId("extrude-profile")).toHaveText("Reference lost");
+  await expect(page.getByTestId("extrude-ok")).toBeDisabled();
+  await page.getByTestId("extrude-profile-repick").click();
+  await expect(page.getByTestId("extrude-profile")).toHaveText("Choose in the view");
   await expect(page.getByTestId("extrude-ok")).toBeDisabled();
   // The ring (rectangle with the hole) is picked far from the dialog, between the hole and the outline.
   await goHome(page);

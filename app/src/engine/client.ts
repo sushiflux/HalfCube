@@ -2,6 +2,14 @@
 // interim (progress) messages, dropping of superseded answers, per-command time limits (hang watchdog) and the
 // bookkeeping of one engine connection. Starting after a crash is the caller's decision (see session.ts), the client
 // only guarantees that every open request ends with an answer or a clear error when the engine goes away.
+//
+// Hanging work (roadmap 1.4): when the engine ends or hangs, the client names the request it was working on (the
+// "culprit": the request the main process reports as stuck after a cancel, the request whose time limit expired, or the
+// oldest open request of the serial lane) and counts a strike for its content in the hang guard (hang-guard.ts; none when the
+// user had cancelled it, that cause is only noted). Work that stopped the engine twice is refused from then on without being
+// sent, so a document that never finishes cannot restart the engine in a loop. Requests sent with a busy context feed the "still computing" notice (getBusy,
+// cancelBusy); a cancel by the user is also announced to the main process, which restarts the engine when the request
+// does not stop within CANCEL_GRACE_MS.
 import {
   CLIENT_MAX_ID,
 } from "./ids.ts";
@@ -21,9 +29,13 @@ import {
   EngineCommandError,
   EngineCrashedError,
   EngineNotRunningError,
+  EngineRefusedError,
   EngineSupersededError,
+  EngineUserCancelledError,
 } from "./errors.ts";
-import type { EngineTransport, ExitInfo } from "./transport.ts";
+import { parseCrashNote } from "./crash-note.ts";
+import { fingerprint, HangGuard } from "./hang-guard.ts";
+import type { EngineCulprit, EngineTransport, ExitInfo } from "./transport.ts";
 import { CommandWatchdog, realClock, type ExpiredCommand, type WatchdogClock, type WatchdogLane } from "./watchdog.ts";
 import { branding } from "../branding.ts";
 
@@ -46,12 +58,37 @@ export interface RequestHandle<T extends CommandType = CommandType> {
   /**
    * Resolves with the answer. Rejects with EngineCommandError (the engine answered with an error, also
    * cancelled), EngineCrashedError (the engine ended, hung or was restarted), EngineSupersededError (a newer request
-   * with the same key replaced this one) or EngineNotRunningError.
+   * with the same key replaced this one), EngineUserCancelledError (the user cancelled it), EngineRefusedError (the same
+   * work stopped the engine twice before, nothing was sent) or EngineNotRunningError.
    */
   reply: Promise<Reply<T>>;
 }
 
 export type ProgressHandler = (message: EngineMessage, payload: ArrayBuffer | null) => void;
+
+/** What a request computes, for the "still computing" notice. */
+export interface BusyContext {
+  /**
+   * model: a change of the model; open: a document that was just opened; restored: a state of the model that was brought back after a
+   * cancel (cancelling it leaves it as it is); sketch: solving a sketch; other: anything else.
+   */
+  kind: "model" | "open" | "restored" | "sketch" | "other";
+  /** File name (open) or sketch name (sketch), when known. */
+  name?: string;
+}
+
+/** The engine works on a request the user may cancel (EngineClient.getBusy). */
+export interface BusyState {
+  /** The request the notice is about. */
+  id: number;
+  /** The request the engine works on now: the same, or an abandoned one it still finishes first. */
+  runningId: number;
+  context: BusyContext;
+  /** When the engine started on runningId (clock of the client, ms). */
+  since: number;
+  /** The user already cancelled it; the answer or the restart is still to come. */
+  cancelling: boolean;
+}
 
 export interface RequestOptions {
   /**
@@ -70,6 +107,11 @@ export interface RequestOptions {
   cancelSuperseded?: boolean;
   /** Called for every message the engine sends for this request before its final answer. Also restarts the time limit. */
   onProgress?: ProgressHandler;
+  /**
+   * What the request computes. Only requests with a busy context get the "still computing" notice and can be cancelled
+   * through it (cancelBusy). Callers that set it must handle EngineUserCancelledError.
+   */
+  busy?: BusyContext;
   /**
    * The binary payload of a command that carries one (PAYLOAD_COMMAND_TYPES, e.g. document.unpack). The buffer is
    * transferred to the transport, so the caller must not use it afterwards.
@@ -95,6 +137,8 @@ export interface EngineClientOptions {
   onExit?: (info: ExitInfo) => void;
   /** Clock and timers of the hang watchdog (tests inject a fake one). */
   clock?: WatchdogClock;
+  /** Counts work that stopped the engine; it outlives engine restarts. Default: a new guard for this client. */
+  hangGuard?: HangGuard;
 }
 
 export type ClientState = "idle" | "starting" | "running" | "down";
@@ -111,6 +155,28 @@ interface Pending {
    * consumed here, but dropped.
    */
   abandoned: boolean;
+  /** The command as sent (a reference, for the hang guard's fingerprint) and its payload. */
+  command: CommandInput;
+  payload: ArrayBuffer | null;
+  /** The engine works the command off in order (not hello, ping or cancel). */
+  serial: boolean;
+  busy: BusyContext | undefined;
+  /** The user cancelled it (cancel with user: true). */
+  userCancelled: boolean;
+}
+
+/** Commands whose content can never be what hangs, so they never count towards the hang guard. */
+const UNGUARDED: ReadonlySet<CommandType> = new Set<CommandType>(["shutdown"]);
+
+/**
+ * True when a crash that names `step` can be answered by leaving that step out of the next rebuild: the command is a model.sync, the
+ * step is one of its document and it did not list the step in crashedSteps yet. The application then sends the same document with the
+ * step listed, which is another command (another fingerprint); a command that already listed it and still ended the engine is no such
+ * case, so the work is counted as before and cannot restart the engine in a loop.
+ */
+function canLeaveOut(command: CommandInput, step: string): boolean {
+  if (command.type !== "model.sync") return false;
+  return command.document.timeline.some((f) => f.id === step) && !(command.crashedSteps ?? []).includes(step);
 }
 
 /** Built-in limits of the quick commands, in ms. */
@@ -144,10 +210,30 @@ export class EngineClient {
   private readonly pending = new Map<number, Pending>();
   private readonly opts: EngineClientOptions;
   private readonly watchdog: CommandWatchdog;
+  private readonly clock: WatchdogClock;
+  /** Work that stopped the engine in this program run (outlives restarts of the engine). */
+  readonly hangGuard: HangGuard;
+  private readonly busyListeners = new Set<() => void>();
+  private _cancelRestarts = 0;
 
   constructor(opts: EngineClientOptions) {
     this.opts = opts;
-    this.watchdog = new CommandWatchdog(opts.clock ?? realClock, (c) => this.onHang(c));
+    this.clock = opts.clock ?? realClock;
+    this.hangGuard = opts.hangGuard ?? new HangGuard();
+    this.watchdog = new CommandWatchdog(this.clock, (c) => this.onHang(c));
+  }
+
+  /**
+   * How often the engine was stopped because a request the user cancelled did not stop in time (counts up; the busy listeners are
+   * called when it changes). The UI says once that the engine was restarted.
+   */
+  get cancelRestarts(): number {
+    return this._cancelRestarts;
+  }
+
+  /** Current time of the client's clock (ms), the time base of BusyState.since. */
+  now(): number {
+    return this.clock.now();
   }
 
   get state(): ClientState {
@@ -238,13 +324,30 @@ export class EngineClient {
         reply: Promise.reject(new EngineNotRunningError("The request ids of this engine connection are used up; restart the engine.")),
       };
     }
-    const id = this.nextId++;
     const type: CommandType = command.type;
-    const label = `${type} (request ${id})`;
+    const serial = !(IMMEDIATE_COMMAND_TYPES as readonly string[]).includes(type);
     if (options.supersedeKey !== undefined) this.supersede(options.supersedeKey, options.cancelSuperseded ?? true);
+    // Fingerprints are only computed once something has struck, so normal work costs nothing.
+    const refused = this.refusal(command, options.payload);
+    if (refused) return { id: 0, reply: Promise.reject(refused) };
+    const id = this.nextId++;
+    const label = `${type} (request ${id})`;
 
     const reply = new Promise<Reply>((resolve, reject) => {
-      this.pending.set(id, { type, label, resolve, reject, onProgress: options.onProgress, key: options.supersedeKey, abandoned: false });
+      this.pending.set(id, {
+        type,
+        label,
+        resolve,
+        reject,
+        onProgress: options.onProgress,
+        key: options.supersedeKey,
+        abandoned: false,
+        command,
+        payload: options.payload ?? null,
+        serial,
+        busy: options.busy,
+        userCancelled: false,
+      });
     });
     this.watch(id, type, label, options.timeoutMs);
     try {
@@ -252,15 +355,93 @@ export class EngineClient {
     } catch (e) {
       this.settleLocal(id, new EngineNotRunningError(`Sending ${label} to the engine failed: ${(e as Error).message}`));
     }
+    if (serial) this.notifyBusy();
     return { id, reply };
   }
 
   /**
    * Cancels a queued or running command. The cancelled command itself answers with the error code "cancelled"
    * (its own request rejects with it). The engine reads the cancel message while it computes.
+   *
+   * user: the user asked for it. The request then rejects with EngineUserCancelledError, and the main process restarts
+   * the engine when the request does not stop within CANCEL_GRACE_MS after the engine reported it running (some work,
+   * such as one phase of the sketch solver, cannot be interrupted). Internal cancels (superseded work) are never
+   * watched like that.
    */
-  cancel(target: number): RequestHandle<"cancel"> {
+  cancel(target: number, options: { user?: boolean } = {}): RequestHandle<"cancel"> {
+    if (options.user) {
+      const p = this.pending.get(target);
+      if (p && !p.userCancelled) {
+        p.userCancelled = true;
+        // Before the cancel itself, on the same port: the supervisor must know the target when the cancelResult passes.
+        try {
+          this.transport?.watchCancel?.(target);
+        } catch {
+          // The exit report follows.
+        }
+        this.notifyBusy();
+      }
+    }
     return this.request({ type: "cancel", target });
+  }
+
+  /**
+   * The request the "still computing" notice is about, or null. Only requests with a busy context count, and only while
+   * the engine works on them or on an abandoned request in front of them. Whether the notice is shown yet (after 2 s)
+   * is the UI's decision, from since.
+   */
+  getBusy(): BusyState | null {
+    const running = this.watchdog.runningSerial();
+    if (!running) return null;
+    const first = this.pending.get(running.id);
+    if (!first) return null;
+    let subject: [number, Pending] | undefined;
+    if (!first.abandoned) {
+      // Work the user did not ask to watch (a save, an analysis) is never cancelled through the notice.
+      if (first.busy) subject = [running.id, first];
+    } else {
+      for (const entry of this.pending) {
+        if (entry[1].serial && !entry[1].abandoned && entry[1].busy) {
+          subject = entry;
+          break;
+        }
+      }
+    }
+    if (!subject) return null;
+    const [id, p] = subject;
+    return { id, runningId: running.id, context: p.busy as BusyContext, since: running.startedAt, cancelling: p.userCancelled };
+  }
+
+  /**
+   * "Cancel" of the notice: cancels the request of getBusy() and, when the engine still finishes an abandoned request in
+   * front of it, that one too, both as user cancels. Returns false when there is nothing to cancel or the cancel runs
+   * already.
+   */
+  cancelBusy(): boolean {
+    const busy = this.getBusy();
+    if (!busy || busy.cancelling) return false;
+    if (busy.runningId !== busy.id) this.cancel(busy.runningId, { user: true }).reply.catch(() => undefined);
+    this.cancel(busy.id, { user: true }).reply.catch(() => undefined);
+    return true;
+  }
+
+  /** Called when getBusy() may have changed (a request started, ended or was cancelled). Returns the remover. */
+  subscribeBusy(listener: () => void): () => void {
+    this.busyListeners.add(listener);
+    return () => {
+      this.busyListeners.delete(listener);
+    };
+  }
+
+  /**
+   * The refusal request() would answer this command with: the same work stopped the engine HANG_GUARD_THRESHOLD times in this
+   * program run. Null when it would be sent.
+   */
+  refusal(command: CommandInput, payload?: ArrayBuffer | null): EngineRefusedError | null {
+    const type: CommandType = command.type;
+    if ((IMMEDIATE_COMMAND_TYPES as readonly string[]).includes(type) || UNGUARDED.has(type) || this.hangGuard.empty) return null;
+    const locked = this.hangGuard.locked(fingerprint(command, payload ?? null));
+    return locked ? new EngineRefusedError(locked) : null;
   }
 
   /** Sends a header exactly as given, for protocol tests (wrong ids, broken JSON). */
@@ -314,6 +495,16 @@ export class EngineClient {
     return this.opts.defaultTimeoutMs ?? 0;
   }
 
+  private notifyBusy(): void {
+    for (const listener of [...this.busyListeners]) {
+      try {
+        listener();
+      } catch {
+        // A listener's fault must not break the engine connection.
+      }
+    }
+  }
+
   private watch(id: number, type: CommandType, label: string, requested: number | undefined): void {
     // The engine answers hello, ping and cancel at once, also while it computes; every other command is worked off in order.
     const direct = (IMMEDIATE_COMMAND_TYPES as readonly string[]).includes(type);
@@ -344,6 +535,11 @@ export class EngineClient {
       onProgress: undefined,
       key: undefined,
       abandoned: true,
+      command: { type: "cancel", target },
+      payload: null,
+      serial: false,
+      busy: undefined,
+      userCancelled: false,
     });
     this.watch(id, "cancel", label, undefined);
     try {
@@ -360,6 +556,7 @@ export class EngineClient {
     this.pending.delete(id);
     this.watchdog.settle(id);
     if (error && !p.abandoned) p.reject(error);
+    if (p.serial) this.notifyBusy();
   }
 
   private dispatch(header: string, payload: ArrayBuffer | null): void {
@@ -394,41 +591,89 @@ export class EngineClient {
     }
     this.pending.delete(id);
     this.watchdog.settle(id);
+    if (entry.serial) this.notifyBusy();
     if (entry.abandoned) return; // a superseded answer or the answer of an internal cancel
-    if (message.type === "error") entry.reject(new EngineCommandError(message, id));
-    else entry.resolve({ message, payload });
+    if (message.type === "error") {
+      // An answer that arrives anyway (finished before the cancel took effect, or failed for its own reason) is used as is.
+      if (entry.userCancelled && message.code === "cancelled") entry.reject(new EngineUserCancelledError(id));
+      else entry.reject(new EngineCommandError(message, id));
+    } else {
+      entry.resolve({ message, payload });
+    }
   }
 
   private onHang(command: ExpiredCommand): void {
     const transport = this.transport;
     const seconds = (command.timeoutMs / 1000).toFixed(command.timeoutMs % 1000 === 0 ? 0 : 1);
-    this.breakConnection({
-      kind: "hang",
-      message:
-        `The engine did not answer ${command.label} within ${seconds} s (waited ${(command.sinceSentMs / 1000).toFixed(1)} s) ` +
-        `and was stopped.`,
-      diagnostics: transport?.diagnostics,
-    });
+    this.breakConnection(
+      {
+        kind: "hang",
+        message:
+          `The engine did not answer ${command.label} within ${seconds} s (waited ${(command.sinceSentMs / 1000).toFixed(1)} s) ` +
+          `and was stopped.`,
+        diagnostics: transport?.diagnostics,
+      },
+      command.id,
+    );
   }
 
   /** The connection is unusable (hang, broken stream): stop the engine and report like a crash. */
-  private breakConnection(info: ExitInfo): void {
+  private breakConnection(info: ExitInfo, expiredId?: number): void {
     const transport = this.transport;
     if (!transport) return;
     const diagnostics = info.diagnostics ?? transport.diagnostics;
     transport.onMessage = null;
     transport.onExit = null;
     transport.kill();
-    this.fail(diagnostics ? { ...info, diagnostics } : info);
+    this.fail(diagnostics ? { ...info, diagnostics } : info, expiredId);
+  }
+
+  /**
+   * The request the engine was working on when it went away: the one the main process reports as stuck after a cancel,
+   * the serial request whose time limit expired, or else the oldest open request of the serial lane (the engine works
+   * them off in order, so that is the one it was on). Commands that cannot be the cause (shutdown) give none.
+   */
+  private findCulprit(info: ExitInfo, expiredId: number | undefined): [number, Pending] | undefined {
+    const pick = (id: number | undefined): [number, Pending] | undefined => {
+      if (id === undefined) return undefined;
+      const p = this.pending.get(id);
+      return p && p.serial ? [id, p] : undefined;
+    };
+    const found = pick(info.stuckRequest) ?? pick(expiredId) ?? [...this.pending].find(([, p]) => p.serial);
+    return found && !UNGUARDED.has(found[1].type) ? found : undefined;
   }
 
   /** The engine is gone for a reason nobody asked for. */
-  private fail(info: ExitInfo): void {
+  private fail(raw: ExitInfo, expiredId?: number): void {
+    // The crash note names the step the engine was on; the report and ModelSync read it from the exit info.
+    const note = parseCrashNote(raw.diagnostics);
+    let info: ExitInfo = note ? { ...raw, crashedStep: note } : raw;
+    const found = this.findCulprit(raw, expiredId);
+    if (found) {
+      const [id, p] = found;
+      const fp = fingerprint(p.command, p.payload);
+      // A stop after a cancel by the user is named in the report but is no strike (see hang-guard.ts); neither is a crash that names a step
+      // the application leaves out of the next rebuild: that state is not computed again as it is, so it must not be locked either.
+      const leftOut = !p.userCancelled && note !== null && canLeaveOut(p.command, note.id);
+      const cause = { kind: raw.kind, userCancelled: p.userCancelled, message: raw.message };
+      const record = p.userCancelled || leftOut ? this.hangGuard.note(fp, p.type, cause) : this.hangGuard.strike(fp, p.type, cause);
+      const culprit: EngineCulprit = { id, type: p.type, fingerprint: fp, strikes: record.strikes, userCancelled: p.userCancelled, ...(leftOut ? { stepLeftOut: true as const } : {}) };
+      info = { ...info, culprit };
+    }
+    // The engine went away while the user waited for a cancel: the UI says that it was restarted.
+    if ([...this.pending.values()].some((p) => p.userCancelled)) this._cancelRestarts++;
     this.transport = null;
     this._state = "down";
     this.hello = null;
     this.watchdog.clear();
-    this.rejectAll(new EngineCrashedError(info));
+    const all = [...this.pending];
+    this.pending.clear();
+    const crashed = new EngineCrashedError(info);
+    for (const [id, p] of all) {
+      if (p.abandoned) continue;
+      p.reject(p.userCancelled ? new EngineUserCancelledError(id, info) : crashed);
+    }
+    this.notifyBusy();
     this.opts.onExit?.(info);
   }
 
@@ -436,5 +681,6 @@ export class EngineClient {
     const all = [...this.pending.values()];
     this.pending.clear();
     for (const p of all) if (!p.abandoned) p.reject(error);
+    if (all.length > 0) this.notifyBusy();
   }
 }

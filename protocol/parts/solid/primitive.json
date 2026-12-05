@@ -1,0 +1,63 @@
+{
+  "$comment": "The primitive steps of the timeline: box, cylinder, sphere, torus. Each is a parametric step of its own: no sketch is created and no sketch plane is worked out for it; the user chooses the plane and the centre, the step only places the solid there. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "BoxFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "A box standing on a plane the user chose: its base is centred at center (plane coordinates u, v of the plane's frame, as a sketch on that plane would have it), width along u, depth along v, height along the plane normal (a negative height goes against it).",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "box" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "plane": { "ref": "PlaneRef", "doc": "Where the box stands: an origin plane, a planar body face or a construction plane, with the frame rule of PlaneRef. Only a placement: no sketch is made on it." },
+        "center": { "ref": "Vec2", "doc": "mm in the plane's frame." },
+        "width": { "ref": "Quantity", "doc": "mm, greater than 0." },
+        "depth": { "ref": "Quantity", "doc": "mm, greater than 0." },
+        "height": { "ref": "Quantity", "doc": "mm, not 0. With symmetric: the total thickness (its sign does not matter)." },
+        "symmetric": { "type": "boolean", "optional": true, "doc": "true: the box stands half on each side of the plane (height is its total thickness along the plane normal, the base centre lies in the middle). Absent or false: the base lies on the plane." }
+      }
+    },
+    "CylinderFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "A cylinder standing on a plane the user chose, its base circle centred at center, its axis along the plane normal (a negative height goes against it).",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "cylinder" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "plane": { "ref": "PlaneRef", "doc": "As BoxFeature.plane." },
+        "center": { "ref": "Vec2", "doc": "mm in the plane's frame." },
+        "diameter": { "ref": "Quantity", "doc": "mm, greater than 0." },
+        "height": { "ref": "Quantity", "doc": "mm, not 0." }
+      }
+    },
+    "SphereFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "A sphere whose centre lies at center on a plane the user chose.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "sphere" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "plane": { "ref": "PlaneRef", "doc": "As BoxFeature.plane." },
+        "center": { "ref": "Vec2", "doc": "mm in the plane's frame." },
+        "diameter": { "ref": "Quantity", "doc": "mm, greater than 0." }
+      }
+    },
+    "TorusFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "A torus whose centre lies at center on a plane the user chose, its axis along the plane normal.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "torus" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "plane": { "ref": "PlaneRef", "doc": "As BoxFeature.plane." },
+        "center": { "ref": "Vec2", "doc": "mm in the plane's frame." },
+        "majorDiameter": { "ref": "Quantity", "doc": "mm through the centre of the tube, greater than minorDiameter." },
+        "minorDiameter": { "ref": "Quantity", "doc": "mm of the tube, greater than 0." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["BoxFeature", "CylinderFeature", "SphereFeature", "TorusFeature"] }
+}

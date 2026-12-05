@@ -1,7 +1,7 @@
 // Turns what the model layer knows about the closed areas of a sketch (ProfileView, in the engine's plane frame) into what the 3D
 // view draws and picks (ProfileData), and places the drag arrow of the extrude command. Pure functions, no React, no DOM.
 import type { PlaneFrame } from "../../engine/generated/protocol.ts";
-import type { ProfileView } from "../../model/index.ts";
+import { isNamedBy, referenceName, type ProfileView } from "../../model/index.ts";
 import type { EntityRef, ExtrudeHandle, ProfileData, Vec2 } from "../../viewport/index.ts";
 import type { CatalogueEntry, ProfileRef } from "./profile-catalogue.ts";
 
@@ -45,6 +45,15 @@ export function profileData(entry: CatalogueEntry, profile: ProfileView): Profil
 /** The areas the view offers: all of them, or (editing an existing extrusion) only those of its own sketch. */
 export function offeredProfiles(entries: readonly CatalogueEntry[], onlySketch: string | null): ProfileData[] {
   return entries.filter((e) => onlySketch === null || e.sketchId === onlySketch).flatMap((e) => e.profiles.map((p) => profileData(e, p)));
+}
+
+/**
+ * The areas the view offers while selecting (nothing else uses the mouse): those of the sketches that are shown (their eye is on). The
+ * open sketch is not in the catalogue. A hidden sketch offers nothing, so the face under one of its areas is what a click takes.
+ */
+export function restingProfiles(entries: readonly CatalogueEntry[], timeline: readonly { id: string; type: string; visible?: boolean }[]): ProfileData[] {
+  const shown = new Set(timeline.filter((f) => f.type === "sketch" && f.visible === true).map((f) => f.id));
+  return offeredProfiles(entries.filter((e) => shown.has(e.sketchId)), null);
 }
 
 export function profileRefOf(ref: EntityRef): ProfileRef | null {
@@ -95,14 +104,27 @@ export const handleToDistance = (reported: number, symmetric: boolean): number =
 export interface FaceBody {
   id: string;
   preview: boolean;
-  faces: readonly { name: string; plane?: { point: { x: number; y: number; z: number }; normal: { x: number; y: number; z: number } } }[];
+  faces: readonly { name: string; refName?: string | undefined; plane?: { point: { x: number; y: number; z: number }; normal: { x: number; y: number; z: number } } }[];
 }
 
-/** A face by body id and persistent name: its index in the body's faces (what the view calls it) and its plane; null when it is not there. */
+/**
+ * A face by body id and stored name (its persistent name or its shorter reference name): its index in the body's faces (what the view calls
+ * it) and its plane; null when it is not there.
+ */
 export function faceByName(bodies: readonly FaceBody[], face: { body: string; face: string }): { faceId: number; plane: FaceBody["faces"][number]["plane"] } | null {
   const body = bodies.find((b) => b.id === face.body && !b.preview);
-  const faceId = body ? body.faces.findIndex((f) => f.name === face.face) : -1;
+  const faceId = body ? body.faces.findIndex((f) => isNamedBy(f, face.face)) : -1;
   return body && faceId >= 0 ? { faceId, plane: body.faces[faceId]!.plane } : null;
+}
+
+/**
+ * A face of the view (body id and index in the body's faces) as a new reference stores it: the name a step keeps for it (its shorter
+ * reference name where the engine gives one, else its persistent name) and its plane when it is flat. Undefined for a face of a preview body
+ * or a body or index that is not there.
+ */
+export function faceReferenceOf(bodies: readonly FaceBody[], bodyId: string, faceId: number): { name: string; plane?: FaceBody["faces"][number]["plane"] } | undefined {
+  const face = bodies.find((b) => b.id === bodyId && !b.preview)?.faces[faceId];
+  return face ? { name: referenceName(face), ...(face.plane ? { plane: face.plane } : {}) } : undefined;
 }
 
 /**

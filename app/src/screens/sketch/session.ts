@@ -1,15 +1,20 @@
 // The sketch session: everything about one open sketch that is not drawing. It owns the active tool, the selection, the
 // typed values and the dimension value box, turns pointer and key events into tool calls, hands the layer what to draw and
 // reports refused edits. Plain TypeScript with the editor and the layer injected, so the whole flow runs in unit tests.
-import { angleNumberText, lengthNumberText, parseQuantity, type QuantityKind, type QuantityParse } from "../../document/index.ts";
-import type { DimensionKind, DocumentSettings } from "../../document/types.ts";
+import { angleNumberText, isPlainValueText, lengthNumberText, parseValueInput, type NameScope, type QuantityKind, type QuantityParse } from "../../document/index.ts";
+import { curveElements } from "../../document/sketch-elements.ts";
+import type { DimensionKind, DocumentSettings, Quantity } from "../../document/types.ts";
+import { isUserCancelled } from "../../engine/errors.ts";
 import type { EditOutcome, SketchEditor, SketchView } from "../../model/index.ts";
-import type { LiveDimension, LiveDimensionItem, SketchLayer, SketchLayerOptions, SketchPreview } from "../../viewport/sketch/types.ts";
-import { constraintFromSelection } from "./constraint-tool.ts";
+import type { LiveDimension, LiveDimensionItem, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "../../viewport/sketch/types.ts";
+import type { ValueNames } from "../../ui/value-field-model.ts";
+import { applyConstraint, constraintMadeFromSelection, constraintSpecs } from "./constraint-tool.ts";
 import { formatNumber, type P } from "./geometry.ts";
-import { createTool, isConstraintTool, toolKeys } from "./tools.ts";
-import type { DimensionEdit, EditAction, Ghost, NoticeId, PendingDimension, Pointer, PromptId, Tool, ToolContext, ToolId } from "./tool.ts";
-import { startsTyping } from "./typed-fields.ts";
+import { createTool, hoverHit, isConstraintTool, snapsToFractions, toolKeys } from "./tools.ts";
+import type { BodyPicker } from "./project/body-pick.ts";
+import { unlinkSelection } from "./project/unlink.ts";
+import type { DimensionEdit, EditAction, FieldNote, Ghost, Notice, PendingDimension, Pointer, PromptId, Tool, ToolContext, ToolId, ToolOptionId } from "./tool.ts";
+import { startsTyping, type FieldFailure, type FieldKind } from "./typed-fields.ts";
 
 /** A refused edit, handed to whoever shows the message. */
 export interface Rejection {
@@ -31,17 +36,32 @@ export interface SessionDeps {
   decimalComma: boolean;
   /** The document settings now (read at every use, so a changed unit applies at once); absent: mm. */
   settings?: () => DocumentSettings;
+  /**
+   * The names of the document a formula typed into a value may use (parameters and dimensions). editing: the dimension being edited, so a
+   * name that would make it depend on itself is refused. Absent: values are plain numbers.
+   */
+  scope?: (editing?: string) => NameScope | undefined;
+  /**
+   * The user chose a tool (a click on its button, its key, or the repeat key; also "select", which every tool ends in): the window remembers
+   * the last tool of the sketch for the repeat key. Not called for the tool the session starts with.
+   */
+  onTool?: (id: ToolId) => void;
+  /** The bodies of the 3D view for the projection tools (project/body-pick.ts); absent: they cannot pick. */
+  bodies?: BodyPicker;
 }
 
 export interface TypedFieldState {
   id: string;
-  kind: QuantityKind;
+  /** A length, an angle or a count (a whole number: no unit, no conversion). */
+  kind: FieldKind;
   /** What the user typed into the field (empty while the field follows the pointer). */
   text: string;
   /** The user typed into this field: it keeps its value and no longer follows the pointer. */
   locked: boolean;
   /** The value of the shape now, in mm or degrees (what an untouched field shows). */
   live: number;
+  /** The field holds another text than the one it was filled with (editing a pattern): it is marked. */
+  changed: boolean;
   /** What the value measures, drawn as a dimension (see LiveField). */
   dim: LiveDimension;
   /** Where the field of the "Etikett" look belongs (see LiveField). */
@@ -49,7 +69,9 @@ export interface TypedFieldState {
   away: P;
   either: boolean;
   /** Set only when the text does not read as a value. */
-  error: Extract<QuantityParse, { ok: false }> | null;
+  error: FieldFailure | null;
+  /** Set only when the text reads as a value the tool cannot use (Tool.fieldNote); never together with `error`. */
+  note: FieldNote | null;
 }
 
 export interface DimEditState {
@@ -84,7 +106,7 @@ export interface SessionState {
   dimEdit: DimEditState | null;
   ghost: Ghost | null;
   /** A short message that replaces the prompt in the hint bar until the next click or key, or null. */
-  notice: NoticeId | null;
+  notice: Notice | null;
   /** A point the user tried to drag is fully determined and does not move. */
   dragBlocked: boolean;
   /**
@@ -92,6 +114,8 @@ export interface SessionState {
    * the palette, bars and fields, and after the pointer left.
    */
   cursor: CursorState | null;
+  /** The switches of the active tool and how they stand (the checkboxes of the options card under the hint line); empty for a tool without any. */
+  toolOptions: readonly { id: ToolOptionId; checked: boolean }[];
 }
 
 interface DimEdit extends DimensionEdit {
@@ -100,10 +124,14 @@ interface DimEdit extends DimensionEdit {
   shown: string;
   /** The value in the sketch when editing started (null: the dimension is not in the sketch yet). */
   original: number | null;
+  /** The whole stored value then, formula included (null together with original). */
+  originalQuantity: Quantity | null;
 }
 
 const dimQuantity = (kind: DimensionKind): QuantityKind => (kind === "angle" ? "angle" : "length");
-const dimSign = (kind: DimensionKind): "positive" | "any" => (kind === "distanceX" || kind === "distanceY" || kind === "angle" ? "any" : "positive");
+/** The keys that only change what the next key or click means (KeyboardEvent.key values); they do not clear the hint line's notice. */
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta", "OS", "CapsLock", "NumLock", "ScrollLock", "Fn", "FnLock"]);
+const dimSign =(kind: DimensionKind): "positive" | "any" => (kind === "distanceX" || kind === "distanceY" || kind === "angle" ? "any" : "positive");
 
 export class SketchSession {
   private tool: Tool;
@@ -115,7 +143,7 @@ export class SketchSession {
   private options: SketchLayerOptions;
   private disposed = false;
   private blocked = false;
-  private notice: NoticeId | null = null;
+  private notice: Notice | null = null;
   /** The pointer is over the bare view (it moved there and has not left or moved onto an overlay since). */
   private hovering = false;
   /** The last pointer position over the bare view: a tool chosen while the pointer rests there takes it over at once. */
@@ -135,14 +163,17 @@ export class SketchSession {
       editor: deps.editor,
       run: (action, call, opts) => this.run(action, call, opts),
       editDimension: (edit) => this.beginDimEdit(edit),
-      notify: (id) => {
-        this.notice = id;
+      refresh: () => this.publish(),
+      notify: (notice) => {
+        this.notice = notice;
       },
       done: () => this.setTool("select"),
       selection: () => this.selected,
       setSelection: (ids) => this.select(ids),
       pxPerMm: () => deps.layer.pxPerMm(),
       settings: () => deps.settings?.(),
+      scope: () => deps.scope?.(),
+      ...(deps.bodies ? { bodies: deps.bodies } : {}),
     };
     this.tool = createTool("select", this.context);
     this.off = deps.editor.subscribe(() => this.onView());
@@ -164,6 +195,16 @@ export class SketchSession {
 
   get view(): SketchView {
     return this.deps.editor.getView();
+  }
+
+  /** The tool that is active now: a tool that has a dialog of its own (the text tool) is read through this by the window that shows it. */
+  get activeTool(): Tool {
+    return this.tool;
+  }
+
+  /** Draws the preview of the tool and tells the listeners again: its state changed from the outside (the typing in its dialog). */
+  refresh(): void {
+    this.publish();
   }
 
   private snapshot(): SessionState {
@@ -192,11 +233,13 @@ export class SketchSession {
                     text: typed.text(def.id),
                     locked: typed.isLocked(def.id),
                     live: l.value,
+                    changed: typed.isChanged(def.id),
                     dim: l.dim,
                     at: l.at,
                     away: l.away,
                     either: l.either ?? false,
                     error: parse && !parse.ok ? parse : null,
+                    note: parse && !parse.ok ? null : (tool.fieldNote?.(def.id) ?? null),
                   },
                 ];
               }),
@@ -219,7 +262,18 @@ export class SketchSession {
       notice: this.notice,
       dragBlocked: this.blocked,
       cursor: this.cursorState(),
+      toolOptions: (tool.options?.() ?? []).map((o) => ({ id: o.id, checked: o.checked })),
     };
+  }
+
+  /**
+   * The tool says of a shown value that it cannot be used (Tool.fieldNote): what is red on the screen does not commit, by Enter, by a click that
+   * stands for Enter, or by Enter with no field open.
+   */
+  private hasNote(): boolean {
+    const tool = this.tool;
+    if (!tool.fieldNote || !tool.typed || !tool.inProgress()) return false;
+    return tool.typed.defs.some((d) => tool.fieldNote!(d.id) !== null);
   }
 
   private cursorState(): CursorState | null {
@@ -230,19 +284,21 @@ export class SketchSession {
 
   private parseDim(edit: DimEdit): QuantityParse | null {
     if (edit.text.trim() === "") return null;
-    // Untouched text is not read again: a value shown rounded (40 mm as 1.575 in) must not change by pressing Enter.
+    // Untouched text is not read again: a value shown rounded (40 mm as 1.575 in) must not change by pressing Enter, and a formula
+    // stays the formula it was.
     if (edit.id && edit.original !== null && edit.text === edit.shown) {
-      return { ok: true, value: { value: edit.original, unit: dimQuantity(edit.dimKind) === "angle" ? "deg" : "mm" } };
+      return { ok: true, value: edit.originalQuantity ?? { value: edit.original, unit: dimQuantity(edit.dimKind) === "angle" ? "deg" : "mm" } };
     }
     const settings = this.deps.settings?.();
-    return parseQuantity(edit.text, dimQuantity(edit.dimKind), { sign: dimSign(edit.dimKind), ...(settings ? { settings } : {}) });
+    const scope = isPlainValueText(edit.text) ? undefined : this.deps.scope?.(edit.id ?? undefined);
+    return parseValueInput(edit.text, { kind: dimQuantity(edit.dimKind), sign: dimSign(edit.dimKind), ...(settings ? { settings } : {}), ...(scope ? { scope } : {}), decimalComma: this.deps.decimalComma });
   }
 
   private publish(): void {
     if (this.disposed) return;
     const { layer } = this.deps;
     this.state = this.snapshot();
-    layer.setPreview(this.previewWithValues(this.tool.preview(), this.state.typed));
+    layer.setPreview(this.previewWithMarks(this.previewWithValues(this.tool.preview(), this.state.typed)));
     layer.setSelection([...this.selected, ...this.tool.highlight(), ...this.factHighlight]);
     for (const l of [...this.listeners]) l();
   }
@@ -253,8 +309,18 @@ export class SketchSession {
    */
   private previewWithValues(preview: SketchPreview | null, typed: SessionState["typed"]): SketchPreview | null {
     if (!typed) return preview;
-    const live: LiveDimensionItem[] = typed.fields.map((f) => ({ id: f.id, dim: f.dim, tone: f.error ? "invalid" : f.id === typed.active ? "active" : "quiet" }));
+    const live: LiveDimensionItem[] = typed.fields.map((f) => ({ id: f.id, dim: f.dim, tone: f.error || f.note ? "invalid" : f.id === typed.active ? "active" : "quiet" }));
     return { ...(preview ?? {}), live };
+  }
+
+  /**
+   * The snap points of the curve the pointer is near, while a drawing tool is active and the pointer is over the bare view: quiet dots on
+   * that curve only, the one a click would take larger. Nothing is added otherwise.
+   */
+  private previewWithMarks(preview: SketchPreview | null): SketchPreview | null {
+    const fraction = this.hovering && snapsToFractions(this.tool.id) ? this.lastPointer?.fraction : null;
+    if (!fraction) return preview;
+    return { ...(preview ?? {}), marks: fraction.marks.map((m) => ({ at: [m.u, m.v] as [number, number], active: m === fraction.active })) };
   }
 
   /** A click on an entry of "what is still missing": its elements are selected and brought into sight (pan, zoom only when needed). */
@@ -282,14 +348,15 @@ export class SketchSession {
     this.deps.layer.setSketch(view, this.options);
     const exists = new Set<string>([
       ...view.points.map((p) => p.id),
-      ...view.lines.map((l) => l.id),
-      ...view.circles.map((c) => c.id),
+      ...curveElements(view).map((c) => c.id),
+      ...view.patterns.map((p) => p.id),
       ...view.dimensions.map((d) => d.id),
       ...view.constraints.map((c) => c.id),
     ]);
     const kept = this.selected.filter((id) => exists.has(id));
     if (kept.length !== this.selected.length) this.selected = kept;
     this.blocked = view.drag?.points.some((p) => !p.moved && p.error > 0) ?? false;
+    this.refreshPointer();
     this.publish();
   }
 
@@ -316,6 +383,8 @@ export class SketchSession {
       return outcome;
     }
     if (outcome.reason === "rejected" && opts?.silent) return outcome;
+    // The user cancelled the solve through the "still computing" notice: the edit is not made, and that is all he asked for.
+    if (outcome.reason === "engine" && isUserCancelled(outcome.error)) return outcome;
     await this.report(action, outcome);
     return outcome;
   }
@@ -334,24 +403,47 @@ export class SketchSession {
 
   // ------------------------------------------------------------------------------------------------ tools
 
+  /**
+   * "Verknüpfung lösen" for the selected projected elements (project/unlink.ts): what their projections brought in becomes own geometry of
+   * the sketch, as ONE undo step; a refusal opens the message like any edit.
+   */
+  async unlinkSelected(): Promise<void> {
+    const outcome = await this.run({ kind: "project" }, () => unlinkSelection(this.deps.editor, this.selected));
+    if (outcome.ok) this.select([]);
+  }
+
   setTool(id: ToolId): void {
+    this.deps.onTool?.(id);
     this.notice = null;
     this.cancelDimEdit();
     this.tool.reset();
     this.blocked = false;
-    if (isConstraintTool(id)) {
+    // A tool of the group "constraints" that makes no constraint of its own kind from picks (the automatic constraints) has no spec.
+    if (isConstraintTool(id) && id in constraintSpecs) {
       // Something that fits is selected already: apply the constraint to it and stay in the select tool.
-      const refs = constraintFromSelection(id, this.selected);
-      if (refs) {
+      const made = constraintMadeFromSelection(id, this.selected, this.deps.editor.getView());
+      if (made) {
         this.tool = createTool("select", this.context);
         this.publish();
-        void this.run({ kind: "constraint" }, () => this.deps.editor.addConstraint(id, refs)).then(() => this.select([]));
+        void this.run({ kind: "constraint", constraint: made }, () => applyConstraint(this.deps.editor, made, (notice) => this.context.notify(notice))).then(() => this.select([]));
         return;
       }
     }
     this.tool = createTool(id, this.context);
-    if (this.hovering && this.lastPointer) this.tool.hover(this.lastPointer);
+    this.refreshPointer();
+    if (this.hovering && this.lastPointer) {
+      this.deps.layer.setHover(this.hoverOf(this.lastPointer.hit));
+      this.tool.hover(this.lastPointer);
+    }
     this.select([]);
+    // A tool that is a command (Tool.launch) does its work now and ends itself.
+    void this.tool.launch?.();
+  }
+
+  /** A switch of the active tool was clicked in the options card under the hint line (the tool's own rules decide what it changes). */
+  setToolOption(id: ToolOptionId, on: boolean): void {
+    this.tool.options?.().find((o) => o.id === id)?.set(on);
+    this.publish();
   }
 
   /** The toolbar buttons: a second click on the running tool goes back to selecting. */
@@ -375,7 +467,16 @@ export class SketchSession {
   private pointer(x: number, y: number, shift: boolean): Pointer | null {
     const at = this.deps.layer.toSketch(x, y);
     if (!at) return null;
-    return { x, y, at: [at.u, at.v], hit: this.deps.layer.pick(x, y), shift };
+    const fraction = snapsToFractions(this.tool.id) ? this.deps.layer.snapFractions(x, y) : null;
+    return { x, y, at: [at.u, at.v], hit: this.deps.layer.pick(x, y), fraction, shift };
+  }
+
+  /** The pointer at its last position looked at again: the sketch or the tool changed under a resting pointer (its snap points and hit are stale). */
+  private refreshPointer(): void {
+    const last = this.lastPointer;
+    if (!this.hovering || !last || !snapsToFractions(this.tool.id)) return;
+    const fresh = this.pointer(last.x, last.y, last.shift);
+    if (fresh) this.lastPointer = fresh;
   }
 
   pointerMove(x: number, y: number, shift = false): void {
@@ -383,9 +484,15 @@ export class SketchSession {
     if (!p) return;
     this.hovering = true;
     this.lastPointer = p;
-    this.deps.layer.setHover(p.hit);
+    this.deps.layer.setHover(this.hoverOf(p.hit));
     this.tool.hover(p);
     this.publish();
+  }
+
+  /** What the view lights up under the pointer: the hit, unless the tool says it would not take it as its next pick (the constraint tools). */
+  private hoverOf(hit: SketchHit | null): SketchHit | null {
+    const shown = hoverHit(hit, this.tool.id);
+    return shown && this.tool.canTake && !this.tool.canTake(shown) ? null : shown;
   }
 
   async pointerDown(x: number, y: number, shift = false): Promise<void> {
@@ -394,9 +501,27 @@ export class SketchSession {
     this.notice = null;
     if (this.edit) this.cancelDimEdit();
     this.blocked = false;
-    // The click that ends a typed length is a click at the pointer: the typed values win, so the box closes first.
-    this.tool.typed?.close();
+    const typed = this.tool.typed;
+    if (typed?.isOpen && this.tool.inProgress()) {
+      // A click while values are typed is Enter at the click position: the typed values win, and a value that was not typed (the
+      // angle of a line whose length was typed) follows the click. Wrong text refuses the click as it refuses Enter; its message
+      // stays at the field. Text that was typed and cleared again is no typing: the click is a plain click.
+      if (typed.hasError() || this.hasNote()) {
+        this.publish();
+        return;
+      }
+      if (typed.hasValues) {
+        this.lastPointer = p;
+        this.tool.hover(p);
+        await this.tool.commitTyped();
+        this.publish();
+        return;
+      }
+      typed.close();
+    }
     await this.tool.down(p);
+    // A pick changes what the next one may be: the hit under the resting pointer is judged again.
+    if (this.tool.canTake) this.deps.layer.setHover(this.hoverOf(p.hit));
     this.publish();
   }
 
@@ -449,7 +574,7 @@ export class SketchSession {
   async commitTyped(): Promise<void> {
     const typed = this.tool.typed;
     if (!typed || !typed.isOpen) return;
-    if (typed.hasError() || !typed.hasValues) return;
+    if (typed.hasError() || !typed.hasValues || this.hasNote()) return;
     await this.tool.commitTyped();
     this.publish();
   }
@@ -466,12 +591,15 @@ export class SketchSession {
     const view = this.deps.editor.getView();
     const existing = edit.id ? view.dimensions.find((d) => d.id === edit.id) : undefined;
     const settings = this.deps.settings?.();
-    const shown = !settings ? formatNumber(edit.initial, this.deps.decimalComma) : edit.dimKind === "angle" ? angleNumberText(edit.initial, settings, this.deps.decimalComma) : lengthNumberText(edit.initial, settings, this.deps.decimalComma);
+    const number = !settings ? formatNumber(edit.initial, this.deps.decimalComma) : edit.dimKind === "angle" ? angleNumberText(edit.initial, settings, this.deps.decimalComma) : lengthNumberText(edit.initial, settings, this.deps.decimalComma);
+    // A dimension that has a formula opens with the formula, not with its number.
+    const shown = existing?.value.expression ?? number;
     this.edit = {
       ...edit,
       text: shown,
       shown,
       original: existing ? existing.value.value : null,
+      originalQuantity: existing ? existing.value : null,
     };
     this.publish();
   }
@@ -482,6 +610,18 @@ export class SketchSession {
     if (!d || !d.driving) return;
     this.tool.reset();
     this.beginDimEdit({ id, dimKind: d.kind, refs: d.refs, label: d.label, initial: d.value.value });
+  }
+
+  /**
+   * What the box of the dimension being edited reads its text with: the names of the document for formulas, the unit, the rule of its
+   * kind. Undefined while no box is open or when the session has no names (then the box is a plain number field).
+   */
+  dimNames(): ValueNames | undefined {
+    const edit = this.edit;
+    const scope = edit ? this.deps.scope?.(edit.id ?? undefined) : undefined;
+    if (!edit || !scope) return undefined;
+    const settings = this.deps.settings?.();
+    return { kind: dimQuantity(edit.dimKind), scope, sign: dimSign(edit.dimKind), decimalComma: this.deps.decimalComma, ...(settings ? { settings } : {}) };
   }
 
   setDimText(text: string): void {
@@ -507,7 +647,8 @@ export class SketchSession {
       ...(edit.id ? { existingId: edit.id } : {}),
     };
     const action: EditAction = { kind: "dimension", dimension: pending };
-    if (edit.id && edit.original !== null && Math.abs(edit.original - q.value) < 1e-9) {
+    // The same number and the same formula (or still none): nothing to commit. A new formula with the old number is a change.
+    if (edit.id && edit.original !== null && Math.abs(edit.original - q.value) < 1e-9 && (edit.originalQuantity?.expression ?? "") === (q.expression ?? "")) {
       this.cancelDimEdit();
       return;
     }
@@ -556,8 +697,10 @@ export class SketchSession {
       this.cancelTyped();
       return true;
     }
-    if (this.tool.inProgress()) {
-      this.tool.reset();
+    if (this.tool.hasOpenStep ? this.tool.hasOpenStep() : this.tool.inProgress()) {
+      // A tool that keeps what it was given (a chosen set) takes back only the open step.
+      if (this.tool.cancelStep) this.tool.cancelStep();
+      else this.tool.reset();
       this.publish();
       return true;
     }
@@ -587,7 +730,13 @@ export class SketchSession {
 
   /** Keys that reach the session from the page. Returns true when the key was used. */
   key(event: { key: string; ctrl: boolean; alt: boolean; meta: boolean; shift: boolean }): boolean {
-    this.notice = null;
+    // Any real key takes the notice away, also one that nothing else uses (the keys below return false for it, so nothing would publish
+    // the change). A pure modifier does not: Shift, Alt and Ctrl are held while the pointer works (constrain, cycle hits, undo), and
+    // pressing one must not wipe a message the user is still reading.
+    if (this.notice && !MODIFIER_KEYS.has(event.key)) {
+      this.notice = null;
+      this.publish();
+    }
     if (event.key === "Escape") return this.escape();
     if (event.ctrl || event.meta || event.alt) return false;
     if (event.key === "Delete" || event.key === "Backspace") {
@@ -595,6 +744,8 @@ export class SketchSession {
       void this.removeSelection();
       return true;
     }
+    // Enter with no field open ends a shape of variable length (a spline); with a field open, the field takes the key (SketchOverlay).
+    if (event.key === "Enter") return this.finishTool();
     if (startsTyping(event.key) && this.typeStart(event.key)) return true;
     if (event.key === "Tab" && !event.shift && this.selectNextField()) return true;
     const upper = event.key.toUpperCase();
@@ -604,6 +755,22 @@ export class SketchSession {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Enter: the tool finishes what it has in progress (Tool.finish), and the state is published when it is done. False, and nothing done,
+   * when the tool has no finish, has nothing in progress, or a value box or an open field has the key.
+   */
+  private finishTool(): boolean {
+    const tool = this.tool;
+    if (!tool.finish || this.edit || tool.typed?.isOpen || !tool.inProgress()) return false;
+    // A value that is red on the screen is not made: the key is used up and nothing happens.
+    if (this.hasNote()) return true;
+    void tool.finish().finally(() => {
+      // The tool may have been replaced while it worked (the editor change switches to select); the state is the session's either way.
+      this.publish();
+    });
+    return true;
   }
 
   /** Back to a calm state after undo or redo changed the sketch under the tools. */

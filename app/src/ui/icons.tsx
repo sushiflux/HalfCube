@@ -234,6 +234,17 @@ export const IconAlertTriangle = outline(
   </>,
   2,
 );
+/** A star (a favourite mark): an outline; pass fill="currentColor" for the marked state. */
+export const IconStar = outline(<path d="M12 17.75l-6.172 3.245l1.179-6.873l-5-4.867l6.9-1l3.093-6.253l3.093 6.253l6.9 1l-5 4.867l1.179 6.873z" />, 1.8);
+/** Two sheets with a plus: "make a copy". */
+export const IconCopyPlus = outline(
+  <>
+    <path d="M7 9.667A2.667 2.667 0 0 1 9.667 7h8.666A2.667 2.667 0 0 1 21 9.667v8.666A2.667 2.667 0 0 1 18.333 21H9.667A2.667 2.667 0 0 1 7 18.333z" />
+    <path d="M4.012 16.737A2.005 2.005 0 0 1 3 15V5c0-1.1.9-2 2-2h10c.75 0 1.158.385 1.5 1" />
+    <path d="M11 14h6M14 11v6" />
+  </>,
+  2,
+);
 export const IconArrowRight = outline(<path d="M5 12h14m-6 6l6-6m-6-6l6 6" />, 2);
 export const IconArrowDown = outline(<path d="M12 5v14m6-6l-6 6m-6-6l6 6" />, 2);
 export const IconSettings = outline(

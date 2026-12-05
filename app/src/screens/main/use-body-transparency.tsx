@@ -26,6 +26,8 @@ export interface BodyTransparencyOptions {
   selection: readonly EntityRef[];
   /** Selects things in the view like a click does. */
   select: (refs: readonly EntityRef[]) => void;
+  /** More entries for the menu of a body row of the tree (renaming, deleting ...); the function gets the row's id and the way to end the menu. */
+  extraEntries?: ((rowId: string, done: () => void) => ReactNode) | undefined;
   show: (message: StatusMessage) => void;
   report: (failure: Failure) => Promise<void>;
 }
@@ -35,9 +37,13 @@ export interface BodyTransparency {
   menu: ReactNode;
   /** The menu of a body row or component row of the tree. */
   openForRow: (row: TreeRow, at: { x: number; y: number }) => void;
+  /** At least one body of the document is see-through (the quick option "Alle undurchsichtig" is only on then). */
+  anyTransparent: boolean;
+  /** Sets every see-through body to 0 % as one undo step. */
+  makeAllOpaque: () => Promise<void>;
 }
 
-export function useBodyTransparency({ model, doc, viewport, modelRevision, enabled, selection, select, show, report }: BodyTransparencyOptions): BodyTransparency {
+export function useBodyTransparency({ model, doc, viewport, modelRevision, enabled, selection, select, extraEntries, show, report }: BodyTransparencyOptions): BodyTransparency {
   const { t } = useI18n();
   const [request, setRequest] = useState<TransparencyRequest | null>(null);
   // The value the slider shows while the menu is open: only the view follows it, never the document.
@@ -128,6 +134,20 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
     [request, apply],
   );
 
+  /** Runs the command that takes the value; a busy model shows a hint in the status line, any other failure opens the failure window. */
+  const commit = useCallback(
+    async (value: number, bodies: readonly string[]): Promise<void> => {
+      const answer = await model.commands.run("body.setTransparency", { value, bodies: [...bodies] });
+      if (answer.ok) return;
+      if (answer.error.code === "busy") {
+        show({ text: t("main.tree.eyeBusy"), tone: "warning" });
+        return;
+      }
+      void report({ title: t("main.errors.transparencyTitle"), code: "HC-MAIN-023", text: t("main.errors.transparencyText"), error: new Error(answer.error.message) });
+    },
+    [model, show, report, t],
+  );
+
   const onClose = useCallback(
     async (value: number | null) => {
       const closing = request;
@@ -142,29 +162,33 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
         apply();
         return;
       }
-      const answer = await model.commands.run("body.setTransparency", { value, bodies: closing.bodies });
+      await commit(value, closing.bodies);
       previewRef.current = null;
       apply();
-      if (answer.ok) return;
-      if (answer.error.code === "busy") {
-        show({ text: t("main.tree.eyeBusy"), tone: "warning" });
-        return;
-      }
-      void report({ title: t("main.errors.transparencyTitle"), code: "HC-MAIN-023", text: t("main.errors.transparencyText"), error: new Error(answer.error.message) });
     },
-    [request, apply, model, show, report, t],
+    [request, apply, commit],
   );
 
-  const menu = request ? <TransparencyMenuHost request={request} doc={doc} onPreview={onPreview} onClose={(v) => void onClose(v)} /> : null;
-  return { menu, openForRow };
+  /** "Alle undurchsichtig" of the navigation bar: every body that is see-through goes to 0 %, as one undo step through the same command. */
+  const makeAllOpaque = useCallback(async () => {
+    const seeThrough = allBodies(latest.current.doc).filter((b) => transparencyOf(b) > 0);
+    if (seeThrough.length === 0) return;
+    await commit(0, seeThrough.map((b) => b.id));
+    previewRef.current = null;
+    apply();
+  }, [apply, commit]);
+
+  const extra = request?.source.kind === "tree" && request.component === null && extraEntries ? (done: () => void) => extraEntries((request.source as { rowId: string }).rowId, done) : undefined;
+  const menu = request ? <TransparencyMenuHost request={request} doc={doc} onPreview={onPreview} onClose={(v) => void onClose(v)} extra={extra} /> : null;
+  return { menu, openForRow, anyTransparent: allBodies(doc).some((b) => transparencyOf(b) > 0), makeAllOpaque };
 }
 
-function TransparencyMenuHost({ request, doc, onPreview, onClose }: { request: TransparencyRequest; doc: HalfCubeDocument; onPreview: (value: number | null) => void; onClose: (value: number | null) => void }) {
+function TransparencyMenuHost({ request, doc, onPreview, onClose, extra }: { request: TransparencyRequest; doc: HalfCubeDocument; onPreview: (value: number | null) => void; onClose: (value: number | null) => void; extra: ((done: () => void) => ReactNode) | undefined }) {
   const { t } = useI18n();
   const summary = summaryOfBodies(doc, request.bodies);
   const values = namedValues(doc, request.bodies);
   const single = values.length === 1 ? values[0]!.name : null;
   const name = request.component ? request.component.name : (single ?? t("main.transparency.targetBodies", { count: values.length }));
   const target = request.component ? t("main.transparency.targetComponent", { name: request.component.name }) : name;
-  return <TransparencyMenu at={{ x: request.x, y: request.y }} summary={summary} values={values} name={name} target={target} componentName={request.component?.name ?? null} onPreview={onPreview} onClose={onClose} />;
+  return <TransparencyMenu at={{ x: request.x, y: request.y }} summary={summary} values={values} name={name} target={target} componentName={request.component?.name ?? null} onPreview={onPreview} onClose={onClose} extra={extra} />;
 }

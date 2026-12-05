@@ -1,7 +1,7 @@
 // The target bodies of a join and the words for why OK is off.
 import { describe, expect, it } from "vitest";
 import { catalogues, formatMessage, lookup, type Translate } from "../../../app/src/i18n/core.ts";
-import { faceBodyOffered, invalidText, joinPreviewHidesTarget, joinTargets } from "../../../app/src/screens/main/extrude-operation.ts";
+import { faceBodyOffered, invalidText, joinPreviewHidesTarget, joinTargets } from "../../../app/src/steps/extrude/extrude-operation.ts";
 
 const t: Translate = (key, params) => formatMessage(lookup(catalogues.de, key), params);
 const extrude = (id: string, body: string, operation: "newBody" | "join", face?: { body: string; face: string }) => ({
@@ -33,7 +33,7 @@ describe("invalidText", () => {
   });
 
   it("a join without a body asks for one", () => {
-    expect(invalidText(t, base, doc)).toBe(lookup(catalogues.de, "main.extrude.invalidNoTarget"));
+    expect(invalidText(t, base, doc)).toBe(lookup(catalogues.de, "steps.extrude.invalidNoTarget"));
   });
 
   it("a step whose body later steps build on cannot stop making it: the words name the body and the steps", () => {

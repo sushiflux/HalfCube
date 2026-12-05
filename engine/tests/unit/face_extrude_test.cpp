@@ -358,14 +358,16 @@ TEST_CASE("face extrusion: lost, non-planar and upstream faces are named problem
     Client c;
     const Reply lost = c.sync(boxDocument(Json::array({faceExtrude("f3", "b1", "f2:side:l9", 5)})));
     CHECK(lost.header["outcome"] == "error");
-    CHECK(lost.header["steps"][2]["problem"]["code"] == "face_not_found");
+    CHECK(lost.header["steps"][2]["problem"]["code"] == "reference_lost");
     CHECK(lost.header["steps"][2]["problem"]["refs"] == Json::array({"b1", "f2:side:l9"}));
+    CHECK(lost.header["steps"][2]["problem"]["reference"] ==
+          Json{{"step", "f3"}, {"field", "face"}, {"kind", "face"}, {"body", "b1"}, {"name", "f2:side:l9"}});
     CHECK(bodyResult(lost, "b1")["featureId"] == "f2");
 
     // The old top face is inside the body after the first join; extruding it again is refused by name.
     const Reply gone = c.sync(boxDocument(Json::array({faceExtrude("f3", "b1", "f2:end", 5), faceExtrude("f4", "b1", "f2:end", 5)})));
     CHECK(gone.header["steps"][2]["state"] == "ok");
-    CHECK(gone.header["steps"][3]["problem"]["code"] == "face_not_found");
+    CHECK(gone.header["steps"][3]["problem"]["code"] == "reference_lost");
     CHECK(bodyResult(gone, "b1")["featureId"] == "f3");
 
     // A face of a step that failed: the failed step is named as the cause.
@@ -453,7 +455,8 @@ TEST_CASE("face extrusion: documents with no input, two inputs, or bodies from l
     Json joinCreates = boxDocument(Json::array({faceExtrude("f3", "b1", "f2:end", 5, "join", "b1")}), Json::array({body("b2", "f3")}));
     refused(joinCreates, "\"b2\" as created by \"f3\", but no extrusion in the timeline creates it");
 
-    Json unknownOperation = boxDocument(Json::array({faceExtrude("f3", "b1", "f2:end", 5, "cut")}));
+    // "cut" and "intersect" are operations of the extrusion; only a value outside the enum is refused here.
+    Json unknownOperation = boxDocument(Json::array({faceExtrude("f3", "b1", "f2:end", 5, "bogus")}));
     refused(unknownOperation, "document.timeline[2]");
 }
 
@@ -578,6 +581,6 @@ TEST_CASE("input plane: a face extrusion reports the plane of the face it starte
     CHECK(nothing.header["steps"][2]["problem"]["code"] == "join_adds_nothing");
     CHECK(nothing.header["steps"][2]["inputPlane"]["normal"]["z"].get<double>() == doctest::Approx(1.0).epsilon(1e-12));
     const Reply lost = c.sync(boxDocument(Json::array({faceExtrude("f3", "b1", "f2:side:l9", 5)})));
-    CHECK(lost.header["steps"][2]["problem"]["code"] == "face_not_found");
+    CHECK(lost.header["steps"][2]["problem"]["code"] == "reference_lost");
     CHECK_FALSE(lost.header["steps"][2].contains("inputPlane"));
 }

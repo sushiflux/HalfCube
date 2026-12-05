@@ -184,7 +184,7 @@ describe("document schema for steps", () => {
       timeline: base.timeline.map((f) => (f.type === "sketch" ? { ...f, sketch: { ...f.sketch, steps } } : f)),
     });
     expect(documentProblems(withSteps([{ id: "s1", kind: "line", members: [] }]))).toEqual([]);
-    expect(documentProblems(withSteps([{ id: "s1", kind: "polygon", members: [] }]))).not.toEqual([]);
+    expect(documentProblems(withSteps([{ id: "s1", kind: "hexagram", members: [] }]))).not.toEqual([]);
     expect(documentProblems(withSteps([{ id: "s1", kind: "line" }]))).not.toEqual([]);
     expect(documentProblems(withSteps([{ id: "s1", kind: "line", members: [], extra: 1 }]))).not.toEqual([]);
   });

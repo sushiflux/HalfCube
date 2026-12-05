@@ -1,10 +1,12 @@
 // Commands on the document as a whole: undo and redo, the document settings, the named parameters, and the file commands
 // (declared now; they run once the desktop program provides its file service).
+import { refusalMessage } from "../document/expression-bindings.ts";
 import { parseQuantity } from "../document/quantity.ts";
 import { addParameter, removeParameter, renameParameter, setParameterValue, type ParameterResult, type RemoveResult } from "../document/parameters.ts";
 import { changeDocumentSettings } from "../document/settings.ts";
 import { MAX_DECIMALS, LENGTH_UNITS } from "../document/units.ts";
 import type { LengthUnit, Parameter } from "../document/types.ts";
+import { refusedDetails } from "./common.ts";
 import { fail, failParams, type AvailabilityContext, type CommandRegistry, type Unavailable } from "./registry.ts";
 import { object, oneOf, optional, number, quantityInput, quantityText, string } from "./params.ts";
 import type { FileService } from "./workspace.ts";
@@ -22,11 +24,15 @@ function parameterAnswer(r: ParameterResult | RemoveResult): { parameter?: Param
   if (r.ok) return "parameter" in r ? { parameter: r.parameter } : {};
   switch (r.field) {
     case "id":
+      if (r.error === "inUse") return fail("refused", `The parameter cannot be removed: ${refusalMessage(r.refusal)}`, { id: r.id, reason: "in_use" });
       return fail("not_found", `The document has no parameter "${r.id}".`, { id: r.id });
     case "name":
       return failParams([{ path: "name", message: `The name "${r.name}" cannot be used (${r.error}).`, code: r.error }]);
     case "value":
-      return failParams([{ path: "value", message: `The value "${r.text}" cannot be read (${r.error}).`, code: r.error }]);
+      if (r.error === "refused") return fail("refused", `The value "${r.text}" cannot be used: ${refusalMessage(r.refusal)}`, refusedDetails(r.refusal));
+      return failParams([
+        { path: "value", message: `The value "${r.text}" cannot be read (${r.error}${r.expression ? `: ${r.expression.code} at ${r.expression.position}` : ""}).`, code: r.error },
+      ]);
   }
 }
 
@@ -85,8 +91,8 @@ export function defineDocumentCommands(registry: CommandRegistry): void {
     title: "commands.parameter.add",
     params: object({
       name: string({ description: "Letters, digits and underscores, starting with a letter or underscore." }),
-      value: quantityInput({ description: "A length, or an angle with kind \"angle\"." }),
-      kind: optional(oneOf(["length", "angle"] as const, { description: "Default: an angle when the value names an angle unit, else a length." })),
+      value: quantityInput({ description: "A length, or an angle with kind \"angle\". Text may be a formula over other parameters and dimensions (\"2 * d1\", \"Breite / 2\")." }),
+      kind: optional(oneOf(["length", "angle"] as const, { description: "Default: an angle when the value names an angle unit, else a length. Name angle for a formula that gives an angle." })),
     }),
     run: (ctx, p) => {
       const text = quantityText(p.value);

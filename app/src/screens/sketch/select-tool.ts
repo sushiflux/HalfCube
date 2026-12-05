@@ -1,6 +1,8 @@
-// The default tool: a click selects, a click on nothing clears, Shift adds or removes, and pressing on a point, a line or a
-// circle and moving drags it (a line moves both its end points, a circle its centre). The sketch follows the drag through
+// The default tool: a click selects, a click on nothing clears, Shift adds or removes, and pressing on a point or a curve and
+// moving drags it (a line moves both its end points, a circle its centre, any other curve the points it is made of). The sketch follows the drag through
 // the editor's drag session; lifting the button commits one undo step and Esc puts everything back.
+import { curvePoints } from "../../document/sketch-elements.ts";
+import { isProjectedId } from "../../document/types.ts";
 import type { SketchDrag, SketchView } from "../../model/index.ts";
 import { pointAt } from "./measure.ts";
 import type { P } from "./geometry.ts";
@@ -10,17 +12,49 @@ import type { SketchHit } from "../../viewport/sketch/types.ts";
 /** The pointer must move this far (CSS px) before a press becomes a drag. */
 export const DRAG_START_PX = 4;
 
-/** The id a hit selects, or null. */
+/** The id a hit selects, or null (a projected arc, ellipse, elliptical arc or spline is no reference of anything, so it is not selected; an arc of the sketch itself is). */
 export function selectableId(hit: SketchHit | null): string | null {
   if (!hit) return null;
-  if (hit.kind === "point" || hit.kind === "line" || hit.kind === "circle" || hit.kind === "dimension") return hit.id;
+  if (hit.kind === "arc" || hit.kind === "ellipse" || hit.kind === "ellipseArc" || hit.kind === "spline") return isProjectedId(hit.id) ? null : hit.id;
+  if (hit.kind === "point" || hit.kind === "line" || hit.kind === "circle" || hit.kind === "conic" || hit.kind === "text" || hit.kind === "dimension") return hit.id;
   return null;
 }
 
-/** The points a press on this hit would drag. */
+/** The points a curve of the sketch is made of, which move together when it is dragged (a fit point spline: its fit points, the poles follow). */
+function pointsOfCurve(hit: Extract<SketchHit, { kind: "arc" | "ellipse" | "ellipseArc" | "spline" | "conic" | "text" }>, view: SketchView): string[] {
+  const unique = (ids: readonly string[]): string[] => [...new Set(ids)];
+  switch (hit.kind) {
+    case "arc": {
+      const a = view.arcs.find((q) => q.id === hit.id);
+      return a ? unique(curvePoints.arcs(a)) : [];
+    }
+    case "ellipse": {
+      const e = view.ellipses.find((q) => q.id === hit.id);
+      return e ? unique(curvePoints.ellipses(e)) : [];
+    }
+    case "ellipseArc": {
+      const e = view.ellipseArcs.find((q) => q.id === hit.id);
+      return e ? unique(curvePoints.ellipseArcs(e)) : [];
+    }
+    case "spline": {
+      const n = view.splines.find((q) => q.id === hit.id);
+      return n ? unique(n.fit ? n.fit.map((f) => f.point) : n.poles) : [];
+    }
+    case "conic": {
+      const o = view.conics.find((q) => q.id === hit.id);
+      return o ? unique(curvePoints.conics(o)) : [];
+    }
+    case "text": {
+      const t = view.texts.find((q) => q.id === hit.id);
+      return t ? unique(curvePoints.texts(t)) : [];
+    }
+  }
+}
+
+/** The points a press on this hit would drag (none for projected geometry: it is fixed). */
 export function dragTargets(hit: SketchHit | null, view: SketchView): string[] {
   if (!hit) return [];
-  if (hit.kind === "point") return [hit.id];
+  if (hit.kind === "point") return isProjectedId(hit.id) ? [] : [hit.id];
   if (hit.kind === "line") {
     const l = view.lines.find((q) => q.id === hit.id);
     return l ? [l.p1, l.p2] : [];
@@ -29,6 +63,8 @@ export function dragTargets(hit: SketchHit | null, view: SketchView): string[] {
     const c = view.circles.find((q) => q.id === hit.id);
     return c ? [c.center] : [];
   }
+  // Every other curve of the sketch itself (a projected arc is fixed) moves with all the points it is made of.
+  if (hit.kind === "arc" || hit.kind === "ellipse" || hit.kind === "ellipseArc" || hit.kind === "spline" || hit.kind === "conic" || hit.kind === "text") return isProjectedId(hit.id) ? [] : pointsOfCurve(hit, view);
   return [];
 }
 

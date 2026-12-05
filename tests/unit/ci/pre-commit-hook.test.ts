@@ -10,6 +10,11 @@ import { formatVersion } from "../../../app/src/version.ts";
 const repoRoot = join(import.meta.dirname, "..", "..", "..");
 let dir: string;
 
+// Each test starts a shell, git and node several times (the real hook runs in a throw-away repository), and the setup runs git six times. That takes
+// about a second alone and four times as long while all test files run at once, so the default 5 s (10 s for the setup) was too close: this is a
+// limit for the processes, not for the logic.
+const HOOK_TEST_LIMIT_MS = 60_000;
+
 function git(...args: string[]) {
   const env: NodeJS.ProcessEnv = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
   // The hook can run inside another repository's hook (this test started from a commit): never inherit its variables
@@ -29,10 +34,10 @@ beforeEach(() => {
   git("config", "commit.gpgsign", "false");
   git("config", "core.autocrlf", "false");
   git("config", "core.hooksPath", "scripts/git-hooks");
-});
+}, HOOK_TEST_LIMIT_MS);
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
-});
+}, HOOK_TEST_LIMIT_MS);
 
 /** The local calendar day, the way the hook's date '+%Y-%m-%d' writes it. */
 function today(): string {
@@ -43,7 +48,7 @@ function today(): string {
 const frame = (title: string, enHeading: string, deHeading: string) =>
   `# ${title}\n\n**[English](#english) · [Deutsch](#deutsch)**\n\n---\n\n<a name="english"></a>\n## English\n\n${enHeading}\n\n- ✨ **New:** x\n\n---\n\n<a name="deutsch"></a>\n## Deutsch\n\n${deHeading}\n\n- ✨ **Neu:** x\n`;
 
-describe("pre-commit hook: customer changelog headings", () => {
+describe("pre-commit hook: customer changelog headings", { timeout: HOOK_TEST_LIMIT_MS }, () => {
   it("stamps ## vNEXT α, β and the plain placeholder with the readable version and the date of the commit, in both languages", () => {
     writeFileSync(join(dir, "CHANGELOG.nightly.md"), frame("Nightly Changelog (α)", "## vNEXT α · Windows", "## vNEXT α · Windows"));
     writeFileSync(join(dir, "CHANGELOG.beta.md"), frame("Beta Changelog (β)", "## vNEXT β · Unraid", "## vNEXT β · Unraid"));

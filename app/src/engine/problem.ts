@@ -4,7 +4,7 @@
 import { EngineCommandError, EngineCrashedError } from "./errors.ts";
 import type { HelloResult, KernelSelftestResult, SolverSelftestResult } from "./generated/protocol.ts";
 import type { EngineProblem, EngineProblemCode, StartupStepId } from "./status.ts";
-import type { ExitInfo } from "./transport.ts";
+import type { CrashedStep, ExitInfo } from "./transport.ts";
 import { branding } from "../branding.ts";
 
 /** What the problem report knows about the situation. */
@@ -38,6 +38,11 @@ function describeEngine(h: HelloResult | null): string[] {
   ];
 }
 
+/** The crash note in words for the report: "step f2 (building it)" or "step f2 (meshing body b3, which it left)". */
+function describeCrashedStep(crash: CrashedStep): string {
+  return crash.body === null ? `step ${crash.id} (building it)` : `step ${crash.id} (meshing body ${crash.body}, which it left)`;
+}
+
 function tail(text: string | undefined): string | null {
   const t = (text ?? "").trim();
   if (!t) return null;
@@ -68,6 +73,20 @@ function assemble(
     lines.push("", `Exit kind: ${exit.kind}`);
     if (exit.code !== undefined && exit.code !== null) lines.push(`Exit code: ${exit.code} (0x${(exit.code >>> 0).toString(16).toUpperCase().padStart(8, "0")})`);
     if (exit.signal) lines.push(`Signal: ${exit.signal}`);
+    if (exit.stuckRequest !== undefined) lines.push(`Cancelled request that did not stop: ${exit.stuckRequest}`);
+    if (exit.crashedStep) lines.push(`Crash note: the engine was working on ${describeCrashedStep(exit.crashedStep)}`);
+    const c = exit.culprit;
+    if (c) {
+      const counted = c.stepLeftOut
+        ? `no strike: the crash note names a step that the application leaves out of the next rebuild (stopped the engine ${c.strikes} time${c.strikes === 1 ? "" : "s"} before)`
+        : c.strikes === 0
+          ? "no strike: the user had cancelled it"
+          : `stopped the engine ${c.strikes} time${c.strikes === 1 ? "" : "s"} in this program run`;
+      lines.push(
+        `Request at work: ${c.type} (request ${c.id})${c.userCancelled ? ", cancelled by the user" : ""}`,
+        `Content checksum: ${c.fingerprint} (${counted})`,
+      );
+    }
   }
   for (const [title, body] of extra.sections ?? []) lines.push("", `--- ${title} ---`, body);
   const diag = tail(exit?.diagnostics);
@@ -84,7 +103,9 @@ export function problemFromExit(info: ExitInfo, ctx: ProblemContext): EngineProb
     info.kind === "hang" ? "engine_hung" : info.kind === "error" ? "engine_connection_lost" : "engine_crashed";
   const prefix =
     code === "engine_crashed" ? "The engine stopped unexpectedly. " : code === "engine_hung" ? "The engine stopped responding. " : "";
-  return assemble(code, `${prefix}${info.message}`, ctx, { exit: info });
+  // The step is named in the report (its id, for whoever reads it) and by name in the window (ui/loading/engine.ts); the cause stays the engine's own.
+  const problem = assemble(code, `${prefix}${info.message}`, ctx, { exit: info });
+  return info.crashedStep ? { ...problem, crashedStep: info.crashedStep } : problem;
 }
 
 /**

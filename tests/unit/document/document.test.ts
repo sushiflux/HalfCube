@@ -277,7 +277,7 @@ describe("document schema", () => {
   });
 
   it("accepts documents from before the display settings and the parameter expression (still format 1)", () => {
-    const old = { ...empty(), settings: { lengthUnit: "mm" }, parameters: [{ id: "k1", name: "width", value: { value: 40, unit: "mm" } }] };
+    const old = { ...empty(), format: 1, settings: { lengthUnit: "mm" }, parameters: [{ id: "k1", name: "width", value: { value: 40, unit: "mm" } }] };
     expect(documentProblems(old)).toEqual([]);
     expect(canonicalDocument(old as unknown as HalfCubeDocument).format).toBe(1);
   });

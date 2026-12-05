@@ -1,0 +1,19 @@
+{
+  "$comment": "The sketch step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "SketchFeature": {
+      "include": ["TimelineStep", "SketchProjections"],
+      "doc": "A sketch as a step of the timeline.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "sketch" },
+        "name": { "type": "string" },
+        "component": { "type": "string", "doc": "Component the step belongs to; only root so far." },
+        "visible": { "type": "boolean" },
+        "plane": { "ref": "PlaneRef" },
+        "sketch": { "ref": "SketchData" }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["SketchFeature"] }
+}

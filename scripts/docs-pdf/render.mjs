@@ -249,6 +249,8 @@ strong, b { font-weight: 650; }
 .content h3 { font-size: 11pt; font-weight: 650; margin: 5.5mm 0 1.5mm; color: var(--ink-2); break-after: avoid; }
 .content h4 { font-size: 9.8pt; font-weight: 650; margin: 4mm 0 1mm; color: var(--ink-2); break-after: avoid; }
 .content p { margin: 0 0 2.8mm; orphans: 3; widows: 3; }
+/* A short lead-in paragraph ("Kopieren:") stays on the page of the list it introduces. */
+.content p:has(+ ol, + ul, + table) { break-after: avoid; }
 .content ul, .content ol { margin: 0 0 3.2mm; padding-left: 6mm; }
 .content li { margin: 0.9mm 0; }
 .content li::marker { color: var(--teal); font-weight: 700; }

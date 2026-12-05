@@ -1,0 +1,20 @@
+{
+  "$comment": "The remove step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "problems": [
+    { "code": "body_ended", "doc": "A step takes a body that an earlier step already took out of the result (a remove, or a combine that used it up as a tool), so there is nothing left for it to work on. Every step kind that reads or changes a body reports it the same way (a fillet, a move, a join of an extrusion, another remove ...). Never replaced by another body; the step has to name other bodies, or the earlier step goes. refs: the body id, then the step that ended it." }
+  ],
+  "documentTypes": {
+    "RemoveFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Removes bodies from this point of the timeline on: they end with this step (ModelResult.endedBodies), the steps that made them stay.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "remove" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies earlier steps create, each once; not empty." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["RemoveFeature"] }
+}

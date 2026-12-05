@@ -1,0 +1,42 @@
+{
+  "$comment": "Projecting body geometry into a sketch and the intersection of bodies with the sketch plane. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "problems": [
+    { "code": "projection_empty", "doc": "Warning: a projection of a sketch (SketchFeature.projections) gives no geometry at this point of the timeline: the bodies or faces it cuts with the sketch plane (intersect) do not reach the plane, or an edge it cuts runs beside it. The sketch is solved without it; nothing is guessed. refs: the bodies, then the persistent names of the edges and faces the projection names. values: projection (its index in projections)." }
+  ],
+  "documentTypes": {
+    "WholeBodyRef": {
+      "doc": "A whole body (its outline or its section).",
+      "fields": {
+        "kind": { "type": "string", "const": "body" },
+        "body": { "type": "string", "doc": "Id of a body an earlier step creates." }
+      }
+    },
+    "ProjectionSource": {
+      "doc": "What a projection takes: an edge, a face or a whole body. Edges and faces are looked up by their persistent names on the body as the steps before the sketch left it; a part cut into pieces is taken with all its pieces, one of which nothing is left fails with reference_lost (the sketch is then solved without it, state warning).",
+      "union": { "tag": "kind", "variants": ["BodyEdgeGeomRef", "BodyFaceGeomRef", "WholeBodyRef"] }
+    },
+    "SketchProjection": {
+      "doc": "A stored choice of body geometry that is brought into the sketch along its normal and becomes fixed geometry of it (StepStatus.projected), worked out at every rebuild from the bodies as the steps before the sketch left them (the projected curves are not stored). It is a fixed reference: every value is a constant of the solver, never an unknown. project: an edge projected exactly (lines stay lines, circles become circles, ellipses or, seen edge-on, lines; an edge along the normal becomes a point), a face as its edges, a whole body as its outline (as silhouette). silhouette: the boundary of the shadow of a face or a body on the sketch plane along the normal (outer outline and holes of the shadow), from the exact hidden-line removal, never from the display mesh; an edge as project. intersect: the curves where a face or a body cuts the sketch plane; an edge gives the points where it crosses the plane. Ids of what it gives: a curve @edge:<base>, its centre @center:<base>, an end point @vertex:<body>/<vertex name> when it is a vertex of the body, else @vertex:<base>:start or :end (a point alone: @vertex:<base>); base is <body>/<edge name> for a projected edge, <body>/@sil:<name> for a piece of an outline and <body>/@sec:<name> for a piece of a section, name being the persistent name of the edge or face the piece lies on (several pieces of one: #1, #2 ... by the position of their middle, x then y). End points that meet within 1e-6 mm are one point (a point of the face the sketch lies on first, then a body vertex, then the smallest id). An edge of the face the sketch lies on is not projected again (the face's edges are there already).",
+      "fields": {
+        "mode": { "type": "string", "enum": ["project", "intersect", "silhouette"] },
+        "sources": { "type": "array", "items": { "ref": "ProjectionSource" }, "doc": "Not empty. Every body must be created by an earlier step." },
+        "linked": { "type": "boolean", "doc": "true: recomputed at every rebuild and fixed in the solver. false: kept as it was when the link was undone (the application then turns the curves into own geometry of the sketch and removes the entry); an entry that is still there with false is worked out like true." }
+      }
+    }
+  },
+  "fieldGroups": {
+    "ProjectedOrigin": {
+      "doc": "Which projection of the sketch a projected point or curve comes from (every Projected* type takes it over with include), so the application can undo the link of the source it came from. Both absent: an edge or vertex of the face the sketch lies on.",
+      "fields": {
+        "projection": { "type": "integer", "minimum": 0, "optional": true, "doc": "Index of the entry in SketchFeature.projections." },
+        "source": { "type": "integer", "minimum": 0, "optional": true, "doc": "Index of the source in that entry's sources. A point shared by pieces of several sources names the first one that uses it." }
+      }
+    },
+    "SketchProjections": {
+      "doc": "The projections of a sketch (SketchFeature takes them over with include).",
+      "fields": {
+        "projections": { "type": "array", "items": { "ref": "SketchProjection" }, "optional": true, "doc": "In the order they were made. Absent: none, and the sketch keeps the exact JSON and step key it had without them." }
+      }
+    }
+  }
+}

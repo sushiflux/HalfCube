@@ -425,6 +425,8 @@ test("Zoom auf Auswahl also works for the item selected in the browser tree: a b
   await page.evaluate(() => (window as unknown as Hooks).__halfcube.viewport.zoomBy(10));
   await idle(page);
   const farAgain = await view(page);
+  // The extrusion hid the sketch and a hidden sketch has no extent in the view, so its eye is switched on first.
+  await page.locator("[data-testid^='tree-eye-sketch:']").first().click();
   await page.locator("[data-testid^='tree-row-sketch:']").first().click();
   await expect(button).not.toHaveAttribute("aria-disabled", "true");
   await button.click();

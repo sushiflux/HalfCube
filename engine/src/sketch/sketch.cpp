@@ -38,6 +38,24 @@ const char* nameOf(ConstraintType t) {
     case ConstraintType::DistancePointCircle: return "distancePointCircle";
     case ConstraintType::DistanceCircleLine: return "distanceCircleLine";
     case ConstraintType::DistanceCircleCircle: return "distanceCircleCircle";
+    case ConstraintType::Midpoint: return "midpoint";
+    case ConstraintType::MidpointArc: return "midpointArc";
+    case ConstraintType::Concentric: return "concentric";
+    case ConstraintType::Collinear: return "collinear";
+    case ConstraintType::Symmetric: return "symmetric";
+    case ConstraintType::SymmetricPoint: return "symmetricPoint";
+    case ConstraintType::SymmetricCurves: return "symmetricCurves";
+    case ConstraintType::PointOnArc: return "pointOnArc";
+    case ConstraintType::PointOnEllipse: return "pointOnEllipse";
+    case ConstraintType::PointOnSpline: return "pointOnSpline";
+    case ConstraintType::EqualArc: return "equalArc";
+    case ConstraintType::EqualEllipse: return "equalEllipse";
+    case ConstraintType::ArcLength: return "arcLength";
+    case ConstraintType::MajorRadius: return "majorRadius";
+    case ConstraintType::MinorRadius: return "minorRadius";
+    case ConstraintType::Offset: return "offset";
+    case ConstraintType::Curvature: return "curvature";
+    case ConstraintType::Polygon: return "polygon";
     }
     return "unknown";
 }
@@ -55,7 +73,11 @@ bool hasValue(ConstraintType t) {
     case ConstraintType::DistanceLineLine:
     case ConstraintType::DistancePointCircle:
     case ConstraintType::DistanceCircleLine:
-    case ConstraintType::DistanceCircleCircle: return true;
+    case ConstraintType::DistanceCircleCircle:
+    case ConstraintType::ArcLength:
+    case ConstraintType::MajorRadius:
+    case ConstraintType::MinorRadius:
+    case ConstraintType::Offset: return true;
     default: return false;
     }
 }
@@ -64,6 +86,12 @@ const Point* Sketch::point(const std::string& id) const { return findById(points
 const Line* Sketch::line(const std::string& id) const { return findById(lines, id); }
 const Circle* Sketch::circle(const std::string& id) const { return findById(circles, id); }
 const Arc* Sketch::arc(const std::string& id) const { return findById(arcs, id); }
+const Ellipse* Sketch::ellipse(const std::string& id) const { return findById(ellipses, id); }
+const EllipseArc* Sketch::ellipseArc(const std::string& id) const { return findById(ellipseArcs, id); }
+const Spline* Sketch::spline(const std::string& id) const { return findById(splines, id); }
+const Conic* Sketch::conic(const std::string& id) const { return findById(conics, id); }
+const Text* Sketch::text(const std::string& id) const { return findById(texts, id); }
+const Pattern* Sketch::pattern(const std::string& id) const { return findById(patterns, id); }
 
 bool Sketch::isPoint(const std::string& id) const { return id == kOrigin || point(id) != nullptr; }
 bool Sketch::isLine(const std::string& id) const { return id == kAxisU || id == kAxisV || line(id) != nullptr; }

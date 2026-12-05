@@ -15,6 +15,10 @@ struct LimitInfo {
     std::string what;
     double actual = 0.0;
     double allowed = 0.0;
+    // Only with "patternValues": the pattern named, the values one place of it copies, the most places it may have.
+    std::optional<std::string> pattern;
+    std::optional<std::int64_t> perPlace;
+    std::optional<std::int64_t> maxPlaces;
 };
 
 // A failure with a stable protocol error code (protocol::err::*) and a complete message written by the engine.

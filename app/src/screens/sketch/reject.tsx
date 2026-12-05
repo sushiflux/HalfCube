@@ -9,13 +9,16 @@ import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
 import { rejectText } from "./reject-model.ts";
 import type { RejectChoice, Rejection } from "./session.ts";
 
-/** `settings`: the document settings, so a value in the message is in the document unit. */
-export function useSketchReject(settings?: DocumentSettings): (rejection: Rejection) => Promise<RejectChoice> {
+/**
+ * `settings`: the document settings, so a value in the message is in the document unit. `sketchName`: the name of a sketch by its
+ * id, for the message about a sketch state that stopped the engine twice.
+ */
+export function useSketchReject(settings?: DocumentSettings, sketchName?: (sketchId: string) => string | undefined): (rejection: Rejection) => Promise<RejectChoice> {
   const confirm = useConfirm();
   const { t, language } = useI18n();
   return useCallback(
     async (rejection) => {
-      const text = rejectText(t, rejection, language === "de", settings);
+      const text = rejectText(t, rejection, language === "de", settings, sketchName?.(rejection.view.sketchId));
       const message = (
         <div data-testid="sketch-reject-dialog" data-code={text.code}>
           <ErrorNotice headline={text.title} code={text.code} details={text.blocks} defaultOpen />
@@ -33,6 +36,6 @@ export function useSketchReject(settings?: DocumentSettings): (rejection: Reject
       await confirm({ title: text.title, message, confirmLabel: t("common.close"), hideCancel: true });
       return "cancel";
     },
-    [confirm, t, language, settings],
+    [confirm, t, language, settings, sketchName],
   );
 }

@@ -1,0 +1,41 @@
+{
+  "$comment": "The rib and web steps of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "RibFeature": {
+      "include": ["TimelineStep"],
+      "doc": "A rib: a wall of the given thickness along open sketch curves (a chain), grown from the curves until it meets the body and joined to it.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "rib" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "curves": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "Open curves, a chain in any order: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef), mixed; not empty. The wall stands in the plane of the sketch curves; edges alone must lie in one plane that is not a line (a straight edge alone gives no plane)." },
+        "thickness": { "ref": "Quantity", "doc": "mm, greater than 0 (symmetric: the total thickness)." },
+        "side": { "type": "string", "enum": ["symmetric", "one", "other"], "doc": "Where the thickness lies. direction inPlane: across the sketch plane, symmetric on both sides of it, one on the side the sketch normal points to, other on the opposite side. direction normal: sideways of the chain inside the sketch plane, symmetric on both sides of the curves, one on their left, other on their right (seen against the sketch normal, along the chain)." },
+        "direction": { "type": "string", "enum": ["inPlane", "normal"], "doc": "inPlane: the wall grows in the sketch plane from the curves, along their end tangents, until the body closes it in. normal: the wall grows along the sketch normal (a plate standing on the sketch plane) until it meets the body." },
+        "depth": { "ref": "Quantity", "optional": true, "doc": "mm, greater than 0: how far the wall reaches. Absent: until it meets the body." },
+        "body": { "type": "string", "doc": "Id of the body the rib is joined to, created by an earlier step." }
+      }
+    },
+    "WebFeature": {
+      "include": ["TimelineStep"],
+      "doc": "A web: one rib per curve (each curve its own wall), built one after another into the same body. The fields mean what they mean for RibFeature; the curves need not form a chain.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "web" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "curves": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "Open curves: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef); not empty. Each curve stands in the plane of the sketch, an edge off it in its own plane (not for a straight edge)." },
+        "thickness": { "ref": "Quantity", "doc": "mm, greater than 0." },
+        "side": { "type": "string", "enum": ["symmetric", "one", "other"] },
+        "direction": { "type": "string", "enum": ["inPlane", "normal"] },
+        "depth": { "ref": "Quantity", "optional": true },
+        "body": { "type": "string", "doc": "Id of the body the web is joined to, created by an earlier step." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "rib_no_contact", "doc": "A rib or web wall does not meet the body anywhere, so it cannot be joined to it. refs: the curve." }
+  ],
+  "unionVariants": { "Feature": ["RibFeature", "WebFeature"] }
+}

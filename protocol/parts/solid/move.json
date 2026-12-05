@@ -1,0 +1,79 @@
+{
+  "$comment": "The move and align steps of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "MoveVector": {
+      "doc": "A displacement along the model axes.",
+      "fields": {
+        "x": { "ref": "Quantity", "doc": "mm." },
+        "y": { "ref": "Quantity", "doc": "mm." },
+        "z": { "ref": "Quantity", "doc": "mm." }
+      }
+    },
+    "MoveTranslate": {
+      "doc": "Moves along a vector.",
+      "fields": {
+        "kind": { "type": "string", "const": "translate" },
+        "vector": { "ref": "MoveVector" }
+      }
+    },
+    "MoveRotate": {
+      "doc": "Turns about an axis by an angle (right-hand rule around the axis direction).",
+      "fields": {
+        "kind": { "type": "string", "const": "rotate" },
+        "axis": { "ref": "GeomRef", "doc": "GeomRef as an axis." },
+        "angle": { "ref": "Quantity", "doc": "deg." }
+      }
+    },
+    "MovePointToPoint": {
+      "doc": "Moves by the vector from one point to another, both as they lie at this point of the timeline.",
+      "fields": {
+        "kind": { "type": "string", "const": "pointToPoint" },
+        "from": { "ref": "GeomRef", "doc": "GeomRef as a point." },
+        "to": { "ref": "GeomRef", "doc": "GeomRef as a point." }
+      }
+    },
+    "MoveFree": {
+      "doc": "A rigid motion as made with the move handles: a rotation (orthonormal, determinant +1, within 1e-9) followed by a translation, as a 3 x 4 matrix in rows (r11 r12 r13 tx, r21 r22 r23 ty, r31 r32 r33 tz; mm).",
+      "fields": {
+        "kind": { "type": "string", "const": "free" },
+        "matrix": { "type": "array", "items": { "type": "number" }, "doc": "Exactly 12 finite numbers." }
+      }
+    },
+    "MoveTransform": {
+      "doc": "How a move step moves its bodies.",
+      "union": { "tag": "kind", "variants": ["MoveTranslate", "MoveRotate", "MovePointToPoint", "MoveFree"] }
+    },
+    "MoveFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Moves bodies. Without copy each body keeps its id and its names and is changed in place. With copy the bodies stay as they are and each gets a moved copy: the bodies the components list as created by this step, one per object in the order of objects; a copy's names are <name>@<step>.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "move" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "objects": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies earlier steps create, each once; not empty." },
+        "transform": { "ref": "MoveTransform" },
+        "copy": { "type": "boolean" }
+      }
+    },
+    "AlignFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Moves bodies so that one piece of geometry comes to lie on another: a plane on a plane (the normals opposed, unless flip), an axis on an axis, a point on a point (a move only). Copies as with a move step.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "align" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "objects": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies earlier steps create, each once; not empty." },
+        "from": { "ref": "GeomRef", "doc": "What is moved: a plane, an axis or a point, on one of the objects or elsewhere." },
+        "to": { "ref": "GeomRef", "doc": "Where it goes: of the same kind as from (a plane for a plane, and so on)." },
+        "flip": { "type": "boolean", "doc": "Planes: make the normals point the same way instead of opposite. Axes: reverse the direction." },
+        "copy": { "type": "boolean" }
+      }
+    }
+  },
+  "problems": [
+    { "code": "align_degenerate", "doc": "Aligning: from or to does not give a plane, axis or point as it lies at this point of the timeline, or the two are of different kinds. refs: the step." }
+  ],
+  "unionVariants": { "Feature": ["MoveFeature", "AlignFeature"] }
+}

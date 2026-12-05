@@ -5,21 +5,21 @@ import {
 } from "../../../app/src/viewport/select-model.ts";
 import { refKey, type EntityRef } from "../../../app/src/viewport/types.ts";
 
-const none: SelectFilter = { component: false, body: false, face: false, edge: false, sketch: false };
+const none: SelectFilter = { component: false, body: false, face: false, edge: false, vertex: false, sketch: false };
 const on = (...keys: (keyof SelectFilter)[]): SelectFilter => ({ ...none, ...Object.fromEntries(keys.map((k) => [k, true])) });
 
 describe("the filters", () => {
   it("count what is switched on and toggle one kind without touching the others", () => {
-    expect(countFilters(ALL_SELECT_FILTERS)).toBe(5);
+    expect(countFilters(ALL_SELECT_FILTERS)).toBe(6);
     const f = toggleFilter(ALL_SELECT_FILTERS, "edge");
     expect(f.edge).toBe(false);
-    expect(countFilters(f)).toBe(4);
+    expect(countFilters(f)).toBe(5);
     expect(filtersEqual(toggleFilter(f, "edge"), ALL_SELECT_FILTERS)).toBe(true);
   });
 
   it("surfaces are wanted when any of face, body or component is on", () => {
     expect(wantsSurfaces(none)).toBe(false);
-    expect(wantsSurfaces(on("edge", "sketch"))).toBe(false);
+    expect(wantsSurfaces(on("edge", "vertex", "sketch"))).toBe(false);
     for (const k of ["face", "body", "component"] as const) expect(wantsSurfaces(on(k))).toBe(true);
   });
 
@@ -109,6 +109,6 @@ describe("counting a selection", () => {
       { kind: "component", componentId: "c" }, { kind: "body", bodyId: "b" }, { kind: "face", bodyId: "b", faceId: 1 },
       { kind: "face", bodyId: "b", faceId: 2 }, { kind: "edge", bodyId: "b", edgeId: 1 }, { kind: "sketch", sketchId: "s", entityId: 1 }, { kind: "plane", plane: "xy" },
     ]);
-    expect(c).toEqual({ component: 1, body: 1, face: 2, edge: 1, sketch: 1, other: 1, total: 7 });
+    expect(c).toEqual({ component: 1, body: 1, face: 2, edge: 1, vertex: 0, sketch: 1, other: 1, total: 7 });
   });
 });

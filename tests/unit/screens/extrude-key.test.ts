@@ -3,8 +3,8 @@
 import { describe, expect, it } from "vitest";
 import type { DialogOwner } from "../../../app/src/commands/workspace.ts";
 import type { EditOutcome, ExtrudeEditor, ProfileView } from "../../../app/src/model/index.ts";
-import { ExtrudeCommand } from "../../../app/src/screens/main/extrude-command.ts";
-import { beginFromSketch, extrudeSeed, isExtrudeKey, menuIsOpen, type ExtrudeKeyContext, type ExtrudeKeyEvent } from "../../../app/src/screens/main/extrude-key.ts";
+import { ExtrudeCommand } from "../../../app/src/steps/extrude/extrude-command.ts";
+import { beginFromSketch, extrudeSeed, isExtrudeKey, menuIsOpen, type ExtrudeKeyContext, type ExtrudeKeyEvent } from "../../../app/src/steps/extrude/extrude-key.ts";
 import type { CatalogueEntry } from "../../../app/src/screens/main/profile-catalogue.ts";
 import type { EntityRef } from "../../../app/src/viewport/types.ts";
 

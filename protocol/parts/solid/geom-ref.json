@@ -1,0 +1,86 @@
+{
+  "$comment": "References to geometry that a body or construction step builds on: origin planes, axes and point, construction steps, parts of bodies by their persistent names and elements of sketches. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "problems": [
+    { "code": "reference_unsuitable", "doc": "A step refers to a part of a body that exists but cannot serve as what the step needs from it at this point of the timeline: a face as an axis that is no cylinder, cone, torus or surface of revolution, an edge as an axis that is not straight, an edge as a point that is no circle or circular arc (its centre). Never guessed; the reference has to be chosen again. Planar faces asked for as a plane fail with face_not_planar instead. refs: the body id, then the stored name. reference: the step, the field and the stored name." },
+    { "code": "datum_degenerate", "doc": "A construction step cannot make its plane, axis or point from its references as they lie at this point of the timeline: three points on one line or two of them in one place, a midplane of two parallel planes that lie in one place, an angled plane whose axis does not lie in its plane, an axis through two points in one place. refs: the step. values: what the step measured (distance in mm, angle in deg), where it says so in the message." }
+  ],
+  "documentTypes": {
+    "BodyVertexRef": {
+      "doc": "A vertex of a body by its persistent name (BodyVertex.name, e.g. f12:start:p3). Looked up like a face (BodyFacePlaneRef): the exact name, or else the only piece left of it.",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of the body." },
+        "vertex": { "type": "string", "doc": "Persistent vertex name." }
+      }
+    },
+    "OriginAxisRef": {
+      "doc": "One of the three origin axes, through the model origin: x (+X), y (+Y), z (+Z).",
+      "fields": {
+        "kind": { "type": "string", "const": "originAxis" },
+        "axis": { "type": "string", "enum": ["x", "y", "z"] }
+      }
+    },
+    "OriginPointRef": {
+      "doc": "The model origin (0, 0, 0).",
+      "fields": {
+        "kind": { "type": "string", "const": "originPoint" }
+      }
+    },
+    "ConstructionGeomRef": {
+      "doc": "What an earlier construction step makes: the plane of a constructionPlane step, the axis of a constructionAxis step, the point of a constructionPoint step (StepStatus.datum). A step that asks for a plane names a constructionPlane step, and so on; another type is bad_document.",
+      "fields": {
+        "kind": { "type": "string", "const": "construction" },
+        "step": { "type": "string", "doc": "Id of an earlier construction step of the timeline." }
+      }
+    },
+    "BodyFaceGeomRef": {
+      "doc": "A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a point.",
+      "fields": {
+        "kind": { "type": "string", "const": "bodyFace" },
+        "face": { "ref": "BodyFaceRef" }
+      }
+    },
+    "BodyEdgeGeomRef": {
+      "doc": "An edge of a body: as an axis a straight edge (its line, directed along the edge), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face.",
+      "fields": {
+        "kind": { "type": "string", "const": "bodyEdge" },
+        "edge": { "ref": "BodyEdgeRef" }
+      }
+    },
+    "BodyVertexGeomRef": {
+      "doc": "A vertex of a body, as a point. Looked up by its persistent name like a face.",
+      "fields": {
+        "kind": { "type": "string", "const": "bodyVertex" },
+        "vertex": { "ref": "BodyVertexRef" }
+      }
+    },
+    "SketchCurveGeomRef": {
+      "doc": "A curve of an earlier sketch, at its solved place in the model: as an axis a line (from p1 to p2; centre lines and construction lines included), as a point the centre of a circle, arc, ellipse or ellipse arc. Never a plane. The id must name such a curve of that sketch (bad_document otherwise); a sketch that failed fails the step with upstream_failed.",
+      "fields": {
+        "kind": { "type": "string", "const": "sketchCurve" },
+        "sketch": { "type": "string", "doc": "Id of an earlier sketch step." },
+        "curve": { "type": "string", "doc": "Id of a curve of that sketch." }
+      }
+    },
+    "SketchPointGeomRef": {
+      "doc": "A point of an earlier sketch at its solved place in the model, as a point. The id must name a point of that sketch (its points list; bad_document otherwise).",
+      "fields": {
+        "kind": { "type": "string", "const": "sketchPoint" },
+        "sketch": { "type": "string", "doc": "Id of an earlier sketch step." },
+        "point": { "type": "string", "doc": "Id of a point of that sketch." }
+      }
+    },
+    "GeomRef": {
+      "doc": "A plane, an axis or a point a step builds on, told apart by kind. What a field takes is said at the field; a kind that can never be what the field takes (an origin axis as a plane, a vertex as an axis) is bad_document. Body parts are found by their persistent names at every rebuild and never guessed (naming rules of BodyFacePlaneRef).",
+      "union": { "tag": "kind", "variants": ["OriginPlaneRef", "OriginAxisRef", "OriginPointRef", "ConstructionGeomRef", "BodyFaceGeomRef", "BodyEdgeGeomRef", "BodyVertexGeomRef", "SketchCurveGeomRef", "SketchPointGeomRef"] }
+    },
+    "ConstructionPlaneRef": {
+      "doc": "The plane of an earlier constructionPlane step as the plane of a sketch. The frame follows the rule of a sketch on a body face (BodyFacePlaneRef): with the plane's normal n and a point p of it, origin o = n (n . p), v = normalize(up - (up . n) n), u = v x n; an up within 1 degree of n takes the axes of the rule for a new sketch, with the warning sketch_plane_turned. A construction step that failed or is suppressed fails or suppresses the sketch (upstream_failed, upstream_suppressed). The sketch has no projected geometry.",
+      "fields": {
+        "kind": { "type": "string", "const": "construction" },
+        "step": { "type": "string", "doc": "Id of an earlier constructionPlane step." },
+        "up": { "ref": "Vec3", "doc": "The direction the sketch's v axis points to, stored when the sketch is created (rule as BodyFacePlaneRef.up); finite and not the zero vector." }
+      }
+    }
+  },
+  "unionVariants": { "PlaneRef": ["ConstructionPlaneRef"] }
+}

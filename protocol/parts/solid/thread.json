@@ -1,0 +1,149 @@
+{
+  "$comment": "The thread step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "ThreadFeature": {
+      "include": [
+        "TimelineStep"
+      ],
+      "doc": "A thread on a cylindrical face of a body: cosmetic (recorded and shown only, the body stays as it is) or modelled (its groove is cut from the body of the face, an outer thread from the outside of a shaft, an inner one from the wall of a hole). Every thread has the 60 degree basic profile (ISO 68-1), so its root lies 5/8 H = 5 sqrt(3) / 16 x pitch below its crest; the engine reads no table of sizes: standard, size and fit are names, the numbers are stored in pitch and diameter. The thread runs along the axis of the face from its start: the end of the face where the face's axis begins (reversed: the other end), plus offset; full: to the other end of the face, otherwise length. The extent of the face along its axis is that of its uv bounds. A thread that would reach beyond the end of the face is shortened to it (ThreadGeometry.clipped). A modelled thread ends flat at its two ends; where it reaches an end of the face beyond which the body has no material (the tip of a shaft, the mouth of a hole), its groove runs a quarter pitch past it, so the last turn is whole; where material follows (a shoulder, the bottom of a blind hole), it ends exactly at the end of the face. Faces of a modelled thread: <step>:flank+ and <step>:flank- (the flank facing the direction the thread runs in, and the other one), <step>:root (the bottom of the groove), <step>:start and <step>:end (the flat ends); each comes in pieces <name>#1, #2 ... along the axis, one or more per turn, so their number changes with the length: other steps refer to them only as a set by the name without the piece number (naming rule 6). The crests keep the name of the face the thread lies on.",
+      "fields": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "thread"
+        },
+        "name": {
+          "type": "string"
+        },
+        "component": {
+          "type": "string"
+        },
+        "face": {
+          "ref": "BodyFaceRef",
+          "doc": "A cylindrical face (thread_not_cylinder otherwise), found like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed)."
+        },
+        "standard": {
+          "type": "string",
+          "doc": "The name of the standard the size was taken from, not empty, e.g. isoMetric. A name only: the profile is always the 60 degree basic profile."
+        },
+        "size": {
+          "type": "string",
+          "doc": "The size as the standard names it, not empty, e.g. M10."
+        },
+        "pitch": {
+          "ref": "Quantity",
+          "doc": "mm, greater than 0."
+        },
+        "fit": {
+          "type": "string",
+          "doc": "The tolerance class, e.g. 6g (outer) or 6H (inner); a name only."
+        },
+        "full": {
+          "type": "boolean",
+          "doc": "Over the whole length of the face; then length, offset and reversed are absent."
+        },
+        "length": {
+          "ref": "Quantity",
+          "optional": true,
+          "doc": "mm, greater than 0; present exactly when full is false."
+        },
+        "offset": {
+          "ref": "Quantity",
+          "optional": true,
+          "doc": "mm from the start of the face, at least 0; only when full is false. Absent: 0."
+        },
+        "reversed": {
+          "type": "boolean",
+          "const": true,
+          "optional": true,
+          "doc": "The thread starts at the other end of the face (where its axis ends); only when full is false. Stored only while true."
+        },
+        "diameter": {
+          "ref": "Quantity",
+          "optional": true,
+          "doc": "mm, greater than 0: the nominal (major) diameter of the size, stored with the step so the thread does not change when the tables do. Absent: worked out from the face and the pitch (an outer thread: the face's diameter; an inner one: the face's diameter plus 2 x 5/8 H)."
+        },
+        "modelled": {
+          "type": "boolean",
+          "doc": "The groove is cut from the body (the body changes); false: cosmetic, the body stays as it is. A modelled thread has at most 96 turns (length / pitch; thread_too_long) and needs a face that fits its size (thread_size_mismatch)."
+        },
+        "internal": {
+          "type": "boolean",
+          "doc": "An inner thread (the face is the wall of a hole: its normal points to the axis); worked out from the face when the step is made and stored, so every rebuild can check it (thread_not_cylinder when the face has turned the other way)."
+        }
+      }
+    },
+    "ThreadGeometry": {
+      "doc": "Where a thread lies at this point of the timeline, worked out by its step (a thread step; later the cosmetic thread of a hole): the result the view needs to draw a cosmetic thread and the dialogs need to show it, in model coordinates (mm). Not stored in the document.",
+      "fields": {
+        "face": {
+          "ref": "BodyFaceRef",
+          "doc": "The body and the name the face has now (a piece name when the stored name found its only piece)."
+        },
+        "origin": {
+          "ref": "Vec3",
+          "doc": "The point on the axis of the face where the thread starts."
+        },
+        "direction": {
+          "ref": "Vec3",
+          "doc": "Unit vector along the axis from origin into the thread."
+        },
+        "length": {
+          "type": "number",
+          "minimum": 0,
+          "doc": "How far the thread runs from origin along direction, after it was shortened to the face."
+        },
+        "faceDiameter": {
+          "type": "number",
+          "minimum": 0,
+          "doc": "The diameter of the cylindrical face."
+        },
+        "majorDiameter": {
+          "type": "number",
+          "minimum": 0,
+          "doc": "The nominal (major) diameter of the thread (ThreadFeature.diameter or worked out from the face)."
+        },
+        "minorDiameter": {
+          "type": "number",
+          "minimum": 0,
+          "doc": "majorDiameter - 2 x 5/8 H of the basic profile (H = sqrt(3)/2 x pitch)."
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": 0
+        },
+        "internal": {
+          "type": "boolean",
+          "doc": "The face is the wall of a hole."
+        },
+        "clipped": {
+          "type": "boolean",
+          "const": true,
+          "optional": true,
+          "doc": "The stored length reached beyond the end of the face and was shortened to it."
+        }
+      }
+    }
+  },
+  "problems": [
+    {
+      "code": "thread_not_cylinder",
+      "doc": "The face of a thread cannot carry it as stored: it is not cylindrical (any more); or it is an inner face where the step stores an outer one or the other way round (values.internal: 1 when the face is the wall of a hole, 0 otherwise); or the offset is as long as the face or longer, so nothing of the thread lies on it (values.faceLength, values.offset in mm). refs: the body id and the face name."
+    },
+    {
+      "code": "thread_size_mismatch",
+      "doc": "A modelled thread does not fit its face: an outer thread needs a face whose diameter lies above the minor diameter and at most 0.08 x pitch above the major one, an inner thread one at or above the minor diameter minus 0.2 x pitch and below the major one; otherwise the groove would cut nothing or run into its own next turn. values.faceDiameter, values.minorDiameter, values.majorDiameter (mm). refs: the body id and the face name."
+    },
+    {
+      "code": "thread_too_long",
+      "doc": "A modelled thread with more turns (length / pitch) than the kernel builds: at most 96. values.turns. refs: the step id."
+    }
+  ],
+  "unionVariants": {
+    "Feature": [
+      "ThreadFeature"
+    ]
+  }
+}

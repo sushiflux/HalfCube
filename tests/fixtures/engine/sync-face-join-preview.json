@@ -1,7 +1,7 @@
 {
   "name": "sync-face-join-preview",
   "recordedWith": {
-    "engine": "v2026.11.11.37.70921",
+    "engine": "v2026.11.14.8.191",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -207,7 +207,7 @@
   "reply": {
     "type": "modelResult",
     "replyTo": null,
-    "revision": 5,
+    "revision": 8,
     "purpose": "preview",
     "outcome": "ok",
     "steps": [
@@ -215,13 +215,35 @@
         "featureId": "f1",
         "state": "ok",
         "cached": true,
-        "ms": 0.035
+        "ms": 0.0248,
+        "frame": {
+          "origin": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "u": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          },
+          "v": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "normal": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          }
+        }
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": true,
-        "ms": 0.0059,
+        "ms": 0.0031,
         "check": {
           "valid": true,
           "volume": 24000,
@@ -235,7 +257,7 @@
         "featureId": "f3",
         "state": "ok",
         "cached": false,
-        "ms": 8.161,
+        "ms": 7.8232,
         "check": {
           "valid": true,
           "volume": 43200,
@@ -473,14 +495,80 @@
             "offset": 768,
             "byteLength": 288
           }
-        }
+        },
+        "vertices": [
+          {
+            "name": "f3:end:f2:end:p1",
+            "point": {
+              "x": 0,
+              "y": 0,
+              "z": 18
+            }
+          },
+          {
+            "name": "f2:start:p1",
+            "point": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "name": "f3:end:f2:end:p2",
+            "point": {
+              "x": 60,
+              "y": 0,
+              "z": 18
+            }
+          },
+          {
+            "name": "f2:start:p2",
+            "point": {
+              "x": 60,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "name": "f2:start:p3",
+            "point": {
+              "x": 60,
+              "y": 40,
+              "z": 0
+            }
+          },
+          {
+            "name": "f2:start:p4",
+            "point": {
+              "x": 0,
+              "y": 40,
+              "z": 0
+            }
+          },
+          {
+            "name": "f3:end:f2:end:p3",
+            "point": {
+              "x": 60,
+              "y": 40,
+              "z": 18
+            }
+          },
+          {
+            "name": "f3:end:f2:end:p4",
+            "point": {
+              "x": 0,
+              "y": 40,
+              "z": 18
+            }
+          }
+        ]
       }
     ],
     "timings": {
-      "rebuildMs": 8.2508,
-      "meshMs": 0.726,
-      "encodeMs": 0.5053,
-      "totalMs": 9.4821
+      "rebuildMs": 7.891699999999999,
+      "meshMs": 0.6714,
+      "encodeMs": 0.47450000000000003,
+      "totalMs": 9.0376
     }
   },
   "payload": "sync-face-join-preview.bin"

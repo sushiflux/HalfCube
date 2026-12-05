@@ -11,6 +11,16 @@ export interface NewDocumentOptions {
   documentId?: string;
 }
 
+/**
+ * The document with the current format version. Everything an older version wrote is still valid (the engine reads every version
+ * up to its own), and files are written with the current version only: a document opened from an older file, or one of an older
+ * version held anywhere else, is saved with the current version, so it never becomes unsaveable and an older program refuses
+ * the saved file as written by a newer version instead of calling it damaged.
+ */
+export function withCurrentFormat(doc: HalfCubeDocument): HalfCubeDocument {
+  return doc.format < DOCUMENT_FORMAT ? { ...doc, format: DOCUMENT_FORMAT } : doc;
+}
+
 export function createEmptyDocument(options: NewDocumentOptions): HalfCubeDocument {
   return {
     format: DOCUMENT_FORMAT,

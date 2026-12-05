@@ -10,7 +10,7 @@ import { Glyph } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import type { HitStackInfo } from "../../viewport/types.ts";
 import { describeRef, summarizeSelection, type SelectNames } from "./select-labels.ts";
-import { polylineD, tagKey } from "./select-region-model.ts";
+import { polylineD, tagKey, tagPlacement } from "./select-region-model.ts";
 import type { RegionDragView, ValueStore } from "./use-selection.ts";
 import type { SelectTool } from "./select-bar-model.ts";
 
@@ -61,11 +61,12 @@ function DragShape({ drag, hatchId, size, names }: { drag: RegionDragView; hatch
   const result = drag.counts === null || drag.counts.total === 0 ? t("main.select.tagNothing") : (summarizeSelection(drag.refs, names, t) ?? t("main.select.tagNothing"));
   const text = t(tagKey(tool, look));
   // The tag sits right and below of the pointer, and left and above of it when that would leave the view.
-  const nearRight = size.width > 0 && last[0] > size.width - 460;
-  const nearBottom = size.height > 0 && last[1] > size.height - 60;
+  // A long result wraps inside the room of that side, so the tag never leaves the view.
+  const place = tagPlacement(last, size, TAG_MARGIN);
   const tagStyle = {
-    ...(nearRight ? { right: Math.max(8, size.width - last[0] + TAG_MARGIN) } : { left: last[0] + TAG_MARGIN }),
-    ...(nearBottom ? { bottom: Math.max(8, size.height - last[1] + TAG_MARGIN) } : { top: last[1] + TAG_MARGIN + 2 }),
+    maxWidth: place.maxWidth,
+    ...(place.anchorRight ? { right: Math.max(8, size.width - last[0] + TAG_MARGIN) } : { left: last[0] + TAG_MARGIN }),
+    ...(place.anchorBottom ? { bottom: Math.max(8, size.height - last[1] + TAG_MARGIN) } : { top: last[1] + TAG_MARGIN + 2 }),
   };
 
   return (
@@ -106,20 +107,20 @@ function DragShape({ drag, hatchId, size, names }: { drag: RegionDragView; hatch
       </svg>
       <div
         data-testid="select-tag"
-        className="absolute flex max-w-[460px] items-center gap-2 rounded-ctl border border-primary bg-surface px-2.5 py-1 text-[12px] whitespace-nowrap text-fg shadow-card"
+        className="absolute flex w-max items-center gap-2 rounded-ctl border border-primary bg-surface px-2.5 py-1 text-[12px] text-fg shadow-card"
         style={tagStyle}
       >
-        <span className="text-[16px] text-primary">
+        <span className="flex-none text-[16px] text-primary">
           <Glyph name={tool === "window" ? "selWindow" : tool === "freehand" ? "selFreehand" : "selPaint"} />
         </span>
         <span className="font-semibold">{text}</span>
-        <span aria-hidden="true" className="h-3.5 w-px bg-line-strong" />
+        <span aria-hidden="true" className="h-3.5 w-px flex-none bg-line-strong" />
         <b data-testid="select-tag-result">{result}</b>
         {tool === "paint" ? (
           <>
-            <span aria-hidden="true" className="h-3.5 w-px bg-line-strong" />
-            <kbd className="mono rounded-sm border border-line-strong px-1 text-[10.5px] text-muted">[</kbd>
-            <kbd className="mono rounded-sm border border-line-strong px-1 text-[10.5px] text-muted">]</kbd>
+            <span aria-hidden="true" className="h-3.5 w-px flex-none bg-line-strong" />
+            <kbd className="mono flex-none rounded-sm border border-line-strong px-1 text-[10.5px] text-muted">[</kbd>
+            <kbd className="mono flex-none rounded-sm border border-line-strong px-1 text-[10.5px] text-muted">]</kbd>
             <span className="text-muted">{t("main.select.brushKeys")}</span>
           </>
         ) : null}

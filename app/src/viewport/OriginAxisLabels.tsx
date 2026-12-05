@@ -15,6 +15,7 @@ import type { MessageKey } from "../i18n/types.ts";
 import { cx } from "../ui/cx.ts";
 import { axisNames, insideLayer, boxesOverlap, LABEL_REACH, placeTag, type AxisName, type OriginLabelMode, type TagBox } from "../ui/axis-label-placement.ts";
 import type { Vec3 } from "./math.ts";
+import { watchOverlays } from "./overlay-watch.ts";
 import type { Viewport } from "./types.ts";
 
 const axisDirection: Record<AxisName, Vec3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
@@ -25,6 +26,10 @@ const tipKey: Record<AxisName, MessageKey> = { x: "viewport.originAxis.xTip", y:
 interface PlacedTag {
   axis: AxisName;
   box: TagBox;
+}
+
+function sameTags(a: readonly PlacedTag[], b: readonly PlacedTag[]): boolean {
+  return a.length === b.length && a.every((p, i) => p.axis === b[i]!.axis && p.box.cx === b[i]!.box.cx && p.box.cy === b[i]!.box.cy && p.box.w === b[i]!.box.w && p.box.h === b[i]!.box.h);
 }
 
 export interface OriginAxisLabelsProps {
@@ -85,15 +90,20 @@ export function OriginAxisLabels({ viewport, labels, visible, axes }: OriginAxis
         if (blockers.some((b) => boxesOverlap(rect, b))) continue;
         next.push({ axis, box: tag });
       }
-      setPlaced(next);
+      // Keep the old array when nothing moved, so a re-check without a change renders nothing.
+      setPlaced((old) => (sameTags(old, next) ? old : next));
     };
     update();
     const off = viewport.on("view", update);
     const observer = new ResizeObserver(update);
     observer.observe(el);
+    // An overlay that comes, goes, moves or changes size changes where a tag may stand, with no camera event; place the tags again then.
+    const scope = el.closest("[data-view-area]") ?? el.parentElement;
+    const stopWatch = scope ? watchOverlays({ scope, selector: "[data-testid='axis-navigator'],[data-overlay]", ignore: el, onChange: update }) : () => {};
     return () => {
       off();
       observer.disconnect();
+      stopWatch();
     };
   }, [viewport, visible, labels, t, axes]);
 

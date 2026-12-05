@@ -5,12 +5,13 @@
 // outside (also a scroll or a resize) take it; Esc drops it and the old value comes back. The caller makes exactly one undo step of it and
 // none for a value that equals the old one. Rigid: the block's size never changes while the value does (the note under the slider has the
 // room of its longest text from the start).
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TRANSPARENCY_MAX, TRANSPARENCY_MIN, TRANSPARENCY_QUICK, TRANSPARENCY_STEP, type TransparencySummary } from "../../document/body-transparency.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
+import { nextMenuIndex } from "../../ui/menu-keys.ts";
 import { RangeSlider } from "../../ui/RangeSlider.tsx";
 import { noteFor, percentText, placeMenu, sliderKey, startValueFromMixed, type MenuPlacement, type NamedValue } from "./transparency-model.ts";
 
@@ -31,9 +32,19 @@ export interface TransparencyMenuProps {
   onPreview: (value: number | null) => void;
   /** The menu is closing: the value to take, or null to leave everything as it was. */
   onClose: (value: number | null) => void;
+  /**
+   * More entries below the transparency entry (the editing entries of a body row). The function gets the way to end this menu: it takes
+   * the value chosen so far, like every other way of closing it.
+   */
+  extra?: ((done: () => void) => ReactNode) | undefined;
 }
 
-export function TransparencyMenu({ at, summary, values, name, target, componentName, onPreview, onClose }: TransparencyMenuProps) {
+/** The editing entries below the entry: a component of their own, so what draws them is called with the way to end the menu as a plain value. */
+function ExtraEntries({ render, done }: { render: (done: () => void) => ReactNode; done: () => void }) {
+  return <>{render(done)}</>;
+}
+
+export function TransparencyMenu({ at, summary, values, name, target, componentName, onPreview, onClose, extra }: TransparencyMenuProps) {
   const t = useT();
   const rootEl = useRef<HTMLDivElement>(null);
   const subEl = useRef<HTMLDivElement>(null);
@@ -113,7 +124,19 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
       document.removeEventListener("scroll", onResizeOrScroll, true);
     };
   }, [finish]);
+  const done = useCallback(() => finish(true), [finish]);
+  const extraItems = () => Array.from(rootEl.current?.querySelectorAll<HTMLElement>("[data-edit-item]") ?? []);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const onExtra = event.target instanceof HTMLElement && event.target.hasAttribute("data-edit-item");
+    if (onExtra && (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End")) {
+      // The editing entries below the entry are a list of their own: the arrows move through it.
+      event.preventDefault();
+      event.stopPropagation();
+      const items = extraItems();
+      const next = nextMenuIndex(event.key, items.indexOf(event.target as HTMLElement), items.length);
+      if (next !== null) items[next]?.focus();
+      return;
+    }
     if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement && event.target !== entry.current)) {
       // Enter on a quick step is its own click; everywhere else it takes the value and closes.
       event.preventDefault();
@@ -123,7 +146,7 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
     } else if (event.key === "Tab") {
       // The focus stays in the menu: the entry, the slider and the quick steps in a ring.
       event.preventDefault();
-      const order = [entry.current, slider.current, ...quick.current];
+      const order = [entry.current, slider.current, ...quick.current, ...extraItems()];
       const at = order.findIndex((el) => el === document.activeElement);
       const next = order[(at + (event.shiftKey ? order.length - 1 : 1)) % order.length];
       next?.focus();
@@ -178,6 +201,7 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
             <Glyph name="chevronRight" />
           </span>
         </button>
+        {extra ? <ExtraEntries render={extra} done={done} /> : null}
       </div>
       <div
         ref={subEl}

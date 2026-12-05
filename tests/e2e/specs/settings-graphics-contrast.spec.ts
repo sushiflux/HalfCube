@@ -21,11 +21,15 @@ for (const theme of THEMES) {
       const { page } = app;
       await app.open(`?screen=main&lang=en&theme=${theme}&mode=${mode}&settings=graphics`);
       await expect(page.getByTestId("settings-dialog")).toBeVisible();
+      // The individual options are in a section that is closed at a level; the closed toggle is measured first, then the section is opened.
+      await expect(page.getByTestId("graphics-individual-toggle")).toHaveAttribute("aria-expanded", "false");
+      const closedToggle = await page.getByTestId("graphics-individual-toggle").evaluate((el) => ({ text: getComputedStyle(el).color, glyph: getComputedStyle(el.firstElementChild as Element).color }));
+      await page.getByTestId("graphics-individual-toggle").click();
       // A custom choice enables the reset button, so its text can be measured too.
       await page.getByTestId("graphics-toneMapping").click();
       await expect(page.getByTestId("graphics-reset")).toBeEnabled();
 
-      const pairs = await page.evaluate((): Pair[] => {
+      const pairs = await page.evaluate((closed: { text: string; glyph: string }): Pair[] => {
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 1;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -75,6 +79,11 @@ for (const theme of THEMES) {
         const text = (name: string, el: Element) => add(name, "text", parse(getComputedStyle(el).color), backgroundOf(el));
 
         text("note", byId("graphics-note"));
+        // The toggle of the section: its text (open now) and the chevron in front of it (a meaningful UI part).
+        text("individual options toggle", byId("graphics-individual-toggle"));
+        add("individual options chevron", "ui", parse(getComputedStyle(byId("graphics-individual-toggle").firstElementChild as Element).color), backgroundOf(byId("graphics-individual-toggle")));
+        add("individual options toggle (closed)", "text", parse(closed.text), backgroundOf(byId("graphics-individual-toggle")));
+        add("individual options chevron (closed)", "ui", parse(closed.glyph), backgroundOf(byId("graphics-individual-toggle")));
         text("level help", byId("graphics-quality-help"));
         for (const row of ["quality", "toneMapping", "environment", "groundShadow", "shadowMapSize", "resolutionScale", "restSamples", "ambientOcclusion", "reflections"]) {
           const el = byId(`setting-graphics-${row}`);
@@ -111,7 +120,7 @@ for (const theme of THEMES) {
         const rootStyle = getComputedStyle(document.documentElement);
         add("accent line of the chosen segment", "ui", parse(rootStyle.getPropertyValue("--c-primary").trim()), backgroundOf(byId("graphics-quality-custom")));
         return out;
-      });
+      }, { text: closedToggle.text, glyph: closedToggle.glyph });
 
       const high = theme === "kontrast";
       const failures: string[] = [];

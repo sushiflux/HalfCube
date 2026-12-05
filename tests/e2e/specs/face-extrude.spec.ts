@@ -329,7 +329,8 @@ test("a step that lost its face shows why in the tree and the timeline, and the 
   const page = await openWith(app, doc);
   const first = page.getByTestId("timeline-step-f3");
   await expect(first).toHaveAttribute("aria-label", /failed/, { timeout: 30_000 });
-  await expect(first).toHaveAttribute("aria-label", /no longer exists on the body/);
+  // The engine says the stored face is lost: nothing of f2:gone is left at this point of the timeline.
+  await expect(first).toHaveAttribute("aria-label", /no longer exists at this point of the timeline/);
   // The step after it only fails because of the first one: it says which step to fix.
   const second = page.getByTestId("timeline-step-f4");
   await expect(second).toHaveAttribute("aria-label", /Cause: Extrusion2/);

@@ -1,6 +1,7 @@
 // The decisions behind the analysis menu, the node and the properties: slider notches, the typed range, what a new entry points at, and the
 // short description of a target; plus the tree rows of the node "Analysen".
 import { describe, expect, it } from "vitest";
+import { catalogues } from "../../../app/src/i18n/core.ts";
 import { createEmptyDocument } from "../../../app/src/document/index.ts";
 import type { Analysis, HalfCubeDocument, SketchFeature } from "../../../app/src/document/types.ts";
 import type { ModelView } from "../../../app/src/model/index.ts";
@@ -109,6 +110,37 @@ describe("what a new entry points at", () => {
     expect(firstEdgeTarget(view([]))).toBeNull();
     expect(firstCurveTarget(docWith(sketch("f1"), sketch("f2")))).toEqual({ kind: "sketchCurves", sketch: "f2", curves: ["l1"] });
     expect(firstCurveTarget(docWith(sketch("f1", false)))).toBeNull();
+  });
+});
+
+describe("what the comb needs, in words", () => {
+  const onlyThe = (kind: "arcs" | "ellipses" | "splines" | "conics"): SketchFeature => {
+    const f = sketch("f9", false);
+    const data = f.sketch;
+    const curves = {
+      arcs: { arcs: [{ id: "r1", center: "p1", start: "p2", end: "p2", construction: false }] },
+      ellipses: { ellipses: [{ id: "e1", center: "p1", majorEnd: "p2", minorEnd: "p2", construction: false }] },
+      splines: { splines: [{ id: "n1", degree: 3, poles: ["p1", "p2"], knots: [0, 1], mults: [4, 4], construction: false }] },
+      conics: { conics: [{ id: "o1", start: "p1", apex: "p2", end: "p2", rho: { value: 0.5 }, construction: false }] },
+    }[kind];
+    return { ...f, sketch: { ...data, ...curves } };
+  };
+
+  it("a comb sits on arcs, ellipses, splines and conics as well, so a sketch with only these is a target", () => {
+    for (const kind of ["arcs", "ellipses", "splines", "conics"] as const) {
+      expect([kind, combSketches(docWith(onlyThe(kind))).map((x) => x.id)]).toEqual([kind, ["f9"]]);
+      expect([kind, defaultTargetFor("curvatureComb", docWith(onlyThe(kind)), view([]), null)]).toEqual([kind, { kind: "sketch", sketch: "f9" }]);
+    }
+  });
+
+  it("the texts that say what is missing name lines or curves, not lines or circles alone", () => {
+    for (const language of ["de", "en"] as const) {
+      const main = catalogues[language].main.analysis;
+      for (const text of [main.noCombTarget, main.target.noCurves, main.target.noSketch]) {
+        expect([language, /Kreise|circles/.test(text)]).toEqual([language, false]);
+        expect([language, (language === "de" ? /Kurven/ : /curves/).test(text)]).toEqual([language, true]);
+      }
+    }
   });
 });
 

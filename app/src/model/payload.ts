@@ -1,5 +1,7 @@
 // Typed-array views on the binary payload of an engine answer (no copies; offsets are aligned by the engine).
 import type { BodyResult, BufferRef, Region } from "../engine/generated/protocol.ts";
+import { elementIdOfCurve } from "../document/element-kind.ts";
+import { isProjectedId } from "../document/types.ts";
 import type { BodyView, ProfileView } from "./editors.ts";
 
 const EMPTY = new ArrayBuffer(0);
@@ -33,6 +35,7 @@ export function bodyView(b: BodyResult, payload: ArrayBuffer | null): BodyView {
     bbox: b.bbox,
     faces: b.faces,
     edges: b.edges,
+    ...(b.vertices ? { vertices: b.vertices } : {}),
     mesh: {
       positions: floats(payload, b.mesh.positions, what("positions")),
       normals: floats(payload, b.mesh.normals, what("normals")),
@@ -46,10 +49,11 @@ export function bodyView(b: BodyResult, payload: ArrayBuffer | null): BodyView {
 /**
  * A loop is determined when every curve of it is fully determined. states: the element states of the same engine answer
  * (SketchSolveResult.entities); without them (the request had diagnose false) nothing is known and no loop is determined,
- * like Region.determined.
+ * like Region.determined. Projected curves (the edges of the face a sketch lies on) are fixed geometry: the engine lists no state
+ * for them, and they count as determined. The outlines of a text ("t1.0") have the state of their text ("t1").
  */
 export function loopsDetermined(r: Pick<Region, "outer" | "holes">, states: Readonly<Record<string, string>> | undefined): boolean[] {
-  return [r.outer, ...r.holes].map((ids) => states !== undefined && ids.length > 0 && ids.every((id) => states[id] === "full"));
+  return [r.outer, ...r.holes].map((ids) => states !== undefined && ids.length > 0 && ids.every((id) => isProjectedId(id) || states[elementIdOfCurve(id)] === "full"));
 }
 
 export function profileView(r: Region, payload: ArrayBuffer | null, states?: Readonly<Record<string, string>>): ProfileView {

@@ -5,7 +5,7 @@
 import { angleRays, measuredSegment } from "../../document/dimension-label.ts";
 import type { SketchDimensionView } from "../../model/editors.ts";
 import { arcSteps } from "../geometry.ts";
-import type { SketchScene, UV } from "./scene.ts";
+import { arcSweep, type SketchScene, type UV } from "./scene.ts";
 import type { LiveDimension } from "./types.ts";
 
 export const GAP_PX = 6;
@@ -37,6 +37,8 @@ export interface DimensionGraphic {
   driving: boolean;
   /** The solver reports a conflict or a redundancy for it. */
   problem: boolean;
+  /** The graphic of an offset dimension: its label carries the symbol conOffset (see offsetGlyphAnchors in anchors.ts). */
+  offset?: true;
 }
 
 const sub2 = (a: UV, b: UV): UV => [a[0] - b[0], a[1] - b[1]];
@@ -55,6 +57,10 @@ interface Resolved {
   /** A line as two points (also the axes), or null. */
   line(ref: string): { a: UV; b: UV } | null;
   circle(ref: string): { c: UV; r: number } | null;
+  /** An arc of the sketch itself with the angle it starts at and its counter-clockwise sweep, or null (a projected arc is no reference). */
+  arc(ref: string): { c: UV; r: number; start: number; sweep: number } | null;
+  /** An ellipse or the ellipse of an elliptical arc: centre, major radius a along `angle`, minor radius b. */
+  ellipse(ref: string): { c: UV; a: number; b: number; angle: number } | null;
 }
 
 function resolver(scene: SketchScene): Resolved {
@@ -70,9 +76,19 @@ function resolver(scene: SketchScene): Resolved {
       const c = scene.curveById.get(ref);
       return c && c.type === "line" ? { a: c.a, b: c.b } : null;
     },
+    // A circle, or an arc of the sketch as the circle it lies on (a projected arc is no reference of dimensions).
     circle: (ref) => {
       const c = scene.curveById.get(ref);
-      return c && c.type === "circle" ? { c: c.c, r: c.r } : null;
+      if (c?.type === "circle") return { c: c.c, r: c.r };
+      return c?.type === "arc" && c.projected !== true ? { c: c.c, r: c.r } : null;
+    },
+    arc: (ref) => {
+      const c = scene.curveById.get(ref);
+      return c?.type === "arc" && c.projected !== true ? { c: c.c, r: c.r, start: c.start, sweep: arcSweep(c.start, c.end) } : null;
+    },
+    ellipse: (ref) => {
+      const c = scene.curveById.get(ref);
+      return c?.type === "ellipse" || c?.type === "ellipseArc" ? { c: c.c, a: c.a, b: c.b, angle: c.angle } : null;
     },
   };
 }
@@ -185,6 +201,98 @@ function circular(kind: "diameter" | "radius", id: string, label: UV, centre: UV
   };
 }
 
+/** An angle wrapped to (-pi, pi]. */
+const wrapAngle = (a: number): number => {
+  const t = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  return t > Math.PI ? t - Math.PI * 2 : t;
+};
+
+/**
+ * The length of an arc: an arc concentric to it from its start to its end (with an arrowhead at each end) through the label, and the two
+ * extension lines from the ends of the arc to it. The label sits where it was put (radius beyond or inside the arc); beyond an end of the arc
+ * the dimension arc reaches out to it, as a linear dimension does. A short arc puts its arrowheads outside.
+ */
+function arcLength(id: string, label: UV, arc: { c: UV; r: number; start: number; sweep: number }, mmPerPx: number, driving: boolean, problem: boolean): DimensionGraphic {
+  const toLabel = sub2(label, arc.c);
+  const R = len2(toLabel) < 1e-9 ? arc.r : len2(toLabel);
+  const labelAngle = len2(toLabel) < 1e-9 ? arc.start + arc.sweep / 2 : Math.atan2(toLabel[1], toLabel[0]);
+  const gap = GAP_PX * mmPerPx, over = OVERSHOOT_PX * mmPerPx;
+  const dir = (a: number): UV => [Math.cos(a), Math.sin(a)];
+  const segments: Seg[] = [];
+  // The extension lines run along the radius of each end of the arc; nothing to extend when the dimension arc is (almost) on the arc.
+  const offset = R - arc.r;
+  if (Math.abs(offset) >= gap + over) {
+    const s = Math.sign(offset);
+    for (const a of [arc.start, arc.start + arc.sweep]) {
+      const e = dir(a);
+      segments.push([add2(arc.c, mul2(e, arc.r + s * gap)), add2(arc.c, mul2(e, R + s * over))]);
+    }
+  }
+  // Where the label lies along the arc, counted in angle from its start: beyond 0 or the sweep it is outside the arc.
+  const along = arc.sweep / 2 + wrapAngle(labelAngle - (arc.start + arc.sweep / 2));
+  const inside = (R * arc.sweep) / mmPerPx >= INSIDE_ARROWS_MIN_PX && along >= 0 && along <= arc.sweep;
+  const stub = (OUTSIDE_STUB_PX * mmPerPx) / R;
+  const from = inside ? 0 : Math.min(Math.min(0, along), -stub);
+  const to = inside ? arc.sweep : Math.max(Math.max(arc.sweep, along), arc.sweep + stub);
+  segments.push(...arcSegments(arc.c, R, arc.start + from, to - from, mmPerPx));
+  const tangentAt = (a: number): UV => [-Math.sin(a), Math.cos(a)];
+  const endAngle = arc.start + arc.sweep;
+  const arrows: Arrow[] = inside
+    ? [{ tip: add2(arc.c, mul2(dir(arc.start), R)), back: tangentAt(arc.start) }, { tip: add2(arc.c, mul2(dir(endAngle), R)), back: mul2(tangentAt(endAngle), -1) }]
+    : [{ tip: add2(arc.c, mul2(dir(arc.start), R)), back: mul2(tangentAt(arc.start), -1) }, { tip: add2(arc.c, mul2(dir(endAngle), R)), back: tangentAt(endAngle) }];
+  return { id, label, segments, arrows, angle: labelAngle + Math.PI / 2, driving, problem };
+}
+
+/**
+ * The radius of an ellipse along one of its axes: a line from the centre along the axis (towards the side the label is on) to the end of
+ * the semi-axis, with an arrowhead there. The line reaches out to the label when that lies beyond the end; a label beside the axis is
+ * joined to it by a leader from the foot of the label on the axis.
+ */
+function ellipseRadius(kind: "majorRadius" | "minorRadius", id: string, label: UV, e: { c: UV; a: number; b: number; angle: number }, mmPerPx: number, driving: boolean, problem: boolean): DimensionGraphic {
+  const axis: UV = kind === "majorRadius" ? [Math.cos(e.angle), Math.sin(e.angle)] : [-Math.sin(e.angle), Math.cos(e.angle)];
+  const radius = kind === "majorRadius" ? e.a : e.b;
+  const toLabel = sub2(label, e.c);
+  const side = dot2(toLabel, axis) < 0 ? -1 : 1;
+  const dir = mul2(axis, side);
+  const alongLabel = dot2(toLabel, dir);
+  const fits = radius / mmPerPx >= INSIDE_ARROWS_MIN_PX / 2;
+  const reach = Math.max(radius, alongLabel);
+  const stub = OUTSIDE_STUB_PX * mmPerPx;
+  const tip = add2(e.c, mul2(dir, radius));
+  const segments: Seg[] = [[e.c, add2(e.c, mul2(dir, fits ? reach : reach + stub))]];
+  // A label that is not on the axis (more than a few pixels beside it) is joined to the axis line by a leader.
+  const foot = add2(e.c, mul2(dir, Math.max(0, alongLabel)));
+  if (len2(sub2(label, foot)) > 3 * mmPerPx) segments.push([foot, label]);
+  return { id, label, segments, arrows: [{ tip, back: fits ? mul2(dir, -1) : dir }], angle: Math.atan2(dir[1], dir[0]), driving, problem };
+}
+
+/**
+ * The graphic of an offset dimension, drawn at its first pair (the source and its copy, the pair that was clicked first). Two lines: the
+ * distance between them, measured across (the first line's middle to its foot on the second, see measuredSegment). Two circles or arcs
+ * (circle and arc too): the difference of their radii, measured along the ray from the centre of the source through the label, so the number
+ * stands on the ring it measures and turns with the label like the number of a radius. Any other pair (which an offset never has) is
+ * measured like a distance. Null when the pair cannot be resolved or has no extent yet.
+ */
+function offsetGraphic(d: SketchDimensionView, r: Resolved, label: UV, mmPerPx: number, problem: boolean): DimensionGraphic | null {
+  const source = r.circle(d.refs[0] ?? ""), copy = r.circle(d.refs[1] ?? "");
+  let a: UV, b: UV;
+  if (source && copy) {
+    const toLabel = sub2(label, source.c);
+    const along = len2(toLabel) < 1e-9 ? ([1, 0] as UV) : unit2(toLabel);
+    a = add2(source.c, mul2(along, source.r));
+    b = add2(copy.c, mul2(along, copy.r));
+  } else {
+    const segment = measuredSegment(d.refs.slice(0, 2), r);
+    if (!segment) return null;
+    a = segment.a;
+    b = segment.b;
+  }
+  if (len2(sub2(b, a)) < 1e-12) return null;
+  const n = perp2(unit2(sub2(b, a)));
+  const off = dot2(sub2(label, a), n);
+  return { ...linear(d.id, label, a, b, n, off, off, mmPerPx, d.driving, problem), offset: true };
+}
+
 /** Half the width and half the height of a value on a live dimension line, px (the text stays horizontal; the line leaves room for it). */
 export const LIVE_LABEL_HALF_W_PX = 56;
 export const LIVE_LABEL_HALF_H_PX = 13;
@@ -235,8 +343,10 @@ export function liveDimensionGraphic(id: string, live: LiveDimension, mmPerPx: n
 export function dimensionGraphic(d: SketchDimensionView, scene: SketchScene, mmPerPx: number): DimensionGraphic | null {
   const r = resolver(scene);
   const label: UV = [d.label.x, d.label.y];
-  const problem = d.state === "conflicting" || d.state === "redundant" || d.state === "partiallyRedundant";
+  // Every state but "ok" is drawn as a problem, "lost" too (a reference to projected geometry the face no longer has).
+  const problem = d.state !== "ok";
   switch (d.kind) {
+    case "offset": return offsetGraphic(d, r, label, mmPerPx, problem);
     case "distance": {
       // One line, or two of point, line and circle: the segment that is measured, see measuredSegment.
       const segment = measuredSegment(d.refs, r);
@@ -274,6 +384,15 @@ export function dimensionGraphic(d: SketchDimensionView, scene: SketchScene, mmP
       const c = r.circle(d.refs[0] ?? "");
       if (!c) return null;
       return circular(d.kind, d.id, label, c.c, c.r, mmPerPx, d.driving, problem);
+    }
+    case "arcLength": {
+      const arc = r.arc(d.refs[0] ?? "");
+      return arc ? arcLength(d.id, label, arc, mmPerPx, d.driving, problem) : null;
+    }
+    case "majorRadius":
+    case "minorRadius": {
+      const e = r.ellipse(d.refs[0] ?? "");
+      return e ? ellipseRadius(d.kind, d.id, label, e, mmPerPx, d.driving, problem) : null;
     }
   }
 }

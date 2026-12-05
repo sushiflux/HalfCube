@@ -38,6 +38,23 @@ void crash(const std::string& mode, std::int64_t requestId) {
                       "diagnostics.crash \"" + mode + "\" did not end the engine on this platform; the engine keeps running.");
 }
 
+void crashInStepIfAsked(const std::string& step) {
+#ifdef _WIN32
+    char* value = nullptr;
+    std::size_t size = 0;
+    if (_dupenv_s(&value, &size, "HALFCUBE_TEST_CRASH_STEP") != 0 || !value) return;
+    const std::string asked(value);
+    std::free(value);
+#else
+    const char* value = std::getenv("HALFCUBE_TEST_CRASH_STEP");
+    if (!value) return;
+    const std::string asked(value);
+#endif
+    if (asked != step) return;
+    const int r = gNullFunction(2);
+    std::fprintf(stderr, "halfcube-engine: the null call returned %d\n", r);
+}
+
 protocol::HangResult hang(const protocol::DiagnosticsHangCommand& c, const CancelCheck& cancelled, std::mutex& engineLock) {
     const auto t0 = Clock::now();
     if (c.mode == "frozen") {
@@ -47,11 +64,12 @@ protocol::HangResult hang(const protocol::DiagnosticsHangCommand& c, const Cance
         for (;;) std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
     protocol::HangResult r;
-    r.mode = "busy";
+    r.mode = c.mode;
+    const bool honoursCancel = c.mode != "ignoreCancel";
     for (;;) {
         const double elapsed = msSince(t0);
         if (c.ms && elapsed >= static_cast<double>(*c.ms)) break;
-        if (cancelled && cancelled())
+        if (honoursCancel && cancelled && cancelled())
             throw EngineError(protocol::err::kCancelled,
                               "diagnostics.hang \"busy\" was cancelled after " + std::to_string(static_cast<long long>(elapsed)) + " ms.");
         std::this_thread::sleep_for(std::chrono::milliseconds(1));

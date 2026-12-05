@@ -9,7 +9,22 @@ lang: "en"
 
 # 1 About this manual
 
-HalfCube is in early development. This manual is incomplete and grows with the code. So far it describes the update function of the Windows program the project file (.hcube), the automatic backup with recovery and the file commands in the command registry and the extrusion of a body face.
+HalfCube is in early development. This manual is incomplete and grows with the code. It is for developers who want to understand or extend the source. So far it describes:
+
+- the update function of the Windows program (chapter 2),
+- the project file `.hcube`, the automatic backup with recovery and the file commands in the command registry (chapter 3),
+- the extrusion of a body face and the sketch on a planar body face (chapters 4 and 5),
+- the foundation for new step kinds: the protocol in parts (chapter 6), the register of step kinds in the engine (7), naming (8) and cancelling inside OCCT (9), the register of step kinds in the app (10), the registers of sketch shapes and drawing tools (11), the dialog frame and the toolbar (12), expressions (13) and editing the timeline (14),
+- the view: the button "Opposite side" and the see-through look on a key press (chapter 15),
+- the Space bar "Repeat last action" (chapter 16),
+- **how to add a new step kind from start to finish** (chapter 17),
+- the curve kinds of the sketch with protocol 9: arcs, ellipses, splines, conics, text, mirror and pattern, their mapping to the solver, the regions and the app (chapters 18 to 20),
+- the sketch tools that change what is there (trim, extend, break, fillet, chamfer, blend curve, offset, copy, move, scale, edit a pattern): the protocol with the ellipse arc, the dimension `offset` and the command `sketch.curveOps` (chapter 21), the engine with cuts, approximation, solver and guards (22), the modify seam of the app (23), the rule core (24) and commands, field errors and notices (25),
+- the constraints of the sketch (block 3): the kinds `curvature` and `polygon`, `explain` and `proposals` with `explained`, `dropped` and `proposalsCut`, the check after solving (chapter 26), the engine with the curvature class, explanation, proposals and the rule for joints (27) and the app with the registry of constraint tools, the symbols, the automatic setting and the diagnosis (28),
+- the body steps (block 4): the protocol with twenty new step kinds, the field group `BodyOperation`, `GeomRef` and the projections of the sketch (chapter 29), the ways in the geometry kernel (30) and the app with one folder per kind, the dialog frame, the toolbar, the construction display and the projection tools (31).
+- copy and paste with Ctrl + C and Ctrl + V: the commands `clipboard.copy` and `clipboard.paste` and their rules (chapter 32).
+
+The protocol version this manual is based on is 9.
 
 # 2 Update function (Windows program)
 
@@ -208,7 +223,7 @@ The text has a fixed key order, two-space indentation and a newline at the end. 
 ```json
 {
   "format": "<value of the constant documentFormatId>",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "generator": { "name": "HalfCube", "version": "<program version, five parts>" },
   "documentId": "<id from history.json>",
   "historyDigest": "<64 lowercase hex characters>",
@@ -219,7 +234,7 @@ The text has a fixed key order, two-space indentation and a newline at the end. 
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | string | **Format identifier.** It lets HalfCube recognise its files by content instead of by extension. The value is the protocol constant `documentFormatId` (`protocol/engine-protocol.json`). If the field is missing or the value differs, the file is not a HalfCube file (`not_a_project_file`, `HC-FILE-003`). The constant must never change once a version has been published, or older files would no longer be recognised. |
-| `formatVersion` | integer ≥ 1 | Format version of the file. Must equal the field `format` in `history.json`. Always `1` today (constant `documentFormat`). |
+| `formatVersion` | integer ≥ 1 | Format version of the file. Must equal the field `format` in `history.json`. Always the current version is written, `2` today (constant `documentFormat`, 3.14). |
 | `generator.name` | string | Program name of the writer (the brand name). |
 | `generator.version` | string | Version of the program that wrote the file. The reader reports it as `writtenBy` so messages can name it. If it is missing, `writtenBy` stays empty. |
 | `documentId` | string | Id of the document; must equal the field `documentId` in `history.json`. The writer requires a non-empty string. |
@@ -323,11 +338,14 @@ All values are protocol constants (`protocol/engine-protocol.json`) and appear i
 | `jsonDepth` | `maxJsonDepth` | 64 | Nesting of arrays and objects in manifest and history. |
 | `modelExtent` | `maxModelExtentMm` | 500,000 (500 m) | Absolute value of every length and coordinate of the model in mm: sketch points, circle radii, length dimensions, extrusion distances, length parameters, drag targets. `actual` is the value found, in mm. |
 | `sketchConstraints` | `maxSketchConstraints` | 10,000 | Constraints and dimensions (reference dimensions included) per sketch. |
-| `sketchGeometry` | `maxSketchGeometry` | 10,000 | Points, lines and circles together per sketch. |
+| `sketchGeometry` | `maxSketchGeometry` | 10,000 | Points and curves (lines, circles, arcs, ellipses, splines, conics) together per sketch, plus per text the segments of its outlines. |
+| `projectedGeometry` | `maxProjectedGeometry` | 10,000 | Projected points, lines, circles and arcs of a sketch on a body face, counted apart from the own elements (5.6). |
+| `patternInstances` | `maxPatternInstances` | 500 | Places of one pattern (19.6). |
+| `patternValues` | `maxPatternCopiedValues` | 800 | Copied solver values of all patterns of a sketch together (19.6). `LimitDetail` then also carries `pattern`, `perPlace` and `maxPlaces`. |
 
-The last three limits (decision of 2026-11-29) apply to the model, not to the file. They are checked in `model.sync` and `sketch.solve` **before** the solver or the kernel runs. When a file is opened, exceeding one gives `HC-FILE-006` naming the limit. A value inside the limit whose consequence breaks it (for example a chain of dimensions that adds up, or a face extruded beyond the limit) does not give `limit_exceeded` but the problem `extent_exceeded` (4.3): the sketch counts as not solved, the extrusion builds nothing.
+The limits from `modelExtent` on apply to the model, not to the file (`modelExtent`, `sketchConstraints` and `sketchGeometry` are the decision of 2026-11-29). They are checked in `model.sync` and `sketch.solve` **before** the solver or the kernel runs. When a file is opened, exceeding one gives `HC-FILE-006` naming the limit. A value inside the limit whose consequence breaks it (for example a chain of dimensions that adds up, or a face extruded beyond the limit) does not give `limit_exceeded` but the problem `extent_exceeded` (4.3): the sketch counts as not solved, the extrusion builds nothing.
 
-**Mesh density.** Bodies keep the absolute chord deviation of the display accuracy, so the mesh time grows with their size (cylinder of 500 m radius and height, measured on 2026-11-29: normal 3.1 s, fine 8.1 s, very fine 33.9 s). Sketch regions use `max(0.05 mm, region size / 100,000)` as the deviation (`kProfileRelativeDeflection`, `engine/src/model/geometry.cpp`): up to 5 m nothing changes, a 500 m circle takes 13 ms instead of 1,438 ms.
+**Mesh density.** Bodies keep the absolute chord deviation of the display accuracy, so the mesh time grows with their size (cylinder of 500 m radius and height, measured on 2026-11-29: normal 3.1 s, fine 8.1 s, very fine 33.9 s). Sketch regions use `max(0.05 mm, region size / 100,000)` as the deviation (`kProfileRelativeDeflection`, `engine/src/model/profile_face.cpp`): up to 5 m nothing changes, a 500 m circle takes 13 ms instead of 1,438 ms.
 
 Size and ratio limits are checked from the central directory's declarations **before** unpacking; while unpacking, the buffer enforces the declared size.
 
@@ -340,7 +358,7 @@ The engine answers with the protocol error (`code`, `message`, optional `detail`
 | `not_a_project_file` (`HC-FILE-003`) | The file is not a ZIP (no end record and no ZIP start), there is no `manifest.json`, the manifest is not an object, or `format` is missing or is not `documentFormatId`. |
 | `damaged_project_file` (`HC-FILE-004`) | Truncated or damaged container (end record missing although it starts like a ZIP, directory or local header inconsistent, data cut off, invalid deflate data, wrong length, wrong CRC-32), required manifest fields missing, `historyDigest` does not match, `history.json` missing or not a valid JSON object, `format` or `documentId` differ between manifest and history, the named thumbnail is missing or not a PNG. |
 | `refused_structure` (`HC-FILE-006`) | A structure the engine does not read and never will (list below). |
-| `newer_format` (`HC-FILE-005`) | `formatVersion` greater than `documentFormat`; `fileFormat` carries the version of the file (at most 2^53 − 1). No read-only mode (E84). |
+| `newer_format` (`HC-FILE-005`) | `formatVersion` greater than `documentFormat`; `fileFormat` carries the version of the file (at most 2^53 − 1). No read-only mode. |
 | `limit_exceeded` (`HC-FILE-006`) | One of the limits in 3.8, also a model limit (`modelExtent`, `sketchConstraints`, `sketchGeometry`) found in a file; the message names the limit. Damage without a limit stays `HC-FILE-004`. |
 
 `refused_structure` covers:
@@ -401,7 +419,7 @@ Known limits: a temporary file left by a hard crash is cleaned up by nobody. Whe
 
 ## 3.11 Lock file
 
-On opening and on the first save, the service creates a lock file next to the project file (E85). It prevents nothing, it warns.
+On opening and on the first save, the service creates a lock file next to the project file. It prevents nothing, it warns.
 
 - **Name:** `~$<project file>.lock` in the same folder, for example `~$Part.hcube.lock`. On Windows the service sets the "hidden" attribute (`attrib +h`); if that fails, it is no error.
 - **Content:** a one-line JSON object with `user` (user name), `host` (computer name), `pid` (process id, integer), `since` (ISO 8601, UTC, start of the lock) and `app` (program name). At most 4096 bytes, strings at most 256 characters, valid UTF-8; otherwise the lock file counts as unreadable.
@@ -490,11 +508,17 @@ When the window is closed, `closed` releases all tokens and locks of the window.
 
 ## 3.14 Format versions and newer files
 
-There are two separate numbers. The **protocol version** changes with every change of the messages. The **document format version** (`documentFormat`, `1` today) changes only when the stored format changes incompatibly. It appears in the manifest (`formatVersion`), in `history.json` (`format`) and in `helloResult.documentFormat`.
+There are two separate numbers. The **protocol version** changes with every change of the messages. The **document format version** (`documentFormat`, `2` today) changes only when the stored format changes incompatibly. It appears in the manifest (`formatVersion`), in `history.json` (`format`) and in `helloResult.documentFormat`.
 
-- The writer writes only the current version.
-- The reader reads every version from 1 to `documentFormat`; zero or a negative number counts as damaged. There are no converters for older versions, because only version 1 exists.
-- **Newer file (E84):** if the manifest names a higher version, the file is refused with `newer_format` (`HC-FILE-005`). There is no read-only mode and no manifest field "smallest reading version". The engine's message names the file's version, the readable version, the writing program version (when known) and the hint to update the program. The check runs after the file is recognised and before the digest (3.7).
+| Version | Content |
+|---|---|
+| 1 | Up to the first Nightly: sketches on origin planes only; regions left out curves that cross. |
+| 2 | Sketches also on planar body faces (`BodyFacePlaneRef`, chapter 5); regions are split where curves cross (5.9). |
+
+- The writer writes only the current version (`packProject` refuses a `format` lower than `documentFormat` with `bad_document`).
+- The reader reads every version from 1 to `documentFormat`; zero or a negative number counts as damaged. Version 1 needs no converter: every document of version 1 is also one of version 2. When it opens one and before it packs one, the app only sets `format` to the current version (`withCurrentFormat` in `app/src/document/create.ts`, used in `file-engine.ts` and `pack.ts`); a document is thus always saved with it and never becomes unsaveable. `model.sync` takes every version up to `documentFormat`.
+- **Why version 2.** A program that reads only version 1 refuses a file of version 2 with `newer_format` ("comes from a newer version", `HC-FILE-005`), because it compares the manifest's `formatVersion` with its `documentFormat`. Had the version stayed 1, it would read the file and report a face sketch as damaged (`HC-FILE-004`): its document schema does not know `BodyFacePlaneRef`. Nor does it know the region keys of split curves.
+- **Newer file:** if the manifest names a higher version, the file is refused with `newer_format` (`HC-FILE-005`). There is no read-only mode and no manifest field "smallest reading version". The engine's message names the file's version, the readable version, the writing program version (when known) and the hint to update the program. The check runs after the file is recognised and before the digest (3.7).
 - `documentFormatId` and `historyDigestContext` stay unchanged once a version has been published.
 
 ## 3.15 Automatic backup and recovery
@@ -570,7 +594,7 @@ Rules of the registry (`app/src/commands/registry.ts`):
 
 # 4 Extruding a body face
 
-An extrusion step (`ExtrudeFeature`) starts either from a sketch region or from a planar face of a body. This chapter describes the data model, the engine's behaviour, the protocol fields and error codes (protocol version 5) and how the interface reads the failures.
+An extrusion step (`ExtrudeFeature`) starts either from a sketch region or from a planar face of a body. This chapter describes the data model, the engine's behaviour, the protocol fields and error codes (introduced with protocol 6, today protocol 8) and how the interface reads the failures.
 
 ## 4.1 ExtrudeFeature
 
@@ -591,15 +615,15 @@ Rules:
 - **From an earlier step.** The face's body and the target body of `join` must have been created by an earlier step of the timeline; likewise the sketch of `profile` must be an earlier step. `extrusionProblems` reports every violation with its path (`document.timeline[i]…`). `bodiesBefore` returns the bodies a step at that place may use; `laterUsesOfBody` returns the later steps that lose their base when a step stops creating a body.
 - **Face by name.** At every rebuild the face is looked up by its name on the body as it is just before this step. The engine never guesses a replacement.
 - **Backward compatible.** Both fields are optional in the stored format: every older document has `profile`. An older program refuses a document with `face` (its schema has no such field); that is intended.
-- **Default of the interface.** `defaultExtrudeOperation(input)`: a sketch region gives `newBody`; a body face gives `join` with the face's body as target (the extruded part grows out of that body).
+- **Default of the interface.** `defaultExtrudeOperation(input)`: a region of a sketch on an origin plane gives `newBody`; a body face gives `join` with the face's body as target (the extruded part grows out of that body), and so does a region of a sketch on a body face (`sketchFaceBody`, chapter 5). "New body" stays selectable in the dialog.
 
 ## 4.2 Engine behaviour
 
-Sources: `engine/src/model/geometry.cpp` (`extrudeFace`, `joinInto`, `mergeSameDomain`, `carryNames`, `planeOfFace`), `engine/src/model/model.cpp`.
+Sources: `engine/src/features/extrude.cpp` (the step kind), `engine/src/model/extrude_ops.cpp` (`extrudeFace`), `engine/src/features/combine_ops.cpp` (`combine`), `engine/src/naming/carry.cpp` (`carryNames`, `carryBody`, `mergeSameDomain`) and `resolve.cpp`, `engine/src/model/shape_tools.cpp` (`planeOfFace`).
 
-1. **Prism from the face.** `extrudeFace` looks the face up on the body of the previous state (`findNamed`) and pulls it along its outward normal into a prism. If it is not planar, the step fails with `face_not_planar`.
-2. **Fuse.** With `join`, `joinInto` fuses the prism into the target body (`BRepAlgoAPI_Fuse`, non-destructive so the cached bodies of earlier steps stay exactly as they were). The body keeps its id.
-3. **Checks after the step** (`checkResult`, `kernel::inspectShape`): `BRepCheck` (valid solid), exactly one solid (otherwise `join_disjoint`), a plausible face count, and the **volume identity**: the expected volume is `V(target) + V(prism) − V(common part)`, with the common part computed independently by an intersection. If the result is not larger than the target, the step adds no material (`join_adds_nothing`). Deviations give `result_invalid` or `result_implausible`; the numbers are in `StepStatus.check`.
+1. **Prism from the face.** The kind resolves the stored name on the body of the previous state (`NameIndex::resolve` with `RefUse::Single`, chapter 8): if it does not find the face, the step fails with `reference_lost` or `reference_ambiguous`. `extrudeFace` pulls the face along its outward normal into a prism. If it is not planar, the step fails with `face_not_planar`.
+2. **Fuse.** With `join`, `combine` (`CombineOp::Join`) fuses the prism into the target body (`BRepAlgoAPI_Fuse`, non-destructive so the cached bodies of earlier steps stay exactly as they were). The body keeps its id.
+3. **Checks after the step** (`checkResult`, `kernel::inspectShape`): `BRepCheck` (valid solid), for a join no more solids than the target had (at least one) and every solid of the tool touching the body (otherwise `join_disjoint`), a plausible face count, and the **volume identity**: the expected volume is `V(target) + V(prism) − V(common part)`, with the common part computed independently by an intersection. If the result is not larger than the target, the step adds no material (`join_adds_nothing`). Deviations give `result_invalid` or `result_implausible`; the numbers are in `StepStatus.check`.
 4. **Merge.** After the fuse, `mergeSameDomain` merges faces that lie on the same surface and edges that lie on the same curve, **only where the step touches the body**: across edges where a face of the body meets a face of the prism (whose names start with `<step>:`), and across edges between two pieces of one face that the fuse cut apart. Faces that were separate before (two collinear sketch lines give two side faces) stay separate. There are two passes, each with its own history: faces first, then edges. Afterwards all checks of point 3 run again; the merge may only join faces and edges, never change the solid (more faces, edges or vertices than before give `result_implausible`).
 5. **Naming** (`carryNames`, `carryBody`). Names travel onto the result through the histories of the fuse and the merge; nothing is guessed from position.
    - Where parts of the body and of the prism become one, **the body's name wins** (its names are assigned first, names of this step last).
@@ -611,31 +635,36 @@ Sources: `engine/src/model/geometry.cpp` (`extrudeFace`, `joinInto`, `mergeSameD
 
 When a step fails, it stays in the timeline and the body keeps the state of the last step that succeeded; later steps that need it fail with `upstream_failed`.
 
-## 4.3 Protocol fields and error codes (protocol version 5)
+## 4.3 Protocol fields and error codes (introduced with protocol 6, as of protocol 8)
 
-Source: `protocol/engine-protocol.json` (`protocol.version` = 5); `protocol/generate.mjs` generates the C++ and TypeScript code from it.
+Source: `protocol/engine-protocol.json` and `protocol/parts/solid/extrude.json` (`protocol.version` = 8); `protocol/generate.mjs` generates the C++ and TypeScript code from it (chapter 6).
 
 | Field | Type | Meaning |
 |---|---|---|
 | `BodyFace.plane` | `FacePlane`, optional | For a planar face (`surface` = `plane`) its plane, for previews and handles; absent for every other face. |
 | `FacePlane.point` | `Vec3` | A point on the face itself (the area centre when it lies on the face, otherwise the nearest point of the face on a 32 × 32 grid; `planeOfFace`). |
 | `FacePlane.normal` | `Vec3` | Outward unit normal, pointing out of the material. A positive `distance` grows along it. |
-| `StepStatus.inputPlane` | `FacePlane`, optional | For an extrusion of a body face: the plane of the input face as the body was just before the step (a join usually consumes the face). Present whenever the face was found and planar, even if the step fails later; absent for a sketch input, `face_not_found`, `face_not_planar` and `upstream_failed`. Independent of the step's distance, extent and operation. |
+| `StepStatus.inputPlane` | `FacePlane`, optional | For an extrusion of a body face: the plane of the input face as the body was just before the step (a join usually consumes the face). Present whenever the face was found and planar, even if the step fails later; absent for a sketch input, `reference_lost`, `reference_ambiguous`, `face_not_planar` and `upstream_failed`. Independent of the step's distance, extent and operation. |
 
 | Error code | When | `refs` / `values` |
 |---|---|---|
-| `face_not_found` | The body has no such face at this point of the timeline (an earlier step removed it or cut it into pieces). Never guessed; the face has to be chosen again. | `refs`: body id, face name |
+| `reference_lost` | The body does not have the face at this point of the timeline, and no piece of it is left (an earlier step removed it). Also for the plane of a sketch (chapter 5). Never guessed; the face has to be chosen again. | `refs`: body id, stored name; `Problem.reference`: step, field, name |
+| `reference_ambiguous` | As above, but an earlier step cut the face into several pieces (`N#1`, `N#2` …) and more than one is left. A single piece is no ambiguity, the step takes it (rules in 8.3). | `refs`: as above; `Problem.reference.pieces`: the names of the pieces |
+| `body_ended` | An earlier step already took the body this step works on out of the result: **Remove** removed it, or **Combine** used it up as a tool. It holds for every kind that works on a body. Never guessed; the body has to be chosen again. | `refs`: body id, then the id of the step that ended it (the app reads the kind of that step and says “removed by” or “used up by”, `endedBodyOf`) |
+| `face_not_found` | The older code for both cases. The engine no longer reports it for `model.sync`; it stays for answers of older engines and for the app's own check against the shown model. | `refs`: body id, face name |
+| `upstream_suppressed` | A step this one builds on is suppressed (chapter 7). The step has the state `suppressed`, no error. | `refs`: the suppressed step the chain starts from |
 | `face_not_planar` | The face is not planar. | `refs`: body id, face name |
-| `join_disjoint` | The extruded part does not touch the target body; the result would be separate solids. | `refs`: target body; `values`: `solids` |
+| `join_disjoint` | The new part, or a part of it, does not touch the target body; the result would have one separate solid more than the body had. | `refs`: target body; `values`: `solids` |
 | `extent_exceeded` | A solved sketch or a built body reaches further than `maxModelExtentMm` from the origin although every value of the document is within it. The sketch counts as not solved (status `failed`, geometry as sent) and has no regions; the extrusion builds nothing. | `refs`: sketch element or body; `values`: `extent` (largest absolute coordinate reached, mm), `allowed` (mm) |
 | `join_adds_nothing` | The extruded part lies inside the target body; the join adds no material (e.g. a face extruded into its own body with a negative distance). | `refs`: target body; `values`: `volume`, `targetVolume` |
+| `sketch_unsupported` | The solver cannot map something the sketch holds, although the document is well formed (19.3). Only this sketch step fails (state `error`); the rest of the document is built, steps that build on the sketch fail with `upstream_failed`. | `refs`: the constraint or pattern first, then the elements it names |
 | `upstream_failed` | A step this one builds on failed (also: the face belongs to a step that failed in the same rebuild, or the body is missing). | `refs`: the failed step |
 
 ## 4.4 Failures in tree and timeline
 
 Source: `app/src/model/step-failures.ts`. The tree and the timeline read the engine's step states (`ModelView.steps`, type `StepStatus`) and ask only these two functions:
 
-- `stepFailure(steps, featureId)` returns the failure of one step, or `null` if it did not fail (state `ok`, `warning`, `skipped`, or not in the answer).
+- `stepFailure(steps, featureId)` returns the failure of one step, or `null` if it did not fail (state `ok`, `warning`, `skipped`, `suppressed`, `rolledBack`, or not in the answer).
 - `stepFailures(steps)` returns every failed step in timeline order.
 
 A `StepFailure` has four fields:
@@ -646,3 +675,2040 @@ A `StepFailure` has four fields:
 | `problem` | The engine's own answer for this step. |
 | `cause` | The step whose own problem it is: for `upstream_failed` the function follows the `refs` to the first step that failed for a reason of its own (loops stop). A long chain thus points at the one step to fix. |
 | `causeProblem` | The problem of that cause (equal to `problem` when the step failed for its own reason). |
+
+# 5 Sketch on a planar body face
+
+A sketch (`SketchFeature`) lies on an origin plane or on a planar face of a body. In the second case the engine works out the sketch's frame (origin and axes) from the face at every rebuild and delivers the face's border edges as fixed geometry. This chapter describes the data model, the frame rule, the cache key, the problems, the projected geometry in the solver and the protocol.
+
+## 5.1 Data model
+
+Sources: `protocol/engine-protocol.json` (`PlaneRef`, `BodyFacePlaneRef`), `app/src/document/types.ts`, `app/src/document/sketch-plane.ts`, `engine/src/model/sketch_plane.hpp`.
+
+`SketchFeature.plane` is a `PlaneRef`, a union on the field `kind`: `OriginPlaneRef` (`xy`, `xz`, `yz`) or, new, `BodyFacePlaneRef`.
+
+| Field of `BodyFacePlaneRef` | Meaning |
+|---|---|
+| `kind` | Always `bodyFace`. |
+| `face` | `BodyFaceRef`: body id and persistent face name (e.g. `f2:end`). The body must be created by an earlier step of the timeline. |
+| `up` | `Vec3`: the direction the sketch's v axis points to. Computed and stored when the sketch is created, and kept when the face moves or turns. Finite and not the zero vector; readers normalise it. |
+
+The face is looked up by its name at every rebuild, on the body as it is just before the sketch step. The engine never guesses a replacement and never searches by similarity.
+
+`checkDocument` (`engine/src/model/document.cpp`) refuses with `bad_document`: a body that no earlier step creates, an empty face name, an `up` that is not finite or is the zero vector. The path reads `document.timeline[i].plane…`. The app checks the same with `sketchPlaneProblems` (`sketch-plane.ts`). `laterUsesOfBody` counts face sketches: when a step stops making a body, they lose their base.
+
+## 5.2 Frame rule and creation rule
+
+The **frame** (`PlaneFrame`: `origin`, `u`, `v`, `normal`) of a face sketch follows from the face's outward normal n, a point p of its plane and the stored `up`:
+
+| Quantity | Computation |
+|---|---|
+| origin o | n · (n · p): the world origin moved perpendicularly onto the plane of the face. It can lie beside the face. |
+| v | normalize(up − (up · n) n): `up` projected into the plane. |
+| u | v × n, so n = u × v (right-handed). |
+
+If |up − (up · n) n| < sin 1° (the stored `up` lies on the normal because the face has turned), the creation rule applies to the current normal and the step gets the warning `sketch_plane_turned`.
+
+The **creation rule** (`defaultSketchUp`) decides the `up` a new sketch stores:
+
+- A face within 1° of horizontal (|n · Z| ≥ cos 1°): u = normalize(X − (X · n) n), up = n × u. The top side has u = +X, v = +Y like the plane `xy`, the underside u = +X, v = −Y.
+- Every other face: up = normalize(Z − (Z · n) n); v points up the face.
+
+The rule exists twice in the code: in C++ (`engine/src/model/sketch_plane.cpp`, without OCCT, directly testable) and in TypeScript (`app/src/document/sketch-plane.ts`, so the app can store `up` at creation). The tests hold both sides to the same table, `tests/fixtures/engine/face-sketch-frames.json` (tolerance 1e-12), so they cannot drift apart.
+
+## 5.3 Behaviour of the engine
+
+Sources: `engine/src/features/sketch.cpp` (`SketchKind`, `resolvePlane`), `engine/src/model/face_geometry.cpp` (`planeAndNormalOf`, `projectFaceEdges`), `engine/src/model/sketch_plane.cpp` (`faceSketchFrame`, `defaultSketchUp`).
+
+1. **Resolve the plane.** Origin plane: fixed frame. Face: the body state before the step, `NameIndex::resolve` with `RefUse::Single` (rules in 8.3), then `planeAndNormalOf` (only the plane and the outward normal, not the expensive `facePlaneOf`), then `faceSketchFrame`.
+2. **Project the border edges.** `projectFaceEdges` delivers the face's border edges in sketch coordinates (5.5).
+3. **Solve.** The sketch is solved with the frame and the projected geometry; `StepStatus.frame` and `StepStatus.projected` come with the answer.
+4. **Extrusion.** A region of the sketch is built with the existing `extrudeRegion` on the sketch's frame; joining (`joinInto`) works with a start cap that is coplanar with the body face (as when extruding a face, `mergeSameDomain`).
+
+`StepStatus.frame` exists for every sketch step with a resolved plane, always for origin planes.
+
+## 5.4 Cache key
+
+The key of a sketch step in the rebuild cache (`SketchKind::key` in `engine/src/features/sketch.cpp`) begins as before with `sketch`, the plane and the sketch as JSON.
+
+- **Origin plane:** unchanged, byte-identical to the key before protocol 6. The mesh keys of existing documents therefore stay the same.
+- **Face:** additionally the resolved frame and the projected geometry as exact numbers (with the mark `turned` when the axes were chosen again) or, when the plane was not found, the problem (`unresolved`). If the body changes so that frame and border edges stay the same, the sketch comes from the cache; if the face moves or its edges change, it is solved again.
+
+## 5.5 Projected geometry as fixed geometry in the solver
+
+The sketch stores **no** list of projected edges. The engine works out the face's border edges anew at every rebuild; a stored list could not represent edges that a later change adds to the face.
+
+Types (`ProjectedGeometry`): `ProjectedPoint`, `ProjectedLine`, `ProjectedCircle`, `ProjectedArc`, each list sorted by id.
+
+| Id | Meaning |
+|---|---|
+| `@edge:<edge name>` | Line, circle or arc: a border edge of the face. |
+| `@vertex:<vertex name>` | A vertex of the body (end point of lines and arcs; edges that meet there share it). |
+| `@center:<edge name>` | Centre of a circle or arc. |
+
+The names are the persistent names of edges and vertices. A tie therefore follows the face when the body changes, as long as the edge keeps its name.
+
+Rules in the solver (`engine/src/sketch/sketch.hpp`, `sketch_solver.cpp`, `engine/src/model/document.cpp` `readSketch`):
+
+- **Fixed geometry.** Points, lines and circles with `fixed`: all values are constants of the solver, no unknowns (like a fixed point). The parameters are in a fixed order: own elements in list order first, then the projected lists by id. The order is binding because results depend on it.
+- **Ordinary, symmetric constraints.** Own geometry is tied to projected geometry with the normal constraints and dimensions (`coincident`, `pointOnCurve`, distances …). All constraints are solved together in one solver run. A contradiction is an ordinary, named solver error (`sketch_conflicting`).
+- **Own lines and circles** use only own points (otherwise `bad_document`); the tie is a constraint.
+- **Fixed references only.** A constraint that refers only to fixed references and projected geometry has nothing to solve and is refused (`bad_document`); so is a driving dimension (`driving: true`) on them. A **reference dimension** (`driving: false`) on fixed references only (projected geometry, `@origin`, `@axisU`, `@axisV`) is allowed, e.g. the length of a projected edge: the engine never gives it to the solver and measures it after solving. The app therefore creates such a dimension directly as a reference dimension and shows the notice `fixedReference`; for a constraint made only of fixed things it shows `fixedConstraint` (`dimension-tool.ts`, `constraint-tool.ts`).
+- **Arcs.** A projected arc is drawn and is a snap target. Its end points and its centre can carry constraints. The arc itself is no reference of constraints: a reference to it is treated like a missing reference (see "Lost tie"). Projected lines, circles and arcs bound regions like own curves (5.9).
+- **Automatic snap points.** The drawing tools snap onto snap points of curves, projected ones included: 25, 50 and 75 % of the length of a line or of the arc length of an arc, and the four quarter points of a circle (+u, +v, −u, −v in the sketch frame; `viewport/sketch/fractions.ts`). The tolerance is a fixed number of screen pixels (that of an existing point, 9 px) and is never worked out from the zoom or the camera distance; existing points and the origin win, a snap point wins over the bare "on the curve" (`screens/sketch/snap.ts`). A point on a snap point of a line or circle gets the constraint `pointOnCurve` to that curve; on an arc it only takes the position (the arc is no reference). Only while a drawing tool is active and the pointer is near a curve does exactly that curve show its snap points, as small dots; the select tool does not snap.
+- **Not projected:** ellipses and splines.
+- **Not draggable.** A drag on a projected point is `bad_message`; the app never drags or deletes projected geometry. Projected points and elements are not listed in `sketchSolveResult.points`, `circles` and `entities`.
+- **Lost tie.** A constraint with an `@` id that the projected geometry does not (or no longer) have is left out and named with the problem `projected_lost`; the rest of the sketch is solved. In the result it has the state `lost`. The same holds for projected geometry that exists but is of another kind than the constraint needs (the edge of that name is now an arc instead of a line, or the reference names the arc itself): the constraint is left out, and the whole `model.sync` is never refused with `bad_document`. Nothing is re-attached or guessed.
+
+## 5.6 Problems
+
+| Code | When | `refs` |
+|---|---|---|
+| `reference_lost`, `reference_ambiguous` | The body does not have the face at this point of the timeline (lost) or several pieces of it are left (ambiguous, 8.3); with exactly one piece the sketch takes it. The sketch step is `error`, has no frame and no projected geometry. Replaces `face_not_found` for `model.sync`. | body id, face name |
+| `face_not_planar` | The face is not planar; sketches lie on planar faces only. | body id, face name |
+| `upstream_failed` | The body or the face comes from a step that failed. Extrusions from a failed sketch fail too. | the failed step |
+| `sketch_plane_turned` | Warning: the stored `up` lies within 1° of the normal; the axes were chosen again as at creation. "Choose sketch plane again" stores a new `up`. | body id, face name |
+| `projected_lost` | Warning: constraints or dimensions refer to projected geometry the sketch does not have at this point (the edge is gone or renamed, or the sketch lies on an origin plane) or that is of another kind than needed (a projected arc as a reference, an edge of the same name that is now an arc instead of a line). Those constraints are left out. | the constraints left out, then the missing or wrong ids |
+| `projected_too_many` | The face has more projected points, lines, circles and arcs than `maxProjectedGeometry` (10,000). Only this sketch step fails, without a frame; `values`: `count`, `allowed`. | body id, face name |
+| `extent_exceeded` | Own geometry reaches beyond `maxModelExtentMm` after solving, for example a point on a projected corner far from the frame origin. Only this sketch step fails. (Projected geometry beyond `maxProjectedReachMm` would give the same problem without a frame; a body within the model extent never reaches that.) | the element |
+
+**Limits.** Own elements and constraints of a sketch count against `maxSketchGeometry` and `maxSketchConstraints`, projected elements separately against `maxProjectedGeometry` (the same size). The 500 m limit (`maxModelExtentMm`) holds for own geometry in sketch coordinates and for world coordinates. Projected geometry is exempt from it in sketch coordinates: the frame origin is the world origin dropped perpendicularly onto the plane, so a point of a face within the model extent lies up to √3 × 500 m from it. It only has to be finite and reach at most `maxProjectedReachMm` (1000 m). The document itself names no projected geometry; its check on opening and in `checkDocument` counts only own elements. What depends on the face therefore never fails the whole `model.sync`, only the sketch step with a named problem: a saved document that built does not become unbuildable.
+
+The app reads the state of a face sketch in `app/src/model/sketch-frames.ts` (`sketchPlaneState`). A sketch without a resolved plane is not opened; its plane is chosen again with the command `sketch.setPlane` (in the interface "Choose sketch plane again", one undo step, the 2D geometry stays).
+
+## 5.7 Protocol 6
+
+`protocol.version` rises from 5 to 6, `documentFormat` from 1 to 2 (3.14). New:
+
+| Where | Content |
+|---|---|
+| `BodyFacePlaneRef`, `PlaneRef` | Union of `OriginPlaneRef` and `BodyFacePlaneRef`. |
+| `StepStatus.frame` (`PlaneFrame`, optional) | Where the plane of a sketch step lies. |
+| `StepStatus.projected` (`ProjectedGeometry`, optional) | The face's border edges as fixed geometry; only for a face sketch with a frame. |
+| `sketch.solve`: `frame`, `projected` (optional) | With `plane.kind = bodyFace`, `frame` is required, with an origin plane it is refused (`bad_message`); `projected` only with a face. Both are the values of the last `model.sync`: the engine keeps nothing between commands and does not look the face up here. |
+| `sketchSolveResult.constraints` | New state `lost`. |
+
+Checks of `frame` (`checkedFrame`): all numbers finite, `u`, `v` and `normal` unit vectors within 1e-9, pairwise perpendicular, `normal` = `u` × `v`, otherwise `bad_message`; an origin beyond `maxModelExtentMm` is `limit_exceeded` (`modelExtent`). Checks of `projected` (`checkProjected`): ids of the right form and unique, lines, circles and arcs on their own points, numbers finite and at most `maxProjectedReachMm`, radii greater than 0 (`bad_message`); more than `maxProjectedGeometry` elements are `limit_exceeded` (`projectedGeometry`).
+
+**Why an older program refuses a file with a face sketch.** The file has format version 2 (3.14). A program with protocol 5 reads only version 1 and therefore refuses it with `newer_format` ("comes from a newer version") before it reads the content. A document with a face sketch must not be read wrongly in silence, as with `ExtrudeFeature.face` (4.1).
+
+## 5.8 Tests
+
+Engine: `engine/tests/unit/face_sketch_test.cpp` (region detection with crossings and touches, performance test with 10,000 lines, frame rule against the shared table, sketch on `f2:end` of the box with a circle, joined and as a new body, effects of a height change, cache with the same mesh key, lost, consumed and non-planar face, `checkDocument` refusals, projected edges and regions, tie to a projected corner, `projected_lost`, contradiction, `sketch.solve` with and without a frame, limits (`face sketch limits: …`: projected geometry beyond 500 m in sketch coordinates, own and projected elements counted apart, `projected_too_many`), no earlier region rule on faces), `engine/tests/unit/model_test.cpp`, `engine/tests/unit/limits_test.cpp`, `engine/tests/unit/project_file_test.cpp` (format version 2, version 1 readable). App: `tests/unit/document/sketch-plane.test.ts`, `tests/unit/model/face-sketch.test.ts` (also: no `model.sync` while a sketch is open), `tests/unit/model/model.test.ts` (`waitPlaneSteps` after a failed rebuild), `tests/unit/files/file-engine.test.ts`, `tests/unit/commands/face-sketch.test.ts`, `tests/unit/viewport/sketch-projected.test.ts` and the recorded engine answers in `tests/fixtures/engine/`.
+
+## 5.9 Region detection
+
+`findRegions` in `engine/src/model/profiles.cpp` works out the regions of a sketch (`sketchSolveResult.profiles`, `Region`). Since protocol 6 the engine cuts curves at every crossing and touching point; the message `profile_intersecting` no longer exists.
+
+**Input.** Lines, circles and arcs of the sketch, own and projected; construction lines do not take part.
+
+**Splitting.** Every curve is cut at each point where it crosses another curve, where an end point lies on another curve, and where two curves touch (are tangent). Pieces lying on top of each other count once: own curves before projected ones, otherwise the smaller id. The regions are the faces of this arrangement; holes as before.
+
+**Names from ids, never from positions.** They therefore stay while only dimensions change.
+
+| What | Name |
+|---|---|
+| Vertex with a point of its own | the point group: the first point in list order among the points joined by driving `coincident` constraints |
+| Crossing without a point of its own | `<a>*<b>` of the two curves, smaller id first (letter, then number); with `#1` and `#2` when they meet twice (line: along `p1`; two circles: `#1` is left of the line from the centre of `a` to that of `b`) |
+| Several vertices at one place | the smallest point group, otherwise the smallest crossing name |
+| Curve that is not cut | its own id |
+| Piece of a cut curve | `<curve>[<from>~<to>]`; lines from `p1` to `p2`, circles and arcs counter-clockwise |
+
+`Region.key` is made of the ids of the curves and pieces of the outer loop, sorted and joined by commas, then per hole `|` and its sorted ids, the holes sorted. `Region.outer` and `Region.holes` name curve ids only (a cut curve once per piece, projected ids included); the piece ids appear only in the `key`. A sketch whose curves neither cross nor touch gives byte-identical regions and keys as before the change.
+
+**`Region.determined`.** True when every curve of the outer loop and of the holes is fully determined; projected curves are fixed and count as determined. It needs the element states and is therefore false when the request had `diagnose: false`.
+
+**Pinched regions.** When a circle touches an edge from inside, a loop arises that touches itself at one point. `model/profile_face.cpp` splits it into simple wires that share that point.
+
+**Old documents.** A `ProfileRef` names the key of a region. If the engine does not find it among today's regions, it looks it up, exactly, among the regions of the earlier rule (`findRegionsWithoutCrossings`: curves that cross or touch without sharing a point are left out entirely; called in `features/extrude.cpp`). A frame around two crossing curves thus keeps its extrusion as a frame without holes. This lookup applies only when the key is missing and never guesses; otherwise it stays `profile_not_found`. It applies only to sketches on origin planes: documents of the earlier rule (format version 1) had no face sketches. It cannot be narrowed further: a document of version 1 becomes version 2 when it is opened, and nothing in the document says by which rule a key was made.
+
+**Performance** (measured values of the engine test `regions: 10000 lines, apart, in crossing chains and as a crossing grid`, taken in the test, not a promise): `findRegions` took 102 to 144 ms for 10,000 separate lines, 116 to 194 ms for 10,000 lines in crossing chains and 169 to 222 ms for a grid with 10,000 crossings. The bridge and component searches work without recursion so that large sketches do not fill the stack.
+
+**App.** When framing a face sketch the app waits only for the steps before the sketch (`planeSteps` and `waitPlaneSteps` in `app/src/model/model-sync.ts`), not for the whole rebuild. While a sketch is open (`ModelSync.hold`), nothing sends a `model.sync`: a later face sketch keeps the frame and the regions of the shown answer until the sketch is finished and the rebuild resolves them again. A face sketch therefore gets its frame before the hold (`openEditor` in `halfcube-model.ts`). A failed answer goes only to the callers that waited for it; the next call asks again.
+
+## 5.10 Sketch visibility, same plane, picking areas
+
+**`sketch.setVisible`** (`app/src/commands/builtin-sketch.ts`) shows or hides a sketch in the 3D view (the eye in the tree). Parameters: `sketch` (id of a sketch step) and `visible`. `withSketchVisible` (`app/src/model/doc-edit.ts`) sets `visible` on the sketch step and returns the same document when the sketch is already so or does not exist. The command makes exactly one undo step; if the call changes nothing there is no step (`changed: false` in the answer). An unknown sketch is `not_found`. A hidden sketch still offers its areas to the extrude command. If the command fails in the interface (`toggleSketchEye` in `MainWindow.tsx`), the interface shows error `HC-MAIN-025`.
+
+**`sketch.create` with `sketchPlane`.** Besides `plane` and `face`, `sketch.create` takes `sketchPlane`, the id of a sketch step. Exactly one of the three must be set, otherwise `invalid_params` (code `onePlane`). The new sketch lies on the same plane and has the same 2D frame as the source sketch: an origin plane is taken over; a face is checked like a chosen face (`facePlaneRef` in `halfcube-model.ts`) but gets the stored `up` of the source sketch (`copiedSketchPlane` in `app/src/document/sketch-plane.ts`). Equal sketch coordinates are therefore equal points in space. Failures: an unknown source sketch is `not_found`; a face that is no longer in the shown model, is not planar or was made too late is `refused` with `details.reason` (`face_not_found`, `face_not_planar`, `face_not_usable`); no sketch is created then.
+
+**Extrusion from areas.** When the extrude command confirms a new step made from areas of a sketch, it hides that sketch in the same undo step (`extrude-editor.ts`, `withSketchVisible`): its lines would otherwise lie on the new body. Undo shows the sketch again. A face input hides nothing, and editing an existing step never changes visibility.
+
+**Picking areas while selecting.** While nothing else uses the mouse, the view offers the closed areas of the visible, finished sketches (`restingProfiles` in `app/src/screens/main/profile-bridge.ts`; the open sketch is not included, a hidden one offers nothing). The view receives them through `setProfiles(profiles, { quiet: true })` (`ProfileOptions` in `app/src/viewport/types.ts`). In `quiet` mode (`three-profiles.ts`) an area has no fill at rest; only the hovered and the selected area are drawn, so without a pointer there is no fill. When picking (`choosePick` in `app/src/viewport/picking.ts`), sketch lines and edges come first; an area that does not lie behind the body beats the coplanar body face. A click into a circle on a face therefore picks the circle, not the whole face.
+
+# 6 The protocol in parts
+
+The protocol (the messages of the engine and the stored document) has one source. From it `protocol/generate.mjs` generates the TypeScript and C++ code and the JSON schemas. Every step kind lives in a file of its own, so that a new kind does not change a shared file. The protocol version is **9**. Protocol 7 brought the watchdog for hanging engine commands, protocol 8 formulas, suppressing and the rollback marker (6.3), protocol 9 the curve kinds of the sketch (6.4 and chapter 18).
+
+## 6.1 Sources and generated files
+
+| Source | Contents |
+|---|---|
+| `protocol/engine-protocol.json` | Head (`protocol.version`), constants (`documentFormat`, time limits, limits), error and problem codes, field groups, shared document types (`Quantity`, `Scalar`, `SketchData`, `Body` …), commands and messages |
+| `protocol/parts/<group>/<name>.json` | One file per step kind: `parts/sketch/sketch.json` (`SketchFeature`), `parts/sketch/sketch-curves.json` (the curve kinds of the sketch, chapter 18) and `parts/solid/extrude.json` (`ProfileRef`, `ExtrudeFeature`) |
+
+`node protocol/generate.mjs` writes from them:
+
+| Generated file | Contents |
+|---|---|
+| `app/src/engine/generated/protocol.ts` | TypeScript types, constants and the table command → reply |
+| `app/src/document/generated/document-schema.ts` | JSON schema of the stored document as a TypeScript value |
+| `engine/src/generated/protocol.hpp` | C++ constants, structs, JSON writers and readers |
+| `protocol/engine-protocol.schema.json`, `protocol/document.schema.json` | JSON schemas (draft 2020-12) |
+| `engine/src/generated/branding.hpp`, `installer/setup/Generated/*` | The product name from `branding/branding.json` |
+
+```
+node protocol/generate.mjs           writes the generated files
+node protocol/generate.mjs --check   exit 1 when a generated file is missing or differs
+```
+
+`--check` runs as `npm run check:protocol` and is part of `npm run ci:checks`. Generated files are never edited by hand or merged by hand after a merge conflict: merge the sources, generate again, commit both. With `--source-dir <folder>` and `--out-root <folder>` the generator reads and writes elsewhere; only its tests need that (`tests/unit/engine/protocol-parts.test.ts`).
+
+## 6.2 Structure of a part
+
+A part may have these sections, nothing else (apart from `$comment`):
+
+| Section | Effect |
+|---|---|
+| `documentTypes` | New types of the stored document. In the result they stand where `engine-protocol.json` has the placeholder `$parts` in `documentTypes`, in the order of the parts. |
+| `fieldGroups` | Named groups of fields that a type takes over with `"include"`. `TimelineStep` (in `engine-protocol.json`) gives every step the field `suppressed`. |
+| `unionVariants` | `{ "Feature": ["ExtrudeFeature"] }` appends variants to a union, also one defined elsewhere. |
+| `problems` | New problem codes (`{ "code", "doc" }`), after those of the main source. |
+| `commands` | New commands, after those of the main source. |
+
+The parts are merged in the order of their paths (plain string order, not the order of the file system). The order of the variants of `Feature` is that of the parts, which is why `parts/sketch/` comes before `parts/solid/`. A name, a variant or a code that two sources define stops the generator and names both sources; nothing is overwritten silently. The generator needs only Node.
+
+The skeleton of a part for a new kind (example `revolve`, without the fields of the kind):
+
+```json
+{
+  "documentTypes": {
+    "RevolveFeature": {
+      "include": ["TimelineStep"],
+      "doc": "…",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "revolve" },
+        "name": { "type": "string" },
+        "component": { "type": "string" }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["RevolveFeature"] },
+  "problems": [{ "code": "revolve_axis_on_profile", "doc": "…" }]
+}
+```
+
+In the document a new kind is a new union variant, and its fields are optional or new; older documents read unchanged, and the mesh keys of their bodies stay byte-identical.
+
+## 6.3 New in protocol 8
+
+| Place | Contents |
+|---|---|
+| `Quantity.expression`, new type `Scalar` | The text of the formula a value was calculated from (chapter 13). `value` counts; the engine never reads `expression`. `Scalar` is a number without a unit with the same field. |
+| `TimelineStep.suppressed` (field group) | `true` switches a step off (stored only while it is true). |
+| `HalfCubeDocument.rollbackBefore` | Id of a step; nothing is built from it on. An id that the timeline does not have is `bad_document`. |
+| `StepStatus.state` | Additionally `suppressed` and `rolledBack`. |
+| `model.sync.noCache` | Rebuilds every step and ignores the cache (for tests). |
+| `ModelResult.endedBodies` | Bodies that a step consumed or removed (`EndedBody`: body and step). |
+| Problems `reference_lost`, `reference_ambiguous`, `upstream_suppressed` | See 8.3 and 7.4. `Problem.reference` (`ReferenceIssue`) names step, field, stored name, body and the pieces. |
+| `BodyFace.refName`, `BodyEdge.refName` | The name a new reference stores when it is shorter than the name of the part (8.3). |
+
+`documentFormat` stays 2. Whether a document with a formula, a suppressed step or a marker is reported as damaged or as too new by a program with an older schema is still to be settled in the integration step and is not verified here.
+
+## 6.4 New in protocol 9
+
+The curve kinds of the sketch: arcs, ellipses, splines, conics, text and patterns, the centre line, the constraints `tangent`, `midpoint`, `concentric`, `collinear` and `symmetric` and the dimensions `arcLength`, `majorRadius` and `minorRadius`. Types, rules and the changes to the main source are in chapter 18, the engine in chapter 19, the app in chapter 20. `documentFormat` stays 2.
+
+For the sketch tools that change what is there, protocol 9 was extended without changing its version number: the curve kind ellipse arc (`SketchEllipseArc`, id letter `u`, list `ellipseArcs`), the dimension kind `offset`, the step kinds `trim`, `extend`, `break`, `fillet`, `chamfer`, `blend`, `offset`, `copy` and `ellipseArc`, the spline end value `"cut"`, the command `sketch.curveOps` with its answer `sketchCurveOpsResult`, the problems `offset_too_large` and `curve_not_found`, the limit `maxCurveCuts` and the fields `comment` and `favorite` of a parameter. Everything is in chapter 21; the engine in chapter 22, the app in chapters 23 to 25.
+
+For the constraints of the sketch (block 3), protocol 9 was extended once more without changing its version number: the constraint kinds `curvature` and `polygon`, the request fields `explain` and `proposals` of `sketch.solve` and the answer fields `explained`, `dropped` and `proposalsCut`, and the check of every solution. Everything is in chapter 26; the engine in chapter 27, the app in chapter 28.
+
+For the body steps (block 4), protocol 9 was extended a third time without changing its version number: twenty step kinds (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), the field group `BodyOperation`, the references `GeomRef`, the new fields of `extrude` and `SketchFeature.projections`. Everything is in chapter 29; the engine in chapter 30, the app in chapter 31. `documentFormat` stays 2.
+
+# 7 Engine: the register of step kinds
+
+Every step kind of the timeline (`sketch`, `extrude`, every later one) is a module under `engine/src/features/`. `Model::sync` (`engine/src/model/model.cpp`) knows no kind any more: it builds the timeline in order and asks, for each step, the kind that belongs to its `type`.
+
+## 7.1 The interface `FeatureKind`
+
+Source: `engine/src/features/feature.hpp`. A kind is a class with a default constructor that derives from `FeatureKind`:
+
+| Method | Job |
+|---|---|
+| `type()` | The protocol word of the kind (`"sketch"`, `"extrude"` …). Steps are dispatched by it. |
+| `buildsBodies()` | Whether the results are bodies with display meshes. The rebuild then adds the display accuracy to the key. Default: yes. |
+| `check(f, scan, path)` | Once per document, before building: structure of the step, references to earlier steps and bodies, limits. Throws `bad_document` (through `scan.bad`) or `limit_exceeded`; the whole `model.sync` then fails. Bodies the step creates are reported with `scan.create`. |
+| `needs(f, ctx)` | The earlier steps the step cannot exist without: the sketch of a region, the step that makes a body the step reads or changes (`ctx.creatorOf`), the step whose id a face name starts with (`stepOfName`). Steps that only changed a body earlier do not count. If one of them is suppressed, the step counts as suppressed. |
+| `key(f, ctx)` | The cache key from everything the step resolves at this point. Equal key, equal result. What `key` resolves (a plane, a face) it hands to `build` as a `Resolved`. |
+| `build(f, ctx, resolved)` | Builds the step and returns a `StepOutcome`: `status`, the bodies it creates or changes (body id and `BodyShape` with names), the bodies it ends (`ended`), and data for later steps (`StepData`, for example the regions of a sketch). |
+
+`StepContext` is the view of the running rebuild: the document, the path of the step, the display accuracy, the cancel check (`cancelled()`), earlier steps (`step(id)`, `data<T>(id)`, `failed(id)`), bodies as the steps before left them (`body(id)`), and `stateKey(body)` for keys.
+
+Rules the rebuild enforces:
+
+- A step with state `error` has no bodies and ends none; otherwise the rebuild ends with `internal`. A failed step leaves every body as it was.
+- The keys of existing kinds never change for existing documents: the mesh key of a body is a hash of the key (`shortHash`, FNV-1a, never changes), and the app keeps an unchanged mesh by its key.
+- A kind that reads earlier steps puts their keys (`StepRecord::key`, `BodyState::stepKey`) into its own, so a change further ahead reaches it.
+
+## 7.2 Registering: `HC_REGISTER_FEATURE`
+
+A kind registers itself in its own file, at the very end, outside every namespace and at the start of a line:
+
+```cpp
+HC_REGISTER_FEATURE(extrude, hc::features::ExtrudeKind)
+```
+
+The macro defines the function `hcRegisteredFeature_<name>()`. The register list is made at build time: `engine/CMakeLists.txt` collects `engine/src/features/*.cpp` (`file(GLOB … CONFIGURE_DEPENDS)`), `engine/cmake/FeatureList.cmake` reads the `HC_REGISTER_FEATURE(…)` lines from them and writes `feature_list.inc` (one line per kind, sorted by name, rewritten only when its text changes). `engine/src/features/registry.cpp` includes the list. A kind that registers twice stops the build. Why a generated list and not static self-registration: the linker drops object files of a static library that nothing refers to, and the kind with them.
+
+A new kind therefore changes **no** shared file of the engine. The test files are the exception: `engine/CMakeLists.txt` lists them one by one (section `halfcube-engine-tests`).
+
+## 7.3 What the rebuild does for every kind
+
+`Model::sync` asks `check` for each step (once, up front), then `needs`, `key`, `build`, and takes care of what is the same for all kinds:
+
+- **Rollback:** From `HalfCubeDocument.rollbackBefore` on nothing is built; the state is `rolledBack`.
+- **Suppression:** A step with `suppressed`, or with a suppressed step in `needs`, is `suppressed` and not built; dependent steps get the problem `upstream_suppressed` naming the step where the chain starts.
+- **Cache:** one entry per step from the previous rebuild; `noCache` ignores it. Before writing to the cache `Model::sync` checks the cancel check once more (chapter 9).
+- **Body state:** The bodies come from the `components` of the document, no longer from the `newBody` extrusions. Every step reads every body as the steps before it left it. Bodies a step ends are in `ModelResult.endedBodies`.
+- **Display:** the mesh of every body that is still there at the end, and the result.
+
+## 7.4 States and problems
+
+| `StepStatus.state` | Meaning |
+|---|---|
+| `ok`, `warning` | Built, with or without a remark. |
+| `error` | Failed; later steps that need it fail with `upstream_failed` or are skipped (`skipped`). |
+| `suppressed` | Switched off, or dependent on a step that is (`upstream_suppressed`); not built. |
+| `rolledBack` | Behind the marker; not built. |
+
+## 7.5 Files
+
+| File | Contents |
+|---|---|
+| `features/feature.hpp`, `feature.cpp` | `FeatureKind`, `StepContext`, `DocumentScan`, `Registry`, helpers (`makeProblem`, `exactNumber`, `shortHash`, `stepOfName`) |
+| `features/registry.cpp` | The register list from the generated `feature_list.inc` |
+| `features/sketch.cpp`, `sketch.hpp` | Kind `sketch`: resolve the plane (origin plane or body face), solve, regions |
+| `features/extrude.cpp` | Kind `extrude`: pull a region or a face up, new body or join |
+| `features/combine_ops.cpp`, `combine_ops.hpp` | `combine(target, tool, CombineOp)`: join, cut, intersect with name carry and checks; for every kind that combines bodies |
+| `model/profile_face.cpp`, `extrude_ops.cpp`, `face_geometry.cpp`, `mesh.cpp`, `shape_tools.cpp`, `sketch_plane.cpp` | Kernel operations: the face of a region, the prism and its names, planes and edges of named faces, the display mesh, small helpers, the frame rule of the face sketch |
+
+Tests: `engine/tests/unit/registry_test.cpp` (every step type of the protocol has exactly one kind in the register; the rebuild through the register gives the recorded answers byte for byte), `timeline_state_test.cpp` (suppression, marker, `noCache`, keys, ended bodies).
+
+# 8 Engine: naming, carrying and resolving
+
+Every face, edge and vertex of a body has a persistent name that the engine assigns itself. A step that refers to a part (the plane of a sketch, the face of an extrusion, later the edges of a fillet) stores that name. `engine/src/naming/` has two parts: **carrying** the names through an operation and **resolving** a stored name on the body.
+
+## 8.1 Names
+
+A name has the form `<step>:<role>[:<origin>]`, for example `f12:side:l7` or `f2:end`. The origin is always an identifier from the document (a sketch curve, a point group, the name of an input face), never a number of the kernel. If an operation cuts a part into pieces, each piece gets the name with `#1`, `#2` … appended, ordered by position (x, then y, then z). Pieces of pieces occur too (`#1#2`).
+
+## 8.2 Carrying (`naming/carry.hpp`)
+
+Every operation delivers its own history (what it removed, what became of each input part). The names travel over that history onto the result; `BRepTools_History::Merge` is never used, chaining across steps is the engine's own business. The rules hold for every operation that changes a body:
+
+- A part the operation leaves in place keeps its name.
+- A part it cuts into pieces gives each piece its name with `#1`, `#2` … by position.
+- Where parts of several inputs become one, the name of the input listed first wins (the body before the step's own parts, `carryBody`).
+- A part the operation removes loses its name.
+- Parts the operation makes from scratch are named after their neighbours (`nameTheRest`: `<prefix>:<names of the neighbours joined by |>`).
+- A part that becomes whole again from all pieces of one split name gets the name without `#` back.
+
+| Function | Job |
+|---|---|
+| `carryNames` | Carries the names of one kind of part over the history of an operation. |
+| `carryBody` | The same for a whole body; names of the step last. If a part finds no name, the step fails (`NamingLost` → `kernel_failed`) instead of inventing one. |
+| `unifyPass`, `mergeSameDomain` | Merge faces on one surface and edges on one curve, only where a face of the body meets one of the tool (names start with `<step>:`) or two pieces of a split face meet again. |
+
+Open observation: the names from `nameTheRest` contain the piece numbers of the neighbours (`f7:edge:f2:side:l1#1|f7:side:l14`); `baseName` cuts at the first `#`. Becoming whole again could merge such names. To be checked as soon as fillet and chamfer name edges.
+
+## 8.3 Resolving (`naming/resolve.hpp`)
+
+At every rebuild the stored name is looked up on the body as the steps before left it. There are exactly three rules, in this order, and nothing else:
+
+1. **A part carries exactly this name:** it is the part.
+2. **No part carries the name, but there are pieces of it** (the name with `#1`, `#2` … appended, also pieces of pieces): a reference to a **set** (`RefUse::Set`, for example the edges of a fillet) takes all pieces, because together they are the whole former part. A reference to **exactly one part** (`RefUse::Single`, for example the plane of a sketch or the face of an extrusion) takes the piece only if there is exactly one. Otherwise it fails with `reference_ambiguous` and names the pieces.
+3. **Otherwise** the reference is lost (`reference_lost`).
+
+Nothing is guessed: no part is chosen by position, shape, size or similarity, and a reference never moves to another part by itself. A failed reference stays in the document as it is until the user chooses the part again.
+
+| Part of `resolve.hpp` | Job |
+|---|---|
+| `NameIndex(parts).resolve(name, use)` | Returns a `Resolution`: `Found` (with the part or parts), `Ambiguous` (with the names of the pieces) or `Lost`. |
+| `NameIndex::shortestName(part)` | The name a **new** reference to the part stores: its name without trailing piece numbers if that shorter name resolves to the part as the only piece, otherwise its full name. It stands as `refName` in `BodyFace` and `BodyEdge` when it differs from the name. Piece numbers follow position and change when something changes further ahead; a reference keeps them only if it cannot do without. |
+| `referenceProblem(resolution, site)` | Turns a reference that was not found into the problem `reference_lost` or `reference_ambiguous` with `refs` (body, name) and `Problem.reference` (step, field, name, pieces). Nothing for a found reference. |
+| `isPieceOf(candidate, name)` | Whether `candidate` is a piece of `name` (`f2:end#1` yes, `f2:end1` and `f2:end#1:l3` no). |
+
+A step whose reference fails is `error` and has no bodies. A sketch whose plane is lost has no frame and no projected geometry. If the step that makes the name fails in the same rebuild, the dependent step fails with `upstream_failed` instead of `reference_lost`.
+
+## 8.4 In the app
+
+- `app/src/model/reference-names.ts`: `referenceName(part)` is the name a new reference stores (`refName` or `name`); `isNamedBy(part, stored)` says whether a stored name means a part.
+- `app/src/steps/extrude/extrude-reference.ts`: `inputReference(state)` recognises from the engine's answer (code and `Problem.reference`) whether the input of a step is lost or ambiguous. The pieces of an ambiguous input are marked in the view, never chosen (`pieceFaces`). "Choose again" only empties the field (`ExtrudeCommand.repick`); the stored reference stays until the user clicks a part.
+- The choice of the plane of a sketch maps `reference_lost` and `reference_ambiguous` to the refusals `notFound` and `ambiguous` (`screens/main/sketch-plane-pick.ts`); the sketch has no surface in the style of the dialog frame yet, its repair is "Choose sketch plane again".
+- Analyses resolve their targets in the engine; a lost or ambiguous target is reported as missing. The full name stays stored; the lookup accepts name and `refName`.
+- Regression frame: `engine/tests/unit/naming_regression_test.cpp`. Every case builds a model, changes something before the named parts and expects the same names or a named failure (`reference_lost`, `reference_ambiguous`, `upstream_suppressed`). Every new kind brings its cases.
+
+# 9 Engine: cancelling inside OCCT
+
+A cancel (`cancel`) acts on the running command through the cancel check (`CancelCheck`, two atomic reads, no lock). The algorithms of OCCT do not check it by themselves; they ask a progress indicator (`Message_ProgressIndicator`) whether to stop. `engine/src/kernel/interrupt.hpp` and `interrupt.cpp` provide that indicator for one piece of work.
+
+## 9.1 `kernel::Interrupt`
+
+| Method | Job |
+|---|---|
+| `Interrupt(cancelled)` | With the cancel check of the command. An empty check means: cannot be cancelled; the ranges are still valid. |
+| `range()` | The `Message_ProgressRange` for the next OCCT call, one range per call. The `Interrupt` must outlive the call. |
+| `stopped()` | Whether to stop. The first answer `true` is latched, so that OCCT and the caller see the same answer to the end. |
+| `throwIfStopped(what)` | Throws `EngineError` with the code `cancelled` ("<what> was cancelled.") when `stopped()`. |
+| `polls()` | How often OCCT asked (measurements and tests). |
+
+## 9.2 Where it is used
+
+- **Booleans** (`combine` in `features/combine_ops.cpp`): `BRepAlgoAPI…::Build(range)`.
+- **Mesh** (`model/mesh.cpp`): `BRepMesh_IncrementalMesh::Perform(range)`; in addition one query per face, in the grid search for the point of a face (`planeOfFace`, before every row) and every 256 edges.
+- **`Model::sync`:** one more query before writing to the cache.
+
+After **every** OCCT call with a range the caller asks `throwIfStopped` before it reads the result. A stopped call returns an unfinished result (a boolean with errors instead of a shape, a mesh with some finished faces) that OCCT reports like an ordinary failure. This way a stopped call never becomes a `kernel_failed`, never a step result and never a cache entry: the command ends with the error `cancelled`.
+
+**The mesh is set back.** The mesher writes the triangles of each face into the shape itself as soon as the face is done, also half-finished ones when the break comes inside a face. The shape is a cached step result whose faces earlier and later body states share, and the next call takes every matching triangulation for complete. `MeshWrites` (`mesh.cpp`) therefore records, before meshing, what OCCT writes into faces and edges (triangulations, edge representations, state flags) and restores it exactly after a cancel. After that the same work gives the same bytes as without a cancel (`engine/tests/unit/kernel_cancel_test.cpp`).
+
+## 9.3 What cannot be cancelled from inside
+
+`BRepPrimAPI_MakePrism` (pulling up), `BRepCheck_Analyzer` (417 ms for a plate with 625 holes), `BRepGProp` (volume and surface), `ShapeUpgrade_UnifySameDomain` (merging) and the preparation of the Delaunay triangulation in the mesher take no range. The caller asks `throwIfStopped` after them. What takes longer is still caught by the time limit of the main process: 3 s after the answer `cancelResult` with `state: "running"` it restarts the engine (`cancelGraceMs`).
+
+Measured on the development PC (test case `kernel cancel: a cancel that reaches the engine …`, which prints the times as a message; single values not re-measured here): a cancel in a join or in the mesh typically arrives after 18 to 160 ms, the worst case was 1.86 s for a plate with 625 holes. The limit of 3 s stays.
+
+The grid search in `planeOfFace` (up to 32 × 32 points against every edge of the face) takes seconds for a face with many holes (1.5 s for 625 holes). It can be cancelled, but it is expensive and runs at every new mesh and every face extrusion.
+
+# 10 App: the register of step kinds
+
+The app asks everything that is not the kind's own business (symbol, name in tree and timeline, whether it makes a body, which bodies it reads or changes, what it depends on, where its tool sits) in the register `app/src/steps/registry.ts` instead of writing `if (type === "extrude")` in shared code.
+
+## 10.1 One folder per step kind
+
+```
+app/src/steps/<kind>/
+  index.ts    default-exports the descriptor (defineStep)
+  ui.tsx      default-exports the UI module (defineStepUi)
+  …           command, dialog, form, messages of the kind
+app/src/i18n/de/<kind>.ts, app/src/i18n/en/<kind>.ts
+```
+
+`registry.ts` collects `steps/*/index.ts` with `import.meta.glob`; the folder is found by being there. The collection is made on first use, not when the file loads (the modules of the folders import code that imports `registry.ts` again). The list is sorted by `type` and does not depend on the order of the files. Two descriptors with the same `type`, or a module without a descriptor, stop with a message that names the type or the file.
+
+`StepDescriptor` (`defineStep<ExtrudeFeature>({ … })`):
+
+| Field | Job |
+|---|---|
+| `type`, `is(feature)` | The protocol word and the type guard of the kind. |
+| `glyph`, `label(feature)` | Symbol and name in tree and timeline. |
+| `glyphOf(feature)` | Optional: the symbol of a single step when it depends on how the step was made (pattern: one per layout; construction plane: one per method). Without the field `glyph` applies. `glyphOfStep` in `registry.ts` asks for it. |
+| `makesBody(feature)` | Whether the step makes a new body of its own. |
+| `affectedBodies(feature)` | Bodies the step works on without making them (the face it pulls up; the body it joins into). A failure of the step also shows at these bodies in the tree. |
+| `needs(feature, doc)` | The mirror of the engine's `FeatureKind::needs`: the steps that are deleted with it and whose suppression suppresses it. |
+| `changesBodies(feature)` | Bodies whose shape the step changes (a join), as opposed to those it only reads. |
+| `defaults` | Start values; a length starts at 10 mm. |
+| `toolbar` | Place and words of the tool in the toolbar (chapter 12). Without the entry the kind has no tool of its own. |
+| `subSteps(feature, text)` | The inner steps the timeline shows under the step (only the sketch). |
+| `defineCommands(registry)` | The commands of the kind in the command registry (the names that the command interface, shortcuts and tests call). |
+
+For a kind whose folder does not exist (a document of a newer version), `stepFor` returns the stand-in `unknownStep`: shown plainly, with a warning symbol and its own name, touching no body. It never throws; engine and document check say what is wrong with the step.
+
+## 10.2 The UI module
+
+`steps/<kind>/ui.tsx` default-exports `defineStepUi({ type, useCommand })`. `useCommand(context)` is a React hook that runs the kind's function command in the main window: start from the toolbar, from the selection and by key, the choice in the view, preview, drag arrow, Esc, dialog. It returns a `StepCommandUi` (`start`, `edit`, `cancel`, `repick`, `draft`, `editingId`, `overlay` …). `ui-registry.ts` collects `steps/*/ui.tsx` separately from the descriptors, so that document and tree code can look a kind up without loading its React code. `use-step-commands.ts` calls the hooks of all kinds on every render in the order of the kinds; the main window only knows "a function command is running" and "these commands can be started".
+
+## 10.3 Texts
+
+The texts of a kind are in `app/src/i18n/de/<kind>.ts` and `en/<kind>.ts`; the file is named like the kind and exports the texts as default. `i18n/core.ts` collects both folders with `import.meta.glob` and hangs them into the catalogue as `steps.<kind>.*`. The German file extends the interface `StepMessages` (`declare module "../types.ts" { interface StepMessages { <kind>: typeof <kind> } }`); the English one is typed against the shape of the German with `StepTexts<"<kind>">`, so the languages cannot drift apart. The folder also holds modules that are no step kind (`timeline.ts`: the texts for editing the timeline, chapter 14); only the file name as key counts.
+
+## 10.4 Why the document level stays per kind
+
+`app/src/document/` knows the rules of the kinds without the register of the app. Every kind has a rules file there, `app/src/document/kinds/<kind>.ts`, written with `defineKind` (type `KindRules`):
+
+| Field | Purpose |
+|---|---|
+| `refs(feature)` | Everything the step refers to, in the order of the document check. |
+| `operation(feature)` | What the step does with its body (`newBody`, `join`, `cut`, `intersect`, the target bodies). Absent for kinds that make no body through this field (sketch, hole, rib). |
+| `bodiesPerCopy` | Pattern and mirror: with `newBody` one body belongs to every copy. |
+| `reconcileBodies` | Brings the bodies of a step in line with its values when their number follows the values (pattern). |
+| `fieldSigns`, `plainLengths` | Sign rules of values by their path in the step, and lengths in mm that are plain numbers. |
+| `problems(feature, check)` | Rules that the references cannot state. |
+
+The table `KIND_RULES` in `kinds/index.ts` is written by hand. The compiler checks it against the union `Feature`: a kind without an entry, or an entry for a kind the protocol does not have, does not compile. `step-problems.ts` (called by `validate.ts`), `model-limits.ts`, `expression-bindings.ts` and `sketch-plane.ts` ask this table (`kindRules`, `fieldSign`); a new kind needs no code there. The checks of the extrusion are still in `extrude-input.ts`.
+
+Reason for writing it by hand: six end-to-end specs, the scripts and the desktop process load modules of the app directly in Node, where `import.meta.glob` does not exist; a module that calls it fails when it loads. So the document level must not reach the register of the app (`steps/registry.ts`) from any of those paths. The guard test `tests/unit/steps/node-safe.test.ts` walks the imports of those entries (type imports do not count) and names the chain that reaches a module with `import.meta.glob`.
+
+## 10.5 What is still tied to the kind Extrude
+
+The new kinds of block 4 go ways of their own and need none of this: every one has a file `<kind>-start.ts` in its folder with a function `<kind>ContextOf(model, t)` (for example `coilContextOf`, `holeContextOf`). It takes the store and the preview from the editor host of the model (`app/src/model/preview-host.ts`) and gives the context from which `start<Kind>Editor` and `edit<Kind>Editor` (for example `startCoilEditor`) build the editor of the kind. The step name of the kind is in its texts under `steps.<kind>.stepName`.
+
+Still tied to the kind Extrude are: `HalfCubeModel.startExtrude`, `startFaceExtrude` and `editExtrude` (`app/src/model/editors.ts`), `FeatureNames.extrude` (`model/texts.ts`) and `DevHooks.extrude` (`screens/main/main-model.ts`). The sketch keeps its special treatment in `screens/main/tree-model.ts` and `kind !== "sketch"` in `Timeline.tsx`, because it is the only kind with inner steps.
+
+# 11 App: sketch shapes and drawing tools
+
+Two more registers, by the same pattern: one file per entry, found by `import.meta.glob`, checked at load (duplicate ids stop it).
+
+## 11.1 Sketch shapes
+
+A **shape** says which points, curves and constraints a drawn shape puts into the sketch (line, rectangle, circle). The editor (`model/sketch-editor.ts`) opens a draft, lets the shape fill it, records the one sketch step, solves and commits the result.
+
+- Folder: `app/src/model/sketch-shapes/<shape>.ts`, register `model/sketch-shape-registry.ts`.
+- A file default-exports a `ShapeModule`: `id`, `step` (the kind of the sketch step the editor records and that names the shape, for example "Rectangle 2") and `build(draft, input)`. `build` throws `Invalid` when the input makes no shape.
+- The input is typed by the id: the module adds its entry to `ShapeInputs` from its own file (`declare module "../sketch-shape.ts" { interface ShapeInputs { arc: ArcInput } }`). Then `editor.addShape("arc", input)` is checked, and no shared list changes.
+- The draft (`ShapeDraft`) offers new ids (`id(kind)`), points (`newPoint`, `point(input)`), lines, constraints and dimensions; `sketch` may also be filled directly.
+- A new shape needs a part of the protocol (`protocol/parts/sketch/sketch.json`: sketch step kind), a check in the document and a value in `SubStepKind` (`screens/main/timeline-model.ts`); the commands in `commands/builtin-sketch.ts` call `editor.addShape(id, input)`.
+- A shape can also describe itself as a command (`command`), rule what deleting its elements does (`removal`) and ask for a normal form of its sketch (`normalize`); `ShapeDraft` knows all curve kinds, `Invalid` can carry a code. All of it is in 20.1.
+- A shape only adds. What changes, replaces and removes (trim, fillet, offset, move) is a **modify module** with a register of its own in the same pattern (`model/sketch-modify/<module>.ts`, `model/sketch-modify-registry.ts`); it is in chapter 23.
+
+## 11.2 Drawing tools
+
+- Folder: `app/src/screens/sketch/draw/<tool>.ts`, register `screens/sketch/draw-registry.ts`.
+- A file default-exports a `DrawToolModule`: `id`, `key` (an upper-case letter or a digit, unique among the tools), `glyph`, `draws` (whether it draws geometry: then it gets the square pointer with symbol and snaps to the snap points of curves), `order` (order in toolbar and menus), `toolbar` (group and whether it has a button of its own), `repeatable` (whether the Space bar switches the tool on again, chapter 16; **mandatory**, the register stops at load if a module does not say `true` or `false`) and `create(ctx)`, which returns the state machine of the tool (`Tool`).
+- The id enters the type `DrawToolId` from the tool's own file (`declare module "../tool.ts" { interface DrawToolIds { circle: true } }`), so do the hints (`DrawPromptIds`).
+- The toolbar of the tab "Sketch" (`SketchToolbar.tsx`) builds its groups from this register, with the same rules as the tab "Body" (chapter 12). The constraints are still built-in tools (`BuiltinToolId`).
+- The test `tests/unit/sketch/sketch-cursor-session.test.ts` expects exactly today's drawing tools; with a new one it has to be adjusted deliberately.
+- Tools with a fixed number of clicks inherit from `MultiPointTool`, a spline ends with `Tool.finish`, and `toolbar.family` orders the group menu by kind. The details are in 20.2.
+- The modify tools live in the folder `app/src/screens/sketch/modify/<tool>.ts` (second glob in `draw-registry.ts`), with `toolbar.group: "modify"`, `draws: false` (they show the normal arrow, not the drawing pointer) and `repeatable: true`. They call their modify module through `modifyThrough` and ask the engine through `curveOpsThrough` (chapter 23).
+
+# 12 App: the dialog frame and the toolbar
+
+## 12.1 The dialog frame
+
+`app/src/ui/feature-dialog/` is the shared frame of all function dialogs. A kind supplies its **fields as data** (`FieldSpec`, `types.ts`); the frame draws them in the one look of all function dialogs (one row per field, the name on the left, the control on the right) and never writes the scaffold of a row.
+
+| Part | Job |
+|---|---|
+| `FeatureDialog.tsx` | The floating window with notch and close button, head (symbol, title), one row per field, a message line under the fields with room for the longest possible message from the start (`messageReserve`, two lines if not given), **Cancel** and **OK**. Confirms on Enter. No row moves when a message, a hint or a problem comes or goes. Head and buttons stay in place, the rows between them scroll (below). `FeatureDialogPanel` and `PickHint` for the message with failure box and the hint bar of the choice. |
+| `failure.ts` | `FeatureFailure` (`headline`, `reason?`, `code`, `details`), `failureBlocks` (the reason first, then the details), `failureReserveOf` (the texts for the room of the folded box that is kept free). All kinds, Pattern too, hand in their message as a `FeatureFailure`. |
+| `fields.tsx` | The field kinds: `NumberField` (length, angle, number; a `ValueField` with formulas), `PickField` (selection field), `ChoiceField` (choice), `OperationField` (new body / join / cut / intersect), `CheckField`. |
+| `types.ts` | `PickKind` (`profile`, `face`, `edge`, `body`, `axis`, `plane`, `point`), `FeatureOperation`, the field types. |
+| `keys.ts` | Key rules: Enter confirms (except on a plain button), who takes the keyboard (`useTakeKeyboard`: when opening and when the choice changes, never from a text field outside the dialog), Esc (`useEscapeToCancel`: for the whole command, also before the window opens). |
+| `number.ts`, `validate.ts`, `operation.ts`, `pick.ts`, `defaults.ts` | Reading a number field with the names of the document, checking the fields, offering the operations, the text of a selection field, `FEATURE_START_LENGTH` (10 mm). |
+
+**"Reference lost" in the frame:** A `PickField` with `lost: { onRepick, kind, text?, tip? }` draws itself red with the symbol of the broken link (`linkOff`, `ui/glyphs/reference.ts`), the text "Reference lost" (for `ambiguous` "Ambiguous: N pieces") and the button "Choose again". `data-lost` and `data-lost-kind` tell the reader of the DOM. The frame only draws; what is lost and what "Choose again" does is decided by the command of the kind.
+
+**A message under the window:** A kind hands the `FeatureDialogPanel` a `FeatureFailure`. `headline` says briefly what failed ("No preview possible", "Coil not applied"), and never the reason. `reason` is the reason in plain words, `code` the label (`HC-<KIND>-<PROBLEMCODE>`, `…-ENGINE` when the engine failed, `…-INVALID` when an input was refused), `details` the rest (the lead sentence, the engine's own line as a `copyOnly` block). `ErrorNotice` (`app/src/ui/ErrorNotice.tsx`) shows the headline with the code in brackets and the arrow "Show details" / "Hide details". Behind the arrow the reason is the first paragraph, then the details (`failureBlocks`). "Copy" puts the whole text on the clipboard (`buildErrorText`, `ui/errorText.ts`: headline, all blocks including the `copyOnly` blocks, code, version, environment, time), also while the details are folded. Pattern works like the other kinds. One special case: if the document check refuses the values and the dialog has no words of its own for it (`InvalidReason` with `kind: "document"`), the message line in the window says the reason in the language of the interface (`invalidWords`). The sentences of the check itself (English, with paths in the document) are only in the copied text: `invalidFailure` in `app/src/steps/pattern/pattern-messages.ts` puts them as a `copyOnly` block under `HC-PATTERN-INVALID`, and the unfolded box does not show them.
+
+**Room and scrolling:** The window is 372 px wide, stands top left in the view under the context badge and never grows taller than the room `FeatureDialogPanel` leaves it. The head with the title and the buttons **Cancel** and **OK** stay in place, the rows between them lie in a `ScrollArea` (`app/src/ui/ScrollArea.tsx`). Its bar lies over the content and takes no room; it appears only when there is something to scroll, while scrolling, on hover and while dragging. A negative margin with equal padding puts its thumb at the edge of the window. Under the window `ErrorNoticeReserve` keeps the room of a folded notice free from the start (invisible, as tall as the longest possible text; the kinds name their headlines with `failureReserve(t, kind)`, in the language of the interface). The window shrinks for it, and nothing jumps when a failure comes or goes. If the room under the window does not suffice for unfolded details (less than `LEAST_DETAILS_ROOM`, 88 px), the notice grows upwards over the lower part of the window, and its details scroll inside it.
+
+**The message line in the window:** Under the fields (under the field that `messageAfter` names, otherwise under the last) stands the line with the hint or with the reason why OK is off (`message`). From the start it has the room of the longest message the kind can show: the kind lists all its hints and refusals in `messageReserve`, and the texts lie invisible in the same cell, so no message moves a row. What every number field says about a text it cannot read comes from `quantityReserve` (`app/src/steps/common/message-reserve.ts`); it counts all formula errors too (`expressionReserve`), because they appear while the user types. Pattern puts its list together in `patternMessageReserve` (`pattern-messages.ts`): the hints of all three layouts, the errors of the count fields and `quantityReserve` for length and angle.
+
+**What stays with the command of the kind:** the preview of the values through `model.sync` and the one undo step at OK. The frame only calls `onConfirm` and `onCancel`.
+
+## 12.2 The toolbar register
+
+`app/src/screens/main/toolbar-registry.ts` (types in `toolbar-types.ts`). A toolbar knows no tool by name; the row is made from the register.
+
+- **Groups:** tab "Body": `create`, `modify`, `construct`, `inspect`, `insert`; tab "Sketch": `create`, `modify`, `dimension`, `constraints` (`TAB_GROUPS`). A group without a tool is not shown.
+- **Registering a tool:** A step kind puts it in with `toolbar` in its descriptor (`{ group, rank, button, repeatable, label, tip }`); it then starts the function command of the kind (`stepTool`). A tool that is no step kind (new sketch, an analysis, a measurement) is a module `screens/main/toolbar/<name>.ts` that default-exports `defineToolbarTools({ id, group, rank, button, repeatable, glyph, label, state, … })`.
+- **`repeatable` is mandatory:** Every tool says whether the Space bar may start it again (`ToolbarSlot.repeatable: boolean`, chapter 16). `buildToolbarTools` stops if a module does not say it; for a step kind the type enforces it. `true` is for a tool that starts a command of its own (a function, a new sketch), `false` for one that only opens a menu or chooses something (`toolbar/analysis.ts`).
+- **Button and focus:** The button components `Tool`, `MenuTool` and `CompactTool` in `Toolbar.tsx` set `onMouseDown={releaseFocusOnPress}` (`app/src/ui/pointer-focus.ts`). A mouse click does not leave the focus on the button, or the button would take the Space bar for itself (chapter 16). Tab, focus ring, Enter and Space on the button stay untouched.
+- **Limited buttons:** A group shows at most `MAX_GROUP_BUTTONS` (4) tools with `button: true` as buttons, a group of small buttons (the constraints) `MAX_COMPACT_BUTTONS` (8). All others stand in a menu that the name of the group opens (`layoutGroups`, `GroupMenu` in `Toolbar.tsx`). A group in which no tool carries `button` still shows the first one (never only a name).
+- **The group menu in columns:** `GroupMenu` (`Toolbar.tsx`) lays the sections out with `menuColumns` (`screens/main/menu-columns.ts`, pure, test `tests/unit/screens/menu-columns.test.ts`) in as few columns as the height under the button asks for. A section (a family) is never split, the order stays (first column down, then the next), the columns are balanced (`pack` searches the smallest column height by bisection). It works with fixed heights: an entry `MENU_ENTRY_PX` (32), an entry with a second line `MENU_ENTRY_WITH_HINT_PX` (46), a separator `MENU_SEPARATOR_PX` (9), the box `MENU_BOX_PX` (10) and the column width `MENU_COLUMN_PX` (296). The upper limit of columns is the number of sections and what the window width allows (`MENU_MAX_COLUMNS` is only the default of `menuColumns`; `GroupMenu` passes `Math.floor((window.innerWidth - 2 × MENU_MARGIN_PX) / MENU_COLUMN_PX)`). If even the largest number of columns does not suffice, the menu scrolls inside. The second line of an entry (`menuHint`, `toolbar-registry.ts`) is the reason a tool is blocked (`state.unavailable`); otherwise the tooltip, but only if it says something other than the name (without a key it equals the name and gives no line). `FloatingMenu.tsx` handles the keys: Esc closes the menu and stops the event (`stopPropagation`), Tab closes it, Up and Down run with `nextMenuIndex`, Left and Right change with `menuColumnStep` (`ui/menu-keys.ts`) to the next column and take the entry whose middle is nearest to that of the current one (entries that cannot be taken are skipped, a column without a takeable entry is passed over). The columns carry `data-menu-column`.
+- **Planned tools:** One without `state` stays as a greyed-out entry with "Comes in a later version." (`toolbar/planned.ts`); when built, the entry moves to the descriptor of the kind and is deleted there.
+- **Lock by a running command:** `commandRunning` ("Confirm or cancel the open function first.") locks tools that would get in the command's way, such as "Sketch".
+- The tab "Sketch" (`screens/sketch/SketchToolbar.tsx`) builds its view with the same rules from the drawing tools (chapter 11) and draws them with the same group component.
+
+# 13 App: expressions
+
+The app calculates formulas; the engine reads only numbers. A value is a `Quantity` or `Scalar` with `value` (counts) and optionally `expression` (the text `value` was calculated from). A number without a formula has no `expression`: documents, mesh keys and files without formulas stay as they were.
+
+## 13.1 Building blocks (`app/src/document/`)
+
+| File | Job |
+|---|---|
+| `expressions.ts` | Tokenizer, parser (recursive descent) and evaluator with dimensional analysis. Pure functions, no `eval`: the text is only ever read here. Errors carry code, position and length and the message `expression.error.<code>`. |
+| `expression-graph.ts` | Dependency graph over named values (parameters, dimensions `d0`, `d1` …, fields of steps): order of calculation (Kahn's algorithm), cycles, recalculation of what a change touches. All walks are iterative, so a long chain in a hostile file does not fill the stack. |
+| `expression-input.ts` | What a value field does with the typed text: `parseValueInput` (length and angle), `parseScalarInput`. A number with a unit is still read by `quantity.ts` and stored without `expression`; only a real formula keeps its text. `NameScope` supplies the names and reports a cycle while typing. |
+| `expression-bindings.ts` | Formulas in the document: `collectSlots` (every value that is named or has a formula), `settleExpressions` (calculates all formulas in the order of their dependencies and writes the results into `value`, in the same document, so in the same undo step), `documentScope` (the names for a field), `removalRefusal` (what prevents a value from disappearing that a formula needs), `recalculateOpened`, `expressionProblems` (the file check), `renameInFormulas`. |
+| `parameter-names.ts`, `parameters.ts` | Names of the dimensions (`d` + number) and the parameters of the document (commands `parameter.add`, `.set`, `.rename`, `.remove`; there is no user interface). |
+| `model/expression-texts.ts` | The words for refusals (`bindingRefusalText`) and the note after opening (`recalculatedText`). |
+
+**The language of formulas:** grammar and rules are in the head of `expressions.ts` (precedence, numbers without a unit, trigonometry in radians, separators, names, limits: `MAX_EXPRESSION_LENGTH` 1000, `MAX_EXPRESSION_DEPTH` 32). The text of a formula is stored with the document unit written in wherever a number without a unit met a length (`pinBareLengths`: "d0 + 5" becomes "d0 + 5 mm"), so that it means the same when the unit is changed later.
+
+## 13.2 When it is calculated
+
+- The store (`document/store.ts`) runs `settleExpressions` on every `commit`. If a formula gives an error or a value not allowed for its field (length 0 of an extrusion, negative diameter, angle between two lines above 180°), the commit is refused. The editors call it first themselves, so that they can refuse before solving and before asking the engine.
+- A sketch that is not open is not solved again when its dimensions follow a formula. Its stored point positions are only the start of the solver at the next rebuild, and the sketch is solved when it is opened.
+- On opening (`files/flow.ts`, `replaceWith`) `recalculateOpened` calculates every formula; if a stored value differs, the formula counts, and `host.recalculated(count)` shows the note in the status line. The document counts as opened that way, not as changed. A document with a formula that cannot be calculated fails the file check (`expressionProblems`).
+
+## 13.3 What the engine gets
+
+`app/src/model/engine-input.ts`: `withoutFormulas(data)` removes every `expression` next to a number `value` (a parameter with its own text keeps it, the engine has always read it); `forEngine(command)` applies it to `model.sync` and `sketch.solve`. `model/engine-link.ts` calls it for every request. The engine thus sees only numbers: if a formula changes without its result changing, it is the same work for the engine (its cache is keyed by what is sent), and an engine that does not know the field yet still reads the document. `document.pack` and `document.unpack` get the formulas: they belong in the file. That the new engine accepts `Quantity.expression` there is to be checked with a file with formulas in the integration step.
+
+## 13.4 Fields
+
+`ui/ValueField.tsx` reads with `names` (`ValueNames`: kind, `NameScope`, settings, sign rule) on every key press, turns red when the text is neither a value nor a formula, and shows the result in small type in place of the unit ("= 24 mm"); the size of the field never changes. The message belongs to the frame of the field (`readFieldText`, `quantityErrorText`). Used in: the dimension field of the sketch (`screens/sketch/SketchOverlay.tsx`, `session.dimNames()`), the fields while drawing (`TypedFields`, `NameScope` from `documentScope`) and the dialog frame (`ui/feature-dialog/number.ts`, `fieldNames`). An extrusion with the direction reversed stores the formula as `-(…)` (`signedDistance`); the field shows it again without the sign.
+
+# 14 App: editing the timeline
+
+Deleting, suppressing, rolling back and renaming a step. The rules are pure functions of the document; commands, menus and later the AI interface call the same ones.
+
+| Layer | File | Contents |
+|---|---|---|
+| Rules | `app/src/document/timeline-rules.ts` | `rollbackProblems`: the marker stands before a step the timeline has (the engine otherwise refuses with `bad_document`). |
+| Operations | `app/src/model/timeline-edit.ts` | `needsOf`, `dependentsOf`, `suppressedWith`, `planDelete`, `deleteSteps`, `withSuppressed`, `setSuppressed`, `rollTo`, `markerOf`, name checks (`stepNameError`, `bodyNameError`, `renameStep`, `renameBody`). |
+| Commands | `app/src/commands/builtin-timeline.ts` | `timeline.delete`, `timeline.setSuppressed`, `timeline.rollTo`, `timeline.rename`, `body.rename`. Every call is one undo step. Delete, suppress and marker are unavailable while a sketch is open (`needsNoOpenSketch`); renaming touches only a name. |
+| Display | `app/src/screens/main/timeline-edit-model.ts` | Which entries a menu has and why one is off (`editEntries`, `editBlockReason`, `renameBlockReason`, `lineAboveEntry`), what a step looks like (`stepLook`), where a dragged marker lands (`markerIndexAt`), what the delete question lists (`deleteSummary`). Without React. |
+| Flow | `app/src/screens/main/use-timeline-edit.tsx` | Connects menus, name field, question, marker and commands; a block (open sketch, running step) and a busy engine show a line in the status bar, every other failure the failure dialog with the codes `HC-MAIN-027` (delete), `-028` (suppress), `-029` (marker), `-030` (rename). |
+| Drawing | `Timeline.tsx`, `BrowserTree.tsx`, `StepEdit.tsx` | Menu, name field (`NameField`), signs for "suppressed" and "rolled back" (`StateMark`: never colour alone), marker (`RollMarker`: pointer, arrow keys, Esc, one command on release). |
+
+**What depends on what.** The dependency of a step is the list `needs` of its kind (`StepDescriptor.needs`, the mirror of the engine). Nothing is guessed: a reference is never moved to another step when one goes away. In addition a step whose **formulas** use values of a disappearing step counts as dependent (it could not calculate its value any more); the formula of a parameter or of a staying step, on the other hand, prevents the delete (`removalRefusal`).
+
+**Block while a sketch is open or a step is running.** One rule says what waits; the menu, the keys and the marker ask it, so none of them starts something the model would refuse.
+
+- `editBlockReason(block)` (`timeline-edit-model.ts`, `block` = `{ sketchOpen, commandRunning }`) returns `"SketchOpen"` (first), else `"StepRunning"` (a command with a dialog of its own is running), else `null`. It blocks deleting, suppressing, rolling back and "Choose again".
+- `renameBlockReason(block)` is the rule of renaming: only `"StepRunning"`. A name is no part of what is built, so "Rename" stays on while a sketch is open.
+- The menu (`editEntries`) leaves a blocked entry in place, grey, with the reason (`reasonText`: `steps.timeline.menuReason<Reason>`) as hint text and `aria-description`.
+- The keys and the marker report the block before anything else, in `use-timeline-edit.tsx`: `refuse(reason)` writes `reasonText(t, reason)` with `tone: "warning"` into the status bar and returns `true`. `askDelete` and `moveMarker` call `refuseWhileBlocked()` (rule `editBlockReason`) first, so there is neither the question nor a command. `startRename` calls `refuseRenameWhileBlocked()` (rule `renameBlockReason`) before `setRenaming` opens the field; this holds for F2 (timeline and browser) and for the menu entry.
+- The marker gets the block as properties: `markerBlocked: string | null` (the reason in words) and `onMarkerBlocked`. `RollMarker` (`Timeline.tsx`) starts no drag when `markerBlocked !== null` (`onPointerDown` only reports), reports a key that would move the marker (not at the edge, where nothing would move), shows the reason as hint text (`Tip` with a fixed place, nothing shifts), carries it in `aria-disabled` and `aria-description` and has the pointer `cursor-not-allowed`.
+- The codes `HC-MAIN-027` to `-030` therefore stand only for real failures: `run` shows the line `steps.timeline.busy` for the answer `busy` and the failure dialog for any other error. `needsNoOpenSketch` in the commands stays the second safeguard for paths that do not go through the interface.
+- `HC-MAIN-031` does not belong to the timeline but to the line type in the sketch palette: `onLineType` in `screens/main/MainWindow.tsx` calls `sketch.element.linetype` through `runCommand`. If the command fails, the window shows the error dialog with the title `sketch.palette.lineTypeFailed` (“Line type not changed”) and this code (20.3).
+- **Lines in the menu:** Every `EditEntry` carries `separatorAbove`. `lineAboveEntry(index, entry, separatorFirst)` decides: above the first entry there is a line exactly when the menu has an entry of its own before it (`separatorFirst`: "Choose sketch plane again" in the menu of a sketch, "Transparency" in the menu of a body row); above every later entry where it begins a group (Suppress, Delete, and Rename after "Choose again").
+
+**Deleting.** `planDelete` forms the closure (every later step that needs a deleted one, once, in timeline order), removes the bodies the deleted steps made and cleans up analyses (`pruneAnalyses`). A marker before a deleted step moves to the next remaining one. `DeleteImpact` names what goes and what changes; the question shows it with names, never with ids. The body entry in the tree is deleted by the same command through the step that made it.
+
+**Marker.** `rollbackBefore` is in the document (`rollTo(store, id | null)`; at the end nothing is stored). New steps are made at the marker: `insertionIndex` and `appendFeature` (`model/doc-edit.ts`) put them before the step the marker stands before and leave the marker where it is. `bodiesBefore` (`document/extrude-input.ts`) takes the bodies before the marker for a new step.
+
+**Names.** At most `MAX_NAME_LENGTH` (64) characters, not empty, no control characters; unique among the steps (of whatever kind) or among the bodies, regardless of case and spaces at the ends.
+
+**Repair ("Choose again").** `editEntries(doc, target, block, repair?)` puts the action `repick` first, set apart from `rename` by a line, when `repair` says that the input of the step is missing: `hasLostInput(status)` is true for state `error` and a code from `LOST_INPUT_CODES` (`reference_lost`, `reference_ambiguous`, the older `face_not_found`, and `profile_not_found` for an area the sketch no longer has), and the UI kind of the step can do it (`RepairInfo.repickable`, from `StepCommands.canRepick(type)`; a UI module says so with `StepCommandUi.repick`). A step that only builds on a failed one (`upstream_failed`) has no input of its own to choose and does not get the entry; sketches do not get it, because their kind has no such UI, and they keep "Choose sketch plane again". For a body row `repair` is the step that failed on that body (`row.failedStepId`, the one the double-click opens), not always the one that made it. Like every entry that changes something, it is off while a sketch is open (`SketchOpen`) or a dialog is running (`StepRunning`). `use-timeline-edit.tsx` calls `StepCommands.repick(featureId, type)`; that opens the dialog of the step (`ExtrudeCommand.edit(id, { repick: true })`) straight in the state of choosing: the field is empty, `OK` is off, the old reference stays stored until something is chosen (Cancel changes nothing), and the choice is one undo step with `OK`.
+
+**Note in analyses for bodies without a mesh.** `app/src/screens/main/analysis-unbuilt.ts` (pure functions, without React): `unbuiltBodies(doc, view, bodyIds)` names the bodies of the target of an analysis that the engine's answer does not have as a committed body (a preview of a dialog does not count) and whose creating step has the state `suppressed`, `rolledBack`, `error` or `skipped`, each with the reason `suppressed`, `rolledBack` or `failed` and, if all have the same, as the overall reason (otherwise `mixed`). Only a state the engine names counts: if a body is missing although its step is fine, the answer is still loading, and the entry says nothing about it. `unbuiltHint(unbuilt, names)` picks the sentence (`main.analysis.hint.unbuilt<case>`: one body names itself and its step, several only count, mixed reasons have a general sentence). `analysis-content.ts` fills `EntryStatus.unbuilt` with it, for face targets as for the curvature comb on edges; `AnalysisProperties.tsx` shows it as a note row (`analysis-hint-unbuilt`), with an info sign for a step switched off on purpose, with a warning sign for a failed one. The size of the properties does not change.
+
+# 15 App: view, opposite side and see-through
+
+Two functions of the 3D view (`app/src/viewport/`) that change nothing in the document: the button "Opposite side" and the see-through look while the right Alt key (AltGr) is held.
+
+## 15.1 Opposite side
+
+The button shows the target from exactly the opposite direction.
+
+| Part | File | Job |
+|---|---|---|
+| Calculation | `camera.ts`: `viewFromOppositeSide(view)` | Pure function, tested in Node. |
+| Camera | `three-viewport.ts`: `flipView(animate = true)` | Moves the view. Declared in `types.ts` (`Viewport.flipView`). |
+| Multiple views | `view-group.ts`: `ViewGroup.flipView` | Calls the active pane; every pane has its own button (`ViewportView.tsx` gives `OppositeButton` the `PaneViewport` of the pane). |
+| Button | `OppositeButton.tsx` | Symbol `flipSide` (`ui/glyphs/view.ts`), name `viewport.opposite`. |
+
+**The calculation.** `cameraBasis(view)` returns `forward`, `right` and `up` of the view. `viewFromOppositeSide` uses `viewFromOrientation(view, [...view.target], −forward, up)` to build the view that looks in the opposite direction and has the same `up`. That is a half turn of the camera about its own up vector: `forward` and `right` reverse, `up` stays. Target, distance and projection come from `view`. A roll is part of `up` and so stays as it is on the screen; at the poles the turn about the vertical goes into the azimuth and the roll is 0 (`viewFromOrientation`). The function works from every view and in both projections without case distinctions; applied twice it gives the starting view (`tests/unit/viewport/opposite-side.test.ts`).
+
+**The difference to a click on an axis end.** `viewFromAxis` always leads to one of the six standard views (`levelView`: a roll is dropped, the azimuth is a multiple of 90°). `viewFromOppositeSide` leaves the view otherwise as it is. For the four side views the same camera basis results as with `viewFromAxis` for the opposite end. Top and Bottom differ by 180° on the screen (calculated with `cameraBasis`, azimuth 0):
+
+| View | `right` | `up` |
+|---|---|---|
+| Top (`viewFromAxis(view, "+z")`) | +X | +Y |
+| Opposite side from Top | −X | +Y |
+| Bottom (`viewFromAxis(view, "-z")`, also the second click on "Top") | +X | −Y |
+
+**The camera.** `flipView` returns at once when the pane holds its viewing direction (`directionLock`, a coupled view; `setDirectionLock`, like every orbit). Otherwise it calls `moveTo(viewFromOppositeSide(this.animation?.to ?? this.view), animate)`. The starting point is the end of a running move, not the half-travelled view, so two quick clicks lead back. `moveTo` moves animated (`TRANSITION_MS`) and jumps when motion is reduced (`motionReduced()`).
+
+**The button.** `OppositeButton` takes `viewport` and `locked` (`pane.locked`). With `locked` it is `aria-disabled` and not `disabled`, so that it stays reachable with Tab and the hint is visible; `onClick` then does nothing, and `aria-description` and the hint text carry the reason (`viewport.multi.lockedTip`, with the name of the button in front). `ViewportView.tsx` puts it in the same column as `HomeButton`, below it. The start view button is missing in a coupled view (`pane-chrome.ts`: `home: !locked`); "Opposite side" stays there alone, dimmed. It does not depend on sketch mode. It shows no cube and no face, edge or corner of a body and does not follow the pointer.
+
+**Tests.** Unit: `tests/unit/viewport/opposite-side.test.ts`. E2E: `opposite-side.spec.ts`, `opposite-contrast.spec.ts`.
+
+## 15.2 See-through on a key press
+
+While the key is held, the view draws every body strongly transparent, with solid visible edges and dashed hidden edges. It is only a display: no command, no undo step, no change to the document or the settings.
+
+| Part | File | Job |
+|---|---|---|
+| State of the key | `see-through-key.ts`: `seeThroughAfter`, `attachSeeThroughKey`, `isTypingPlace` | Pure state function plus the binding to the window. |
+| Look table | `display-style.ts`: `SEE_THROUGH_LOOK`, `SEE_THROUGH_OPACITY`, `seeThroughOpacity`, `drawnLook` | What is drawn. |
+| Drawing | `three-viewport.ts`: `setSeeThrough`, `look()`, `shownOpacity`, `applyBodyOpacity`, `applyDisplayTo`, `syncGhostPasses`, `updateGround`, `configureRest` | Switches visibility and material. |
+| Multiple views | `view-group.ts`: `setSeeThrough` | Sends to all panes; it is in `replayOrder`, so a new pane takes over the state. |
+| Binding | `ViewportView.tsx` | One `useEffect` per group calls `attachSeeThroughKey((on) => group.setSeeThrough(on))`, in sketch mode too. |
+
+**The key.** What counts is the position of the key, not its character: `event.code === "AltRight"` (`SEE_THROUGH_CODE`). On a German layout Chromium sends `ControlLeft` and then `AltRight` with `key: "AltGraph"`; on a US layout `AltRight` has the `key` `"Alt"`. `seeThroughAfter(held, input)` decides:
+
+| Event | Result |
+|---|---|
+| `away` (the window loses the focus or is hidden) | off |
+| `keydown` of `AltRight` | `held \|\| !inField`: in a typing place it never starts (AltGr types @, €, brackets there), a held key stays on (key repeat) |
+| `keyup` of `AltRight` | off, also when the focus is in a field by then |
+| any other event that carries modifiers (pointer, wheel) | off when it was on and neither `altKey` nor `getModifierState("AltGraph")` is set (a lost `keyup` after Alt+Tab or a system dialog must not leave the view see-through); otherwise unchanged; never turns it on |
+
+`isTypingPlace(target)` is `keysBelongToTarget(target)` from `ui/typing-target.ts` (`input`, `textarea`, `select`, `[contenteditable='true']`, everything inside `[role='dialog']`, `[role='alertdialog']` or `[role='menu']`, a checkbox or radio outside dialogs not; an open menu owns its keys: Esc closes it first, the arrows move inside it, and the window's shortcuts wait) or an element with `isContentEditable`. The function dialog "Extrude" has `role="dialog"`, so the key does not work there while the focus is in it.
+
+`attachSeeThroughKey(apply, win = window, typing = isTypingPlace)` listens in the capture phase and passively to `keydown`, `keyup`, `pointerdown`, `pointermove`, `pointerup` and `wheel` of the window, to `blur` and to `visibilitychange`. It never prevents or stops an event: Alt + drag (orbit), Alt + Shift + drag (pan), Alt + mouse wheel (hidden hits) and AltGr + 8 or 9 (`[` and `]`, brush size of the selection mode Paint) work as before. `apply` is called only on a change; the returned function ends a look that is still on and removes all listeners.
+
+**The look table.** `drawnLook(style, seeThrough)` returns `SEE_THROUGH_LOOK` while the key is held, otherwise the look of the display style:
+
+| Field | Value | Effect |
+|---|---|---|
+| `faces` | `"ghost"` | Faces with `SEE_THROUGH_OPACITY` (`sharedOpacity.seeThrough`, 0.25, so 75 % transparency). A body that is more transparent itself keeps its value (`seeThroughOpacity(own)` = `min(own, 0.25)`). |
+| `edges` | `true` | Visible edges solid (style `bodyEdge`). |
+| `hiddenEdges` | `true` | Hidden edges dashed (style `hiddenEdge`). |
+| `silhouettes` | `true` | Outlines of curved faces. |
+| `linesSeeThrough` | `false` | Concerns selecting only and is never read from this look there. |
+
+**The face mode "ghost".** A ghost face is drawn in the opaque pass between the hidden and the visible edges, without depth test and without depth write, with a blend of its own (`CustomBlending`, `SrcAlpha` and `OneMinusSrcAlpha` on the colour, the alpha channel of the canvas stays). So every layer of every body shows through the ones in front, and the grid, axes and sketches show through too. So that the edges can still be told apart into visible and hidden, `syncGhostPasses` creates two extra passes per body (`GHOST_DEPTH_ORDER` before the faces: depth only; `GHOST_RESET_ORDER` after them: gives the depth back). They share the geometry of the body and are visible only while the look holds.
+
+**What rests or is hidden.** The test everywhere is `look().faces === "shaded"`: `updateGround` (ground shadow and mirror ground), `configureRest` (ambient occlusion and reflections of the rest image), `updatePrepassLayer` (the depth and normal passes for them) and `analysis.setSurfacesVisible` (the colour faces of Zebra and Curvature map; the lines of a curvature comb do not depend on it and stay). When the look ends, the shadow is made once again. Preview bodies of a command (`b.preview`) stay untouched. Switching uploads nothing; it only sets visibility and material.
+
+**Selecting never reads the look.** The selection in `three-viewport.ts` (hits under the pointer, selection by a ray, frames) reads `displayLook(this.displayStyle).linesSeeThrough`, so the look of the display style, never `drawnLook`. With the key held, a click hits what it hits without it.
+
+**Tests.** Unit: `tests/unit/viewport/see-through.test.ts` (look table, opacity, state of the key, binding). E2E: `see-through.spec.ts`, `body-transparency.spec.ts`.
+
+# 16 App: repeat last action
+
+The Space bar starts the command that was started last again, fresh, like another click on its button. There is no list of earlier commands and no recording of values; the window remembers exactly one id per area.
+
+| Part | File | Job |
+|---|---|---|
+| Logic | `app/src/screens/main/repeat-last-model.ts` | `RepeatMemory`, `decideRepeat`, `sketchIsBusy`, `isRepeatKey`, `focusZoneOf`. Without React and without DOM. |
+| Binding | `app/src/screens/main/use-repeat-last.ts` | Hook `useRepeatLast`: notes, listens for the key, reads the state of the window, starts and reports. |
+| Wiring | `MainWindow.tsx` | Owns `repeatMemory` (`useState(() => new RepeatMemory())`), gives `SketchSession` the option `onTool` and the toolbar `onToolStarted`, and calls `useRepeatLast`. |
+| Focus | `app/src/ui/pointer-focus.ts` | `releaseFocusOnPress`. |
+
+## 16.1 The memory
+
+`RepeatMemory` is a `Map` from area to id with `note(context, id)` and `recall(context)`. The areas (`RepeatContext`) are `"part"` (the tools of the tab "Body") and `"sketch"` (the tools of an open sketch). It is no part of the document and not persistent; there is one per main window.
+
+Who notes:
+
+- **Part, click:** `toolViews` (`toolbar-registry.ts`) wraps `run` of every tool with `repeatable === true`: first `onToolStarted(tool.id)`, then the start. This holds for the button and for the entry in the menu of a group.
+- **Part, other ways:** If a step is made another way than through the button (the key E), `use-repeat-last.ts` notes the kind that `stepCommands.creating` names, when `descriptorOf(kind)?.toolbar?.repeatable === true`. Changing an existing step (double-click) does not set `creating`.
+- **Sketch:** `SketchSession` calls `onTool(id)` at every choice of a tool (button, key, Esc, the start by the repeat key itself; not the tool the session begins with). `MainWindow` notes the id when `isRepeatableTool(id)`. Selecting (`select`) is never repeatable and leaves the memory as it was.
+
+## 16.2 The decision
+
+`decideRepeat(last, busy, targets, running)` checks in this order and returns `{ kind: "start", target }` or `{ kind: "idle", why }`:
+
+| Order | Condition | `why` |
+|---|---|---|
+| 1 | `busy` | `"busy"` |
+| 2 | `last === null` | `"nothing"` |
+| 3 | `last` is not among `targets` or `target.unavailable !== null` | `"unavailable"` |
+| 4 | `running === last` | `"already"` |
+
+`targets` holds only the repeatable commands of the area, so an id of any other origin never starts.
+
+- **Part** (`repeatInPart`): `targets` from `toolViews("body", …)` filtered by `view.repeatable`; `unavailable` is `view.state.unavailable`, else "Comes in a later version" when the button has no `run` yet. `busy` is `partBusy = commandRunning || pickingPlane || analysisPicking || analyses.menuAnchor !== null`. Start: first the line of the status bar, then `view.state.run(new DOMRect())`; the line comes first so that the message of a command that refuses at once (no flat face) is not covered by it.
+- **Sketch** (`repeatInSketch`): `targets` from `repeatableToolIds` (`sketch/tools.ts`: the drawing tools with `repeatable: true`, then `constraintToolIds`), `unavailable` always `null`. `busy` is `sketchIsBusy(state, finishing)`, so `finishing || state.inProgress || state.dimEdit !== null || state.typed !== null`; `running` is `state.tool`. Start: `session.setTool(id)`.
+
+The line of the status bar is `main.repeat.done` with the name of the tool (`view.label`; in a sketch `sketch.tools.<id>`), `tone: "info"`.
+
+## 16.3 The key and the focus
+
+`useRepeatLast` listens with `window.addEventListener("keydown", …)` (bubbling phase), then reads the state fresh and calls `isRepeatKey(event, facts)`:
+
+- `event.code === "Space"` (the key, not the character), without `ctrlKey`, `altKey` (so without AltGr too), `metaKey` and `shiftKey`; not `defaultPrevented`, not `repeat`, not `isComposing`.
+- `facts.zone !== "other"`: `focusZoneOf(target, document)` is `"page"` for `null`, `document.body`, `document.documentElement` and non-elements, `"view"` for `canvas,[data-view-area]`, otherwise `"other"`. In every other element (field, select, button, menu entry, tree row, dialog, the controls over the view) the Space bar keeps its meaning.
+- `!facts.inert`: `#root` carries `inert` while a modal dialog covers the window.
+- `!facts.menuOpen`: `menuIsOpen(document)` (`[role='menu'],[role='listbox']`).
+
+When the hook has started a command, it calls `event.preventDefault()`.
+
+**Buttons and focus.** A button that keeps the focus after a mouse click would take the next Space bar for itself and press itself again. So the tool buttons set `onMouseDown={releaseFocusOnPress}`: `preventDefault()` keeps the button from taking the focus, and whatever had it (a tree row, a field) is let go with `blur()`, except `document.body`. The click stays a click. The keyboard is untouched: Tab reaches the buttons, the focus ring shows, Enter and Space on a button press it.
+
+## 16.4 Declaring repeatable
+
+Every tool says whether it is repeatable; there is no default, so none becomes repeatable by accident.
+
+| Where | Field | Check |
+|---|---|---|
+| Step kind: `StepDescriptor.toolbar` (`StepToolbar`, extends `ToolbarSlot`) | `repeatable: boolean` | the type |
+| Tool module `screens/main/toolbar/<name>.ts` (`defineToolbarTools`) | `repeatable` | `buildToolbarTools` stops at load: "does not say whether it is repeatable" |
+| Drawing tool `draw/<tool>.ts` (`DrawToolModule`) | `repeatable` | `buildDrawRegistry` stops the same way |
+| Constraints | `isRepeatableTool(id)` | all `constraintToolIds` are repeatable, `select` never |
+
+The rule for the choice: `true` for a tool that starts a command of its own (a function, a new sketch, a drawing tool, the dimension, a constraint), `false` for one that only opens a menu or selects. Today `toolbar/analysis.ts` is the only one with `false`: the button only opens a menu, and a stray Space bar must not add another entry to the document. The placeholders in `toolbar/planned.ts` carry `true`, because they become repeatable as soon as they exist; until then they are grey, and the key does not start them.
+
+**Tests.** Unit: `tests/unit/screens/repeat-last.test.ts` (memory, decision, key and focus, every tool says it). E2E: `repeat-last.spec.ts`, `repeat-last-contrast.spec.ts`.
+
+# 17 Adding a new step kind: from start to finish
+
+The order in which a kind comes into being (example: `revolve`). Every item names the files.
+
+1. **Protocol.** `protocol/parts/solid/revolve.json` with `RevolveFeature` (`include: ["TimelineStep"]`, `type` as a `const`), `unionVariants`, new problem codes (6.2). `node protocol/generate.mjs` generates TypeScript, C++ and schemas; `node protocol/generate.mjs --check` must be green. The protocol version rises in the integration step that changes messages, not per kind. New stored kinds bring the next `documentFormat` (3.14); in the document the kind is a new union variant, older documents read unchanged.
+2. **Engine.** `engine/src/features/revolve.cpp` with a class of `FeatureKind` (`type`, `check`, `needs`, `key`, `build`) and `HC_REGISTER_FEATURE(revolve, hc::features::RevolveKind)` at the end (7.1, 7.2). Join, cut or intersect bodies with `combine` (7.5). Resolve references to faces, edges and vertices with `naming::NameIndex::resolve` and report them with `naming::referenceProblem` (8.3); name the new parts with `carryBody` and `nameTheRest` (8.2). After every kernel operation `BRepCheck_Analyzer` and a plausibility check (`kernel::inspectShape`, `checkResult`). Long OCCT calls get a range from `kernel::Interrupt` and ask `throwIfStopped` afterwards (chapter 9). The key contains everything the step resolves and the key of earlier steps it reads. The file needs no change of a shared file.
+3. **Engine tests.** `engine/tests/unit/revolve_test.cpp`, listed in `engine/CMakeLists.txt` (section `halfcube-engine-tests`); cases for the naming regression frame (`naming_regression_test.cpp`) and for suppression and marker (`timeline_state_test.cpp`); record the answers `tests/fixtures/engine/cases.ts` again when answers of existing cases change.
+4. **Document level.** The rules of the kind that must also run without the bundler stand in one file, `app/src/document/kinds/revolve.ts` (`defineKind`, 10.4): `refs`, `operation`, `fieldSigns`, `plainLengths`, `problems`. It is entered by hand in the table `KIND_RULES` in `kinds/index.ts`; without the entry the compiler does not accept the kind. The document check, the lengths and the formula fields take the rules from there. The guard test (10.4) must stay green.
+5. **App folder.** `app/src/steps/revolve/index.ts` with `defineStepFromRules("revolve", glyph, { … })` (`app/src/steps/from-rules.ts`): which bodies the step makes, reads and changes and which earlier steps it needs is answered by the rules from item 4; the file supplies only what the kind has beyond that: `toolbar`, `defaults`, `defineCommands`, a `label` of its own if needed. Whoever has to differ from the rules takes `defineStep<RevolveFeature>({ … })` (10.1) with all fields. The symbol is a file under `app/src/ui/glyphs/` (one set of symbols per file, names from the file itself) or an entry in `glyph-data.ts`; self-drawn, isometric, lines neutral, only the changed part coloured.
+6. **UI module.** `app/src/steps/revolve/ui.tsx` with `defineStepUi` (10.2): start from toolbar, selection and key, choice in the view, preview, a dialog from the frame (`FeatureDialog` with `FieldSpec`s, 12.1), Esc with `useEscapeToCancel`, one undo step at OK. For the state "reference lost" a `lost` in the selection field and `repick` in the `StepCommandUi`.
+7. **Texts.** `app/src/i18n/de/revolve.ts` and `en/revolve.ts` (10.3) with all words of the kind, also the messages of the problems it can raise. The keys stand under `steps.revolve.*`.
+8. **Toolbar.** The `toolbar` entry in the descriptor (12.2) with `repeatable` (mandatory: `true` if the Space bar may repeat the command, chapter 16); if the kind is still listed in `screens/main/toolbar/planned.ts` (only tools that do not exist yet stand there; today only Fillet), the entry moves into the descriptor and is deleted there.
+9. **Timeline and tree.** Nothing, if the kind fills in the fields of the descriptor. How a kind gets by without the places that are still tied to Extrude is shown in 10.5 (`<kind>-start.ts`).
+10. **Editing.** Delete, suppress, roll back and rename work through `needs` and the fields of the descriptor (chapter 14); the kind needs no code of its own for that.
+11. **Documentation.** `docs/funktionen/funktionen.json` (then `npm run features`), the chapters of the user manual (German and English), this manual when the format or the rules change.
+12. **Checking.** `npm run ci:checks` (types, lint, tests, protocol), the engine tests and the specs for the kind; for face references the naming test. The end-to-end specs run with `npm run test:e2e` against the real program (Electron with the native engine). Which engine they start is decided by `tests/e2e/support/electron-app.ts`: the environment variable `HALFCUBE_E2E_ENGINE_EXE` if it is set (a path to a `halfcube-engine.exe`, for example the copy `engine/_build/e2e-snapshot/bin/halfcube-engine.exe`; that way a test runs with a fresh build while a running program holds the folder `windows-release`), otherwise `engine/_build/windows-release/bin/halfcube-engine.exe` and, if that does not exist, `engine/_build/windows-release-testing/bin/halfcube-engine.exe`. If the variable points at a file that does not exist, the run stops with a message. After a change to the engine or the protocol, the engine the specs start has to be built again; an engine with another protocol version already refuses the greeting `hello`, and an older engine of the same version gives the old answers (for example `face_not_found` instead of `reference_lost`).
+
+# 18 Protocol 9: curve kinds of the sketch
+
+Protocol 9 extends the sketch with arcs, ellipses, splines, conics, text and patterns, with the centre line and with new constraint and dimension kinds. This chapter describes the protocol side. Chapter 19 describes what the engine does with it, chapter 20 the app.
+
+## 18.1 The part `sketch-curves.json`
+
+The new types are in `protocol/parts/sketch/sketch-curves.json`, beside `parts/sketch/sketch.json`. The path sorts before `parts/solid/` (6.2). The main source `engine-protocol.json` changed only where a part cannot change anything: the version, the enumerations and the two `include`s.
+
+| Type | Fields (core) | Rule |
+|---|---|---|
+| `SketchArc` | `id`, `center`, `start`, `end` (point ids), `construction` | Counter-clockwise from `start` to `end` around `center`. The radius is \|start − center\| and is not stored; the engine keeps `end` on the same circle. `start` and `end` differ (a whole circle is a `SketchCircle`). |
+| `SketchEllipse` | `id`, `center`, `majorEnd`, `minorEnd`, `construction` | Three points of the sketch. `minorEnd` lies a quarter turn counter-clockwise from `majorEnd`; the engine keeps it on the perpendicular through `center`. Major radius greater than minor radius. Equal radii are a circle, which this type does not describe. |
+| `SplineFitPoint` | `point`, `knot` | The point the curve passes through at the knot `knots[knot]`. |
+| `SketchSpline` | `id`, `degree` (2 to 5), `poles[]`, `knots[]`, `mults[]`, `periodic?`, `fit?[]`, `startTangent?`, `endTangent?`, `construction` | B-spline without weights. Open (`periodic` absent): clamped, `mults` at the edge `degree + 1`, inside 1 to `degree`, sum of `mults` equal to poles + degree + 1. Closed: sum of `mults` without the last equal to the number of poles, first and last multiplicity equal. `fit` only for the fit point spline (degree 3): exactly one fit point per knot, and with an open spline the first and the last are the first and the last pole (the same ids). The inner poles are invisible to the user. `startTangent` or `endTangent` equal to `"free"` or `"cut"`: the natural end condition (second derivative zero) is left out, with `"free"` because something else holds the direction, with `"cut"` because the curve was trimmed here and keeps its curvature (21.6). |
+| `SketchConic` | `id`, `start`, `apex`, `end`, `rho` (`Scalar`), `construction` | Rational quadratic Bézier arc with the poles `start`, `apex`, `end` and the weights 1, rho / (1 − rho), 1. `0 < rho < 1`; `rho` is never an unknown of the solver. |
+| `TextContour` | `path` (list of numbers) | One closed outline in the text frame (mm, x along the baseline from the anchor, y across it to the left). Segments: code 0 `x y` (start, exactly once and first), 1 `x y` (line), 2 `cx cy x y` (quadratic), 3 `c1x c1y c2x c2y x y` (cubic). |
+| `SketchText` | `id`, `text`, `font` (`Geist` or `Geist Mono`), `weight` (100 to 900), `height` (`Quantity`, mm), `anchor`, `direction`, `advance`, `contours[]`, `construction` | The outlines are stored fixed in the document. Only `anchor` and `direction` (points of the sketch) are unknowns; the engine keeps \|direction − anchor\| = `advance`. The text can be moved and turned, not stretched. Never a reference of a constraint (its two points are). |
+| `SketchPatternInstance` | `index[]`, `copies[]`, `suppressed?` | One place of the pattern: the copy of each source in the order of `sources`. Rectangular `[i, j]`, circular `[i]` with `i ≥ 1`; the sources themselves (`[0, 0]`) are never an instance. `suppressed: true` means `copies` is empty and nothing of it is in the sketch. |
+| `SketchPattern` | `id`, `kind` (`rectangular` or `circular`), `sources[]`, `count1`, `count2?`, `direction1?`, `spacing1?`, `direction2?`, `spacing2?`, `center?`, `angle?`, `instances[]` | The copies are ordinary elements; the engine ties each of their points linearly to the source point. `direction`, `spacing` and `angle` are `Quantity` and may be formulas; the counts are whole numbers. |
+
+Two field groups attach the new fields to existing types: `SketchCurveLists` to `SketchData` (`arcs`, `ellipses`, `splines`, `conics`, `texts`, `patterns`, all optional) and `SketchLineRole` to `SketchLine` (`role: "centerline"`, always with `construction: true`). The generator writes an optional list only when it holds something.
+
+The id letters of the new kinds are `r` (arc), `e` (ellipse), `n` (spline), `o` (conic), `t` (text), `m` (pattern) and `u` (ellipse arc, chapter 21), beside the existing `p`, `l`, `c`, `k`, `d`, `f`.
+
+## 18.2 Changes to the main source
+
+| Place | Change |
+|---|---|
+| `protocol.version` | 8 to **9**. |
+| `GeometricConstraint.kind` | additionally `tangent`, `midpoint`, `concentric`, `collinear`, `symmetric`. |
+| `Dimension.kind` | additionally `arcLength`, `majorRadius`, `minorRadius`; `radius` and `diameter` apply to arcs too, `distance` takes an arc like a circle (its rim is the whole circle). |
+| `SketchStep.kind` | additionally `centerline`, `arc`, `polygon`, `slot`, `ellipse`, `spline`, `conic`, `point`, `text`, `mirror`, `pattern`. A sketch step applies to every shape the user draws in one go. |
+| `SketchData.shapeCounts` | The keys are the shape kinds of `SketchStep.kind` except `constraint` and `dimension`. |
+| `maxSketchConstraints` | Also counts the equations of the patterns: per pattern 2 for each point of its sources (point 1, line 2, circle 1, arc 3, ellipse 3, spline its poles, conic 3, text 2) times the instances that are not suppressed. |
+| `maxSketchGeometry` | Counts points and curves (lines, circles, arcs, ellipses, splines, conics) and, per text, the number of segments of its outlines (codes 1, 2 and 3 of `TextContour.path`). Projected geometry is counted apart (`maxProjectedGeometry`). |
+| `maxPatternInstances`, `maxPatternCopiedValues`, `copiedValues*` | At most 500 places per pattern and at most 800 copied solver values per sketch over all patterns; the counting rule and the reason are in 19.6. |
+| `StepProblemCode` (`problems`) | additionally `sketch_unsupported` (19.3). |
+| `Region` | Regions with general curves; naming see 19.5. |
+| `FreedomFact`, `freedom` | Additionally the kinds `majorRadius`, `minorRadius`, `arcLength` and `slide` and the shapes `arc` and `ellipse`. Empty for sketches with splines, conics or text: these curves are not analysed. |
+| `entities` | State also for each new curve and each text, from all its parameters, the hidden ones included. |
+| `sketch.solve` (dragging) | If a fit point is dragged, the engine holds the other fit points of the same spline with the same soft tie. |
+
+`sketchSolveResult` gets no new fields: every curve is determined by points (arc radius from start and centre, ellipse radii from the axis ends, poles are points, text from anchor and direction), and `points` returns all points. Helper quantities of the solver such as the focus of an ellipse, arc angles and curve parameters stay in the engine.
+
+`documentFormat` stays 2. The jump to 3 is planned and will be made only with the first Nightly that contains these kinds (see the description of the constant in `engine-protocol.json`). How an older program reports a file with the new lists, as damaged or as too new, is not verified.
+
+## 18.3 Constraints and dimensions
+
+| Kind | `refs` | Meaning |
+|---|---|---|
+| `tangent` | curve, curve | They touch. If they share an end point (the same point id or two points joined by `coincident`), they run on there with the same or the opposite direction. The engine takes the choice from the current geometry, after that it is fixed. |
+| `midpoint` | point, line or arc | The point is the middle of the line or arc. |
+| `concentric` | two of circle, arc, ellipse | Same centre. |
+| `collinear` | line, line | Both on one straight line. |
+| `symmetric` | point, point, line or point; or curve, curve, line | Mirror images about the line or the point. With curves the second is the mirror image of the first, both of the same kind (a centre line counts as a line). This is the constraint of the tool “Mirror”. |
+| `equal` | additionally arc and arc, arc and circle; ellipse and ellipse | Equal radii, with the ellipse both. |
+| `pointOnCurve` | additionally point on arc (whole circle), ellipse, spline or conic (within the parameter range) | If the solution would push the point beyond an end of the spline or conic, the engine refuses it as `sketch_conflicting` and names this constraint. When dragging, the point stops at the end. |
+| `radius`, `diameter` | arc too | As with the circle. |
+| `arcLength` | arc | Length along the arc. |
+| `majorRadius`, `minorRadius` | ellipse | \|majorEnd − center\| and \|minorEnd − center\|. |
+
+A text is never a reference of a constraint. Pairings that the solver cannot map are **not** a format error but the problem `sketch_unsupported` of the sketch (19.3). That applies, for example, to a tangent between two lines, between an ellipse and a circle or arc, and to a spline or conic that does not end at an end point of the other curve, even when only a deleted coincidence has brought that about. `bad_document` with the path stays for statements that say nothing, such as a tangent or collinearity of a curve with itself.
+
+## 18.4 Checks when reading and old documents
+
+The engine checks a document when reading it (`engine/src/model/document.cpp`, `checkSketchLimits`) and refuses violations with `bad_document` and the path:
+
+- All point ids of the curves exist in the sketch, curve ids are unique across all lists.
+- Arc: centre, start and end pairwise different, \|start − center\| greater than 0.
+- Ellipse: three different points, major radius greater than minor radius greater than 0.
+- Spline: degree 2 to 5, multiplicities and knots as in 18.1, knots finite and strictly increasing; `fit` only with degree 3, `startTangent` and `endTangent` only with `fit`.
+- Conic: three different points, `rho` in (0, 1).
+- Text: `advance` and `height` greater than 0, at least one outline, each starts with code 0, each code has the right number of numbers, all finite, every coordinate at most `maxModelExtentMm`, `anchor` different from `direction`.
+- Pattern: sources exist and are no copies of a pattern; `count1` from 1; the mandatory fields per `kind`; `angle` in (0°, 360°]; each instance has as many copies as there are sources, of the same kind and role; an element is a copy in at most one instance; suppressed means `copies` is empty.
+- `symmetric` with curves: both curves of the same kind, the third reference a line, no text.
+- **Drawing rule for ids:** The ids of the points, curves, texts and patterns of a sketch contain none of the characters `. [ ] ~ * # + , |` and do not start with `@`. The engine builds the names of region pieces, crossings and text outlines from them (`<curve>[<from>~<to>]`, `<a>*<b>#k`, `<text>.<k>`), and an id with one of these characters would make the names ambiguous. A violation is `bad_document` with the path (`kNameCharacters` in `engine/src/model/document.cpp`). The ids of the app (a letter plus a counter, 18.1) keep the rule by themselves.
+
+**Old documents and keys.** The new lists and `role` are missing in older documents. Generator and engine do not write missing optional fields, so the sketch JSON, the step key (`engine/src/features/sketch.cpp`) and the mesh keys of a sketch without the new kinds stay byte-identical. A test reads the recorded answers `tests/fixtures/engine/solve-*.json` and writes them again (`engine/tests/unit/sketch_format_test.cpp`). This holds only as long as the app never writes an empty list. It removes an empty list after every change (`withoutEmptyLists` in `app/src/model/sketch-normalize.ts`, 20.1).
+
+# 19 Engine: solver, copies and regions with general curves
+
+## 19.1 Files
+
+| File | Contents |
+|---|---|
+| `engine/src/sketch/sketch.hpp`, `sketch.cpp` | The data model of the engine: `Point`, `Line` (with `centerline`), `Circle`, `Arc`, `Ellipse`, `Spline`, `Conic`, `Text`, `Pattern`, `Constraint` with all kinds. |
+| `engine/src/sketch/sketch_curves.hpp`, `sketch_curves.cpp` | The curves as plain numbers (ellipse from three points, spline and conic as a weighted B-spline evaluated by de Boor's algorithm) and the planegcs side: ellipses, splines, conics, text and the constraints that take them. |
+| `engine/src/sketch/sketch_relations.hpp`, `sketch_relations.cpp` | Mirrors and patterns as equations between source and copy, including the row selection (19.3). |
+| `engine/src/sketch/sketch_check.hpp`, `sketch_check.cpp` | Measuring the reference dimensions after solving and checking the residual of every equation. |
+| `engine/src/sketch/sketch_system.hpp` | The order of the parameter block. |
+| `engine/src/sketch/sketch_freedom.cpp` | The freedom analysis for points, lines, circles, arcs, ellipses and elliptical arcs; it does not take splines, conics and text. |
+| `engine/src/model/profile_curves.hpp`, `profile_curves.cpp` | The general curves of the regions (intersections, area, polyline), OCCT behind it. |
+| `engine/src/model/profile_face.cpp` | Builds the edges and the face of a loop for extruding. |
+| `engine/tests/unit/sketch_curves_test.cpp`, `sketch_relations_test.cpp`, `profiles_curves_test.cpp`, `sketch_format_test.cpp` | The tests of this chapter. |
+
+**What the tests check.** `sketch_curves_test.cpp` checks the degrees of freedom of every kind alone, every new constraint (number of equations, solving from a disturbed start, name in a conflict), the reference dimensions, holding the fit points while dragging, ellipses near a circle, splines of degree 2 to 5 and closed splines. `sketch_relations_test.cpp` checks mirrors and patterns (a mirrored chain line, arc, line; a mirrored slot with a centre line; six circles in a circle; three by two rectangles with a suppressed place; a text that turns along and is never mirrored; a ten by ten grid as a measurement). `profiles_curves_test.cpp` checks the regions (ellipse, intersections with `#1` and `#2`, touching, spline and conic, the figure eight, the letters H, t, o and 8, the side faces of a letter, the stability of the names).
+
+## 19.2 Parameters and curves in the solver
+
+The parameters of planegcs lie together in one block in a fixed order. This is mandatory (pointers to the parameters must stay valid, results depend on the place in memory). The number of parameters is fixed before filling (`countParameters`); a deviation is a `std::logic_error`. The order in `sketch_system.hpp`:
+
+1. the fixed references (6 constants), only if a constraint names them,
+2. points in list order (x, y), own before projected,
+3. circle radii,
+4. arcs: radius, start angle, end angle,
+5. ellipses: x and y of focus 1 and the minor radius (hidden unknowns),
+6. splines: a weight (constant 1) per pole, the knots, and for a fit point spline with a natural end a constant 0,
+7. conics: three weights and two knots (constants),
+8. texts: the advance (constant),
+9. per driving constraint in list order: its value, the locked angle of a tangent at a shared end point, the constants of “Fix” and the hidden curve parameter of “point on spline or conic”,
+10. patterns in list order, with their constants,
+11. the targets when dragging (two constants each), the held fit points of a dragged spline among them.
+
+**A sketch without the new kinds gets the same parameters in the same order as before.** A test in `sketch_curves_test.cpp` checks it bit for bit (`sketches without … kinds solve bit for bit as before`).
+
+| Kind | Mapping to planegcs | Degrees of freedom alone |
+|---|---|---|
+| Arc | `GCS::Arc` with `addConstraintArcRules`; the angles start from `atan2`, the end angle lies above the start angle | 5 |
+| Centre line | like a line | 4 |
+| Ellipse | `GCS::Ellipse` with centre, focus 1 and minor radius; `InternalAlignmentPoint2Ellipse` ties the two axis ends (4 equations, tag 0) | 5 |
+| Control point spline | `GCS::BSpline`, poles are the points, weights and knots constants; start and end are aliases of the end poles | 2 times poles |
+| Fit point spline | as above, plus `InternalAlignmentKnotPoint` per inner fit point; the natural ends as a linear equation with constant factors (`naturalEndFactors`, second derivative zero at the end) | 2 times fit points, plus 2 per free end |
+| Conic | `GCS::BSpline` degree 2 with the poles `start`, `apex`, `end` | 6 |
+| Text | `anchor` and `direction` as points; `addConstraintP2PDistance` holds the advance | 3 |
+
+Equations that belong to a curve (arc rules, alignment of the ellipse, knot points, natural ends, advance) have **tag 0**. `idsOfTags` skips tags less than or equal to 0, so a conflict never names them. Equations of a constraint carry its tag. The equations of a pattern carry tags after those of the constraints, and `idsOfTags` maps them to the id of the pattern so that a conflict names the pattern.
+
+As before: diameters are doubled like FreeCAD, always the six-argument `addConstraintP2PAngle`, and **reference dimensions never go to planegcs**: they are measured after solving (`measure` in `sketch_check.cpp`).
+
+**Dragging.** If the user drags a fit point, the other fit points of the same spline get the same soft target tie to their position before the drag as the dragged point (tag −1). Without that they would move along. The knots stay unchanged while dragging.
+
+**Ellipse near a circle.** If the difference of the radii falls below 1e-6 mm while solving, the direction of the major axis is undetermined. The engine then reports `sketch_unsolvable` and names the ellipse in `refs`. When reading it demands major radius greater than minor radius.
+
+## 19.3 Mirror and pattern: the mapping to the solver
+
+A copy is an ordinary element. The engine ties its points to those of the source, by the role of the element:
+
+| Element | Equations |
+|---|---|
+| Point, line, centre line | all points as pairs |
+| Circle | centre as a pair, equal radius |
+| Arc | both ends as pairs (with a mirror `copy.start` with `source.end`), equal radius; never the centre |
+| Ellipse | centre and `majorEnd` as pairs, equal minor radius; `minorEnd` follows |
+| Spline and conic | every pole, with fit point splines every fit point and, at a free end, the neighbouring pole, in the same order |
+| Text (pattern only) | the anchor as a pair, the angle between the baselines of source and copy as a constant (`addConstraintL2LAngle`) |
+
+A pair of points is made at most once per group (one mirror line, one instance of a pattern), even if several curves share the point. Pair equations: a mirror takes two rows (the connection perpendicular to the line, `addConstraintPerpendicular`, and the middle on the line, `addConstraintMidpointOnLine`), a rectangular pattern `addConstraintDifference` (offset as a constant), a circular pattern a linear equation with constant turning factors whose factors add up to 1; the constants are in the parameter block. A point that is its own mirror image (it lies on the line) gets `addConstraintPointOnLine`.
+
+**Why a row selection (way B).** If copies share points, there are more equations than degrees of freedom. An example is a mirrored slot with its centre line: the centre line pairs the two centres, the side lines pair the ends. planegcs tells redundant from conflicting by solving without the redundant rows. If a double root is left then (the centre of a half circle from its two ends and the radius), it calls the relation conflicting although it is not. The engine therefore does not pass on all rows. Per relation group `planRelations` keeps only rows that are linearly independent of the equations of the copy curves and of the rows already kept. It tests this with a rank test of the gradients at the start position, in plan order, with a point pair the larger of the two rows first. The kept equations fix every copy exactly once, and the solver never sees a redundancy among them. The selection is the same for every solve and every drag request, nothing is switched off while dragging. A constraint of the user that repeats a mirror stays redundant and is reported.
+
+`planRelations` throws a `SketchUnsupported` (derived from `SketchError`, `sketch_solver.hpp`) for relations that cannot be mapped: a text as a mirror image, copies that are not congruent with their source (a spline with other knots, a conic with another `rho`, a text with another advance), a point that a translation maps onto itself, a copy that would be the image of two different sources, a closed copy of an open spline. The solver throws the same for a tangent without an equation (two lines, an ellipse and a circle, a spline or conic without a shared end point, `sketch_curves.cpp`).
+
+**`sketch_unsupported` is a problem of the sketch, not a format error.** It depends on what the sketch holds at the moment (a deleted coincidence can bring it about) and so must not make a valid document unreadable. `solve()` never lets the exception escape: the result has the status `failed` and `SolveResult::unsupported`, the geometry stays as it was sent, nothing is diagnosed, and the sketch has no regions (`markUnsupported`, `sketch_solver.cpp`). The sketch step of a rebuild (`engine/src/features/sketch.cpp`) reports it as the problem `sketch_unsupported` with the `refs` of the exception (the constraint or pattern first, then its elements); only this step fails, the rest is built. The app shows it as a sketch message with the title of the action (`HC-SKETCH-UNSUPPORTED`) and, at the step, as `HC-STEP-SKETCH_UNSUPPORTED` (text `model.problem.sketch_unsupported`). Test: `engine/tests/unit/model_test.cpp` (`a tangency the solver cannot map fails its own sketch step`).
+
+## 19.4 What the engine returns
+
+- `points` holds all points, also poles, fit points, axis ends and text anchors.
+- `entities` names the state of every point, line, circle and every new curve and text. “full” means that all parameters of the curve are determined, the poles of a fit point spline included. “over” means that a contradictory constraint names it.
+- `reference` holds the measured reference dimensions, also of the new kinds.
+- `freedom` stays empty as soon as the sketch has a spline, a conic or a text (`analyseFreedom` returns before). `dof` comes from planegcs as before. In the list “What is still missing” the app then shows the sentence `sketch.missing.uncovered` instead of entries (`hasUncoveredCurves` in `screens/sketch/missing-model.ts`, only while the sketch still has degrees of freedom).
+- **Arcs, ellipses and elliptical arcs are analysed.** Their points (centre, start, end, ends of the axes) are the parameters. The equations that keep them a curve (the end of the arc on its circle, the minor axis at right angles to the major one, start and end of an elliptical arc on the ellipse) are rows of the Jacobian like the constraints. Their free motions are therefore counted the way planegcs counts them. New `FreedomFact.kind` values: `majorRadius` and `minorRadius` (ellipses and elliptical arcs), `arcLength` (the extent of an arc or elliptical arc, the angle between its ends) and `slide` (the arc can still slide along its circle or ellipse with its extent unchanged; the place is not told again where the same motion already changes the extent). `radius` names circles or arcs, never both in one fact. `direction` also applies to the major axis. `shape` additionally knows `arc` and `ellipse` (also for the elliptical arc).
+- **Tangents.** Where two curves end tangentially at one point (`detail::tangentJoint`), the analysis takes the same row as the solver in `addJointTangent`: the sine of the angle between the two directions at that point (`directionAt`: for a line its direction, for an arc at a right angle to the radius, for an elliptical arc the tangent of the ellipse). The distance form has a double root there, its gradient is zero, and a linearisation would not see it. Without a shared end point the distance form stays.
+- **Not analysed.** If a driving constraint has no equation for the analysis (curvature, offset with arcs), or a connected shape has more than 360 parameters (`kMaxParameters`), `analyseFreedom` reports `analysed = false` and `freedom` stays empty although the sketch has degrees of freedom. The app recognises this with `isNotAnalysed` (`screens/sketch/missing-model.ts`: state “open”, no facts, no splines, conics or texts, no drag, no preview) and shows the sentence `sketch.missing.notAnalysed` with the number of degrees of freedom instead of an empty list.
+
+## 19.5 Regions with general curves
+
+`findRegions` in `engine/src/model/profiles.cpp` keeps the naming for lines, circles and arcs and the analytic path. **A sketch of lines, circles and arcs only gives exactly the same regions and keys as before protocol 9.** New are ellipses, B-splines (splines and conics) and the outlines of text, the general curves (`GeneralCurve`, `LoopEllipse`, `LoopBSpline`). They count like all curves if they are not `construction`.
+
+**Intersections.** Only pairs with at least one general curve are intersected by OCCT: `Geom2dAPI_InterCurveCurve` for crossings (also a curve with itself) and `Geom2dAPI_ExtremaCurveCurve` for touching. Hits closer together than a tolerance are one. Pre-filters are the bounding boxes (`profile_curves.cpp`, `intersect` and `selfIntersect`).
+
+**Parameters and names.**
+
+- Line 0 at the first point, 1 at the second; circle the angle from +u; arc the angle from its start; ellipse `t` from `majorEnd` counter-clockwise; B-spline its knots, a closed one from knot 0.
+- An intersection without a point of its own is called `<a>*<b>` (smaller id first). If two curves meet more than once, `#1`, `#2` … follow this rule (`generalPair`, `selfCrossings` in `engine/src/model/profiles.cpp`):
+  - **Along an open curve:** If one of the two curves has two ends (a line from `p1`, an arc counter-clockwise, an open spline or conic from its start), `#k` counts in its direction; if both have ends, the one with the smaller id applies. Along such a curve two crossings change their order only where they coincide and vanish.
+  - **Two closed curves with exactly 2 intersections:** like two circles. `#1` lies left of the line from the reference point of the curve with the smaller id to the reference point of the other (geometric rule). The reference point (`referenceOf`) is the centre of a circle or an ellipse, the mean of the poles of a closed spline, or the centre of the frame of a text outline (worked out in the text's own frame, so it moves and turns with the text). So every number follows its curve when it is moved or turned and changes only a little when a dimension changes.
+  - **Two closed curves with 3 or more intersections** and **a closed spline that crosses itself 3 times or more:** by the parameter of the curve with the smaller id (an ellipse from `majorEnd` counter-clockwise, a closed spline from knot 0). This is the one limit of the rule: if a crossing slides across that start while a dimension changes, the intersections are renumbered and the keys of the regions there change. An extrusion of such a region then fails with `profile_not_found`, and the region has to be picked again. The text stands like this in the protocol (`Region`).
+
+  A curve that crosses itself is called `<a>*<a>`, with `#k` in its parameter direction if it does so more than once (an open spline from its start, a text outline from its first point, which only moves and turns with its text). A closed spline that crosses itself exactly twice names `#1` the crossing from which the other lies counter-clockwise, seen from the mean of its poles; this turn does not depend on knot 0.
+- Pieces are called `<curve>[<from>~<to>]` in parameter direction (ellipses counter-clockwise). A curve that crosses itself can have several pieces between the same corners (the two loops of a figure eight). The second and every further one in parameter order gets `+2`, `+3` … appended.
+- The outlines of a text are the curves `<text id>.<k>` (`k` the index of the outline in `contours`). `elementIdOfCurve` (`app/src/document/element-kind.ts`) and `elementOf` in `profiles.cpp` take the part before the dot to find the state of the text for the outline.
+- Order at corners: by the tangent angle, with equal tangents by the signed curvature, as with arcs. The derivatives come from `Geom2d_Curve::D2`.
+
+**Text by the non-zero rule.** The outlines of a font overlap for many characters (Geist and Geist Mono, measured on the shipped files). An edge between two faces of the arrangement is dropped if both sides lie inside by the winding number of the outlines of the same text and the edge belongs to that text. So a letter becomes one region, counters as in the “o” stay holes and regions of their own, and a curve that runs through the letter splits it further. An outline is expressed as a periodic cubic B-spline with the knots 0, 1 … n (multiplicity 3 each): one Bézier piece per knot span. Outlines with fewer than two pieces or without area are dropped (`textOutlines`).
+
+**The app stores merged outlines.** The fonts build many letters from outlines that overlap or cross themselves (the triangle in the “L”, the crossbar of the “t”). `app/src/fonts/union.ts` (pure, on numbers in the format of `TextContour.path`) cuts every segment where it meets others, keeps a piece when the area filled by the nonzero rule lies on exactly one side of it, and chains the pieces into closed outlines. The pieces stay exact parts of the original segments (a line stays a line, a Bézier segment keeps its degree). So the outlines of the filled area are stored, without inner lines: a “t” is one outline, a “B” has three (outside and two holes). If the computation cannot close, the outlines go on unchanged. The engine does not rely on it: raw, self-crossing outlines (for example from an older file) it cuts piece against piece (`selfIntersectPieces`, `profile_curves.cpp`; called in `selfCrossings`, `profiles.cpp`) and then applies the nonzero rule as above.
+
+**Area and polyline.** The area of a piece comes from `chordArea` (Gauss-Legendre over every knot span), the polyline for `Region.loops` and `fill` from `polyline` with the same chord deviation as the circles (`GCPnts_TangentialDeflection`).
+
+**Extruding.** `profile_face.cpp` builds edges from the data of a loop: `Geom2d_Ellipse` and `Geom2d_BSplineCurve` transferred to the sketch plane, one edge per smooth section. After extruding, the side faces carry the name of the curve with `/k` per section (`<curve>/<k>`, the corner between section `k` and `k+1` `<curve>/<k>~<k+1>`). After that, as always, `BRepCheck_Analyzer` plus the plausibility check of area and volume apply.
+
+## 19.6 Limits of patterns
+
+Two limits bound patterns. The engine checks both **before** the solver runs, in `model.sync` (`document.cpp`, `checkPatternValues`) and in `sketch.solve` (`sketch_solver.cpp`), and answers with `limit_exceeded`.
+
+| `limit.what` | Constant | Value | What it counts |
+|---|---|---|---|
+| `patternInstances` | `maxPatternInstances` | 500 | The places of **one** pattern: `count1` × `count2` rectangular, `count1` circular, the place of the sources and suppressed places included. The pattern tools of the app keep the same limit. |
+| `patternValues` | `maxPatternCopiedValues` | 800 | The values that **all** patterns of a sketch together copy into the solver. |
+
+**Counting rule for `patternValues`.** Per pattern, the values one place copies times the places that are not suppressed. The place of the sources copies nothing (`copiedValuesPerPlace`, `copiedValues`, `patternValuesOverrun` in `sketch_relations.cpp`; the app counts the same in `app/src/model/pattern-values.ts`). The values per place come from the protocol constants:
+
+| Constant | Value | Counted |
+|---|---|---|
+| `copiedValuesPoint` | 2 | per point that the sources use, once however many sources use it (ends of a line, centre of a circle, centre, start and end of an arc, centre and axis ends of an ellipse, every pole and fit point of a spline, start, apex and end of a conic, anchor and direction point of a text) |
+| `copiedValuesLine` | 0 | in addition to the points |
+| `copiedValuesCircle` | 1 | the radius |
+| `copiedValuesArc` | 3 | radius, start and end angle |
+| `copiedValuesEllipse` | 3 | the focus (two values) and the minor radius |
+| `copiedValuesSpline`, `copiedValuesConic`, `copiedValuesText` | 0 | nothing in addition |
+
+Examples for a single pattern in an otherwise empty sketch (the number of places is `1 + ⌊800 / values per place⌋`, at most 500):
+
+| Source | Values per place | At most places |
+|---|---|---|
+| Point | 2 | 401 |
+| Circle | 3 | 267 |
+| Rectangle of four lines (4 points) | 8 | 101 |
+
+**Why per sketch and not per pattern.** Every copy is tied to its source, and planegcs solves all copies of a sketch as one connected system of equations with dense matrices. Its time grows with about the cube of the copied values, whichever pattern they come from. Measured with a rectangle of four lines as source (8 values per place): 100 places (792 values) solve in about 0.9 s, 200 places (1592 values) in about 5 s (7 s with one redundant constraint), 300 places (2392 values) in 25 s (32 s). 800 keeps a solve, and every step of a drag, at about a second. The 500 places per pattern only bound its size, not the time.
+
+**In the app.** `patternRoom(sketch, sources)` works out for the chosen source how many places still fit next to the patterns that exist (`maxPlaces = min(1 + ⌊rest / values per place⌋, 500)`, 1 when not even one copy fits). The count fields of the two pattern tools (`draw/patternRect.ts`, `draw/patternCirc.ts`) report the error `valuesTooMany` with `sketch.count.valuesMax` while you type; the shape (`sketch-shapes/pattern.ts`) refuses with the `InvalidCode` `patternValues`, with the same numbers that the engine would name. If there is no room at all for a copy (`maxPlaces` below 2), the error in the field is `sketch.count.valuesNone` and the refusal the `InvalidCode` `patternNoRoom`. The message for `limit_exceeded` when a file is opened is `HC-FILE-006` with the name of the limit; for `patternValues`, `problemText` (`files/problem.ts`) appends the sentence with the possible places (`files.limit.patternValuesPlaces`, with fewer than 2 places `files.limit.patternValuesNone`), from `pattern`, `perPlace` and `maxPlaces` of the `LimitDetail`. Tests: `tests/unit/model/pattern-values.test.ts`, `tests/unit/model/sketch-pattern-values-engine.test.ts` (against the real engine), `engine/tests/unit/sketch_relations_test.cpp`.
+
+
+# 20 App: shapes, tools, copies and text
+
+## 20.1 The seams of the sketch shapes
+
+A shape is a `ShapeModule` in `app/src/model/sketch-shapes/<shape>.ts` (11.1). For this step the seams grew so that a new shape only adds new files:
+
+- **`ShapeDraft`** (`model/sketch-shape.ts`) now offers `arc`, `ellipse`, `spline`, `conic`, `text` and `pattern`, plus `line(…, { role: "centerline" })` and `constraint(kind, refs)` with up to three references (`symmetric`). New ids come from `id(kind)` with the letters from 18.1 (`IdKind` in `document/types.ts`, `element-kind.ts`).
+- **`ShapeModule.command`** (`defineShapeCommand`) describes the shape as a command. `defineShapeCommands` (`commands/builtin-sketch.ts`) makes `sketch.<shape word>.add` of it, where a hyphen of the shape id becomes a capital letter (`line-midpoint` becomes `sketch.lineMidpoint.add`). The title is `commands.sketch.<shape word>.add` in the catalogue. Line, rectangle and circle have commands of their own and no description.
+- **`ShapeModule.removal`** gives a `RemovalHook` per element kind (`line`, `circle`, `arc`, `ellipse`, `spline`, `conic`, `text`, `pattern`). Two modules that set the same kind abort at load (`collectRemovalHooks`). A kind without a hook follows `defaultFate` (`model/sketch-removal.ts`): a curve falls with any of its points, the points only it used fall with it, constraints and dimensions fall with every element they name.
+- **`RemovalHook.fate(element, removed, points)`** answers `"keep"`, `"remove"` or `{ replace, remove? }` (the element changed, plus ids that go along). `RemovalHook.together(sketch, removed)` names, before the first pass, ids that have to go along with the named ones because elements built alike must fall alike. The spline hook (`spline.ts`) uses it: a mirror or pattern of a spline loses the same point at the same place in all copies, otherwise the engine would find copy and source built differently. The pattern hook (`pattern.ts`) turns the deletion of a copy into suppressing its whole instance (`suppressed`, the other copies of the instance go with it) and lets the pattern fall only with a source or its centre; the copies of the other instances stay ordinary elements.
+- **Copies after a formula (`layPatternCopies`).** If the spacing, direction or angle of a pattern follows a formula, a parameter changes the numbers of the pattern without the points of the document moving. The solver, however, starts at the points it is sent and would find sources and copies equally wrong. So `layPatternCopies` (`model/sketch-relations.ts`) puts every copy at the image of its source by the current numbers before sending (copies within `SAME_PLACE_MM` stay; a solved document, a drag and a fresh pattern come back as the same object; suppressed places and a pattern that lacks a number stay). `forEngine` (`model/engine-input.ts`) calls it for `model.sync` (every sketch of the timeline) and `sketch.solve`, before `withoutFormulas`. When a sketch is opened (`SketchEditorImpl.open`, `sketch-editor.ts`), the app then shows the solved result (`applySolved`), not the points as the document holds them. This solved state is in the field `shown` while the document still holds the older points (after a parameter change; otherwise `null`). `workBasis()` returns `shown ?? basis`: every edit, every drag and every measurement starts from what the user sees. Opening alone does not change the document and costs no undo step; only the first change writes the solved sketch into the document. Test: `tests/unit/model/sketch-pattern-formulas.test.ts`.
+- **`ShapeModule.normalize`** takes `Normalizer`s (`model/sketch-normalize.ts`): rules that bring every sketch into its normal form after every change and return the same object when there is nothing to do. Built in are `emptyLists` (never write empty optional lists, 18.4) and `forms`. The spline sets `startTangent` and `endTangent` to `"free"` when a tangent holds the end, and takes them back when not; the mark `"cut"` of a trimmed end it leaves alone (24.4).
+- **`Invalid`** (`model/sketch-shape.ts`) is the refusal of an input. Its message is English (commands and logs read it). If it has a **`code`** (`InvalidCode`), the interface words it itself: `reject-model.ts` takes `sketch.reject.invalidCode.<code>` instead of the message. `INVALID_CODES` (`model/sketch-shape.ts`) is the list of all codes with the names of the numbers their text names (whole numbers only: a length would need the document unit and the decimal separator of the language, so sentences about lengths name no number). `InvalidCode` and `InvalidParams` are derived from it, and `new Invalid(message, code, numbers)` is typed so that a code does not compile without its numbers. The texts are in `i18n/de/sketch/invalid.ts` and `i18n/en/sketch/invalid.ts` (`reject.invalidCode.<code>`); the English file is typed against the German one, a missing text breaks the type check. A sentence says what is wrong with the input and what to do; **what the user was making is in the title** (`sketch.reject.<tool>Title`, for example “Ellipse not applied”, “Cannot mirror”; `reject-model.ts`). A dimension and a formula keep the general title (“This change is not possible”). Every refusal without a code appears with its English message behind “This change is not possible” (`HC-SKETCH-INVALID`); that is allowed only where only a command or a script gets to (checks of units, signs and ids that tools and fields settle before). The source-text test `tests/unit/model/invalid-codes.test.ts` reads `app/src` and fails when a new `new Invalid(…)` or a hand-built refusal outcome (`reason: "invalid"`) has no code and is not in `COMMAND_ONLY` with a reason; an entry there that no longer exists fails it too. It also checks that every code has a German and an English text (with exactly the numbers the code names) and that the dialog (`rejectText`) shows the sentence under the title of what the user made.
+
+## 20.2 The drawing tools
+
+A tool is a `DrawToolModule` in `app/src/screens/sketch/draw/` (11.2). New:
+
+- **`toolbar.family`** assigns a tool to a family (`line`, `rectangle`, `circle`, `arc`, `polygon`, `slot`, `curve` for ellipse, splines and conic, `mark` for point and text, `relation` for mirror and the patterns). `menuSections` (`screens/main/toolbar-registry.ts`) forms the sections of the group menu from it, one per family, with a line between them; the order is `order`, then id. A family whose `order` numbers are not contiguous would split into two sections. How the sections are spread over columns is in 12.2. A group shows at most four buttons (`toolbar.button`): in “Create” these are line, rectangle and circle, all others stand in the menu.
+- **`MultiPointTool`** (`screens/sketch/multi-point-tool.ts`) is the base of the tools with a fixed number of clicks (`clicks`): the clicks stay as `Anchor`s (point of the sketch, origin, snap point, curve or free). At the last click it calls `commit()`. Press, drag and release sets the first two points. `commitTyped()` applies when only the last point is missing. `SegmentTool` (centre line, line from the centre), `TangentCircleTool`, `StraightSlotTool` and `ArcSlotTool` and the polygon tools build on it.
+- **`SplinePointsTool`** is the exception: a spline has no fixed number of clicks. A double-click (`DOUBLE_CLICK_MS`, `DRAG_DRAW_PX`) or **`Tool.finish()`** ends it. `finish` is optional in the contract `Tool` (`tool.ts`); the session (`finishTool` in `session.ts`) calls it on Enter when no field is open and the tool has begun, and publishes the state afterwards. Until then nothing is in the sketch.
+- **`RelationTool`** (`relation-tool.ts`) is the base of mirror and patterns: the sources are the selection at the start (`copyableSources`) or are clicked, a click into empty space ends the choice. `applyAndLeave` makes the change if no command holds an undo group open, and goes to selecting afterwards.
+- **`TextTool`** (`draw/text.ts`) holds the state of the dialog; `TextDialog.tsx` is only the view on it (`FeatureDialog`), and `text-form.ts` checks purely: from text, font, weight and height it makes a `TextVerdict` (the outlines or exactly one problem).
+- The test `tests/unit/sketch/sketch-cursor-session.test.ts` expects exactly the existing drawing tools.
+
+## 20.3 Copies, groups and line type
+
+`model/sketch-relations.ts` holds the pure functions: `applyTransform`, `copySources` (makes the copies of a set of sources as new elements at the target place; sources that share a point have copies that share the copied point), `rectangularInstances`, `circularInstances`, `ownMirrorImage` (an element that lies on its mirror image gets no copy), `checkedSources` (checks the sources, refuses the copy of a pattern when mirroring with the code `mirrorPatternCopy`) and **`copyGroups`**. `copyGroups(sketch)` forms the groups of curves that are copies of one another: source, mirror images (the `symmetric` constraint with two curves and a line) and copies of a pattern, across mirrors of mirrors. Two things depend on it: `withLineType` (`model/sketch-linetype.ts`) sets the line type on the whole group, because the engine refuses a copy with another role than its source, and the spline hook (20.1) deletes the same point in the whole group.
+
+The command **`sketch.element.linetype`** (`ids`, `type`: `normal`, `construction` or `centerline`) takes lines, circles, arcs, ellipses, splines, conics and texts; a centre line is possible for lines only. The sketch palette (`SketchPalette.tsx`, `line-type-model.ts`) shows a `Segmented` with the three choices for the selection. `MainWindow.tsx` calls the command with `runCommand` and reports an error with the title `sketch.palette.lineTypeFailed` (“Line type not changed”) and the code **`HC-MAIN-031`**.
+
+## 20.4 Count fields
+
+A field of the kind `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) reads only whole numbers with `parseCount` (`document/quantity.ts`) (sign and digits, no unit, no formula). A `CountRule` has `min`, `max` and `word` (`sides` or `places`). The error (`notWhole`, `tooFew`, `tooMany`, with the rectangular pattern `totalTooFew` and `totalTooMany`) is translated by `countErrorText` into `sketch.count.*`; the text names the number typed, so it is true at every key press. Rules: `SIDES_RULE` 3 to 100 (`arc-tool-parts.ts`), `CIRCULAR_COUNT_RULE` from 2, `RECTANGULAR_COUNT_RULE` from 1, both up to `MAX_PATTERN_INSTANCES` (500, `sketch-shapes/pattern.ts`). The rectangular pattern also checks the product of the two numbers (`PlaceFields` in `draw/patternRect.ts`). Both pattern tools then check whether the places still fit next to the patterns the sketch already has (`patternRoom`, 19.6): otherwise the error is `valuesTooMany` (text `sketch.count.valuesMax`: “With this source at most {places} places fit (each place copies {perPlace} values, at most {limit} per sketch).”). The total angle of the circular pattern has the limit 360° (`MAX_ANGLE_DEG`, `draw/patternCirc.ts`); above it the field reports `angleTooLarge` (`model.quantity.angleTooLarge`: “The angle may be at most {max}°.”).
+
+## 20.5 Text, fonts and the texts per package
+
+`app/src/fonts/` makes outlines from text, font and weight: `load.ts` loads the two shipped variable WOFF2 files at program start, `outline.ts` makes the outlines from the line with fontkit (version 3, MIT) and `font.layout` (the kerning and ligatures of the font included), `flatten.ts` turns them into polylines for the preview. The weight is the axis `wght` (100 to 900). The height is that of the capital letters (`capHeight`). The coordinates keep five decimals. A height with a formula is refused by the shape `text` (`sketch-shapes/text.ts`): stored outlines follow no parameter. After `textOutline`, `text-form.ts` checks the limits: width plus position at most `MAX_MODEL_EXTENT_MM`, points, curves and outline segments at most `MAX_SKETCH_GEOMETRY`. fontkit stands with its dependencies in the list of third-party components (`third_party/notices.sources.json`, `npm run check:notices`).
+
+**Texts per package.** The texts of the sketch tools are not in `de.ts` and `en.ts` but per package in `app/src/i18n/de/sketch/<package>.ts` and `en/sketch/<package>.ts` (`draw-lines`, `draw-arcs`, `draw-curves`, `relations`, `text`). A file enters its type from its own file into `SketchMessages` (`declare module "../../types.ts"`), the English file is typed against it (`SketchTexts<"draw-lines">`). `mergeSketchTexts` (`i18n/core.ts`) merges them under `sketch.*` and aborts for a text that two files or the core set.
+
+## 20.6 Snap points, curvature comb and tests of the app
+
+- **Snap points** (`viewport/sketch/fractions.ts`, `fractionMarks`): line and arc 25, 50 and 75 percent, circle the four quarter points, ellipse the four axis ends. Spline, conic and text have none. `anchorOf` (`screens/sketch/snap.ts`) ties a point on a curve of the sketch (line, circle, arc, ellipse, spline, conic) with `onCurve`; on a projected arc and on text it takes only the position.
+- **Curvature comb** (`model/curvature-comb.ts`, `curveOfSketch`): line and circle in closed form, arc, ellipse, B-spline and conic as a parametric curve with a table of the arc length. A text has no comb (`SketchCurveType` in `document/analysis-targets.ts`); `drawnCurvesOf` leaves construction curves out.
+
+**Tests.** `tests/unit/sketch/draw-<tool>.test.ts` per tool, plus `count-fields.test.ts`, `snap-fractions.test.ts`, `line-type-model.test.ts`, `text-form.test.ts`, `text-session.test.ts`, `draw-spline.test.ts`, `draw-line-tangent-arc.test.ts`. The shapes: `tests/unit/model/sketch-shapes-curves.test.ts`, `sketch-shapes-lines.test.ts`, `sketch-relations.test.ts`, `sketch-pattern-removal.test.ts`, `sketch-pattern-formulas.test.ts`, `sketch-copy-links.test.ts`, `sketch-copy-links-engine.test.ts` (against the real engine), `sketch-mirror-self-image.test.ts`, `sketch-normalize.test.ts`, `sketch-typed-dimensions.test.ts`, `spline-math.test.ts`. The fonts: `tests/unit/fonts/text-outline.test.ts`.
+
+# 21 Protocol: ellipse arc, dimension `offset` and `sketch.curveOps`
+
+The sketch tools that change what is there (trim, extend, break, fillet, chamfer, blend curve, offset, copy, move, scale, edit a pattern) need little from the protocol: one curve kind, one dimension kind, new step kinds and one read-only command. The bookkeeping (ids, constraints, copies, formulas, steps) stays entirely in the app (chapters 23 and 24). The engine delivers only what the app cannot do cheaply or exactly by itself: where all kinds of curves cut each other, and the approximation of an offset of general curves. The protocol version stays **9**, `documentFormat` stays 2.
+
+## 21.1 The part `sketch-modify.json`
+
+`protocol/parts/sketch/sketch-modify.json` holds the document type `SketchEllipseArc`, the problems `offset_too_large` and `curve_not_found` and the command `sketch.curveOps`. A part may not hold `types` and `messages` and may not extend enumerations (6.2). So the types of the command (`CurveOp` and its follow-up types), its answer `sketchCurveOpsResult`, the dimension kind `offset` and the step kinds are in the main source `engine-protocol.json`, and the list `ellipseArcs` is in `sketch-curves.json` (field group `SketchCurveLists`).
+
+| Place | Change |
+|---|---|
+| `SketchCurveLists` (`sketch-curves.json`) | also `ellipseArcs`, optional like `ellipses`. |
+| `Dimension.kind` | also `offset` (21.3). |
+| `SketchStep.kind` | also `trim`, `extend`, `break`, `fillet`, `chamfer`, `blend`, `offset`, `copy`, `ellipseArc`. These are the steps of the modify tools; their members are the elements the step created. Move, scale and editing a pattern add no step, like dragging. |
+| `SketchSpline.startTangent`, `endTangent` | besides `"free"` the value `"cut"` (21.6). |
+| `Parameter` | also `comment` (at most `maxParameterCommentChars` = 500 characters, counted in Unicode code points; the engine reads it only for this check) and `favorite` (only `true` or absent). |
+| Constants | `copiedValuesEllipseArc` = 5, `maxCurveCuts` = 100000, `maxParameterCommentChars` = 500. |
+| `LimitDetail.what` | also `curveCuts` (21.5). |
+| `maxSketchConstraints` | The dimension `offset` counts with its rows (21.3). |
+| Id letter | `u` for the ellipse arc (`IdKind` in `app/src/document/types.ts`). |
+
+The generated code is, as always, in `app/src/engine/generated/protocol.ts` (`SketchEllipseArc`, `CurveOp`, `CurveCuts`, `OffsetSpline`, `SketchCurveOpsCommand`, `SketchCurveOpsResult`), `app/src/document/generated/document-schema.ts` and `engine/src/generated/protocol.hpp`.
+
+## 21.2 The ellipse arc `SketchEllipseArc`
+
+A piece of an ellipse, counter-clockwise from `start` to `end`.
+
+| Field | Rule |
+|---|---|
+| `id`, `construction` | as for the other curves. A construction ellipse arc belongs to no region. |
+| `center`, `majorEnd`, `minorEnd` | describe the whole ellipse exactly as for `SketchEllipse` (major radius greater than minor radius, `minorEnd` a quarter turn counter-clockwise from `majorEnd`). `majorEnd` and `minorEnd` need not lie on the piece. |
+| `start`, `end` | points of the sketch on that ellipse; the engine keeps them on it, as it keeps the end of an arc on its circle. All five points are different (`start` equal to `end` would be a whole ellipse, a `SketchEllipse`). |
+
+The parameter of a point is the angle `t` of the whole ellipse: point = `center` + cos t · (`majorEnd` − `center`) + sin t · (`minorEnd` − `center`), counted counter-clockwise from `majorEnd`. The tools make the arc by trimming or breaking an ellipse (24.2). Everything that takes an ellipse also takes an ellipse arc as its whole ellipse: `pointOnCurve`, `concentric`, `equal`, `majorRadius`, `minorRadius`.
+
+## 21.3 The dimension `offset`
+
+`Dimension.kind` `offset` keeps copies at a fixed distance from their sources. It is always driving; a reference dimension `offset` is `bad_document`.
+
+| Field | Rule |
+|---|---|
+| `refs` | Pairs `[source, copy, source, copy, …]`, at least one pair, an even number. A pair is line–line or two of circle and arc (circle–circle, arc–arc, circle and arc in either order). Every id occurs at most once in the dimension. Sources may be projected or an axis (a projected arc is never a reference of the solver: the dimension drops out, like every constraint that names one, with the problem `projected_lost`). Copies are own curves of the sketch. |
+| `value` | greater than 0, in mm. |
+
+Wrong pairings are errors of the document (`bad_document` with a path; `readOffset` in `engine/src/model/document.cpp`). The app shows the value at the first pair.
+
+**Counting against `maxSketchConstraints`:** one equation per reference (2 per pair) and 2 more for every copy that is a line or an arc. That is the most the solver gives a pair (22.5): one row for the position (parallel or concentric), the value row and one normal at each of the two ends of the copy. The engine counts in `offsetEquations` (`document.cpp`), the app does the same in `app/src/document/model-limits.ts`.
+
+## 21.4 The command `sketch.curveOps`
+
+Stateless like `sketch.solve`: the engine keeps nothing. The command changes nothing and proposes no constraint.
+
+| Field | Rule |
+|---|---|
+| `sketch` | `SketchData` as the last `sketch.solve` had it. The sketch is **not solved**; it is taken as it is. It is read and checked as for `sketch.solve`: `bad_document` and `limit_exceeded` name the path below `sketch`. |
+| `projected` | optional, for a sketch on a body face: its projected geometry (`StepStatus.projected`). Its lines, circles and arcs take part in `cuts`. |
+| `op` | `CurveOp`, tagged by `op`: `cuts` or `offsetApprox`. |
+
+Answer `sketchCurveOpsResult`: `op`, `cuts` or `offset` depending on the operation, `problem` on failure (and nothing else of the operation) and `timeMs`.
+
+### Operation `cuts`
+
+Input: only `{ "op": "cuts" }`. Answer `cuts`: one `CurveCuts` entry per curve that takes part, in the order of the sketch (lines, circles, arcs, ellipses, ellipse arcs, splines, conics, then the projected lines, circles and arcs), also for a curve that meets nothing. All curves take part, construction curves and centre lines too; texts do not. A curve without length or without a shape in the kernel has an empty entry.
+
+| Field of `CurveCuts` | Content |
+|---|---|
+| `curve` | the id of the curve (own or projected). |
+| `cuts` | the places where it meets another curve (or itself), sorted by `t`, by `with` for equal `t`. |
+| `extensions` | lines, arcs and ellipse arcs only: the hits of their extension. Absent for every other curve and for a line, arc or ellipse arc without length; empty when the extension meets nothing. |
+
+`CurveCut`:
+
+| Field | Content |
+|---|---|
+| `t` | the parameter on this curve (table below). |
+| `x`, `y` | the place in sketch coordinates (mm). |
+| `with` | the id of the other curve; for a spline or conic that crosses itself, its own id (the place is then listed at both parameters). |
+| `kind` | `end`: an end point of one of the two curves lies there (on the other curve, or both end there). Otherwise `cross` when the directions differ (absolute value of the cross product of the unit directions above 1e-5), and `touch` when the curves run along each other there. |
+
+`CurveExtensionHit`: `end` (`start` or `end`: beyond which end it is extended), `t`, `x`, `y`, `with`. Per end the nearest hit comes first. A hit at the end itself, or at the other end of an arc, is a cut, not an extension hit. `t` lies outside the curve's own range: below 0 or above 1 for a line; for an arc and an ellipse arc on the whole circle or ellipse (beyond the end up to the start again, or before the start back to the end).
+
+**The parameter `t` per curve kind** (`CurveCut.t`, the same counting as in `app/src/model/curve-pieces.ts`, so an answer of the engine is valid there as it comes):
+
+| Curve | `t` |
+|---|---|
+| Line | 0 at `p1`, 1 at `p2`. |
+| Circle | angle in rad from +u, counter-clockwise, 0 to 2 π. |
+| Arc | angle in rad from its start, counter-clockwise, 0 to its sweep. |
+| Ellipse | the angle `t` of the whole ellipse from `majorEnd` (21.2), 0 to 2 π. |
+| Ellipse arc | the same angle `t`, from the `t` of its start to that of its end; may go beyond 2 π. |
+| Spline | its knots, first to last. |
+| Conic | 0 at the start, 1 at the end. |
+| projected curves | like own curves of their kind. |
+
+### Operation `offsetApprox`
+
+Input: `{ "op": "offsetApprox", curve, distance, tolerance }`.
+
+| Field | Rule |
+|---|---|
+| `curve` | id of an own curve (no text, not projected). |
+| `distance` | mm, not 0, at most `maxModelExtentMm` in absolute value. **Positive: to the left of the direction the curve runs** (seen from above on the sketch plane; a line from `p1` to `p2`, arcs, ellipses and ellipse arcs counter-clockwise, so towards their centre; a spline along its knots, a conic from start to end). Negative: to the right. OCCT counts the other way round; the engine turns the sign. |
+| `tolerance` | largest allowed distance of the approximation from the exact offset in mm, 1e-7 to 1, default 0.001. |
+
+Outside these bounds the engine answers `bad_message`; the generated reader does not hold numbers to their bounds, the engine checks them itself (`checkOffsetRequest` in `engine/src/sketch_ops/sketch_ops.cpp`).
+
+Answer `offset`: an `OffsetSpline`, a non-rational B-spline laid out like a `SketchSpline` (poles in curve order, knots strictly increasing, open and clamped with multiplicity degree + 1 at both ends). Degree 2 to 5: the offset of a straight piece comes from the kernel with degree 1 and is raised to degree 2, the same curve. The offset of a closed curve starts and ends at one place (first and last pole equal). `periodic` is allowed by the type, but the engine never delivers a periodic spline (`fitOffset` in `engine/src/model/profile_curves.cpp` rejects it as the wrong kind). `maxError` is the largest measured distance from the exact offset, at most `tolerance`.
+
+## 21.5 Problems, errors and limits
+
+What the operation cannot compute is a **normal answer with `problem`**, never an error message:
+
+| Code | When | `refs`, `values` |
+|---|---|---|
+| `curve_not_found` | `curve` names no own curve: no id, a point, a pattern, a text, a projected edge. | `refs`: the id as sent. |
+| `offset_too_large` | The absolute value of `distance` reaches the smallest radius of curvature on the side of the offset. The offset would fold back on itself (cusps). Nothing is approximated. | `refs`: the curve; `values`: `distance` (as sent, mm) and `minRadius` (mm). |
+| `kernel_failed` | The kernel cannot offset the curve or cannot approximate it within `tolerance` (a curve without length, a spline with a corner, too long or too winding), or it returns a B-spline of another kind than an open, non-rational one of degree at most 5. | `refs`: the curve; `values`: `maxError` (the last measured error, 0 for a curve without a shape) and `tolerance`. |
+
+The general codes come as an error message: `bad_message` (a field outside its bounds), `bad_document` (the sketch is faulty, with a path below `sketch`) and `limit_exceeded` (the usual limits of the sketch, plus the following one).
+
+**Limit `maxCurveCuts` = 100000.** All places of the answer `cuts` are counted together, cuts and extension hits, each meeting at both curves (with short ids about 12 MB of JSON, below `maxHeaderBytes`). The engine refuses more with `limit_exceeded` and `limit.what` = `curveCuts` (`actual`: the number at which it stopped counting; `allowed`: 100000) instead of building an answer the frame could not carry.
+
+**Limit of the approximation: 200 segments.** The approximation is searched with at most 200 segments and degree at most 5. If that is not enough, it is `kernel_failed`. If the measured error is above `tolerance` (the kernel only estimates it), the engine tries up to three times more with half the tolerance.
+
+## 21.6 Spline ends: `"free"` and `"cut"`
+
+`startTangent` and `endTangent` of a fit point spline (open, with `fit`) say that the natural end condition (second derivative zero) is left out at that end.
+
+| Value | Meaning |
+|---|---|
+| absent | natural end: the fit points alone define the curve. |
+| `"free"` | Something else holds the direction, a tangent constraint to another curve. The app takes the mark away as soon as no tangent holds the end any more. |
+| `"cut"` | The curve was trimmed or broken here and keeps the curvature it had there. The condition is left out for good; the app keeps the mark even when no tangent holds the end. |
+
+The solver reads both values the same. The difference matters only to the app: without `"cut"` the normaliser would take the mark away at the cut end, the curve would get the natural end condition back and change its shape (24.4).
+
+# 22 Engine: `sketch.curveOps` and the solver for ellipse arc and offset
+
+This chapter describes what the engine does for the modify tools: the command `sketch.curveOps` (22.1 to 22.3), the ellipse arc in the solver (22.4), the dimension `offset` (22.5) and the guards of the solver (22.6). The protocol side is in chapter 21.
+
+## 22.1 Files
+
+| File | Content |
+|---|---|
+| `engine/src/core/engine.cpp` | The command is wired in directly (`cmd::kSketchCurveOps`), like `sketch.solve`; there is no command register. A faulty field below `sketch` is `bad_document` with a path, every other one `bad_message`. |
+| `engine/src/sketch_ops/sketch_ops.cpp` | `run`: checks the request, reads the sketch with `model::readSketch` (as `sketch.solve` does) and calls `computeCuts` or `offsetApprox`. |
+| `engine/src/sketch_ops/curve_set.cpp` | `collectCurves`: all curves of the sketch as `CurveRec` (kind, kernel geometry, ends and their parameters, bounding box), in the order of the answer. |
+| `engine/src/sketch_ops/cuts.cpp` | `computeCuts`: cuts and extension hits. |
+| `engine/src/sketch_ops/offset.cpp` | `offsetApprox` and the curvature check (`detail::sideCurvature`). |
+| `engine/src/model/profile_curves.cpp` | the curve maths the regions use too: `curves::intersect`, `selfIntersect`, `nearest` and `fitOffset`. |
+| `engine/CMakeLists.txt` | collects all `engine/src/sketch_ops/*.cpp` with a glob; a new source file there needs no entry. |
+| `engine/tests/unit/sketch_ops_test.cpp`, `sketch_offset_test.cpp` | tests of the command and of the dimension `offset`. |
+
+The operations can be cancelled (`throwIfCancelled`: for `cuts` every 64 curve pairs, for `offsetApprox` before and after the curvature check).
+
+## 22.2 Cuts (`cuts`)
+
+The places come from the same computation the regions are cut with: the same touching distance `kTouch` = 1e-6 mm, the same merging of hits that lie closer together than `kCluster` = 1e-5 mm. A place of this answer therefore lies where a piece of a region ends.
+
+1. **Find the pairs.** The curves are sorted by the left edge of their bounding box; only pairs whose boxes touch (gap `kBoxGap` = 2 · `kTouch`) are computed. Without this pre-check a thousand curves would be up to 500,000 pairs.
+2. **Hits per pair.** Lines, circles and arcs among themselves use the closed formulas (`exactMeetings`), every pair with an ellipse, an ellipse arc, a spline or a conic uses OCCT's `curves::intersect`. In addition come the end points that lie on the other curve (`meetings`): OCCT does not always report them, and the regions add them the same way.
+3. **Kind of the place.** If an end of one of the curves lies there, it is `end` and `t` is exactly the parameter of that end. Otherwise the cross product of the unit directions decides: above 1e-5 `cross`, else `touch`.
+4. **Self-intersections.** A spline or conic that crosses itself (`selfIntersect`) gets the place twice, at both parameters, with its own id as `with`.
+5. **Sort.** Every entry is sorted by `t`, then by `with`.
+6. **Extensions.** For every line, arc and ellipse arc (projected ones too) a helper curve is laid beyond each end: a ray for a line, the rest of the whole circle or ellipse for an arc and an ellipse arc. Its hits with all other curves come as `extensions`, the nearest per end first. The helper curve is never part of the sketch.
+7. **Counting.** Every place counts against `maxCurveCuts` (21.5); counting stops at the first place past the limit.
+
+## 22.3 Approximation of the offset (`offsetApprox`)
+
+Order in `offsetApprox` (`offset.cpp`):
+
+1. The curve is looked up among the own curves (`findOwnCurve`); none: problem `curve_not_found`. Without kernel geometry: `kernel_failed` with `maxError` 0.
+2. **Curvature check.** `detail::sideCurvature` samples the curvature of the curve on the side of the offset at 4096 points and refines every real maximum with a golden-section search. If |`distance`| · curvature ≥ 1 − 1e-12, it is `offset_too_large` with `minRadius` = 1 / curvature. The check runs before the approximation so nothing folds back.
+3. **Approximation.** `curves::fitOffset` builds a `Geom2d_OffsetCurve` (OCCT offsets to the right, the protocol to the left: the sign is turned) and approximates it with `Geom2dConvert_ApproxCurve` (continuity C2, at most 200 segments, degree at most 5). The error is measured against the exact offset at the same parameter, densely in every span and at both ends; if it is above `tolerance`, there is another attempt with half the tolerance, at most three times. The result must be an open, non-rational B-spline; a degree 1 result is raised to degree 2.
+4. OCCT cannot offset a curve with a corner (a spline with a knot of full multiplicity); that is `kernel_failed` ("the kernel cannot offset this curve").
+
+The app offsets lines, arcs and circles itself and exactly (23.7); this operation is for ellipse, ellipse arc, spline and conic, and it takes any other curve too.
+
+## 22.4 The ellipse arc in the solver
+
+The ellipse arc is the whole ellipse (centre, end points of the two axes, plus the hidden quantities focus and minor radius, as for the ellipse) plus two hidden angles, the parameter `t` of its start and of its end. Per arc that is five own unknowns: focus (x, y), minor radius, start angle, end angle (`PlanegcsModel::addCurves` in `sketch_curves.cpp`).
+
+- The build takes the angles from the points of the sketch (`ellipseParameter`); if the end angle is not above the start angle, 2 π is added.
+- The points `majorEnd` and `minorEnd` are tied to the ellipse as for the ellipse, with four alignment equations (`addConstraintInternalAlignmentPoint2Ellipse`). In addition come the arc rules of planegcs (`addConstraintArcOfEllipseRules`: start and end point lie on the ellipse at their angles). Both belong to the arc itself and have the tag 0.
+- Constraints that take an ellipse take the ellipse arc as its whole ellipse (`pointOnCurve`, `concentric`, `equal`, the radii). A tangent constraint of a line to an ellipse arc that does not end on the line is a tangent to the whole ellipse, like an arc to its whole circle. A tangent at a shared end point goes the same way as for other curves (`calculateAngleViaPoint`, the direction fixed at the build).
+- `fix` holds centre, focus, minor radius and both angles at their values.
+- The arc counts in the limits with five points (`copiedValuesEllipseArc` = 5) and one geometry. The check when reading demands five different points and the dimensions of an ellipse.
+
+## 22.5 The dimension `offset` in the solver
+
+`planOffset` (`engine/src/sketch/sketch_relations.cpp`) breaks the dimension into ordinary rows at the build, each with the tag of the dimension. A conflict or a redundancy therefore names the dimension, not a row. The rows are two-sided: when a copy is dragged, the source may move along; there is no order of computation from the source to the copy.
+
+| Pair | Rows (`OffsetRowKind`) |
+|---|---|
+| line–line | `Parallel`: the copy parallel to the source. `LineDistance`: the first point (`p1`) of the copy has the value as its distance from the source line. |
+| circle or arc | `Concentric`: the centres coincide (left out when both are one point; a pair of centres only once per dimension). `RadiusDifference`: radius of the copy minus radius of the source equals the value, or radius of the source minus radius of the copy for a copy inside. Inside or outside is fixed at the build from the current position, as a tangent constraint fixes its 0 or π. |
+| open chain end | An end point of a copy that is no end point of another copy of the same dimension (the same point, or joined by `coincident`) lies on the normal of the source at the matching end; points match by role (`p1` to `p1`, `start` to `start`). `LineNormal`: perpendicular to the source line through its end. `ArcNormal`: on the line through source centre and source end. Sources without an end there (an axis, a circle) give no normal. |
+
+**Smooth joints.** When two sources continue each other at a joint without a kink (collinear, a line and a tangent arc, tangent arcs, arcs about one centre; recognised on the geometry, within 1e-7), their copies form a run. Then:
+
+- Only one copy of the run (the first in the order of the references) keeps the value row.
+- Every smooth joint gets the normal of the later source at its end instead of a value row.
+- A closed run has one row too many. A line in the run keeps the value row and loses its `Parallel` row; a run of arcs only loses the normal at the closing joint or puts the centre of the later copy on that normal.
+
+The reason: at an exactly tangent joint the plain rows have a double root; the rank test reads it as a free degree of freedom or as a conflict as soon as the joint is exact, as the app lays out the copies. With the normal at every smooth joint and one value row per run, every joint point is the crossing of a curve with a normal. A slot and an oval get degree of freedom 0 and a remainder below 1e-9 mm that way, even when started exactly.
+
+## 22.6 Guards of the solver
+
+The solver checks the solved result (`checkSolved` in `engine/src/sketch/sketch_solver.cpp`) and, on a violation, resets the geometry to the input.
+
+| Guard | Checks | Result |
+|---|---|---|
+| `turnedOffset` | The rows of the dimension `offset` have no sign (distance from a line, radius difference with a direction fixed once, normals). A value larger than the room of the copy would therefore turn the copy over. Input and solution are compared per pair: a circle or arc with radius ≤ 1e-9 mm, a copy on the other side of its source (line: the side of its start point; circle and arc: outside or inside), a line that runs against the direction of its source. A copy that lay exactly on its source before, or had no length, has no side and no direction to keep; for it only the positive radius counts. | Problem `sketch_conflicting`; `refs` and `conflicting` name **the dimension** (its id). |
+| `nonPositiveRadius` | An own (not fixed) circle or arc with a radius ≤ 0 in the solution. planegcs keeps radii as plain unknowns and can take them through 0. | Problem `sketch_unsolvable`; `refs`: the id of the circle or arc. |
+
+Behind them the solver also checks the model extent (`extent_exceeded`) and degenerate ellipses (`sketch_unsolvable`). Which guard becomes which problem is in `solveProblem` (`engine/src/features/sketch.cpp`).
+
+## 22.7 Regions with ellipse arcs
+
+The ellipse arc takes part in region detection as a trimmed ellipse (`PlaneCurve::ellipseArc`, `profiles.cpp`). Its parameter is the angle of the whole ellipse from `majorEnd`; an arc keeps its angle from its start. Names and pieces follow the rules of the general curves (19.5).
+
+# 23 App: the modify seam
+
+A **shape** (11.1) only adds. A **modify module** changes what is there: it replaces and removes elements and rewrites the references that point at them. Trim, extend, break, fillet, chamfer, blend curve, offset, copy, move, scale and editing a pattern are such modules. The editor owns everything around it, as for the shapes: it opens a draft, lets the module work on it, records the one step, refuses a result that would take away a value a formula uses, solves and commits the result as one undo step. A module is a pure function from the draft and its input to the changed draft and can be tested without an engine.
+
+## 23.1 A modify module
+
+- Folder: `app/src/model/sketch-modify/<module>.ts`, register `model/sketch-modify-registry.ts` (`import.meta.glob`, duplicate ids abort at load, `modifyModule(id)`, `modifyIds`). Types and draft: `model/sketch-modify.ts`.
+- A file default-exports a `ModifyModule`:
+
+| Field | Meaning |
+|---|---|
+| `id` | the id of the module; also the key in `ModifyInputs`. |
+| `step` | the kind of the one sketch step the editor records, which also names the step ("Trim 2"). **Absent** for modules that are no step (move, scale, edit a pattern): the editor records nothing and commits nothing when nothing changed. |
+| `apply(draft, input)` | changes the draft. Throws `Invalid` with a code when the input cannot be applied; a case no rule covers is refused, not guessed. May return `{ notes }` (23.4). |
+| `verify?(context, input)` | checks the **solved** result before it is committed. `apply` sees the sketch before solving; the solver is the last judge and may move what the module put somewhere. `VerifyContext` has `before` (the sketch before), `asked` (what went to the solver) and `solved` (what came back, in normal form). Throws `Invalid`, then nothing is committed. |
+| `command?` | offers the module as a command (25.1). |
+
+The input is typed by the id as for the shapes: the module adds its entry from its own file to `ModifyInputs`, so `editor.modify("trim", input)` is checked and no shared list changes.
+
+```ts
+// app/src/model/sketch-modify/trim.ts (shortened)
+declare module "../sketch-modify.ts" {
+  interface ModifyInputs { trim: TrimInput }
+}
+
+const trim: ModifyModule<"trim"> = {
+  id: "trim",
+  step: "trim", // the one step the editor records
+  apply(draft, input) {
+    const refusal = modifyRefusal(draft.sketch, input.curve);
+    if (refusal) throw refusal; // an Invalid with a code
+    return { notes: [{ kind: "dropped", items: cutCurve(draft, input).dropped }] };
+  },
+  command: defineModifyCommand({ params, input }), // optional: sketch.trim.modify
+};
+export default trim;
+```
+
+Call from the app: `await editor.modify("trim", input)`. From a tool: `ctx.run(action, () => modifyThrough(ctx, "trim", input))` (`screens/sketch/tool.ts`), so a refusal opens the message like every other edit.
+
+## 23.2 The draft `ModifyDraft`
+
+`ModifyDraft` extends the `ShapeDraft` of the shapes (new ids, points, all curve kinds including `ellipseArc`, constraints, dimensions; every id handed out is a member of the module's step) with:
+
+| Call | Effect |
+|---|---|
+| `replace(element)` | puts `element` in the place of the element with the same id (a point, a curve, a pattern, a constraint, a dimension), at the same place of its list. The references to it stay as they are. Throws `Invalid` for an unknown id. |
+| `remove(ids)` | removes the elements and everything that depends on them, by the rules of deleting (`model/sketch-removal.ts` with the removal hooks of the shapes): a curve with its points, the points only it used, the constraints and dimensions that name any of them. Unknown ids are ignored. |
+| `rewriteRefs(map)` | makes every reference to a key of the map point at the value instead: the references of constraints and dimensions, the points of curves, sources, centre and copies of patterns, the members of the steps. This is how a circle that became an arc keeps its dimensions. The keys themselves stay; the module removes them with `remove`. |
+| `joinStep(stepId, members)` | adds elements to a step that is in the sketch already (23.5). |
+| `projected` | the fixed edges of the face the sketch lies on (lines, circles, arcs, points; ids `@edge:…`, `@vertex:…`, `@center:…`), or `null` on an origin plane. Read only; projected geometry is never changed. |
+| `formulaUses` | how the formulas of the document use the dimensions of this sketch (`formulaUses` in `curve-rewrite.ts`): every dimension some formula uses, with its name, slot and the slots of the values that use it. Read from the document when first asked, as it was **before** the change. |
+
+Example "circle becomes arc": `draft.arc(…)`, then `draft.rewriteRefs(new Map([[circleId, arcId]]))`, then `draft.remove([circleId])`.
+
+**Projected edges.** A tool passes them on as part of the input (`projected`); a command or a script cannot. A module therefore reads `input.projected ?? draft.projected ?? undefined`. On an origin plane it is `null` or absent.
+
+**Formulas.** A module that removes dimensions (everything that cuts curves) names the dimension a formula uses with `modifyFormulaInUse`, from `formulaUses`. So every change that cuts curves gets the named refusal, whether tool, command or script. Independently, the editor checks once more after the module (23.3).
+
+## 23.3 The way through the editor
+
+`SketchEditor.modify(id, input)` (`model/sketch-editor.ts`) runs in the sketch's queue of edits (`serial`) and returns a `Promise<EditOutcome>`. In this order:
+
+1. **Find the module** (`deps.modifiers(id)` for tests, otherwise the registry). None: `Invalid`.
+2. **Draft** from the working basis of the sketch (`workBasis`), call `module.apply`. A plain `Error` of the module (an unknown id, pieces out of order) becomes `MalformedInput` (23.4).
+3. **Collect notices:** of the "dropped" entries only the constraints and dimensions the user knew before the change stay (what the module made itself and took away again is no loss); `mergeNotes` merges equal kinds (23.4).
+4. **Step:** with `step`, `draft.finish(step)` appends exactly one step; without `step`, `finishWithoutStep` applies, and a change that changed nothing (`sameElements`) is not committed and leaves no undo step.
+5. **Formula check:** if a dimension went away that formulas of other values use (`removedDimensionSlots`, `removalRefusal`), the whole change is refused (`binding`), as when deleting.
+6. **`solveAndCommit`:** calculate the formulas of the sketch (`settle`), bring the sketch into normal form, check the model-extent limit, send it to the engine (`sketch.solve`). If the status is not `solved`, the result is `rejected` with the problem of the engine. Otherwise the solution is normalised and, if the module has `verify`, checked: if that throws `Invalid`, nothing is committed and the view returns to the committed state. Then the commit follows as **one** undo step (`store.commit`).
+7. The result `{ ok: true, notes? }` carries the notices of the module.
+
+The `edit` layer catches `Invalid` as an "invalid" result and a `RangeError` of the spline maths as the refusal `splineNoFit`; everything else it throws on.
+
+## 23.4 Result, refusals and notices
+
+`EditOutcome`:
+
+| Result | Meaning |
+|---|---|
+| `{ ok: true, notes? }` | The change is made (one undo step or none). `notes` only when there is something to say. |
+| `{ ok: false, reason: "rejected", problem, conflicting, redundant }` | The engine refused the proposed sketch (contradictory, over-constrained, not solvable). Nothing is committed. |
+| `{ ok: false, reason: "engine", error }` | The engine did not answer. |
+| `{ ok: false, reason: "invalid", message, code?, params?, binding?, malformed? }` | The change itself is not possible. `code` and `params` for a refusal the interface words in the user's language; `message` stays English. `binding` when formulas are the reason. `malformed` when the input itself was faulty. |
+
+**Refusals (`Invalid`).** `new Invalid(englishMessage, "code", { name })` (`model/sketch-shape.ts`). The codes are in `INVALID_CODES` with the names of the numbers their text carries (`{name}` for `moveBound`, `scaleFormula`, `modifyFormulaInUse`: the name the user sees, such as `d3`), the texts in `i18n/{de,en}/sketch/invalid.ts` as `sketch.reject.invalidCode.<code>`. The test `tests/unit/model/invalid-codes.test.ts` reads the source: a `new Invalid(…)` without a code is allowed only where only a command or a script can get to it, and every such place is listed there with a reason.
+
+| Group | Codes |
+|---|---|
+| What cannot be changed | `modifyProjected` (projected geometry is fixed), `modifyText` (a text is never trimmed), `modifyPatternCopy` (a copy of a pattern: change the source, the copies follow), `conicRhoFormula` (the fullness of a conic is a formula), `modifyFormulaInUse` (a dimension that formulas use would go away) |
+| Trim, extend, break | `trimNoCut`, `extendNoHit`, `breakNoCut`, `breakGap` |
+| Corner | `cornerNoCorner`, `filletTangent`, `filletTooLarge`, `chamferNotLines`, `chamferNoFit` |
+| Blend curve | `blendNoEnds`, `blendSameCurve` |
+| Offset | `offsetTooLarge`, `offsetApproxFailed` |
+| Moving | `moveBound` (the binding constraints are named), `scaleFormula` (a dimension with a formula would not follow the factor) |
+| Patterns | `patternValues` and `patternNoRoom` (the new pieces of a pattern source would copy more values than the sketch allows), `patternTooFew` and `patternTooMany` (the number of places when editing a pattern) |
+
+**`MalformedInput`.** An input that only a command or a script can get wrong (an unknown id, a cut without its parameter `t`, pieces out of order, a count that is no whole number) is a `MalformedInput` (an `Invalid` without a code). A plain `Error` of the module is turned into one too (`isMalformedInput`). The result carries `malformed: true`, and the command answers `invalid_params` (`failParams`, `commands/common.ts`) instead of an error of the program. A tool never sends such an input.
+
+**Notices (`ModifyNote`).** A change that succeeded can tell the user something without being a refusal. Two kinds:
+
+| Kind | Content |
+|---|---|
+| `dropped` | `items`: constraints and dimensions the rules of the change took away (the length of a line after a trim, the midpoint of an arc, a tangent constraint at a joint that is gone). Every item names what the user knew: a dimension with its name and kind, a constraint with its kind and references (`DroppedItem`). |
+| `offsetOpen` | `curves`: the source curves at corners where the copies of an unlinked offset do not meet (in pairs). |
+
+Nothing goes silently: what the rules remove is in `SplitResult.dropped` and handed on as a notice (status line and command answer, 25.5).
+
+## 23.5 An element belongs to exactly one step
+
+Every step of the sketch lists its members; every element belongs to **exactly one** step. `Draft.finish` appends the module's step and lists as members only what the draft created, what belongs to no step yet and what still lives after a removal. An element that took the place of another (the arc a circle became, through `rewriteRefs`) stays in the other's step.
+
+New elements for a step that exists already come with `draft.joinStep(stepId, ids)`: the new copy of a pattern belongs to the step of the pattern, so the timeline does not list it as a loose element (example `model/sketch-modify/pattern-edit.ts`). Members the step has already are skipped. An unknown step or element throws an `Invalid` without a code, which only the command path reaches. If the draft removes a member afterwards, `ModifyDraft.remove()` cleans the step as well: it runs through `removeElements` (`model/sketch-removal.ts`, section "steps"), which takes the removed ids out of the steps and drops a step that has no members left.
+
+All step kinds except `constraint` and `dimension` are shape kinds and are numbered (`isShapeStep`, `shapeCounts`): "Trim 2".
+
+## 23.6 Asking the engine: `curveOps`
+
+The engine delivers what a tool has to know before the click (cuts, the approximation of an offset). A module never calls it itself, because `modify` computes synchronously. The tool asks beforehand and hands the answer over as part of the input (`approx` for the offset, the pieces from the cuts for trim, extend, break).
+
+- `SketchEditor.curveOps(op)` (`model/sketch-editor.ts`): waits for running edits so the answer describes the sketch the user sees, sends `sketch.curveOps` with the working basis of the sketch and its projected geometry (timeout `SKETCH_SOLVE_TIMEOUT_MS`, 60 seconds). Nothing is committed, there is no undo step.
+- Answer `CurveOpsOutcome<T>`: `{ ok: true, value }` (`CurveCuts[]` for `cuts`, `OffsetSpline` for `offsetApprox`), `{ ok: false, reason: "problem", problem }` (what the engine could not compute, 21.5) or `{ ok: false, reason: "engine", error }` (crash, restart, timeout).
+- From a tool: `curveOpsThrough(ctx, { op: "cuts" })` and `curveOpsThrough(ctx, { op: "offsetApprox", curve, distance, tolerance })`. The text of the problem comes from `problemText(t, problem)`.
+
+## 23.7 The modules
+
+| Module (command) | Step | Input (core) | What it does |
+|---|---|---|---|
+| `trim` (`sketch.trim.modify`) | `trim` | `curve`, `pieces` (the pieces that stay) | The piece between two cuts, or between a cut and an end, goes. |
+| `extend` (`sketch.extend.modify`) | `extend` | like `trim`, one piece | A line, arc or ellipse arc is extended to the hit. Anything else: `extendNoHit`. |
+| `break` (`sketch.break.modify`) | `break` | like `trim`, the pieces cover the curve without a gap | Divides a curve into several. |
+| `fillet` (`sketch.fillet.modify`) | `fillet` | `corners` (each `a`, `b`, `pickA`, `pickB`), `radius`, `projected?` | Rounds corners: both curves are cut at the touch points, the new arc is an ordinary arc with two tangent constraints and a radius dimension. Several corners share one radius: the first arc carries the dimension, every further one is `equal` to it. |
+| `chamfer` (`sketch.chamfer.modify`) | `chamfer` | `corners`, `mode` (`equal`, `distAngle`, `twoDist`), `distance`, `distance2?`, `angle?` | Lines only. The chamfer is an ordinary line; its dimensions hang on the corner point, which always stays (24.3). Several corners: the dimensions of the further ones are formulas on the names of the first. |
+| `blend` (`sketch.blend.modify`) | `blend` | `a`, `endA`, `b`, `endB` | Blend curve (G1) between two free ends: a control point spline with four poles. Pole 0 and 3 are the end points, pole 1 and 2 lie on the tangents at a third of the chord. Two degrees of freedom stay. Free ends of open curves only. |
+| `offset` (`sketch.offset.modify`) | `offset` | `curve`, `chain?`, `distance`, `toward?`, `projected?`, `approx?` | See below. |
+| `copy` (`sketch.copy.modify`) | `copy` | like `move` | Lays the selection, moved and turned, as new elements of the same kind. Constraints and dimensions come along when all their references are in the selection and still hold on the copy; formulas on copied dimensions refer to the copies. A whole pattern becomes a new pattern (with a check of `patternRoom`). |
+| `move` (`sketch.move.modify`) | none | `ids`, `dx`, `dy`, `angle?`, `pivot?` | Moves and turns points, curves and whole patterns and solves from there. |
+| `scale` (`sketch.scale.modify`) | none | `ids`, `factor` (greater than 0), `center?` | Scales about a point; length dimensions of the selection follow the factor, a text gets `height` times the factor and new outlines. |
+| `pattern-edit` (`sketch.patternEdit.modify`) | none | `pattern`, `count1?`, `count2?`, spacings, directions, angle, suppressed places | Edits a pattern afterwards: existing places keep their copies (key `index`); new places get copies through `copySources` and `joinStep`; places that go lose them through `remove`. |
+
+**Offset.** The app offsets lines, arcs and circles itself (`model/offset-math.ts`) and exactly: the copies share their joints, at a smooth joint the point at the distance along the normal, at a corner the point where the extended offset curves meet (outside the corner stays sharp, inside it is cut off). **One** dimension `offset` with all pairs `[source, copy, …]` (the clicked curve first; the number sits at this pair) keeps them afterwards (22.5). A copy that would turn inside out or vanish is `offsetTooLarge`; nothing drops silently. The chain is the clicked curve and every curve that meets it at an end (the same point or `coincident`, the same line type), up to a point where more than one other curve meets; `chain: false` takes only the one curve.
+
+If the chain holds an ellipse, an ellipse arc, a spline or a conic, the solver cannot keep it at a distance: the whole chain is offset **without a link**. Lines, arcs and circles exactly, the other curves as the engine's approximation (`approx`, one `OffsetSpline` per curve id, tolerance `APPROX_TOLERANCE_MM` = 1e-3 mm), and every copy gets `fix`. Where the copies run on smoothly they share their joint (the ends of the approximation may lie at most 2e-3 mm apart); at a sharp corner next to an approximation they do not meet, and the result carries the notice `offsetOpen`. The tool also shows the fixed notice "approximation, not linked" (25.5).
+
+**Move and scale** (`model/sketch-transform.ts`) do not resolve constraints. Constraints and dimensions to the rest of the sketch stay. Whether the selection can reach its target is answered by `checkMotion` **before** solving, by measuring every constraint on the geometry after the motion; what it cannot measure (a tangent constraint of splines, a symmetry of curves, anything on projected geometry) counts as held when everything it names moves as one piece with the selection, otherwise as binding. If something binds, the module refuses with `moveBound` and names the names. `verify` checks after solving, with `missedArrival`, that the points of the selection arrived within `BIND_TOLERANCE_MM` = 1e-6 mm where the module put them; otherwise it refuses with `moveBound` as well. Nothing is switched off and switched on again later.
+
+The text of `moveBound` is neutral because scaling uses it too: "The selection cannot be changed that way. It is held in place by: …" (`sketch.reject.invalidCode.moveBound`). The ids of the holding elements are in `Invalid.ids` and do not go into the text; `heldBack` (`model/sketch-modify/move.ts`) sets them there and passes them on to the command path as `params.name` (`d3, k7`). The interface names the elements as the sketch does, for example "d3 · 60 mm; Vertical: Rectangle 1" (`namedParams` in `screens/sketch/reject-model.ts` through `describeElement`), never with ids.
+
+## 23.8 Texts and command titles of a module
+
+The texts of a package are per package in `app/src/i18n/{de,en}/sketch/<package>.ts` (11.2, 20.5), and now also the titles of the commands in `app/src/i18n/{de,en}/commands/<package>.ts` (key `commands.sketch.<word>.modify`) and texts of the main window in `app/src/i18n/{de,en}/main/<package>.ts` (`main.*`). `app/src/i18n/core.ts` collects them with one glob each; a key that two parts set aborts at load. `de.ts` and `en.ts` stay untouched. The refusal text of every code is in `i18n/{de,en}/sketch/invalid.ts`.
+
+# 24 App: the rule core of modifying
+
+Trim, extend, break, fillet and chamfer cut curves. What happens to the rest of the sketch is decided by three pure files without engine and editor; the modules (23.7) only say which pieces stay, and the core does everything else the same way for all of them:
+
+| File | Content |
+|---|---|
+| `app/src/model/curve-pieces.ts` | exact pieces of all curve kinds, parameter and point into each other. |
+| `app/src/model/curve-rewrite.ts` | the rules: `splitCurve`, `modifyRefusal`, `formulaUses`, the corner point rule. |
+| `app/src/model/curve-cuts.ts` | the cache of the cuts and the search for pieces under the pointer. |
+
+Besides come `corner-build.ts` and `fillet-math.ts` (corners, 24.3), `offset-math.ts` and `sketch-transform.ts` (23.7). Nothing here runs by itself: the functions run only when a tool calls them for an explicit click.
+
+## 24.1 Pieces (`curve-pieces.ts`)
+
+The parameter `t` of every kind is the same as `CurveCut.t` of the protocol (21.4), so a cut of the engine is valid here as it comes. A piece is again a curve of a kind the sketch has, and lies exactly on the original curve:
+
+| Kind | Piece |
+|---|---|
+| Line | a line again. |
+| Circle | an **arc** (the same circle, two angles). |
+| Arc | an arc again. |
+| Ellipse | an **ellipse arc**. |
+| Ellipse arc | an ellipse arc again. |
+| Spline | inserting the parameters of the ends as knots until clamped (Boehm), the poles in between stay. The piece of a fit point spline again has two poles more than knots (the same number of simple inner knots as before); the piece of a closed spline is **open**. |
+| Conic | rational de Casteljau subdivision of its Bézier curve, back to the standard form with end weights 1: the new middle weight w′ = W1 / √(W0 · W2) gives the new fullness ρ = w′ / (1 + w′). |
+
+The functions: `curveGeometry(source, id)` (an own or projected curve as `CurveGeom`), `parameterRange`, `wrapParameter`, `pointAt`, `derivativesAt`, `curveEnds`, `nearestParameter` (the nearest point on the curve, refined with Newton steps) and `curvePiece(g, t0, t1)`. On a closed curve a piece runs forward from `t0` to `t1` and may cross the seam; on an open one `t0 < t1` holds, and a line, arc and ellipse arc may reach beyond their ends (an extension). An empty piece throws `RangeError`. `pieceKind` says which kind a piece has (`circle` becomes `arc`, `ellipse` becomes `ellipseArc`).
+
+## 24.2 One cut: `splitCurve`
+
+Input `SplitInput`: `curve`, `pieces` (the pieces that stay, in curve order, at least one), `keep` (the piece that keeps the id; default: the one that holds the start, else the first), `keepPoints` (points that stay even when no curve uses them any more: the corner point, 24.3), `formulaUses`, `projected`.
+
+An end of a piece (`PieceEnd`) is `{ at: "start" }`, `{ at: "end" }` or a cut `{ at: "cut", t, point?, boundary? }`. `point` is an existing point that lies there and becomes the end; without it a new point is made at `t`. `boundary` is the curve that bounds the piece: the new end point gets `pointOnCurve` to it, except where nothing can hold it (a projected arc, which no constraint can name) or where an arc holds it itself (fillet).
+
+The words: the **kept piece** keeps the id; every other piece is a **new piece** with a new id. A circle or an ellipse becomes an arc or an ellipse arc with a new id, and every reference to it is rewritten to the new id (`rewriteRefs`). New arcs share the centre point, new ellipse arcs the centre and axis points with the original.
+
+**What ties the new pieces together** (`tieRootPieces`): lines `collinear`; arcs `equal` (only where they share no end point, otherwise it would be redundant); ellipse arcs through their shared points; splines and conics `tangent` at a shared point when the curve was smooth there. If the curve is held with `fix`, the new pieces get `fix` too and no other bindings.
+
+**Rules for constraints and dimensions** (`ruleOf`; the switch is exhaustive over all kinds, a kind without a rule does not compile):
+
+| Kind | Rule |
+|---|---|
+| `horizontal`, `vertical`, `parallel`, `perpendicular`, `concentric`, `collinear`, `angle`, `radius`, `diameter`, `majorRadius`, `minorRadius`, `fix` | Position and shape: they hold on the infinite line, the whole circle, the whole ellipse, so they stay with the kept piece. |
+| `coincident`, `distanceX`, `distanceY` | stay; when a point goes, it goes with it (the removal does that). |
+| `equal` | For lines it is the length (extent): falls. For circles, arcs and ellipses the radii (shape): stays. |
+| `arcLength`, `midpoint` | extent: fall. |
+| `distance` | With one reference the length of the line: falls. With two a distance from the infinite line or the whole circle: stays. |
+| `pointOnCurve` | If the point is now at the end of a piece, it is implied and falls. For a line, arc and ellipse arc it stays with the kept piece (infinite line, whole circle, whole ellipse). For a spline and a conic it holds the point only within the parameter range: it moves to the piece the point lies on, and falls when it lies on what is gone. |
+| `tangent` | At a joint (the curves end at one point, or at two points joined by `coincident`) it follows the piece that still has that end, and falls when the end is gone. A tangent constraint that is no joint (a line at a circle) is position and stays. |
+| `symmetric` | as mirror line (third reference): stays. As a pair of curves: see below. |
+| `offset` | stays unchanged. Whether it still holds after the cut is decided by the solver (22.6); if it cannot hold the end, it refuses the change and names the dimension. |
+
+What falls is in `SplitResult.dropped` (`droppedBy`: the constraints and dimensions that were there before and are not any more; a `coincident` whose points are all gone does not count). Points that no curve and no pattern uses any more go with everything that names them; points a pattern refers to are never removed.
+
+**Mirror images and patterns change along.** A curve that holds a `symmetric` constraint to another is cut the same way (mirroring is an involution, either side is allowed); the new pieces become new mirror pairs with a new `symmetric`. If the cut curve is the source of a pattern, every place that is not suppressed is cut the same way; the new pieces become new sources of the pattern with one copy at every place (`index` stays). The points of the copies are images of the points of the source and get no constraints of their own. The new copy pieces belong to the step of the cut, not to that of the pattern.
+
+**Refusals** (all with a code, 23.4): projected geometry, a text, a copy of a pattern, a conic whose fullness `rho` is a formula (`modifyRefusal`, also for the display while hovering, before the click; the check also applies to every mirror image and copy that would change along). Besides `patternValues` or `patternNoRoom` when a pattern with the new pieces would copy more values than the sketch allows (`checkPatternRoom`), and `modifyFormulaInUse` when a dimension that goes away is used by the formula of a value that stays (`checkFormulaUses`). Faulty inputs (unknown ids, pieces out of order) are plain `Error`s and so `MalformedInput` (23.4).
+
+## 24.3 The corner point rule
+
+For fillet and chamfer, `cornerPointRule(s, [a, b], cornerPoints, kind)` asks whether the corner point between the curves stays. The corner point is an ordinary sketch point with one `pointOnCurve` to each neighbour; no rounding stores where it lies relative to the curves.
+
+- **Chamfer:** always. Its dimensions are distances from it.
+- **Fillet:** only if something ties the corner point to other geometry **and** both curves can carry a point beyond their new end. Tied means: a constraint or dimension at the corner point that names something other than the two curves and the corner points themselves; another curve that uses a corner point; a pattern that refers to it. Line, arc, circle, ellipse arc and ellipse can carry (their infinite line, whole circle, whole ellipse); a spline or conic holds a point only within its range, so the corner point cannot stay there, and what holds it falls.
+- Otherwise the corner point falls with the parts that were cut off; a dimension that formulas use makes the change refused then.
+
+`keepCorner(draft, rule, [a, b])` keeps the corner point after both neighbours were cut: the corner points become one (the first), the coincidence between them goes, and the point gets `pointOnCurve` to each kept piece, so it stays at the crossing of their extensions. `trimCorner` and `finishCorner` (`corner-build.ts`) cut both curves at their new ends; the geometry of fillet, chamfer and blend curve is computed by `fillet-math.ts` in the app, because the start position is needed while the pointer moves. The result is exact only in the solver: the arc is tangent to both curves with a radius dimension.
+
+The position of the rounding: closed form for line, circle and arc (`tangentCircles`, the problem of Apollonius), a Newton method on the two curve parameters for every other pair (ellipse, ellipse arc, spline, conic). Which of the up to eight circles is meant and which part of each curve stays is decided by the pointer: the path "kept part of A, rounding arc, kept part of B" must be smooth, and the pointer chooses the circle whose touch points lie nearest to the place. The rounding arc is always the short one (less than half a turn). Refused with `filletTooLarge` (no circle of this radius, or a curve too short for the touch point), `filletTangent` (the curves already touch tangentially there), `cornerNoCorner` (the same curve twice, a curve without ends, parallel lines, curves that cross at the corner). The chamfer exists only for lines (`chamferNotLines`).
+
+## 24.4 Spline ends in the normaliser
+
+A sketch is normalised after every change (`sketch-normalize.ts`). For fit point splines, the normaliser `spline.ends` (`model/sketch-shapes/spline.ts`) decides which mark each end carries (`endMarks`):
+
+- `"cut"` stays `"cut"`: the curvature the curve had at the cut is its shape; nothing holds it, nothing may take it away.
+- An end that another curve holds tangent is `"free"`; as soon as the tangent constraint goes, it has the natural end condition again.
+- Every other end has no mark, and so does every spline that is no open fit point spline.
+- A copy (mirror image, copy of a pattern) has the marks of its source, whatever holds the copy itself: the engine checks that source and copy have the same free ends.
+
+`splitCurve` writes `"free"` at the cut end, which the normaliser would take away again as soon as no tangent constraint holds the end: the curve would get the natural end condition back and change its shape. That is why every cut afterwards calls `markCutEnds(draft, pieces, result)` (`cutCurve` in `model/cut-input.ts` and `corner-build.ts` do it): the cut ends of the kept piece, of the new pieces and of their copies become `"cut"`; an end that was an end of the old curve already keeps its mark. A control point spline gets all its poles new and needs no mark.
+
+## 24.5 Cache and search (`curve-cuts.ts`)
+
+The tools trim, extend, break and the corner tools need the cuts of the curves, but not a question to the engine at every mouse move.
+
+`CurveCutsCache` holds the answer to `sketch.curveOps` (`cuts`) **once per sketch state**:
+
+- The key is the committed state of the view (`SketchEditor.getView()` while `view.preview` is false). It changes exactly when the sketch the editor builds on changes: an edit, undo, redo, a formula that moved the sketch. A new key forgets the old answer.
+- `get(key, ask)` asks once; asking with the same key while the first question runs returns the same `Promise`.
+- An error of the engine (`reason: "engine"`) is **not** kept, the next question asks again. A problem of the sketch (`reason: "problem"`) is kept with the state.
+- `current(key)` returns the answer when it has arrived, else `null` (the pointer then shows no piece yet). `clear()` forgets everything (the tool ends).
+
+From the answer `curve-cuts.ts` computes locally: `cutsOf(all, curve)`; `curveUnderPointer` (the curve nearest to the pointer, within a tolerance the tool converts from the pick width in pixels and the scale of the view into mm; own and, if wanted, projected curves); `dividingCuts` and `pieceAround` (the piece around the pointer, for the preview); `trimPieces` (the pieces that stay; `null` means `trimNoCut`), `breakPieces`; `nearerEnd`, `extensionHit` and `extendPieces` (`null` means `extendNoHit`). A cut becomes the end of a piece with `t`, the existing point that lies there (a T-junction at an end), and the curve that bounds. Pieces are computed only for the curve under the pointer, and only to show and to hand over at the click.
+
+# 25 App: commands, field errors and notices of the modify tools
+
+This chapter describes how a script or a tool hears from the modify modules (chapter 23): through commands, through errors at a value and through notices after the step.
+
+## 25.1 The commands of the modify modules
+
+`defineModifyCommands` (`app/src/commands/builtin-sketch.ts`) offers every module that has a `command` as **`sketch.<word>.modify`**, as the shapes are offered as `.add`. The word is the module id in camelCase instead of hyphens (`commandWord`: `pattern-edit` becomes `patternEdit`). A new module needs no command file; its title is under `commands.sketch.<word>.modify` in the catalogue (23.8).
+
+| Command | Parameters (core) |
+|---|---|
+| `sketch.trim.modify`, `sketch.extend.modify`, `sketch.break.modify` | `curve`, `pieces[]` (each `from` and `to`), `keep?` |
+| `sketch.fillet.modify` | `a`, `b`, `radius`, `pickA?`, `pickB?` (one corner per call) |
+| `sketch.chamfer.modify` | `kind` (`equal`, `distAngle`, `twoDist`), `a`, `b`, `distance`, `distance2?`, `angle?`, `pickA?`, `pickB?` |
+| `sketch.blend.modify` | `a`, `endA`, `b`, `endB` |
+| `sketch.offset.modify` | `curve`, `distance`, `toward?`, `chain?` |
+| `sketch.move.modify`, `sketch.copy.modify` | `ids[]`, `dx`, `dy`, `angle?`, `pivot?` |
+| `sketch.scale.modify` | `ids[]`, `factor`, `center?` |
+| `sketch.patternEdit.modify` | `pattern`, `count1?`, `count2?`, `direction1?`, `spacing1?`, `direction2?`, `spacing2?`, `angle?`, `suppressed?` |
+
+All are available only while a sketch is open (`needsOpenSketch`). The command reads the parameters with the names and units of the document (`parseEnvOf`; values with units and formulas are allowed), builds the module's input from them (`command.input`) and calls `editor.modify(module, input)`. The parameters of a command are not always the input of the module: the command `fillet` rounds one corner per call, and `sketch.offset.modify` cannot hand over an approximation of the engine. It therefore refuses a chain with an ellipse, ellipse arc, spline or conic with `offsetApproxFailed`; the tool asks for the approximation before the click and hands it over as `approx`.
+
+**Answer.** `{ added, notes? }`:
+
+- `added` are the ids created, per kind (`SketchIds` in `commands/common.ts`): always `points`, `lines`, `circles`, `constraints` (dimensions are with the constraints), plus `arcs`, `ellipses`, `ellipseArcs`, `splines`, `conics`, `texts`, `patterns` when something of that kind was added.
+- `notes` only when the change has something to say: the `ModifyNote`s of the module (23.4). A script learns that way what a tool shows in the status line.
+
+```json
+{
+  "added": { "points": ["p9"], "lines": [], "circles": [], "constraints": ["k12"] },
+  "notes": [
+    { "kind": "dropped", "items": [ { "id": "d7", "what": "dimension", "kind": "distance", "name": "d3" } ] }
+  ]
+}
+```
+
+**Errors.** `expectOk` (`commands/common.ts`) translates the result of the editor:
+
+| Result of the editor | Error of the command |
+|---|---|
+| `rejected` | `refused`, with `problem`, `conflicting` and `redundant` in the details, plus `explained` (the ids of the constraints and dimensions that take part, see 28.7) when the editor named them; the message appends them (“ Taking part with it: …”). |
+| `engine` | `engine`. |
+| `invalid`, `malformed` set | `invalid_params` (`failParams`): the parameters are wrong, for example a cut without `t`. |
+| `invalid` otherwise | `invalid` with the English message; when the refusal has a code, `invalidCode` and `invalidParams` are in the details. `commandErrorText` then words it in the user's language (`sketch.reject.invalidCode.<code>`). |
+
+## 25.2 The command `sketch.curveCuts`
+
+The commands trim, extend and break take the pieces of a curve as parameters along the curve (`t`), which only the engine can tell. `sketch.curveCuts` is the reading side of that for a script: it asks `sketch.curveOps` (`cuts`) and changes nothing (`undo: "none"`, no undo step), available while a sketch is open.
+
+| Parameter | Meaning |
+|---|---|
+| `curve?` | the id of one curve. Absent: every curve that takes part (own curves and projected edges; texts do not). |
+
+Answer: `{ sketch, curves }`. One entry per curve `{ curve, cuts, extensions? }` as in 21.4 (`t`, `x`, `y`, `with`, `kind`; for extensions `end` instead of `kind`). Every place additionally carries **`point`** when a point of the other curve already lies at the cut (a T-junction at its end): the same existing point the tools take as the end of the piece (`cutPoint` in `model/curve-cuts.ts`). Without `point` a new point is made. If a script passes on `point` and `with`, it cuts exactly like the tool:
+
+```json
+{
+  "curve": "l1",
+  "pieces": [
+    { "from": { "at": "start" }, "to": { "at": "cut", "t": 0.4, "point": "p7", "boundary": "l2" } }
+  ]
+}
+```
+
+(Parameters of `sketch.trim.modify`: `l1` keeps the piece from the start to the place where `l2` cuts it at `t` = 0.4; `p7` is the point of `l2` that lies there, `boundary` the curve that bounds the piece. What lay beyond goes.)
+
+Errors: a problem of the engine is `refused` ("The cuts could not be worked out", with `problem`); the engine does not answer: `engine`; an id that is no curve with cuts: `not_found` with the id.
+
+## 25.3 The parameter commands
+
+The commands of the parameter dialog are in `app/src/commands/builtin-parameters.ts`. They answer `{}`, not `added` and `notes`.
+
+| Command | Parameters | Behaviour |
+|---|---|---|
+| `parameter.comment` | `id`, `comment` | sets the note of a parameter, at most `MAX_PARAMETER_COMMENT_CHARS` = 500 characters (Unicode code points). An empty text removes it (the app never writes `""`). Too long: `invalid_params` with the code `tooLong`, nothing changes. The same text is no change and no undo step. Unknown id: `not_found`. Available only when the document has parameters. |
+| `parameter.favorite` | `id`, `favorite` | sets or removes the favourite mark (stored is `favorite: true` or nothing). |
+| `parameter.setModelValue` | `slot`, `value` | sets a value of the model outside its step. `slot` is `dimension:<sketch>/<dimension>` or `field:<step>/<field>`, as the dialog lists them; `value` a number with a unit or a formula over parameters and dimensions. The value keeps its kind. Not available while a sketch is open (it owns its values until it is finished). Unknown slot: `not_found`; unreadable value: `invalid_params`; a formula that cannot be calculated: `refused` (reason `formula_failed`). |
+| `parameters.open` | – | asks the main window to open the parameter dialog (for the S-key search; the toolbar opens it the same way). No undo step, also works while a dialog is open. If no window listens: `unavailable` (reason `no_window`). |
+
+Every command that changes the document is one undo step. The logic is in `app/src/document/parameters.ts` and `document/model-values.ts`.
+
+## 25.4 Field errors in the tool (`fieldNote`)
+
+A value that reads as a number may still not fit the geometry: a radius that cannot be placed at the corner, an offset that would turn a copy over. The tool says so with `Tool.fieldNote?(id)` (`screens/sketch/tool.ts`):
+
+```ts
+import { BaseTool, fieldNoteOf, type FieldNote } from "../tool.ts";
+
+override fieldNote(id: string): FieldNote | null {
+  if (id !== "filletRadius") return null;
+  try {
+    planFillet(this.ctx.view(), /* … */ this.radius());
+    return null;
+  } catch (e) {
+    // e.g. Invalid("…", "filletTooLarge"): the code and its numbers become the note
+    if (e instanceof Invalid) return fieldNoteOf(e);
+    throw e;
+  }
+}
+```
+
+- `FieldNote` is `{ code, params? }`: a refusal code from `INVALID_CODES` with the numbers its text names. `fieldNoteOf(e)` builds it from an `Invalid`; an `Invalid` without a code gives `null`, because there would be no text.
+- The session asks the tool **at every state for every shown field** (key, pointer move). The check must be cheap; the tool memoises the result (example: `evaluate` in `screens/sketch/modify/offset.ts`).
+- If the text does not read as a value, the field shows the reading error. A note **never comes together** with a reading error (`TypedFieldState.note` in `session.ts`).
+- The field turns red (`aria-invalid`) and shows the text `sketch.reject.invalidCode.<code>` in a reserved line (`SketchOverlay.tsx`). The note needs no texts of its own.
+- While a note is shown, nothing takes the value: not Enter in the field, not a click while the field is open (it stands for Enter) and not Enter without an open field (`hasNote` in `session.ts`). The tool blocks nothing itself.
+- The tool still checks when committing, in case `finish()` comes directly: a refusal then through `ctx.run` (example `OffsetTool.commit`).
+
+## 25.5 Notices after the step (status line)
+
+A notice is a short, calm line in the hint bar that takes the place of the prompt until the next click or key. It says something about a step that succeeded.
+
+`ctx.notify(notice)` takes a `Notice`: a `NoticeId` or `NoticeLines` (`{ id: "lines", lines }`, each line a `NoticeId` or a `ModifyNote`). Fixed notices (`NoticeId`): `alreadyFixed`, `noDistance`, `fixedReference`, `fixedConstraint`, `noTangentCurve`, `tangentCurveTaken` and `approxNotLinked` ("The copy is a fixed approximation and is not linked to its source: if the source changes, it does not follow.").
+
+```ts
+this.ctx.done();
+// Always AFTER done(): done() goes back to selecting, which clears the notice.
+notifyOutcome(this.ctx, outcome, notLinked ? ["approxNotLinked"] : []);
+```
+
+`notifyOutcome(ctx, outcome, fixed)` (`screens/sketch/tool.ts`) makes the notice from the result of a successful change: nothing when there is nothing to say; a single fixed notice stays a plain `NoticeId`; otherwise `NoticeLines` with the fixed notices first and then the `notes` of the result. The bar shows every line on its own, nothing is cut (`SketchMode.tsx`). The notice goes with the next click or key press; a tool that stays active (trim, extend, break) calls `notifyOutcome` right after the step, the tools that go back to selecting only after `ctx.done()`.
+
+The words are in `screens/sketch/notice-text.ts`: a fixed line from `sketch.notice.<id>`, a `ModifyNote` through `modifyNoteText` (`model/texts.ts`): `dropped` as "Removed: d0 (Length), Midpoint" (the list separated with `sketch.dropped.separator`; a dimension with name and kind, a constraint with its word), `offsetOpen` as "Contour not closed: at a corner next to an approximated curve the copies do not meet.".
+
+A new notice: add the id to `NoticeId` and write the text under `notice.*` into the package's own i18n file (German and English); the key must not be duplicated in `design.ts` and `modify-seam.ts`.
+
+# 26 Protocol: constraints, explanation and proposals
+
+This chapter belongs to block 3 “Sketch: constraints”. It describes what protocol 9 knows for it. The version number stays 9, `documentFormat` stays 2. The source is `protocol/engine-protocol.json` (the texts are in the field `doc` there; the files `engine-protocol.schema.json`, `document.schema.json` and `app/src/engine/generated/protocol.ts` are generated from it with `protocol/generate.mjs`).
+
+## 26.1 New kinds of constraint
+
+`GeometricConstraint.kind` now has fifteen kinds: `coincident`, `pointOnCurve`, `horizontal`, `vertical`, `parallel`, `perpendicular`, `equal`, `fix`, `tangent`, `midpoint`, `concentric`, `collinear`, `symmetric` and the new `curvature` and `polygon`.
+
+| Kind | `refs` | Meaning |
+|---|---|---|
+| `curvature` | curve, curve | Two curves with ends (line, arc, elliptical arc, open spline, conic) run on into each other at a shared end point with the same tangent and the same curvature vector (G2). “Shared” is meant as with `tangent`: the same point id, or points joined by `coincident`. Arc and arc: shared end point and the same centre. |
+| `polygon` | circle, line 1 … line n (n ≥ 3) | A regular polygon: the lines are own lines of the sketch in chain order, the corners lie on the circle, all sides have the same length. The engine takes it as n point-on-circle equations and n − 1 equal-length equations; a conflict names the polygon, never a part of it. |
+
+Errors when reading: a chain that is not closed in this order, fewer than three lines, a first reference that is no circle, and a line or corner named twice are `bad_document`. A curvature of a curve with itself or of two lines is `bad_document` too; what the engine merely cannot map (no shared end point, circle, ellipse, closed spline) is the problem `sketch_unsupported` of the sketch. A line with an arc, elliptical arc or conic is accepted but cannot be solved (their curvature is never 0): the engine reports `sketch_conflicting` naming this constraint.
+
+The document stores both kinds like any other constraint (`SketchStep` of the kind `constraint`). The app writes a polygon as **one** entry `polygon`, no longer as single equations (chapter 28.5).
+
+## 26.2 `sketch.solve`: new request fields
+
+| Field | Meaning |
+|---|---|
+| `explain` | Id of a constraint or dimension that is new. If the sketch is redundant or conflicting afterwards, the engine looks for the smallest set of the other constraints and dimensions that together with this one gives the redundancy or the conflict. Only a diagnosis: the status and the lists `conflicting` and `redundant` stay as without the field. An id that does not exist is `bad_message`. The search stops after 1 s. |
+| `proposals` | Ids of constraints (no dimensions) that are only proposals, in the order of priority, each at most once. Never together with `drag` (`bad_message`). |
+
+`explain` has one exception: a sketch whose solve failed although the solver named nothing (status `failed` without names, for example a vertical next to a horizontal against an angle dimension of 89.7°) is searched by solving. If without the new constraint a solution and a set are found, the answer is `conflicting` with the set in `explained`. A rebuild (`model.sync`) has no `explain` and keeps `failed`.
+
+## 26.3 `sketchSolveResult`: new answer fields
+
+| Field | Meaning |
+|---|---|
+| `explained` | The ids of the smallest set, in sketch order, without the explained constraint itself. It only names what takes part and proposes nothing. Absent when the search ran out of time or found nothing. |
+| `dropped` | Only with `proposals`: the proposals the engine left out (empty when all stay), in the order of the request. Geometry, states and degrees of freedom of the answer are those of the sketch without them. |
+| `proposalsCut` | Only with `proposals` and only true: the check took more than 2 s; the proposals not checked by then are in `dropped`. |
+
+The times are fixed values of the engine (chapter 27.3). A proposal stays only if the sketch with it is neither redundant nor conflicting nor partly redundant nor unsolvable. If something is wrong already without proposals (sketch redundant or conflicting), all proposals are dropped and the answer is that of the sketch without them.
+
+## 26.4 Dragging
+
+`drag` stays as described in chapter 19. New: a conflict that arose only because a drag target is out of reach does not count as a conflict. The engine then diagnoses the sketch again without the targets. If it is neither conflicting nor redundant then, it goes on dragging (the points move as far as the constraints allow). A sketch that is conflicting or redundant even without the targets is not dragged (status and geometry as sent).
+
+## 26.5 Check after solving
+
+The engine measures every solution again with plain formulas (`unsatisfiedBy` in `engine/src/sketch/sketch_solver.cpp`; the tolerance is `kSatisfiedTolerance = 1e-6`, in mm, rad or the sine of the angle for parallel and perpendicular). The reason: planegcs judges its own equations, and a degenerate solution can meet them without meeting the constraint (a perpendicular's product vanishes when a line shrinks to nearly nothing). Such a solution does not count as solved: the geometry is reset to the input, the constraints not met are in `conflicting`, and the result carries `unsatisfied` (`worst`, `residual`). If only internal equations of a curve are not met, the status is `failed`.
+
+# 27 Engine: curvature, explanation, proposals and joints
+
+Files in the folder `engine/src/sketch/` (new or changed in block 3):
+
+| File | Content |
+|---|---|
+| `curvature_constraint.hpp/.cpp` | The own equation of curvature continuity. |
+| `sketch_explain.hpp/.cpp` | `explainDependency` and `checkProposals` (explanation and proposals). |
+| `sketch_relations.hpp/.cpp` | How each constraint is mapped to equations of the solver; the joints. |
+| `sketch_system.hpp` | `detail::JoinedPoints`, `TangentJoint`, `curveJoint`. |
+| `sketch_solver.cpp` | Solving, the check (`unsatisfiedBy`), the clamp of the degrees of freedom. |
+| `sketch_check.cpp` | Measuring each constraint with plain formulas (`checkConstraints`). |
+
+## 27.1 The curvature class
+
+Curvature continuity (G2) is an **own row** of the solver, not a composition of existing ones. `curvature_constraint.hpp` states the rule:
+
+- The curvature vector at the end of a curve C is K = (C″ − (C″·t) t) / |C′|² with t = C′ / |C′|. It does not depend on the direction the curve runs. The row is r = (K_a − K_b) · n, n the normal of the shared tangent at the joint.
+- The tangent itself is held by a second row (the locked angle 0 or π, as with `tangent` at a shared end point). So a curvature constraint gives the solver two rows.
+- Two arcs do not run through this row but through the shared end point and “concentric”: two arcs with the same curvature at a smooth joint lie on one circle, whereas “equal radius and tangent” would also let an S-curve through.
+- No new unknowns: the row only reads parameters the curves already have; the parameter block keeps its order and size (results depend on the memory addresses, see chapter 19.2).
+- The gradient is exact (forward mode with dual numbers, one pass per parameter of an end), never a difference. `rescale()` keeps the factor 1.
+- It is one ordinary equation solved together with all others. There is no multigrid solver, no knots or points added, no control point moved by thresholds and no curve whose curvature is a polynomial of its arc length. (These are fixed build rules; chapter 28.8.)
+
+The kinds of curve supported are listed in `CurveEndKind`: line, arc, elliptical arc, spline, conic. For spline and conic the row reads the three poles nearest the joint (a conic is the rational quadratic spline).
+
+## 27.2 Joints: one fixed rule
+
+For `tangent` and `curvature` the engine asks where two curves meet at an end point. There is **one** rule for it, `detail::JoinedPoints` (`sketch_system.hpp`; implemented in `sketch_relations.cpp`): a union-find over point ids that follows all driving `coincident` constraints through chains. Fixed references and projected points take part like any point. `curveJoint(s, a, b)` applies, in this order:
+
+1. An end of a and an end of b are the same point id (ends of a in the order start, end; of b likewise).
+2. An end of a and an end of b are joined directly by a driving `coincident` constraint, the first in sketch order.
+3. An end of a and an end of b lie in one group of points that `coincident` constraints join through chains (three curves at a corner, each joined to the same point). The first pair in the order of rule 1.
+
+Rule 3 came with the code review of block 3 (finding F2); sketches from before keep the joints of rules 1 and 2. Two curves can meet at both ends (a D of an arc and a spline); the solver holds the constraint at **one** place, and the check (`sketch_check.cpp`) measures at the same one. The planning of the offset (`planOffset`) uses the same rule. The app judges “these curves share an end point” the same way (`app/src/model/constraint-check.ts`).
+
+## 27.3 Explanation and proposals
+
+Both are in `sketch_explain.hpp/.cpp` and are called only by `solve()`. They change exactly one thing: they leave constraints **out** in order to diagnose. They swap none, show no preview and choose no replacement (fixed build rule, chapter 28.8).
+
+**`explainDependency`** looks for the smallest set of the other constraints and driving dimensions that, together with the explained one, is redundant (status `Redundant`) or conflicting (`Conflicting`).
+
+- Candidates are the constraints and driving dimensions of the connected group of the explained one (geometry joined through constraints, curves and patterns; fixed references and fixed geometry join nothing). The internal equations of curves and the patterns belong to every diagnosis, constraints outside the group to none.
+- Procedure: a deletion search with halving (like QuickXplain): leave a block of candidates out and diagnose whether the explained one with the rest still depends on them; if so, the block stays out, otherwise it is split. This needs O(k log n) diagnoses for k of n candidates.
+- “Depends” means for `Conflicting` a list `conflicting`, for `Redundant` any list (redundant, conflicting, or partly redundant beyond what the group without the explained one had already).
+- `bySolving` applies to a conflict that `solve()` found only by measuring the solution (`unsatisfied`) or to a failed solve without a named constraint: each subset is then solved as `solve()` solves it instead of diagnosed, and the group without the explained one must solve cleanly.
+- Time budget `kExplainBudgetMs = 1000` (1 s). Past it there is no `explained`, and the app names the constraints as before. `options.cancelled` is polled between two diagnoses (`EngineError "cancelled"`).
+- Nothing is returned when the group without the explained one is redundant or conflicting already, or no constraint of the user takes part (only internal equations).
+
+**`checkProposals`** returns what stays (`kept`), what was left out (`dropped`) and whether the time ran out (`cut`). Every trial is solved as `solve()` solves it and judged by the diagnosis that goes with its status, at the solved geometry.
+
+1. Solve the sketch without any proposal; if `solve()` refuses it or cannot solve it, every proposal is dropped.
+2. Solve with every proposal; if it is solved and no list names anything new, every proposal stays.
+3. Otherwise drop the ones planegcs names as redundant or partly redundant and solve again (at most 3 rounds). If planegcs names a conflict, its list holds the whole group that cannot hold together, also proposals that fit without the others. The proposals are then halved in the order of priority: a half that keeps the sketch clean stays, another is split again, and a single proposal that does not keep it clean is dropped.
+4. “New” ignores what the solved sketch without the proposals already names.
+
+The trials list the user's constraints in sketch order and then the proposals in the order of priority; of equally popular rows planegcs names the last, so proposals of a lower priority come first. Time budget `kProposalsBudgetMs = 2000`; the proposals not checked by then count as left out (`proposalsCut`). `options.cancelled` is polled here as well.
+
+## 27.4 Angle row for parallel and perpendicular
+
+`parallel` and `perpendicular` run as an angle row (`lockedLineAngle`, `addLineAngle` in `sketch_relations.cpp`). The measure is the sine of the angle. A line without length never meets either (the check of 26.5 refuses the solution).
+
+## 27.5 Degrees of freedom
+
+With full rank planegcs counts degrees of freedom = parameters − non-redundant rows. An internal group of arc rules that depend on each other (two arcs forming a full circle) is never resolved by it; the count is then one too low (−1). Without a conflict the rank is full here, so the true value is 0: `sketch_solver.cpp` (around line 976) clamps `dof < 0` without a conflict to 0. A sketch with a conflict keeps planegcs' count. What planegcs names as partly redundant is in `partiallyRedundant`; the app shows it as “Partly determined already” (chapter 28.7).
+
+## 27.6 Tests
+
+`engine/tests/unit/sketch_explain_test.cpp` (explanation and proposals) and `engine/tests/unit/sketch_satisfied_test.cpp` (the check). The engine tests run with the target `halfcube-engine-tests`.
+
+# 28 App: constraints as a registry, symbols, automatic setting and diagnosis
+
+## 28.1 One module per tool (`screens/sketch/constraints/`)
+
+Every constraint tool is a file `app/src/screens/sketch/constraints/*.ts` that default-exports a `DrawToolModule`. `draw-registry.ts` finds them with `import.meta.glob("./constraints/*.ts")`; a new tool therefore needs only a new file. The ids are added to the interface `ConstraintToolIds` (and the prompts and notices to `DrawPromptIds` and `ConstraintNoticeIds`) in the module itself.
+
+```ts
+const tangent: DrawToolModule<"tangent"> = {
+  id: "tangent", glyph: "cTangent", draws: false,
+  order: 1045, repeatable: true,
+  toolbar: { group: "constraints", button: true },
+  create: (ctx) => new ConstraintTool(ctx, "tangent"),
+};
+```
+
+A module only says where the tool stands: `order` (rank in the group and in the order of the Space bar), `toolbar.button` (a small button of the group) or `toolbar.family` (an entry of the group menu, separated by family), `repeatable`. All constraint tools are `repeatable` and have no key. The order: coincident 1010, horizontal 1020, vertical 1030, fix 1040, tangent 1045, parallel 1050, perpendicular 1060, equal 1070, pointOnCurve 1080, midpoint 1100, concentric 1110, collinear 1120, symmetric 1130, curvature 1140, auto 1200. Eight of them have a button, the others are in the menu.
+
+The rules of picking and the call to the engine are in `constraint-tool.ts`:
+
+- One specification per tool says which pick fits next (`judgePick`; the view highlights only what fits, a click on anything else changes nothing), what the hint line asks at each step and in which order the engine wants the references (`makeConstraint`).
+- `constraintMadeFromSelection` applies the same rules to a selection that is there already: if it fits, the constraint is set at once, the selection is cleared afterwards and the tool stays on; if it does not fit, the tool is switched on.
+- `applyConstraint` adds, and it handles two special cases: `toggleFix` (fix toggles; if everything picked is fixed already it is released, otherwise the ones not fixed are fixed, one Undo step) and `replaceTangent` (curvature replaces a tangent on the same curves; removing and adding run as **one** edit through `changeConstraints`, so Undo needs one step).
+- The rules of the geometry (which curves have ends, which meet) are in `constraint-ends.ts`; `model/constraint-check.ts` uses the same joint rule as the engine (27.2).
+- Right-click or Esc calls `cancelStep` and takes back only the last pick.
+
+The tool “Add constraints automatically” (`constraints/auto.ts`, `AutoConstrainTool`) picks nothing: its `launch()` runs `autoConstrainSketch`, and the tool ends itself.
+
+## 28.2 Picking rules at a glance
+
+The rules are in the code; the most important ones:
+
+- Tangent: a line with a circle, arc, ellipse or elliptical arc and a circle/arc with a circle/arc work anywhere; every other pair only at a shared end point, and both curves need ends. Two lines do not work.
+- Curvature: only curves with ends at the shared end point; two lines and a line with an arc, elliptical arc or conic do not work, a line with a spline does.
+- Coincident: point and point, or point and curve (which becomes `pointOnCurve`). Horizontal and vertical: one line.
+- Symmetry: two points or two curves of the same kind, the mirror line last; with a pre-selection it may stand anywhere.
+- Concentric refuses pairs that have the same centre already.
+
+## 28.3 Symbols in the sketch
+
+The symbols are HTML buttons in the overlay (`SketchOverlay.tsx`). `constraint-badge.ts` sets state and frame, `viewport/sketch/anchors.ts` the placement (two anchors, `#2`, for parallel, perpendicular, equal, collinear and symmetric; the polygon has one in the middle of its construction circle). The states: fine (narrow frame), partly redundant (dashed frame in the notice colour), conflicting or duplicate (strong red frame and corner mark), selected (ring), pointer over it (dark frame).
+
+The pointer over a symbol highlights the elements involved (`setRelated`); over a curve or a point it darkens the symbols that belong to it. The symbols accept pointer and click **only in selection mode**: a click selects, Delete removes. With an active tool, clicks go through to the geometry. The symbol drawings are our own (`app/src/ui/glyphs/`, chapter 28.8).
+
+## 28.4 Directions while drawing lines
+
+`auto-constraints.ts` (choosing the direction), `snap.ts` (`inferLineEnd`) and `draw/line.ts` set the matching constraint while drawing:
+
+- Order: horizontal/vertical, tangent, perpendicular, parallel; the first that fits applies.
+- References: the previous segment or the line that ends at the start point, and the reference line (the line passed over last).
+- The snap distance is `DIRECTION_TOLERANCE_PX = 7` pixels, a fixed value, **never** derived from the zoom (`matchDirection` calculates with `pxPerMm` but compares in pixels).
+- The line and its constraint are **one** Undo step. If the engine refuses the constraint, the line stays and there is no message.
+- Nothing applies with a typed length or angle or when the end lies on a point or a curve. Known consequence: at the end of an arc with a horizontal or vertical tangent, horizontal/vertical wins.
+
+## 28.5 The polygon as one constraint
+
+The shape (`model/sketch-shapes/polygon.ts`) writes a single constraint `polygon` with the references `[circle, lines …]`. There is no tool for it. Deleting a side, a corner or the construction circle removes the rule completely; the other sides stay (`tests/unit/model/sketch-polygon-bundle.test.ts`).
+
+## 28.6 “Add constraints automatically”
+
+A run is `autoConstrainSketch(editor)` (`model/auto-constrain-run.ts`). It is the same for three things: the command `sketch.autoConstrain` (`commands/builtin-sketch.ts`), the tool of the group and the setting “when finishing”.
+
+1. `proposeAutoConstraints` (`model/auto-constrain.ts`) is a pure function: a sketch in, a list of proposals out; no engine, no document, no zoom. The tolerances are fixed numbers: `AUTO_POINT_TOLERANCE_MM = 0.05` and `AUTO_ANGLE_TOLERANCE_DEG = 0.5`. No value depends on the zoom or the size of the sketch, and no setting changes them.
+2. The order of the proposals is their priority: coincident, point on curve, horizontal/vertical, tangent, perpendicular, parallel (as a chain, not every one with every other), concentric. Never proposed are equal, symmetric, midpoint, curvature, fix and dimensions. Origin, axes, projected geometry and pattern copies are no targets. The module also leaves out what the constraints already there and earlier proposals say anyway.
+3. `SketchEditor.propose` (`model/sketch-editor.ts`) puts all proposals into **one** draft and calls `sketch.solve` with `proposals`; the rest runs like any edit and ends as **one** Undo step. Answer: `ProposeOutcome` with `added`, `dropped` and `proposalsCut`. No proposal, no request.
+4. Notices: “n constraints added.”, “No matching constraints found.”, “Not everything was checked, run the command again.” (`autoNone`, `autoCut`). If the editor has no `propose` (the stand-in in the unit tests), the tool reports `autoUnavailable`, the command `fail("unavailable")`.
+
+The setting `sketchAutoOnFinish` (`prefs/settings.ts`, default `"off"`; an On/Off switch in the tab “Sketch” of `SettingsDialog.tsx`): `workspace.finishSketch()` runs the command before finishing (`provideAutoConstrainOnFinish` in `commands/index.ts`); the status line says “Sketch finished. n constraints added automatically.” An error in the run does not stop the finish. The constraints are a step of their own for Undo (`SketchEditor.propose`), which the document's Undo takes back after finishing. If a group of edits is open at that moment (for example the value field of a dimension), the step belongs to that group, because `finishSketch` cannot close a group it did not open (`workspace.ts`, `autoConstrainBeforeFinish`). `finishSketch({ auto: false })` leaves the run out; the file flow uses it when another document replaces the open one.
+
+## 28.7 Diagnosis: refusal and “Partly determined already”
+
+- `reject-model.ts` builds the dialog “Constraint not applied” and names the ones involved from `explained`: “Contradicts:” or “Already determined by:”. The new constraint is called “this constraint”. If `explained` is missing (time ran out), the engine's list stands there as before. The dialog only shows; “Add as reference dimension” exists only for dimensions. There is no preview with a swapped constraint and no replacement proposal.
+- `SketchPartlyFixed.tsx` shows the field “Partly determined already: {list}. The sketch is still solved.” under the sketch palette. The list is `partiallyRedundant` of the answer (`status-model.ts`, line 36); the field appears only while there are entries, and the symbol of the constraint gets the dashed frame (28.3). The texts are in `i18n/{de,en}/sketch/diagnosis.ts`.
+- `SketchEditor.addConstraint` and `addDimension` pass `explain` with the id of the new constraint or dimension to the engine; `opts.explain: false` leaves the search out (the automatic constraint while drawing a line and the dimension tool, which handle the refusal themselves). `changeConstraints` explains only when `explain` names an index in `add`, for example when swapping a tangent for curvature. The ids arrive as `explained` in the `rejected` outcome.
+- Scripts get the same: `expectOk` (`commands/common.ts`) puts `explained` into the details of the `refused` error and appends the ones involved to the English message. This concerns `sketch.constraint.add` and `sketch.dimension.add`; commands without a new constraint have no `explained`.
+- A constraint that would shrink a curve to a length or radius of 0 (Horizontal and Vertical on one line) is detected by the engine after solving (`collapsedCurve`, `sketch_solver.cpp`) and refused (`sketch_unsolvable`; with `explain` it becomes `conflicting` with `explained`). While dragging, a step that would collapse a curve counts as not taken.
+
+## 28.8 Fixed build rules of the constraints
+
+These rules apply to every change to this part; the code keeps them:
+
+| Rule | Where |
+|---|---|
+| All constraints are two-sided equations without a direction. | Solver, chapter 27.1 |
+| Curvature is an ordinary equation: no multigrid solver, no knots or points added, no control points moved by thresholds. | `curvature_constraint.hpp` |
+| Thresholds for snapping and the automatic setting are fixed numbers in pixels or mm/degrees, never derived from the zoom, calculated locally. | `auto-constraints.ts`, `auto-constrain.ts` |
+| Automatic setting is a command of its own and sets only ordinary constraints. | `sketch.autoConstrain` |
+| The refusal only shows the ones involved, without preview, without chosen replacement candidates. | `reject-model.ts`, `sketch_explain.hpp` |
+| Symbol drawings and their placement are our own. | `app/src/ui/glyphs/`, `anchors.ts` |
+
+# 29 Protocol: body steps (block 4)
+
+Block 4 added twenty step kinds: `revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis` and `constructionPoint`. `extrude` got new fields. All of it is in protocol 9: the version number stayed, as with the sketch kinds (6.4); `documentFormat` stays 2 (29.5). The source is the parts under `protocol/parts/` (6.1).
+
+## 29.1 Parts and step kinds
+
+| Part | Types | New problem codes |
+|---|---|---|
+| `solid/body-operation.json` | field group `BodyOperation` | `unsupported_feature`, `cut_misses`, `intersect_empty`, `taper_closes`, `taper_unsupported`, `to_object_misses` |
+| `solid/geom-ref.json` | `GeomRef` and its variants, `ConstructionPlaneRef`, `BodyVertexRef`, `OriginAxisRef`, `OriginPointRef` | `reference_unsuitable`, `datum_degenerate` |
+| `solid/extrude.json` | `ExtrudeFeature` with `extent` `twoSides`/`toObject`, `taper`, `taper2`, `distance2`, `startOffset`, `regions`, `toObject` | (see `body-operation`) |
+| `solid/revolve.json` | `RevolveFeature` | `revolve_zero_angle`, `revolve_axis_crosses` |
+| `solid/sweep.json` | `SweepFeature` | `sweep_self_intersects` |
+| `solid/loft.json` | `LoftFeature`, `LoftSection`, `LoftRail` | `loft_incompatible`, `rail_off_section` |
+| `solid/hole.json` | `HoleFeature`, `HolePlacement`, `HoleStandard`, `CosmeticThread` | |
+| `solid/thread.json` | `ThreadFeature`, `ThreadGeometry` | `thread_not_cylinder`, `thread_size_mismatch`, `thread_too_long` |
+| `solid/primitive.json` | `BoxFeature`, `CylinderFeature`, `SphereFeature`, `TorusFeature` | |
+| `solid/coil.json`, `solid/pipe.json` | `CoilFeature`, `PipeFeature` | |
+| `solid/pattern.json`, `solid/mirror.json` | `PatternFeature`, `PatternPlace`, `MirrorFeature` | `pattern_overlap_none`, `pattern_too_many`, `pattern_path_too_short`, `pattern_centre_on_axis`, `pattern_directions_parallel`, `mirror_overlap_none` |
+| `solid/rib.json` | `RibFeature`, `WebFeature` | `rib_no_contact` |
+| `solid/emboss.json` | `EmbossFeature` | `emboss_outside_face`, `emboss_trimmed` |
+| `solid/thicken.json` | `ThickenFeature` | `thicken_failed` |
+| `construction/plane.json`, `axis.json`, `point.json` | `ConstructionPlaneFeature`, `ConstructionAxisFeature`, `ConstructionPointFeature`, each with one definition per method | |
+| `sketch/sketch-project.json` | `SketchProjection`, `ProjectionSource`, `WholeBodyRef`, `ProjectedOrigin` | `projection_empty` |
+
+Every kind is a variant of the union `Feature` with `include: ["TimelineStep"]` and `type` as a constant (6.2).
+
+## 29.2 The field group BodyOperation
+
+Kinds that make bodies take `BodyOperation` over with `include`. It says what the step does with the body it creates (its tool body):
+
+| Field | Meaning |
+|---|---|
+| `operation` | `newBody`, `join`, `cut` or `intersect`. |
+| `body` | With `newBody` the id of the new body, otherwise the id of the (first) target body from an earlier step. |
+| `moreTargets` | Only with `cut` and `intersect`: further target bodies. With `newBody` and `join` the field is `bad_document`: joining with several bodies would repeat its material in each of them or merge the bodies, and only the Combine step does that. |
+
+`join`, `cut` and `intersect` never end a target body. A target body that the tool does not reach stays as it is. If it reaches none, the step fails with `cut_misses`; with `intersect` with `intersect_empty` when nothing would be left. A target body that falls into several pieces when cut stays one body.
+
+## 29.3 GeomRef
+
+`GeomRef` names a plane, an axis or a point on which a step builds. The variants:
+
+- an origin element (`OriginAxisRef`, `OriginPointRef`, an origin plane),
+- a construction step (`ConstructionGeomRef`),
+- a part of a body by its persistent name: face, edge, vertex (`BodyFaceGeomRef`, `BodyEdgeGeomRef`, `BodyVertexGeomRef`),
+- an element of a sketch: curve or point (`SketchCurveGeomRef`, `SketchPointGeomRef`).
+
+`ConstructionPlaneRef` is the plane of a sketch on a construction plane; it is a variant of `PlaneRef`.
+
+The engine checks a reference in three stages (`engine/src/features/geom_ref.hpp`), matching the three questions of the rebuild (7.3):
+
+1. `checkGeomRef` in `checkDocument`: what the document alone can say. A kind of reference that never fits (an origin axis as a plane, a vertex as an axis), and a reference to a step or element that does not exist or does not come earlier, are `bad_document`.
+2. `geomNeeds`: which earlier steps the reference needs (for `needs`).
+3. `resolveGeom` at every rebuild: the geometry as the steps before it left it. Parts of bodies are found by their persistent name (chapter 8). If the part does not fit what the step needs, `reference_unsuitable` results; if it is missing or ambiguous, `reference_lost` or `reference_ambiguous`. The engine never guesses what was meant.
+
+`datum_degenerate` reports a construction element that does not result from its references: three points on a line, a mid-plane from two coincident planes or an axis through two points at the same place.
+
+**Roles that exist only as a set.** The faces of the groove of a modelled thread (`flank+`, `flank-`, `root`, `start`, `end`) come in pieces whose number changes with the values of the thread. Another step may therefore name them only as a set, with the name without a piece number (`threadSetName` in `app/src/document/kinds/thread.ts`; the app applies it at every click in the view, `storedFaceName` in `steps/common/part-name.ts`). `StepData::setOnlyRole` (`feature.hpp`) says which roles are like that. A single reference to one of them as a plane, for example for the coil, is `reference_unsuitable` with the field `plane.face` (`geom_ref.cpp`, test `coil_plane_test.cpp`); a piece that does not exist stays `reference_lost`.
+
+## 29.4 Projections of a sketch
+
+`SketchFeature.projections` (type `SketchProjection`) holds the sources that are projected into the sketch: an edge, a face or a whole body (`WholeBodyRef`). Only the sources are stored. The engine works out the projected geometry at every rebuild and sends it as `ProjectedGeometry`. Every element carries a `ProjectedOrigin` with the index of the projection (`projection`) and of the source in it (`source`), from which the app sees where it comes from; without both fields it is an edge or vertex of the face the sketch lies on. The geometry is fixed in the solver (5.5): every value is a constant, never an unknown. `projection_empty` reports a source that gives nothing new.
+
+The edges of the face the sketch lies on are worked out by `model::projectFaceEdges` (`engine/src/model/face_geometry.cpp`) on its own: it knows only lines, circles and circular arcs. Ellipses and splines on the border of the face only come in through a projection with the source `project` (`sketch_project.cpp` knows them and skips only the edges that `projectFaceEdges` already delivered).
+
+## 29.5 documentFormat
+
+`documentFormat` stays 2. The field `value` of the constant in `protocol/engine-protocol.json` lists stage 3 as planned (arcs, ellipses, splines, conics, text, patterns, centre lines, new constraint and dimension kinds, the step kinds of the change tools and of block 4, projections). It is written only when the first Nightly carries it. Whether a program with an older schema reports a document with the new kinds as too new has not been checked.
+
+# 30 Engine: body steps (block 4)
+
+Every kind is a module under `engine/src/features/` (chapter 7): `<kind>.cpp` with the class of `FeatureKind` and `HC_REGISTER_FEATURE`, and `<kind>_ops.cpp` with the kernel work without a document, so that it can be measured on its own.
+
+## 30.1 The way of a step
+
+A kind that makes bodies builds its **tool body** and hands it to `applyBodyOperations` (`body_operation.cpp`). There `BodyOperation` (29.2) decides what becomes of it; joining, cutting and intersecting themselves are done by `combine_ops.cpp`. So the four choices exist only once for all kinds. `ToolBodyData` holds what a step made before joining; the pattern with `source: "steps"` needs that.
+
+`replicate.cpp` is the shared part of pattern and mirror: a kind only says where the copies go (one `gp_Trsf` per place); collecting the sources, the copies with their names (`naming::transformedCopy`, every name gets `@<copy word>`) and their check (valid, the same faces and bodies, volume times the scale factor cubed) are the same for all.
+
+## 30.2 Ways in the geometry kernel
+
+What is in the code, not the original plan:
+
+| Kind | Way | Files |
+|---|---|---|
+| `extrude` with taper | `BRepOffsetAPI_DraftAngle` on the side faces; where that does not work (free curves), a `BRepOffsetAPI_ThruSections` | `extrude_taper.cpp` |
+| `revolve` | `BRepPrimAPI_MakeRevol` | `revolve_ops.cpp` |
+| `hole` | The tool body is made with `BRepPrimAPI_MakeRevol` from the hole profile | `hole_ops.cpp` |
+| `sweep`, `pipe` | `BRepOffsetAPI_MakePipeShell` | `sweep_ops.cpp`, `pipe_ops.cpp` |
+| `loft` | `BRepOffsetAPI_ThruSections`; with rails, sections of its own (`loft_rails.cpp`) | `loft_ops.cpp` |
+| `coil` | Helix from `HelixBRep_BuilderHelix`, wire with `BRepOffsetAPI_MakePipeShell` | `helix.cpp`, `coil_ops.cpp` |
+| `thread` (modelled) | Thread groove from the helix, then `BRepAlgoAPI_Common` with the body | `thread_model.cpp`, `helix.cpp` |
+| `rib`, `web` | A boolean way of its own, wall by wall. Not `BRepFeat_MakeLinearForm`: with an arc it ends the process (measured in the spike) | `rib_ops.cpp` |
+| `emboss` | Plate with the depth, cut with a prism: `BRepAlgoAPI_Common` | `emboss_ops.cpp` |
+| `thicken` | `BRepOffset_MakeOffset` in thickening mode with join type "intersection"; a value above the radius of curvature is found beforehand and refused as `thicken_failed`, because the kernel would otherwise return a wrong body without an error | `thicken_ops.cpp` |
+| `pattern`, `mirror` | Copies with `gp_Trsf` (30.1) | `replicate.cpp`, `pattern_ops.cpp`, `mirror_ops.cpp` |
+| `constructionPlane`, `constructionAxis`, `constructionPoint` | Pure geometry, no body | `construction_*.cpp` |
+| Projections of the sketch | `project`: edge exact, face as its edges; `silhouette`: outline through `HLRBRep_Algo`; `intersect`: `BRepAlgoAPI_Section` | `sketch_project.cpp` |
+
+`thread_model.cpp`, `helix.cpp` and `sketch_project.hpp` explain in their heads why they are built this way and which cases were measured.
+
+## 30.3 Naming
+
+Names follow `<step id>:<role>[:<origin>]`, for example `f5:base:<face>` with thicken, where `<face>` is the persistent name of the chosen face. So a reference to the result follows the names of the body (chapter 8). The copies of pattern and mirror append `@<copy word>`. The faces of the groove of a modelled thread carry the roles from 29.3; their pieces are numbered `#1`, `#2` and so on.
+
+# 31 App: body steps, dialogs and construction display (block 4)
+
+## 31.1 One folder per kind, rules per kind
+
+Every kind has a folder `app/src/steps/<kind>/` with `index.ts`, a UI module `ui.tsx` and the helper files (command, editor, form, messages, `<kind>-start.ts`, 10.5). Built together are the basic bodies (`primitive-common`: `box`, `cylinder`, `sphere`, `torus`), rib and web (`wall-common`) and the construction steps (`construction-common`). The descriptors are made with `defineStepFromRules` (`app/src/steps/from-rules.ts`): the questions which bodies a step makes and needs are answered by the rules of the kind in `app/src/document/kinds/<kind>.ts` (10.4), and only there. The folder supplies only symbol, toolbar, commands and dialog. The texts are in `app/src/i18n/{de,en}/<kind>.ts` under `steps.<kind>.*`.
+
+`app/src/document/kinds/` also holds the shared rules: `body-operation.ts` (the choice and the target bodies), `geom-ref.ts` and `refs.ts` (checking references), `plane-ref.ts` (sketch planes), `derive.ts` (what a step makes and needs, derived from the rules) and `reconcile.ts`.
+
+## 31.2 The dialog frame
+
+`app/src/ui/feature-dialog/` is the shared frame (12.1). Block 4 added:
+
+- `operation.ts`: the Result row (`newBody`, `join`, `cut`, `intersect`); a kind only reports which ones it offers. The words are under `featureDialog.operation.*`.
+- `targets.ts`: the choice of the target bodies. Join takes exactly one, cut and intersect one or more (`toggledTargets`, `targetsForOperation`).
+- `geom-pick.ts`: choosing a reference in the view.
+- `keys.ts`: Enter confirms, Esc cancels (`useEscapeToCancel`).
+- `failure.ts`: the `FeatureFailure` (12.1). Every kind builds it in its messages file (`<kind>-messages.ts`, `messages.ts`, in the dialog itself for Hole, Coil and Pipe, and in `construction-common/datum-dialog.ts` for the construction tools) and names its headlines for the room that is kept free with `failureReserve(t, kind)` (the construction tools call `failureReserveOf` themselves). The words are under `steps.<kind>.*` (`previewFailedTitle`, `commitFailedTitle`, `previewFailedLead`, `engineTitle`, `invalidTitle` and so on, for the construction tools `failedTitle` and `failedEditTitle`), the codes read `HC-<KIND>-…` (Rib and Web `HC-WALL-`, the basic bodies `HC-PRIMITIVE-`, the construction tools `HC-CONSTRUCT-`).
+- `app/src/steps/common/message-reserve.ts`: the texts the room is kept free for: `failureReserve` for the box and, for the message line, the building blocks `quantityReserve` (what a number field says about a text it cannot read, with all formula errors through `expressionReserve`), `namedTexts` and `inUseText` (names of a realistic length for the placeholders).
+- A message of its own for the Coil: if the calculation refuses the plane of the coil as a reference (`reference_unsuitable` at the field `plane.face`, for example a single face of the groove of a modelled thread), `failureText` in `CoilDialog.tsx` takes `steps.coil.planeUnsuitable` instead of the catalogue text, because the catalogue text talks about axes of revolution.
+
+A lost reference is shown by the frame as the row "Reference lost" with "Choose again" (`featureDialog.lost`, `featureDialog.repick`). The row for the target bodies is called `featureDialog.targets.labelJoin` with Join, otherwise `featureDialog.targets.labelMany`. Message, box and scrolling: 12.1.
+
+## 31.3 Toolbar and symbols
+
+Every descriptor has a `toolbar` entry with group, `rank`, `button` and `repeatable` (12.2, chapter 16). In this version the group `create` has four buttons (`MAX_GROUP_BUTTONS`): Sketch (`rank` 10), Extrude (20), Revolve (30) and Hole (40). The others are in the menu, ordered by `rank`: Sweep 45, Loft 50, Box to Torus 60 to 63, Coil 70, Pipe 71, Pattern 75, Mirror 77, Rib 80, Web 81, Emboss 85, Thread 90, Thicken 95. The construction tools are in `screens/main/toolbar/construction.ts`, group `construct`: one method per tool, with the button "Offset plane". `toolbar/planned.ts` holds only the tools that do not exist yet: today Fillet.
+
+Every kind has a symbol of its own (`glyph`, the drawings under `app/src/ui/glyphs/`). If the symbol depends on how a single step was made, `glyphOf(feature)` in the descriptor gives it, and `glyphOfStep` in `steps/registry.ts` asks for it first: the pattern has one per layout (`steps/pattern/glyphs.ts`: rectangular, circular, along a path), the construction plane one per method.
+
+## 31.4 Construction display and tree
+
+`app/src/viewport/construction.ts` determines, as pure functions, which lines and faces a construction plane, axis and point consist of and in which colour (line type `datum`) in the three states rest, pointer and selection; `three-construction.ts` puts it on the screen, `construction-pick.ts` and `construction-extent.ts` supply picking and size. The tree (`screens/main/tree-model.ts`) has the folder `folder:construction` with an eye that shows and hides all of them, and one row per step.
+
+## 31.5 Projection tools
+
+`app/src/screens/sketch/project/` has the tools "Project" and "Intersect" (`tools/project.ts`, `tools/intersect.ts`, both through `ProjectionPickTool` in `projection-tool.ts`) and "Break link" (`unlink.ts`, `UnlinkCard.tsx`). Every click writes a source into `SketchFeature.projections` through `model/sketch-projections.ts`, with one step for undo. "Break link" turns the curves of a source into geometry of their own, held by `fix` constraints, and lets every constraint that referred to them name the copy.
+
+## 31.6 Pattern: copies left out
+
+The field `skipped` of `PatternFeature` (29.1) holds the places (`PatternPlace`: `index1`, `index2` from 0) where the engine makes no copy; the source's own place (0, 0) is never in it. The app keeps what it knows about this in `app/src/steps/pattern/pattern-skip.ts` (pure functions, run in Node):
+
+- `toggledPlace` adds a place or takes it out again. `copiesLeft` counts what is left to copy; if that would be nothing, `PatternCommand.toggleSkipped` does not take the click and returns `"last"`, and `ui.tsx` shows the line `steps.pattern.skippedLast`. The document also refuses a pattern without a copy (`patternCopies` in `document/kinds/pattern.ts`).
+- Which place a click in the view means is read by `placeOfName` from the name of the face or edge: the copies carry their place in the name (`<source name>@<step>.<index1>[.<index2>]`, `engine/src/features/replicate.hpp`). `copyOfFace` thus recognises the copy of the step and the copy of its ghost, `facesOfCopy` returns all faces of the copy for the highlight on hover.
+- The preview shows the copies left out as outlines: `PatternEditor` builds a second step next to the step, the ghost (`ghost`, `ghostSkips`), which copies exactly the places left out as new bodies and stands right before the step in the timeline of the preview. Its bodies (`ghostBodies`) are drawn by the view as outlines (`setPreviewOutline`). They never reach the committed document: commit and the checks build the document without them.
+- If the number of copies changes or the second direction goes, the document keeps only the places that still exist (`livePatternSkips`). In the dialog the others wait in the stash (`splitPlaces`, `stashed` in `pattern-command.ts`) until a count has them again; a change of the layout (`setLayout`) empties the skips and the stash.
+
+The row "Left out" in `PatternPanel.tsx` shows "None" or the number and offers "Copy all again". The column captions of the number fields ("Count" / "Spacing", "Total length", "Angle") are under `steps.pattern.*`.
+
+## 31.7 Tests
+
+For every kind there is `tests/unit/steps/<kind>.test.ts` (Node, no window). Besides: `registry.test.ts` (all kinds are registered), `switchover.test.ts`, `node-safe.test.ts` (no module of the document level calls `import.meta.glob`) and `construction.test.ts`. The engine tests are under `engine/tests/unit/`.
+
+
+# 32 App: Copy and paste (Ctrl + C, Ctrl + V)
+
+Ctrl + C and Ctrl + V work with the program's own clipboard. There is no dialog, no preview and no setting. The rules live in the commands; the window only listens for the keys and shows what happened.
+
+## 32.1 Files
+
+| File | Job |
+|---|---|
+| `app/src/commands/builtin-clipboard.ts` | The commands `clipboard.copy` and `clipboard.paste` with all rules and refusals. |
+| `app/src/clipboard/store.ts` | `ClipboardStore`: holds **what** was copied (ids), never the copy itself. One per `DocumentStore` (`clipboardOf`), emptied when the store loads another document (open, new). Nothing goes to the Windows clipboard. |
+| `app/src/clipboard/place.ts` | Pure arithmetic: where the copy of a body goes (`placeCopy`, `placeCentre`). |
+| `app/src/clipboard/sketch-bounds.ts` | The rectangle around copied sketch elements and its centre (the anchor). |
+| `app/src/clipboard/keys.ts` | `clipboardKeyAction`: which key events are ours (pure, no DOM). |
+| `app/src/clipboard/use-clipboard.ts` | Joins the keys to the main window: reads the selection and the pointer, runs the commands, reports result and refusal. |
+| `app/src/clipboard/notice.ts`, `ClipboardNotice.tsx` | Turn the reason of a refusal (`details.reason`) into the calm notice over the view. |
+| `app/src/viewport/paste-target.ts`, `three-paste-target.ts` | The marking of the target face and the anchor cross. |
+| `app/src/i18n/de/clipboard.ts`, `en/clipboard.ts` | All texts (`steps.clipboard.*`). |
+
+## 32.2 The commands
+
+| Command | Parameters | Effect |
+|---|---|---|
+| `clipboard.copy` | exactly one of `bodies` (body ids) and `elements` (ids of points, curves and patterns of the open sketch) | Puts the selection on the clipboard; what was there is gone. Does not change the document (`undo: "none"`). Projected geometry is not copied. Dimensions and constraints do not count as elements: they go along with the elements. |
+| `clipboard.paste` | bodies: `point` (required, mm) and optional `normal`; sketch elements: `at` (required, mm) | Pastes in **one** undo step. |
+
+- **Bodies.** The paste is a `move` step with `copy: true`, built with the same building blocks as `move.create` (`commitMotion`, `moveDraftFrom`), not by calling that command: a command that calls another one while it runs would wait for it for ever (`CommandRegistry.run`). The anchor is the centre of the box (`bbox`) of all copied bodies as they are when pasted. Without `normal` the centre of the box goes to `point`. With `normal` (the outward direction of the face at `point`) the box rests with its facing side on the tangent plane, moved only and not turned. In free space (pointer over nothing) the window intersects the pointer's line with the plane parallel to the ground through the anchor of the original; only X and Y change.
+- **Sketch elements.** Only into the open sketch they came from (`other_sketch` otherwise). The paste runs through the sketch editor's modification `copy` (`editor.modify("copy", { ids, dx, dy })`), the path of the Move tool with its switch "copy" (`model/sketch-modify/copy.ts`): one undo step of the sketch; dimensions and constraints among the copied elements go along. The anchor is the centre of the rectangle around the elements.
+- The clipboard holds references. `clipboard.paste` reads the document as it is then: a body that changed after the copy is pasted as it is now; one that is gone is named calmly and nothing is pasted.
+- Moves are written with at most 1e-6 mm (`tidy` in `place.ts`).
+
+## 32.3 Refusals
+
+Every refusal carries `details.reason`. `notice.ts` turns it into the sentence from `steps.clipboard.notice…`. A refusal with no reason of ours (the engine does not answer, a step fails) has no notice: the window shows its usual failure dialog (titles `failCopyTitle` / `failPasteTitle`).
+
+| `reason` | When |
+|---|---|
+| `nothing_chosen` | `clipboard.copy` with nothing chosen (window only). |
+| `clipboard_empty` | `clipboard.paste` with nothing on the clipboard. |
+| `no_open_sketch`, `sketch_open` | Sketch elements with no open sketch; bodies while a sketch is open. |
+| `other_sketch` | The elements come from another sketch (`details.sketch`). |
+| `source_gone` | The original is no longer there at the paste (`details.ids`, `details.names`). |
+| `copy_source_gone` | What was chosen is no longer there at the copy. |
+| `on_original` | The copy would lie exactly on its original. |
+| `out_of_range` | The target lies outside the model limit (`withinModelExtent`). |
+| `projected_only`, `constraints_only` | The selection is only projected geometry, or only dimensions and constraints. |
+| `not_copyable` | The sketch cannot copy the selection (`invalidCode`, `invalidParams` of the sketch error, if any). |
+
+Only the window adds "the pointer is not over the view", "no point in space" (view parallel to the ground) and "a change is still running".
+
+## 32.4 The keys
+
+`clipboardKeyAction` decides as it does for the Space bar (chapter 16): only with the focus on the page or in the 3D view, never in a text field, a select, a menu or a dialog; `Ctrl` or `Cmd`, exactly one of them; `Shift` and `Alt` (AltGr too) make another shortcut; a key held down pastes once; events of an earlier handler and of an input method are never ours. The window reads the selection only at the key press, never while rendering. A pasted body stays chosen in the view, the tree and the timeline (`select`, `selectStep`). The marking of the target face stays `MARK_MS` (2.5 s) or until the next mouse press or key press; a notice stays `NOTICE_MS` (5 s).
+
+Tests: `tests/unit/clipboard/`, `tests/unit/commands/clipboard.test.ts` and `tests/unit/engine/clipboard-engine.test.ts`.

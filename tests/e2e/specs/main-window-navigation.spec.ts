@@ -54,6 +54,25 @@ const orbitBy = (page: Page, dx: number, dy: number) =>
     await vp.whenIdle();
   }, [dx, dy]);
 
+/**
+ * Puts the pointer on the tag of an axis until its tooltip shows, and returns the box of the tag it hovered. The tags are placed from the view's events and a
+ * ResizeObserver, so after the first frame (slow on a loaded machine) a tag can still move, and the tooltip is read from pointer moves only: one move onto a
+ * box read earlier may land beside the tag. Every try reads the box again and comes onto it from a point above.
+ */
+async function hoverTag(page: Page, axis: "x" | "y" | "z", text: string): Promise<{ x: number; y: number; width: number; height: number }> {
+  const tag = page.getByTestId(`origin-axis-${axis}`);
+  let hovered = { x: 0, y: 0, width: 0, height: 0 };
+  await expect(async () => {
+    const box = await tag.boundingBox();
+    if (!box) throw new Error("no tag");
+    hovered = box;
+    await page.mouse.move(box.x + box.width / 2, box.y - 40);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 2 });
+    await expect(page.getByTestId("origin-axis-tip")).toHaveText(text, { timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+  return hovered;
+}
+
 async function startSketchOnTop(page: Page): Promise<void> {
   await page.getByTestId("tool-sketch").click();
   await page.getByTestId("tree-row-plane:xy").click();
@@ -230,6 +249,9 @@ test.describe("the quick options of the navigation bar", () => {
     await expect(menu).toBeVisible();
     await expect(page.getByTestId("nav-display-wireframe")).toBeFocused();
     await page.keyboard.press("End");
+    // End is the last entry of the menu: the quick option "All opaque" after the two groups; the arrow up reaches orthographic.
+    await expect(page.getByTestId("nav-all-opaque")).toBeFocused();
+    await page.keyboard.press("ArrowUp");
     await expect(page.getByTestId("nav-projection-orthographic")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);
@@ -237,6 +259,7 @@ test.describe("the quick options of the navigation bar", () => {
     expect((await state(page)).projection).toBe("perspective");
     await display.press("ArrowUp");
     await page.keyboard.press("End");
+    await page.keyboard.press("ArrowUp");
     await page.keyboard.press("Space");
     await expect(menu).toHaveCount(0);
     expect((await state(page)).projection).toBe("orthographic");
@@ -501,11 +524,8 @@ test.describe("the labels at the origin axes", () => {
     }
 
     // The tooltip appears under the pointer and goes away again.
-    const x = await page.getByTestId("origin-axis-x").boundingBox();
-    if (!x) throw new Error("no tag");
-    await page.mouse.move(x.x + x.width / 2, x.y + x.height / 2);
-    await expect(page.getByTestId("origin-axis-tip")).toHaveText("X axis · points right");
-    await page.mouse.move(x.x + x.width / 2, x.y - 60);
+    const tipBox = await hoverTag(page, "x", "X axis · points right");
+    await page.mouse.move(tipBox.x + tipBox.width / 2, tipBox.y - 60);
     await expect(page.getByTestId("origin-axis-tip")).toHaveCount(0);
 
     // They follow the camera: a turn moves the tags; never over the axis navigator or the bar, whatever the view.
@@ -536,11 +556,8 @@ test.describe("the labels at the origin axes", () => {
     await expect(page.getByTestId("origin-axis-y")).toHaveText("Hinten");
     await expect(page.getByTestId("origin-axis-z")).toHaveText("Oben");
     await expect(page.getByTestId("origin-axis-z")).toHaveAccessibleName("Z-Achse · zeigt nach oben");
-    const x = await page.getByTestId("origin-axis-x").boundingBox();
-    if (!x) throw new Error("no tag");
-    await page.mouse.move(x.x + x.width / 2, x.y + x.height / 2);
-    await expect(page.getByTestId("origin-axis-tip")).toHaveText("X-Achse · zeigt nach rechts");
-    await page.mouse.move(x.x + x.width / 2, x.y - 60);
+    const tipBox = await hoverTag(page, "x", "X-Achse · zeigt nach rechts");
+    await page.mouse.move(tipBox.x + tipBox.width / 2, tipBox.y - 60);
 
     await page.getByTestId("nav-grid").click();
     await expect(tags(page)).toHaveCount(0);
@@ -552,6 +569,34 @@ test.describe("the labels at the origin axes", () => {
     await page.getByTestId("finish-sketch").click();
     await expect(page.getByTestId("finish-sketch")).toHaveCount(0);
     await expect(tags(page)).toHaveCount(3);
+    expect(app.errors).toEqual([]);
+  });
+
+  // The tags keep clear of every overlay of the work area, so an overlay that covers a tag hides it. When that overlay goes again (a notice that came for a
+  // moment while the engine was busy, a panel that closed) the tag has to come back at once, without the camera moving: the layer places its tags from the
+  // camera's events, but what it must stay clear of changes without one.
+  test("a tag that an overlay covered comes back when the overlay is gone, with no camera move in between", async ({ app }) => {
+    const { page } = app;
+    await openMain(app, "lang=en");
+    await expect(tags(page)).toHaveCount(3);
+    const box = (await page.getByTestId("origin-axis-x").boundingBox())!;
+    // A stand-in for any overlay, laid over the place of the tag X (and well around it); it takes no pointer events.
+    await page.evaluate(([x, y, w, h]) => {
+      const host = document.querySelector("[data-testid='origin-axis-labels']")!.parentElement!;
+      const cover = document.createElement("div");
+      cover.setAttribute("data-overlay", "");
+      cover.setAttribute("data-testid", "probe-overlay");
+      cover.style.cssText = `position:fixed;pointer-events:none;left:${(x as number) - 120}px;top:${(y as number) - 120}px;width:${(w as number) + 240}px;height:${(h as number) + 240}px`;
+      host.appendChild(cover);
+    }, [box.x, box.y, box.width, box.height]);
+    // The camera moves a little (the tags are placed again): the tag under the overlay is not shown.
+    await orbitBy(page, 1, 1);
+    await expect(page.getByTestId("origin-axis-x")).toHaveCount(0);
+    const turned = await view(page);
+    await page.evaluate(() => document.querySelector("[data-testid='probe-overlay']")!.remove());
+    // The camera stands where it stood; the tag is back.
+    await expect(page.getByTestId("origin-axis-x")).toHaveCount(1);
+    expect(await view(page)).toEqual(turned);
     expect(app.errors).toEqual([]);
   });
 

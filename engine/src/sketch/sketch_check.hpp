@@ -9,7 +9,8 @@
 
 namespace hc::sketch {
 
-// Current value of a dimension constraint (Distance, LineAngle, Radius, Diameter) in the given geometry.
+// Current value of a dimension constraint (the distances, angles, Radius, Diameter, ArcLength, MajorRadius, MinorRadius) in the
+// given geometry.
 // Throws SketchError for other constraint types or unknown references.
 double measure(const Sketch& sketch, const Constraint& c);
 
@@ -19,7 +20,8 @@ struct ResidualReport {
     std::map<std::string, double> residuals;    // per driving constraint, plus "arc <id>" for the arc end points
 };
 
-// Residual of every driving constraint (mm, or rad for angles and directions) and of every arc's end points lying
+// Residual of every driving constraint (mm, or rad for angles and directions), of every mirror and pattern (under its id),
+// of the internal equations of curves ("ellipse <id>", "ellipse arc <id>", "spline <id>", "text <id>") and of every arc's end points lying
 // on its circle.
 ResidualReport checkConstraints(const Sketch& sketch);
 

@@ -12,38 +12,46 @@
 //
 //   node protocol/generate.mjs           write the files
 //   node protocol/generate.mjs --check   exit 1 when a generated file is missing or differs (for CI)
+//   --source-dir <dir>                   read engine-protocol.json and parts/ from <dir> (default: protocol/)
+//   --out-root <dir>                     write (or check) the generated files under <dir> in their usual layout
+//                                        (default: the repository root); both options are for the generator's tests
 //
 // A command may carry a binary payload in (payloadIn: { doc }); it then names the parts of the payload with BufferRef
 // fields. The engine refuses such a command without a payload and every other command with one.
 // Source sections: constants, errors (codes of the "error" message), problems (codes of sketch and step problems),
-// documentTypes (the stored document), types (shared protocol types), commands, messages.
+// documentTypes (the stored document), types (shared protocol types), fieldGroups (see below), commands, messages.
 // A type is either a struct ({ fields }) or a tagged union ({ union: { tag, variants } }) whose variants are struct
 // types that carry the tag field as a string const or enum; the tag values of the variants must not overlap.
 // Field kinds: string / integer / number / boolean (with enum, const, minimum, maximum, default), array (items),
 // map (values, string keys), ref (a struct or union type). optional, nullable and default exclude each other. minimum and
-// maximum may name a numeric constant instead of a number ("maxModelExtentMm", "-maxModelExtentMm").
+// maximum may name a numeric constant instead of a number ("maxModelExtentMm", "-maxModelExtentMm"). A boolean may have a
+// const (true or false): any other value is refused.
+//
+// Parts: besides engine-protocol.json the generator reads every protocol/parts/**/*.json, so a step kind can live in its
+// own file without touching a shared one. A part may contain these sections, nothing else (apart from "$comment"):
+//   documentTypes   new stored-document types; they are inserted where engine-protocol.json has its "$parts" entry in
+//                   documentTypes (at the end when it has none), in the order of the parts, each part in its own order
+//   fieldGroups     named groups of fields that types can take over with "include" (see below)
+//   unionVariants   { "<Union>": ["<Variant>", ...] } appends variants to a union defined anywhere (here, in another part
+//                   or in engine-protocol.json); the union may start with an empty variants list
+//   problems        new problem codes, appended after those of engine-protocol.json
+//   commands        new commands, appended after those of engine-protocol.json
+// The parts are merged in the order of their paths below protocol/parts/ (plain string order of the slash-separated path),
+// never in the order the file system lists them, so the generated files depend only on the sources. A name, a variant or a
+// code that two sources define is an error that names both; nothing is overwritten silently. The order of the variants of a
+// union is the order of the parts, so a part that must come first has to sort first (protocol/parts/sketch/ before
+// protocol/parts/solid/).
+// fieldGroups: a struct type may list group names in "include"; the fields of those groups are appended to the type's own
+// fields (a name that clashes is an error). This is how every timeline step gets the same optional fields.
 //
 // No dependencies besides Node itself.
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
-const sourcePath = join(here, "engine-protocol.json");
-const sourceRel = "protocol/engine-protocol.json";
-
-const outputs = {
-  ts: join(root, "app", "src", "engine", "generated", "protocol.ts"),
-  documentSchemaTs: join(root, "app", "src", "document", "generated", "document-schema.ts"),
-  hpp: join(root, "engine", "src", "generated", "protocol.hpp"),
-  schema: join(here, "engine-protocol.schema.json"),
-  documentSchema: join(here, "document.schema.json"),
-  brandingHpp: join(root, "engine", "src", "generated", "branding.hpp"),
-  brandingCs: join(root, "installer", "setup", "Generated", "ProductInfo.g.cs"),
-  brandingProps: join(root, "installer", "setup", "Generated", "Product.props"),
-};
 
 // ------------------------------------------------------------------------------------------ input
 
@@ -52,12 +60,190 @@ function fail(message) {
   process.exit(2);
 }
 
+const argv = process.argv.slice(2);
+const knownOptions = ["--check", "--source-dir", "--out-root"];
+function optionValue(name) {
+  const i = argv.indexOf(name);
+  if (i < 0) return null;
+  const value = argv[i + 1];
+  if (value === undefined || value.startsWith("--")) fail(`${name} needs a directory`);
+  return resolve(value);
+}
+for (const a of argv) {
+  if (a.startsWith("--") && !knownOptions.includes(a)) fail(`unknown option ${a}; known: ${knownOptions.join(", ")}`);
+}
+const sourceDir = optionValue("--source-dir") ?? here;
+const outRoot = optionValue("--out-root") ?? root;
+const sourcePath = join(sourceDir, "engine-protocol.json");
+const partsDir = join(sourceDir, "parts");
+const sourceRel = "protocol/engine-protocol.json";
+const partsRel = "protocol/parts";
+
+const outputs = {
+  ts: join(outRoot, "app", "src", "engine", "generated", "protocol.ts"),
+  documentSchemaTs: join(outRoot, "app", "src", "document", "generated", "document-schema.ts"),
+  hpp: join(outRoot, "engine", "src", "generated", "protocol.hpp"),
+  schema: join(outRoot, "protocol", "engine-protocol.schema.json"),
+  documentSchema: join(outRoot, "protocol", "document.schema.json"),
+  brandingHpp: join(outRoot, "engine", "src", "generated", "branding.hpp"),
+  brandingCs: join(outRoot, "installer", "setup", "Generated", "ProductInfo.g.cs"),
+  brandingProps: join(outRoot, "installer", "setup", "Generated", "Product.props"),
+};
+
 let def;
 try {
   def = JSON.parse(readFileSync(sourcePath, "utf8"));
 } catch (e) {
   fail(`cannot read ${sourceRel}: ${e.message}`);
 }
+
+// ------------------------------------------------------------------------------------------ parts
+
+/** Relative paths (slash-separated) of every .json file below the parts directory, in plain string order. */
+function listPartFiles() {
+  if (!existsSync(partsDir)) return [];
+  const files = readdirSync(partsDir, { recursive: true })
+    .map((p) => String(p).replace(/\\/g, "/"))
+    .filter((p) => p.endsWith(".json") && statSync(join(partsDir, p)).isFile());
+  return files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+const partSections = ["$comment", "documentTypes", "fieldGroups", "unionVariants", "problems", "commands"];
+const partsMarker = "$parts";
+
+/**
+ * Merges the parts into the definition of engine-protocol.json (in place). Every name, code and variant must come from
+ * exactly one source; the error names both sources.
+ */
+function mergeParts(main) {
+  const loaded = [];
+  for (const rel of listPartFiles()) {
+    const label = `${partsRel}/${rel}`;
+    let data;
+    try {
+      data = JSON.parse(readFileSync(join(partsDir, rel), "utf8"));
+    } catch (e) {
+      fail(`cannot read ${label}: ${e.message}`);
+    }
+    if (!isPlainObject(data)) fail(`${label}: a part must be a JSON object`);
+    for (const key of Object.keys(data)) {
+      if (!partSections.includes(key)) fail(`${label}: unknown section "${key}"; a part may contain ${partSections.join(", ")}`);
+    }
+    for (const key of ["documentTypes", "fieldGroups", "unionVariants", "commands"]) {
+      if (data[key] !== undefined && !isPlainObject(data[key])) fail(`${label}: "${key}" must be an object`);
+    }
+    if (data.problems !== undefined && !Array.isArray(data.problems)) fail(`${label}: "problems" must be an array`);
+    loaded.push({ label, data });
+  }
+  if (loaded.length === 0) return main;
+
+  // Where every name, code and group comes from.
+  const typeOrigin = new Map();
+  const groupOrigin = new Map();
+  const problemOrigin = new Map();
+  const commandOrigin = new Map();
+  for (const n of Object.keys(main.documentTypes ?? {})) if (n !== partsMarker) typeOrigin.set(n, sourceRel);
+  for (const n of Object.keys(main.types ?? {})) typeOrigin.set(n, sourceRel);
+  for (const n of Object.keys(main.fieldGroups ?? {})) groupOrigin.set(n, sourceRel);
+  for (const p of main.problems ?? []) problemOrigin.set(p.code, sourceRel);
+  for (const n of Object.keys(main.commands ?? {})) commandOrigin.set(n, sourceRel);
+  const claim = (map, what, name, label) => {
+    if (map.has(name)) fail(`${label}: ${what} "${name}" is already defined in ${map.get(name)}`);
+    map.set(name, label);
+  };
+
+  const partTypes = {};
+  const fieldGroups = { ...(main.fieldGroups ?? {}) };
+  const problems = [...(main.problems ?? [])];
+  const commands = { ...(main.commands ?? {}) };
+  const variantRequests = [];
+  for (const { label, data } of loaded) {
+    for (const [name, t] of Object.entries(data.documentTypes ?? {})) {
+      claim(typeOrigin, "type", name, label);
+      if (!isPlainObject(t)) fail(`${label}: type "${name}" must be an object`);
+      partTypes[name] = t;
+    }
+    for (const [name, g] of Object.entries(data.fieldGroups ?? {})) {
+      claim(groupOrigin, "field group", name, label);
+      fieldGroups[name] = g;
+    }
+    for (const p of data.problems ?? []) {
+      if (!isPlainObject(p) || typeof p.code !== "string" || p.code === "") fail(`${label}: every problem needs a "code" string`);
+      claim(problemOrigin, "problem code", p.code, label);
+      problems.push(p);
+    }
+    for (const [name, c] of Object.entries(data.commands ?? {})) {
+      claim(commandOrigin, "command", name, label);
+      if (!isPlainObject(c)) fail(`${label}: command "${name}" must be an object`);
+      commands[name] = c;
+    }
+    for (const [union, variants] of Object.entries(data.unionVariants ?? {})) {
+      if (!Array.isArray(variants) || variants.some((v) => typeof v !== "string")) fail(`${label}: unionVariants "${union}" must be an array of type names`);
+      variantRequests.push({ label, union, variants });
+    }
+  }
+
+  // The part types go where engine-protocol.json has its marker, otherwise to the end.
+  const documentTypes = {};
+  let placed = false;
+  for (const [n, t] of Object.entries(main.documentTypes ?? {})) {
+    if (n === partsMarker) {
+      Object.assign(documentTypes, partTypes);
+      placed = true;
+    } else documentTypes[n] = t;
+  }
+  if (!placed) Object.assign(documentTypes, partTypes);
+
+  // Variants join their unions after every type is known, so a part can extend a union of another part.
+  const unionOf = (name) => (has(documentTypes, name) ? documentTypes[name] : main.types?.[name]);
+  const variantOrigin = new Map();
+  for (const { label, union, variants } of variantRequests) {
+    const u = unionOf(union);
+    if (!u?.union) fail(`${label}: unionVariants names "${union}", which is no union type`);
+    for (const v of variants) {
+      const key = `${union}/${v}`;
+      if (variantOrigin.has(key)) fail(`${label}: "${v}" is already a variant of the union ${union} (added by ${variantOrigin.get(key)})`);
+      if (u.union.variants.includes(v)) fail(`${label}: "${v}" is already a variant of the union ${union} (in ${typeOrigin.get(union)})`);
+      variantOrigin.set(key, label);
+      u.union.variants = [...u.union.variants, v];
+    }
+  }
+
+  return { ...main, documentTypes, fieldGroups, problems, commands };
+}
+
+/** Appends the fields of the groups named in "include" to the struct types; the key "include" is gone afterwards. */
+function expandIncludes(main) {
+  const groups = main.fieldGroups ?? {};
+  for (const [n, g] of Object.entries(groups)) {
+    if (!isPlainObject(g) || !isPlainObject(g.fields)) fail(`field group ${n}: needs a "fields" object`);
+  }
+  for (const [section, all] of [["documentTypes", main.documentTypes ?? {}], ["types", main.types ?? {}]]) {
+    for (const [n, t] of Object.entries(all)) {
+      if (t.include === undefined) continue;
+      if (t.union) fail(`${section} ${n}: a union cannot include field groups`);
+      if (!Array.isArray(t.include) || t.include.some((g) => typeof g !== "string")) fail(`type ${n}: include must be an array of field group names`);
+      // The group's fields are added to the type's own, so the type needs a fields object (it may be empty).
+      if (!isPlainObject(t.fields)) fail(`type ${n}: include needs a "fields" object to add the group fields to`);
+      for (const g of t.include) {
+        if (!has(groups, g)) fail(`type ${n}: include names the field group "${g}", which does not exist`);
+        for (const [fn, f] of Object.entries(groups[g].fields)) {
+          if (has(t.fields, fn)) fail(`type ${n}: field "${fn}" of the group "${g}" clashes with a field of the type`);
+          t.fields[fn] = structuredClone(f);
+        }
+      }
+      delete t.include;
+    }
+  }
+  delete main.fieldGroups;
+  return main;
+}
+
+def = expandIncludes(mergeParts(def));
+if (def.documentTypes && has(def.documentTypes, partsMarker)) delete def.documentTypes[partsMarker];
 
 // The product name: branding/branding.json is its only source (app/src/branding.ts reads the same file in the app).
 const brandingRel = "branding/branding.json";
@@ -133,6 +319,7 @@ function checkField(owner, name, f) {
   const flags = [f.optional, f.nullable, f.default !== undefined].filter(Boolean).length;
   if (flags > 1) fail(`${where}: optional, nullable and default exclude each other`);
   if (f.default !== undefined && !["string", "integer", "number", "boolean"].includes(f.type)) fail(`${where}: default is only supported on primitive fields`);
+  if (f.type === "boolean" && f.const !== undefined && typeof f.const !== "boolean") fail(`${where}: the const of a boolean must be true or false`);
   if (f.type === "array") {
     if (!f.items) fail(`${where}: array needs items`);
     checkField(owner, name + "[]", f.items);
@@ -185,6 +372,13 @@ for (const [n, m] of Object.entries(messages)) {
 }
 if (!messages.error) fail('a message named "error" is required');
 
+/** True when any field of the protocol is a boolean with a const (the generated readers then need readBoolConst). */
+function usesBoolConst() {
+  const used = (f) => (f.type === "boolean" && f.const !== undefined) || (f.type === "array" && used(f.items)) || (f.type === "map" && used(f.values));
+  const owners = [...Object.values(types).filter((t) => !t.union), ...Object.values(commands), ...Object.values(messages)];
+  return owners.some((o) => Object.values(o.fields).some(used));
+}
+
 /** Type names a field refers to (through arrays and maps). */
 function fieldRefs(f) {
   if (f.ref) return [f.ref];
@@ -211,7 +405,7 @@ function typeOrder() {
   return order;
 }
 
-const header = `Generated by protocol/generate.mjs from ${sourceRel}. Do not edit; change the source and run "node protocol/generate.mjs".`;
+const header = `Generated by protocol/generate.mjs from ${sourceRel} and the files below ${partsRel}. Do not edit; change the sources and run "node protocol/generate.mjs".`;
 
 function constValue(c) {
   if (c.type === "string") return JSON.stringify(c.value);
@@ -237,7 +431,7 @@ function tsType(f) {
     else if (f.enumFrom === "problems") t = "StepProblemCode";
     else t = "string";
   } else if (f.type === "integer" || f.type === "number") t = "number";
-  else if (f.type === "boolean") t = "boolean";
+  else if (f.type === "boolean") t = f.const !== undefined ? String(f.const) : "boolean";
   else if (f.type === "array") {
     const inner = tsType(f.items);
     t = /[|]/.test(inner) ? `(${inner})[]` : `${inner}[]`;
@@ -338,6 +532,7 @@ function cppDefault(f) {
     return ` = ${f.default}`;
   }
   if (f.type === "string" && f.const !== undefined) return ` = ${JSON.stringify(f.const)}`;
+  if (f.type === "boolean" && f.const !== undefined) return ` = ${f.const ? "true" : "false"}`;
   if (f.type === "integer") return " = 0";
   if (f.type === "number") return " = 0.0";
   if (f.type === "boolean") return " = false";
@@ -386,7 +581,10 @@ function cppReadInto(f, src, dst, path, indent, depth = 0) {
     return `${indent}${dst} = readInteger(${src}, cmd, ${path}, ${lo}, ${hi});\n`;
   }
   if (f.type === "number") return `${indent}${dst} = readNumber(${src}, cmd, ${path});\n`;
-  if (f.type === "boolean") return `${indent}${dst} = readBool(${src}, cmd, ${path});\n`;
+  if (f.type === "boolean") {
+    if (f.const !== undefined) return `${indent}${dst} = readBoolConst(${src}, cmd, ${path}, ${f.const ? "true" : "false"});\n`;
+    return `${indent}${dst} = readBool(${src}, cmd, ${path});\n`;
+  }
   const i = `i${depth}`;
   if (f.type === "array") {
     let s = `${indent}requireArray(${src}, cmd, ${path});\n${indent}${dst}.clear();\n${indent}${dst}.reserve(${src}.size());\n`;
@@ -533,6 +731,9 @@ function generateHpp() {
   s += `// JSON numbers from JavaScript are doubles: an integral double is accepted as an integer.\ninline std::int64_t readInteger(const Json& v, std::string_view cmd, const std::string& path, std::int64_t lo, std::int64_t hi) {\n    const auto bad = [&] {\n        return FieldError(fieldWhat(cmd, path) + " must be an integer from " + std::to_string(lo) + " to " + std::to_string(hi) + ", got " + describeJson(v) + ".", path);\n    };\n    if (v.is_number_integer()) {\n        if (v.is_number_unsigned() && v.get<std::uint64_t>() > static_cast<std::uint64_t>(hi)) throw bad();\n        const std::int64_t i = v.get<std::int64_t>();\n        if (i < lo || i > hi) throw bad();\n        return i;\n    }\n    if (v.is_number_float()) {\n        const double d = v.get<double>();\n        if (std::isfinite(d) && d == std::floor(d) && d >= static_cast<double>(lo) && d <= static_cast<double>(hi)) return static_cast<std::int64_t>(d);\n    }\n    throw bad();\n}\n\n`;
   s += `inline double readNumber(const Json& v, std::string_view cmd, const std::string& path) {\n    if (!v.is_number() || !std::isfinite(v.get<double>())) throw FieldError(fieldWhat(cmd, path) + " must be a finite number, got " + describeJson(v) + ".", path);\n    return v.get<double>();\n}\n\n`;
   s += `inline bool readBool(const Json& v, std::string_view cmd, const std::string& path) {\n    if (!v.is_boolean()) throw FieldError(fieldWhat(cmd, path) + " must be true or false, got " + describeJson(v) + ".", path);\n    return v.get<bool>();\n}\n\n`;
+  if (usesBoolConst()) {
+    s += `// A boolean that may only have one value (stored only while it is true, for example).\ninline bool readBoolConst(const Json& v, std::string_view cmd, const std::string& path, bool expected) {\n    if (!v.is_boolean() || v.get<bool>() != expected) throw FieldError(fieldWhat(cmd, path) + " must be " + (expected ? "true" : "false") + ", got " + describeJson(v) + ".", path);\n    return expected;\n}\n\n`;
+  }
   s += `inline std::string quotedList(std::initializer_list<const char*> names) {\n    std::string list;\n    for (const char* k : names) list += (list.empty() ? "\\"" : ", \\"") + std::string(k) + "\\"";\n    return list;\n}\n\n`;
   s += `// Members other than the listed ones are refused, so typing errors do not pass silently.\ninline void rejectUnknownMembers(const Json& j, std::string_view cmd, const std::string& path, std::initializer_list<const char*> known) {\n    for (auto it = j.begin(); it != j.end(); ++it) {\n        bool ok = false;\n        for (const char* k : known) ok = ok || it.key() == k;\n        if (!ok) throw FieldError(fieldWhat(cmd, path) + " has no member \\"" + it.key() + "\\"; its members are " + quotedList(known) + ".", path + "." + it.key());\n    }\n}\n\n`;
   s += `// Fields other than the envelope (type, id) and the listed ones are refused, so typing errors do not pass silently.\ninline void rejectUnknownFields(const Json& j, std::string_view command, std::initializer_list<const char*> known) {\n    for (auto it = j.begin(); it != j.end(); ++it) {\n        if (it.key() == "type" || it.key() == "id") continue;\n        bool ok = false;\n        for (const char* k : known) ok = ok || it.key() == k;\n        if (!ok) {\n            throw FieldError("Command \\"" + std::string(command) + "\\" has no field \\"" + it.key() + "\\"" +\n                                 (known.size() == 0 ? std::string(" (it takes no fields).") : "; its fields are " + quotedList(known) + "."),\n                             it.key());\n        }\n    }\n}\n\n`;
@@ -574,8 +775,10 @@ function schemaField(f) {
     s = { type: f.type };
     if (f.minimum !== undefined) s.minimum = f.minimum;
     if (f.maximum !== undefined) s.maximum = f.maximum;
-  } else if (f.type === "boolean") s = { type: "boolean" };
-  else if (f.type === "array") s = { type: "array", items: schemaField(f.items) };
+  } else if (f.type === "boolean") {
+    s = { type: "boolean" };
+    if (f.const !== undefined) s.const = f.const;
+  } else if (f.type === "array") s = { type: "array", items: schemaField(f.items) };
   else if (f.type === "map") s = { type: "object", additionalProperties: schemaField(f.values) };
   if (f.default !== undefined) s.default = f.default;
   if (f.nullable) s = { oneOf: [s, { type: "null" }] };
@@ -722,7 +925,7 @@ const generated = [
 const check = process.argv.includes("--check");
 let stale = 0;
 for (const [path, text] of generated) {
-  const rel = relative(root, path).replace(/\\/g, "/");
+  const rel = relative(outRoot, path).replace(/\\/g, "/");
   if (check) {
     const have = existsSync(path) ? readFileSync(path, "utf8").replace(/\r\n/g, "\n") : null;
     if (have !== text) {

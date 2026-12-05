@@ -5,11 +5,14 @@
 import type { ReactNode } from "react";
 import { useT } from "../../i18n/runtime.ts";
 import type { SketchView } from "../../model/index.ts";
+import type { LineType } from "../../model/sketch-linetype.ts";
 import type { SketchFullColour } from "../../viewport/sketch/types.ts";
 import { Button } from "../../ui/Button.tsx";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
+import { Segmented } from "../../ui/Segmented.tsx";
+import { lineTypeChoice } from "./line-type-model.ts";
 import { sketchStatus, statusKinds, type StatusKind } from "./status-model.ts";
 
 type Translate = ReturnType<typeof useT>;
@@ -60,6 +63,25 @@ function Sample({ kind, colour }: { kind: StatusKind; colour: SketchFullColour }
   );
 }
 
+/** The pattern of a line type in front of its name: solid, dashed, dash-dot. Neutral (the text colour), so it reads in every theme and state. */
+const LINE_SAMPLE: Record<LineType, string | undefined> = { normal: undefined, construction: "5 3", centerline: "9 3 2 3" };
+
+function LineSample({ type }: { type: LineType }) {
+  return (
+    <svg viewBox="0 0 28 8" width="28" height="8" aria-hidden="true" className="flex-none">
+      <line x1="1" y1="4" x2="27" y2="4" stroke="currentColor" strokeWidth="1.6" {...(LINE_SAMPLE[type] ? { strokeDasharray: LINE_SAMPLE[type] } : {})} />
+    </svg>
+  );
+}
+
+/** A line type's option: its pattern, then its name. */
+const typeLabel = (type: LineType, name: string) => (
+  <>
+    <LineSample type={type} />
+    {name}
+  </>
+);
+
 export interface SketchPaletteProps {
   name: string;
   planeLabel: string;
@@ -71,15 +93,20 @@ export interface SketchPaletteProps {
   showDimensions: boolean;
   onShowConstraints: (on: boolean) => void;
   onShowDimensions: (on: boolean) => void;
+  /** What is selected in the sketch: the line type choice acts on the selected elements that have one. */
+  selection: readonly string[];
+  /** Sets the line type of elements (the command sketch.element.linetype). */
+  onLineType: (ids: string[], type: LineType) => void;
   onFinish: () => void;
   finishing: boolean;
   /** The collapsed chip of "what is still missing" (SketchMissing.tsx), shown at the right of the status line. */
   missingChip?: ReactNode;
 }
 
-export function SketchPalette({ name, planeLabel, view, drawing, colour, showConstraints, showDimensions, onShowConstraints, onShowDimensions, onFinish, finishing, missingChip }: SketchPaletteProps) {
+export function SketchPalette({ name, planeLabel, view, drawing, colour, showConstraints, showDimensions, onShowConstraints, onShowDimensions, selection, onLineType, onFinish, finishing, missingChip }: SketchPaletteProps) {
   const t = useT();
   const status = sketchStatus(view, drawing);
+  const lineType = lineTypeChoice(view, selection);
   const section = "border-b border-line py-2 pr-3 pl-3.5";
   const heading = "mb-1.5 text-[11.5px] font-semibold text-muted";
   return (
@@ -149,6 +176,31 @@ export function SketchPalette({ name, planeLabel, view, drawing, colour, showCon
           label={t("sketch.palette.dimensions")}
           className="h-7 w-full"
           data-testid="show-dimensions"
+        />
+      </div>
+      <div className={section} data-testid="line-type-section">
+        <div className={heading}>{t("sketch.palette.lineType")}</div>
+        {/* A work action on what is selected, not a setting: nothing selected (or nothing with a line type) leaves every choice off. A mixed selection has none active. */}
+        <Segmented
+          label={t("sketch.palette.lineType")}
+          size="sm"
+          orientation="vertical"
+          className="w-full"
+          value={lineType && lineType.current !== "mixed" ? lineType.current : ("none" as const)}
+          onChange={(type) => {
+            if (lineType && type !== "none") onLineType(lineType.ids, type);
+          }}
+          options={[
+            { value: "normal", label: typeLabel("normal", t("sketch.palette.lineTypeNormal")), testId: "line-type-normal", disabled: lineType === null },
+            { value: "construction", label: typeLabel("construction", t("sketch.palette.lineTypeConstruction")), testId: "line-type-construction", disabled: lineType === null },
+            {
+              value: "centerline",
+              label: typeLabel("centerline", t("sketch.palette.lineTypeCenterline")),
+              testId: "line-type-centerline",
+              disabled: lineType === null || !lineType.canCenterline,
+              ...(lineType !== null && !lineType.canCenterline ? { hint: t("sketch.palette.lineTypeOnlyLines") } : {}),
+            },
+          ]}
         />
       </div>
       <div className="flex py-2.5 pr-3 pl-3.5">

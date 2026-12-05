@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { CommandInput } from "../../../../app/src/engine/client.ts";
 import { isCommandError } from "../../../../app/src/engine/errors.ts";
-import type { ErrorMessage } from "../../../../app/src/engine/generated/protocol.ts";
+import { DOCUMENT_FORMAT, type ErrorMessage } from "../../../../app/src/engine/generated/protocol.ts";
 import { createEmptyDocument } from "../../../../app/src/document/create.ts";
 import { deg, mm } from "../../../../app/src/document/quantity.ts";
 import type { EngineLink } from "../../../../app/src/model/engine-link.ts";
@@ -180,7 +180,7 @@ export function defineModelContract(label: string, where: EngineLocation, skip: 
       const bad = await e.unchecked(() => e.client.request({ type: "model.sync", revision: ++revision, document: doc as never, purpose: "commit" }).reply).catch((x: unknown) => x);
       expect(isCommandError(bad) && bad.code).toBe("bad_document");
       expect((bad as Error).message).toMatch(/document\.timeline\[0\]\.sketch\.points\[1\]\.x/);
-      const newer = { ...document(rectangle(3)), format: 2 };
+      const newer = { ...document(rectangle(3)), format: DOCUMENT_FORMAT + 1 };
       const refused = await e.unchecked(() => e.client.request({ type: "model.sync", revision: ++revision, document: newer, purpose: "commit" }).reply).catch((x: unknown) => x);
       expect(isCommandError(refused) && refused.code).toBe("unsupported_document");
       const unknown = await e.unchecked(() =>
@@ -310,7 +310,7 @@ export function defineModelContract(label: string, where: EngineLocation, skip: 
       edit.set({ operation: "newBody" });
       expect(await edit.commit()).toEqual({ ok: true });
       const split = await settled("the face that went away", (v) => v.steps.some((s) => s.featureId === f4 && s.state === "error"));
-      expect(stepFailure(split.steps, f4)).toMatchObject({ featureId: f4, cause: f4, problem: { code: "face_not_found", refs: ["b1", `${f3}:end`] } });
+      expect(stepFailure(split.steps, f4)).toMatchObject({ featureId: f4, cause: f4, problem: { code: "reference_lost", refs: ["b1", `${f3}:end`] } });
       expect(split.bodies.map((b) => Math.round(b.volume)).sort((a, b) => a - b)).toEqual([12000, 24000]);
 
       // Undo brings the join back, and the second extrusion finds its face again.

@@ -1,0 +1,21 @@
+{
+  "$comment": "The pipe step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "PipeFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "A pipe: a cross-section of the given size swept along a path chain, solid or hollow.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "pipe" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "path": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "The path as a chain in order: sketch curves (SketchCurveGeomRef) or body edges (BodyEdgeGeomRef); not empty." },
+        "section": { "type": "string", "enum": ["circular", "square", "triangular"] },
+        "sectionSize": { "ref": "Quantity", "doc": "mm across the cross-section, greater than 0." },
+        "hollow": { "type": "boolean" },
+        "wall": { "ref": "Quantity", "optional": true, "doc": "hollow only: mm wall thickness, greater than 0 and less than half of sectionSize (for a triangular section less than the radius of its inscribed circle, sectionSize / (2 sqrt 3))." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["PipeFeature"] }
+}

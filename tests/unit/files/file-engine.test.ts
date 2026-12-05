@@ -1,0 +1,54 @@
+// Reading and writing a .hcube file: a document of an older format version carries the current one when it is opened and when it
+// is packed, so it is always saved with it (the engine packs only the current version) and a program that reads only the older
+// version refuses the saved file as written by a newer version.
+import { describe, expect, it } from "vitest";
+import { DOCUMENT_FORMAT } from "../../../app/src/engine/generated/protocol.ts";
+import { createFileEngine } from "../../../app/src/files/file-engine.ts";
+import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
+import { document, rectangle } from "../../fixtures/engine/cases.ts";
+
+/** A file engine whose unpack answers this history, as the engine does after its container checks. */
+function engineFor(history: unknown) {
+  const bytes = new TextEncoder().encode(JSON.stringify(history));
+  const client = {
+    hello: { documentFormat: DOCUMENT_FORMAT },
+    request: () => ({ id: 1, reply: Promise.resolve({ message: { history: { offset: 0, byteLength: bytes.byteLength } }, payload: bytes.buffer }) }),
+  };
+  return createFileEngine(() => client as never);
+}
+
+describe("opening a document of an older format version", () => {
+  it("gives it the current format; everything else stays as it was", async () => {
+    expect(DOCUMENT_FORMAT).toBe(2);
+    const old: HalfCubeDocument = { ...document(rectangle(3)), format: 1 };
+    const { doc } = await engineFor(old).unpack(new Uint8Array([1]));
+    expect(doc.format).toBe(DOCUMENT_FORMAT);
+    expect({ ...doc, format: 1 }).toEqual(old);
+  });
+
+  it("leaves a document of the current format untouched", async () => {
+    const current: HalfCubeDocument = { ...document(rectangle(3)), format: DOCUMENT_FORMAT };
+    const { doc } = await engineFor(current).unpack(new Uint8Array([1]));
+    expect(doc).toEqual(current);
+  });
+});
+
+describe("packing a document of an older format version", () => {
+  it("sends the history with the current format, so the engine (which packs only the current version) accepts it", async () => {
+    const sent: string[] = [];
+    const client = {
+      hello: { documentFormat: DOCUMENT_FORMAT },
+      request: (message: { history: { offset: number; byteLength: number } }, options: { payload: ArrayBuffer }) => {
+        sent.push(new TextDecoder().decode(new Uint8Array(options.payload, message.history.offset, message.history.byteLength)));
+        return { id: 1, reply: Promise.resolve({ message: { file: { offset: 0, byteLength: 1 } }, payload: new Uint8Array([7]).buffer }) };
+      },
+    };
+    const old: HalfCubeDocument = { ...document(rectangle(3)), format: 1 };
+    await createFileEngine(() => client as never).pack(old);
+    expect(sent).toHaveLength(1);
+    const history = JSON.parse(sent[0]!) as HalfCubeDocument;
+    expect(history.format).toBe(DOCUMENT_FORMAT);
+    expect({ ...history, format: 1 }).toEqual(JSON.parse(JSON.stringify(old)));
+    expect(old.format).toBe(1);
+  });
+});

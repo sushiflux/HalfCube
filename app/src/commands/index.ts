@@ -1,26 +1,37 @@
 // Public surface of the command interface: createCommands builds the registry with every built-in command on
 // top of a HalfCubeModel. The UI, shortcuts and tests run commands by id; list() describes them for the S-key search and MCP.
 import type { HalfCubeModel } from "../model/editors.ts";
+import { settingsStore } from "../prefs/settings-runtime.ts";
 import { defineAnalysisCommands } from "./builtin-analysis.ts";
 import { defineBodyCommands } from "./builtin-body.ts";
+import { defineClipboardCommands } from "./builtin-clipboard.ts";
+import { defineConstructionCommands } from "./builtin-construction.ts";
 import { defineDocumentCommands } from "./builtin-document.ts";
-import { defineExtrudeCommands } from "./builtin-extrude.ts";
 import { defineOriginCommands } from "./builtin-origin.ts";
-import { defineSketchCommands } from "./builtin-sketch.ts";
+import { defineParameterCommands } from "./builtin-parameters.ts";
+import { defineTimelineCommands } from "./builtin-timeline.ts";
 import { defineViewCommands } from "./builtin-view.ts";
+import { allSteps } from "../steps/registry.ts";
 import { CommandRegistry } from "./registry.ts";
 import { CommandWorkspace } from "./workspace.ts";
 
 /** The registry for this model with all built-in commands. */
 export function createCommands(model: HalfCubeModel): CommandRegistry {
-  const registry = new CommandRegistry({ model, store: model.document, workspace: new CommandWorkspace(model.document) });
+  const workspace = new CommandWorkspace(model.document);
+  // The setting of the sketch page of the settings dialog: finishing a sketch sets its constraints first (read at every finish).
+  workspace.provideAutoConstrainOnFinish(() => settingsStore.getState().sketchAutoOnFinish === "on");
+  const registry = new CommandRegistry({ model, store: model.document, workspace });
   defineDocumentCommands(registry);
-  defineSketchCommands(registry);
-  defineExtrudeCommands(registry);
+  defineParameterCommands(registry);
+  // The commands of every step kind (steps/<kind>/), found through the step register.
+  for (const step of allSteps()) step.defineCommands?.(registry);
   defineViewCommands(registry);
   defineAnalysisCommands(registry);
   defineOriginCommands(registry);
+  defineConstructionCommands(registry);
   defineBodyCommands(registry);
+  defineClipboardCommands(registry);
+  defineTimelineCommands(registry);
   return registry;
 }
 

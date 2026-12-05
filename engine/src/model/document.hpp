@@ -9,6 +9,11 @@
 #include "sketch/sketch.hpp"
 
 #include <string>
+#include <vector>
+
+namespace hc::features {
+class Registry;
+}
 
 namespace hc::model {
 
@@ -29,12 +34,19 @@ struct Frame {
 };
 
 // xy: u +X, v +Y, n +Z; xz: u +X, v +Z, n -Y; yz: u +Y, v +Z, n +X (fixed in the protocol).
+Frame frameOf(const protocol::OriginPlaneRef& plane);
+// The frame of an origin plane. A body face or a construction plane has no frame of its own: model.sync resolves it from the
+// body or the construction step (see sketch_plane.hpp), sketch.solve takes it from the request; asking here is a programming
+// error (EngineError(internal)).
 Frame frameOf(const protocol::PlaneRef& plane);
 protocol::PlaneFrame toProtocol(const Frame& f);
 
 // A length or coordinate in mm: throws EngineError(bad_document) when it is not finite and EngineError(limit_exceeded,
 // modelExtent) when its absolute value is above maxModelExtentMm. where names the value in the message.
 void checkModelExtent(double mm, const std::string& where);
+
+// The value of a length: throws EngineError(bad_document) naming where when its unit is not mm.
+double lengthValue(const protocol::Quantity& q, const std::string& where);
 
 // The model limits of one stored sketch: the counts first (before anything walks the lists), then every point
 // coordinate, circle radius and length dimension. Throws like checkModelExtent, or limit_exceeded with sketchConstraints
@@ -46,9 +58,27 @@ void checkSketchLimits(const protocol::SketchData& data, const std::string& path
 // kinds that do not fit their references.
 sketch::Sketch toSketch(const protocol::SketchData& data, const std::string& path);
 
-// Structural checks of a whole document (format, unique ids, the bodies the extrusions create, references to
-// earlier sketches) and its model limits (every sketch with checkSketchLimits, extrusion distances, length parameters).
-// The rest of a sketch is checked when it is read. Throws EngineError(bad_document) or EngineError(limit_exceeded).
+// A sketch with the projected geometry of its face as fixed geometry (sketch::Point/Line/Circle with fixed set, appended
+// after the sketch's own elements in the order of the projected lists). Constraints that refer to projected ids
+// (@edge:, @vertex:, @center:) the projected geometry does not have - all of them when projected is null - or that it has
+// as another kind than the constraint needs (an edge of that name that is now an arc, a circle instead of a line) are left
+// out and listed in lostConstraints, those ids in lostRefs (each once, in order of appearance). Projected arcs bring their
+// end points and centre as points; the arc itself is no curve the solver sees (a constraint on it is left out) and is
+// listed in arcs, so it bounds regions. Lines and circles of the sketch must use its own points (bad_document). Otherwise
+// as toSketch.
+struct SketchInput {
+    sketch::Sketch sketch;
+    std::vector<std::string> lostConstraints;
+    std::vector<std::string> lostRefs;
+    std::vector<sketch::Arc> arcs;  // the projected arcs, for findRegions
+};
+SketchInput readSketch(const protocol::SketchData& data, const std::string& path, const protocol::ProjectedGeometry* projected);
+
+// Structural checks of a whole document (format, unique ids, components, the bodies the steps create, the rollback
+// marker) and its model limits (length parameters); each step is checked by its kind (features::FeatureKind::check:
+// references to earlier steps and bodies, sketch limits, extrusion distances). The rest of a sketch is checked when it is
+// read. Throws EngineError(bad_document) or EngineError(limit_exceeded). Without a registry: the built-in step kinds.
 void checkDocument(const protocol::HalfCubeDocument& doc);
+void checkDocument(const protocol::HalfCubeDocument& doc, const features::Registry& registry);
 
 } // namespace hc::model

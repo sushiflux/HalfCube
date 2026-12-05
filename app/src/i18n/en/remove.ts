@@ -1,0 +1,51 @@
+// English texts of the step kind "remove" (steps.remove.*), typed against de/remove.ts.
+import type { StepTexts } from "../types.ts";
+
+const remove: StepTexts<"remove"> = {
+  title: "Remove",
+  toolLabel: "Remove",
+  toolTip: "Remove: take bodies out of the result from this point of the timeline on",
+  dialogLabel: "Remove bodies",
+  close: "Close the “Remove” window",
+  stepName: "Remove{n}",
+  bodies: "Bodies",
+  bodiesTip: "The chosen bodies are no longer in the result from this step on. The steps that made them stay in the timeline; with Undo, or when you switch this step off, the bodies are back.",
+  bodiesNone: "There is no body here that this step can remove.",
+  bodiesLabel: "Bodies to remove",
+  noBody: "There is no body to remove yet.",
+  pickHint: "Choose the bodies you want to remove",
+  pickHintKey: "Esc",
+  invalidNoBodies: "Choose the bodies you want to remove first.",
+  invalidNotOffered: "The body “{body}” is not there at this point of the timeline: a later step makes it, or an earlier one already took it out of the result.",
+  invalidInUse: "The body “{body}” is still used by {steps} after this. Remove it only when no later step needs it any more.",
+  previewFailedTitle: "No preview possible",
+  commitFailedTitle: "Remove not applied",
+  previewFailedLead: "There is no result with these bodies. Change the choice.",
+  commitFailedLead: "The removal was not applied; the document is unchanged.",
+  engineTitle: "The engine did not compute the preview",
+  engineText: "The engine crashed or did not answer. It is being restarted, and the preview comes back by itself afterwards. Your input is kept.",
+  invalidTitle: "This removal is not possible",
+  // Delete
+  deleteNothing: "Choose a whole body you want to delete first.",
+  deleteFailedTitle: "Delete not possible",
+  deleteFailedText: "The body and its steps stay in the document. Check whether a formula still needs the step, and try again.",
+  deleteManyTitle: "Delete {count} bodies?",
+  deleteManyLead: "They are made by the steps {steps}. They go out of the document with those steps.",
+  severalTitle: "The step “{step}” makes several bodies",
+  severalLead: "Delete would take all bodies of this step out of the document with it: {bodies}. “Remove” only takes {chosen} out of the result from this point on; the steps stay in the timeline.",
+  severalUndo: "With Undo (Ctrl + Z) the body is back.",
+  severalConfirm: "Remove",
+  removedDone: "“{names}” removed",
+  removeFailedTitle: "Remove not possible",
+  removeFailedText: "The document is unchanged. Open Remove in the toolbar: it says why it does not work.",
+  // Recompute all
+  recomputeBusy: "Recomputing all steps ...",
+  recomputeDone: "All {count} steps recomputed ({seconds} s)",
+  recomputeDoneOne: "The step was recomputed ({seconds} s)",
+  recomputeDoneProblems: "{count} steps recomputed, {failed} of them with an error ({seconds} s)",
+  recomputeNothing: "There is no step to recompute yet.",
+  recomputeFailedTitle: "Recompute not possible",
+  recomputeFailedText: "The engine did not answer. The document is unchanged. Try again when the engine is ready.",
+};
+
+export default remove;

@@ -1,0 +1,22 @@
+{
+  "$comment": "The thicken step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "ThickenFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "Faces of a body thickened into a solid of the given thickness: outward along their normals, inward, or half to each side.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "thicken" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "faces": { "type": "array", "items": { "ref": "BodyFaceRef" }, "doc": "Faces of one body; not empty." },
+        "thickness": { "ref": "Quantity", "doc": "mm, greater than 0 (both: the total thickness)." },
+        "side": { "type": "string", "enum": ["outside", "inside", "both"] }
+      }
+    }
+  },
+  "problems": [
+    { "code": "thicken_failed", "doc": "Thickening: the kernel cannot offset the faces by the thickness (a curvature radius smaller than the thickness on the side it grows to, faces that would run into each other). refs: the faces, when known." }
+  ],
+  "unionVariants": { "Feature": ["ThickenFeature"] }
+}

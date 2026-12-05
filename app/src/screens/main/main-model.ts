@@ -11,7 +11,7 @@ import type { SketchLayer } from "../../viewport/sketch/types.ts";
 import type { Viewport } from "../../viewport/types.ts";
 import type { SketchSession } from "../sketch/session.ts";
 import { loadSessionDocument, saveSessionDocument } from "./autosave.ts";
-import type { ExtrudeCommand } from "./extrude-command.ts";
+import type { ExtrudeCommand } from "../../steps/extrude/extrude-command.ts";
 
 /** Stands in for the engine where there is none (demo scenes): never ready, every request fails with a clear message. */
 export const offlineLink: EngineLink = {

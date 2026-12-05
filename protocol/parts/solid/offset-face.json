@@ -1,0 +1,24 @@
+{
+  "$comment": "The offset face step of the timeline (the press-pull command writes it too). A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "OffsetFaceFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Moves faces of one body along their normals by a distance; the neighbouring faces grow or shrink with them. The body keeps its id and is changed in place; the moved faces keep their names.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "offsetFace" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "faces": { "type": "array", "items": { "ref": "BodyFaceRef" }, "doc": "Faces of one body; not empty. Found as a set." },
+        "distance": { "ref": "Quantity", "doc": "mm, not 0; positive moves the faces out of the material, negative into it." },
+        "tool": { "type": "string", "enum": ["offsetFace", "pressPull"], "doc": "Which command made the step: only the name and the icon in the timeline and the browser follow it, never the result." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "offset_face_failed", "doc": "Offsetting faces: a distance of 0 moves nothing, or the kernel cannot move the faces by the distance. refs: the body, then the faces. values: distance (mm)." },
+    { "code": "offset_face_through", "doc": "Offsetting faces: a face would reach or pass another part of the body (the opposite side, the ceiling of a pocket, the top of a step it would pass, its own centre of curvature), into the material or out of it. Refused before any kernel call. refs: the body, then the faces. values: distance (mm, signed), allowed (mm, positive: the largest distance in that direction that is still checked as safe)." },
+    { "code": "offset_face_tangent", "doc": "Offsetting faces: a face is a rounded face or meets a neighbour smoothly (tangent) that does not move with it, so the result would be valid but meaningless. Refused before any kernel call. refs: the body, then the smooth neighbours that stay." }
+  ],
+  "unionVariants": { "Feature": ["OffsetFaceFeature"] }
+}

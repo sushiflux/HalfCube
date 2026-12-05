@@ -1,0 +1,26 @@
+{
+  "$comment": "The coil step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "CoilFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "A coil (helix or flat spiral) with a cross-section swept along it, standing on a plane the user chose, its axis along the plane normal. Which two of revolutions, height and pitch count is said by coilType; the third follows from them and is kept up to date by the application.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "coil" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "plane": { "ref": "PlaneRef", "doc": "As BoxFeature.plane." },
+        "center": { "ref": "Vec2", "doc": "mm in the plane's frame." },
+        "diameter": { "ref": "Quantity", "doc": "mm of the coil at its start, greater than 0." },
+        "coilType": { "type": "string", "enum": ["revolutionsHeight", "revolutionsPitch", "heightPitch", "spiral"], "doc": "Which values define the coil; spiral: a flat spiral (height 0), revolutions and pitch." },
+        "revolutions": { "ref": "Scalar", "doc": "Greater than 0." },
+        "height": { "ref": "Quantity", "doc": "mm along the plane normal; not 0 except for spiral." },
+        "pitch": { "ref": "Quantity", "doc": "mm per revolution, greater than 0 (spiral: the growth of the radius per revolution)." },
+        "angle": { "ref": "Quantity", "doc": "deg the coil narrows (negative) or widens (positive) towards its end; 0 for a cylindrical coil." },
+        "section": { "type": "string", "enum": ["circular", "square", "triangleOutside", "triangleInside"], "doc": "The cross-section." },
+        "sectionSize": { "ref": "Quantity", "doc": "mm across the cross-section, greater than 0." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["CoilFeature"] }
+}

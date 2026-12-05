@@ -1,0 +1,25 @@
+// The cosmetic threads of the shown model as things the 3D view draws (viewport/thread-cosmetic.ts): one item per thread that a step reported
+// (StepStatus.threads). A pure converter, run in Node; the window hands its result to viewport.setCosmeticThreads at every model update.
+//
+// A modelled thread is real geometry of the body and is never drawn again here; every other step that reports threads (a cosmetic thread step,
+// later a hole with a cosmetic thread) is. A step that failed, is suppressed or lies behind the rollback marker reports none.
+import type { Feature } from "../../document/types.ts";
+import type { StepStatus, Vec3 } from "../../engine/generated/protocol.ts";
+import type { CosmeticThread } from "../../viewport/thread-cosmetic.ts";
+
+const view = (v: Vec3): [number, number, number] => [v.x, v.y, v.z];
+
+export function cosmeticThreadsOf(doc: { timeline: readonly Feature[] }, steps: readonly StepStatus[]): CosmeticThread[] {
+  const features = new Map(doc.timeline.map((f) => [f.id, f] as const));
+  const out: CosmeticThread[] = [];
+  for (const step of steps) {
+    if (!step.threads || (step.state !== "ok" && step.state !== "warning")) continue;
+    const feature = features.get(step.featureId);
+    // A step that is not in the document any more (a stale answer) draws nothing; a modelled thread has its groove in the body.
+    if (!feature || (feature.type === "thread" && feature.modelled)) continue;
+    for (const t of step.threads) {
+      out.push({ stepId: step.featureId, origin: view(t.origin), direction: view(t.direction), length: t.length, majorDiameter: t.majorDiameter, minorDiameter: t.minorDiameter, internal: t.internal });
+    }
+  }
+  return out;
+}

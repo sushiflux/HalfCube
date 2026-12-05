@@ -10,6 +10,8 @@ import type { AxisKey, Projection, StandardViewName, StartDirection, TipDirectio
 import type { Bounds, Vec3 } from "./math.ts";
 import type { Region } from "./region-select.ts";
 import type { HitEntry, SelectFilter } from "./select-model.ts";
+import type { ConstructionPickable } from "./construction-pick.ts";
+import type { CosmeticThread } from "./thread-cosmetic.ts";
 import type { SketchLayer } from "./sketch/types.ts";
 import type {
   AnalysisContent,
@@ -21,6 +23,7 @@ import type {
   ExtrudeHandle,
   FitTarget,
   FrameStats,
+  MoveHandlesData,
   OrbitMode,
   OriginInfo,
   OriginParts,
@@ -30,9 +33,12 @@ import type {
   PlaneFrame,
   PlaneId,
   PlanePoint,
+  PasteTargetData,
   PreviewData,
   ProfileData,
+  ProfileOptions,
   SketchData,
+  SurfaceHit,
   Viewport,
   ViewportEvents,
 } from "./types.ts";
@@ -148,6 +154,7 @@ type ReplayKey =
   | "setWheelZoomDirection"
   | "setReducedMotion"
   | "setDisplayStyle"
+  | "setSeeThrough"
   | "setOrbitMode"
   | "setOrbitAroundPointer"
   | "setOrbitPivot"
@@ -157,10 +164,17 @@ type ReplayKey =
   | "setBodies"
   | "setSketches"
   | "setPreview"
+  | "setPreviewPickable"
+  | "setPreviewOutline"
+  | "setHoverExpander"
   | "setProfiles"
   | "setAnalysis"
   | "setExtrudeHandle"
+  | "setMoveHandles"
+  | "setPasteTarget"
   | "setPlaneChoice"
+  | "setConstructionPickables"
+  | "setCosmeticThreads"
   | "setPickKinds"
   | "setSelectFilter"
   | "setSelectThrough"
@@ -173,6 +187,7 @@ const replayOrder: readonly ReplayKey[] = [
   "setWheelZoomDirection",
   "setReducedMotion",
   "setDisplayStyle",
+  "setSeeThrough",
   "setOrbitMode",
   "setOrbitAroundPointer",
   "setOrbitPivot",
@@ -182,10 +197,17 @@ const replayOrder: readonly ReplayKey[] = [
   "setBodies",
   "setSketches",
   "setPreview",
+  "setPreviewPickable",
+  "setPreviewOutline",
+  "setHoverExpander",
   "setProfiles",
   "setAnalysis",
   "setExtrudeHandle",
+  "setMoveHandles",
+  "setPasteTarget",
   "setPlaneChoice",
+  "setConstructionPickables",
+  "setCosmeticThreads",
   "setPickKinds",
   "setSelectFilter",
   "setSelectThrough",
@@ -212,6 +234,8 @@ export class ViewGroup implements Viewport {
   private nextId = 1;
   private activeSlot: number;
   private sketchSlotIndex: number | null = null;
+  /** The pane that holds the ids lit by sketchLayer().setRelated, or null when none are lit. */
+  private relatedPane: PaneViewport | null = null;
   /** True while the sketch pane is a coupled view whose direction is released for the sketch. */
   private sketchUnlocked = false;
   private readonly listeners: Listeners = {
@@ -221,6 +245,7 @@ export class ViewGroup implements Viewport {
     view: new Set(),
     originHover: new Set(),
     extrudeHandle: new Set(),
+    moveHandles: new Set(),
     graphics: new Set(),
     regionDrag: new Set(),
     hits: new Set(),
@@ -522,14 +547,23 @@ export class ViewGroup implements Viewport {
   }
 
   setPreview(preview: PreviewData | null): void { this.broadcast("setPreview", [preview]); }
-  setProfiles(profiles: readonly ProfileData[] | null): void { this.broadcast("setProfiles", [profiles]); }
+  setPreviewPickable(on: boolean): void { this.broadcast("setPreviewPickable", [on]); }
+  setPreviewOutline(ids: readonly string[]): void { this.broadcast("setPreviewOutline", [ids]); }
+  setHoverExpander(expand: ((ref: EntityRef) => readonly EntityRef[]) | null): void { this.broadcast("setHoverExpander", [expand]); }
+  setProfiles(profiles: readonly ProfileData[] | null, options?: ProfileOptions): void { this.broadcast("setProfiles", [profiles, options]); }
   setAnalysis(content: AnalysisContent | null): void { this.broadcast("setAnalysis", [content]); }
   setExtrudeHandle(handle: ExtrudeHandle | null): void { this.broadcast("setExtrudeHandle", [handle]); }
+  setMoveHandles(data: MoveHandlesData | null): void { this.broadcast("setMoveHandles", [data]); }
+  setPasteTarget(data: PasteTargetData | null): void { this.broadcast("setPasteTarget", [data]); }
   setGridVisible(visible: boolean): void { this.broadcast("setGridVisible", [visible]); }
   setOriginVisible(visible: boolean): void { this.broadcast("setOriginVisible", [visible]); }
   setOriginParts(parts: OriginParts): void { this.broadcast("setOriginParts", [parts]); }
   setPlaneChoice(on: boolean): void { this.broadcast("setPlaneChoice", [on]); }
   setDisplayStyle(style: DisplayStyle): void { this.broadcast("setDisplayStyle", [style]); }
+  /** The see-through look while the right Alt key is held: every pane, in sketch mode too. */
+  setSeeThrough(on: boolean): void { this.broadcast("setSeeThrough", [on]); }
+  setConstructionPickables(items: readonly ConstructionPickable[] | null): void { this.broadcast("setConstructionPickables", [items]); }
+  setCosmeticThreads(items: readonly CosmeticThread[] | null): void { this.broadcast("setCosmeticThreads", [items]); }
   setPickKinds(kinds: readonly PickKind[] | null): void { this.broadcast("setPickKinds", [kinds]); }
   setSelectFilter(filter: SelectFilter): void { this.broadcast("setSelectFilter", [filter]); }
   setSelectThrough(on: boolean): void { this.broadcast("setSelectThrough", [on]); }
@@ -571,6 +605,7 @@ export class ViewGroup implements Viewport {
 
   getGraphics(): GraphicsOptions { return this.main().getGraphics(); }
   getDisplayStyle(): DisplayStyle { return this.main().getDisplayStyle(); }
+  getSeeThrough(): boolean { return this.main().getSeeThrough(); }
   getSelectFilter(): SelectFilter { return this.main().getSelectFilter(); }
   getSelectThrough(): boolean { return this.main().getSelectThrough(); }
   getOrbitAroundPointer(): boolean { return this.main().getOrbitAroundPointer(); }
@@ -586,6 +621,7 @@ export class ViewGroup implements Viewport {
   getView(): ViewState { return this.active().getView(); }
   setView(view: ViewState, animate?: boolean): void { this.active().setView(view, animate); }
   alignToAxis(key: AxisKey, animate?: boolean): void { this.active().alignToAxis(key, animate); }
+  flipView(animate?: boolean): void { this.active().flipView(animate); }
   getTargetView(): ViewState { return this.active().getTargetView(); }
   fittedView(view: ViewState): ViewState { return this.active().fittedView(view); }
   turnView(direction: TurnDirection, animate?: boolean): void { this.active().turnView(direction, animate); }
@@ -658,6 +694,10 @@ export class ViewGroup implements Viewport {
     return this.paneAtOrActive(clientX, clientY).pointOnPlane(clientX, clientY, plane);
   }
 
+  surfaceAt(clientX: number, clientY: number): SurfaceHit | null {
+    return this.paneAtOrActive(clientX, clientY).surfaceAt(clientX, clientY);
+  }
+
   worldToClient(p: Vec3): { x: number; y: number; depth: number } | null {
     return this.active().worldToClient(p);
   }
@@ -688,14 +728,24 @@ export class ViewGroup implements Viewport {
 
   private readonly sketchProxy: SketchLayer = {
     setSketch: (view, options) => {
-      if (view && this.sketchSlotIndex === null) this.openSketch(view.plane);
+      if (view && this.sketchSlotIndex === null) this.openSketch([view.frame.normal.x, view.frame.normal.y, view.frame.normal.z]);
       this.sketchPane().sketchLayer().setSketch(view, options);
       if (!view && this.sketchSlotIndex !== null) this.closeSketch();
     },
     setPreview: (preview) => this.sketchPane().sketchLayer().setPreview(preview),
     setHover: (hit) => this.sketchPane().sketchLayer().setHover(hit),
     setSelection: (ids) => this.sketchPane().sketchLayer().setSelection(ids),
+    setRelated: (ids) => {
+      const target = this.sketchPane();
+      // The ids lit in a pane that is not the sketch's pane any more (the sketch closed and another view became active, a pane was replaced) go out there:
+      // the call that switches them off arrives at the pane that is current now, not at the one that holds them.
+      if (this.relatedPane !== null && this.relatedPane !== target) this.relatedPane.sketchLayer().setRelated?.([]);
+      target.sketchLayer().setRelated?.(ids);
+      this.relatedPane = ids.length > 0 ? target : null;
+    },
+    hoveredId: () => this.sketchPane().sketchLayer().hoveredId?.() ?? null,
     pick: (x, y, tolerancePx) => this.sketchPane().sketchLayer().pick(x, y, tolerancePx),
+    snapFractions: (x, y) => this.sketchPane().sketchLayer().snapFractions(x, y),
     toSketch: (x, y) => this.sketchPane().sketchLayer().toSketch(x, y),
     toScreen: (u, v) => this.sketchPane().sketchLayer().toScreen(u, v),
     pxPerMm: () => this.sketchPane().sketchLayer().pxPerMm(),
@@ -807,6 +857,7 @@ export class ViewGroup implements Viewport {
       }),
       viewport.on("originHover", (hover) => emit("originHover", hover)),
       viewport.on("extrudeHandle", (distance, phase) => emit("extrudeHandle", distance, phase)),
+      viewport.on("moveHandles", (event) => emit("moveHandles", event)),
       viewport.on("graphics", (event) => emit("graphics", event)),
       viewport.on("regionDrag", (event) => {
         if (event.phase === "start") this.regionSlot = slot();
@@ -1053,8 +1104,9 @@ export class ViewGroup implements Viewport {
     });
   }
 
-  private openSketch(plane: "xy" | "xz" | "yz"): void {
-    let { slot, unlock } = sketchSlotFor(this.layout, this.activeSlot, plane);
+  /** normal: of the sketch frame (an origin plane or a body face); a sloped face opens in a view that is free to turn. */
+  private openSketch(normal: Vec3): void {
+    let { slot, unlock } = sketchSlotFor(this.layout, this.activeSlot, normal);
     if (!this.paneViewport(slot)) {
       // The chosen pane is still starting: the sketch opens in the first view, free to turn for the time of the sketch.
       slot = Math.max(0, this.ids.indexOf(0));

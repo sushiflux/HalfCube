@@ -3,6 +3,7 @@
 // before each frame, so a point is 9 px across at any zoom and from any distance.
 import * as THREE from "three/webgpu";
 import { cameraBasis, type Lens, type ViewState } from "../camera.ts";
+import type { Vec3 } from "../math.ts";
 import { type Frame3, mmPerPixelAt, sketchToWorld } from "./frame.ts";
 
 export interface DiscItem {
@@ -20,6 +21,8 @@ export interface DiscOptions {
   ring?: boolean;
   /** Blended: the opacity is set with setOpacity (from the style). */
   translucent?: boolean;
+  /** Drawn over everything (no depth test); changeable with setOnTop. */
+  onTop?: boolean;
 }
 
 const SEGMENTS = 28;
@@ -45,6 +48,7 @@ export class DiscSet {
       side: THREE.DoubleSide,
       transparent: options.translucent === true,
       depthWrite: false,
+      depthTest: options.onTop !== true,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
@@ -60,6 +64,13 @@ export class DiscSet {
     if (this.mesh) this.mesh.geometry = next;
     this.geometry.dispose();
     this.geometry = next;
+  }
+
+  /** Draws over everything (true) or lets bodies in front hide the discs (false). */
+  setOnTop(on: boolean): void {
+    if (this.material.depthTest === !on) return;
+    this.material.depthTest = !on;
+    this.material.needsUpdate = true;
   }
 
   setOpacity(opacity: number): void {
@@ -122,6 +133,36 @@ export class DiscSet {
       );
       mesh.setMatrixAt(i, m);
     });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /**
+   * Places the discs at world points (one per item, in the order of the items), each a flat disc that faces the camera and is lifted
+   * `liftPx` pixels towards it, so a point on a surface is not cut by the surface it lies on. Items past the end of `points` are not shown.
+   */
+  placeFacing(points: readonly Vec3[], view: ViewState, lens: Lens, liftPx: number): void {
+    const mesh = this.mesh;
+    if (!mesh || this.items.length === 0 || points.length === 0) return;
+    const basis = cameraBasis(view);
+    const m = this.matrix;
+    const o = points[0]!;
+    mesh.position.set(o[0], o[1], o[2]);
+    const n = Math.min(points.length, this.items.length);
+    mesh.count = n;
+    for (let i = 0; i < n; i++) {
+      const p = points[i]!;
+      const mm = mmPerPixelAt(view, lens, p, basis);
+      const s = this.items[i]!.radiusPx * mm;
+      const lift = liftPx * mm;
+      const r = basis.right, u = basis.up, f = basis.forward;
+      m.set(
+        r[0] * s, u[0] * s, -f[0] * s, p[0] - o[0] - f[0] * lift,
+        r[1] * s, u[1] * s, -f[1] * s, p[1] - o[1] - f[1] * lift,
+        r[2] * s, u[2] * s, -f[2] * s, p[2] - o[2] - f[2] * lift,
+        0, 0, 0, 1,
+      );
+      mesh.setMatrixAt(i, m);
+    }
     mesh.instanceMatrix.needsUpdate = true;
   }
 

@@ -639,9 +639,9 @@ internal sealed partial class SetupWindow : WizardWindow
 
         public override void Build(PageCanvas c)
         {
-            c.Add(new HcFeature { Text = SetupTexts.TipSearchTitle, Description = SetupTexts.TipSearchText, Icon = Glyphs.Search }, 0, 0, PageCanvas.Width, 58, "tipSearch");
-            c.Add(new HcFeature { Text = SetupTexts.TipLookTitle, Description = SetupTexts.TipLookText, Icon = Glyphs.Gear }, 0, 78, PageCanvas.Width, 58, "tipLook");
-            c.Add(new HcFeature { Text = SetupTexts.TipEarlyTitle, Description = SetupTexts.TipEarlyText, Icon = Glyphs.Bug }, 0, 156, PageCanvas.Width, 58, "tipEarly");
+            c.Add(new HcFeature { Text = SetupTexts.TipSketchTitle, Description = SetupTexts.TipSketchText, Icon = Glyphs.Sketch }, 0, 0, PageCanvas.Width, 58, "tipSketch");
+            c.Add(new HcFeature { Text = SetupTexts.TipExtrudeTitle, Description = SetupTexts.TipExtrudeText, Icon = Glyphs.Timeline }, 0, 78, PageCanvas.Width, 58, "tipExtrude");
+            c.Add(new HcFeature { Text = SetupTexts.TipViewsTitle, Description = SetupTexts.TipViewsText, Icon = Glyphs.Search }, 0, 156, PageCanvas.Width, 58, "tipViews");
         }
     }
 

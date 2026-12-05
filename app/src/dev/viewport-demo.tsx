@@ -177,7 +177,10 @@ const refText = (ref: EntityRef | null): string => {
     case "body": return `body:${ref.bodyId}`;
     case "component": return `component:${ref.componentId}`;
     case "edge": return `edge:${ref.bodyId}:${ref.edgeId}`;
+    case "vertex": return `vertex:${ref.bodyId}:${ref.vertexId}`;
+    case "construction": return `construction:${ref.stepId}`;
     case "sketch": return `sketch:${ref.sketchId}:${ref.entityId}`;
+    case "sketchPoint": return `sketchPoint:${ref.sketchId}:${ref.pointId}`;
     case "profile": return `profile:${ref.sketchId}:${ref.regionId}`;
   }
 };
@@ -305,6 +308,10 @@ export function DemoViewport() {
         if ((to - from) % 2 === 0) {
           for (let c = 0; c < 3; c++) point[c] = (e.positions[mid * 3 + c]! + e.positions[(mid + 1) * 3 + c]!) / 2;
         }
+      } else if (ref.kind === "vertex") {
+        const v = s.bodies.find((b) => b.id === ref.bodyId)?.vertices;
+        if (!v || ref.vertexId * 3 + 2 >= v.length) return null;
+        point = [v[ref.vertexId * 3]!, v[ref.vertexId * 3 + 1]!, v[ref.vertexId * 3 + 2]!];
       } else if (ref.kind === "sketch") {
         const sk = s.sketches.find((x) => x.id === ref.sketchId);
         const ent = sk?.entities.find((x) => x.id === ref.entityId);
@@ -316,7 +323,7 @@ export function DemoViewport() {
         if (!uv) return null;
         const p = sk.plane;
         point = [p.origin[0] + p.xAxis[0] * uv[0] + p.yAxis[0] * uv[1], p.origin[1] + p.xAxis[1] * uv[0] + p.yAxis[1] * uv[1], p.origin[2] + p.xAxis[2] * uv[0] + p.yAxis[2] * uv[1]];
-      } else if (ref.kind === "profile" || ref.kind === "body" || ref.kind === "component") {
+      } else if (ref.kind === "profile" || ref.kind === "body" || ref.kind === "component" || ref.kind === "construction" || ref.kind === "sketchPoint") {
         return null;
       } else {
         // A point near the plane's corner on the side the start view looks from, so no other plane and nothing solid is in front.
@@ -713,7 +720,7 @@ export function DemoViewport() {
             const id = a.id.replace(/#2$/, "");
             const c = sketchDemo.view.constraints.find((x) => x.id === id);
             if (!c) return null;
-            const letter = { horizontal: "H", vertical: "V", parallel: "∥", perpendicular: "⊥", equal: "=", coincident: "●", pointOnCurve: "◎", fix: "F" }[c.kind];
+            const letter = { horizontal: "H", vertical: "V", parallel: "∥", perpendicular: "⊥", equal: "=", coincident: "●", pointOnCurve: "◎", fix: "F", tangent: "T", midpoint: "M", concentric: "C", collinear: "L", symmetric: "S", curvature: "K", polygon: "P" }[c.kind];
             return (
               <div
                 key={a.id}

@@ -117,6 +117,16 @@ function readPairs(page: Page, what: string, bodyId: string): Promise<Pair[]> {
       text("quick step, on", byId("transparency-quick-25"), soft);
       add("quick step accent line (primary) on its fill", "ui", root.getPropertyValue("--c-primary"), soft);
       text("note under the slider (muted)", byId("transparency-note"), surface);
+    } else if (group === "navmenu") {
+      // The quick option "All opaque" of the display menu on the navigation bar (switched on: a body is see-through), and its tooltip.
+      const entry = byId("nav-all-opaque");
+      const menuBg = backgroundOf(byId("nav-display-menu"));
+      text("quick option label", entry, menuBg);
+      add("quick option drop (muted) on the menu", "ui", getComputedStyle(entry.firstElementChild as Element).color, menuBg);
+      text("quick option label on hover", entry, surface2);
+      add("quick option drop (muted) on hover", "ui", getComputedStyle(entry.firstElementChild as Element).color, surface2);
+      const after = getComputedStyle(entry.closest(".hc-tip") as Element, "::after");
+      add("quick option tooltip text", "text", after.color, parse(after.backgroundColor));
     } else if (group === "mixed") {
       text("readout while mixed (muted, italic)", byId("transparency-value"), surface);
       text("entry value while mixed", byId("transparency-entry-value"), surface2);
@@ -176,6 +186,13 @@ for (const theme of THEMES) {
       await expect(page.getByTestId("transparency-menu")).toBeVisible();
       await expect(page.getByTestId("transparency-entry-value")).toHaveText("mixed");
       pairs.push(...(await readPairs(page, "mixed", ids[0]!)));
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("transparency-menu")).toHaveCount(0);
+
+      // The display menu of the navigation bar with the quick option switched on (one body is see-through).
+      await page.getByTestId("nav-display").click();
+      await expect(page.getByTestId("nav-all-opaque")).toHaveAttribute("aria-disabled", "false");
+      pairs.push(...(await readPairs(page, "navmenu", ids[0]!)));
       await page.keyboard.press("Escape");
 
       const high = theme === "kontrast";

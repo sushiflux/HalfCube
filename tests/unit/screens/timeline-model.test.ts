@@ -8,7 +8,8 @@ const text: TimelineText = {
   construction: "Hilfslinie",
   rectangle: "Rechteck",
   circle: "Kreis",
-  shape: (kind, n) => `${{ line: "Linie", rectangle: "Rechteck", circle: "Kreis", arc: "Bogen", spline: "Spline" }[kind]} ${n}`,
+  shape: (kind, n) =>
+    `${{ line: "Linie", rectangle: "Rechteck", circle: "Kreis", centerline: "Mittellinie", arc: "Bogen", polygon: "Polygon", slot: "Langloch", ellipse: "Ellipse", spline: "Spline", conic: "Kegelschnitt", point: "Punkt", text: "Text", mirror: "Spiegelung", pattern: "Anordnung", trim: "Stutzen", extend: "Dehnen", break: "Unterbrechen", fillet: "Abrundung", chamfer: "Fase", blend: "Verschmelzkurve", offset: "Versatz", copy: "Kopie", ellipseArc: "Ellipsenbogen" }[kind]} ${n}`,
   constructionNamed: (name) => `${name} (Hilfslinie)`,
   dimension: (d) => `${d.number !== undefined ? `d${d.number}` : "Maß"} · ${d.driving ? "" : "("}${d.value.value}${d.value.unit === "deg" ? "°" : " mm"}${d.driving ? "" : ")"}`,
   constraint: (_sketch, kind, refs) => `C:${kind}:${refs.join("+")}`,
@@ -99,6 +100,13 @@ describe("buildTimeline: the extrusion being made", () => {
       ["f30", "extrude", "fnExtrude", true],
     ]);
     expect(steps[1]?.state).toBe("unknown");
+  });
+
+  it("shows the symbol the draft brings (a pattern by its layout), the kind's own without one", () => {
+    const circular = buildTimeline(withSketch(), [], text, { featureId: "f31", label: "Muster1", type: "pattern", glyph: "fnPatternCirc" });
+    expect(circular[1]).toMatchObject({ kind: "pattern", glyph: "fnPatternCirc", draft: true });
+    const plain = buildTimeline(withSketch(), [], text, { featureId: "f31", label: "Muster1", type: "pattern" });
+    expect(plain[1]).toMatchObject({ kind: "pattern", glyph: "fnPatternRect" });
   });
 
   it("shows no draft when there is none, and none twice for a step that exists already (editing)", () => {

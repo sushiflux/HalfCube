@@ -31,28 +31,37 @@ describe("the default range per kind", () => {
 });
 
 describe("choosing another kind", () => {
-  it("puts the default range of the new kind when the unit changes (1/mm and 1/mm² do not mix), keeping the mode", () => {
-    const typed = map({ range: { mode: "manual", min: -0.4, max: 0.7 } });
-    expect(curvatureKindPatch(typed, "gaussian")).toEqual({ curvature: "gaussian", range: { mode: "manual", min: -0.01, max: 0.01 } });
-    const gauss = map({ curvature: "gaussian", range: { mode: "auto", min: -0.03, max: 0.03 } });
-    expect(curvatureKindPatch(gauss, "mean")).toEqual({ curvature: "mean", range: { mode: "auto", min: -0.1, max: 0.1 } });
-    expect(curvatureKindPatch(gauss, "max")).toEqual({ curvature: "max", range: { mode: "auto", min: -0.1, max: 0.1 } });
+  it("puts the default range of the new kind on a range nobody changed, keeping the mode", () => {
+    const untouched = map();
+    expect(curvatureKindPatch(untouched, "gaussian")).toEqual({ curvature: "gaussian", range: { mode: "auto", min: -0.01, max: 0.01 } });
+    expect(curvatureKindPatch(untouched, "max")).toEqual({ curvature: "max", range: { mode: "auto", min: -0.1, max: 0.1 } });
+    const gauss = map({ curvature: "gaussian", range: { mode: "manual", min: -0.01, max: 0.01 } });
+    expect(curvatureKindPatch(gauss, "mean")).toEqual({ curvature: "mean", range: { mode: "manual", min: -0.1, max: 0.1 } });
+    expect(curvatureKindPatch(gauss, "max")).toEqual({ curvature: "max", range: { mode: "manual", min: -0.1, max: 0.1 } });
+    // The default of the kind it comes from decides, not the default of the map: a maximum curvature at ±0.1 is untouched as well.
+    expect(curvatureKindPatch(map({ curvature: "max" }), "gaussian")).toEqual({ curvature: "gaussian", range: { mode: "auto", min: -0.01, max: 0.01 } });
   });
 
-  it("keeps a typed range between the mean and the maximum curvature (the same unit) and does nothing for the same kind", () => {
+  it("keeps a range the user changed, between every pair of kinds, and does nothing for the same kind", () => {
     const typed = map({ range: { mode: "manual", min: -0.4, max: 0.7 } });
     expect(curvatureKindPatch(typed, "max")).toEqual({ curvature: "max" });
+    expect(curvatureKindPatch(typed, "gaussian")).toEqual({ curvature: "gaussian" });
     expect(curvatureKindPatch(typed, "mean")).toEqual({});
+    // One end changed is a change: the Gaussian default ±0.01 with a typed high end of 0.03 is the user's.
+    const gaussTyped = map({ curvature: "gaussian", range: { mode: "manual", min: -0.01, max: 0.03 } });
+    expect(curvatureKindPatch(gaussTyped, "mean")).toEqual({ curvature: "mean" });
+    // The mode alone is no change of the range: an untouched range in manual mode is replaced and stays manual.
+    expect(curvatureKindPatch(map({ range: { mode: "manual", min: -0.1, max: 0.1 } }), "gaussian")).toEqual({ curvature: "gaussian", range: { mode: "manual", min: -0.01, max: 0.01 } });
   });
 
   it("is one undo step with the range, through the settings edit", () => {
     const store = new DocumentStore(createEmptyDocument({ rootName: "Part" }));
-    const made = createAnalysis(store, { kind: "curvatureMap", name: "Map 1", target: { kind: "component", component: "root" }, settings: { range: { mode: "manual", min: -0.4, max: 0.7 } } });
+    const made = createAnalysis(store, { kind: "curvatureMap", name: "Map 1", target: { kind: "component", component: "root" }, settings: { range: { mode: "manual", min: -0.1, max: 0.1 } } });
     if (!made.ok || made.analysis.kind !== "curvatureMap") throw new Error("not made");
     const edited = updateAnalysisSettings(store, made.analysis.id, curvatureKindPatch(made.analysis, "gaussian"));
     expect(edited).toMatchObject({ ok: true, changed: true, analysis: { curvature: "gaussian", range: { mode: "manual", min: -0.01, max: 0.01 } } });
     expect(store.undo()).toBe(true);
-    expect(store.getSnapshot().analyses![0]).toMatchObject({ curvature: "mean", range: { mode: "manual", min: -0.4, max: 0.7 } });
+    expect(store.getSnapshot().analyses![0]).toMatchObject({ curvature: "mean", range: { mode: "manual", min: -0.1, max: 0.1 } });
   });
 });
 

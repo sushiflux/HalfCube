@@ -44,6 +44,8 @@ export class ProfileLayer {
   readonly group = new THREE.Group();
   private views: ProfileView[] = [];
   private style: ViewportStyle | null = null;
+  /** Quiet: a profile at rest draws nothing; only the hovered and the selected ones show (see ProfileOptions). */
+  private quiet = false;
 
   get count(): number {
     return this.views.length;
@@ -70,13 +72,17 @@ export class ProfileLayer {
     for (const v of this.views) this.applyState(v, v.state);
   }
 
-  /** Replaces all profiles; the old ones are freed first. A profile whose data is malformed throws before anything is changed. */
-  set(profiles: readonly ProfileData[]): void {
+  /**
+   * Replaces all profiles; the old ones are freed first. A profile whose data is malformed throws before anything is changed.
+   * quiet: no fill at rest, only the hovered and the selected profiles are drawn.
+   */
+  set(profiles: readonly ProfileData[], quiet = false): void {
     for (const p of profiles) {
       const problem = validateProfile(p);
       if (problem) throw new Error(problem);
     }
     this.clear();
+    this.quiet = quiet;
     for (const data of profiles) {
       if (data.triangles.length === 0) continue;
       // Relative to the sketch plane's origin (the mesh's position): small numbers on the GPU far from the world origin too.
@@ -115,6 +121,7 @@ export class ProfileLayer {
 
   private applyState(v: ProfileView, state: ProfileState): void {
     v.state = state;
+    v.mesh.visible = !(this.quiet && state === "rest");
     const s = this.style;
     if (!s) return;
     const look = s.profile[state];

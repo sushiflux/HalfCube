@@ -1,7 +1,7 @@
 // The words of every file failure: a specific headline with the file name and the code, sentences that say what it means, the
 // cause under the details, complete in German and English (the type system already guarantees the same keys in both).
 import { describe, expect, it } from "vitest";
-import { makeState } from "../../../app/src/i18n/core.ts";
+import { catalogues, formatMessage, lookup, makeState } from "../../../app/src/i18n/core.ts";
 import type { Language } from "../../../app/src/i18n/types.ts";
 import { buildErrorText } from "../../../app/src/ui/errorText.ts";
 import { limitValue, problemFromBridge, problemFromPack, problemFromUnpack, problemText, type FileProblem } from "../../../app/src/files/problem.ts";
@@ -98,6 +98,44 @@ describe("problemText", () => {
     expect(limitValue("thumbnailPixels", 1024, "en")).toBe("1,024 px");
     expect(limitValue("compressionRatio", 1000, "de")).toBe("1.000 : 1");
     expect(limitValue("entries", 1000, "en")).toBe("1,000");
+    expect(limitValue("patternInstances", 520, "de")).toBe("520");
+  });
+
+  it("HC-FILE-006 names a pattern with too many places in both languages", () => {
+    const limit = { what: "patternInstances", actual: 520, allowed: 500 } as const;
+    const de = text("de", { code: "HC-FILE-006", name: "x.hcube", limit });
+    expect(de.text).toContain("Anzahl der Plätze einer Anordnung");
+    expect(de.text).toContain("520");
+    expect(de.text).toContain("500");
+    const en = text("en", { code: "HC-FILE-006", name: "x.hcube", limit });
+    expect(en.text).toContain("number of places of a pattern");
+  });
+
+  it("HC-FILE-006 names the copied values of the patterns of a sketch; the sentence for the tool says how many places fit", () => {
+    const limit = { what: "patternValues", actual: 998, allowed: 800, pattern: "m2", perPlace: 2, maxPlaces: 101 } as const;
+    expect(limitValue("patternValues", 998, "de")).toBe("998");
+    const de006 = text("de", { code: "HC-FILE-006", name: "x.hcube", limit }).text;
+    expect(de006).toContain("Werte, die die Anordnungen einer Skizze");
+    expect(de006).toContain("Mit dieser Quelle gehen höchstens 101 Plätze (jeder Platz kopiert 2 Werte, höchstens 800 je Skizze).");
+    const en006 = text("en", { code: "HC-FILE-006", name: "x.hcube", limit }).text;
+    expect(en006).toContain("values the patterns of a sketch copy");
+    expect(en006).toContain("with this source, at most 101 places fit (each place copies 2 values, at most 800 per sketch)");
+    // No room for a single copy: no "at most 1 places".
+    const none = text("de", { code: "HC-FILE-006", name: "x.hcube", limit: { what: "patternValues", actual: 801, allowed: 800, perPlace: 3, maxPlaces: 1 } }).text;
+    expect(none).toContain("Mit dieser Quelle ist in der Skizze kein Platz für eine Kopie mehr (jeder Platz kopiert 3 Werte, höchstens 800 je Skizze).");
+    expect(none).not.toContain("1 Plätze");
+    // An answer without the numbers of the pattern, and any other limit, keep the general message only.
+    const general = text("de", { code: "HC-FILE-006", name: "x.hcube", limit: { what: "patternValues", actual: 998, allowed: 800 } }).text;
+    expect(general).toContain("Werte, die die Anordnungen einer Skizze");
+    expect(general).not.toContain("Mit dieser Quelle");
+    expect(text("de", { code: "HC-FILE-006", name: "x.hcube", limit: { what: "patternInstances", actual: 520, allowed: 500 } }).text).not.toContain("Mit dieser Quelle");
+    const params = { places: limit.maxPlaces, perPlace: limit.perPlace, max: limit.allowed };
+    const de = formatMessage(lookup(catalogues.de, "files.limit.patternValuesPlaces"), params);
+    expect(de).toContain("höchstens 101 Plätze");
+    expect(de).toContain("kopiert 2 Werte");
+    expect(de).toContain("höchstens 800 je Skizze");
+    expect(de).not.toMatch(/Parameter/);
+    expect(formatMessage(lookup(catalogues.en, "files.limit.patternValuesPlaces"), params)).toContain("at most 101 places fit");
   });
 });
 

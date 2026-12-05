@@ -10,6 +10,7 @@ import {
   profileCentre,
   profileData,
   profileRefOf,
+  restingProfiles,
   viewFrame,
 } from "../../../app/src/screens/main/profile-bridge.ts";
 import type { CatalogueEntry } from "../../../app/src/screens/main/profile-catalogue.ts";
@@ -67,6 +68,20 @@ describe("what the 3D view gets", () => {
     const other: CatalogueEntry = { ...entry, sketchId: "f5", name: "Skizze2" };
     expect(offeredProfiles([entry, other], null).map((p) => p.sketchId)).toEqual(["f1", "f5"]);
     expect(offeredProfiles([entry, other], "f5").map((p) => p.sketchId)).toEqual(["f5"]);
+  });
+
+  it("while selecting offers only the areas of the shown sketches: a hidden sketch leaves the face under it to the click", () => {
+    const other: CatalogueEntry = { ...entry, sketchId: "f5", name: "Skizze2" };
+    const timeline = [
+      { id: "f1", type: "sketch", visible: true },
+      { id: "f2", type: "extrude" },
+      { id: "f5", type: "sketch", visible: false },
+    ];
+    expect(restingProfiles([entry, other], timeline).map((p) => p.sketchId)).toEqual(["f1"]);
+    expect(restingProfiles([entry, other], [...timeline.slice(0, 2), { id: "f5", type: "sketch", visible: true }]).map((p) => p.sketchId)).toEqual(["f1", "f5"]);
+    // A sketch without areas (not in the catalogue) and a step that is no sketch offer nothing.
+    expect(restingProfiles([], timeline)).toEqual([]);
+    expect(restingProfiles([entry], [{ id: "f1", type: "extrude", visible: true }])).toEqual([]);
   });
 });
 

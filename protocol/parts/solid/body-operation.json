@@ -1,0 +1,21 @@
+{
+  "$comment": "What a body-building step does with the body it makes: a new body, or join, cut or intersect with existing ones; plus the problems shared by the body steps. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "problems": [
+    { "code": "unsupported_feature", "doc": "This engine does not build steps of this type yet, or not with a value the step has (the type is part of the document format, its builder is still missing). The step fails, nothing is guessed, and the document still loads: every other step is built, steps that need this one fail with upstream_failed. refs: the step." },
+    { "code": "cut_misses", "doc": "Cutting: the tool body of the step reaches into none of its target bodies, so nothing would be removed. The targets stay as they are. refs: the target bodies." },
+    { "code": "intersect_empty", "doc": "Intersecting: the tool body of the step and a target body have no volume in common, so nothing of that target would be left. refs: that target body." },
+    { "code": "taper_closes", "doc": "Extruding with a taper: the tapered profile closes (its walls meet) before the extrusion reaches its distance. values: distance (mm, where it closes, when known)." },
+    { "code": "taper_unsupported", "doc": "Extruding with a taper: the kernel cannot tilt a side face of this profile by the angle (a curve type or a combination it does not handle), and there is no other way for it. refs: the sketch curves of those faces." },
+    { "code": "to_object_misses", "doc": "Extruding up to an object: the extrusion of the profile never reaches the chosen face, body or plane in its direction. refs: the object." }
+  ],
+  "fieldGroups": {
+    "BodyOperation": {
+      "doc": "What a body-building step does with the body it makes (its tool body). The step's type takes these fields over with \"include\": [\"BodyOperation\"].",
+      "fields": {
+        "operation": { "type": "string", "enum": ["newBody", "join", "cut", "intersect"], "doc": "newBody: the tool body is a new body (body). join: the tool body is fused into the existing body named by body, which keeps its id. The body never gets more solids than it had (at least one is allowed): every solid of the tool body must touch the body, otherwise the step fails with join_disjoint; a tool solid that bridges two solids of the body joins them (join_disjoint, join_adds_nothing). cut: the tool body is removed from body and from every body of moreTargets; a target the tool does not reach stays as it is, a tool that reaches none fails with cut_misses; a target cut into several solids stays one body. intersect: only what the tool body and the target have in common is left of body and of every body of moreTargets (intersect_empty when nothing is). Join, cut and intersect never end a target: only the combine step consumes bodies." },
+        "body": { "type": "string", "doc": "newBody: id of the new body (listed in its component's bodies, created by this step). join, cut, intersect: id of the first target body, created by an earlier step of the timeline." },
+        "moreTargets": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "cut and intersect only: further target bodies (ids of bodies earlier steps create, each once and not body). Absent: only body. Not allowed with newBody and join (bad_document): a join of one tool into several bodies would either repeat its material in each of them or merge them, which only the combine step does." }
+      }
+    }
+  }
+}

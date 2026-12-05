@@ -1,0 +1,444 @@
+// Editing the timeline in the main window, in one place: the menu of a step (timeline and browser tree), the extra entries of the menu of a
+// body row, the name typed in a row, the question before a delete, switching steps off and the rollback marker. Every action is the command
+// of the same name (timeline.delete, timeline.setSuppressed, timeline.rollTo, timeline.rename, body.rename), so one action is one undo step;
+// a busy model shows a line in the status bar, any other failure opens the failure dialog with its own code. The entry "Neu wählen" of a step
+// whose face or area is lost opens the step in its dialog with the choice already started (the step kind's own command does that).
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { HalfCubeDocument } from "../../document/types.ts";
+import type { StepStatus } from "../../engine/generated/protocol.ts";
+import { useI18n } from "../../i18n/runtime.ts";
+import { bindingRefusalText } from "../../model/expression-texts.ts";
+import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
+import { askRemoveSeveral } from "../../steps/remove/ask-several.tsx";
+import { planBodyDelete } from "../../steps/remove/delete.ts";
+import { bodyNameError, markerOf, MAX_NAME_LENGTH, planDelete, stepNameError, type NameError } from "../../model/timeline-edit.ts";
+import { useConfirm } from "../../ui/Confirm.tsx";
+import type { Failure } from "./report.tsx";
+import { menuBlock } from "./sketch-plane-pick.ts";
+import { SketchPlaneMenu } from "./SketchPlaneMenu.tsx";
+import { EditEntries, reasonText, StepMenu } from "./StepEdit.tsx";
+import type { TimelineEditProps, TreeEditProps } from "./step-edit-props.ts";
+import { deleteSummary, dependentsText, editBlockReason, editEntries, markerPosition, renameBlockReason, stepLook, type EditAction, type EditReason, type EditTarget, type RepairInfo, type StepLook } from "./timeline-edit-model.ts";
+import { bodyState, type TreeRow } from "./tree-model.ts";
+import type { StatusMessage } from "./use-status-line.ts";
+
+export interface TimelineEditOptions {
+  model: HalfCubeModelImpl;
+  doc: HalfCubeDocument;
+  /** The step states of the last rebuild (which steps are switched off or behind the marker). */
+  steps: readonly StepStatus[];
+  sketchOpen: boolean;
+  /** A command with its own dialog is running (the extrusion). */
+  commandRunning: boolean;
+  /** Starts choosing another plane for a sketch (the entry "Skizzenebene neu wählen" of the sketch menu). */
+  beginRepick: (sketchId: string) => void;
+  /** Whether the kind of step can start choosing its lost input again; the entry "Neu wählen" is offered for no other kind. */
+  canRepick: (type: string) => boolean;
+  /** Opens the step in the dialog of its kind with the choice of its lost input started. */
+  repick: (featureId: string, type: string) => void;
+  show: (message: StatusMessage) => void;
+  report: (failure: Failure) => Promise<void>;
+}
+
+export interface TimelineEdit {
+  timeline: TimelineEditProps;
+  tree: TreeEditProps;
+  /** The menu of a sketch row in the browser tree; the menu of the timeline's steps is timeline.onMenu. */
+  openTreeMenu: (featureId: string, at: { x: number; y: number }) => void;
+  /** The menu that is open (it draws into the page's body), or null. */
+  menu: ReactNode;
+  /** The editing entries of the menu of a body row; done ends the transparency menu first. */
+  bodyEntries: (rowId: string, done: () => void) => ReactNode;
+  /** Why a step cannot be opened for editing (switched off, behind the marker): the words, or null when it can. */
+  openBlock: (featureId: string) => string | null;
+}
+
+type Where = "tree" | "timeline";
+interface Renaming {
+  kind: "step" | "body";
+  id: string;
+  where: Where;
+}
+interface MenuState {
+  stepId: string;
+  at: { x: number; y: number };
+  where: Where;
+  from: HTMLElement | null;
+}
+
+const focusLater = (selector: string): void => {
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus()));
+};
+
+export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning, beginRepick, canRepick, repick, show, report }: TimelineEditOptions): TimelineEdit {
+  const { t } = useI18n();
+  const confirm = useConfirm();
+  const [menuState, setMenuState] = useState<MenuState | null>(null);
+  const [renaming, setRenaming] = useState<Renaming | null>(null);
+  const latest = useRef({ doc, steps, canRepick, repick, sketchOpen, commandRunning });
+  useEffect(() => {
+    latest.current = { doc, steps, canRepick, repick, sketchOpen, commandRunning };
+  });
+
+  const stepName = useCallback((id: string) => latest.current.doc.timeline.find((f) => f.id === id)?.name ?? id, []);
+  const bodyName = useCallback((id: string) => latest.current.doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id, []);
+
+  /** Runs a command for an action of the window; a busy model says so in the status line, any other failure opens the failure dialog. */
+  const run = useCallback(
+    async (id: string, params: Record<string, unknown>, failure: { title: string; code: string; text: string }): Promise<Record<string, unknown> | null> => {
+      const answer = await model.commands.run(id, params, { source: "ui" });
+      if (answer.ok) return answer.result as Record<string, unknown>;
+      if (answer.error.code === "busy") show({ text: t("steps.timeline.busy"), tone: "warning" });
+      else void report({ ...failure, error: new Error(answer.error.message) });
+      return null;
+    },
+    [model, show, t, report],
+  );
+
+  /**
+   * The actions that change what is built wait while a sketch is open or a step runs: the menu says so with its off entries, and a key or the
+   * marker says it here, before anything is asked or tried, in the status line (the calm way a refused key reports, like the extrude key). True
+   * when it refuses.
+   */
+  const refuse = useCallback(
+    (reason: EditReason | null): boolean => {
+      if (reason === null) return false;
+      show({ text: reasonText(t, reason), tone: "warning" });
+      return true;
+    },
+    [show, t],
+  );
+  const refuseWhileBlocked = useCallback(
+    (): boolean => refuse(editBlockReason({ sketchOpen: latest.current.sketchOpen, commandRunning: latest.current.commandRunning })),
+    [refuse],
+  );
+  /** The same for renaming (F2): only a running step waits it, an open sketch does not, exactly like the menu entry. */
+  const refuseRenameWhileBlocked = useCallback(
+    (): boolean => refuse(renameBlockReason({ sketchOpen: latest.current.sketchOpen, commandRunning: latest.current.commandRunning })),
+    [refuse],
+  );
+
+  // ---- names ----------------------------------------------------------------------------------------------------------------------
+
+  const issueText = useCallback(
+    (error: NameError | null, draft: string): string | null => {
+      switch (error) {
+        case null:
+          return null;
+        case "empty":
+          return t("rules.required");
+        case "tooLong":
+          return t("rules.tooLong", { current: draft.trim().length, max: MAX_NAME_LENGTH });
+        case "control":
+          return t("steps.timeline.renameControl");
+        case "duplicate":
+          return t("steps.timeline.renameDuplicate");
+      }
+    },
+    [t],
+  );
+  const nameIssue = useCallback(
+    (kind: "step" | "body", id: string, draft: string): string | null =>
+      issueText(kind === "step" ? stepNameError(latest.current.doc, draft, id) : bodyNameError(latest.current.doc, draft, id), draft),
+    [issueText],
+  );
+
+  const endRename = useCallback(
+    (focusBack: boolean) => {
+      const was = renaming;
+      setRenaming(null);
+      if (!focusBack || !was) return;
+      if (was.where === "tree") focusLater(`[data-row-id="${CSS.escape(was.kind === "body" ? `body:${was.id}` : `sketch:${was.id}`)}"]`);
+      else focusLater(`[data-testid="timeline-step-${CSS.escape(was.id)}"]`);
+    },
+    [renaming],
+  );
+
+  const rename = useCallback(
+    async (kind: "step" | "body", id: string, draft: string, focusBack: boolean): Promise<boolean> => {
+      const before = kind === "step" ? stepName(id) : bodyName(id);
+      const result = await run(kind === "step" ? "timeline.rename" : "body.rename", kind === "step" ? { step: id, name: draft } : { body: id, name: draft }, {
+        title: t("steps.timeline.renameFailedTitle", { name: before }),
+        code: "HC-MAIN-030",
+        text: t("steps.timeline.renameFailedText"),
+      });
+      if (!result) return false;
+      if (result["changed"] === true) show({ text: t("steps.timeline.renameDone", { name: String(result["name"]) }), tone: "info" });
+      endRename(focusBack);
+      return true;
+    },
+    [run, stepName, bodyName, t, show, endRename],
+  );
+
+  /** Opens the name field of a step or a body. While a step runs it refuses up front in the status line (F2 included), where the menu entry is off. */
+  const startRename = useCallback(
+    (next: Renaming) => {
+      if (refuseRenameWhileBlocked()) return;
+      setRenaming(next);
+    },
+    [refuseRenameWhileBlocked],
+  );
+
+  // ---- switching off, the marker, deleting ----------------------------------------------------------------------------------------
+
+  const suppress = useCallback(
+    async (stepId: string, on: boolean) => {
+      const name = stepName(stepId);
+      const result = await run(
+        "timeline.setSuppressed",
+        { steps: [stepId], suppressed: on },
+        { title: t(on ? "steps.timeline.suppressFailedTitle" : "steps.timeline.suppressFailedOffTitle", { name }), code: "HC-MAIN-028", text: t("steps.timeline.suppressFailedText") },
+      );
+      if (!result) return;
+      const more = (result["alsoSuppressed"] as string[] | undefined)?.length ?? 0;
+      show({ text: on ? dependentsText(t, "suppressOn", name, more) : t("steps.timeline.suppressOff", { name }), tone: "info" });
+    },
+    [run, stepName, t, show],
+  );
+
+  const moveMarker = useCallback(
+    async (before: string | null) => {
+      if (refuseWhileBlocked()) return;
+      const result = await run("timeline.rollTo", before === null ? {} : { before }, { title: t("steps.timeline.rollFailedTitle"), code: "HC-MAIN-029", text: t("steps.timeline.rollFailedText") });
+      if (!result || result["changed"] !== true) return;
+      const now = model.document.getSnapshot();
+      const total = now.timeline.length;
+      const built = markerPosition(now.timeline.map((f) => f.id), before);
+      show({ text: before === null ? t("steps.timeline.markerRolledEnd") : t("steps.timeline.markerRolledBack", { built, total }), tone: "info" });
+    },
+    [run, model, t, show, refuseWhileBlocked],
+  );
+
+  const askDelete = useCallback(
+    async (target: EditTarget) => {
+      // Before the question: a delete that cannot run now is not asked about.
+      if (refuseWhileBlocked()) return;
+      const now = latest.current.doc;
+      const shown = target.kind === "body" ? bodyName(target.bodyId) : stepName(target.stepId);
+      // A body row deletes one body. When the step that made it made other bodies too (a split, a pattern), the delete of the step would take them
+      // with it: the question offers "Entfernen" instead, which takes only this body out of the result (the rule of the tool "Löschen").
+      if (target.kind === "body") {
+        const bodyPlan = planBodyDelete(now, [target.bodyId]);
+        if (bodyPlan.kind === "several") {
+          const removed = await askRemoveSeveral({
+            t,
+            confirm,
+            doc: now,
+            plan: bodyPlan,
+            remove: async () => (await run("remove.create", { bodies: bodyPlan.bodies }, { title: t("steps.remove.removeFailedTitle"), code: "HC-REMOVE-REMOVE", text: t("steps.remove.removeFailedText") })) !== null,
+          });
+          if (removed) show({ text: t("steps.remove.removedDone", { names: removed.join(", ") }), tone: "info" });
+          return;
+        }
+      }
+      const plan = planDelete(now, [target.stepId]);
+      if (!plan.ok) {
+        if (plan.refusal.reason === "formula_in_use") {
+          void report({ title: t("steps.timeline.deleteRefusedTitle", { name: shown }), code: "HC-MAIN-027", text: bindingRefusalText(t, plan.refusal.refusal) });
+        }
+        return;
+      }
+      const summary = deleteSummary(now, plan.impact);
+      const count = summary.dependents.length;
+      const first = target.kind === "body" ? shown : (summary.requested[0] ?? shown);
+      const title = dependentsText(t, target.kind === "body" ? "deleteTitleBody" : "deleteTitle", first, count);
+      const names = (list: string[], testId: string, label: string): ReactNode =>
+        list.length === 0 ? null : (
+          <div className="flex flex-col gap-1">
+            <p>{label}</p>
+            <ul data-testid={testId} className="list-disc pl-5 font-medium">
+              {list.map((name, i) => (
+                <li key={`${name}-${i}`}>{name}</li>
+              ))}
+            </ul>
+          </div>
+        );
+      const confirmed = await confirm({
+        title,
+        message: (
+          <div className="flex flex-col gap-2.5" data-testid="delete-steps-dialog">
+            <p>{target.kind === "body" ? t("steps.timeline.deleteLeadBody", { name: summary.requested[0] ?? "" }) : t("steps.timeline.deleteLeadStep", { name: first })}</p>
+            {names(summary.dependents, "delete-dependents", t("steps.timeline.deleteDependents"))}
+            {names(summary.removedBodies, "delete-bodies-gone", t("steps.timeline.deleteBodiesGone"))}
+            {names(summary.changedBodies, "delete-bodies-changed", t("steps.timeline.deleteBodiesChanged"))}
+            {summary.analyses.length > 0 ? <p>{t("steps.timeline.deleteAnalyses", { list: summary.analyses.join(", ") })}</p> : null}
+            <p className="text-muted">{t("steps.timeline.deleteUndo")}</p>
+          </div>
+        ),
+        confirmLabel: t("steps.timeline.deleteConfirm"),
+        tone: "destructive",
+      });
+      if (!confirmed) return;
+      const result = await run("timeline.delete", { steps: [target.stepId] }, { title: t("steps.timeline.deleteFailedTitle", { name: shown }), code: "HC-MAIN-027", text: t("steps.timeline.deleteFailedText") });
+      if (!result) return;
+      show({ text: dependentsText(t, "deleteDone", shown, count), tone: "info" });
+    },
+    [confirm, run, report, show, t, stepName, bodyName, refuseWhileBlocked],
+  );
+
+  // ---- the menus ------------------------------------------------------------------------------------------------------------------
+
+  const targetOfStep = (stepId: string): EditTarget => ({ kind: "step", stepId });
+  /** repairId: the step that "Neu wählen" opens (the step itself; for a body row the step that failed on the body). */
+  const perform = useCallback(
+    (action: EditAction, target: EditTarget, where: Where, repairId: string = target.stepId) => {
+      switch (action) {
+        case "repick": {
+          const type = latest.current.doc.timeline.find((f) => f.id === repairId)?.type;
+          if (type) latest.current.repick(repairId, type);
+          break;
+        }
+        case "rename":
+          startRename(target.kind === "body" ? { kind: "body", id: target.bodyId, where } : { kind: "step", id: target.stepId, where });
+          break;
+        case "suppress":
+        case "unsuppress":
+          void suppress(target.stepId, action === "suppress");
+          break;
+        case "rollBefore":
+          void moveMarker(target.stepId);
+          break;
+        case "rollEnd":
+          void moveMarker(null);
+          break;
+        case "delete":
+          void askDelete(target);
+          break;
+      }
+    },
+    [startRename, suppress, moveMarker, askDelete],
+  );
+
+  const open = useCallback((stepId: string, at: { x: number; y: number }, where: Where) => {
+    const active = document.activeElement;
+    setMenuState({ stepId, at, where, from: active instanceof HTMLElement ? active : null });
+  }, []);
+
+  const block = { sketchOpen, commandRunning };
+  const blockReason = editBlockReason(block);
+  /** What the menu needs to offer "Neu wählen" for a step: its answer from the engine, and whether its kind can choose its input again. */
+  const repairOf = (stepId: string): RepairInfo => {
+    const type = doc.timeline.find((f) => f.id === stepId)?.type;
+    return { status: steps.find((s) => s.featureId === stepId), repickable: type !== undefined && canRepick(type) };
+  };
+  let menu: ReactNode = null;
+  const feature = menuState ? doc.timeline.find((f) => f.id === menuState.stepId) : undefined;
+  if (menuState && feature) {
+    const target = targetOfStep(feature.id);
+    const entries = editEntries(doc, target, block, repairOf(feature.id));
+    const close = (focusBack: boolean) => {
+      setMenuState(null);
+      if (focusBack && menuState.from?.isConnected) menuState.from.focus();
+    };
+    const onRun = (action: EditAction) => perform(action, target, menuState.where);
+    if (feature.type === "sketch") {
+      const why = menuBlock({ sketchOpen, extruding: commandRunning });
+      menu = (
+        <SketchPlaneMenu
+          at={menuState.at}
+          sketchName={feature.name}
+          blockedReason={why ? t(why) : null}
+          onChoose={() => beginRepick(feature.id)}
+          onClose={close}
+          extra={<EditEntries entries={entries} target={target} separatorFirst onRun={(action) => { close(false); onRun(action); }} />}
+        />
+      );
+    } else {
+      menu = <StepMenu at={menuState.at} name={feature.name} entries={entries} target={target} onRun={onRun} onClose={close} />;
+    }
+  }
+
+  const bodyEntries = useCallback(
+    (rowId: string, done: () => void): ReactNode => {
+      const body = latest.current.doc.components.flatMap((c) => c.bodies).find((b) => `body:${b.id}` === rowId);
+      if (!body) return null;
+      const target: EditTarget = { kind: "body", bodyId: body.id, stepId: body.createdBy };
+      // The step to repair is the one that failed on this body (the one a double-click on a red row opens), not always the one that made it.
+      const { doc: now, steps: states, canRepick: canPick } = latest.current;
+      const failedId = bodyState(now, new Map(states.map((s) => [s.featureId, s.state])), body).failedStepId;
+      const failedType = failedId === undefined ? undefined : now.timeline.find((f) => f.id === failedId)?.type;
+      const repair: RepairInfo | undefined = failedId === undefined ? undefined : { status: states.find((s) => s.featureId === failedId), repickable: failedType !== undefined && canPick(failedType) };
+      const entries = editEntries(now, target, { sketchOpen, commandRunning }, repair);
+      // The transparency menu closes first (it takes its value and gives the focus back to the row); the action starts a moment later, so that
+      // the focus it moves (a name field) is not taken away again by that.
+      return (
+        <EditEntries
+          entries={entries}
+          target={target}
+          separatorFirst
+          onRun={(action) => {
+            done();
+            requestAnimationFrame(() => requestAnimationFrame(() => perform(action, target, "tree", failedId)));
+          }}
+        />
+      );
+    },
+    [sketchOpen, commandRunning, perform],
+  );
+
+  // ---- what the timeline and the tree get ------------------------------------------------------------------------------------------
+
+  const originName = useCallback((look: NonNullable<StepLook>): string => (look.kind === "suppressed" && look.origin ? stepName(look.origin) : ""), [stepName]);
+  const lookText = useCallback(
+    (look: NonNullable<StepLook>): string =>
+      look.kind === "rolledBack" ? t("steps.timeline.stateRolledBack") : look.origin ? t("steps.timeline.stateSuppressedBy", { origin: originName(look) }) : t("steps.timeline.stateSuppressed"),
+    [t, originName],
+  );
+
+  const timeline: TimelineEditProps = {
+    markerBefore: markerOf(doc),
+    markerBlocked: blockReason === null ? null : reasonText(t, blockReason),
+    onMarkerBlocked: () => void refuseWhileBlocked(),
+    onMarker: (before) => void moveMarker(before),
+    onMenu: (featureId, at) => open(featureId, at, "timeline"),
+    renamingId: renaming?.where === "timeline" && renaming.kind === "step" && doc.timeline.some((f) => f.id === renaming.id) ? renaming.id : null,
+    nameIssue: (featureId, draft) => nameIssue("step", featureId, draft),
+    onRename: (featureId, draft, focusBack) => rename("step", featureId, draft, focusBack),
+    onStartRename: (featureId) => startRename({ kind: "step", id: featureId, where: "timeline" }),
+    onCancelRename: endRename,
+    onAskDelete: (featureId) => void askDelete(targetOfStep(featureId)),
+    lookText,
+  };
+
+  const rowTarget = (row: TreeRow): { kind: "step" | "body"; id: string } | null =>
+    row.kind === "body" && row.bodyId ? { kind: "body", id: row.bodyId } : row.kind === "sketch" && row.featureId ? { kind: "step", id: row.featureId } : null;
+  const tree: TreeEditProps = {
+    renamingRowId:
+      renaming?.where === "tree" ? (renaming.kind === "body" ? (doc.components.some((c) => c.bodies.some((b) => b.id === renaming.id)) ? `body:${renaming.id}` : null) : doc.timeline.some((f) => f.id === renaming.id) ? `sketch:${renaming.id}` : null) : null,
+    nameIssue: (row, draft) => {
+      const target = rowTarget(row);
+      return target ? nameIssue(target.kind, target.id, draft) : null;
+    },
+    onRename: async (row, draft, focusBack) => {
+      const target = rowTarget(row);
+      return target ? rename(target.kind, target.id, draft, focusBack) : false;
+    },
+    onStartRename: (row) => {
+      const target = rowTarget(row);
+      if (target) startRename({ ...target, where: "tree" });
+    },
+    onCancelRename: endRename,
+    onAskDelete: (row) => {
+      if (row.kind === "body" && row.bodyId && row.featureId) void askDelete({ kind: "body", bodyId: row.bodyId, stepId: row.featureId });
+      else if (row.kind === "sketch" && row.featureId) void askDelete(targetOfStep(row.featureId));
+    },
+    lookText,
+  };
+
+  const openBlock = useCallback(
+    (featureId: string): string | null => {
+      const { doc: now, steps: states } = latest.current;
+      const look = stepLook(now, states.find((s) => s.featureId === featureId));
+      const name = stepName(featureId);
+      if (!look) return null;
+      if (look.kind === "rolledBack") return t("steps.timeline.suppressOpenBlockedRolled", { name });
+      return look.origin ? t("steps.timeline.suppressOpenBlockedUpstream", { name, origin: stepName(look.origin) }) : t("steps.timeline.suppressOpenBlocked", { name });
+    },
+    [stepName, t],
+  );
+
+  // (A menu or a name field of a step that is gone, by undo or a new document, draws nothing: both look the step up.)
+  const openTreeMenu = useCallback((featureId: string, at: { x: number; y: number }) => open(featureId, at, "tree"), [open]);
+
+  return { timeline, tree, openTreeMenu, menu, bodyEntries, openBlock };
+}

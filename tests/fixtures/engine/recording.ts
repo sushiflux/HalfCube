@@ -23,11 +23,15 @@ export function loadRecording(name: string): { recorded: RecordedCase; payload: 
   return { recorded, payload: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
 }
 
-/** Every recording in the fixture folder (for the replay stub in Node). */
+/**
+ * Every recording in the fixture folder (for the replay stub in Node). Other JSON files there (shared case tables such
+ * as face-sketch-frames.json) have no command and are left out.
+ */
 export function loadAllRecordings(): { recorded: RecordedCase; payload: ArrayBuffer | null }[] {
   return readdirSync(fixtureDir)
     .filter((f) => f.endsWith(".json"))
-    .map((f) => loadRecording(f.slice(0, -".json".length)));
+    .map((f) => loadRecording(f.slice(0, -".json".length)))
+    .filter((r) => r.recorded.command !== undefined && r.recorded.reply !== undefined);
 }
 
 const TIMING_KEYS = new Set(["timeMs", "profilesMs", "ms", "timings", "replyTo", "cached", "revision"]);

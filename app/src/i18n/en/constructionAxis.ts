@@ -1,0 +1,41 @@
+// English texts of the step kind "constructionAxis" (steps.constructionAxis.*); the shape is the German one (de/constructionAxis.ts).
+import type { StepTexts } from "../types.ts";
+
+const constructionAxis: StepTexts<"constructionAxis"> = {
+  title: "Construction axis",
+  defaultName: "Axis{n}",
+  toolFaceAxis: "Axis through cylinder/cone",
+  toolFaceAxisTip: "Axis through cylinder/cone: the axis of a round body face",
+  toolEdge: "Axis through edge",
+  toolEdgeTip: "Axis through edge: the line of a straight body edge",
+  toolTwoPoints: "Axis through two points",
+  toolTwoPointsTip: "Axis through two points: the line through two corners, construction points or the origin, pointing from the first to the second point",
+  close: "Close the “{title}” window",
+  face: "Face",
+  edge: "Edge",
+  noFace: "No face chosen",
+  noEdge: "No edge chosen",
+  point1: "First point",
+  point2: "Second point",
+  noPoint: "No point chosen",
+  pointTip: "Click a corner or a construction point in the view. When both points are chosen, the next click replaces the second.",
+  originPoint: "Origin point",
+  faceTip: "Click another round face in the view to switch to it.",
+  edgeTip: "Click another straight edge in the view to switch to it.",
+  hintFaceAxis: "Click a round face, such as a cylinder or a cone.",
+  hintEdge: "Click a straight edge.",
+  hintTwoPoints: "Click two corners or construction points, or take the origin. The axis points from the first to the second point.",
+  ready: "The axis is computed. Click OK to create it.",
+  pending: "Computing the axis …",
+  notBefore: "The chosen face or edge is only made by this step or a later one. Choose one from an earlier step.",
+  faceNotRound: "This face is not round about an axis. Choose a cylinder, a cone or a torus.",
+  edgeNotStraight: "This edge is not straight. Only a straight edge can be an axis.",
+  wrongKind: "This cannot be chosen as a reference for this axis.",
+  notAPoint: "That is not a point. Choose a corner of a body or a construction point.",
+  noBody: "There is no body yet whose face, edge or corner could give an axis.",
+  failedTitle: "Axis not created",
+  failedEditTitle: "Axis not changed",
+  engineText: "The engine did not answer. Your input is kept, and the preview comes back by itself after the restart.",
+};
+
+export default constructionAxis;

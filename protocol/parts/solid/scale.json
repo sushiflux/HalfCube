@@ -1,0 +1,28 @@
+{
+  "$comment": "The scale step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "ScaleFactors": {
+      "doc": "A factor per model axis (non-uniform scaling).",
+      "fields": {
+        "x": { "ref": "Scalar", "doc": "Greater than 0." },
+        "y": { "ref": "Scalar", "doc": "Greater than 0." },
+        "z": { "ref": "Scalar", "doc": "Greater than 0." }
+      }
+    },
+    "ScaleFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Scales bodies about a point. Each body keeps its id and is changed in place; its faces, edges and vertices keep their names. Exactly one of factor and factors is present (bad_document otherwise).",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "scale" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies earlier steps create, each once; not empty." },
+        "point": { "ref": "GeomRef", "doc": "The fixed point of the scaling (GeomRef as a point)." },
+        "factor": { "ref": "Scalar", "optional": true, "doc": "Uniform factor, greater than 0." },
+        "factors": { "ref": "ScaleFactors", "optional": true, "doc": "A factor per axis." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["ScaleFeature"] }
+}

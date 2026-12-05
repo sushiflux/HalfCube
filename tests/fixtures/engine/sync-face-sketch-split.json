@@ -1,0 +1,819 @@
+{
+  "name": "sync-face-sketch-split",
+  "recordedWith": {
+    "engine": "v2026.11.14.8.191",
+    "platform": "native",
+    "os": "windows-x64"
+  },
+  "command": {
+    "type": "model.sync",
+    "revision": 1,
+    "document": {
+      "format": 1,
+      "documentId": "doc-fixture",
+      "settings": {
+        "lengthUnit": "mm"
+      },
+      "nextId": 100,
+      "parameters": [],
+      "components": [
+        {
+          "id": "root",
+          "name": "Teil",
+          "bodies": [
+            {
+              "id": "b1",
+              "name": "Körper1",
+              "createdBy": "f2",
+              "visible": true
+            }
+          ]
+        }
+      ],
+      "timeline": [
+        {
+          "id": "f1",
+          "type": "sketch",
+          "name": "Skizze1",
+          "component": "root",
+          "visible": true,
+          "plane": {
+            "kind": "originPlane",
+            "plane": "xy"
+          },
+          "sketch": {
+            "points": [
+              {
+                "id": "p1",
+                "x": 0.5,
+                "y": -0.3
+              },
+              {
+                "id": "p2",
+                "x": 61,
+                "y": 0.2
+              },
+              {
+                "id": "p3",
+                "x": 59,
+                "y": 41
+              },
+              {
+                "id": "p4",
+                "x": -0.4,
+                "y": 39
+              }
+            ],
+            "lines": [
+              {
+                "id": "l1",
+                "p1": "p1",
+                "p2": "p2",
+                "construction": false
+              },
+              {
+                "id": "l2",
+                "p1": "p2",
+                "p2": "p3",
+                "construction": false
+              },
+              {
+                "id": "l3",
+                "p1": "p3",
+                "p2": "p4",
+                "construction": false
+              },
+              {
+                "id": "l4",
+                "p1": "p4",
+                "p2": "p1",
+                "construction": false
+              }
+            ],
+            "circles": [],
+            "constraints": [
+              {
+                "id": "k1",
+                "kind": "horizontal",
+                "refs": [
+                  "l1"
+                ]
+              },
+              {
+                "id": "k2",
+                "kind": "horizontal",
+                "refs": [
+                  "l3"
+                ]
+              },
+              {
+                "id": "k3",
+                "kind": "vertical",
+                "refs": [
+                  "l2"
+                ]
+              },
+              {
+                "id": "k4",
+                "kind": "vertical",
+                "refs": [
+                  "l4"
+                ]
+              },
+              {
+                "id": "d1",
+                "kind": "distance",
+                "refs": [
+                  "l1"
+                ],
+                "value": {
+                  "value": 60,
+                  "unit": "mm"
+                },
+                "driving": true,
+                "label": {
+                  "x": 0,
+                  "y": 0
+                }
+              },
+              {
+                "id": "d2",
+                "kind": "distance",
+                "refs": [
+                  "l2"
+                ],
+                "value": {
+                  "value": 40,
+                  "unit": "mm"
+                },
+                "driving": true,
+                "label": {
+                  "x": 0,
+                  "y": 0
+                }
+              },
+              {
+                "id": "k5",
+                "kind": "coincident",
+                "refs": [
+                  "p1",
+                  "@origin"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "f2",
+          "type": "extrude",
+          "name": "Extrusion1",
+          "component": "root",
+          "profile": {
+            "sketch": "f1",
+            "region": "l1,l2,l3,l4"
+          },
+          "extent": "oneSide",
+          "distance": {
+            "value": 10,
+            "unit": "mm"
+          },
+          "operation": "newBody",
+          "body": "b1"
+        },
+        {
+          "id": "f5",
+          "type": "sketch",
+          "name": "Skizze2",
+          "component": "root",
+          "visible": true,
+          "plane": {
+            "kind": "bodyFace",
+            "face": {
+              "body": "b1",
+              "face": "f2:end"
+            },
+            "up": {
+              "x": 0,
+              "y": 1,
+              "z": 0
+            }
+          },
+          "sketch": {
+            "points": [
+              {
+                "id": "q4",
+                "x": 20,
+                "y": 0
+              },
+              {
+                "id": "q5",
+                "x": 20,
+                "y": 40
+              }
+            ],
+            "lines": [
+              {
+                "id": "n2",
+                "p1": "q4",
+                "p2": "q5",
+                "construction": false
+              }
+            ],
+            "circles": [],
+            "constraints": [
+              {
+                "id": "k13",
+                "kind": "pointOnCurve",
+                "refs": [
+                  "q4",
+                  "@edge:f2:end:l1"
+                ]
+              },
+              {
+                "id": "k14",
+                "kind": "pointOnCurve",
+                "refs": [
+                  "q5",
+                  "@edge:f2:end:l3"
+                ]
+              },
+              {
+                "id": "k15",
+                "kind": "vertical",
+                "refs": [
+                  "n2"
+                ]
+              },
+              {
+                "id": "d11",
+                "kind": "distance",
+                "refs": [
+                  "@edge:f2:end:l2"
+                ],
+                "value": {
+                  "value": 40,
+                  "unit": "mm"
+                },
+                "driving": false,
+                "label": {
+                  "x": 0,
+                  "y": 0
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "f6",
+          "type": "extrude",
+          "name": "Extrusion3",
+          "component": "root",
+          "profile": {
+            "sketch": "f5",
+            "region": "@edge:f2:end:l1[@vertex:f2:end:p1~q4],@edge:f2:end:l3[q5~@vertex:f2:end:p4],@edge:f2:end:l4,n2"
+          },
+          "extent": "oneSide",
+          "distance": {
+            "value": 5,
+            "unit": "mm"
+          },
+          "operation": "join",
+          "body": "b1"
+        }
+      ]
+    },
+    "purpose": "commit"
+  },
+  "reply": {
+    "type": "modelResult",
+    "replyTo": null,
+    "revision": 13,
+    "purpose": "commit",
+    "outcome": "ok",
+    "steps": [
+      {
+        "featureId": "f1",
+        "state": "ok",
+        "cached": false,
+        "ms": 0.1411,
+        "frame": {
+          "origin": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "u": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          },
+          "v": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "normal": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          }
+        }
+      },
+      {
+        "featureId": "f2",
+        "state": "ok",
+        "cached": false,
+        "ms": 0.8612,
+        "check": {
+          "valid": true,
+          "volume": 24000,
+          "expectedVolume": 24000,
+          "faces": 6,
+          "expectedFaces": 6,
+          "solids": 1
+        }
+      },
+      {
+        "featureId": "f5",
+        "state": "ok",
+        "cached": false,
+        "ms": 0.1517,
+        "frame": {
+          "origin": {
+            "x": 0,
+            "y": 0,
+            "z": 10
+          },
+          "u": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          },
+          "v": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "normal": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          }
+        },
+        "projected": {
+          "points": [
+            {
+              "id": "@vertex:f2:end:p1",
+              "x": 0,
+              "y": 0
+            },
+            {
+              "id": "@vertex:f2:end:p2",
+              "x": 60,
+              "y": 0
+            },
+            {
+              "id": "@vertex:f2:end:p3",
+              "x": 60,
+              "y": 40
+            },
+            {
+              "id": "@vertex:f2:end:p4",
+              "x": 0,
+              "y": 40
+            }
+          ],
+          "lines": [
+            {
+              "id": "@edge:f2:end:l1",
+              "p1": "@vertex:f2:end:p1",
+              "p2": "@vertex:f2:end:p2"
+            },
+            {
+              "id": "@edge:f2:end:l2",
+              "p1": "@vertex:f2:end:p2",
+              "p2": "@vertex:f2:end:p3"
+            },
+            {
+              "id": "@edge:f2:end:l3",
+              "p1": "@vertex:f2:end:p3",
+              "p2": "@vertex:f2:end:p4"
+            },
+            {
+              "id": "@edge:f2:end:l4",
+              "p1": "@vertex:f2:end:p4",
+              "p2": "@vertex:f2:end:p1"
+            }
+          ],
+          "circles": [],
+          "arcs": []
+        }
+      },
+      {
+        "featureId": "f6",
+        "state": "ok",
+        "cached": false,
+        "ms": 8.2324,
+        "check": {
+          "valid": true,
+          "volume": 28000,
+          "expectedVolume": 28000,
+          "faces": 8,
+          "solids": 1
+        }
+      }
+    ],
+    "bodies": [
+      {
+        "bodyId": "b1",
+        "featureId": "f6",
+        "meshKey": "357d596f54534210",
+        "preview": false,
+        "volume": 28000,
+        "area": 7400,
+        "bbox": {
+          "min": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "max": {
+            "x": 60,
+            "y": 40,
+            "z": 15
+          }
+        },
+        "faces": [
+          {
+            "name": "f2:side:l1",
+            "surface": "plane",
+            "triangleStart": 0,
+            "triangleCount": 4,
+            "plane": {
+              "point": {
+                "x": 27.142857142857142,
+                "y": 0,
+                "z": 6.071428571428571
+              },
+              "normal": {
+                "x": 0,
+                "y": -1,
+                "z": 0
+              }
+            }
+          },
+          {
+            "name": "f2:start",
+            "surface": "plane",
+            "triangleStart": 4,
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 30,
+                "y": 20,
+                "z": 0
+              },
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": -1
+              }
+            }
+          },
+          {
+            "name": "f2:side:l3",
+            "surface": "plane",
+            "triangleStart": 6,
+            "triangleCount": 4,
+            "plane": {
+              "point": {
+                "x": 27.142857142857142,
+                "y": 40,
+                "z": 6.071428571428571
+              },
+              "normal": {
+                "x": 0,
+                "y": 1,
+                "z": 0
+              }
+            }
+          },
+          {
+            "name": "f2:side:l2",
+            "surface": "plane",
+            "triangleStart": 10,
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 60,
+                "y": 20,
+                "z": 5
+              },
+              "normal": {
+                "x": 1,
+                "y": 0,
+                "z": 0
+              }
+            }
+          },
+          {
+            "name": "f2:end",
+            "surface": "plane",
+            "triangleStart": 12,
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 40,
+                "y": 20,
+                "z": 10
+              },
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": 1
+              }
+            }
+          },
+          {
+            "name": "f6:side:n2",
+            "surface": "plane",
+            "triangleStart": 14,
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 20,
+                "y": 20,
+                "z": 12.5
+              },
+              "normal": {
+                "x": 1,
+                "y": 0,
+                "z": 0
+              }
+            }
+          },
+          {
+            "name": "f6:end",
+            "surface": "plane",
+            "triangleStart": 16,
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 10,
+                "y": 20,
+                "z": 15
+              },
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": 1
+              }
+            }
+          },
+          {
+            "name": "f2:side:l4",
+            "surface": "plane",
+            "triangleStart": 18,
+            "triangleCount": 2,
+            "plane": {
+              "point": {
+                "x": 0,
+                "y": 20,
+                "z": 7.5
+              },
+              "normal": {
+                "x": -1,
+                "y": 0,
+                "z": 0
+              }
+            }
+          }
+        ],
+        "edges": [
+          {
+            "name": "f2:lateral:p1",
+            "pointStart": 0,
+            "pointCount": 2
+          },
+          {
+            "name": "f6:end:@edge:f2:end:l1[@vertex:f2:end:p1~q4]",
+            "pointStart": 2,
+            "pointCount": 2
+          },
+          {
+            "name": "f6:lateral:q4",
+            "pointStart": 4,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:end:l1#2",
+            "refName": "f2:end:l1",
+            "pointStart": 6,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:lateral:p2",
+            "pointStart": 8,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:start:l1",
+            "pointStart": 10,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:start:l2",
+            "pointStart": 12,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:start:l3",
+            "pointStart": 14,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:start:l4",
+            "pointStart": 16,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:lateral:p3",
+            "pointStart": 18,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:end:l3#2",
+            "refName": "f2:end:l3",
+            "pointStart": 20,
+            "pointCount": 2
+          },
+          {
+            "name": "f6:lateral:q5",
+            "pointStart": 22,
+            "pointCount": 2
+          },
+          {
+            "name": "f6:end:@edge:f2:end:l3[q5~@vertex:f2:end:p4]",
+            "pointStart": 24,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:lateral:p4",
+            "pointStart": 26,
+            "pointCount": 2
+          },
+          {
+            "name": "f2:end:l2",
+            "pointStart": 28,
+            "pointCount": 2
+          },
+          {
+            "name": "f6:start:n2",
+            "pointStart": 30,
+            "pointCount": 2
+          },
+          {
+            "name": "f6:end:n2",
+            "pointStart": 32,
+            "pointCount": 2
+          },
+          {
+            "name": "f6:end:@edge:f2:end:l4",
+            "pointStart": 34,
+            "pointCount": 2
+          }
+        ],
+        "mesh": {
+          "vertexCount": 36,
+          "triangleCount": 20,
+          "edgePointCount": 36,
+          "positions": {
+            "offset": 0,
+            "byteLength": 432
+          },
+          "normals": {
+            "offset": 432,
+            "byteLength": 432
+          },
+          "indices": {
+            "offset": 864,
+            "byteLength": 240
+          },
+          "triangleFace": {
+            "offset": 1104,
+            "byteLength": 80
+          },
+          "edgePoints": {
+            "offset": 1184,
+            "byteLength": 432
+          }
+        },
+        "vertices": [
+          {
+            "name": "f6:end:@vertex:f2:end:p1",
+            "point": {
+              "x": 0,
+              "y": 0,
+              "z": 15
+            }
+          },
+          {
+            "name": "f2:start:p1",
+            "point": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "name": "f6:end:q4",
+            "point": {
+              "x": 20,
+              "y": 0,
+              "z": 15
+            }
+          },
+          {
+            "name": "f6:start:q4",
+            "point": {
+              "x": 20,
+              "y": 0,
+              "z": 10
+            }
+          },
+          {
+            "name": "f2:end:p2",
+            "point": {
+              "x": 60,
+              "y": 0,
+              "z": 10
+            }
+          },
+          {
+            "name": "f2:start:p2",
+            "point": {
+              "x": 60,
+              "y": 0,
+              "z": 0
+            }
+          },
+          {
+            "name": "f2:start:p3",
+            "point": {
+              "x": 60,
+              "y": 40,
+              "z": 0
+            }
+          },
+          {
+            "name": "f2:start:p4",
+            "point": {
+              "x": 0,
+              "y": 40,
+              "z": 0
+            }
+          },
+          {
+            "name": "f2:end:p3",
+            "point": {
+              "x": 60,
+              "y": 40,
+              "z": 10
+            }
+          },
+          {
+            "name": "f6:start:q5",
+            "point": {
+              "x": 20,
+              "y": 40,
+              "z": 10
+            }
+          },
+          {
+            "name": "f6:end:q5",
+            "point": {
+              "x": 20,
+              "y": 40,
+              "z": 15
+            }
+          },
+          {
+            "name": "f6:end:@vertex:f2:end:p4",
+            "point": {
+              "x": 0,
+              "y": 40,
+              "z": 15
+            }
+          }
+        ]
+      }
+    ],
+    "timings": {
+      "rebuildMs": 9.4284,
+      "meshMs": 0.8718,
+      "encodeMs": 0.7632,
+      "totalMs": 11.0634
+    }
+  },
+  "payload": "sync-face-sketch-split.bin"
+}

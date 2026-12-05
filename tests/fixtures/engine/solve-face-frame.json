@@ -1,0 +1,259 @@
+{
+  "name": "solve-face-frame",
+  "recordedWith": {
+    "engine": "v2026.11.14.8.191",
+    "platform": "native",
+    "os": "windows-x64"
+  },
+  "command": {
+    "type": "sketch.solve",
+    "sketch": {
+      "points": [
+        {
+          "id": "q1",
+          "x": 20,
+          "y": 20
+        }
+      ],
+      "lines": [],
+      "circles": [
+        {
+          "id": "c5",
+          "center": "q1",
+          "radius": 5,
+          "construction": false
+        }
+      ],
+      "constraints": [
+        {
+          "id": "k10",
+          "kind": "fix",
+          "refs": [
+            "q1"
+          ]
+        },
+        {
+          "id": "d10",
+          "kind": "radius",
+          "refs": [
+            "c5"
+          ],
+          "value": {
+            "value": 5,
+            "unit": "mm"
+          },
+          "driving": true,
+          "label": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      ]
+    },
+    "plane": {
+      "kind": "bodyFace",
+      "face": {
+        "body": "b1",
+        "face": "f2:end"
+      },
+      "up": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      }
+    },
+    "frame": {
+      "origin": {
+        "x": 0,
+        "y": 0,
+        "z": 10
+      },
+      "u": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "v": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      },
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      }
+    },
+    "projected": {
+      "points": [
+        {
+          "id": "@vertex:f2:end:p1",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "@vertex:f2:end:p2",
+          "x": 60,
+          "y": 0
+        },
+        {
+          "id": "@vertex:f2:end:p3",
+          "x": 60,
+          "y": 40
+        },
+        {
+          "id": "@vertex:f2:end:p4",
+          "x": 0,
+          "y": 40
+        }
+      ],
+      "lines": [
+        {
+          "id": "@edge:f2:end:l1",
+          "p1": "@vertex:f2:end:p1",
+          "p2": "@vertex:f2:end:p2"
+        },
+        {
+          "id": "@edge:f2:end:l2",
+          "p1": "@vertex:f2:end:p2",
+          "p2": "@vertex:f2:end:p3"
+        },
+        {
+          "id": "@edge:f2:end:l3",
+          "p1": "@vertex:f2:end:p3",
+          "p2": "@vertex:f2:end:p4"
+        },
+        {
+          "id": "@edge:f2:end:l4",
+          "p1": "@vertex:f2:end:p4",
+          "p2": "@vertex:f2:end:p1"
+        }
+      ],
+      "circles": [],
+      "arcs": []
+    },
+    "profiles": true
+  },
+  "reply": {
+    "type": "sketchSolveResult",
+    "replyTo": null,
+    "status": "solved",
+    "dof": 0,
+    "points": [
+      {
+        "id": "q1",
+        "x": 20,
+        "y": 20
+      }
+    ],
+    "circles": [
+      {
+        "id": "c5",
+        "radius": 5
+      }
+    ],
+    "entities": {
+      "c5": "full",
+      "q1": "full"
+    },
+    "constraints": {
+      "d10": "ok",
+      "k10": "ok"
+    },
+    "conflicting": [],
+    "redundant": [],
+    "partiallyRedundant": [],
+    "reference": {},
+    "profiles": [
+      {
+        "key": "@edge:f2:end:l1,@edge:f2:end:l2,@edge:f2:end:l3,@edge:f2:end:l4|c5",
+        "outer": [
+          "@edge:f2:end:l1",
+          "@edge:f2:end:l2",
+          "@edge:f2:end:l3",
+          "@edge:f2:end:l4"
+        ],
+        "holes": [
+          [
+            "c5"
+          ]
+        ],
+        "area": 2321.460183660255,
+        "determined": true,
+        "fill": {
+          "positions": {
+            "offset": 0,
+            "byteLength": 320
+          },
+          "indices": {
+            "offset": 320,
+            "byteLength": 480
+          },
+          "triangleCount": 40
+        },
+        "loops": [
+          {
+            "offset": 800,
+            "byteLength": 32
+          },
+          {
+            "offset": 832,
+            "byteLength": 288
+          }
+        ]
+      },
+      {
+        "key": "c5",
+        "outer": [
+          "c5"
+        ],
+        "holes": [],
+        "area": 78.53981633974483,
+        "determined": true,
+        "fill": {
+          "positions": {
+            "offset": 1120,
+            "byteLength": 288
+          },
+          "indices": {
+            "offset": 1408,
+            "byteLength": 408
+          },
+          "triangleCount": 34
+        },
+        "loops": [
+          {
+            "offset": 1824,
+            "byteLength": 288
+          }
+        ]
+      }
+    ],
+    "freedom": [],
+    "frame": {
+      "origin": {
+        "x": 0,
+        "y": 0,
+        "z": 10
+      },
+      "u": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "v": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      },
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      }
+    },
+    "profilesMs": 0.8058,
+    "timeMs": 0.9462
+  },
+  "payload": "solve-face-frame.bin"
+}

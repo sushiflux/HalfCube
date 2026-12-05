@@ -124,3 +124,18 @@ export function patchForReset(s: GraphicsSettings): Partial<GraphicsSettings> {
   const level = s.graphicsBase;
   return { ...customSettingsOf(graphicsPresets[level]), graphicsQuality: level, graphicsBase: level };
 }
+
+// ---- the section "Einzeln einstellen" of the tab --------------------------------------------------------------------------------
+
+/** The individual options are open when the level is "Benutzerdefiniert" or the user opened them (remembered for the session). */
+export const individualOptionsOpen = (quality: GraphicsQualitySetting, remembered: boolean): boolean => quality === "custom" || remembered;
+
+let individualRemembered = false;
+
+/** What the user last chose for the section, kept while the program runs (not stored: a new start begins closed). */
+export const individualOptionsMemory = {
+  get: (): boolean => individualRemembered,
+  set: (open: boolean): void => {
+    individualRemembered = open;
+  },
+};

@@ -194,6 +194,50 @@ for (const lang of ["en", "de"] as const) {
   });
 }
 
+for (const lang of ["en", "de"] as const) {
+  test(`main window: the sketch tab fits at the narrowest width, no group overflows or sticks out of the toolbar (${lang === "de" ? "German" : "English"})`, async ({ app }) => {
+    const { page } = app;
+    await openMain(app, `lang=${lang}`);
+    await app.setWidth(NARROWEST_WIDTH);
+    await startSketchOnTop(page);
+    await expectNoHorizontalOverflow(page, "main window in a sketch");
+
+    const fit = await page.evaluate(() => {
+      const row = document.querySelector("[data-testid='tool-row']")!;
+      const rowBox = row.getBoundingClientRect();
+      const problems: string[] = [];
+      const out = (name: string, r: DOMRect) => {
+        if (r.left < rowBox.left - 0.5 || r.right > rowBox.right + 0.5 || r.top < rowBox.top - 0.5 || r.bottom > rowBox.bottom + 0.5) problems.push(`${name} sticks out of the tool row`);
+      };
+      if (row.scrollWidth > row.clientWidth + 1) problems.push(`tool row scrolls (${row.scrollWidth} > ${row.clientWidth})`);
+      // Only the boxes of what is drawn are measured: the hidden tooltip bubbles inside the tip wrappers widen scrollWidth without being visible.
+      // Every named group holds its name and its tools inside its own box and stays inside the tool row.
+      const groups = Array.from(row.querySelectorAll("[role='group'][aria-label]")).filter((g) => (g.parentElement?.closest("[role='group'][aria-label]") ?? null) === null);
+      const seen: { name: string; r: DOMRect }[] = [];
+      for (const g of groups) {
+        const name = g.getAttribute("aria-label") ?? "?";
+        const r = g.getBoundingClientRect();
+        out(`group ${name}`, r);
+        for (const child of Array.from(g.querySelectorAll("button, span"))) {
+          const c = child.getBoundingClientRect();
+          if (c.width > 0 && (c.left < r.left - 0.5 || c.right > r.right + 0.5)) problems.push(`"${child.textContent}" sticks out of group ${name}`);
+        }
+        for (const other of seen) if (r.left < other.r.right - 0.5 && other.r.left < r.right - 0.5) problems.push(`group ${name} overlaps group ${other.name}`);
+        seen.push({ name, r });
+      }
+      for (const el of Array.from(row.querySelectorAll("button"))) {
+        out(`button ${el.getAttribute("aria-label") ?? el.textContent}`, el.getBoundingClientRect());
+        if (el.scrollWidth > el.clientWidth + 1) problems.push(`button ${el.textContent} is cut`);
+      }
+      return { problems, groups: seen.map((s) => `${s.name} ${Math.round(s.r.left)}-${Math.round(s.r.right)}`) };
+    });
+    test.info().annotations.push({ type: "groups", description: fit.groups.join(", ") });
+    expect(fit.problems).toEqual([]);
+    expect(fit.groups.length).toBeGreaterThanOrEqual(4);
+    expect(app.errors).toEqual([]);
+  });
+}
+
 test("a sketch shows in the browser tree and as ONE timeline step; a plus unfolds the steps inside it", async ({ app }) => {
   const { page } = app;
   await openMain(app, "lang=en");

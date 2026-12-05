@@ -56,6 +56,14 @@ async function makeCylinder(page: Page): Promise<void> {
 
 const high = graphicsPresets.high;
 
+/** The individual options sit in a section that is closed at the levels Standard, High and Maximum: opens it (nothing happens when it is open already). */
+async function openIndividual(page: Page): Promise<void> {
+  const toggle = page.getByTestId("graphics-individual-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("graphics-individual")).toBeVisible();
+}
+
 /**
  * The positions are read as the box plus what the scrolled areas have scrolled; a click that scrolls the dialog's body by a
  * fraction changes that sum by float noise (about 1e-5 px). A hundredth of a pixel is not movement.
@@ -79,6 +87,12 @@ test.describe("the graphics tab", () => {
     await expect(page.getByTestId("graphics-quality-help")).toContainText("Like Standard, plus environment light");
     await expect(page.getByTestId("graphics-reset")).toBeDisabled();
     await expect(page.getByTestId("display-accuracy-normal")).toHaveAttribute("aria-checked", "true");
+    // The individual options are in a section that is closed at a level: the level bar and the accuracy are what is shown.
+    await expect(page.getByTestId("graphics-individual-toggle")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("graphics-individual-toggle")).toContainText("Adjust individually");
+    await expect(page.getByTestId("graphics-individual")).toHaveCount(0);
+    await expect(page.getByTestId("graphics-environment")).toHaveCount(0);
+    await openIndividual(page);
     // The controls show the values of the level that applies.
     await expect(page.getByTestId("graphics-environment")).toHaveAttribute("aria-checked", "true");
     await expect(page.getByTestId("graphics-shadowMapSize-2048")).toHaveAttribute("aria-checked", "true");
@@ -91,6 +105,7 @@ test.describe("the graphics tab", () => {
     const { page } = app;
     await openMain(app, "lang=en&settings=graphics");
     await expect(page.getByTestId("settings-dialog")).toBeVisible();
+    await openIndividual(page);
 
     await page.getByTestId("graphics-quality-standard").click();
     await expectGraphics(page, graphicsPresets.standard);
@@ -135,6 +150,7 @@ test.describe("the graphics tab", () => {
   test("every option reaches the view; the shadow size is greyed out while the ground shadow is off", async ({ app }) => {
     const { page } = app;
     await openMain(app, "lang=en&settings=graphics");
+    await openIndividual(page);
     await page.getByTestId("graphics-toneMapping").click();
     await expectGraphics(page, { ...high, toneMapping: false });
     await page.getByTestId("graphics-resolutionScale-2").click();
@@ -157,6 +173,7 @@ test.describe("the graphics tab", () => {
   test("the rest-image smoothing, ambient occlusion and reflections reach the view and make the choice custom", async ({ app }) => {
     const { page } = app;
     await openMain(app, "lang=en&settings=graphics");
+    await openIndividual(page);
     // Level High: 32 samples with ambient occlusion, no reflections (graphicsPresets).
     await expect(page.getByTestId(`graphics-restSamples-${high.restSamples}`)).toHaveAttribute("aria-checked", "true");
     await page.getByTestId("graphics-restSamples-16").click();
@@ -211,6 +228,7 @@ test.describe("the graphics tab", () => {
     await expect.poll(async () => (await bodyInfo(page)).triangles, { timeout: 30_000 }).toBe(veryFine.triangles);
 
     // F5: the tab, the level and the accuracy are where they were, the view has the options, the body is built at that accuracy.
+    await openIndividual(page);
     await page.getByTestId("graphics-shadowMapSize-4096").click();
     await page.getByTestId("graphics-environment").click();
     const custom: GraphicsOptions = { ...graphicsPresets.maximum, environment: false };
@@ -219,6 +237,8 @@ test.describe("the graphics tab", () => {
     await expect(page.getByTestId("settings-dialog")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId("settings-tab-graphics")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("graphics-quality-custom")).toHaveAttribute("aria-checked", "true");
+    // A fresh start has forgotten what the user opened, but the level "Custom" shows its options by itself.
+    await expect(page.getByTestId("graphics-individual-toggle")).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByTestId("graphics-environment")).toHaveAttribute("aria-checked", "false");
     await expect(page.getByTestId("display-accuracy-veryFine")).toHaveAttribute("aria-checked", "true");
     await page.waitForFunction(() => Boolean((window as unknown as Hooks).__halfcube?.viewport), undefined, { timeout: 60_000 });
@@ -233,6 +253,7 @@ test.describe("the graphics tab", () => {
       await openMain(app, `lang=${lang}&settings=graphics`);
       await expect(page.getByTestId("settings-dialog")).toBeVisible();
       await app.setWidth(NARROWEST_WIDTH);
+      await openIndividual(page);
       const rows = ["quality", "toneMapping", "environment", "groundShadow", "shadowMapSize", "resolutionScale", "restSamples", "ambientOcclusion", "reflections"].map((name) => [name, page.getByTestId(`setting-graphics-${name}`)] as const);
       const targets = (): Targets => ({
         dialog: page.getByTestId("settings-dialog"),
@@ -279,7 +300,57 @@ test.describe("the graphics tab", () => {
       for (const p of await page.getByTestId("setting-display-accuracy").locator("p").all()) await expectNotTruncated(p, "text of the display accuracy");
       await expectNotTruncated(page.getByTestId("graphics-note"), "note");
       await expectNoHorizontalOverflow(page, "settings dialog, graphics tab, after the changes");
+
+      // Closing and opening the section moves nothing above it (the level bar, its texts and the accuracy stay where they are).
+      const above = (): Targets => ({ dialog: page.getByTestId("settings-dialog"), tabs: page.getByTestId("settings-tab-graphics"), note: page.getByTestId("graphics-note"), quality: page.getByTestId("setting-graphics-quality"), help: page.getByTestId("graphics-quality-help"), accuracy: page.getByTestId("setting-display-accuracy"), toggle: page.getByTestId("graphics-individual-toggle") });
+      const open = hundredths(await snapshot(page, above()));
+      await page.getByTestId("graphics-individual-toggle").click();
+      await expect(page.getByTestId("graphics-individual")).toHaveCount(0);
+      expectNothingMoved(open, hundredths(await snapshot(page, above())), "closing the individual options", { height: ["dialog"] });
+      await page.getByTestId("graphics-individual-toggle").click();
+      await expect(page.getByTestId("graphics-individual")).toBeVisible();
+      expectNothingMoved(open, hundredths(await snapshot(page, above())), "opening the individual options", { height: ["dialog"] });
       expect(app.errors).toEqual([]);
     });
   }
+
+  test("the individual options are one section: closed at a level, open at Custom, remembered while the program runs; the closed tab is about one screen high", async ({ app }) => {
+    const { page } = app;
+    await openMain(app, "lang=en&settings=graphics");
+    const toggle = page.getByTestId("graphics-individual-toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("graphics-quality-high")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("graphics-individual")).toHaveCount(0);
+    // The level bar and the display accuracy stay in sight while the section is closed.
+    await expect(page.getByTestId("graphics-quality-standard")).toBeVisible();
+    await expect(page.getByTestId("display-accuracy-fine")).toBeVisible();
+
+    // About one screen: what the dialog shows at once (its scrolling area) holds the whole tab, give or take a few lines.
+    const screens = await page.getByTestId("settings-dialog").evaluate((el) => {
+      let node: HTMLElement | null = el.parentElement;
+      while (node && !/(auto|scroll)/.test(getComputedStyle(node).overflowY)) node = node.parentElement;
+      return node ? { content: node.scrollHeight, shown: node.clientHeight } : null;
+    });
+    expect(screens, "the dialog has a scrolling area").not.toBeNull();
+    expect(screens!.content / screens!.shown, `the closed tab is ${screens!.content} px high in an area of ${screens!.shown} px`).toBeLessThanOrEqual(1.0);
+
+    // The keyboard opens it too, and the state is kept when the dialog is closed and opened again (remembered while the program runs).
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("graphics-environment")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
+    await page.getByTestId("settings-button").click();
+    await page.getByTestId("settings-tab-graphics").click();
+    await expect(page.getByTestId("graphics-individual-toggle")).toHaveAttribute("aria-expanded", "true");
+
+    // The level "Custom" shows its options even when the user had closed them.
+    await page.getByTestId("graphics-individual-toggle").click();
+    await expect(page.getByTestId("graphics-individual")).toHaveCount(0);
+    await page.getByTestId("graphics-quality-custom").click();
+    await expect(page.getByTestId("graphics-individual")).toBeVisible();
+    await expect(page.getByTestId("graphics-individual-toggle")).toHaveAttribute("aria-expanded", "true");
+    expect(app.errors).toEqual([]);
+  });
 });

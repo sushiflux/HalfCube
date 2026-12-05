@@ -61,6 +61,8 @@ export interface NavBarProps {
   select: SelectBarProps;
   /** The layout of the views; without it the bar has no layout button. */
   views?: ViewsBarProps;
+  /** The quick option "Alle undurchsichtig" in the display menu: switched off (with its reason in the tip) while no body is see-through. */
+  opaque?: { available: boolean; onAll: () => void };
 }
 
 type MenuId = "orbit" | "display" | "tool" | "filter" | "views";
@@ -109,8 +111,9 @@ function MenuRadioGroup<T extends string>({ group, first, onPicked }: { group: M
                 onPicked();
               }}
               className={cx(
-                "relative grid w-full cursor-pointer grid-cols-[20px_1fr_16px] items-center gap-2 pr-2.5 pl-3 text-left text-[13px] whitespace-nowrap hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-                entry.hint ? "h-[46px]" : "h-8",
+                "relative grid w-full cursor-pointer grid-cols-[20px_minmax(0,1fr)_16px] items-center gap-2 pr-2.5 pl-3 text-left text-[13px] hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                // A hint is a sentence: it wraps and the entry grows with it (never cut); an entry without one keeps its height.
+                entry.hint ? "min-h-[46px] py-1.5" : "h-8",
                 on ? "font-semibold" : "font-medium",
               )}
             >
@@ -119,7 +122,7 @@ function MenuRadioGroup<T extends string>({ group, first, onPicked }: { group: M
               </span>
               <span>
                 {t(entry.label)}
-                {entry.hint ? <small className="block text-[11.5px] leading-[1.3] font-normal text-muted">{t(entry.hint)}</small> : null}
+                {entry.hint ? <small className="block text-[11.5px] leading-[1.3] font-normal whitespace-normal text-muted">{t(entry.hint)}</small> : null}
               </span>
               <span className="text-[16px] text-primary">{on ? <Glyph name="check" /> : null}</span>
               {on ? <span aria-hidden="true" className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" /> : null}
@@ -131,7 +134,7 @@ function MenuRadioGroup<T extends string>({ group, first, onPicked }: { group: M
   );
 }
 
-export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelection, hasSelection, fitSelectionReason, display, onDisplay, projection, onProjection, grid, onGrid, select, views }: NavBarProps) {
+export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelection, hasSelection, fitSelectionReason, display, onDisplay, projection, onProjection, grid, onGrid, select, views, opaque }: NavBarProps) {
   const t = useT();
   const [open, setOpen] = useState<MenuId | null>(null);
   const menuId = useId();
@@ -371,12 +374,15 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
   };
 
   return (
+    // Centred by a full-width frame, not by a transform: a transformed ancestor becomes the containing block of the fixed tooltips
+    // inside it (position: fixed is then relative to it, not to the window) and pushes them out of the window.
+    <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
     <div
       role="toolbar"
       aria-label={t("main.nav.label")}
       data-testid="navbar"
       data-overlay=""
-      className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-ctl border border-line bg-surface p-[3px]"
+      className="pointer-events-auto flex items-center gap-0.5 rounded-ctl border border-line bg-surface p-[3px]"
     >
       <span ref={orbitWrap} className="relative inline-flex">
         {open === "orbit" ? (
@@ -458,7 +464,9 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
             aria-label={t("main.nav.display")}
             onKeyDown={(e) => onMenuKey(e, "display")}
             data-testid="nav-display-menu"
-            className={cx(menuClass, "left-1/2 w-[286px] -translate-x-1/2")}
+            // Centred with a margin, not a transform: a tooltip inside the menu is drawn against the window (position: fixed), which a transformed
+            // ancestor would turn into a position inside the menu.
+            className={cx(menuClass, "left-1/2 -ml-[143px] w-[286px]")}
           >
             <MenuRadioGroup
               first
@@ -470,6 +478,35 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
               onPicked={() => close("display")}
               group={{ id: "projection", heading: t("main.nav.projection"), entries: projectionEntries, current: projection, onPick: onProjection }}
             />
+            {opaque ? (
+              <>
+                <div role="separator" className="my-1 h-px bg-line" />
+                {/* Kept focusable while it is off (aria-disabled, not disabled), so the keyboard reaches its reason too. */}
+                <Tip label={opaque.available ? t("main.nav.allOpaqueHint") : t("main.nav.allOpaqueNone")} side="top" align="start" fixed className="w-full">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    tabIndex={-1}
+                    aria-disabled={!opaque.available}
+                    data-testid="nav-all-opaque"
+                    onClick={() => {
+                      if (!opaque.available) return;
+                      opaque.onAll();
+                      close("display");
+                    }}
+                    className={cx(
+                      "grid h-8 w-full grid-cols-[20px_minmax(0,1fr)_16px] items-center gap-2 pr-2.5 pl-3 text-left text-[13px] font-medium focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                      opaque.available ? "cursor-pointer hover:bg-surface-2" : "cursor-not-allowed opacity-55",
+                    )}
+                  >
+                    <span className="text-[20px] text-muted">
+                      <Glyph name="dropletHalf" />
+                    </span>
+                    <span>{t("main.nav.allOpaque")}</span>
+                  </button>
+                </Tip>
+              </>
+            ) : null}
           </div>
         ) : null}
       </span>
@@ -534,6 +571,7 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
           </span>
         </>
       ) : null}
+    </div>
     </div>
   );
 }

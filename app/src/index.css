@@ -75,6 +75,7 @@
   --color-dim-line: var(--c-dim-line);
   --color-dim-text: var(--c-dim-text);
   --color-constraint: var(--c-constraint);
+  --color-constraint-accent: var(--c-constraint-accent);
   --color-projected: var(--c-projected);
   --color-profile-fill: var(--c-profile-fill);
   --color-body-edge: var(--c-body-edge);
@@ -86,6 +87,7 @@
   --color-axis-y: var(--c-axis-y);
   --color-axis-z: var(--c-axis-z);
   --color-plane: var(--c-plane);
+  --color-datum: var(--c-datum);
   --color-selection: var(--c-selection);
   --color-hover: var(--c-hover);
   --color-error: var(--c-error);

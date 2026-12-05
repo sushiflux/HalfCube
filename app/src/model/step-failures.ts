@@ -1,6 +1,6 @@
 // Which steps of the last rebuild failed and why, read from the engine's step states (ModelView.steps), for the browser tree
-// and the timeline. A step fails with its own problem (profile_not_found, face_not_found, face_not_planar, join_disjoint,
-// join_adds_nothing, kernel_failed ...) or with upstream_failed, which names the failed step it builds on (refs). Following those
+// and the timeline. A step fails with its own problem (profile_not_found, reference_lost, reference_ambiguous, face_not_planar,
+// join_disjoint, join_adds_nothing, kernel_failed ...) or with upstream_failed, which names the failed step it builds on (refs). Following those
 // refs leads to the step whose own problem it is, so a long chain can point at the one step the user has to fix.
 //
 // The engine never guesses a replacement for a lost sketch region or body face: the step stays in the timeline, fails, and the

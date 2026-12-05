@@ -444,10 +444,10 @@ test("in a split view the square is only in the view that is sketched in, the ot
   const pane1 = (await page.getByTestId("view-pane-1").boundingBox())!;
   expect(pane1.x).toBeGreaterThan(pane0.x + pane0.width - 2);
 
-  // A free point in the sketch view, asked from the layer (it measures in that view's cell, the parent of the sketch mode's root).
+  // A free point in the sketch view, asked from the layer (it measures in the body of that view's cell, the box of its viewport host).
   const inSketch = await page.evaluate(() => {
     const layer = (window as unknown as Hooks).__halfcube!.layer!;
-    const host = document.querySelector("[data-testid='sketch-prompt']")!.parentElement!.parentElement!.getBoundingClientRect();
+    const host = document.querySelector("[data-testid='viewport-host']")!.getBoundingClientRect();
     const s = layer.toScreen(0, 0);
     return { x: host.left + s.x - 120, y: host.top + s.y - 60 };
   });

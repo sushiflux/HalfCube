@@ -1,0 +1,22 @@
+{
+  "$comment": "The split silhouette step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "SplitSilhouetteFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Splits faces of one body along their silhouette seen from a direction (the line on the face where its normal is perpendicular to the direction). Exactly one of faces and body is present (bad_document otherwise): faces splits those faces, body every face of that body. The body keeps its id, stays one solid with the same volume and is changed in place; split faces become pieces <name>#k.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "splitSilhouette" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "faces": { "type": "array", "items": { "ref": "BodyFaceRef" }, "optional": true, "doc": "Faces of one body; not empty when present. Found as a set." },
+        "body": { "type": "string", "optional": true, "doc": "Id of a body an earlier step creates." },
+        "direction": { "ref": "GeomRef", "doc": "The view direction: a plane (its normal) or an axis or straight edge (its direction)." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "silhouette_none", "doc": "Splitting along the silhouette: no chosen face has a silhouette line seen from the direction. refs: the faces." }
+  ],
+  "unionVariants": { "Feature": ["SplitSilhouetteFeature"] }
+}

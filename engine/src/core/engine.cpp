@@ -10,6 +10,7 @@
 #include "halfcube/build_info.hpp"
 #include "sketch/sketch_solver.hpp"
 #include "sketch/solver_selftest.hpp"
+#include "sketch_ops/sketch_ops.hpp"
 
 #include <Standard_Version.hxx>
 
@@ -60,6 +61,7 @@ const char* fieldErrorCode(const std::string& type, const protocol::FieldError& 
     };
     if (type == cmd::kModelSync && under("document")) return err::kBadDocument;
     if (type == cmd::kSketchSolve && under("sketch")) return err::kBadDocument;
+    if (type == cmd::kSketchCurveOps && under("sketch")) return err::kBadDocument;
     return err::kBadMessage;
 }
 
@@ -137,6 +139,9 @@ void Engine::sendEngineError(std::optional<std::int64_t> replyTo, const EngineEr
         l.what = e.limit()->what;
         l.actual = e.limit()->actual;
         l.allowed = e.limit()->allowed;
+        l.pattern = e.limit()->pattern;
+        l.perPlace = e.limit()->perPlace;
+        l.maxPlaces = e.limit()->maxPlaces;
         m.limit = l;
     }
     if (e.fileFormat()) m.fileFormat = *e.fileFormat();
@@ -299,8 +304,17 @@ void Engine::handleCancel(std::int64_t id, const Json& msg) {
             }
         }
         if (runningId_ == c.target) {
+            const auto now = std::chrono::steady_clock::now();
+            // The first cancel counts; a repeated one does not move the time the stop is measured from.
+            if (cancelTarget_ != c.target) cancelledAt_ = now;
             cancelTarget_ = c.target;
             r.state = "running";
+            // Diagnostic line for the problem report: a command that does not stop after this line hangs in work that cannot
+            // be interrupted (one solver phase or one kernel operation), and the desktop supervisor ends the engine.
+            std::fprintf(stderr, "halfcube-engine: cancel requested for command \"%s\" (id %lld), running for %.0f ms\n",
+                         runningType_.c_str(), static_cast<long long>(c.target),
+                         std::chrono::duration<double, std::milli>(now - runningSince_).count());
+            std::fflush(stderr);
         }
     }
     reply(id, r);
@@ -328,6 +342,8 @@ bool Engine::runNext(bool wait) {
         p = std::move(queue_.front());
         queue_.pop_front();
         runningId_ = p.id;
+        runningType_ = p.type;
+        runningSince_ = std::chrono::steady_clock::now();
     }
     try {
         execute(p);
@@ -348,7 +364,13 @@ bool Engine::runNext(bool wait) {
     {
         std::lock_guard<std::mutex> lk(m_);
         runningId_ = 0;
-        if (cancelTarget_ == p.id) cancelTarget_ = 0;
+        if (cancelTarget_ == p.id) {
+            // How long the command needed to stop: the measure of how quickly a cancel takes effect.
+            std::fprintf(stderr, "halfcube-engine: command \"%s\" (id %lld) ended %.0f ms after its cancel\n", p.type.c_str(),
+                         static_cast<long long>(p.id), std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - cancelledAt_).count());
+            std::fflush(stderr);
+            cancelTarget_ = 0;
+        }
     }
     return true;
 }
@@ -378,6 +400,12 @@ void Engine::execute(const Pending& p) {
         protocol::parse(p.msg, c);
         const auto answer = model::solveSketch(c, cancelled);
         replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kSketchCurveOps) {
+        protocol::SketchCurveOpsCommand c;
+        protocol::parse(p.msg, c);
+        reply(id, sketch_ops::run(c, cancelled));
         return;
     }
     if (p.type == cmd::kModelSync) {

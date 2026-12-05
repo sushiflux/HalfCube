@@ -1,0 +1,44 @@
+{
+  "$comment": "The construction axis step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "AxisThroughFaceDefinition": {
+      "doc": "The axis of a cylindrical, conical or toroidal face, or of a surface of revolution.",
+      "fields": {
+        "kind": { "type": "string", "const": "faceAxis" },
+        "face": { "ref": "BodyFaceRef" }
+      }
+    },
+    "AxisAlongEdgeDefinition": {
+      "doc": "The line of a straight edge, directed along the edge.",
+      "fields": {
+        "kind": { "type": "string", "const": "edge" },
+        "edge": { "ref": "BodyEdgeRef" }
+      }
+    },
+    "AxisTwoPointsDefinition": {
+      "doc": "The axis from the first point to the second.",
+      "fields": {
+        "kind": { "type": "string", "const": "twoPoints" },
+        "point1": { "ref": "GeomRef", "doc": "GeomRef as a point." },
+        "point2": { "ref": "GeomRef", "doc": "GeomRef as a point." }
+      }
+    },
+    "ConstructionAxisDefinition": {
+      "doc": "How a construction axis is made.",
+      "union": { "tag": "kind", "variants": ["AxisThroughFaceDefinition", "AxisAlongEdgeDefinition", "AxisTwoPointsDefinition"] }
+    },
+    "ConstructionAxisFeature": {
+      "include": ["TimelineStep"],
+      "doc": "A construction axis: no body, only an axis later steps can use (ConstructionGeomRef). Its axis is StepStatus.datum.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "constructionAxis" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree." },
+        "definition": { "ref": "ConstructionAxisDefinition" }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["ConstructionAxisFeature"] }
+}

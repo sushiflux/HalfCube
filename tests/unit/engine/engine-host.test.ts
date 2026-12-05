@@ -4,10 +4,11 @@
 import { MessageChannel, type MessagePort as NodeMessagePort } from "node:worker_threads";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EngineBridge, FromMain } from "../../../app/src/engine/bridge.ts";
-import { EngineCrashedError } from "../../../app/src/engine/errors.ts";
+import { EngineCrashedError, EngineUserCancelledError } from "../../../app/src/engine/errors.ts";
 import { EngineSession } from "../../../app/src/engine/session.ts";
 import { DesktopTransport } from "../../../app/src/engine/transports/desktop-transport.ts";
 import { EngineHost, type EngineHostOptions, type UiChannel } from "../../../desktop/src/engine-host.ts";
+import { document, rectangle } from "../../fixtures/engine/cases.ts";
 import { describeUnless, nativeTestingExe, skipUnlessNativeTesting } from "./helpers/builds.ts";
 import { delay, processAlive } from "./helpers/harness.ts";
 
@@ -156,6 +157,25 @@ describeUnless(skipUnlessNativeTesting, "EngineHost with the real native engine"
     expect((await s.client.request({ type: "ping" }).reply).message.type).toBe("pong");
   }, 30_000);
 
+  it("hands the crash note of a step that ends the engine through the host to the page", async () => {
+    const before = process.env.HALFCUBE_TEST_CRASH_STEP;
+    process.env.HALFCUBE_TEST_CRASH_STEP = "f2";
+    try {
+      const r = rig();
+      const s = r.session({ startupSelftests: false });
+      await s.start();
+      const err = (await s.client.request({ type: "model.sync", revision: 1, document: document(rectangle(3)), purpose: "commit" }).reply.catch((e: unknown) => e)) as EngineCrashedError;
+      expect(err.info).toMatchObject({ kind: "exit", code: 0xc0000005, crashedStep: { id: "f2", body: null } });
+      expect(err.info.diagnostics).toContain("halfcube-engine: crashed in step f2 (building it)");
+      expect(err.info.culprit).toMatchObject({ strikes: 0, stepLeftOut: true });
+      expect(s.getStatus().problem).toMatchObject({ code: "engine_crashed", crashedStep: { id: "f2", body: null } });
+      await vi.waitFor(() => expect(s.getStatus().phase).toBe("ready"), { timeout: 10_000 });
+    } finally {
+      if (before === undefined) delete process.env.HALFCUBE_TEST_CRASH_STEP;
+      else process.env.HALFCUBE_TEST_CRASH_STEP = before;
+    }
+  }, 30_000);
+
   it("kills the engine when the page goes away (reload, window closed)", async () => {
     const r = rig();
     const s = r.session();
@@ -198,6 +218,110 @@ describeUnless(skipUnlessNativeTesting, "EngineHost with the real native engine"
     await r.host.stop();
     expect(processAlive(pid)).toBe(false);
     expect(r.host.isRunning).toBe(false);
+  }, 20_000);
+});
+
+describeUnless(skipUnlessNativeTesting, "EngineHost cancel watch with the real native engine", () => {
+  it("stops an engine that does not stop a request the user cancelled, names it, and the session restarts it", async () => {
+    const r = rig({ cancelGraceMs: 600 });
+    const s = r.session({ startupSelftests: false });
+    await s.start();
+    const firstPid = r.host.pid!;
+    const stuck = s.client.request({ type: "diagnostics.hang", mode: "ignoreCancel" }, { busy: { kind: "other" } });
+    const outcome = stuck.reply.catch((e: unknown) => e);
+    await delay(100);
+    const t0 = performance.now();
+    await expect(s.client.cancel(stuck.id, { user: true }).reply).resolves.toMatchObject({ message: { state: "running" } });
+    const err = (await outcome) as EngineUserCancelledError;
+    const waited = performance.now() - t0;
+    expect(err).toBeInstanceOf(EngineUserCancelledError);
+    expect(err.restarted).toBe(true);
+    expect(err.info?.kind).toBe("hang");
+    expect(err.info?.stuckRequest).toBe(stuck.id);
+    expect(err.info?.message).toMatch(new RegExp(`did not stop request ${stuck.id} within 0\\.6 s after it was cancelled and was stopped\\. Its process id was \\d+\\.`));
+    expect(err.info?.culprit).toMatchObject({ id: stuck.id, type: "diagnostics.hang", strikes: 0, userCancelled: true });
+    expect(err.info?.diagnostics).toContain('cancel requested for command "diagnostics.hang"');
+    expect(err.info?.diagnostics ?? "").not.toMatch(/ended .* after its cancel/);
+    expect(waited).toBeGreaterThan(550);
+    expect(waited).toBeLessThan(2500);
+    await vi.waitFor(() => expect(processAlive(firstPid)).toBe(false), { timeout: 3000 });
+    const problem = s.getStatus().history.at(-1)!;
+    expect(problem.code).toBe("engine_hung");
+    expect(problem.details).toContain(`Cancelled request that did not stop: ${stuck.id}`);
+    expect(problem.details).toContain(`Request at work: diagnostics.hang (request ${stuck.id}), cancelled by the user`);
+    await vi.waitFor(() => expect(s.getStatus().phase).toBe("ready"), { timeout: 10_000 });
+    expect(r.host.pid).not.toBe(firstPid);
+  }, 30_000);
+
+  it("keeps the engine when a cancelled request stops by itself", async () => {
+    const r = rig({ cancelGraceMs: 300 });
+    const s = r.session({ startupSelftests: false });
+    await s.start();
+    const pid = r.host.pid!;
+    const busy = s.client.request({ type: "diagnostics.hang", mode: "busy" }, { busy: { kind: "other" } });
+    const outcome = busy.reply.catch((e: unknown) => e);
+    await delay(100);
+    s.client.cancel(busy.id, { user: true }).reply.catch(() => {});
+    const err = (await outcome) as EngineUserCancelledError;
+    expect(err).toBeInstanceOf(EngineUserCancelledError);
+    expect(err.restarted).toBe(false);
+    await delay(700);
+    expect(r.host.pid).toBe(pid);
+    expect(s.getStatus().history).toEqual([]);
+  }, 20_000);
+
+  it("ends the grace when the cancelled request answers within it", async () => {
+    const r = rig({ cancelGraceMs: 800 });
+    const s = r.session({ startupSelftests: false });
+    await s.start();
+    const pid = r.host.pid!;
+    const slow = s.client.request({ type: "diagnostics.hang", mode: "ignoreCancel", ms: 400 }, { busy: { kind: "other" } });
+    await delay(100);
+    await expect(s.client.cancel(slow.id, { user: true }).reply).resolves.toMatchObject({ message: { state: "running" } });
+    await expect(slow.reply).resolves.toMatchObject({ message: { type: "hangResult", mode: "ignoreCancel" } });
+    await delay(1000);
+    expect(r.host.pid).toBe(pid);
+    expect(s.getStatus().history).toEqual([]);
+  }, 20_000);
+
+  it("gives internal cancels no grace (superseded work may take its time)", async () => {
+    const r = rig({ cancelGraceMs: 300 });
+    const s = r.session({ startupSelftests: false });
+    await s.start();
+    const pid = r.host.pid!;
+    const slow = s.client.request({ type: "diagnostics.hang", mode: "ignoreCancel", ms: 1200 });
+    await delay(100);
+    await expect(s.client.cancel(slow.id).reply).resolves.toMatchObject({ message: { state: "running" } });
+    await expect(slow.reply).resolves.toMatchObject({ message: { type: "hangResult" } });
+    expect(r.host.pid).toBe(pid);
+    expect(s.getStatus().history).toEqual([]);
+  }, 20_000);
+
+  it("gives a queued request no grace: the engine drops it when it gets there", async () => {
+    const r = rig({ cancelGraceMs: 300 });
+    const s = r.session({ startupSelftests: false });
+    await s.start();
+    const pid = r.host.pid!;
+    const front = s.client.request({ type: "diagnostics.hang", mode: "ignoreCancel", ms: 1000 });
+    const queued = s.client.request({ type: "diagnostics.hang", mode: "busy", ms: 50 }, { busy: { kind: "other" } });
+    const queuedOutcome = queued.reply.catch((e: unknown) => e);
+    await delay(100);
+    await expect(s.client.cancel(queued.id, { user: true }).reply).resolves.toMatchObject({ message: { state: "queued" } });
+    await expect(front.reply).resolves.toMatchObject({ message: { type: "hangResult" } });
+    expect(await queuedOutcome).toBeInstanceOf(EngineUserCancelledError);
+    expect(r.host.pid).toBe(pid);
+  }, 20_000);
+
+  it("ignores a cancel watch without a valid request id", async () => {
+    const r = rig();
+    const s = r.session({ startupSelftests: false });
+    await s.start();
+    const port = r.pagePorts.get(1)!;
+    port.postMessage({ kind: "watchCancel", target: "7" });
+    port.postMessage({ kind: "watchCancel", target: 0 });
+    await delay(100);
+    expect(r.logs.filter((l) => l.includes("ignored a cancel watch"))).toHaveLength(2);
+    expect((await s.client.request({ type: "ping" }).reply).message.type).toBe("pong");
   }, 20_000);
 });
 

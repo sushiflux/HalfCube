@@ -93,6 +93,46 @@ export const LIVE_OFFSET_SLANTED_PX = 34;
 const ARC_MIN_PX = 30;
 const ARC_MAX_PX = 90;
 
+/** The size of a value field on a dimension line, px (as FIELD_SIZE.dimension in ui/ValueField.tsx, which a Node test cannot import). */
+const LIVE_FIELD_W_PX = 112;
+const LIVE_FIELD_H_PX = 26;
+
+/**
+ * The distances, px, of the two dimension lines that stand beside one row of copies (its count and its spacing), signed along the unit
+ * normal n of the row. A normal that runs mostly up or down (a row that runs sideways) leaves room for two fields stacked on one side (the
+ * fields are 26 px high): 30 and 60. A normal that runs sideways (a row that runs up or down) would put the 112 px wide fields on top of
+ * each other, so the lines stand farther apart, by the width of a field, on the negative side of n (for the second direction that is behind
+ * the start, away from the pointer): the first clear of the row, the second behind it.
+ */
+export function liveStackOffsets(n: P): [number, number] {
+  const room = Math.abs(n[0]) * LIVE_FIELD_W_PX + Math.abs(n[1]) * LIVE_FIELD_H_PX;
+  if (room <= 40) return [30, 60];
+  const first = Math.round(room / 2) + 16;
+  return [-first, -(first + Math.round(room) + 4)];
+}
+
+/**
+ * The distances, px, of the two dimension lines of direction 1 of a pattern, positive along the unit normal n that points AWAY from the places of the
+ * pattern (the side its second direction does not grow to): the fields stand clear of every place, about one and a half field heights from the row
+ * (40 px), a second one a field higher (70 px). A normal that runs sideways puts the fields a field's width apart.
+ */
+export function liveStackBehind(n: P): [number, number] {
+  const room = Math.abs(n[0]) * LIVE_FIELD_W_PX + Math.abs(n[1]) * LIVE_FIELD_H_PX;
+  if (room <= 40) return [40, 70];
+  const first = Math.round(room / 2) + 24;
+  return [first, first + Math.round(room) + 4];
+}
+
+/**
+ * How far, px, a field must stand from another field of the same size along the unit direction n so that the two do not cover each other: the
+ * 112 px wide fields need their width when n runs sideways, their 26 px height when it runs up or down, whichever is the smaller way, plus a gap.
+ */
+export function liveClearOffset(n: P): number {
+  const ax = Math.abs(n[0]), ay = Math.abs(n[1]);
+  const need = Math.min(ax > 1e-6 ? LIVE_FIELD_W_PX / ax : Infinity, ay > 1e-6 ? LIVE_FIELD_H_PX / ay : Infinity);
+  return Math.ceil(need) + 8;
+}
+
 /** The width along the edge through the start, the height along the edge through the opposite corner; both outside the rectangle. */
 export function liveRectangle(start: P, to: P): { width: LiveDimension; height: LiveDimension } {
   const du = to[0] - start[0];

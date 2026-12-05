@@ -5,6 +5,7 @@ import { getDesktopBridge } from "../platform.ts";
 import { currentVersion } from "../version.ts";
 import { CopyButton } from "./CopyButton.tsx";
 import { cx } from "./cx.ts";
+import { noticeSignature } from "./error-notice-model.ts";
 import { buildErrorText, metaLine, type ErrorBlock } from "./errorText.ts";
 import { Glyph } from "./Glyph.tsx";
 import { IconChevronRight, StepIcon } from "./icons.tsx";
@@ -22,7 +23,7 @@ export interface ErrorNoticeProps {
   /** Extra buttons next to Copy: retry, reload, quit ... */
   actions?: ReactNode;
   defaultOpen?: boolean;
-  /** When it happened; defaults to the moment the notice first appears. */
+  /** When it happened; defaults to the moment this failure first appears (a notice that shows another failure later starts again). */
   occurredAt?: Date;
   className?: string;
   /** error (default): a failure, red accent. notice: something the user should know that blocks nothing (calm primary accent, an info icon, announced politely). */
@@ -35,20 +36,30 @@ export interface ErrorNoticeProps {
  * How an error is shown: a headline with the error code that stays visible and an arrow that unfolds the details.
  * Neither is ever cut off. "Copy" copies the complete text (message, details, code, app version, time), also while
  * folded. Layout is rigid: the copy confirmation and the arrow label take their room from the start.
+ *
+ * The time in the copied text is the moment this failure first showed. A notice that stays in place while another failure replaces the first
+ * (the notice under a function dialog is the same element for every failure of the command) must not carry the first failure's time, so
+ * the body is keyed by what the notice says: a new failure starts a new moment. Whether the details are unfolded stays with the user.
  */
-export function ErrorNotice({
+export function ErrorNotice(props: ErrorNoticeProps) {
+  const [open, setOpen] = useState(props.defaultOpen ?? false);
+  return <ErrorNoticeBody key={noticeSignature(props.headline, props.code, props.details ?? noDetails)} {...props} open={open} onToggle={() => setOpen((o) => !o)} />;
+}
+
+function ErrorNoticeBody({
   headline,
   code,
   details = noDetails,
   actions,
-  defaultOpen = false,
   occurredAt,
   className,
   tone = "error",
   detailsMaxHeight = "min(32vh, 220px)",
-}: ErrorNoticeProps) {
+  open,
+  onToggle,
+}: ErrorNoticeProps & { open: boolean; onToggle: () => void }) {
   const { t, language } = useI18n();
-  const [open, setOpen] = useState(defaultOpen);
+  // Fresh with every failure (the body is keyed by it), so the copied time is the one of this failure.
   const [firstShown] = useState(() => new Date());
   const detailsId = useId();
 
@@ -96,7 +107,7 @@ export function ErrorNotice({
           type="button"
           aria-expanded={open}
           aria-controls={detailsId}
-          onClick={() => setOpen((o) => !o)}
+          onClick={onToggle}
           className="mr-auto inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-sm pr-1.5 text-[13.5px] font-semibold text-primary"
         >
           <IconChevronRight
@@ -120,9 +131,9 @@ export function ErrorNotice({
       {open ? (
         <div id={detailsId} className="mt-3 ml-[26px] rounded-ctl bg-surface-2">
           <ScrollArea viewportClassName="px-3.5 py-2.5 text-[13px] leading-normal" style={{ maxHeight: detailsMaxHeight }}>
-            {details.map((block, index) =>
+            {details.filter((block) => !block.copyOnly).map((block, index) =>
               block.kind === "code" ? (
-                <p key={index} className="mono mb-[7px] text-[12.5px] break-all whitespace-pre-wrap">
+                <p key={index} className="mono mb-[7px] text-[12.5px] break-words whitespace-pre-wrap">
                   {block.text}
                 </p>
               ) : (
@@ -135,6 +146,35 @@ export function ErrorNotice({
           </ScrollArea>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** One text the room of a notice is reserved for: the headline and the code of a failure. */
+export interface ErrorNoticeReserveText {
+  headline: string;
+  code: string;
+}
+
+/**
+ * The room of a folded ErrorNotice, without being one: the same padding, headline wrapping and button row, invisible and out of the reading
+ * order, so a place that lays the notice over its surroundings later can keep the room from the start. Every candidate takes room in one grid cell,
+ * so the cell is as tall as the longest. Keep the metrics in step with ErrorNotice above.
+ */
+export function ErrorNoticeReserve({ candidates, className }: { candidates: readonly ErrorNoticeReserveText[]; className?: string }) {
+  return (
+    <div aria-hidden="true" className={cx("grid [visibility:hidden]", className)}>
+      {candidates.map((c, i) => (
+        <div key={i} className="col-start-1 row-start-1 border border-transparent py-4 pr-[18px] pl-[21px]">
+          <div className="flex items-start gap-2.5">
+            <span className="mt-[2px] inline-block size-4 flex-none" />
+            <div className="min-w-0 text-[15px] leading-[1.4] font-semibold break-words">
+              {c.headline} <span className="mono text-[13px] font-medium whitespace-nowrap">({c.code})</span>
+            </div>
+          </div>
+          <div className="mt-3 h-9" />
+        </div>
+      ))}
     </div>
   );
 }

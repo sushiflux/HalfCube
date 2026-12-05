@@ -7,6 +7,7 @@
 #include "model/model.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -87,6 +88,9 @@ private:
     std::condition_variable cv_;
     std::deque<Pending> queue_;
     std::int64_t runningId_ = 0;
+    std::string runningType_;                              // type of the running command (for the cancel log line)
+    std::chrono::steady_clock::time_point runningSince_;  // when it started
+    std::chrono::steady_clock::time_point cancelledAt_;   // when a cancel for it arrived (valid while cancelTarget_ names it)
     std::atomic<std::int64_t> cancelTarget_{0};
     std::atomic<bool> stop_{false};
     std::atomic<bool> hello_{false};

@@ -1,0 +1,54 @@
+{
+  "$comment": "The construction plane step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "PlaneOffsetDefinition": {
+      "doc": "A plane parallel to another one at a distance along its normal (a negative distance goes against it).",
+      "fields": {
+        "kind": { "type": "string", "const": "offset" },
+        "plane": { "ref": "GeomRef", "doc": "GeomRef as a plane." },
+        "distance": { "ref": "Quantity", "doc": "mm, at most maxModelExtentMm in absolute value; 0 gives the same plane." }
+      }
+    },
+    "PlaneAngleDefinition": {
+      "doc": "A plane through an axis that lies in a reference plane, turned out of that plane by an angle around the axis (right-hand rule around the axis direction).",
+      "fields": {
+        "kind": { "type": "string", "const": "angle" },
+        "axis": { "ref": "GeomRef", "doc": "GeomRef as an axis; it lies in plane (datum_degenerate otherwise)." },
+        "plane": { "ref": "GeomRef", "doc": "GeomRef as a plane." },
+        "angle": { "ref": "Quantity", "doc": "deg." }
+      }
+    },
+    "PlaneMidDefinition": {
+      "doc": "The plane midway between two planes: parallel planes give the plane halfway between them, crossing planes the plane that halves the angle between their normals, through their line of intersection.",
+      "fields": {
+        "kind": { "type": "string", "const": "midplane" },
+        "plane1": { "ref": "GeomRef", "doc": "GeomRef as a plane." },
+        "plane2": { "ref": "GeomRef", "doc": "GeomRef as a plane." }
+      }
+    },
+    "PlaneThreePointsDefinition": {
+      "doc": "The plane through three points, its normal by the right-hand rule along the points in order.",
+      "fields": {
+        "kind": { "type": "string", "const": "threePoints" },
+        "points": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "Exactly three points (GeomRef as a point)." }
+      }
+    },
+    "ConstructionPlaneDefinition": {
+      "doc": "How a construction plane is made.",
+      "union": { "tag": "kind", "variants": ["PlaneOffsetDefinition", "PlaneAngleDefinition", "PlaneMidDefinition", "PlaneThreePointsDefinition"] }
+    },
+    "ConstructionPlaneFeature": {
+      "include": ["TimelineStep"],
+      "doc": "A construction plane: no body, only a plane later steps can use (ConstructionGeomRef, ConstructionPlaneRef). Its plane is StepStatus.datum.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "constructionPlane" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree." },
+        "definition": { "ref": "ConstructionPlaneDefinition" }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["ConstructionPlaneFeature"] }
+}

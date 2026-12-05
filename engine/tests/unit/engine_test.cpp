@@ -111,7 +111,7 @@ TEST_CASE("malformed messages get specific errors") {
     CHECK(last(out)["message"] == "Command \"cancel\": field \"target\" is missing.");
     send(e, Json{{"type", "diagnostics.hang"}, {"id", 7}, {"mode", "sleepy"}});
     if (build::kTestCommands) {
-        CHECK(last(out)["message"] == "Command \"diagnostics.hang\": field \"mode\" must be one of \"busy\", \"frozen\", got \"sleepy\".");
+        CHECK(last(out)["message"] == "Command \"diagnostics.hang\": field \"mode\" must be one of \"busy\", \"ignoreCancel\", \"frozen\", got \"sleepy\".");
         send(e, Json{{"type", "diagnostics.hang"}, {"id", 8}, {"mode", "busy"}, {"ms", 5}});
         CHECK(last(out)["type"] == "hangResult");
         CHECK(last(out)["ms"].get<double>() >= 5.0);

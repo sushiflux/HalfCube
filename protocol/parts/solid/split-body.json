@@ -1,0 +1,58 @@
+{
+  "$comment": "The split body step of the timeline and the split tools shared with the split face step. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "SplitPlaneTool": {
+      "doc": "An unbounded plane as a splitting tool: an origin plane, a construction plane or the plane of a planar body face (GeomRef as a plane).",
+      "fields": {
+        "kind": { "type": "string", "const": "plane" },
+        "plane": { "ref": "GeomRef" }
+      }
+    },
+    "SplitFaceTool": {
+      "doc": "A face of a body as a splitting tool, with its own bounded surface (planar or not); the split body's extendTool decides whether it is extended to its whole underlying surface.",
+      "fields": {
+        "kind": { "type": "string", "const": "face" },
+        "face": { "ref": "BodyFaceRef" }
+      }
+    },
+    "SplitBodyTool": {
+      "doc": "A whole body as a splitting tool (split body only); the tool body is only read.",
+      "fields": {
+        "kind": { "type": "string", "const": "body" },
+        "body": { "type": "string", "doc": "Id of a body an earlier step creates, not the body that is split." }
+      }
+    },
+    "SplitCurvesTool": {
+      "doc": "Curves of an earlier sketch as a splitting tool (split face only), projected onto the faces: along the normals of the faces (normal) or along a direction (along).",
+      "fields": {
+        "kind": { "type": "string", "const": "curves" },
+        "sketch": { "type": "string", "doc": "Id of an earlier sketch step." },
+        "curves": { "type": "array", "items": { "type": "string" }, "doc": "Ids of curves of that sketch; not empty." },
+        "project": { "type": "string", "enum": ["normal", "along"] },
+        "direction": { "ref": "GeomRef", "optional": true, "doc": "along only: the direction (GeomRef as an axis)." }
+      }
+    },
+    "SplitTool": {
+      "doc": "What splits a body or faces. Split body takes plane, face and body; split face takes plane, face and curves.",
+      "union": { "tag": "kind", "variants": ["SplitPlaneTool", "SplitFaceTool", "SplitBodyTool", "SplitCurvesTool"] }
+    },
+    "SplitBodyFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Splits a body into several bodies by tools. The solids that lie on the same side of every tool stay one body. The bodies are ordered by their side of each tool in turn (the + side first: where a plane's normal points, where a face's normal points out of its material, outside a tool body), then by position along the first tool's normal (a plane, further along first), then by x, y, z of the centre, then by volume (larger first). The first keeps the id of body; the others are the bodies the components list as created by this step, in the order of the components. The faces of each piece keep their names, cut faces get pieces <name>#k, the new faces from the tools are named <step>:cut (the first tool), <step>:cut2, <step>:cut3 ... (#k by position when a tool makes several); a cut face two pieces share has the same name in both.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "splitBody" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "body": { "type": "string", "doc": "Id of the body to split, created by an earlier step." },
+        "tools": { "type": "array", "items": { "ref": "SplitTool" }, "doc": "plane, face or body tools; not empty." },
+        "extendTool": { "type": "boolean", "doc": "true: a face tool is extended to its whole underlying surface before it splits." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "split_misses", "doc": "Splitting: the tools do not cut the body or the faces, so nothing would be split. refs: the body or the faces." },
+    { "code": "split_pieces_changed", "doc": "Splitting a body: the split gives another number of pieces than the document lists bodies for the step (body plus the bodies the components list as created by this step). Nothing is split; the application lists as many bodies as values.pieces says and computes again. refs: the step. values: pieces, listed." }
+  ],
+  "unionVariants": { "Feature": ["SplitBodyFeature"] }
+}

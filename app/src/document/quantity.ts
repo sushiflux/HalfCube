@@ -1,11 +1,12 @@
 // Reads values the user types (dimension input, extrude distance) and stores them the way the document does:
 // lengths in mm, angles in degrees. "40", "40 mm", "4 cm", "1.5 in", "5\"", "2 ft", "2'", "30°", "30 deg" and German
 // decimal commas ("12,5") are accepted. A length without a unit means the document unit (ParseOptions.settings), mm
-// when none is given. Formulas ("2*3 mm") are not read here. The error codes are translated by the UI (i18n keys
-// quantity.error.*).
+// when none is given. Formulas ("2*3 mm", "d0 + 5 mm") are not read here: expression-input.ts reads them, and hands the plain
+// numbers to this file. The error codes are translated by the UI (i18n keys model.quantity.*).
+import type { ExpressionError } from "./expressions.ts";
 import { MAX_MODEL_EXTENT_MM } from "./model-limits.ts";
 import type { DocumentSettings, LengthUnit, Quantity } from "./types.ts";
-import { angleDecimalsOf, lengthDecimalsOf, lengthUnitInfo, lengthUnitOf, lengthUnitOfSuffix, mmToUnit, unitToMm } from "./units.ts";
+import { LENGTH_UNITS, angleDecimalsOf, lengthDecimalsOf, lengthUnitInfo, lengthUnitOf, lengthUnitOfSuffix, mmToUnit, unitToMm } from "./units.ts";
 
 export type QuantityKind = "length" | "angle";
 
@@ -16,12 +17,14 @@ export type QuantityErrorCode =
   | "wrongUnit" // a known unit of the other kind ("30 mm" for an angle)
   | "notPositive" // zero or negative where only positive values make sense (lengths of lines, diameters)
   | "zero" // zero where only the sign is free (extrude distance)
-  | "tooLarge"; // beyond the model limit (lengths: MAX_MODEL_EXTENT_MM, 500 m) or ten turns (angles)
+  | "angleTooLarge" // an angle above the limit of the tool it is typed in (QuantityParse.max, degrees): the total angle of a circular pattern is at most 360
+  | "tooLarge" // beyond the model limit (lengths: MAX_MODEL_EXTENT_MM, 500 m) or ten turns (angles)
+  | "expression"; // a formula that cannot be read or calculated: QuantityParse.expression says why (expression-input.ts only)
 
 export type QuantityParse =
   | { ok: true; value: Quantity }
-  /** unit: the unit that was typed (unknownUnit, wrongUnit). limitUnit: tooLarge only, the document unit the message names the limit in. */
-  | { ok: false; error: QuantityErrorCode; text: string; unit?: string; limitUnit?: LengthUnit };
+  /** unit: the unit that was typed (unknownUnit, wrongUnit). limitUnit: tooLarge only, the document unit the message names the limit in. max: angleTooLarge only, the limit in degrees. */
+  | { ok: false; error: QuantityErrorCode; text: string; unit?: string; limitUnit?: LengthUnit; max?: number; expression?: ExpressionError };
 
 export interface ParseOptions {
   /** "positive": > 0 (lengths, diameters). "nonZero": any sign but not 0 (extrude distance). Default: any value. */
@@ -30,12 +33,23 @@ export interface ParseOptions {
   settings?: Pick<DocumentSettings, "lengthUnit">;
 }
 
-/** Factors to degrees. */
-const ANGLE_UNITS = new Map<string, number>([
+/** The angle units the parsers read and their factors to degrees: the one table of quantity.ts and of the expressions (expressions.ts), and what their "unknown unit" texts list. */
+export const ANGLE_UNITS: ReadonlyMap<string, number> = new Map<string, number>([
   ["°", 1],
   ["deg", 1],
   ["rad", 180 / Math.PI],
 ]);
+
+/**
+ * The units the parser reads, as the text of an error shows them: "mm, cm, m, in ("), ft (\x27)" and "°, deg, rad". Built from the same
+ * tables the parser uses, so the message stays true when a unit is added.
+ */
+export function typedUnitLists(): { lengths: string; angles: string } {
+  return {
+    lengths: LENGTH_UNITS.map((u) => (u.aliases[0] ? `${u.label} (${u.aliases[0]})` : u.label)).join(", "),
+    angles: [...ANGLE_UNITS.keys()].join(", "),
+  };
+}
 
 /** Largest absolute length (mm) and angle (deg) accepted: the model limit of the protocol (500 m) and ten turns. */
 const MAX_LENGTH_MM = MAX_MODEL_EXTENT_MM;
@@ -107,3 +121,47 @@ export function formatLengthLimit(limitMm: number, unit: LengthUnit, decimalComm
 
 export const mm = (value: number): Quantity => ({ value, unit: "mm" });
 export const deg = (value: number): Quantity => ({ value, unit: "deg" });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Counts
+
+/**
+ * A field that holds a whole number of things (the sides of a polygon, the places of a pattern), not a length: no unit, no conversion,
+ * no formula, and its own limits and error texts. word says what is counted, for the texts ("sides", "places").
+ */
+export interface CountRule {
+  readonly min: number;
+  readonly max: number;
+  readonly word: "sides" | "places";
+}
+
+export type CountParse =
+  | { ok: true; count: number }
+  | {
+      ok: false;
+      /**
+       * notWhole: no whole number; tooFew, tooMany: outside min..max of the rule (value is what was typed). totalTooFew, totalTooMany: every
+       * count alone is fine but the places of the pattern together are not (total names the counts and their product). valuesTooMany: the places
+       * are within the limits of the rule but more than the solver takes for the sources (values: the most places, what a place copies, the limit per sketch).
+       */
+      error: "notWhole" | "tooFew" | "tooMany" | "totalTooFew" | "totalTooMany" | "valuesTooMany";
+      text: string;
+      rule: CountRule;
+      /** tooFew and tooMany: the number that was typed. */
+      value?: number;
+      total?: { a: number; b: number; product: number };
+      values?: { places: number; perPlace: number; max: number };
+    };
+
+/**
+ * Reads a typed count: optional sign, digits only ("6", " 12 "; not "6.5", "1,5", "4 mm", "2*3"). A number outside the rule is not a count:
+ * the failure carries the number so the message can name it. The text is not trimmed in the failure (it is what the user sees in the field).
+ */
+export function parseCount(input: string, rule: CountRule): CountParse {
+  const text = input.trim();
+  if (!/^[+-]?\d+$/.test(text)) return { ok: false, error: "notWhole", text: input, rule };
+  const count = Number(text);
+  if (count < rule.min) return { ok: false, error: "tooFew", text: input, rule, value: count };
+  if (count > rule.max) return { ok: false, error: "tooMany", text: input, rule, value: count };
+  return { ok: true, count: count === 0 ? 0 : count };
+}

@@ -5,16 +5,9 @@ import { useT } from "../../i18n/runtime.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
 import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
 import type { ErrorBlock } from "../../ui/errorText.ts";
+import type { Failure } from "./failure.ts";
 
-export interface Failure {
-  /** What failed, specific. */
-  title: string;
-  code: string;
-  /** Sentences that explain what it means for the user. */
-  text?: string;
-  /** The error the failure came from; its text goes under the technical details. */
-  error?: unknown;
-}
+export type { Failure };
 
 export function failureBlocks(failure: Failure): ErrorBlock[] {
   const blocks: ErrorBlock[] = [];

@@ -105,6 +105,19 @@ describe("the extrude command: preview, profiles and arrow", () => {
     }
   });
 
+  it("the outline of a copy left out of a pattern reads at 3:1 over the view colour and over the lit top of a body, in every theme and mode, and is finer than the preview edge", () => {
+    for (const { key, mode, style, tokens } of all) {
+      const outline = style.preview.outlineEdge;
+      expect(contrastRatio(outline.color, style.background), `${key}/${mode} over the view`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(outline.color, tokens.faceTop), `${key}/${mode} over the body`).toBeGreaterThanOrEqual(3);
+      // No new colour: the preview's own, at its weight; only the dash tells the outline from the edge of a copy that is made.
+      expect(outline.color).toBe(style.preview.edge.color);
+      expect(outline.width).toBe(style.preview.edge.width);
+      expect(outline.dash.length).toBeGreaterThanOrEqual(2);
+      expect(outline.dash[0]!, "finer: shorter dashes").toBeLessThan(style.preview.edge.dash[0]!);
+    }
+  });
+
   it("the preview has its own look: its colour is the theme's primary colour, not a body colour", () => {
     for (const { key, mode, style, tokens } of all) {
       expect(style.preview.fill, `${key}/${mode}`).toBe(tokens.primary);

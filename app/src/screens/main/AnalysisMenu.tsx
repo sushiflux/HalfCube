@@ -1,4 +1,4 @@
-// The "Analyse" menu (zebra, curvature map, curvature comb): the menu button of the toolbar group "Prüfen" and the menu it opens, which is
+// The "Analyse" menu (zebra, curvature map, curvature comb): the menu the toolbar tool "Analyse" (toolbar/analysis.ts) opens, which is
 // also opened by the plus on the node "Analysen". A choice creates an entry in that node. Later analyses are entries of the same menu.
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
@@ -7,38 +7,8 @@ import type { Analysis } from "../../document/types.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
-import { Tip } from "../../ui/Tip.tsx";
 import { kindGlyph } from "./AnalysisTree.tsx";
 import { usePopover } from "./ViewPopovers.tsx";
-
-/** The toolbar button: a tool with a small chevron that opens the menu under it. */
-export function AnalysisMenuButton({ open, onOpen }: { open: boolean; onOpen: (anchor: DOMRect) => void }) {
-  const t = useT();
-  return (
-    <Tip label={t("main.analysis.menuTip")} align="start" className="self-stretch">
-      <button
-        type="button"
-        aria-label={t("main.analysis.menuButton")}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        data-testid="tool-analysis"
-        onClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}
-        className={cx(
-          "relative flex min-w-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-ctl px-[5px] py-px text-[11.5px] leading-[14px] font-medium whitespace-nowrap hover:bg-surface-2",
-          open && "bg-surface-2",
-        )}
-      >
-        <span className="flex text-[22px] leading-none text-fg">
-          <Glyph name="fnAnalysis" />
-        </span>
-        <span>{t("main.analysis.menuButton")}</span>
-        <span aria-hidden="true" className="absolute top-[5px] right-px text-[13px] text-muted">
-          <Glyph name="chevronDown" />
-        </span>
-      </button>
-    </Tip>
-  );
-}
 
 export interface AnalysisMenuProps {
   anchor: DOMRect;

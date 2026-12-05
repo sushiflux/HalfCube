@@ -9,11 +9,12 @@ import { useI18n } from "./i18n/runtime.ts";
 import { MainWindow } from "./screens/main/MainWindow.tsx";
 import { getMainModel, startNewDocument } from "./screens/main/main-model.ts";
 import { patchUrl, readUrlState } from "./screens/main/url-state.ts";
+import { bodyNameOf, stepNameOf } from "./steps/common/geom-words.ts";
 import { isWelcomeHidden, setWelcomeHidden } from "./screens/welcome/preference.ts";
 import { Welcome } from "./screens/welcome/Welcome.tsx";
 import { UpdatesHost } from "./updates/UpdatesHost.tsx";
 import { ConfirmProvider, useConfirm } from "./ui/Confirm.tsx";
-import { engineStatusToProgress, selectEngineView } from "./ui/loading/engine.ts";
+import { engineStatusToProgress, selectEngineView, type CrashNames } from "./ui/loading/engine.ts";
 import { LoadingPanel } from "./ui/loading/LoadingPanel.tsx";
 import { LoadingScreen } from "./ui/loading/LoadingScreen.tsx";
 import { useEngineSession } from "./ui/loading/useEngineSession.ts";
@@ -23,6 +24,8 @@ const DemoStartup = lazy(() => import("./dev/demos.tsx").then((m) => ({ default:
 const DemoPanel = lazy(() => import("./dev/demos.tsx").then((m) => ({ default: m.DemoPanel })));
 const DemoGallery = lazy(() => import("./dev/demos.tsx").then((m) => ({ default: m.DemoGallery })));
 const DemoCrash = lazy(() => import("./dev/demos.tsx").then((m) => ({ default: m.DemoCrash })));
+const DemoFeatureDialog = lazy(() => import("./dev/feature-dialog-demo.tsx").then((m) => ({ default: m.DemoFeatureDialog })));
+const DemoBlock4Dialogs = lazy(() => import("./dev/block4-dialogs-demo.tsx").then((m) => ({ default: m.DemoBlock4Dialogs })));
 
 function Shell() {
   const { t } = useI18n();
@@ -69,7 +72,29 @@ function Shell() {
     );
   }
 
+  if (demo === "feature-dialog") {
+    return (
+      <Suspense fallback={null}>
+        <DemoFeatureDialog />
+      </Suspense>
+    );
+  }
+
+  if (demo === "block4") {
+    return (
+      <Suspense fallback={null}>
+        <DemoBlock4Dialogs />
+      </Suspense>
+    );
+  }
+
   const view = engine ? selectEngineView(engine.status.phase, startupDone) : "none";
+  // A crash that named a step is told with the step's name in the open document, never with its id.
+  const crashNames = (): CrashNames | undefined => {
+    if (!engine) return undefined;
+    const doc = getMainModel(engine.session).document.getSnapshot();
+    return { step: (id) => stepNameOf(t, doc, id), body: (id) => bodyNameOf(t, doc, id) };
+  };
   const onEngineAction = (id: string) => {
     if (id === "retry") void engine?.session.retry();
   };
@@ -87,7 +112,7 @@ function Shell() {
               {demo === "crash" ? <DemoCrash /> : null}
             </Suspense>
             {engine && view === "panel" ? (
-              <LoadingPanel progress={engineStatusToProgress(engine.status, t, "running")} onAction={onEngineAction} />
+              <LoadingPanel progress={engineStatusToProgress(engine.status, t, "running", crashNames())} onAction={onEngineAction} />
             ) : null}
           </>
         }

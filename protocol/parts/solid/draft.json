@@ -1,0 +1,32 @@
+{
+  "$comment": "The draft step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "DraftTwoSided": {
+      "doc": "A draft on both sides of the neutral plane: the faces are split where they cross it, the part on the side of the pull direction tilts by angle, the part on the other side by angle2.",
+      "fields": {
+        "angle2": { "ref": "Quantity", "doc": "deg, greater than -90 and less than 90." }
+      }
+    },
+    "DraftFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Tilts faces of one body by an angle against the pull direction, about the line where each face meets the neutral plane. The body keeps its id and is changed in place; tilted faces keep their names. Faces the kernel tilts along with a chosen one (smooth neighbours) are tilted too.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "draft" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "faces": { "type": "array", "items": { "ref": "BodyFaceRef" }, "doc": "Faces of one body; not empty. Found as a set." },
+        "pull": { "ref": "GeomRef", "doc": "The pull direction: a plane (its normal) or an axis or straight edge (its direction)." },
+        "angle": { "ref": "Quantity", "doc": "deg, greater than -90 and less than 90 and not 0; a positive angle tilts the faces inward seen along the pull direction." },
+        "neutral": { "ref": "GeomRef", "doc": "The neutral plane (GeomRef as a plane): where a face meets it, the face stays in place." },
+        "twoSided": { "ref": "DraftTwoSided", "optional": true, "doc": "Absent: one-sided." },
+        "flip": { "type": "boolean", "optional": true, "doc": "Reverses the pull direction. Absent: false." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "draft_failed", "doc": "Drafting: the kernel cannot tilt the faces by the angle (the tilted faces would not meet their neighbours). refs: the faces. values: angle (deg)." },
+    { "code": "draft_unsupported", "doc": "Drafting: a face lies on a surface the kernel cannot tilt (for example a B-spline surface). Nothing is tilted. refs: those faces." }
+  ],
+  "unionVariants": { "Feature": ["DraftFeature"] }
+}

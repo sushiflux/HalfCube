@@ -1,0 +1,97 @@
+// Keeping the bodies a step makes in line with its values once expression values have settled. A step that makes one body per copy (a pattern,
+// later a mirror) lists those bodies in the components; when a parameter changes the number of copies, the values follow (settleExpressions)
+// and the list of bodies has to follow them, or the document check refuses the whole change. The kind states the rule as `reconcileBodies`
+// (kinds/types.ts); this file is the generic building block it uses and the id source the callers hand it.
+//
+// Pure functions of the document, run in Node like the rest of the document layer: nothing here imports steps/ or the model layer. Nor does it
+// import kinds/derive.ts: the register of the kinds (kinds/index.ts) imports the kinds, which import this file, and derive.ts imports the register.
+import { pruneAnalyses } from "../analysis-targets.ts";
+import type { Body, HalfCubeDocument } from "../types.ts";
+
+/** Where the ids of new bodies come from: the store's counter (so an id is never handed out twice, not even to an open dialog). */
+export type BodyIdSource = (kind: "b") => string;
+
+/** The number a name ends with ("Körper3" gives 3), or 0 for a name that ends with none. */
+const trailingNumber = (name: string): number => {
+  const digits = /(\d{1,9})\s*$/.exec(name);
+  return digits ? Number(digits[1]) : 0;
+};
+
+/**
+ * The ids of a document that has no store at hand: counting from the document's own counter, skipping ids it already uses. `used()` is the
+ * highest counter value handed out, so the caller can raise the document's nextId and the next id of the store cannot be the same.
+ */
+export function documentIdSource(doc: Pick<HalfCubeDocument, "nextId" | "components">): { newId: BodyIdSource; next(): number } {
+  const taken = new Set(doc.components.flatMap((c) => c.bodies.map((b) => b.id)));
+  let counter = doc.nextId;
+  return {
+    newId: () => {
+      while (taken.has(`b${counter}`)) counter++;
+      taken.add(`b${counter}`);
+      return `b${counter++}`;
+    },
+    next: () => counter,
+  };
+}
+
+/**
+ * The document with the bodies a step makes replaced by `made`, in that order. Records the document lists already keep everything they carry
+ * (name, visibility, transparency): only their place in the list follows `made`. The run of the step's records stands where its first record
+ * stood (all of them in that component); a step without records gets its run at the end of the component `home`. Records of the step that
+ * `made` no longer has leave the document, with the analyses that named them. Returns the same document object when nothing changes.
+ */
+export function replaceStepBodies(doc: HalfCubeDocument, stepId: string, made: readonly Body[], home: string): HalfCubeDocument {
+  const before = doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === stepId);
+  if (before.length === made.length && before.every((b, i) => b.id === made[i]!.id)) return doc;
+  const kept = made.map((m) => before.find((b) => b.id === m.id) ?? m);
+  const anchor = doc.components.findIndex((c) => c.bodies.some((b) => b.createdBy === stepId));
+  const target = anchor >= 0 ? anchor : doc.components.findIndex((c) => c.id === home);
+  const components = doc.components.map((c, ci) => {
+    const others = c.bodies.filter((b) => b.createdBy !== stepId);
+    if (ci !== target) return others.length === c.bodies.length ? c : { ...c, bodies: others };
+    // The bodies before the step's first record are exactly the others before its run.
+    const at = anchor >= 0 ? c.bodies.findIndex((b) => b.createdBy === stepId) : others.length;
+    return { ...c, bodies: [...others.slice(0, at), ...kept, ...others.slice(at)] };
+  });
+  const next = { ...doc, components };
+  const removed = before.some((b) => !made.some((m) => m.id === b.id));
+  return removed ? pruneAnalyses(next).doc : next;
+}
+
+/**
+ * The bodies the components list as made by a step that makes one body per copy, brought in line with the copies it makes now. Each copy has a
+ * key (its place and the object it copies, kinds/pattern.ts patternCopyKeys); the k-th record listed is the copy with the k-th key, the order in
+ * which the engine gives the copies their bodies. `previousKeys` are the keys the records were made for (the step before its values changed): a
+ * record follows its key, so leaving a place out or changing a count never hands the record of one copy (its name, whether it is hidden, its
+ * transparency, the steps after it that use it) to another copy. Records whose key is gone leave, with the analyses that named them (a later step
+ * that still uses one is then refused by the document check, which names the missing body). New keys get new records, named like the first
+ * with the next free number ("Körper4"), visible, in the run of the step's records.
+ *
+ * Without previous keys, or with previous keys that do not match the records listed (a document that was not in line), the records are taken
+ * by position: the first ones stay the first copies, trailing ones leave or new ones follow. Nothing listed yet: nothing to anchor new records
+ * to, left to the document check. Returns the same document object when the records fit already.
+ */
+export function reconcileCopyBodies(
+  doc: HalfCubeDocument,
+  step: { readonly id: string },
+  keys: readonly string[],
+  previousKeys: readonly string[] | null,
+  newId: BodyIdSource,
+): HalfCubeDocument {
+  if (keys.length < 1) return doc;
+  const listed = doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === step.id);
+  if (listed.length === 0) return doc;
+  let found: (Body | undefined)[];
+  if (previousKeys !== null && previousKeys.length === listed.length) {
+    if (previousKeys.length === keys.length && previousKeys.every((k, i) => k === keys[i])) return doc;
+    const byKey = new Map(previousKeys.map((k, i) => [k, listed[i]!] as const));
+    found = keys.map((k) => byKey.get(k));
+  } else {
+    if (listed.length === keys.length) return doc;
+    found = keys.map((_, i) => listed[i]);
+  }
+  const stem = listed[0]!.name.replace(/\s*\d{1,9}\s*$/, "");
+  let number = Math.max(doc.components.reduce((n, c) => n + c.bodies.length, 0), ...doc.components.flatMap((c) => c.bodies.map((b) => trailingNumber(b.name)))) + 1;
+  const made = found.map((b): Body => b ?? { id: newId("b"), name: `${stem}${number++}`, createdBy: step.id, visible: true });
+  return replaceStepBodies(doc, step.id, made, "");
+}

@@ -2,6 +2,7 @@
 // entries of the palette - a short label ("Lage frei", "Durchmesser frei"), one complete sentence that names the shape ("Kreis 2
 // lässt sich noch verschieben ...") and says what to do, and the elements to highlight - plus the state of the small chip the list
 // hides behind. Pure: view and translator in, entries out.
+import { curveElements } from "../../document/sketch-elements.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { SketchView } from "../../model/index.ts";
 import { nameOfElements } from "./shape-name.ts";
@@ -43,11 +44,20 @@ function nameOf(t: Translate, view: SketchView, fact: Fact): string {
   return nameOfElements(t, view, fact.elements, t(`sketch.missing.subject.${fact.shape}`));
 }
 
+/** What a curve of a fact is: the words of the sentences differ for an arc, an ellipse and an elliptical arc. */
+function curveKind(view: SketchView, id: string): "arc" | "ellipseArc" | "ellipse" | "other" {
+  if (view.arcs.some((a) => a.id === id)) return "arc";
+  if (view.ellipseArcs.some((e) => e.id === id)) return "ellipseArc";
+  if (view.ellipses.some((e) => e.id === id)) return "ellipse";
+  return "other";
+}
+
 function entryOf(t: Translate, view: SketchView, fact: Fact): MissingEntry {
   const key = `${fact.kind}:${fact.elements.join(",")}`;
   const name = nameOf(t, view, fact);
   const base = { key, kind: fact.kind, elements: fact.elements };
   const count = fact.elements.length;
+  const first = fact.elements[0] === undefined ? "other" : curveKind(view, fact.elements[0]);
   switch (fact.kind) {
     case "position":
       return {
@@ -56,6 +66,8 @@ function entryOf(t: Translate, view: SketchView, fact: Fact): MissingEntry {
         text: fact.moves === 1 ? t("sketch.missing.positionOne", { name }) : `${t("sketch.missing.positionFirst", { name })} ${t(`sketch.missing.position.${fact.shape}`)}`,
       };
     case "rotation":
+      // An arc or an ellipse alone has no line to make horizontal: its words name what turns it.
+      if (fact.shape === "arc" || fact.shape === "ellipse") return { ...base, label: t("sketch.missing.rotationLabel"), text: t(`sketch.missing.rotation_${fact.shape}`, { name }) };
       return { ...base, label: t("sketch.missing.rotationLabel"), text: t("sketch.missing.rotation", { name }) };
     case "length": {
       if (fact.shape === "rectangle") {
@@ -67,11 +79,32 @@ function entryOf(t: Translate, view: SketchView, fact: Fact): MissingEntry {
       return { ...base, label: t("sketch.missing.lengthLabel"), text: count === 1 ? t("sketch.missing.lengthOne", { name }) : t("sketch.missing.lengthMany", { name, count }) };
     }
     case "direction":
+      // The turn of the major axis of an ellipse or an elliptical arc against the rest of the shape.
+      if (first === "ellipse" || first === "ellipseArc") return { ...base, label: t("sketch.missing.directionLabel"), text: t("sketch.missing.directionEllipse", { name }) };
       return { ...base, label: t("sketch.missing.directionLabel"), text: count === 1 ? t("sketch.missing.directionOne", { name }) : t("sketch.missing.directionMany", { name, count }) };
-    case "radius":
-      return { ...base, label: t("sketch.missing.radiusLabel"), text: count === 1 ? t("sketch.missing.radiusOne", { name }) : t("sketch.missing.radiusMany", { name, count }) };
+    case "radius": {
+      const arcs = fact.elements.filter((id) => curveKind(view, id) === "arc").length;
+      // Circles are told by their diameter (that is what the dimension tool measures by default), arcs by their radius.
+      if (arcs === 0) return { ...base, label: t("sketch.missing.radiusLabel"), text: count === 1 ? t("sketch.missing.radiusOne", { name }) : t("sketch.missing.radiusMany", { name, count }) };
+      if (arcs === count) return { ...base, label: t("sketch.missing.radiusArcLabel"), text: count === 1 ? t("sketch.missing.radiusArcOne", { name }) : t("sketch.missing.radiusArcMany", { name, count }) };
+      return { ...base, label: t("sketch.missing.radiusArcLabel"), text: t("sketch.missing.radiusMixed", { name, count }) };
+    }
+    case "majorRadius":
+      return { ...base, label: t("sketch.missing.majorRadiusLabel"), text: count === 1 ? t("sketch.missing.majorRadiusOne", { name }) : t("sketch.missing.majorRadiusMany", { name, count }) };
+    case "minorRadius":
+      return { ...base, label: t("sketch.missing.minorRadiusLabel"), text: count === 1 ? t("sketch.missing.minorRadiusOne", { name }) : t("sketch.missing.minorRadiusMany", { name, count }) };
+    case "arcLength":
+      if (first === "ellipseArc") return { ...base, label: t("sketch.missing.extentEllipseLabel"), text: t("sketch.missing.extentEllipse", { name }) };
+      return { ...base, label: t("sketch.missing.arcLengthLabel"), text: count === 1 ? t("sketch.missing.arcLengthOne", { name }) : t("sketch.missing.arcLengthMany", { name, count }) };
+    case "slide":
+      if (first === "ellipseArc") return { ...base, label: t("sketch.missing.slideEllipseLabel"), text: t("sketch.missing.slideEllipse", { name }) };
+      return { ...base, label: t("sketch.missing.slideLabel"), text: count === 1 ? t("sketch.missing.slideOne", { name }) : t("sketch.missing.slideMany", { name, count }) };
     case "point": {
-      const centre = view.circles.some((c) => c.center === fact.elements[0]);
+      const centre =
+        view.circles.some((c) => c.center === fact.elements[0]) ||
+        view.arcs.some((a) => a.center === fact.elements[0]) ||
+        view.ellipses.some((e) => e.center === fact.elements[0]) ||
+        view.ellipseArcs.some((e) => e.center === fact.elements[0]);
       return centre
         ? { ...base, label: t("sketch.missing.centreLabel"), text: t("sketch.missing.centre", { name }) }
         : { ...base, label: t("sketch.missing.pointLabel"), text: t("sketch.missing.point", { name }) };
@@ -96,6 +129,25 @@ export function missingList(t: Translate, view: SketchView): MissingList {
 }
 
 /**
+ * Whether the sketch holds curves the facts do not cover (splines, conics, text): the engine reports what is free of points, lines, circles, arcs,
+ * ellipses and elliptical arcs, and leaves a sketch with one of these three whole unanalysed, so for it the list shows nothing and says so
+ * (sketch.missing.uncovered). Construction curves count: they are as free as any other.
+ */
+export function hasUncoveredCurves(view: SketchView): boolean {
+  return view.splines.length + view.conics.length + view.texts.length > 0;
+}
+
+/**
+ * Whether something is free that the list cannot name: the sketch is solved with degrees of freedom left and the engine reported no fact (a shape
+ * too large to analyse, or a constraint the analysis has no equation for). The list then says that and gives the number the chip shows
+ * (sketch.missing.notAnalysed). Not for a sketch with splines, conics or text: it has its own sentence.
+ */
+export function isNotAnalysed(view: SketchView): boolean {
+  // Not while a drag or a typed value shows a live state: the engine reports no facts for it.
+  return chipState(view).kind === "open" && view.freedom.length === 0 && !hasUncoveredCurves(view) && view.drag === undefined && !view.preview;
+}
+
+/**
  * The compact chip the list hides behind (collapsed by default): a neutral count while something is still free, a check when
  * everything is determined, a warning only for a real problem (constraints that contradict or repeat each other, a sketch that
  * cannot be solved). "Position free" is no error, so it never gets the warning. None: nothing drawn yet, no chip.
@@ -104,7 +156,7 @@ export type ChipState = { kind: "none" } | { kind: "open"; count: number } | { k
 
 export function chipState(view: SketchView): ChipState {
   if (view.status === "conflicting" || view.status === "redundant" || view.status === "failed") return { kind: "problem" };
-  if (view.points.length === 0 && view.lines.length === 0 && view.circles.length === 0) return { kind: "none" };
+  if (view.points.length === 0 && curveElements(view).length === 0) return { kind: "none" };
   if (view.dof === 0) return { kind: "full" };
   // An engine without the facts (or a sketch it does not analyse) still says that something is open: count its degrees of freedom.
   return { kind: "open", count: view.freedom.length > 0 ? view.freedom.length : view.dof };

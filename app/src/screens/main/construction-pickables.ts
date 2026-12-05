@@ -1,0 +1,103 @@
+// The construction planes, axes and points of the shown model as things the 3D view can pick (viewport/construction-pick.ts): one item per
+// construction step that is visible, worked and reported where it lies (StepStatus.datum). A pure converter, run in Node; the window hands
+// its result to viewport.setConstructionPickables at every model update.
+//
+// The same items are what the 3D view draws (viewport/construction.ts): the rectangle of a plane and the length of an axis are the drawn
+// and the pickable size at once. A plane's rectangle has the axes a new sketch on it would have (document/sketch-plane.ts, defaultSketchUp).
+// With bodies in the model (the `bodies` argument) a plane that is made from a body face sits centred on that face and is 8 mm larger than it, any
+// other plane covers the bodies the same way, and an axis runs over them (viewport/construction-extent.ts); without bodies the size is a
+// square of CONSTRUCTION_PICK_HALF_MM around the plane's point and a segment of that half length along the axis.
+import { defaultSketchUp } from "../../document/sketch-plane.ts";
+import type { ConstructionPlaneFeature, Feature, GeomRef } from "../../document/types.ts";
+import type { StepStatus, Vec3 } from "../../engine/generated/protocol.ts";
+import type { ConstructionPickable } from "../../viewport/construction-pick.ts";
+import { axisSpanAround, cornersOfBoxes, facePoints, planeRectAround } from "../../viewport/construction-extent.ts";
+import type { Bounds, Vec3 as ViewVec3 } from "../../viewport/math.ts";
+
+/** The half size (mm) of the pickable square of a plane and the half length of the pickable piece of an axis. */
+export const CONSTRUCTION_PICK_HALF_MM = 20;
+
+/** What of a body the sizes need: its box and, for a face, its triangles (a BodyView of the shown model has all of it). */
+export interface DatumBody {
+  id: string;
+  preview?: boolean;
+  bbox: { min: Vec3; max: Vec3 };
+  faces: readonly { name: string; refName?: string; triangleStart: number; triangleCount: number }[];
+  mesh: { positions: ArrayLike<number>; indices: ArrayLike<number> };
+}
+
+/** The face a plane is made from: the first reference of its definition that names a face of a body (the reference plane, or the first of two). */
+function faceOfDefinition(feature: ConstructionPlaneFeature): { body: string; face: string } | null {
+  const d = feature.definition;
+  const candidates: GeomRef[] = d.kind === "offset" ? [d.plane] : d.kind === "angle" ? [d.plane] : d.kind === "midplane" ? [d.plane1, d.plane2] : [];
+  for (const c of candidates) if (c.kind === "bodyFace") return c.face;
+  return null;
+}
+
+/** The face of a body by the name a reference stores: the exact name, the short form, or the one piece left of it (its name with #1, #2 ... appended). */
+function findFace(body: DatumBody, name: string): DatumBody["faces"][number] | undefined {
+  const exact = body.faces.find((f) => f.name === name || f.refName === name);
+  if (exact) return exact;
+  const pieces = body.faces.filter((f) => f.name.startsWith(`${name}#`));
+  return pieces.length === 1 ? pieces[0] : undefined;
+}
+
+const boundsOf = (b: DatumBody): Bounds => ({ min: [b.bbox.min.x, b.bbox.min.y, b.bbox.min.z], max: [b.bbox.max.x, b.bbox.max.y, b.bbox.max.z] });
+
+const CONSTRUCTION_TYPES = new Set<string>(["constructionPlane", "constructionAxis", "constructionPoint"]);
+
+const finite = (v: Vec3 | undefined): v is Vec3 => v !== undefined && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+const cross = (a: Vec3, b: Vec3): Vec3 => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+const along = (p: Vec3, d: Vec3, s: number): ViewVec3 => [p.x + d.x * s, p.y + d.y * s, p.z + d.z * s];
+const view = (v: Vec3): ViewVec3 => [v.x, v.y, v.z];
+
+function unit(v: Vec3): Vec3 | null {
+  const l = Math.hypot(v.x, v.y, v.z);
+  return l > 0 && Number.isFinite(l) ? { x: v.x / l, y: v.y / l, z: v.z / l } : null;
+}
+
+/**
+ * The pickable items of the construction steps. Only steps of the document's timeline that are visible (their eye), whose state in the shown
+ * answer is ok or warning, and that report a datum of their own kind; a failed, suppressed or rolled-back step has no datum and gives none.
+ */
+export function constructionPickablesOf(doc: { timeline: readonly Feature[] }, steps: readonly StepStatus[], half = CONSTRUCTION_PICK_HALF_MM, bodies: readonly DatumBody[] = []): ConstructionPickable[] {
+  const states = new Map(steps.map((s) => [s.featureId, s]));
+  const out: ConstructionPickable[] = [];
+  // A body of a command's preview comes and goes while it runs: the sizes follow the bodies that stay.
+  const shown = bodies.filter((b) => !b.preview);
+  const covered = cornersOfBoxes(shown.map(boundsOf));
+  for (const feature of doc.timeline) {
+    if (!CONSTRUCTION_TYPES.has(feature.type) || !("visible" in feature) || !feature.visible) continue;
+    const state = states.get(feature.id);
+    const datum = state?.datum;
+    if (!datum || (state.state !== "ok" && state.state !== "warning") || !finite(datum.origin)) continue;
+    if (feature.type === "constructionPoint" && datum.kind === "point") {
+      out.push({ type: "point", stepId: feature.id, point: view(datum.origin) });
+      continue;
+    }
+    const direction = finite(datum.direction) ? unit(datum.direction) : null;
+    if (!direction) continue;
+    if (feature.type === "constructionAxis" && datum.kind === "axis") {
+      if (covered.length === 0) out.push({ type: "axis", stepId: feature.id, from: along(datum.origin, direction, -half), to: along(datum.origin, direction, half) });
+      else {
+        const span = axisSpanAround(view(datum.origin), [direction.x, direction.y, direction.z], covered);
+        out.push({ type: "axis", stepId: feature.id, from: span.from, to: span.to });
+      }
+    } else if (feature.type === "constructionPlane" && datum.kind === "plane") {
+      const yAxis = defaultSketchUp(direction);
+      const xAxis = cross(yAxis, direction);
+      if (covered.length === 0) {
+        out.push({ type: "plane", stepId: feature.id, frame: { origin: view(datum.origin), xAxis: view(xAxis), yAxis: view(yAxis) }, halfWidth: half, halfHeight: half });
+        continue;
+      }
+      const ref = faceOfDefinition(feature);
+      const body = ref ? shown.find((b) => b.id === ref.body) : undefined;
+      const face = body && ref ? findFace(body, ref.face) : undefined;
+      // The face it is made from when that is still in the model, otherwise the bodies as a whole.
+      const points = body && face ? facePoints(body.mesh.positions, body.mesh.indices, face.triangleStart, face.triangleCount) : covered;
+      const rect = planeRectAround(view(datum.origin), view(xAxis), view(yAxis), points);
+      out.push({ type: "plane", stepId: feature.id, frame: { origin: rect.centre, xAxis: view(xAxis), yAxis: view(yAxis) }, halfWidth: rect.halfWidth, halfHeight: rect.halfHeight });
+    }
+  }
+  return out;
+}

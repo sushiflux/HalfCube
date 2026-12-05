@@ -19,6 +19,15 @@ export type SketchHit =
   | { kind: "point"; id: string }
   | { kind: "line"; id: string; u: number; v: number }
   | { kind: "circle"; id: string; u: number; v: number }
+  /** An arc: a projected arc of a sketch on a body face (an id starting with @edge:; no reference of constraints itself, its end points and centre are), or an arc of the sketch itself (id r<n>). */
+  | { kind: "arc"; id: string; u: number; v: number }
+  | { kind: "ellipse"; id: string; u: number; v: number }
+  /** An elliptical arc (id u<n>): picked on the arc only, not on the rest of its ellipse. */
+  | { kind: "ellipseArc"; id: string; u: number; v: number }
+  | { kind: "spline"; id: string; u: number; v: number }
+  | { kind: "conic"; id: string; u: number; v: number }
+  /** A text (id t<n>): picked on its outlines. */
+  | { kind: "text"; id: string; u: number; v: number }
   | { kind: "dimension"; id: string }
   | { kind: "region"; key: string }
   | { kind: "origin" }
@@ -38,12 +47,41 @@ export type LiveDimension =
   /** The diameter of a circle, measured along the unit direction `dir` (towards the pointer). */
   | { shape: "diameter"; c: [number, number]; r: number; dir: [number, number] };
 export interface LiveDimensionItem { id: string; tone: LiveTone; dim: LiveDimension }
+/** A snap point on a curve: a fraction of its length (line, arc, elliptical arc), a quarter point (circle) or the end of an axis (ellipse), in sketch coordinates (mm). */
+export interface FractionMark { u: number; v: number }
+/**
+ * The automatic snap points of the curve the pointer is near, for the drawing tools: all of its marks (shown quietly) and the one the
+ * pointer is within the fixed pixel tolerance of (the point a click would take). `active` is one of `marks`, or null when the pointer
+ * is near the curve but not near a mark. Nothing is offered while an existing point or the origin is under the pointer (those win).
+ */
+export interface FractionSnap {
+  curve: string;
+  kind: "line" | "circle" | "arc" | "ellipse" | "ellipseArc" | "spline" | "conic";
+  marks: FractionMark[];
+  active: FractionMark | null;
+}
 export interface SketchPreview {            // tool rubber band, sketch coordinates in mm
-  lines?: { a: [number, number]; b: [number, number]; construction?: boolean }[];
+  /** A line of the rubber band; `centerline` draws it dash-dot like a centre line (it is a construction line then too). */
+  lines?: { a: [number, number]; b: [number, number]; construction?: boolean; centerline?: boolean }[];
   circles?: { c: [number, number]; r: number; construction?: boolean }[];
+  /** Arcs of the rubber band: counter-clockwise from `start` to `end` (radians) around c. */
+  arcs?: { c: [number, number]; r: number; start: number; end: number; construction?: boolean }[];
+  /** Ellipses of the rubber band: major radius `a` along the direction `angle` (radians), minor radius `b` across it. */
+  ellipses?: { c: [number, number]; a: number; b: number; angle: number; construction?: boolean }[];
+  /** Elliptical arcs of the rubber band: the ellipse as above, counter-clockwise from the ellipse parameter `start` to `end` (radians, see ellipsePoint in curves.ts). */
+  ellipseArcs?: { c: [number, number]; a: number; b: number; angle: number; start: number; end: number; construction?: boolean }[];
+  /** Everything else the rubber band shows as a line of sampled points (splines, conics, text outlines); closed: the last point joins the first. */
+  polylines?: { points: [number, number][]; closed?: boolean; construction?: boolean }[];
   points?: [number, number][];
+  /**
+   * What the click would take away (the piece trim cuts off): drawn as a gap in the view colour with a dashed line in the error colour on it,
+   * so it reads as "this goes" over the sketch's own line colours. Only the shapes of the lists above; points, hints and marks are not used here.
+   */
+  removing?: Pick<SketchPreview, "lines" | "circles" | "arcs" | "ellipses" | "ellipseArcs" | "polylines">;
   hints?: { kind: "horizontal" | "vertical" | "coincident" | "onCurve" | "tangent" | "perpendicular" | "parallel"; at: [number, number] }[];
   guides?: { a: [number, number]; b: [number, number] }[];   // dashed alignment guides
+  /** The snap points of the curve under the pointer: quiet dots, the one a click would take larger. */
+  marks?: { at: [number, number]; active: boolean }[];
   /** The dimension being placed: drawn with the graphics of a real dimension (extension lines, dimension line, arrowheads, angle arc). */
   dimension?: { kind: DimensionKind; refs: string[]; reverse?: boolean[]; label: [number, number] };
   /** The values of the shape being drawn, each with its measuring graphics; the layer reports where their texts go (liveAnchors). */
@@ -55,7 +93,16 @@ export interface SketchLayer {
   setPreview(preview: SketchPreview | null): void;
   setHover(hit: SketchHit | null): void;
   setSelection(ids: string[]): void;
-  pick(x: number, y: number, tolerancePx?: number): SketchHit | null;   // priority: point > dimension > line/circle > region > origin/axis
+  /**
+   * Lights up several elements at once in the hover look (what a hovered constraint symbol refers to): point, curve, dimension and region ids.
+   * Ids already selected keep the selection look; an empty list switches it off. Optional so test fakes need not implement it.
+   */
+  setRelated?(ids: readonly string[]): void;
+  /** The id of the element under the pointer (what setHover got), null when none; the overlay emphasises that element's symbols. Subscribers are told when it changes. */
+  hoveredId?(): string | null;
+  pick(x: number, y: number, tolerancePx?: number): SketchHit | null;   // priority: point > dimension > line/circle/arc > region > origin/axis
+  /** The automatic snap points (25, 50, 75 % of a line, arc or elliptical arc, the quarter points of a circle, the axis ends of an ellipse) of the curve near the pixel; null when no curve is near. */
+  snapFractions(x: number, y: number): FractionSnap | null;
   toSketch(x: number, y: number): { u: number; v: number } | null;
   toScreen(u: number, v: number): { x: number; y: number };
   pxPerMm(): number;

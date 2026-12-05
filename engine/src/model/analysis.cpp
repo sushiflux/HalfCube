@@ -1,6 +1,8 @@
 #include "model/analysis.hpp"
 
+#include "kernel/interrupt.hpp"
 #include "model/payload.hpp"
+#include "naming/resolve.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
@@ -72,22 +74,19 @@ void push3(std::vector<float>& v, double x, double y, double z) {
 
 } // namespace
 
-const Named* findNamed(const std::vector<Named>& list, const std::string& name) {
-    for (const Named& n : list)
-        if (n.name == name) return &n;
-    return nullptr;
-}
-
 SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::string>* names, DisplayAccuracy accuracy, const CancelCheck& cancelled) {
     SurfaceAnalysis out;
     std::vector<const Named*> picked;
     if (names) {
+        // A name is a single reference to a face, resolved like the face of a step: the face of exactly that name, else the one piece
+        // of it that is left. A face that is gone, or was cut into several pieces, is missing; no other face is taken instead.
+        const naming::NameIndex index(body.faces);
         for (const std::string& name : *names) {
-            const Named* n = findNamed(body.faces, name);
-            if (n && std::find(picked.begin(), picked.end(), n) == picked.end())
-                picked.push_back(n);
-            else if (!n)
+            const Named* n = index.resolve(name, naming::RefUse::Single).part();
+            if (!n)
                 out.missingFaces.push_back(name);
+            else if (std::find(picked.begin(), picked.end(), n) == picked.end())
+                picked.push_back(n);
         }
     } else {
         for (const Named& n : body.faces) picked.push_back(&n);
@@ -117,7 +116,16 @@ SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::str
     throwIfCancelled(cancelled, "Command \"analysis.surfaceCurvature\"");
     // Only the chord deviation and the angle go to the mesher, as for the display mesh.
     const MeshQuality quality = meshQuality(accuracy);
-    BRepMesh_IncrementalMesh mesher(compound, quality.deflection, false, quality.angleDeg * std::numbers::pi / 180.0, false);
+    // Stoppable inside the mesher. The copy is this call's own, so a mesh stopped half-way leaves nothing on the body.
+    kernel::Interrupt interrupt(cancelled);
+    BRepMesh_IncrementalMesh mesher;
+    mesher.SetShape(compound);
+    mesher.ChangeParameters().Deflection = quality.deflection;
+    mesher.ChangeParameters().Angle = quality.angleDeg * std::numbers::pi / 180.0;
+    mesher.ChangeParameters().Relative = false;
+    mesher.ChangeParameters().InParallel = false;
+    mesher.Perform(interrupt.range());
+    interrupt.throwIfStopped("Command \"analysis.surfaceCurvature\"");
     out.meshMs = msSince(t0);
 
     std::vector<float> pos, nrm, k1, k2;

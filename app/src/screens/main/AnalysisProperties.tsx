@@ -15,6 +15,7 @@ import { StepSlider } from "../../ui/StepSlider.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { curvatureUnit, formatValue, type CurvatureKind } from "../../viewport/analysis-math.ts";
 import { checkRange, LENGTH_STOPS, nearestStop, SPACING_STOPS, TEETH_STOPS } from "./analysis-model.ts";
+import { unbuiltHint } from "./analysis-unbuilt.ts";
 import type { AnalysisPropertiesProps } from "./analyses-node-props.ts";
 
 /** Every segmented bar of the panel takes the width of its column and its buttons share it (nothing is cut off, in German too). */
@@ -409,6 +410,16 @@ function Hint({ props, entry, status }: { props: AnalysisPropertiesProps; entry:
         text={status.code === "unknown_body" ? t("main.analysis.hint.unknownBody", { code: "HC-MAIN-020" }) : t("main.analysis.hint.failed", { code: "HC-MAIN-022", message: status.message ?? "" })}
       />
     );
+  } else if (status.unbuilt) {
+    // The target has bodies that are not built (their step is suppressed, behind the marker or failed): the entry says which case it is.
+    const doc = props.doc;
+    const named = unbuiltHint(status.unbuilt, {
+      body: (id) => doc.components.flatMap((c) => c.bodies).find((b) => b.id === id)?.name ?? id,
+      step: (id) => doc.timeline.find((f) => f.id === id)?.name ?? id,
+    });
+    // A step that failed (also among several) is a problem to look at; a step that was switched off or rolled back on purpose is only a note.
+    const onPurpose = status.unbuilt.reason === "suppressed" || status.unbuilt.reason === "rolledBack";
+    body = <NoteRow glyph={onPurpose ? "info" : "warning"} text={t(`main.analysis.hint.${named.key}`, named.params)} testId="analysis-hint-unbuilt" />;
   } else if (status.state === "empty") {
     body = <NoteRow glyph="info" text={t("main.analysis.hint.empty")} />;
   } else if (status.missing > 0) {
@@ -424,9 +435,9 @@ function Hint({ props, entry, status }: { props: AnalysisPropertiesProps; entry:
   );
 }
 
-function NoteRow({ glyph, text }: { glyph: GlyphName; text: string }) {
+function NoteRow({ glyph, text, testId }: { glyph: GlyphName; text: string; testId?: string }) {
   return (
-    <div className="flex gap-1.5">
+    <div className="flex gap-1.5" data-testid={testId}>
       <span className="mt-px flex-none text-[17px] text-primary">
         <Glyph name={glyph} />
       </span>

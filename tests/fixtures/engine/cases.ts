@@ -10,6 +10,7 @@ import type {
   SketchLine,
   SketchPoint,
 } from "../../../app/src/document/types.ts";
+import type { BodyFacePlaneRef, PlaneFrame, ProjectedGeometry } from "../../../app/src/engine/generated/protocol.ts";
 import type { CommandInput } from "../../../app/src/engine/client.ts";
 
 export const mmQ = (value: number): Quantity => ({ value, unit: "mm" });
@@ -183,6 +184,101 @@ export function faceJoinDocument(distance = 5): HalfCubeDocument {
   };
 }
 
+/** A circle of radius 5 around the fixed point (20, 20), with ids that do not clash with the box of document(). */
+export function faceDisc(): SketchData {
+  return {
+    points: [point("q1", 20, 20)],
+    lines: [],
+    circles: [circle("c5", "q1", 5)],
+    constraints: [constraint("k10", "fix", ["q1"]), dimension("d10", "radius", ["c5"], mmQ(5))],
+  };
+}
+
+/** The plane of a sketch on the top face (f2:end) of the box of document(), with the up direction a new sketch there stores. */
+export const topFacePlane: BodyFacePlaneRef = { kind: "bodyFace", face: { body: "b1", face: "f2:end" }, up: { x: 0, y: 1, z: 0 } };
+
+/**
+ * The box of document(rectangle(3, width)) with the sketch f5 on its top face (f2:end); then, when region is given, that
+ * region extruded 5 mm and joined to the box (f6). before: steps between the box and the sketch.
+ */
+export function faceSketchDocument(
+  sketch: SketchData,
+  opts: { region?: string; width?: number; face?: string; before?: HalfCubeDocument["timeline"] } = {},
+): HalfCubeDocument {
+  const doc = document(rectangle(3, opts.width ?? 60));
+  const timeline: HalfCubeDocument["timeline"] = [
+    ...doc.timeline,
+    ...(opts.before ?? []),
+    { id: "f5", type: "sketch", name: "Skizze2", component: "root", visible: true, plane: { ...topFacePlane, face: { body: "b1", face: opts.face ?? "f2:end" } }, sketch },
+  ];
+  if (opts.region)
+    timeline.push({
+      id: "f6",
+      type: "extrude",
+      name: "Extrusion3",
+      component: "root",
+      profile: { sketch: "f5", region: opts.region },
+      extent: "oneSide",
+      distance: mmQ(5),
+      operation: "join",
+      body: "b1",
+    });
+  return { ...doc, timeline };
+}
+
+/**
+ * The projected geometry of the top face of the 60 x 40 x 10 box, as model.sync reports it for sync-face-sketch (the
+ * frame of that face is topFaceFrame).
+ */
+export const topFaceProjected: ProjectedGeometry = {
+  points: [
+    { id: "@vertex:f2:end:p1", x: 0, y: 0 },
+    { id: "@vertex:f2:end:p2", x: 60, y: 0 },
+    { id: "@vertex:f2:end:p3", x: 60, y: 40 },
+    { id: "@vertex:f2:end:p4", x: 0, y: 40 },
+  ],
+  lines: [
+    { id: "@edge:f2:end:l1", p1: "@vertex:f2:end:p1", p2: "@vertex:f2:end:p2" },
+    { id: "@edge:f2:end:l2", p1: "@vertex:f2:end:p2", p2: "@vertex:f2:end:p3" },
+    { id: "@edge:f2:end:l3", p1: "@vertex:f2:end:p3", p2: "@vertex:f2:end:p4" },
+    { id: "@edge:f2:end:l4", p1: "@vertex:f2:end:p4", p2: "@vertex:f2:end:p1" },
+  ],
+  circles: [],
+  arcs: [],
+};
+export const topFaceFrame: PlaneFrame = { origin: { x: 0, y: 0, z: 10 }, u: { x: 1, y: 0, z: 0 }, v: { x: 0, y: 1, z: 0 }, normal: { x: 0, y: 0, z: 1 } };
+
+/** faceDisc plus the line n1 from the fixed point q3 to q2, which is tied to the projected corner p3 of the face. */
+export function faceBoundSketch(): SketchData {
+  const s = faceDisc();
+  s.points.push(point("q2", 55, 35), point("q3", 50, 30));
+  s.lines.push(line("n1", "q3", "q2"));
+  s.constraints.push(constraint("k11", "fix", ["q3"]), constraint("k12", "coincident", ["q2", "@vertex:f2:end:p3"]));
+  return s;
+}
+
+/**
+ * The line n2 across the top face from the bottom edge to the top edge at x = 20 (its ends lie on the projected edges, which
+ * are cut there): the face splits into a region of 20 x 40 and one of 40 x 40. Plus the reference dimension d11, the
+ * length of the projected right edge (fixed geometry only, so it can only be a reference dimension).
+ */
+export function faceSplitSketch(): SketchData {
+  return {
+    points: [point("q4", 20, 0), point("q5", 20, 40)],
+    lines: [line("n2", "q4", "q5")],
+    circles: [],
+    constraints: [
+      constraint("k13", "pointOnCurve", ["q4", "@edge:f2:end:l1"]),
+      constraint("k14", "pointOnCurve", ["q5", "@edge:f2:end:l3"]),
+      constraint("k15", "vertical", ["n2"]),
+      dimension("d11", "distance", ["@edge:f2:end:l2"], mmQ(40), false),
+    ],
+  };
+}
+
+/** The left region of faceSplitSketch: pieces of the bottom and top edge up to the line, the left edge and the line. */
+export const faceSplitLeft = "@edge:f2:end:l1[@vertex:f2:end:p1~q4],@edge:f2:end:l3[q5~@vertex:f2:end:p4],@edge:f2:end:l4,n2";
+
 export type SolveCommand = Extract<CommandInput, { type: "sketch.solve" }>;
 export type SyncCommand = Extract<CommandInput, { type: "model.sync" }>;
 
@@ -238,4 +334,19 @@ export const ENGINE_CASES: EngineCase[] = [
   // A face of the body extruded again and joined to it: one body, 60 x 40 x 15 mm, while the dialog is open and accepted.
   { name: "sync-face-join", command: sync(faceJoinDocument()) },
   { name: "sync-face-join-preview", command: sync(faceJoinDocument(8), { purpose: "preview", previewFeatures: ["f3"] }) },
+  // A sketch on the top face of the box: the editor's solve with the frame and the projected edges of the face (regions:
+  // the disc and the face outline around it), the sketch in the timeline, its disc joined to the box, the sketch on a face
+  // that an earlier face extrusion consumed (reference_lost, the extrusion upstream_failed), and own geometry tied to a
+  // projected corner of a box made 80 mm wide (the corner moves with the face).
+  { name: "solve-face-frame", command: solve(faceDisc(), { plane: topFacePlane, frame: topFaceFrame, projected: topFaceProjected, profiles: true }) },
+  { name: "sync-face-sketch", command: sync(faceSketchDocument(faceDisc())) },
+  { name: "sync-face-sketch-join", command: sync(faceSketchDocument(faceDisc(), { region: "c5" })) },
+  {
+    name: "sync-face-sketch-lost",
+    command: sync(faceSketchDocument(faceDisc(), { region: "c5", before: faceJoinDocument().timeline.slice(2) })),
+  },
+  { name: "sync-face-sketch-bound", command: sync(faceSketchDocument(faceBoundSketch(), { width: 80 })) },
+  // A line across the top face splits it at its ends on the projected edges: two regions, the left one joined to the box.
+  { name: "solve-face-split", command: solve(faceSplitSketch(), { plane: topFacePlane, frame: topFaceFrame, projected: topFaceProjected, profiles: true }) },
+  { name: "sync-face-sketch-split", command: sync(faceSketchDocument(faceSplitSketch(), { region: faceSplitLeft })) },
 ];

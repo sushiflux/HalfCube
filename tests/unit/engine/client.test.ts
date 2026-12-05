@@ -6,9 +6,12 @@ import {
   EngineCommandError,
   EngineCrashedError,
   EngineNotRunningError,
+  EngineRefusedError,
   EngineSupersededError,
+  EngineUserCancelledError,
   isCancelled,
 } from "../../../app/src/engine/errors.ts";
+import { fingerprint } from "../../../app/src/engine/hang-guard.ts";
 import { PROTOCOL_ID, PROTOCOL_VERSION, type EngineMessage } from "../../../app/src/engine/generated/protocol.ts";
 import type { ExitInfo } from "../../../app/src/engine/transport.ts";
 import { FakeTransport, healthyEngine, helloResult } from "./helpers/fake-transport.ts";
@@ -236,12 +239,14 @@ describe("EngineClient crash handling", () => {
     const b = client.request({ type: "diagnostics.solverSelftest" });
     const info: ExitInfo = { kind: "exit", message: "The engine process ended with exit code 3221225477 (0xC0000005, access violation).", code: 0xc0000005 };
     current().die(info);
+    // The report names the request the engine was on: the oldest open request of the serial lane.
+    const reported: ExitInfo = { ...info, culprit: { id: a.id, type: "diagnostics.kernelSelftest", fingerprint: fingerprint({ type: "diagnostics.kernelSelftest" }), strikes: 1, userCancelled: false } };
     for (const r of [a, b]) {
       const e = await r.reply.catch((x: unknown) => x);
       expect(e).toBeInstanceOf(EngineCrashedError);
-      expect((e as EngineCrashedError).info).toBe(info);
+      expect((e as EngineCrashedError).info).toEqual(reported);
     }
-    expect(exits).toEqual([info]);
+    expect(exits).toEqual([reported]);
     expect(client.state).toBe("down");
     expect(client.hello).toBeNull();
     await expect(client.request({ type: "ping" }).reply).rejects.toBeInstanceOf(EngineNotRunningError);
@@ -400,5 +405,222 @@ describe("EngineClient hello details", () => {
     const hello = await client.start();
     expect(hello).toMatchObject({ protocol: PROTOCOL_VERSION, engine: { platform: "native" } });
     expect(helloResult(1)).toMatchObject({ type: "helloResult" });
+  });
+});
+
+describe("EngineClient user cancel and the busy notice", () => {
+  it("announces a user cancel to the supervisor before the cancel itself and rejects with EngineUserCancelledError", async () => {
+    const { client, current } = setup();
+    await client.start();
+    current().autoReply = null;
+    const r = client.request({ type: "diagnostics.hang", mode: "busy" }, { busy: { kind: "other" } });
+    const outcome = r.reply.catch((e: unknown) => e);
+    client.cancel(r.id, { user: true }).reply.catch(() => {});
+    expect(current().watched).toEqual([r.id]);
+    expect(current().last().raw).toMatchObject({ type: "cancel", target: r.id });
+    current().say({ type: "error", replyTo: r.id, code: "cancelled", message: "diagnostics.hang \"busy\" was cancelled after 3 ms." });
+    const e = (await outcome) as EngineUserCancelledError;
+    expect(e).toBeInstanceOf(EngineUserCancelledError);
+    expect(e.restarted).toBe(false);
+    expect(e.requestId).toBe(r.id);
+  });
+
+  it("does not announce internal cancels (superseded work)", async () => {
+    const { client, current } = setup();
+    await client.start();
+    current().autoReply = null;
+    client.request({ type: "diagnostics.hang", mode: "busy" }, { supersedeKey: "k" }).reply.catch(() => {});
+    client.request({ type: "diagnostics.hang", mode: "busy" }, { supersedeKey: "k" }).reply.catch(() => {});
+    const plain = client.request({ type: "diagnostics.hang", mode: "busy" });
+    plain.reply.catch(() => {});
+    client.cancel(plain.id).reply.catch(() => {});
+    expect(current().sent.filter((c) => c.type === "cancel")).toHaveLength(2);
+    expect(current().watched).toEqual([]);
+  });
+
+  it("uses an answer that arrives after a user cancel as is", async () => {
+    const { client, current } = setup();
+    await client.start();
+    current().autoReply = null;
+    const r = client.request({ type: "diagnostics.hang", mode: "busy", ms: 5 }, { busy: { kind: "other" } });
+    client.cancel(r.id, { user: true }).reply.catch(() => {});
+    current().say({ type: "hangResult", replyTo: r.id, mode: "busy", ms: 5 });
+    await expect(r.reply).resolves.toMatchObject({ message: { type: "hangResult" } });
+  });
+
+  it("rejects the cancelled request with EngineUserCancelledError(restarted) and the others as crashed when the engine is stopped", async () => {
+    const { client, current, exits } = setup();
+    await client.start();
+    current().autoReply = null;
+    const stuck = client.request({ type: "diagnostics.hang", mode: "ignoreCancel" }, { busy: { kind: "other" } });
+    const behind = client.request({ type: "diagnostics.kernelSelftest" });
+    const stuckOutcome = stuck.reply.catch((e: unknown) => e);
+    const behindOutcome = behind.reply.catch((e: unknown) => e);
+    client.cancel(stuck.id, { user: true }).reply.catch(() => {});
+    current().die({ kind: "hang", message: "did not stop within 3 s", stuckRequest: stuck.id });
+    const e = (await stuckOutcome) as EngineUserCancelledError;
+    expect(e).toBeInstanceOf(EngineUserCancelledError);
+    expect(e.restarted).toBe(true);
+    // A stop the user asked for is named, but it is no strike (the cancelled state is never sent again by itself anyway).
+    expect(e.info?.culprit).toMatchObject({ id: stuck.id, type: "diagnostics.hang", strikes: 0, userCancelled: true });
+    expect(await behindOutcome).toBeInstanceOf(EngineCrashedError);
+    expect(exits[0]!.culprit?.id).toBe(stuck.id);
+  });
+
+  it("reports busy work with its context and start time, and cancelBusy cancels it once", async () => {
+    const { client, current, clock } = setup();
+    await client.start();
+    current().autoReply = null;
+    const seen: number[] = [];
+    client.subscribeBusy(() => seen.push(1));
+    expect(client.getBusy()).toBeNull();
+    clock.advance(100);
+    const r = client.request({ type: "diagnostics.hang", mode: "busy" }, { busy: { kind: "open", name: "Teil.hcube" } });
+    r.reply.catch(() => {});
+    expect(seen.length).toBeGreaterThan(0);
+    expect(client.getBusy()).toEqual({ id: r.id, runningId: r.id, context: { kind: "open", name: "Teil.hcube" }, since: 100, cancelling: false });
+    expect(client.cancelBusy()).toBe(true);
+    expect(client.getBusy()?.cancelling).toBe(true);
+    expect(client.cancelBusy()).toBe(false);
+    expect(current().watched).toEqual([r.id]);
+    current().say({ type: "error", replyTo: r.id, code: "cancelled", message: "cancelled" });
+    await expect(r.reply).rejects.toBeInstanceOf(EngineUserCancelledError);
+    expect(client.getBusy()).toBeNull();
+  });
+
+  it("offers no notice for work without a busy context, also when busy work waits behind it", async () => {
+    const { client, current } = setup();
+    await client.start();
+    current().autoReply = null;
+    client.request({ type: "diagnostics.hang", mode: "busy" }).reply.catch(() => {});
+    client.request({ type: "diagnostics.hang", mode: "busy" }, { busy: { kind: "model" } }).reply.catch(() => {});
+    expect(client.getBusy()).toBeNull();
+    expect(client.cancelBusy()).toBe(false);
+  });
+
+  it("names the waiting busy request when the engine still finishes an abandoned one, and cancels both", async () => {
+    const { client, current, clock } = setup();
+    await client.start();
+    current().autoReply = null;
+    clock.advance(50);
+    const old = client.request({ type: "diagnostics.hang", mode: "busy", ms: 1 }, { supersedeKey: "s", busy: { kind: "sketch" } });
+    old.reply.catch(() => {});
+    clock.advance(50);
+    const fresh = client.request({ type: "diagnostics.hang", mode: "busy", ms: 2 }, { supersedeKey: "s", busy: { kind: "sketch", name: "Skizze1" } });
+    fresh.reply.catch(() => {});
+    expect(client.getBusy()).toMatchObject({ id: fresh.id, runningId: old.id, since: 50, context: { name: "Skizze1" } });
+    client.cancelBusy();
+    expect(current().watched).toEqual([old.id, fresh.id]);
+  });
+});
+
+describe("EngineClient hang guard", () => {
+  const hang = { type: "diagnostics.hang", mode: "ignoreCancel", ms: 9 } as const;
+
+  it("counts the oldest serial request as the culprit of a crash and the expired one of a time limit", async () => {
+    const { client, current, clock, exits } = setup();
+    await client.start();
+    current().autoReply = null;
+    client.request({ type: "ping" }).reply.catch(() => {});
+    const first = client.request({ type: "diagnostics.solverSelftest" });
+    first.reply.catch(() => {});
+    client.request({ type: "diagnostics.kernelSelftest" }).reply.catch(() => {});
+    current().die({ kind: "exit", message: "crashed" });
+    expect(exits[0]!.culprit).toMatchObject({ id: first.id, type: "diagnostics.solverSelftest", strikes: 1, userCancelled: false });
+
+    await client.start();
+    current().autoReply = null;
+    const limited = client.request(hang, { timeoutMs: 1000 });
+    limited.reply.catch(() => {});
+    clock.advance(1000);
+    expect(exits[1]!.culprit).toMatchObject({ id: limited.id, type: "diagnostics.hang", fingerprint: fingerprint(hang), strikes: 1 });
+  });
+
+  it("refuses the same work after two strikes without sending it; other work still goes out", async () => {
+    const { client, current } = setup();
+    for (let round = 1; round <= 2; round++) {
+      await client.start();
+      current().autoReply = null;
+      const r = client.request(hang);
+      r.reply.catch(() => {});
+      current().die({ kind: "hang", message: `round ${round}`, stuckRequest: r.id });
+    }
+    await client.start();
+    current().autoReply = null;
+    const sentBefore = current().sent.length;
+    const refused = client.request(hang);
+    expect(refused.id).toBe(0);
+    const e = (await refused.reply.catch((x: unknown) => x)) as EngineRefusedError;
+    expect(e).toBeInstanceOf(EngineRefusedError);
+    expect(e.strikes).toBe(2);
+    expect(e.commandType).toBe("diagnostics.hang");
+    expect(e.causes.map((c) => c.message)).toEqual(["round 1", "round 2"]);
+    expect(current().sent.length).toBe(sentBefore);
+    const other = client.request({ ...hang, ms: 10 });
+    expect(other.id).toBeGreaterThan(0);
+    other.reply.catch(() => {});
+  });
+
+  it("counts no strike for work the user cancelled: it is sent again at any time, and a later hang of it counts as usual", async () => {
+    const { client, current } = setup();
+    for (let round = 1; round <= 3; round++) {
+      await client.start();
+      current().autoReply = null;
+      const r = client.request(hang, { busy: { kind: "other" } });
+      const outcome = r.reply.catch((x: unknown) => x);
+      client.cancel(r.id, { user: true }).reply.catch(() => {});
+      current().die({ kind: "hang", message: `round ${round}`, stuckRequest: r.id });
+      expect(await outcome).toBeInstanceOf(EngineUserCancelledError);
+    }
+    await client.start();
+    current().autoReply = null;
+    expect(client.refusal(hang)).toBeNull();
+    const again = client.request(hang);
+    expect(again.id).toBeGreaterThan(0);
+    again.reply.catch(() => {});
+    // The first hang nobody asked for is the first strike, the second one locks it; the three cancels are in the report.
+    current().die({ kind: "hang", message: "own 1", stuckRequest: again.id });
+    await client.start();
+    current().autoReply = null;
+    expect(client.refusal(hang)).toBeNull();
+    const last = client.request(hang);
+    last.reply.catch(() => {});
+    current().die({ kind: "hang", message: "own 2", stuckRequest: last.id });
+    const refusal = client.refusal(hang);
+    expect(refusal).toBeInstanceOf(EngineRefusedError);
+    expect(refusal!.strikes).toBe(2);
+    expect(refusal!.causes.map((c) => [c.userCancelled, c.message])).toEqual([
+      [true, "round 1"],
+      [true, "round 2"],
+      [true, "round 3"],
+      [false, "own 1"],
+      [false, "own 2"],
+    ]);
+  });
+
+  it("ignores id and revision in the fingerprint and includes the payload", () => {
+    const a = fingerprint({ type: "model.sync", id: 3, revision: 1, purpose: "commit", document: { x: 1 } });
+    const b = fingerprint({ type: "model.sync", id: 9, revision: 7, purpose: "commit", document: { x: 1 } });
+    const c = fingerprint({ type: "model.sync", id: 9, revision: 7, purpose: "commit", document: { x: 2 } });
+    expect(a).toBe(b);
+    expect(a).not.toBe(c);
+    expect(a).toMatch(/^[0-9a-f]{16}$/);
+    const p1 = new Uint8Array([1, 2, 3]).buffer;
+    const p2 = new Uint8Array([1, 2, 4]).buffer;
+    expect(fingerprint({ type: "document.unpack" }, p1)).not.toBe(fingerprint({ type: "document.unpack" }, p2));
+  });
+
+  it("counts no strike for a deliberate stop and for shutdown", async () => {
+    const { client, current } = setup();
+    await client.start();
+    current().autoReply = null;
+    client.request(hang).reply.catch(() => {});
+    client.kill();
+    expect(client.hangGuard.empty).toBe(true);
+    await client.start();
+    current().autoReply = null;
+    client.request({ type: "shutdown" }).reply.catch(() => {});
+    current().die({ kind: "exit", message: "gone" });
+    expect(client.hangGuard.empty).toBe(true);
   });
 });

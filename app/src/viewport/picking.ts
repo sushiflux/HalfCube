@@ -168,6 +168,45 @@ export function nearOwners(view: ViewState, lens: Lens, buffers: SegmentBuffers,
   return [...best.values()].sort((x, y) => x.distancePx - y.distancePx);
 }
 
+// --- points on the screen ---------------------------------------------------------------------------------------
+
+/**
+ * How far from a corner (CSS px) the pointer still picks it. Fixed in pixels, never derived from the zoom (the rule of the snap distances,
+ * US8411107B2). A little more than an edge's, so a corner wins where edges meet.
+ */
+export const VERTEX_PICK_PX = 8;
+
+export interface PointHit {
+  /** Index of the point in the buffer (three numbers each). */
+  index: number;
+  /** Pixels between the pointer and the point. */
+  distancePx: number;
+  point: Vec3;
+  /** Depth of the point in front of the camera, mm. */
+  depth: number;
+  /** Where the point is on the screen (CSS px inside the canvas): its own line of sight starts there. */
+  screen: { x: number; y: number };
+}
+
+/** Every point of an xyz buffer within `tolerancePx` of the pointer, nearest on the screen first. Points on or behind the camera plane are skipped. */
+export function nearPoints(view: ViewState, lens: Lens, points: Float32Array, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): PointHit[] {
+  const hits: PointHit[] = [];
+  for (let i = 0; i + 2 < points.length; i += 3) {
+    const point: Vec3 = [points[i]!, points[i + 1]!, points[i + 2]!];
+    if (dot(sub(point, basis.eye), basis.forward) < NEAR_DEPTH) continue;
+    const s = worldToScreen(view, lens, point, basis);
+    if (!s) continue;
+    const distancePx = Math.hypot(px - s.x, py - s.y);
+    if (distancePx <= tolerancePx) hits.push({ index: i / 3, distancePx, point, depth: s.depth, screen: { x: s.x, y: s.y } });
+  }
+  return hits.sort((a, b) => a.distancePx - b.distancePx || a.depth - b.depth);
+}
+
+/** The point of an xyz buffer closest to the pointer on the screen, if one is within `tolerancePx`. */
+export function nearestPoint(view: ViewState, lens: Lens, points: Float32Array, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): PointHit | null {
+  return nearPoints(view, lens, points, px, py, tolerancePx, basis)[0] ?? null;
+}
+
 // --- choosing one thing -----------------------------------------------------------------------------------------
 
 export interface PickCandidate {
@@ -178,6 +217,14 @@ export interface PickCandidate {
 }
 
 export interface PickCandidates {
+  /** A corner of a body within the pixel distance of the pointer. */
+  vertex?: PickCandidate | null;
+  /** The construction point, axis and plane under the pointer (setConstructionPickables). */
+  constructionPoint?: PickCandidate | null;
+  constructionAxis?: PickCandidate | null;
+  constructionPlane?: PickCandidate | null;
+  /** A point of a finished sketch within the pixel distance of the pointer (sketch-point.ts); only offered while a host asks for points. */
+  sketchPoint?: PickCandidate | null;
   sketch: PickCandidate | null;
   edge: PickCandidate | null;
   /** A pickable profile (a flat fill of the extrude command), if any is under the pointer. */
@@ -187,17 +234,27 @@ export interface PickCandidates {
 }
 
 /**
- * Which one of everything under the pointer is picked. Lines (sketch entities first, then body edges) win over surfaces,
+ * Which one of everything under the pointer is picked. Corners of bodies, construction points and sketch points win over everything; then lines (sketch
+ * entities, construction axes, then body edges) win over surfaces,
  * as long as nothing solid is in front of them; then a profile (a flat fill: it wins over the face it may lie on and over the
  * origin planes, but not over a solid in front of it); then a face, then the plane (a plane is picked only where nothing else is under the pointer).
  * `epsilon` is the depth tolerance in mm: an edge lies on its face and must not count as hidden by it. `solidDepth` is the
  * depth of the nearest solid under the pointer (also when faces themselves may not be picked, they still hide lines).
  */
 export function choosePick(c: PickCandidates, epsilon: number, solidDepth: number = c.face ? c.face.depth : Infinity): PickCandidate | null {
-  const visible = (x: PickCandidate | null): x is PickCandidate => x !== null && x.depth <= solidDepth + epsilon;
+  const visible = (x: PickCandidate | null | undefined): x is PickCandidate => x !== null && x !== undefined && x.depth <= solidDepth + epsilon;
+  // A corner (or a construction point) is the most exact thing under the pointer: it wins over the lines that meet in it. A corner is
+  // hidden by what is in front of it on ITS line of sight, not the pointer's (the caller has tested that; the pointer may be eight pixels away).
+  if (c.vertex) return c.vertex;
+  if (visible(c.constructionPoint)) return c.constructionPoint;
+  // A sketch point is as exact as a corner: it wins over the sketch lines that meet in it.
+  if (visible(c.sketchPoint)) return c.sketchPoint;
   if (visible(c.sketch)) return c.sketch;
+  if (visible(c.constructionAxis)) return c.constructionAxis;
   if (visible(c.edge)) return c.edge;
-  if (visible(c.profile ?? null)) return c.profile!;
-  // An origin plane is a small marker: a face under the pointer wins even where the plane lies in front of it.
-  return c.face ?? c.plane;
+  if (visible(c.profile)) return c.profile;
+  // A plane (an origin plane or a construction plane) is a small marker: a face under the pointer wins even where the plane lies in front of it.
+  if (c.face) return c.face;
+  const cp = c.constructionPlane ?? null;
+  return cp && c.plane ? (cp.depth < c.plane.depth ? cp : c.plane) : (cp ?? c.plane);
 }

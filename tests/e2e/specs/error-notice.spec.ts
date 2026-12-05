@@ -60,6 +60,9 @@ for (const lang of ["en", "de"] as const) {
     await expect(toggle).toHaveAccessibleName(w.hide);
     await expect(notice.getByText(DETAIL_TEXT)).toBeVisible();
     await expect(notice.getByText(DETAIL_CODE)).toBeVisible();
+    // A technical line wraps at word borders and breaks inside a word only when one word alone is wider than the box (never word-break: break-all).
+    const wrap = await notice.getByText(DETAIL_CODE).evaluate((el) => ({ wordBreak: getComputedStyle(el).wordBreak, overflowWrap: getComputedStyle(el).overflowWrap }));
+    expect(wrap).toEqual({ wordBreak: "normal", overflowWrap: "break-word" });
     await expect(notice.getByText(DETAIL_LAST)).toBeVisible();
     const unfolded = await snapshot(page, targets);
     expectNothingMoved(folded, unfolded, "details unfold", { height: ["card"] });

@@ -1,9 +1,15 @@
-// Named parameters of a document: the scaffold roadmap 2.4 builds on (formulas, parameter table). Format 1 holds only
-// plain quantities: Parameter.expression is the text the user typed ("40 mm", "1.5 in") and Parameter.value what that text
-// means in mm or degrees. Calculating ("2*3 mm") and referencing a parameter from a dimension are not part of this yet.
-// Every change is exactly one store commit, so one undo step. The functions return a result instead of throwing for
-// what a user can type wrong; the UI translates the codes. No UI here.
-import { parseQuantity, type QuantityErrorCode, type QuantityKind } from "./quantity.ts";
+// Named parameters of a document: add, rename, set the value, remove. A value is a plain number with a unit ("40 mm", "1.5 in") or a
+// formula ("Breite / 2 + 3 mm", "2 * d1"): the text the user typed stays in Parameter.expression, the value it gives in
+// Parameter.value. Other values may use a parameter by its name in their own formulas; when a parameter changes, everything that
+// follows it is calculated again in the same commit (expression-bindings.ts), so a change is exactly one undo step. A rename also
+// changes the formulas that use the name; a parameter that formulas use cannot be removed. The functions return a result instead of
+// throwing for what a user can type wrong; the UI translates the codes. No UI here.
+import { documentScope, parameterSlotId, removalRefusal, renameInFormulas, settleExpressions, type BindingRefusal } from "./expression-bindings.ts";
+import { MAX_PARAMETER_COMMENT_CHARS } from "../engine/generated/protocol.ts";
+import { expressionNameError, type ExpressionError } from "./expressions.ts";
+import { parseValueInput } from "./expression-input.ts";
+import type { QuantityErrorCode, QuantityKind } from "./quantity.ts";
+import { documentRefusal } from "./value-refusal.ts";
 import type { DocumentStore } from "./store.ts";
 import type { HalfCubeDocument, Parameter } from "./types.ts";
 import { lengthUnitInfo, lengthUnitOf, LENGTH_UNITS } from "./units.ts";
@@ -16,17 +22,22 @@ export type ParameterNameError =
   | "tooLong"
   | "duplicate" // another parameter has the name, ignoring case
   | "reservedDimension" // d1, D12 ...: the automatic names of dimensions
-  | "reservedUnit"; // mm, in, deg ...: would be ambiguous in a later formula ("2 in")
+  | "reservedUnit" // mm, in, deg ...: would be ambiguous in a formula ("2 in")
+  | "reservedFunction" // sin, max, round ...: the functions of formulas
+  | "reservedConstant"; // pi
 
 export type ParameterResult =
   | { ok: true; parameter: Parameter }
   | { ok: false; field: "name"; error: ParameterNameError; name: string }
-  | { ok: false; field: "value"; error: QuantityErrorCode; text: string; unit?: string }
+  /** expression: the formula error when error is "expression" (or a limit reached through a formula). */
+  | { ok: false; field: "value"; error: QuantityErrorCode; text: string; unit?: string; expression?: ExpressionError }
+  /** The new value would make a formula of another value fail or give a value that is not allowed, or leave the document invalid; nothing was changed. */
+  | { ok: false; field: "value"; error: "refused"; text: string; refusal: BindingRefusal }
   | { ok: false; field: "id"; error: "notFound"; id: string };
 
-export type RemoveResult = { ok: true } | { ok: false; field: "id"; error: "notFound"; id: string };
+export type RemoveResult = { ok: true } | { ok: false; field: "id"; error: "notFound"; id: string } | { ok: false; field: "id"; error: "inUse"; id: string; refusal: BindingRefusal };
 
-// Letters (also German umlauts) are allowed, but no spaces or operators, so a name can stand in a formula later.
+// Letters (also German umlauts) are allowed, but no spaces or operators, so a name can stand in a formula.
 const IDENTIFIER = /^[\p{L}_][\p{L}\p{N}_]*$/u;
 /** The pattern of the automatic dimension names (parameter-names.ts); the whole pattern is reserved, taken or not. */
 const DIMENSION_NAME = /^d\d+$/i;
@@ -42,6 +53,8 @@ export function parameterNameError(doc: HalfCubeDocument, name: string, exceptId
   if (!IDENTIFIER.test(name)) return "notIdentifier";
   if (DIMENSION_NAME.test(name)) return "reservedDimension";
   if (UNIT_WORDS.has(key(name))) return "reservedUnit";
+  const reserved = expressionNameError(name);
+  if (reserved === "reservedFunction" || reserved === "reservedConstant") return reserved;
   const k = key(name);
   if (doc.parameters.some((p) => p.id !== exceptId && key(p.name) === k)) return "duplicate";
   return null;
@@ -54,7 +67,8 @@ const BARE_NUMBER = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/;
  * The text kept as the parameter's expression. A length typed without a unit meant the document unit at that moment; the
  * unit is written into the text, so the expression keeps its meaning when the document unit changes later ("40" typed in
  * a millimetre document stays "40 mm", it does not turn into 40 in). A unit the user typed is kept exactly as typed.
- * Angles are always degrees without a unit, so they need nothing added.
+ * Angles are always degrees without a unit, so they need nothing added. A formula is kept as parseValueInput stored it (with the
+ * unit written in wherever it was assumed).
  */
 function expressionOf(text: string, kind: QuantityKind, settings: HalfCubeDocument["settings"]): string {
   const trimmed = text.trim();
@@ -63,6 +77,26 @@ function expressionOf(text: string, kind: QuantityKind, settings: HalfCubeDocume
 }
 
 const kindOf = (p: Pick<Parameter, "value">): QuantityKind => (p.value.unit === "deg" ? "angle" : "length");
+
+type Read = { ok: true; value: Parameter["value"]; expression: string } | Extract<ParameterResult, { field: "value" }>;
+
+/** Reads the typed text for a parameter: a plain value or a formula over the names of the document (not the one being edited). */
+function readValue(doc: HalfCubeDocument, text: string, kind: QuantityKind, editing?: string): Read {
+  const parsed = parseValueInput(text, { kind, settings: doc.settings, scope: documentScope(doc, editing), sign: "any" });
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      field: "value",
+      error: parsed.error,
+      text,
+      ...(parsed.unit !== undefined ? { unit: parsed.unit } : {}),
+      ...(parsed.expression !== undefined ? { expression: parsed.expression } : {}),
+    };
+  }
+  // The value of a parameter carries no formula of its own: the text is Parameter.expression.
+  const value = { value: parsed.value.value, unit: parsed.value.unit };
+  return { ok: true, value, expression: parsed.value.expression ?? expressionOf(text, kind, doc.settings) };
+}
 
 /**
  * Adds a parameter. text is what the user typed for the value; a number without a unit means the document unit. kind
@@ -73,14 +107,17 @@ export function addParameter(store: DocumentStore, nameInput: string, text: stri
   const name = nameInput.trim();
   const nameError = parameterNameError(doc, name);
   if (nameError) return { ok: false, field: "name", error: nameError, name };
-  const parsed = parseQuantity(text, kind, { settings: doc.settings });
-  if (!parsed.ok) return { ok: false, field: "value", error: parsed.error, text, ...(parsed.unit !== undefined ? { unit: parsed.unit } : {}) };
-  const parameter: Parameter = { id: store.newId("q"), name, value: parsed.value, expression: expressionOf(text, kind, doc.settings) };
+  const read = readValue(doc, text, kind);
+  if (!read.ok) return read;
+  const parameter: Parameter = { id: store.newId("q"), name, value: read.value, expression: read.expression };
   store.commit((d) => ({ ...d, parameters: [...d.parameters, parameter] }));
   return { ok: true, parameter };
 }
 
-/** Renames a parameter. Renaming to the same name (also in another case) is allowed; renaming to the same text is no change. */
+/**
+ * Renames a parameter. Renaming to the same name (also in another case) is allowed; renaming to the same text is no change. The
+ * formulas that use the name are changed with it, in the same undo step.
+ */
 export function renameParameter(store: DocumentStore, id: string, nameInput: string): ParameterResult {
   const doc = store.getSnapshot();
   const current = doc.parameters.find((p) => p.id === id);
@@ -90,26 +127,81 @@ export function renameParameter(store: DocumentStore, id: string, nameInput: str
   if (nameError) return { ok: false, field: "name", error: nameError, name };
   if (name === current.name) return { ok: true, parameter: current };
   const parameter: Parameter = { ...current, name };
-  store.commit((d) => ({ ...d, parameters: d.parameters.map((p) => (p.id === id ? parameter : p)) }));
+  store.commit((d) => {
+    const renamed = renameInFormulas(d, current.name, name);
+    return { ...renamed, parameters: renamed.parameters.map((p) => (p.id === id ? parameter : p)) };
+  });
   return { ok: true, parameter };
 }
 
-/** Sets the value from typed text. The parameter keeps its kind (a length stays a length, an angle an angle). */
+/** Sets the value from typed text (a number or a formula). The parameter keeps its kind (a length stays a length, an angle an angle). */
 export function setParameterValue(store: DocumentStore, id: string, text: string): ParameterResult {
   const doc = store.getSnapshot();
   const current = doc.parameters.find((p) => p.id === id);
   if (!current) return { ok: false, field: "id", error: "notFound", id };
-  const kind = kindOf(current);
-  const parsed = parseQuantity(text, kind, { settings: doc.settings });
-  if (!parsed.ok) return { ok: false, field: "value", error: parsed.error, text, ...(parsed.unit !== undefined ? { unit: parsed.unit } : {}) };
-  const parameter: Parameter = { ...current, value: parsed.value, expression: expressionOf(text, kind, doc.settings) };
+  const read = readValue(doc, text, kindOf(current), parameterSlotId(id));
+  if (!read.ok) return read;
+  // The same value and the same text is no change: nothing is committed and no undo step is made (as the parameter dialog does it).
+  if (read.value.value === current.value.value && read.value.unit === current.value.unit && read.expression === current.expression) return { ok: true, parameter: current };
+  const parameter: Parameter = { ...current, value: read.value, expression: read.expression };
+  const next: HalfCubeDocument = { ...doc, parameters: doc.parameters.map((p) => (p.id === id ? parameter : p)) };
+  // Everything that follows the parameter is calculated in the same commit; when one of them cannot follow, nothing changes.
+  const settled = settleExpressions(next, (kind) => store.newId(kind));
+  if (!settled.ok) return { ok: false, field: "value", error: "refused", text, refusal: { kind: "invalid", problems: settled.problems } };
+  // What the formulas give must also be a valid document (a pattern count of 1, a count that leaves no copy): refused here with a reason, so
+  // the store never sees it (its check would throw).
+  const refusal = documentRefusal(doc, settled.doc);
+  if (refusal) return { ok: false, field: "value", error: "refused", text, refusal };
+  store.commit(settled.doc);
+  return { ok: true, parameter };
+}
+
+/** Removes a parameter, unless a formula uses it (then nothing changes and the result says which values use it). */
+export function removeParameter(store: DocumentStore, id: string): RemoveResult {
+  const doc = store.getSnapshot();
+  const current = doc.parameters.find((p) => p.id === id);
+  if (!current) return { ok: false, field: "id", error: "notFound", id };
+  const refusal = removalRefusal(doc, [parameterSlotId(id)]);
+  if (refusal) return { ok: false, field: "id", error: "inUse", id, refusal };
+  store.commit((d) => ({ ...d, parameters: d.parameters.filter((p) => p.id !== id) }));
+  return { ok: true };
+}
+
+// ---- the note and the favourite mark of a parameter (the parameter dialog); neither is ever part of a formula
+
+export type ParameterNoteResult =
+  | { ok: true; parameter: Parameter }
+  /** chars: how many characters the note has (code points, as the engine counts them); max: the most allowed. */
+  | { ok: false; field: "comment"; error: "tooLong"; chars: number; max: number }
+  | { ok: false; field: "id"; error: "notFound"; id: string };
+
+/** How many characters a note has: Unicode code points, so an emoji counts once (the engine counts the same way). */
+export const commentLength = (text: string): number => Array.from(text).length;
+
+/**
+ * Sets the note of a parameter. The text is kept as typed; a note of only white space is removed (the document never stores ""). A note
+ * of more than MAX_PARAMETER_COMMENT_CHARS characters is refused and nothing changes. The same text is no change and no undo step.
+ */
+export function setParameterComment(store: DocumentStore, id: string, text: string): ParameterNoteResult {
+  const current = store.getSnapshot().parameters.find((p) => p.id === id);
+  if (!current) return { ok: false, field: "id", error: "notFound", id };
+  const chars = commentLength(text);
+  if (chars > MAX_PARAMETER_COMMENT_CHARS) return { ok: false, field: "comment", error: "tooLong", chars, max: MAX_PARAMETER_COMMENT_CHARS };
+  const next = text.trim() === "" ? undefined : text;
+  if (next === current.comment) return { ok: true, parameter: current };
+  const { comment: _old, ...rest } = current;
+  const parameter: Parameter = next === undefined ? rest : { ...rest, comment: next };
   store.commit((d) => ({ ...d, parameters: d.parameters.map((p) => (p.id === id ? parameter : p)) }));
   return { ok: true, parameter };
 }
 
-/** Removes a parameter. Nothing refers to parameters yet (formulas come with roadmap 2.4); then removing must check references. */
-export function removeParameter(store: DocumentStore, id: string): RemoveResult {
-  if (!store.getSnapshot().parameters.some((p) => p.id === id)) return { ok: false, field: "id", error: "notFound", id };
-  store.commit((d) => ({ ...d, parameters: d.parameters.filter((p) => p.id !== id) }));
-  return { ok: true };
+/** Marks a parameter as a favourite or takes the mark away (the document stores `favorite: true` or nothing). */
+export function setParameterFavorite(store: DocumentStore, id: string, favorite: boolean): ParameterNoteResult {
+  const current = store.getSnapshot().parameters.find((p) => p.id === id);
+  if (!current) return { ok: false, field: "id", error: "notFound", id };
+  if ((current.favorite === true) === favorite) return { ok: true, parameter: current };
+  const { favorite: _old, ...rest } = current;
+  const parameter: Parameter = favorite ? { ...rest, favorite: true } : rest;
+  store.commit((d) => ({ ...d, parameters: d.parameters.map((p) => (p.id === id ? parameter : p)) }));
+  return { ok: true, parameter };
 }

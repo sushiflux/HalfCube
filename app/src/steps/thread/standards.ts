@@ -1,0 +1,129 @@
+// The thread standards the thread dialog offers, and the rules around them: which size fits a cylindrical face, which pitch and tolerance
+// class go with it. Pure data and functions, no React, run in Node.
+//
+// This offers one standard (decision): ISO metric threads with coarse pitch, M1.6 to M24
+// (ISO 261 sizes of the first and second choice in that range), with the tolerance class 6g for an outer and 6H for an inner thread. Fine
+// pitches and inch threads come later. The numbers are facts of the standard taken from a public table; the
+// text of the standard is not used. A step stores the size's name, pitch and nominal diameter itself, so a thread does
+// not change when this table does.
+//
+// Every thread has the 60 degree basic profile (ISO 68-1): H = sqrt(3)/2 x pitch; the thread is 5/8 H deep, so the minor diameter is the
+// nominal (major) one minus 5 sqrt(3)/8 x pitch (1.082532 x pitch). The engine works with the same profile (engine/src/features/thread_ops.hpp).
+//
+// The table of the hole step (steps/hole/standards.ts) did not exist when this was written; when it does, the two share these
+// numbers (an integration point: one table, read by both).
+
+/** One size of a standard, in mm. */
+export interface ThreadSize {
+  /** The name the standard gives it ("M10"; a decimal point in the stored name, "M1.6"). */
+  readonly name: string;
+  /** The nominal (major) diameter. */
+  readonly diameter: number;
+  readonly pitch: number;
+}
+
+export type ThreadStandardId = "isoMetric";
+
+export interface ThreadStandard {
+  readonly id: ThreadStandardId;
+  /** Smallest first. */
+  readonly sizes: readonly ThreadSize[];
+  /** The tolerance class of an outer and of an inner thread. */
+  readonly fit: { readonly outer: string; readonly inner: string };
+}
+
+const metric = (diameter: number, pitch: number): ThreadSize => ({ name: `M${diameter}`, diameter, pitch });
+
+/** ISO metric coarse threads M1.6 to M24 (ISO 261, coarse pitch). */
+export const ISO_METRIC_COARSE: readonly ThreadSize[] = [
+  metric(1.6, 0.35),
+  metric(1.8, 0.35),
+  metric(2, 0.4),
+  metric(2.5, 0.45),
+  metric(3, 0.5),
+  metric(3.5, 0.6),
+  metric(4, 0.7),
+  metric(5, 0.8),
+  metric(6, 1),
+  metric(7, 1),
+  metric(8, 1.25),
+  metric(10, 1.5),
+  metric(12, 1.75),
+  metric(14, 2),
+  metric(16, 2),
+  metric(18, 2.5),
+  metric(20, 2.5),
+  metric(22, 2.5),
+  metric(24, 3),
+];
+
+export const THREAD_STANDARDS: Readonly<Record<ThreadStandardId, ThreadStandard>> = {
+  isoMetric: { id: "isoMetric", sizes: ISO_METRIC_COARSE, fit: { outer: "6g", inner: "6H" } },
+};
+
+/** The standard a new thread takes. */
+export const DEFAULT_STANDARD: ThreadStandardId = "isoMetric";
+
+export function standardOf(id: string): ThreadStandard | undefined {
+  return Object.hasOwn(THREAD_STANDARDS, id) ? THREAD_STANDARDS[id as ThreadStandardId] : undefined;
+}
+
+/** How deep the basic profile is below its crest: 5/8 H (0.541266 x pitch). */
+export function profileDepth(pitch: number): number {
+  return ((5 * Math.sqrt(3)) / 16) * pitch;
+}
+
+/** The minor diameter of the basic profile. */
+export function minorDiameter(size: Pick<ThreadSize, "diameter" | "pitch">): number {
+  return size.diameter - 2 * profileDepth(size.pitch);
+}
+
+/** The usual tap drill: the nominal diameter minus the pitch (the rule the source gives for metric threads). */
+export function tapDrill(size: Pick<ThreadSize, "diameter" | "pitch">): number {
+  return size.diameter - size.pitch;
+}
+
+/** The tolerance class of a thread of this standard on this side. */
+export function fitOf(standard: ThreadStandard, internal: boolean): string {
+  return internal ? standard.fit.inner : standard.fit.outer;
+}
+
+/**
+ * The size a text names: "M10", "m10", "M 10", "10", "M1,6" and "M1.6" all name a size of the table. Undefined for anything else (a size
+ * the standard does not have, a pitch written behind it).
+ */
+export function sizeByText(standard: ThreadStandard, text: string): ThreadSize | undefined {
+  const m = /^\s*[mM]?\s*(\d+(?:[.,]\d+)?)\s*$/.exec(text);
+  if (!m) return undefined;
+  const diameter = Number(m[1]!.replace(",", "."));
+  return standard.sizes.find((s) => s.diameter === diameter);
+}
+
+/** The name of a size as the language writes it: "M1,6" with a decimal comma, "M1.6" with a point. */
+export function sizeText(size: Pick<ThreadSize, "name">, decimalComma: boolean): string {
+  return decimalComma ? size.name.replace(".", ",") : size.name;
+}
+
+/** How far a face may lie outside the depth of a thread and still carry it: drawn diameters are rarely exact to the micrometre. */
+const FIT_TOLERANCE_MM = 0.01;
+
+/**
+ * Whether a size can sit on a face of this diameter: the face lies within the depth of the thread, between its minor and its nominal
+ * diameter (an outer thread is usually drawn at the nominal diameter, an inner one at the tap drill or the minor diameter).
+ */
+export function sizeFits(size: ThreadSize, faceDiameter: number): boolean {
+  return faceDiameter >= minorDiameter(size) - FIT_TOLERANCE_MM && faceDiameter <= size.diameter + FIT_TOLERANCE_MM;
+}
+
+/**
+ * The size that fits a face best: an outer thread the one whose nominal diameter is nearest to the face, an inner one the one whose tap drill
+ * is nearest, among the sizes the face fits; when none fits, the nearest all the same (the dialog then says that it does not fit).
+ */
+export function suggestSize(standard: ThreadStandard, faceDiameter: number, internal: boolean): ThreadSize {
+  const target = (s: ThreadSize) => (internal ? tapDrill(s) : s.diameter);
+  const fitting = standard.sizes.filter((s) => sizeFits(s, faceDiameter));
+  const pool = fitting.length > 0 ? fitting : standard.sizes;
+  let best = pool[0]!;
+  for (const s of pool) if (Math.abs(target(s) - faceDiameter) < Math.abs(target(best) - faceDiameter)) best = s;
+  return best;
+}

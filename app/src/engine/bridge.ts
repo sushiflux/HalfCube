@@ -39,7 +39,9 @@ export interface EnginePortEnvelope {
 export type ToMain =
   | { kind: "msg"; header: string; payload: ArrayBuffer | null }
   /** Stop the engine without an exit report. */
-  | { kind: "kill" };
+  | { kind: "kill" }
+  /** The user cancels request `target`: stop the engine when it does not stop in time (EngineTransport.watchCancel). */
+  | { kind: "watchCancel"; target: number };
 
 /** Main process -> page, on the engine port. */
 export type FromMain =

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
-import { expectNoHorizontalOverflow, expectNothingMoved, snapshot, type Targets } from "../support/layout.ts";
+import { expectNoHorizontalOverflow, expectNothingMoved, settleMotion, snapshot, type Targets } from "../support/layout.ts";
 import { NARROWEST_WIDTH, repoRoot, type Lang } from "../support/paths.ts";
 
 interface Loc {
@@ -207,10 +207,11 @@ for (const lang of ["en", "de"] as const) {
       await expect(entries.first()).toContainText(catalogue.areas[0]?.items[0]?.title[lang] ?? "");
       await expect(page.getByTestId("features-version")).toContainText(lang === "de" ? "Vorabversion: Stand v" : "Pre-release: as of v");
 
-      // Key caps in the language: "Ctrl+Z, Ctrl+Y" is two caps; German writes Strg, English Ctrl.
+      // Key caps in the language: "Ctrl+Z, Ctrl+Y" is two caps; German writes Strg, English Ctrl. V is the eye of the
+      // selected browser row and comes first because the browser entry stands before undo in the file; the Space bar (repeat last action) stands between them.
       await page.getByTestId("features-area-ui").click();
       const caps = page.getByTestId("features-scroll").getByTestId("feature-key");
-      await expect(caps).toHaveText(lang === "de" ? ["Strg+Z", "Strg+Y"] : ["Ctrl+Z", "Ctrl+Y"]);
+      await expect(caps).toHaveText(lang === "de" ? ["V", "Leertaste", "Strg+Z", "Strg+Y"] : ["V", "Space", "Ctrl+Z", "Ctrl+Y"]);
       await page.getByTestId("features-area-general").click();
       await expect(page.getByTestId("features-scroll").getByTestId("feature-key")).toHaveText(
         lang === "de" ? ["Strg+N", "Strg+O", "Strg+S", "Strg+Umschalt+S"] : ["Ctrl+N", "Ctrl+O", "Ctrl+S", "Ctrl+Shift+S"],
@@ -261,7 +262,8 @@ for (const lang of ["en", "de"] as const) {
     test("search: hit counts per area, areas without a hit are greyed out, hits are marked, clearing returns", async ({ app }) => {
       const { page } = app;
       await openDialog(app, lang, "body");
-      await page.getByTestId("features-search").fill(lang === "de" ? "maß" : "dimension");
+      // A word that only the area "Sketch" holds ("dimension" is also in the entry of the timeline steps, which is in "Bodies" since the sketch tools).
+      await page.getByTestId("features-search").fill("tangent");
       const total = await page.getByTestId("features-hits").textContent();
       const totalN = Number(/\d+/.exec(total ?? "")?.[0]);
       expect(totalN).toBeGreaterThan(0);
@@ -281,7 +283,7 @@ for (const lang of ["en", "de"] as const) {
       expect(shown).not.toBe("body");
       const marks = page.getByTestId("features-scroll").getByTestId("feature-hit");
       expect(await marks.count()).toBeGreaterThan(0);
-      for (const text of await marks.allTextContents()) expect(text.toLowerCase()).toBe(lang === "de" ? "maß" : "dimension");
+      for (const text of await marks.allTextContents()) expect(text.toLowerCase()).toBe("tangent");
       // The area header counts hits, not entries.
       const shownArea = catalogue.areas.find((a) => a.id === shown);
       expect(shownArea).toBeDefined();
@@ -321,6 +323,8 @@ for (const lang of ["en", "de"] as const) {
         await page.keyboard.press("Shift+Tab");
         expect(await page.evaluate(() => !!document.activeElement?.closest("[data-testid='features-dialog']"))).toBe(true);
       }
+      // The panel springs in (scale 0.985 to 1): the button's box is scaled while its ::after offset is not, so an early read is short of 48.
+      await settleMotion(page);
       const close = page.getByRole("button", { name: w.close });
       const box = await close.evaluate((el) => {
         const after = getComputedStyle(el, "::after");
@@ -386,6 +390,8 @@ for (const lang of ["en", "de"] as const) {
         const about = page.getByRole("dialog", { name: w.aboutTitle });
         await expect(about).toBeVisible({ timeout: 60_000 });
         await expect(page.getByTestId("update-slot")).toBeVisible();
+        // The panel also moves 10 px while it springs in; the three boxes are read one after the other, so wait for it to rest.
+        await settleMotion(page);
         const links = ["update-news-link", "about-features-link", "update-settings-link"].map((id) => about.getByTestId(id));
         const boxes = [];
         for (const link of links) {

@@ -1,0 +1,33 @@
+{
+  "$comment": "The extrusion step of the timeline and the reference to the sketch region it extrudes. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs. The optional fields are operation cut and intersect (moreTargets), taper, the extents twoSides and toObject with distance2, taper2 and toObject, startOffset and regions; a document without any of them reads and builds exactly as before.",
+  "documentTypes": {
+    "ProfileRef": {
+      "doc": "One closed region of a sketch, named by its region key (sketchSolveResult.profiles[].key). A key that matches no region is also looked up, exactly, among the regions of the rule before curves were split where they cross or touch (such curves left out entirely), so documents of that time keep their extrusions (a frame around two crossing curves stays a frame without holes); otherwise profile_not_found.",
+      "fields": {
+        "sketch": { "type": "string", "doc": "Id of an earlier sketch step." },
+        "region": { "type": "string" }
+      }
+    },
+    "ExtrudeFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "Extrusion of one planar input along its normal n, into a new body or joined to, cut from or intersected with existing bodies. The input is exactly one of profile (a closed region of a sketch; n is the sketch normal) and face (a planar face of a body; n is its outward normal, pointing out of the material). oneSide: distance along n, a negative distance against it (for a face: into the material). symmetric: both directions, distance is the total thickness (half of it on each side of the input plane). twoSides: distance along n and distance2 against it, each with its own taper. toObject: from the input to the plane or planar face toObject, in the direction of the sign of distance (its size is not used). The start face is always on the input side (oneSide, toObject) or on the -n side (symmetric, twoSides). A face input knows only oneSide and symmetric and the operation; taper, startOffset, regions and the extents twoSides and toObject are for a profile input (bad_document on a face input).",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "extrude" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "profile": { "ref": "ProfileRef", "optional": true, "doc": "The sketch region to extrude. Exactly one of profile and face is present; every document from before face extrusions has profile." },
+        "face": { "ref": "BodyFaceRef", "optional": true, "doc": "The planar body face to extrude, by body id and persistent face name, as that body is at this point of the timeline (after the steps before this one). It is looked up by its name at every rebuild and never guessed: the exact name, or else the only piece left of it (the name with #1, #2 ... appended); a name of which nothing is left fails with reference_lost, one cut into several pieces with reference_ambiguous, a face that is not planar with face_not_planar. Exactly one of profile and face is present." },
+        "regions": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Profile input only: the keys of further closed regions of the sketch of profile, extruded together with it in one tool body (each once, none equal to profile.region). Regions that touch each other become one solid, regions that do not stay separate solids of the one tool body. Absent: only profile." },
+        "extent": { "type": "string", "enum": ["oneSide", "symmetric", "twoSides", "toObject"] },
+        "distance": { "ref": "Quantity", "doc": "mm, not 0, at most maxModelExtentMm in absolute value (also the total thickness of a symmetric extrusion). twoSides: the length along n, above 0. toObject: only the sign counts (the direction); the size is not used." },
+        "taper": { "ref": "Quantity", "optional": true, "doc": "deg, more than -90 and less than 90: the angle the side walls lean, measured from the extrusion direction, starting at the start plane. Positive: the profile narrows with the distance, negative: it widens. A symmetric extrusion tapers both halves by it, twoSides the half along n. Absent: 0. A profile that closes before the distance is reached fails with taper_closes, one the kernel cannot tilt with taper_unsupported; a profile with free-form curves is tilted by a ruled loft that is accurate to about 0.01 % of the volume." },
+        "distance2": { "ref": "Quantity", "optional": true, "doc": "twoSides only (and then required): mm, above 0, at most maxModelExtentMm: the length against n." },
+        "taper2": { "ref": "Quantity", "optional": true, "doc": "twoSides only: deg, like taper, for the half against n. Absent: 0." },
+        "startOffset": { "ref": "Quantity", "optional": true, "doc": "Profile input only: mm along n (against it when negative): the extrusion starts on the input plane moved by this much. Absent: 0." },
+        "toObject": { "ref": "GeomRef", "optional": true, "doc": "toObject only (and then required): the plane (an origin plane, a construction plane) or the planar body face the extrusion runs up to, as a plane (GeomRef as a plane; the face is extended to its plane). Looked up by its persistent name at every rebuild. The extrusion ends on that plane; one that never reaches it in its direction fails with to_object_misses." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["ExtrudeFeature"] }
+}

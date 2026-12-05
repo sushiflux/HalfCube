@@ -1,0 +1,29 @@
+{
+  "$comment": "The construction point step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "PointAtVertexDefinition": {
+      "doc": "A point at a vertex of a body.",
+      "fields": {
+        "kind": { "type": "string", "const": "vertex" },
+        "vertex": { "ref": "BodyVertexRef" }
+      }
+    },
+    "ConstructionPointDefinition": {
+      "doc": "How a construction point is made.",
+      "union": { "tag": "kind", "variants": ["PointAtVertexDefinition"] }
+    },
+    "ConstructionPointFeature": {
+      "include": ["TimelineStep"],
+      "doc": "A construction point: no body, only a point later steps can use (ConstructionGeomRef). Its point is StepStatus.datum.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "constructionPoint" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree." },
+        "definition": { "ref": "ConstructionPointDefinition" }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["ConstructionPointFeature"] }
+}

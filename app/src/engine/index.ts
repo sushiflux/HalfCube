@@ -5,6 +5,8 @@ export { EngineSession } from "./session.ts";
 export type { EngineSessionOptions, RestartLimit } from "./session.ts";
 export { EngineClient, REPLY_TYPE } from "./client.ts";
 export type {
+  BusyContext,
+  BusyState,
   ClientState,
   CommandInput,
   EngineClientOptions,
@@ -17,12 +19,18 @@ export {
   EngineCommandError,
   EngineCrashedError,
   EngineNotRunningError,
+  EngineRefusedError,
   EngineSupersededError,
+  EngineUserCancelledError,
   isCancelled,
   isCommandError,
   isCrashed,
+  isRefused,
   isSuperseded,
+  isUserCancelled,
 } from "./errors.ts";
+export { fingerprint, HangGuard, HANG_GUARD_THRESHOLD } from "./hang-guard.ts";
+export type { StrikeCause, StrikeRecord } from "./hang-guard.ts";
 export type {
   EnginePhase,
   EngineProblem,
@@ -33,5 +41,5 @@ export type {
   StatusListener,
   StepState,
 } from "./status.ts";
-export type { EngineTransport, ExitInfo } from "./transport.ts";
+export type { EngineCulprit, EngineTransport, ExitInfo } from "./transport.ts";
 export * from "./generated/protocol.ts";

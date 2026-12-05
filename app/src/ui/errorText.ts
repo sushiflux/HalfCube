@@ -5,6 +5,11 @@ export interface ErrorBlock {
   /** "text" is a sentence or paragraph, "code" is a path, a command or a log line (monospace, no wrapping rules). */
   kind: "text" | "code";
   text: string;
+  /**
+   * Not shown in the dialog, only in the copied text: a technical line in the engine's own language (English) that the dialog says in the
+   * words of the interface language already. The copy button still copies it, so the report is complete.
+   */
+  copyOnly?: boolean;
 }
 
 export interface ErrorReport {

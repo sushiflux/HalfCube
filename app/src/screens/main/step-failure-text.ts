@@ -36,6 +36,11 @@ export function failureWords(t: Translate, failure: StepFailure, nameOf: (id: st
   };
 }
 
+/** What the warning of a step says (sketch_plane_turned, projected_lost ...), in the same words the problem list uses. */
+export function warningReason(t: Translate, problem: Problem, nameOf: (id: string) => string, format?: TextFormat): string {
+  return sentence(t, problem, nameOf, format);
+}
+
 /** The text a marker shows for a failed step: the reason, and the cause step when it is another one. */
 export function markerReason(words: FailureWords): string {
   return words.cause ? `${words.reason} ${words.cause}` : words.reason;

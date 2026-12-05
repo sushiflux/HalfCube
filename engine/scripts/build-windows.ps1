@@ -6,13 +6,16 @@
 #                    also read from the environment variable HALFCUBE_OCCT_DIR. Without it, OCCT is built from
 #                    engine/_deps/occt-src into engine/_build/occt-windows-install once and reused afterwards.
 #   -TestCommands    build with the test commands diagnostics.crash and diagnostics.hang (separate build folder)
+#   -BuildName <n>   build into engine/_build/<n> instead of windows-release[-testing], so work on several changes at
+#                    once does not share one build folder
 #   -Clean           delete the engine build folder first
 #   -NoTests         do not run the unit tests
 #   -Jobs <n>        parallel compile jobs (default: number of logical processors)
 #
-# Output: engine/_build/windows-release[-testing]/bin/halfcube-engine.exe with the OCCT DLLs next to it.
+# Output: engine/_build/windows-release[-testing]/bin/halfcube-engine.exe (or engine/_build/<BuildName>/bin/...) with the OCCT DLLs next to it.
 # Needs Visual Studio 2022 or its Build Tools with the C++ workload; vswhere finds them, nothing has to be on PATH.
-param([string]$OcctDir = $env:HALFCUBE_OCCT_DIR, [switch]$TestCommands, [switch]$Clean, [switch]$NoTests, [int]$Jobs = 0)
+param([string]$OcctDir = $env:HALFCUBE_OCCT_DIR, [switch]$TestCommands, [switch]$Clean, [switch]$NoTests, [int]$Jobs = 0,
+      [string]$BuildName = '')
 $ErrorActionPreference = 'Stop'
 
 $engine = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -97,7 +100,9 @@ if ($OcctDir) {
     $occtConfig = Find-OcctConfig $occtInstall
 }
 
-$name = if ($TestCommands) { 'windows-release-testing' } else { 'windows-release' }
+$name = if ($BuildName) { $BuildName } elseif ($TestCommands) { 'windows-release-testing' } else { 'windows-release' }
+# A plain folder name only: -Clean deletes the build folder, which must stay inside engine/_build.
+if ($name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "-BuildName must be a plain folder name (letters, digits, . _ -), got '$name'." }
 $build = Join-Path $buildRoot $name
 if ($Clean -and (Test-Path $build)) { Remove-Item -Recurse -Force $build }
 if ((Test-Path $build) -and (Test-CacheMoved $build $engine)) {

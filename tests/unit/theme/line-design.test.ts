@@ -5,7 +5,7 @@ import { getTheme, lineTypeNames, modes, opacityNames, themeKeys, themes, viewpo
 import { parseDash, styleFromTheme } from "../../../app/src/viewport/style.ts";
 
 const hex = /^#[0-9a-f]{6}$/;
-const dashFields = ["guideDash", "previewEdgeDash", "axisDash"] as const satisfies readonly (keyof ViewportDesign)[];
+const dashFields = ["guideDash", "previewEdgeDash", "previewOutlineDash", "axisDash", "datumHiddenDash"] as const satisfies readonly (keyof ViewportDesign)[];
 
 describe("line design values of every theme", () => {
   for (const theme of themes) {

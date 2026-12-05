@@ -281,3 +281,19 @@ describe("EngineSession restart handling", () => {
     expect(session.getStatus().phase).toBe("stopped");
   });
 });
+
+describe("problem report of a stop the user asked for", () => {
+  const ctx = { step: null, attempt: 1, restarts: 0, transport: "native" as const, engine: null, appVersion: undefined, at: new Date(0) };
+  const stopped = (strikes: number): ExitInfo => ({
+    kind: "hang",
+    message: "The engine did not stop request 4 within 3 s after it was cancelled and was stopped.",
+    stuckRequest: 4,
+    culprit: { id: 4, type: "model.sync", fingerprint: "0123456789abcdef", strikes, userCancelled: true },
+  });
+
+  it("says it was no strike when the content had none before, and keeps the count otherwise", async () => {
+    const { problemFromExit } = await import("../../../app/src/engine/problem.ts");
+    expect(problemFromExit(stopped(0), ctx).details).toContain("Content checksum: 0123456789abcdef (no strike: the user had cancelled it)");
+    expect(problemFromExit(stopped(1), ctx).details).toContain("Content checksum: 0123456789abcdef (stopped the engine 1 time in this program run)");
+  });
+});

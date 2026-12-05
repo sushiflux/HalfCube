@@ -1,0 +1,40 @@
+{
+  "$comment": "The loft step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "LoftSection": {
+      "doc": "One section of a loft: exactly one of profile (a closed sketch region) and point (only as the first or the last section).",
+      "fields": {
+        "profile": { "ref": "ProfileRef", "optional": true },
+        "point": { "ref": "GeomRef", "optional": true, "doc": "A point (GeomRef as a point): the loft ends in it." },
+        "start": { "ref": "GeomRef", "optional": true, "doc": "The point of the section's outline the user set to match the start points of the other sections (GeomRef as a point on the outline). Sections with corners (two or more curves) and different numbers of curves need it on every such section (loft_incompatible otherwise); the curves are matched by arc length from it, never by their meaning. Absent: the first point of the outline; a section of one closed curve (a circle) has no corner and then starts in the direction, from its centre, in which the nearest section with corners or a start point starts from its own centre." }
+      }
+    },
+    "LoftRail": {
+      "doc": "A guide rail: a chain of sketch curves or body edges in order that touches every section.",
+      "fields": {
+        "curves": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "Not empty." }
+      }
+    },
+    "LoftFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "A loft through sections in order into a tool body (BodyOperation).",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "loft" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "sections": { "type": "array", "items": { "ref": "LoftSection" }, "doc": "At least two, in order." },
+        "ruled": { "type": "boolean", "doc": "Straight faces between neighbouring sections instead of smooth ones." },
+        "closed": { "type": "boolean", "doc": "The loft runs from the last section back to the first (not with point sections)." },
+        "guide": { "type": "string", "enum": ["none", "rails", "centreLine"], "doc": "none: free; rails: the outline follows the rails; centreLine: the sections follow centreLine." },
+        "rails": { "type": "array", "items": { "ref": "LoftRail" }, "optional": true, "doc": "guide rails only; not empty then." },
+        "centreLine": { "type": "array", "items": { "ref": "GeomRef" }, "optional": true, "doc": "guide centreLine only: the chain the sections follow, in order." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "loft_incompatible", "doc": "Lofting: sections with different numbers of curves have no start points to match them by. refs: the sections' sketches." },
+    { "code": "rail_off_section", "doc": "Lofting with rails: a rail does not touch a section. refs: the rail's first curve and the section's sketch." }
+  ],
+  "unionVariants": { "Feature": ["LoftFeature"] }
+}

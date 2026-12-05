@@ -1,0 +1,22 @@
+{
+  "$comment": "The mirror step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "MirrorFeature": {
+      "include": ["TimelineStep", "BodyOperation"],
+      "doc": "Mirror images of bodies or of the tool bodies of earlier steps about a plane, combined by the operation (BodyOperation; newBody makes one body per mirrored object: body names the first, the others are the bodies the components list as created by this step). A mirror whose objects hold more than 1000 solids together fails with pattern_too_many, as a pattern does.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "mirror" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "source": { "type": "string", "enum": ["bodies", "steps"], "doc": "As PatternFeature.source." },
+        "objects": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies or of earlier steps, as source says; not empty." },
+        "plane": { "ref": "GeomRef", "doc": "The mirror plane (GeomRef as a plane)." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "mirror_overlap_none", "doc": "A mirror that joins: the mirror image of an object touches neither the target body nor an image before it, so the result would be separate solids (the mirror plane lies apart from the object). refs: the object (the body or the step whose image it is)." }
+  ],
+  "unionVariants": { "Feature": ["MirrorFeature"] }
+}

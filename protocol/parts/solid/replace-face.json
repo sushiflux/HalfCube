@@ -1,0 +1,22 @@
+{
+  "$comment": "The replace face step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "ReplaceFaceFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Replaces planar faces of one body by a target surface: along every line through the faces along their normals the body ends at the crossing with the target nearest to the face, extended up to it or cut back to it; the neighbouring faces are continued along the normal. The body keeps its id and is changed in place; the part of the target that becomes a face of the body is named <step>:target. A target in the plane of a face leaves it as it is; a result with nothing of the body left is kernel_failed.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "replaceFace" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "faces": { "type": "array", "items": { "ref": "BodyFaceRef" }, "doc": "Planar faces of one body; not empty. Found as a set." },
+        "target": { "ref": "GeomRef", "doc": "The target: a face of a body (bodyFace, its own surface, planar or not) or a plane (originPlane, a construction plane)." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "replace_face_misses", "doc": "Replacing faces: the target does not cross every line through the faces along their normals (it does not cover them seen along the normal, or it runs along the normal), so the new face would not close the body. refs: the body, then the faces it misses." },
+    { "code": "replace_face_unsupported", "doc": "Replacing faces: a face to replace is not planar (only planar faces are replaced). refs: the body, then those faces." }
+  ],
+  "unionVariants": { "Feature": ["ReplaceFaceFeature"] }
+}

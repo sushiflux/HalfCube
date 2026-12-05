@@ -5,12 +5,13 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { CommandError } from "../../commands/index.ts";
 import { analysesOf, nextAnalysisName, MAX_ANALYSES } from "../../document/index.ts";
+import { curveElements } from "../../document/sketch-elements.ts";
 import type { Analysis, CombTarget, HalfCubeDocument, SketchFeature, SurfaceTarget } from "../../document/types.ts";
 import type { AnalysisSettingsPatch } from "../../document/index.ts";
 import { EngineCommandError } from "../../engine/errors.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
-import type { ModelView } from "../../model/index.ts";
+import { isNamedBy, type ModelView } from "../../model/index.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
 import { displayLook } from "../../viewport/display-style.ts";
 import type { DisplayStyle, EntityRef, Viewport } from "../../viewport/index.ts";
@@ -291,7 +292,7 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
         if (edge) target = toggleInTarget(entry, { edges: { body: ref.bodyId, edge: edge.name } });
       } else if (ref.kind === "sketch" && pick === "curves") {
         const step = docRef.current.timeline.find((f): f is SketchFeature => f.type === "sketch" && f.id === ref.sketchId);
-        const curve = step && [...step.sketch.lines, ...step.sketch.circles].find((c) => entityNumber(c.id) === ref.entityId);
+        const curve = step && curveElements(step.sketch).find((c) => c.kind !== "text" && entityNumber(c.id) === ref.entityId);
         if (curve) target = toggleInTarget(entry, { curve: { sketch: ref.sketchId, id: curve.id } });
       }
       if (target) void commands.run("analysis.setTarget", { id: entry.id, target }, { source: "ui" });
@@ -319,13 +320,13 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
     if (t0.kind === "faces") {
       for (const f of t0.faces) {
         const body = modelView.bodies.find((b) => b.id === f.body && !b.preview);
-        const at = body ? body.faces.findIndex((x) => x.name === f.face) : -1;
+        const at = body ? body.faces.findIndex((x) => isNamedBy(x, f.face)) : -1;
         if (at >= 0) refs.push({ kind: "face", bodyId: f.body, faceId: at });
       }
     } else if (t0.kind === "edges") {
       for (const e of t0.edges) {
         const body = modelView.bodies.find((b) => b.id === e.body && !b.preview);
-        const at = body ? body.edges.findIndex((x) => x.name === e.edge) : -1;
+        const at = body ? body.edges.findIndex((x) => isNamedBy(x, e.edge)) : -1;
         if (at >= 0) refs.push({ kind: "edge", bodyId: e.body, edgeId: at });
       }
     } else if (t0.kind === "sketchCurves") {

@@ -23,7 +23,8 @@ struct SurfaceAnalysis {
     double meshMs = 0.0;
 };
 
-// Meshes the named faces of `body` (all faces when `names` is null) on a copy of the body without its triangulation,
+// Meshes the named faces of `body` (all faces when `names` is null; each name resolves like a single reference of a step,
+// naming/resolve.hpp: the face of exactly that name or the one piece of it left, otherwise the name is in missingFaces) on a copy of the body without its triangulation,
 // with only the chord deviation and angle of `accuracy`, and evaluates normals and principal curvatures at every mesh
 // vertex. Sign convention of k1 >= k2: positive where the face is convex seen from outside (centre of curvature inside
 // the material), so a boss is positive and a hole negative.
@@ -51,8 +52,5 @@ struct EdgeCombAnalysis {
 inline constexpr int kMinOpenIntervals = 1;
 inline constexpr int kMinClosedIntervals = 4;
 EdgeCombAnalysis sampleEdgeComb(const std::vector<CombEdge>& edges, std::int64_t teeth, const CancelCheck& cancelled);
-
-// The persistent name of a face or edge of the body, or null.
-const Named* findNamed(const std::vector<Named>& list, const std::string& name);
 
 } // namespace hc::model

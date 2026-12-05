@@ -2,6 +2,7 @@
 // centred on the snapped point (origin, point, curve, direction).
 import { beforeEach, describe, expect, it } from "vitest";
 import { glyphData } from "../../../app/src/ui/glyph-data.ts";
+import { drawTools } from "../../../app/src/screens/sketch/draw-registry.ts";
 import { drawToolGlyph } from "../../../app/src/screens/sketch/tools.ts";
 import { SketchSession } from "../../../app/src/screens/sketch/session.ts";
 import { FakeEditor, FakeLayer, px } from "./fakes.ts";
@@ -124,9 +125,15 @@ describe("the centre", () => {
 });
 
 describe("the tool symbol", () => {
-  it("is the toolbar icon of the line, rectangle and circle tools, from our own glyph set", () => {
-    expect(drawToolGlyph).toEqual({ line: "toolLine", rectangle: "toolRect", circle: "toolCircle" });
-    for (const name of Object.values(drawToolGlyph)) expect(glyphData[name].length).toBeGreaterThan(0);
+  it("is the toolbar icon of every drawing tool, from our own glyph set (the tool* symbols, never a general UI icon)", () => {
+    const drawing = drawTools.filter((m) => m.draws);
+    expect(drawing.map((m) => m.id)).toEqual(expect.arrayContaining(["line", "rectangle", "circle"]));
+    expect(Object.keys(drawToolGlyph).sort()).toEqual(drawing.map((m) => m.id).sort());
+    for (const module of drawing) {
+      expect(drawToolGlyph[module.id]).toBe(module.glyph);
+      expect(module.glyph, `the symbol of the ${module.id} tool`).toMatch(/^tool[A-Z]/);
+      expect(glyphData[module.glyph].length).toBeGreaterThan(0);
+    }
   });
 
   it("is absent for the select, dimension and constraint tools, which show no pointer square at all", () => {

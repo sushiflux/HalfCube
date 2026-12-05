@@ -1,28 +1,53 @@
-// The tool list of the sketch toolbar and the factory that builds a tool.
+// The tool list of the sketch toolbar and the factory that builds a tool. Every tool but selecting comes from the registry (draw-registry.ts, one
+// module per tool in draw/, modify/ and constraints/); selecting is built in.
+import { isProjectedNonReference } from "./project/reference.ts";
 import type { GlyphName } from "../../ui/glyph-data.ts";
-import { ConstraintTool, type ConstraintToolId } from "./constraint-tool.ts";
-import { DimensionTool } from "./dimension-tool.ts";
-import { CircleTool, LineTool, RectangleTool } from "./draw-tools.ts";
+import type { SketchHit } from "../../viewport/sketch/types.ts";
+import type { ConstraintToolId } from "./constraint-tool.ts";
+import { drawToolOf, drawTools } from "./draw-registry.ts";
 import { SelectTool } from "./select-tool.ts";
 import type { Tool, ToolContext, ToolId } from "./tool.ts";
 
-export const constraintToolIds: readonly ConstraintToolId[] = ["coincident", "horizontal", "vertical", "fix", "parallel", "perpendicular", "equal", "pointOnCurve"];
-
+/** Whether the id is a constraint tool: a module of the registry in the group "constraints" (the group "Abhängigkeiten" of the toolbar). */
 export function isConstraintTool(id: ToolId): id is ConstraintToolId {
-  return (constraintToolIds as readonly string[]).includes(id);
+  return drawToolOf(id)?.toolbar.group === "constraints";
 }
 
+/**
+ * Whether the repeat key may start the tool again: every tool module says so (the drawing tools, the dimension tool and the constraints
+ * are repeatable), selecting never (it is the state a tool ends in, not a command).
+ */
+export function isRepeatableTool(id: ToolId): boolean {
+  return drawToolOf(id)?.repeatable ?? false;
+}
+
+/** Every tool the repeat key may start in a sketch, in the order of the registry: the modules that say so (their `order` puts the constraints last). */
+export const repeatableToolIds: readonly Exclude<ToolId, "select">[] = drawTools.filter((m) => m.repeatable).map((m) => m.id);
+
+/** Builds the tool of an id; an id that is neither selecting nor registered is refused. */
 export function createTool(id: ToolId, ctx: ToolContext): Tool {
   if (id === "select") return new SelectTool(ctx);
-  if (id === "line") return new LineTool(ctx);
-  if (id === "rectangle") return new RectangleTool(ctx);
-  if (id === "circle") return new CircleTool(ctx);
-  if (id === "dimension") return new DimensionTool(ctx);
-  return new ConstraintTool(ctx, id);
+  const module = drawToolOf(id);
+  if (module) return module.create(ctx);
+  throw new Error(`Unknown sketch tool "${String(id)}".`);
 }
 
 /** The toolbar icon of each drawing tool; the pointer shows the same drawing as its tool symbol. A tool without an entry shows none. */
-export const drawToolGlyph: Partial<Record<ToolId, GlyphName>> = { line: "toolLine", rectangle: "toolRect", circle: "toolCircle" };
+export const drawToolGlyph: Partial<Record<ToolId, GlyphName>> = Object.fromEntries(drawTools.filter((m) => m.draws).map((m) => [m.id, m.glyph]));
 
-/** Single keys that start a tool while a sketch is open (the same letters as in other CAD programs). */
-export const toolKeys: Partial<Record<ToolId, string>> = { line: "L", rectangle: "R", circle: "C", dimension: "D" };
+/**
+ * What the view highlights under the pointer for this tool. A projected arc (ellipse, elliptical arc, spline) is no reference of anything, so it can be picked by nothing:
+ * only the drawing tools (every tool of the registry that draws), which place a free point on it, show it as a target; the selecting and
+ * constraining tools show no highlight there (it would look selectable). An arc of the sketch itself is a curve like any other.
+ */
+export function hoverHit(hit: SketchHit | null, tool: ToolId): SketchHit | null {
+  return hit && "id" in hit && isProjectedNonReference(hit.kind, hit.id) && drawToolGlyph[tool] === undefined ? null : hit;
+}
+
+/** Whether the tool places points that snap onto the automatic snap points of curves: the drawing tools (which show them too). */
+export function snapsToFractions(tool: ToolId): boolean {
+  return drawToolGlyph[tool] !== undefined;
+}
+
+/** Single keys that start a tool while a sketch is open (the same letters as in other CAD programs), from the tool modules. */
+export const toolKeys: Partial<Record<ToolId, string>> = Object.fromEntries(drawTools.filter((m) => m.key !== undefined).map((m) => [m.id, m.key]));

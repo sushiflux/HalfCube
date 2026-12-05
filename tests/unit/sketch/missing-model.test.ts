@@ -190,3 +190,138 @@ describe("the chip of the collapsed list", () => {
     for (const status of ["conflicting", "redundant", "failed"] as const) expect(chipState(viewWith([], drawn, [], { status, dof: 2 }))).toEqual({ kind: "problem" });
   });
 });
+
+describe("what is still missing for arcs, ellipses and elliptical arcs", () => {
+  const arcSeed: Parameters<FakeEditor["seed"]>[0] = { points: [["pc", 0, 0], ["ps", 10, 0], ["pe", 0, 10]], arcs: [["r1", "pc", "ps", "pe"]] };
+  const arcShape: ShapeSeed = { kind: "arc", number: 1, members: ["pc", "ps", "pe", "r1"] };
+  const ellipseSeed: Parameters<FakeEditor["seed"]>[0] = { points: [["pc", 0, 0], ["pa", 20, 0], ["pb", 0, 8]], ellipses: [["e1", "pc", "pa", "pb"]] };
+  const ellipseShape: ShapeSeed = { kind: "ellipse", number: 1, members: ["pc", "pa", "pb", "e1"] };
+  const ellipseArcSeed: Parameters<FakeEditor["seed"]>[0] = {
+    points: [["pc", 0, 0], ["pa", 20, 0], ["pb", 0, 8], ["ps", 20, 0], ["pe", 0, 8]],
+    ellipseArcs: [["a1", "pc", "pa", "pb", "ps", "pe"]],
+  };
+  const ellipseArcShape: ShapeSeed = { kind: "ellipseArc", number: 1, members: ["pc", "pa", "pb", "ps", "pe", "a1"] };
+
+  const text = (language: "de" | "en", view: SketchView) => missingList(translate(language), view).entries.map((e) => `${e.label}: ${e.text}`);
+
+  it("an arc: position, radius, length and place along its circle are told with the arc's name (German)", () => {
+    const view = viewWith(
+      [
+        { kind: "position", shape: "arc", moves: 2, elements: ["r1"] },
+        { kind: "radius", shape: "arc", elements: ["r1"] },
+        { kind: "arcLength", shape: "arc", elements: ["r1"] },
+        { kind: "slide", shape: "arc", elements: ["r1"] },
+      ],
+      arcSeed,
+      [arcShape],
+    );
+    expect(text("de", view)).toEqual([
+      "Lage frei: Bogen 1 lässt sich noch verschieben. Den Mittelpunkt mit „Fest“ festsetzen, an den Ursprung legen oder seinen Abstand zum Ursprung bemaßen.",
+      "Radius frei: Bogen 1 hat noch keinen festen Radius. Den Radius bemaßen.",
+      "Bogenlänge frei: Die Länge von Bogen 1 ist noch nicht festgelegt. Die Bogenlänge bemaßen oder einen Endpunkt des Bogens festlegen.",
+      "Bogenlage frei: Bogen 1 lässt sich noch auf seinem Kreis entlangdrehen. Einen Endpunkt des Bogens festlegen oder mit einem anderen Element verbinden.",
+    ]);
+  });
+
+  it("an arc in English, several arcs with a count, and circles with arcs together", () => {
+    const one = viewWith([{ kind: "radius", shape: "arc", elements: ["r1"] }, { kind: "slide", shape: "arc", elements: ["r1"] }], arcSeed, [arcShape]);
+    expect(text("en", one)).toEqual([
+      expect.stringMatching(/^Radius free: Arc 1 has no fixed radius yet\./),
+      expect.stringMatching(/^Arc position free: Arc 1 can still turn along its circle\./),
+    ]);
+    const two = viewWith(
+      [{ kind: "radius", shape: "arc", elements: ["r1", "r2"] }, { kind: "radius", shape: "shape", elements: ["r1", "c1"] }],
+      { ...arcSeed, arcs: [...(arcSeed.arcs ?? []), ["r2", "pc", "ps", "pe"]], circles: [["c1", "pc", 3]] },
+      [arcShape],
+    );
+    const texts = missingList(translate("de"), two).entries.map((e) => e.text);
+    expect(texts[0]).toContain("2 Bögen");
+    expect(texts[1]).toContain("2 Kreise und Bögen");
+  });
+
+  it("an arc with the turn free: the words name what turns it, not a line to make horizontal", () => {
+    const view = viewWith([{ kind: "rotation", shape: "arc", elements: ["r1"] }], arcSeed, [arcShape]);
+    expect(text("de", view)).toEqual(["Drehung frei: Bogen 1 lässt sich noch drehen. Einen Endpunkt des Bogens mit „Fest“ festsetzen oder mit einem anderen Element verbinden."]);
+    expect(missingList(translate("de"), view).onlyPosition).toBe(true);
+  });
+
+  it("an ellipse: major radius, minor radius, direction of the major axis (German and English)", () => {
+    const view = viewWith(
+      [
+        { kind: "majorRadius", shape: "ellipse", elements: ["e1"] },
+        { kind: "minorRadius", shape: "ellipse", elements: ["e1"] },
+        { kind: "direction", shape: "ellipse", elements: ["e1"] },
+      ],
+      ellipseSeed,
+      [ellipseShape],
+    );
+    expect(text("de", view)).toEqual([
+      "Hauptradius frei: Der Hauptradius von Ellipse 1 ist noch nicht festgelegt. Den Hauptradius bemaßen.",
+      "Nebenradius frei: Der Nebenradius von Ellipse 1 ist noch nicht festgelegt. Den Nebenradius bemaßen.",
+      "Winkel frei: Die Richtung der Hauptachse von Ellipse 1 ist noch frei. Das Ende der Hauptachse mit „Fest“ festsetzen oder mit einem anderen Element verbinden.",
+    ]);
+    const english = text("en", view);
+    expect(english[0]).toMatch(/^Major radius free: .*Ellipse 1/);
+    expect(english[1]).toMatch(/^Minor radius free: .*Ellipse 1/);
+    expect(english[2]).toMatch(/Ellipse 1/);
+  });
+
+  it("an elliptical arc: its extent and its place along the ellipse are told in their own words, never as an arc length", () => {
+    const view = viewWith(
+      [
+        { kind: "arcLength", shape: "ellipse", elements: ["a1"] },
+        { kind: "slide", shape: "ellipse", elements: ["a1"] },
+      ],
+      ellipseArcSeed,
+      [ellipseArcShape],
+    );
+    const de = text("de", view);
+    expect(de[0]).toMatch(/^Länge frei: Wie weit .* um die Ellipse reicht, ist noch nicht festgelegt\./);
+    expect(de[1]).toMatch(/^Lage frei: .* lässt sich noch entlang seiner Ellipse verschieben\./);
+    expect(de.join(" ")).not.toContain("Bogenlänge");
+  });
+
+  it("the centre of an arc, an ellipse or an elliptical arc is named as a centre", () => {
+    for (const [seed, shape] of [[arcSeed, arcShape], [ellipseSeed, ellipseShape]] as const) {
+      const view = viewWith([{ kind: "point", shape: "shape", elements: ["pc"] }], seed, [shape]);
+      expect(missingList(translate("de"), view).entries[0]!.label).toBe("Mittelpunkt frei");
+    }
+    const view = viewWith([{ kind: "point", shape: "shape", elements: ["pc"] }], ellipseArcSeed, [ellipseArcShape]);
+    expect(missingList(translate("de"), view).entries[0]!.label).toBe("Mittelpunkt frei");
+  });
+
+  it("a slot or a polygon is lines, arcs and circles to the engine: its entries name the single pieces", () => {
+    const view = viewWith(
+      [
+        { kind: "position", shape: "shape", moves: 2, elements: ["l1", "r1"] },
+        { kind: "length", shape: "line", elements: ["l1"] },
+        { kind: "radius", shape: "arc", elements: ["r1"] },
+      ],
+      { ...arcSeed, points: [...(arcSeed.points ?? []), ["pa", 10, 5], ["pb", 20, 5]], lines: [["l1", "pa", "pb"]] },
+      [{ kind: "slot", number: 1, members: ["pa", "pb", "l1", "r1"] }],
+    );
+    const entries = missingList(translate("de"), view).entries;
+    expect(entries.map((e) => e.label)).toEqual(["Lage frei", "Länge frei", "Radius frei"]);
+    expect(entries[0]!.text).toContain("Langloch 1");
+    expect(entries[1]!.elements).toEqual(["l1"]);
+    expect(entries[2]!.elements).toEqual(["r1"]);
+  });
+
+  it("every new sentence is complete in both languages and has no open placeholder", () => {
+    const kinds = ["position", "rotation", "length", "direction", "radius", "majorRadius", "minorRadius", "arcLength", "slide", "point"] as const;
+    const shapes = ["arc", "ellipse"] as const;
+    for (const language of ["de", "en"] as const) {
+      for (const [seed, shape] of [[arcSeed, arcShape], [ellipseSeed, ellipseShape], [ellipseArcSeed, ellipseArcShape]] as const) {
+        const id = shape === arcShape ? "r1" : shape === ellipseShape ? "e1" : "a1";
+        const facts = kinds.flatMap((kind) => shapes.map((s) => ({ kind, shape: s, moves: 2, elements: [id] })));
+        // Plural forms too: two curves of the same kind.
+        const many = kinds.map((kind) => ({ kind, shape: "arc" as const, moves: 2, elements: [id, id] }));
+        for (const e of missingList(translate(language), viewWith([...facts, ...many], seed, [shape])).entries) {
+          expect(e.text).toMatch(/[.]$/);
+          expect(e.text).not.toMatch(/\{|undefined/);
+          expect(e.label).not.toMatch(/\{|undefined/);
+        }
+      }
+    }
+  });
+});

@@ -1,0 +1,25 @@
+{
+  "$comment": "The shell step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "ShellFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Hollows a body out to walls of one thickness, open at the chosen faces. The body keeps its id and is changed in place. The outside of the walls keeps the names of the body's faces, edges and vertices in every side; an open face the walls cut into a ring keeps its name. Inner faces are named <step>:inner:<face name> after the face they follow, the faces of the rim of an opening cut across the wall (an open face that continues smoothly into a face that stays) <step>:rim:<edge name>.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "shell" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "body": { "type": "string", "doc": "Id of the body, created by an earlier step. One solid that is not hollow yet." },
+        "openFaces": { "type": "array", "items": { "ref": "BodyFaceRef" }, "doc": "Faces of body that are removed (openings). Empty: a closed hollow body. Not every face of the body." },
+        "thickness": { "ref": "Quantity", "doc": "mm, at least 0.001 (both: the total thickness)." },
+        "side": { "type": "string", "enum": ["inside", "outside", "both"], "doc": "Where the wall grows from the faces of the body: into it, out of it, or half to each side. The walls end on the surface of an open face in every side." }
+      }
+    }
+  },
+  "problems": [
+    { "code": "shell_failed", "doc": "Shelling: the kernel cannot hollow the body out with these walls and openings, or a check before it refuses: walls that would meet each other or another part of the body, an opening pushed through to another part of it, an opening that continues smoothly into a face that stays and meets another face at an angle that is not a right one, a body of several solids or one that is hollow already, every face open. refs: the faces, when known (the face and the face it would meet). values: thickness (mm) and depth (mm, the distance to the part it would meet) when walls would meet." },
+    { "code": "shell_too_thick", "doc": "Shelling: a face of the body is curved more tightly than the wall is thick on the side the wall grows to, so its inner face cannot follow it. refs: the face with the smallest radius. values: radius (mm, the smallest radius of curvature), thickness (mm, the wall thickness as given)." },
+    { "code": "shell_splits", "doc": "Shelling: the hollowed body falls apart into several solids (an opening runs all the way around). refs: the step." }
+  ],
+  "unionVariants": { "Feature": ["ShellFeature"] }
+}

@@ -19,8 +19,14 @@ namespace hc::testing {
 void crash(const std::string& mode, std::int64_t requestId);
 
 // busy: computes for c.ms milliseconds (or until cancelled when ms is missing) and returns how long it ran;
-// throws EngineError "cancelled" when cancelled. frozen: locks engineLock (the engine's queue lock, which the
+// throws EngineError "cancelled" when cancelled. ignoreCancel: the same without ever looking at the cancel request (as
+// one long phase of the sketch solver); without ms it runs until the process is ended, while ping is still answered. frozen: locks engineLock (the engine's queue lock, which the
 // native reader needs for ping, cancel and every new command) and never returns, so the engine answers nothing.
+// Ends the engine with a call through a null function pointer when the environment variable HALFCUBE_TEST_CRASH_STEP names
+// this step (model.sync calls it right before it builds a step), so the tests can make a step that crashes at every rebuild
+// (the crash note and model.sync crashedSteps). Does nothing otherwise.
+void crashInStepIfAsked(const std::string& step);
+
 protocol::HangResult hang(const protocol::DiagnosticsHangCommand& c, const CancelCheck& cancelled, std::mutex& engineLock);
 
 } // namespace hc::testing

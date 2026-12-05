@@ -1,28 +1,19 @@
-// The tools of the sketch tab (palette variant): Zeichnen (line, rectangle, circle), Bemaßen (dimension) and
-// Abhängigkeiten (the constraints the engine supports). Only tools live here; the status and the display switches are in the
-// floating palette. A tool stays on until Esc or a second click on its button.
+// The tools of the sketch tab (palette variant): the drawing tools, the dimension tool and the constraint tools, which all come from the sketch
+// tool registry (draw-registry.ts: their order, icon, key and group). They are drawn with the group component
+// of the toolbar, so a group with more tools than fit shows its most used ones and holds the others in the menu under its name; a group
+// without a tool is not shown. Only tools live here; the status and the display switches are in the floating palette. A tool stays on
+// until Esc or a second click on its button.
 import { useT } from "../../i18n/runtime.ts";
-import { cx } from "../../ui/cx.ts";
-import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
-import { Tip } from "../../ui/Tip.tsx";
-import { Group, Tool } from "../main/Toolbar.tsx";
-import { constraintToolIds, drawToolGlyph, toolKeys } from "./tools.ts";
+import { ToolGroups } from "../main/Toolbar.tsx";
+import { layoutGroups, toolViews } from "../main/toolbar-registry.ts";
+import type { ToolbarWiring, ToolView } from "../main/toolbar-types.ts";
+import { drawTools } from "./draw-registry.ts";
+import { toolKeys } from "./tools.ts";
 import type { ToolId } from "./tool.ts";
 import type { SketchSession } from "./session.ts";
 import { useSessionState } from "./use-session.ts";
 
-export const constraintGlyphOf: Record<(typeof constraintToolIds)[number], GlyphName> = {
-  coincident: "cCoincident",
-  horizontal: "cHorizontal",
-  vertical: "cVertical",
-  fix: "cFix",
-  parallel: "cParallel",
-  perpendicular: "cPerpendicular",
-  equal: "cEqual",
-  pointOnCurve: "cOnCurve",
-};
-
-export function SketchToolbar({ session }: { session: SketchSession | null }) {
+export function SketchToolbar({ session, wiring }: { session: SketchSession | null; wiring?: ToolbarWiring }) {
   const t = useT();
   const state = useSessionState(session);
   const off = session === null;
@@ -30,53 +21,32 @@ export function SketchToolbar({ session }: { session: SketchSession | null }) {
     const key = toolKeys[id];
     return key ? t("sketch.tools.tip", { name, key }) : name;
   };
-  const drawing = (id: "line" | "rectangle" | "circle" | "dimension", glyph: GlyphName) => (
-    <Tool
-      glyph={glyph}
-      label={t(`sketch.tools.${id}`)}
-      testId={`tool-${id}`}
-      active={state.tool === id}
-      tip={tip(id, t(`sketch.tools.${id}`))}
-      onClick={() => session?.toggleTool(id)}
-      {...(off ? { unavailable: t("main.toolbar.engineNotReady") } : {})}
-    />
-  );
-  return (
-    <>
-      <Group name={t("sketch.toolbar.groupDraw")}>
-        {drawing("line", drawToolGlyph.line!)}
-        {drawing("rectangle", drawToolGlyph.rectangle!)}
-        {drawing("circle", drawToolGlyph.circle!)}
-      </Group>
-      <Group name={t("sketch.toolbar.groupDimension")}>{drawing("dimension", "toolDim")}</Group>
-      <Group name={t("sketch.toolbar.groupConstraints")} className="min-w-0">
-        <div className="grid grid-cols-4 grid-rows-2 content-center" role="group" aria-label={t("sketch.toolbar.groupConstraints")}>
-          {constraintToolIds.map((id) => {
-            const active = state.tool === id;
-            const label = t(`sketch.tools.${id}`);
-            return (
-              <Tip key={id} label={label} align="start">
-                <button
-                  type="button"
-                  disabled={off}
-                  aria-label={label}
-                  aria-pressed={active}
-                  data-testid={`tool-${id}`}
-                  onClick={() => session?.toggleTool(id)}
-                  className={cx(
-                    "relative grid size-[21px] place-items-center rounded-ctl text-[15px]",
-                    off ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-surface-2",
-                    active ? "bg-primary-soft text-primary" : "text-fg",
-                  )}
-                >
-                  <Glyph name={constraintGlyphOf[id]} />
-                  {active ? <span aria-hidden="true" className="absolute right-0 bottom-0 left-0 h-0.5 rounded-b-ctl bg-primary" /> : null}
-                </button>
-              </Tip>
-            );
-          })}
-        </div>
-      </Group>
-    </>
-  );
+  const stateOf = (id: ToolId): ToolView["state"] => ({
+    active: state.tool === id,
+    run: () => session?.toggleTool(id),
+    ...(off ? { unavailable: t("main.toolbar.engineNotReady") } : {}),
+  });
+  const views: ToolView[] = [
+    // Every tool of the registry, in the order and with the icon, key and group its module gives. The constraints are small icon buttons of a grid.
+    ...drawTools.map(
+      (module): ToolView => ({
+        id: module.id,
+        testId: `tool-${module.id}`,
+        glyph: module.glyph,
+        label: t(`sketch.tools.${module.id}`),
+        tip: tip(module.id, t(`sketch.tools.${module.id}`)),
+        variant: "tool",
+        compact: module.toolbar.group === "constraints",
+        group: module.toolbar.group,
+        rank: module.order,
+        button: module.toolbar.button === true,
+        ...(module.toolbar.family !== undefined ? { family: module.toolbar.family } : {}),
+        repeatable: module.repeatable,
+        state: stateOf(module.id),
+      }),
+    ),
+    // The tools of the register that belong to this tab and are no sketch tools (the parameter dialog), as entries of their groups.
+    ...(wiring ? toolViews("sketch", { ...wiring, t }) : []),
+  ];
+  return <ToolGroups groups={layoutGroups("sketch", views)} />;
 }

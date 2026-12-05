@@ -77,7 +77,7 @@ class Builder {
   }
   view(plane: DemoPlane, dof: number): SketchView {
     return {
-      sketchId: "demo", plane, frame: PLANES[plane], points: this.points, lines: this.lines, circles: this.circles,
+      sketchId: "demo", plane: { kind: "originPlane", plane }, frame: PLANES[plane], points: this.points, lines: this.lines, circles: this.circles, arcs: [], ellipses: [], ellipseArcs: [], splines: [], conics: [], texts: [], patterns: [],
       constraints: this.constraints, dimensions: this.dimensions, profiles: this.profiles, dof, freedom: [], shapes: [], forms: [], status: "solved", preview: false,
     };
   }

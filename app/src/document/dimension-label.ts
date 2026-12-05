@@ -18,12 +18,16 @@
 //       two rays angleRays names (reverse flags; without them the line directions):
 //       x = direction as a share of the swept angle, counted from the first ray (0 = on it, 1 = on the second, 0.5 = middle);
 //       y = distance from the vertex, mm (the radius of the dimension arc).
-//   diameter, radius (circle)              x, y = offset from the centre as a multiple of the radius (the dimension
-//                                          scales with the circle).
+//   diameter, radius (circle or arc)       x, y = offset from the centre as a multiple of the radius (the dimension
+//                                          scales with the circle; an arc counts as the circle it lies on).
+//   arcLength (arc)                        x = direction as a share of the arc's angle, counted from its start (0 = at the start,
+//       1 = at the end, 0.5 = middle; beyond the ends is allowed); y = mm radially outwards from the arc (negative: inside it).
+//   majorRadius, minorRadius (ellipse or elliptical arc)   x, y = offset from the centre as a multiple of the major radius, x along the major axis
+//                                          (towards majorEnd), y along the minor axis (towards minorEnd).
 //
 // A share needs a length to be a share of: when that length is (almost) 0 the share is stored as 0 and the label sits at the
 // midpoint (distance, distanceX, distanceY) or on the bisector (angle). Pure functions, tested in Node.
-import type { Dimension, SketchData, Vec2 } from "./types.ts";
+import type { Dimension, ProjectedGeometry, SketchData, Vec2 } from "./types.ts";
 
 export type UV = readonly [number, number];
 
@@ -31,7 +35,15 @@ export type UV = readonly [number, number];
 export interface LabelGeometry {
   point(ref: string): UV | null;
   line(ref: string): { a: UV; b: UV } | null;
+  /** A circle; an arc answers as the circle it lies on (its rim as a whole, like the engine reads it for distances). */
   circle(ref: string): { c: UV; r: number } | null;
+  /**
+   * An arc with the angle it starts at (radians) and its counter-clockwise sweep in (0, 2π]. Absent on a geometry that knows no arcs:
+   * the label of an arc length then cannot be placed.
+   */
+  arc?(ref: string): { c: UV; r: number; start: number; sweep: number } | null;
+  /** An ellipse: its centre, major radius a with the direction of the major axis (radians) and minor radius b. Absent: no ellipse labels. */
+  ellipse?(ref: string): { c: UV; a: number; angle: number; b: number } | null;
 }
 
 const EPS = 1e-9;
@@ -47,12 +59,30 @@ const wrap = (angle: number): number => {
   return t > Math.PI ? t - 2 * Math.PI : t;
 };
 
-/** The fixed references of every sketch (the origin and the two axes) and the elements of a sketch. */
-export function geometryOf(sketch: Pick<SketchData, "points" | "lines" | "circles">): LabelGeometry {
+/**
+ * The fixed references of every sketch (the origin and the two axes), the elements of a sketch and, for a sketch on a body face, its
+ * projected geometry (points, lines and circles; a projected arc is no reference of dimensions, only its points are).
+ */
+export function geometryOf(sketch: Pick<SketchData, "points" | "lines" | "circles" | "arcs" | "ellipses"> & Partial<Pick<SketchData, "ellipseArcs">> & { projected?: ProjectedGeometry | null | undefined }): LabelGeometry {
+  const projected = sketch.projected;
   const points = new Map<string, UV>(sketch.points.map((p) => [p.id, [p.x, p.y]]));
+  for (const p of projected?.points ?? []) points.set(p.id, [p.x, p.y]);
   const point = (ref: string): UV | null => (ref === "@origin" ? [0, 0] : (points.get(ref) ?? null));
-  const lines = new Map(sketch.lines.map((l) => [l.id, l]));
-  const circles = new Map(sketch.circles.map((c) => [c.id, c]));
+  const lines = new Map<string, { p1: string; p2: string }>(sketch.lines.map((l) => [l.id, l]));
+  for (const l of projected?.lines ?? []) lines.set(l.id, l);
+  const circles = new Map<string, { center: string; radius: number }>(sketch.circles.map((c) => [c.id, c]));
+  for (const c of projected?.circles ?? []) circles.set(c.id, c);
+  const arcs = new Map((sketch.arcs ?? []).map((a) => [a.id, a]));
+  // An elliptical arc answers as the ellipse it is cut from (its radii are those of the whole ellipse).
+  const ellipses = new Map([...(sketch.ellipses ?? []), ...(sketch.ellipseArcs ?? [])].map((e) => [e.id, e]));
+  const arcOf = (ref: string): { c: UV; r: number; start: number; sweep: number } | null => {
+    const a = arcs.get(ref);
+    const c = a && point(a.center), s = a && point(a.start), e = a && point(a.end);
+    if (!c || !s || !e) return null;
+    const start = Math.atan2(s[1] - c[1], s[0] - c[0]);
+    const sweep = ((((Math.atan2(e[1] - c[1], e[0] - c[0]) - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) || 2 * Math.PI;
+    return { c, r: len(sub(s, c)), start, sweep };
+  };
   return {
     point,
     line: (ref) => {
@@ -65,7 +95,16 @@ export function geometryOf(sketch: Pick<SketchData, "points" | "lines" | "circle
     circle: (ref) => {
       const c = circles.get(ref);
       const centre = c && point(c.center);
-      return c && centre ? { c: centre, r: c.radius } : null;
+      if (c && centre) return { c: centre, r: c.radius };
+      const arc = arcOf(ref);
+      return arc ? { c: arc.c, r: arc.r } : null;
+    },
+    arc: arcOf,
+    ellipse: (ref) => {
+      const e = ellipses.get(ref);
+      const c = e && point(e.center), major = e && point(e.majorEnd), minor = e && point(e.minorEnd);
+      if (!c || !major || !minor) return null;
+      return { c, a: len(sub(major, c)), angle: Math.atan2(major[1] - c[1], major[0] - c[0]), b: len(sub(minor, c)) };
     },
   };
 }
@@ -186,8 +225,9 @@ export function angleRays(refs: readonly string[], reverse: readonly boolean[] |
 export function labelPosition(kind: Kind, refs: readonly string[], label: Vec2, g: LabelGeometry, reverse?: readonly boolean[]): Vec2 | null {
   const at = (p: UV): Vec2 => ({ x: p[0], y: p[1] });
   switch (kind) {
+    case "offset": // the number sits at the first pair (source, copy), which the engine keeps at the distance
     case "distance": {
-      const e = ends(refs, g);
+      const e = ends(kind === "offset" ? refs.slice(0, 2) : refs, g);
       if (!e) return null;
       const d = sub(e.b, e.a), length = len(d);
       const t: UV = length < EPS ? [1, 0] : mul(d, 1 / length);
@@ -218,6 +258,19 @@ export function labelPosition(kind: Kind, refs: readonly string[], label: Vec2, 
       if (!c) return null;
       return at(add(c.c, mul([label.x, label.y], c.r)));
     }
+    case "arcLength": {
+      const arc = g.arc?.(refs[0] ?? "");
+      if (!arc) return null;
+      const direction = arc.start + label.x * arc.sweep;
+      return at(add(arc.c, mul([Math.cos(direction), Math.sin(direction)], arc.r + label.y)));
+    }
+    case "majorRadius":
+    case "minorRadius": {
+      const e = g.ellipse?.(refs[0] ?? "");
+      if (!e) return null;
+      const along: UV = [Math.cos(e.angle), Math.sin(e.angle)], across: UV = [-Math.sin(e.angle), Math.cos(e.angle)];
+      return at(add(e.c, add(mul(along, label.x * e.a), mul(across, label.y * e.a))));
+    }
   }
 }
 
@@ -229,8 +282,9 @@ export function labelPosition(kind: Kind, refs: readonly string[], label: Vec2, 
 export function labelPlacement(kind: Kind, refs: readonly string[], point: Vec2, g: LabelGeometry, reverse?: readonly boolean[]): Vec2 {
   const p: UV = [point.x, point.y];
   switch (kind) {
+    case "offset":
     case "distance": {
-      const e = ends(refs, g);
+      const e = ends(kind === "offset" ? refs.slice(0, 2) : refs, g);
       if (!e) return { x: 0, y: 0 };
       const d = sub(e.b, e.a), length = len(d);
       const t: UV = length < EPS ? [1, 0] : mul(d, 1 / length);
@@ -265,6 +319,21 @@ export function labelPlacement(kind: Kind, refs: readonly string[], point: Vec2,
       if (!c || c.r < EPS) return { x: 0, y: 0 };
       const rel = sub(p, c.c);
       return { x: rel[0] / c.r, y: rel[1] / c.r };
+    }
+    case "arcLength": {
+      const arc = g.arc?.(refs[0] ?? "");
+      if (!arc) return { x: 0, y: 0 };
+      const rel = sub(p, arc.c);
+      // The direction relative to the middle of the arc, in (-pi, pi], so a label beyond one end keeps its side.
+      const delta = wrap(Math.atan2(rel[1], rel[0]) - (arc.start + arc.sweep / 2));
+      return { x: 0.5 + delta / arc.sweep, y: len(rel) - arc.r };
+    }
+    case "majorRadius":
+    case "minorRadius": {
+      const e = g.ellipse?.(refs[0] ?? "");
+      if (!e || e.a < EPS) return { x: 0, y: 0 };
+      const rel = sub(p, e.c);
+      return { x: (rel[0] * Math.cos(e.angle) + rel[1] * Math.sin(e.angle)) / e.a, y: (-rel[0] * Math.sin(e.angle) + rel[1] * Math.cos(e.angle)) / e.a };
     }
   }
 }

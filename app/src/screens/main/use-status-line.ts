@@ -1,5 +1,6 @@
 // The short line the status bar shows for a few seconds: a confirmation of something that happened (a view saved) or a hint about
 // something the user asked for that did not happen (an empty key). One owner, so a new line replaces the old one and its timer.
+// While the pointer or the keyboard focus is on the line (to read it, to select it, to press "Copy") the timer stands still.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** One line the status bar shows for a few seconds. */
@@ -16,22 +17,50 @@ export interface StatusLine {
   /** The line to show, or null when there is none. */
   message: StatusMessage | null;
   show: (next: StatusMessage) => void;
+  /** True while the user is on the line: it stays; false: it runs out its time again. */
+  hold: (held: boolean) => void;
 }
 
 export function useStatusLine(): StatusLine {
   const [message, setMessage] = useState<StatusMessage | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const current = useRef<StatusMessage | null>(null);
 
-  const show = useCallback((next: StatusMessage) => {
+  const arm = useCallback((next: StatusMessage) => {
     if (timer.current) clearTimeout(timer.current);
-    setMessage(next);
-    timer.current = setTimeout(() => setMessage(null), next.tone === "info" ? CONFIRM_MS : WARNING_MS);
+    timer.current = setTimeout(
+      () => {
+        current.current = null;
+        setMessage(null);
+      },
+      next.tone === "info" ? CONFIRM_MS : WARNING_MS,
+    );
   }, []);
+
+  const show = useCallback(
+    (next: StatusMessage) => {
+      current.current = next;
+      setMessage(next);
+      arm(next);
+    },
+    [arm],
+  );
+
+  const hold = useCallback(
+    (held: boolean) => {
+      if (held) {
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = null;
+      } else if (current.current) arm(current.current);
+    },
+    [arm],
+  );
+
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
     },
     [],
   );
-  return { message, show };
+  return { message, show, hold };
 }

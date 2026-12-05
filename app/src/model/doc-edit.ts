@@ -1,11 +1,9 @@
 // Small immutable edits of the document: every function returns a new document and shares what it did not change.
-import { pruneAnalyses } from "../document/analysis-targets.ts";
 import type {
   Body,
-  ExtrudeFeature,
   Feature,
-  OriginPlane,
   HalfCubeDocument,
+  PlaneRef,
   SketchData,
   SketchFeature,
 } from "../document/types.ts";
@@ -21,21 +19,43 @@ export function sketchFeature(doc: HalfCubeDocument, id: string): SketchFeature 
   return f && f.type === "sketch" ? f : undefined;
 }
 
-export function extrudeFeature(doc: HalfCubeDocument, id: string): ExtrudeFeature | undefined {
-  const f = findFeature(doc, id);
-  return f && f.type === "extrude" ? f : undefined;
-}
-
-export function planeOf(f: SketchFeature): OriginPlane {
-  return f.plane.plane;
+/** The origin plane a sketch lies on, or null for a sketch on a body face. */
+export function originPlaneOf(f: SketchFeature): "xy" | "xz" | "yz" | null {
+  return f.plane.kind === "originPlane" ? f.plane.plane : null;
 }
 
 export function withSketch(doc: HalfCubeDocument, id: string, sketch: SketchData): HalfCubeDocument {
   return { ...doc, timeline: doc.timeline.map((f) => (f.id === id && f.type === "sketch" ? { ...f, sketch } : f)) };
 }
 
+/** The sketch step id on another plane; its own geometry stays as it is (in sketch coordinates). */
+export function withSketchPlane(doc: HalfCubeDocument, id: string, plane: PlaneRef): HalfCubeDocument {
+  return { ...doc, timeline: doc.timeline.map((f) => (f.id === id && f.type === "sketch" ? { ...f, plane } : f)) };
+}
+
+/**
+ * The sketch step id shown or hidden (its eye). The same document when the sketch is already so or does not exist, so a caller can
+ * tell "nothing changed" by identity. Its data keeps its identity too: whatever is cached per sketch data (the areas) stays valid.
+ */
+export function withSketchVisible(doc: HalfCubeDocument, id: string, visible: boolean): HalfCubeDocument {
+  const feature = sketchFeature(doc, id);
+  if (!feature || feature.visible === visible) return doc;
+  return { ...doc, timeline: doc.timeline.map((f) => (f.id === id && f.type === "sketch" ? { ...f, visible } : f)) };
+}
+
+/**
+ * The place a new step goes to: the end of the timeline, or the rollback marker when the document has one (the marker stays before the step
+ * it stood before, so the new step is built and everything from that step on stays rolled back). Where the marker names no step: the end.
+ */
+export function insertionIndex(doc: Pick<HalfCubeDocument, "timeline" | "rollbackBefore">): number {
+  const at = doc.rollbackBefore === undefined ? -1 : doc.timeline.findIndex((f) => f.id === doc.rollbackBefore);
+  return at < 0 ? doc.timeline.length : at;
+}
+
+/** The document with a new step at the rollback marker (at the end when there is none). */
 export function appendFeature(doc: HalfCubeDocument, feature: Feature): HalfCubeDocument {
-  return { ...doc, timeline: [...doc.timeline, feature] };
+  const at = insertionIndex(doc);
+  return { ...doc, timeline: [...doc.timeline.slice(0, at), feature, ...doc.timeline.slice(at)] };
 }
 
 /** Replaces the step with the same id (an edited extrusion keeps its place in the timeline). */
@@ -55,33 +75,28 @@ export function withBody(doc: HalfCubeDocument, body: Body): HalfCubeDocument {
   };
 }
 
-/**
- * The document with this extrusion step: replaced in place when the timeline has it, appended otherwise. A newBody step makes
- * the body `made` (its id is feature.body; the record is added when the document does not list it yet). A join step makes no body:
- * a body the step made before (it was a newBody step) leaves the document, and the analysis references to it go in the same
- * change (pruneAnalyses), the cleanup every delete of a body needs. Steps after it that still use that body are not touched; the
- * document check names them (extrusionProblems), so the caller refuses such a change instead of committing it.
- */
-export function withExtrusion(doc: HalfCubeDocument, feature: ExtrudeFeature, made: Body | null): HalfCubeDocument {
-  const placed = extrudeFeature(doc, feature.id) ? replaceFeature(doc, feature) : appendFeature(doc, feature);
-  if (feature.operation === "newBody") {
-    if (!made || made.id !== feature.body || made.createdBy !== feature.id) {
-      throw new Error(`The extrusion "${feature.id}" makes the body "${feature.body}" but was given ${made ? `the body "${made.id}" of "${made.createdBy}"` : "no body record"}.`);
-    }
-    return bodyOf(placed, made.id) ? placed : withBody(placed, made);
-  }
-  const stale = placed.components.some((c) => c.bodies.some((b) => b.createdBy === feature.id));
-  if (!stale) return placed;
-  const without = { ...placed, components: placed.components.map((c) => ({ ...c, bodies: c.bodies.filter((b) => b.createdBy !== feature.id) })) };
-  return pruneAnalyses(without).doc;
-}
-
 export function bodyOf(doc: HalfCubeDocument, id: string): Body | undefined {
   for (const c of doc.components) for (const b of c.bodies) if (b.id === id) return b;
   return undefined;
 }
 
-/** Number for the next default name ("Skizze3"): one more than the steps of this type so far. */
+/** The number a name ends with ("Skizze3" gives 3), or 0 for a name that ends with none. */
+export function trailingNumber(name: string): number {
+  const digits = /(\d{1,9})\s*$/.exec(name);
+  return digits ? Number(digits[1]) : 0;
+}
+
+/**
+ * Number for the next default name ("Skizze3"): one more than the steps of this type so far, and more than any number their names end
+ * with, so a name that is still in use is not given out again after a step was deleted ("Skizze1" gone, "Skizze2" left: the next one is 3).
+ */
 export function nextNumber(doc: HalfCubeDocument, type: Feature["type"]): number {
-  return doc.timeline.filter((f) => f.type === type).length + 1;
+  const same = doc.timeline.filter((f) => f.type === type);
+  return Math.max(same.length, ...same.map((f) => trailingNumber(f.name))) + 1;
+}
+
+/** Number for the next default name of a body ("Körper3"): the same rule as nextNumber over all bodies of the document. */
+export function nextBodyNumber(doc: Pick<HalfCubeDocument, "components">): number {
+  const bodies = doc.components.flatMap((c) => c.bodies);
+  return Math.max(bodies.length, ...bodies.map((b) => trailingNumber(b.name))) + 1;
 }

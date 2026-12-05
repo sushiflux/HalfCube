@@ -6,6 +6,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+// Every test starts Windows PowerShell once or several times (the longest test four times), and one start takes 0.7 to 1.5 seconds on a quiet
+// machine and about twice as long while other test files run in parallel. Vitest stops a test after 5 seconds by default, which the
+// four-start test already comes close to when nothing else runs. The limit of one test is therefore a multiple of the limit of one start
+// (the 60 seconds below): the checks stay as they are, only the clock is not what fails them.
+const START_LIMIT_MS = 60_000;
+const TEST_LIMIT_MS = 3 * START_LIMIT_MS;
 const script = join(import.meta.dirname, "..", "..", "..", "scripts", "build-installer.ps1");
 let dir: string;
 let notes: string;
@@ -23,12 +29,12 @@ function run(args: string[], env: Record<string, string> = {}) {
   const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-OutDir", join(dir, "out"), ...args], {
     encoding: "utf8",
     env: { ...process.env, GITHUB_REF: "", ...env },
-    timeout: 60_000,
+    timeout: START_LIMIT_MS,
   });
   return { status: r.status, text: `${r.stdout}\n${r.stderr}` };
 }
 
-describe.skipIf(process.platform !== "win32")("build-installer.ps1 refuses wrong parameter combinations before building", () => {
+describe.skipIf(process.platform !== "win32")("build-installer.ps1 refuses wrong parameter combinations before building", { timeout: TEST_LIMIT_MS }, () => {
   it("CI mode builds only nightly, beta and release and needs the release notes", () => {
     const dev = run(["-Ci", "-Channel", "dev", "-ReleaseNotes", notes]);
     expect(dev.status).not.toBe(0);
@@ -77,7 +83,7 @@ describe.skipIf(process.platform !== "win32")("build-installer.ps1 refuses wrong
 // The release job hands the script a GitHub token with write access for "vpk download". The npm builds, npx and the packager run
 // third-party code, so none of them may inherit it. Fake dotnet and npm on PATH stop the script at its first build step; the fake npm
 // writes what it sees of the token.
-describe.skipIf(process.platform !== "win32")("build-installer.ps1 keeps the GitHub token away from the build tools", () => {
+describe.skipIf(process.platform !== "win32")("build-installer.ps1 keeps the GitHub token away from the build tools", { timeout: TEST_LIMIT_MS }, () => {
   it("the first npm build runs without GITHUB_TOKEN in its environment", () => {
     const fakes = join(dir, "fakes");
     mkdirSync(fakes, { recursive: true });

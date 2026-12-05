@@ -9,6 +9,8 @@
 #include <cmath>
 #include <cstring>
 #include <numbers>
+#include <string>
+#include <utility>
 
 using namespace hc::sketch;
 
@@ -283,4 +285,82 @@ TEST_CASE("freedom: the motions the constraints leave free are as many as the de
         s.points = r.geometry.points;
         s.circles = r.geometry.circles;
     }
+}
+
+// ---------------------------------------------------------------------------------------------------- polygon
+
+namespace {
+
+// A regular n-gon about (cx, cy) with circumradius r, its corners a little off (as a hand would leave them), corner 0 at angle a0;
+// lines s0..s(n-1) in chain order, construction circle k through the corners and the polygon constraint "pg".
+Sketch polygonSketch(int n, double r, bool diameter) {
+    Sketch s;
+    s.points.push_back({"c", 0.1, -0.1});
+    for (int i = 0; i < n; ++i) {
+        const double a = 2.0 * std::numbers::pi * i / n + 0.01 * (i % 3);
+        s.points.push_back({"v" + std::to_string(i), r * std::cos(a) + 0.05 * (i % 2), r * std::sin(a)});
+    }
+    for (int i = 0; i < n; ++i) s.lines.push_back({"s" + std::to_string(i), "v" + std::to_string(i), "v" + std::to_string((i + 1) % n)});
+    s.circles = {{"k", "c", r, true}};
+    Constraint pg{"pg", ConstraintType::Polygon, {"k"}, 0.0, true};
+    for (int i = 0; i < n; ++i) pg.refs.push_back("s" + std::to_string(i));
+    s.constraints = {pg};
+    if (diameter) s.constraints.push_back({"dia", ConstraintType::Diameter, {"k"}, 2.0 * r, true});
+    return s;
+}
+
+} // namespace
+
+TEST_CASE("polygon: an inscribed hexagon is regular; dof 4, with the diameter 3 (position and turn)") {
+    for (const bool diameter : {false, true}) {
+        INFO("diameter " << diameter);
+        const SolveResult r = solve(polygonSketch(6, 10.0, diameter));
+        REQUIRE(r.status == SolveStatus::Solved);
+        CHECK(r.dof == (diameter ? 3 : 4));
+        CHECK(checkConstraints(r.geometry).maxResidual <= 1e-9);
+        CHECK(r.redundant.empty());
+        CHECK(r.partiallyRedundant.empty());
+        const double side = std::hypot(r.geometry.point("v1")->x - r.geometry.point("v0")->x, r.geometry.point("v1")->y - r.geometry.point("v0")->y);
+        CHECK(side == doctest::Approx(r.geometry.circles[0].radius).epsilon(1e-9));  // a regular hexagon's side is its circumradius
+        if (diameter) CHECK(r.geometry.circles[0].radius == doctest::Approx(10.0).epsilon(1e-12));
+        const FreedomReport f = analyseFreedom(r.geometry);
+        CHECK(f.analysed);
+        CHECK(f.freeMotions == r.dof);
+    }
+}
+
+TEST_CASE("polygon: a triangle solves; an extra equal on two sides is redundant and named; a broken chain is refused") {
+    const SolveResult tri = solve(polygonSketch(3, 10.0, true));
+    REQUIRE(tri.status == SolveStatus::Solved);
+    CHECK(tri.dof == 3);
+    CHECK(checkConstraints(tri.geometry).maxResidual <= 1e-9);
+
+    Sketch extra = polygonSketch(6, 10.0, true);
+    extra.constraints.push_back({"eq", ConstraintType::EqualLength, {"s0", "s3"}, 0.0, true});
+    const SolveResult r = solve(extra);
+    CHECK(r.status == SolveStatus::Redundant);
+    CHECK((contains(r.redundant, "eq") || contains(r.redundant, "pg")));
+
+    Sketch broken = polygonSketch(4, 10.0, false);
+    std::swap(broken.constraints[0].refs[2], broken.constraints[0].refs[3]);
+    CHECK_THROWS_AS(solve(broken), SketchError);
+    Sketch notCircle = polygonSketch(4, 10.0, false);
+    notCircle.constraints[0].refs[0] = "s0";
+    CHECK_THROWS_AS(solve(notCircle), SketchError);
+}
+
+TEST_CASE("polygon: outside a circle (its sides touch it: a second circle on the same centre and one tangent) dof 3") {
+    // As the application builds it: the corners on a construction circle through them, the sized circle on the same centre point,
+    // one side tangent to it, the diameter on the sized circle.
+    Sketch s = polygonSketch(6, 10.0, false);
+    const double apothem = 10.0 * std::cos(std::numbers::pi / 6.0);
+    s.circles.push_back({"in", "c", apothem, true});
+    s.constraints.push_back({"t0", ConstraintType::Tangent, {"s0", "in"}, 0.0, true});
+    s.constraints.push_back({"dia", ConstraintType::Diameter, {"in"}, 2.0 * apothem, true});
+    const SolveResult r = solve(s);
+    REQUIRE(r.status == SolveStatus::Solved);
+    CHECK(r.dof == 3);
+    CHECK(r.redundant.empty());
+    CHECK(checkConstraints(r.geometry).maxResidual <= 1e-9);
+    CHECK(r.geometry.circles[0].radius == doctest::Approx(10.0).epsilon(1e-9));
 }

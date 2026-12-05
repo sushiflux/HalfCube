@@ -19,7 +19,9 @@ import { Glyph } from "../ui/Glyph.tsx";
 import { currentVersion } from "../version.ts";
 import { AxisNavigator } from "./AxisNavigator.tsx";
 import { HomeButton, type HomeMenuProps } from "./HomeButton.tsx";
+import { OppositeButton } from "./OppositeButton.tsx";
 import { PaneHeader } from "./PaneHeader.tsx";
+import { attachSeeThroughKey } from "./see-through-key.ts";
 import { createViewport } from "./index.ts";
 import { paneChrome } from "./pane-chrome.ts";
 import type { AxisLabelMode } from "./navigator-model.ts";
@@ -228,6 +230,12 @@ export function ViewportView({
     group?.setWheelZoomDirection(wheelZoom);
   }, [group, wheelZoom]);
 
+  // The see-through look while the right Alt key (AltGr) is held (see-through-key.ts): every view, in sketch mode too. Display only.
+  useEffect(() => {
+    if (!group) return;
+    return attachSeeThroughKey((on) => group.setSeeThrough(on));
+  }, [group]);
+
   // A new object with the same values must not count as a change: compare by content.
   const graphicsKey = graphics ? JSON.stringify(graphics) : "";
   useEffect(() => {
@@ -373,11 +381,11 @@ function Pane({ pane, group, hostRef, active, sketch, sketchOpen, multi, solo, a
         ) : null}
         {vp && showNavigator ? (
           <div className="pointer-events-none absolute top-3 right-3 z-[1] flex items-start" data-testid={`view-controls-${pane.slot}`}>
-            {chrome.home ? (
-              <div className="mt-[26px]">
-                <HomeButton pane={vp} menu={homeMenu} />
-              </div>
-            ) : null}
+            {/* Beside the navigator's square (the arrows' band above it is skipped): Home, and under it the button "Gegenseite". */}
+            <div className="mt-[26px] flex flex-col items-start gap-1">
+              {chrome.home ? <HomeButton pane={vp} menu={homeMenu} /> : null}
+              <OppositeButton viewport={vp} locked={pane.locked} />
+            </div>
             <AxisNavigator viewport={vp} labels={axisLabels} size={chrome.navigatorSize} locked={pane.locked} />
           </div>
         ) : null}

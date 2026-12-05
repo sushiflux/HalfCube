@@ -1,6 +1,7 @@
 // Errors the engine client rejects with. Every one carries the complete cause in message; raw engine text is in
 // detail / info.diagnostics and meant for "technical details", never as the headline.
 import type { ErrorMessage, LimitDetail } from "./generated/protocol.ts";
+import type { StrikeCause, StrikeRecord } from "./hang-guard.ts";
 import type { ExitInfo } from "./transport.ts";
 
 /** The engine answered a command with an error message. */
@@ -63,3 +64,52 @@ export const isCrashed = (e: unknown): e is EngineCrashedError => e instanceof E
 export const isSuperseded = (e: unknown): e is EngineSupersededError => e instanceof EngineSupersededError;
 /** The command was cancelled (by cancel() or because the engine stopped it). */
 export const isCancelled = (e: unknown): boolean => e instanceof EngineCommandError && e.code === "cancelled";
+
+/**
+ * The client did not send the request: work with exactly this content hung or ended the engine HANG_GUARD_THRESHOLD
+ * times in this program run (hang-guard.ts). Sending it again would only restart the engine again.
+ */
+export class EngineRefusedError extends Error {
+  readonly commandType: string;
+  readonly fingerprint: string;
+  readonly strikes: number;
+  readonly causes: StrikeCause[];
+
+  constructor(record: StrikeRecord) {
+    const causes = record.causes.map((c, i) => `(${i + 1}) ${c.kind}${c.userCancelled ? " after a cancel" : ""}: ${c.message}`).join(" ");
+    super(
+      `The command "${record.type}" with content checksum ${record.fingerprint} was not sent: the same work stopped the engine ` +
+        `${record.strikes} times in this program run. ${causes}`,
+    );
+    this.name = "EngineRefusedError";
+    this.commandType = record.type;
+    this.fingerprint = record.fingerprint;
+    this.strikes = record.strikes;
+    this.causes = record.causes;
+  }
+}
+
+/**
+ * The user cancelled the request (EngineClient.cancel with user: true). restarted: the engine did not stop it in time and
+ * was restarted (info is the exit report); otherwise the engine stopped it itself.
+ */
+export class EngineUserCancelledError extends Error {
+  readonly requestId: number;
+  readonly restarted: boolean;
+  readonly info: ExitInfo | undefined;
+
+  constructor(requestId: number, info?: ExitInfo) {
+    super(
+      info
+        ? `Request ${requestId} was cancelled by the user; the engine did not stop it in time and was restarted (${info.message})`
+        : `Request ${requestId} was cancelled by the user.`,
+    );
+    this.name = "EngineUserCancelledError";
+    this.requestId = requestId;
+    this.restarted = info !== undefined;
+    this.info = info;
+  }
+}
+
+export const isRefused = (e: unknown): e is EngineRefusedError => e instanceof EngineRefusedError;
+export const isUserCancelled = (e: unknown): e is EngineUserCancelledError => e instanceof EngineUserCancelledError;

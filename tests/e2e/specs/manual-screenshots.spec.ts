@@ -9,121 +9,21 @@
 // The states come from the dev-only demo updater (?updates-demo=..., app/src/updates/demo-bridge.ts), which shows made-up versions and
 // texts only. Theme "Präzision", light, device scale 2, one image set per language with the UI in that language. Every figure shows
 // only the part that is explained, with some surroundings; the first one carries a frame around the explained control.
-import { join } from "node:path";
-import { mkdirSync, writeFileSync } from "node:fs";
-import type { CDPSession, Locator, Page } from "@playwright/test";
-import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
-import { settleMotion } from "../support/layout.ts";
-import { repoRoot } from "../support/paths.ts";
-
-const languages = ["de", "en"] as const;
-type Lang = (typeof languages)[number];
-
-const out = process.env.HALFCUBE_MANUAL_SHOTS;
-const targetDir = (lang: Lang): string => (out === "1" ? join(repoRoot, "docs", "handbuch", lang, "bilder") : join(out ?? "", lang));
-
-/** The frame colour of the marker; not a theme colour, so it stays visible on every surface. */
-const MARK = "#F97316";
-const VIEWPORT = { width: 1280, height: 800 } as const;
-
-/** What the program does before each page: the update-check setting named by `e2e-check` in the address ("manual" = automatic checks off). */
-async function installCheckSetting(page: Page): Promise<void> {
-  // The page is shared by the tests of a worker and an init script cannot be removed again, so it only acts on an address that asks for it.
-  await page.addInitScript(() => {
-    const wanted = /[?&]e2e-check=(\w+)/.exec(location.search)?.[1];
-    if (wanted) localStorage.setItem("halfcube.settings.updateCheck", wanted);
-  });
-}
-
-/** Opens the main window in `lang`, in the look of the manual, with the 1280 x 800 viewport at scale 2. */
-async function openMain(app: AppUnderTest, cdp: CDPSession, lang: Lang, search: string, check: "manual" | "start" = "manual"): Promise<void> {
-  const { page } = app;
-  await app.open(`?screen=main&lang=${lang}&theme=praezision&mode=light&updates-look=windows&e2e-check=${check}&${search}`);
-  await cdp.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 2, mobile: false });
-  await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
-  await expect(page.getByTestId("status-early")).toBeVisible({ timeout: 30_000 });
-  await page.mouse.move(2, 2);
-}
-
-/** Waits until fonts are loaded and two frames were drawn, so dialogs and marks are in their final state. */
-async function settle(page: Page): Promise<void> {
-  await settleMotion(page);
-}
-
-/** The picture of a rectangle of the page in device pixels (scale 2), through the DevTools protocol. */
-async function capture(cdp: CDPSession, rect: { x: number; y: number; width: number; height: number }): Promise<Buffer> {
-  const { data } = await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...rect, scale: 1 } });
-  return Buffer.from(data, "base64");
-}
-
-/** A screenshot of `target` plus `pad` CSS pixels on every side (the surroundings that show where the thing sits). */
-async function around(cdp: CDPSession, target: Locator, pad: number): Promise<Buffer> {
-  const box = await target.boundingBox();
-  if (!box) throw new Error("The element to capture has no box.");
-  const x = Math.max(0, box.x - pad);
-  const y = Math.max(0, box.y - pad);
-  return capture(cdp, { x, y, width: Math.min(VIEWPORT.width - x, box.width + 2 * pad), height: Math.min(VIEWPORT.height - y, box.height + 2 * pad) });
-}
-
-/** Draws a rounded frame around `target` (above everything, no pointer events); the next navigation removes it. */
-async function frame(page: Page, target: Locator): Promise<void> {
-  const box = await target.boundingBox();
-  if (!box) throw new Error("The element to mark has no box.");
-  await page.evaluate(
-    ({ b, color }) => {
-      const el = document.createElement("div");
-      el.id = "manual-shot-frame";
-      el.style.cssText = `position:fixed;left:${b.x - 4}px;top:${b.y - 4}px;width:${b.width + 8}px;height:${b.height + 8}px;border:3px solid ${color};border-radius:10px;pointer-events:none;z-index:2147483647`;
-      document.body.appendChild(el);
-    },
-    { b: box, color: MARK },
-  );
-}
-
-/**
- * Puts PNG images next to each other (row) or below each other (column) on a white sheet laid over the page, and shoots the sheet.
- * Built with DOM calls (the page's content security policy allows no inline style attribute in markup); the next navigation removes it.
- */
-async function compose(page: Page, cdp: CDPSession, images: Buffer[], direction: "row" | "column", gap: number): Promise<Buffer> {
-  await page.evaluate(
-    async ({ sources, direction: flow, gap: space }) => {
-      const sheet = document.createElement("div");
-      sheet.id = "manual-shot-sheet";
-      Object.assign(sheet.style, { position: "fixed", left: "0", top: "0", zIndex: "2147483647", display: "inline-flex", flexDirection: flow, gap: `${space}px`, padding: `${space}px`, background: "#fff", alignItems: "flex-start" });
-      const imgs = sources.map((src) => {
-        const img = document.createElement("img");
-        img.src = src;
-        sheet.appendChild(img);
-        return img;
-      });
-      document.body.appendChild(sheet);
-      await Promise.all(imgs.map((i) => i.decode()));
-      // The images are device-scale 2 bitmaps; shown at half their pixel size they match the page again.
-      for (const i of imgs) i.style.width = `${i.naturalWidth / 2}px`;
-    },
-    { sources: images.map((b) => `data:image/png;base64,${b.toString("base64")}`), direction, gap },
-  );
-  const box = await page.locator("#manual-shot-sheet").boundingBox();
-  if (!box) throw new Error("The composed sheet has no box.");
-  if (box.width > VIEWPORT.width || box.height > VIEWPORT.height) throw new Error(`The composed sheet (${box.width} x ${box.height}) does not fit the ${VIEWPORT.width} x ${VIEWPORT.height} viewport.`);
-  return capture(cdp, box);
-}
+import { expect, test } from "../support/fixtures.ts";
+import { around, capture, compose, frame, languages, manualDisabled, openMain, saver, settle } from "../support/manual-shots.ts";
 
 test.describe("manual figures: updates", () => {
-  test.skip(out === undefined || out === "", "only when HALFCUBE_MANUAL_SHOTS is set");
+  test.skip(manualDisabled, "only when HALFCUBE_MANUAL_SHOTS is set");
   test.setTimeout(240_000);
 
   for (const lang of languages) {
     test(`figures of the update chapters (${lang})`, async ({ app }) => {
       const { page } = app;
-      const dir = targetDir(lang);
-      mkdirSync(dir, { recursive: true });
-      await installCheckSetting(page);
+      const save = saver(lang);
       const cdp = await page.context().newCDPSession(page);
       await page.emulateMedia({ reducedMotion: "reduce" });
-      const save = (name: string, body: Buffer) => writeFileSync(join(dir, `${name}.png`), body);
       const icon = page.getByTestId("about-button");
-      const open = (search: string, check: "manual" | "start" = "manual") => openMain(app, cdp, lang, search, check);
+      const open = (search: string, check: "manual" | "start" = "manual") => openMain(app, cdp, lang, search, { check });
 
       try {
         // Figure 1: the dot on the "i", framed, with the neighbouring buttons of the title bar.

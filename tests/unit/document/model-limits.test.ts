@@ -227,6 +227,6 @@ describe("a file over a limit is refused with the limit (HC-FILE-006)", () => {
     const counts = fileProblemText(makeState("de").t, "de", {
       ...problemFromDocumentCheck([], "Halter.hcube", undefined, { detail: { what: "sketchConstraints", actual: 10_001, allowed: 10_000 }, lengthUnit: "mm" }),
     });
-    expect(counts.text).toContain("Anzahl der Abhängigkeiten und Maße einer Skizze, gefunden 10.001, erlaubt 10.000");
+    expect(counts.text).toContain("Anzahl der Abhängigkeiten, Maße und Anordnungsgleichungen einer Skizze, gefunden 10.001, erlaubt 10.000");
   });
 });

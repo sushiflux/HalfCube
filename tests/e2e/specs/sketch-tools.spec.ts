@@ -474,17 +474,33 @@ test("two parallel lines (their distance, not an angle), and a point and a line"
   expect(parallel.refs).toEqual([r.bottom.id, r.top.id]);
   expect(parallel.measured).toBeCloseTo(r.b.maxV - r.b.minV, 6);
 
-  // A free line inside the rectangle: its end point is a point of the sketch.
+  // A free line inside the rectangle (the rectangle is about 100 x 66 px, so 40 px below its middle would be a few pixels outside it and
+  // take the snap point of the bottom edge): its end point is a point of the sketch.
   await page.getByTestId("tool-line").click();
-  await click(page, await at(page, r.midU, r.midV, 0, 40));
-  await click(page, await at(page, r.midU, r.midV, 60, 40));
+  // The two ends lie at places that no constraint symbol covers (a symbol takes the click).
+  const freeSpot = async (offsets: number[]) => {
+    for (const dx of offsets) {
+      const q = await at(page, r.midU, r.midV, dx, 10);
+      const covered = await page.evaluate(([x, y]) => document.elementsFromPoint(x, y).some((e) => e.closest("button[data-testid^='constraint-']") !== null), [q.x, q.y] as const);
+      if (!covered) return q;
+    }
+    throw new Error("every candidate place is covered by a constraint symbol");
+  };
+  await click(page, await freeSpot([-20, -30, -10]));
+  await click(page, await freeSpot([46, 44, 6, 0]));
   await expect.poll(async () => (await readView(page)).lines.length).toBe(5);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   const free = (await readView(page)).lines.at(-1)!;
   const end = (await readView(page)).points.find((q) => q.id === free.p2)!;
   // The right half of the bottom edge: the extension lines of the dimension above lie on its left half.
-  await pickAndPlace(page, await at(page, end.x, end.y), await at(page, r.b.maxU - 8, r.b.minV));
+  // A place on the bottom edge that no constraint symbol (the corner's, the edge's) covers.
+  let onEdge = await at(page, r.b.maxU - 8, r.b.minV);
+  for (const back of [8, 16, 24, 32, 40]) {
+    onEdge = await at(page, r.b.maxU - back, r.b.minV);
+    if (await page.evaluate(([x, y]) => !document.elementsFromPoint(x, y).some((e) => e.closest("button[data-testid^='constraint-']") !== null), [onEdge.x, onEdge.y] as const)) break;
+  }
+  await pickAndPlace(page, await at(page, end.x, end.y), onEdge);
   await click(page, await at(page, r.b.maxU, r.midV, 90, 0));
   const input = page.getByTestId("dim-input");
   await expect(input).toBeVisible();
@@ -515,6 +531,30 @@ async function ownersRectangle(page: Page): Promise<{ start: { x: number; y: num
   // "under" is also the state with only the width applied (3 degrees of freedom); wait for both sizes, so a read of the view is not early.
   await expect.poll(async () => (await readView(page)).dof).toBe(2);
   return { start };
+}
+
+/**
+ * Where elements stand in the content of the column under the axis navigator, rounded to a hundredth of a pixel. The column scrolls when what is in it does not fit the
+ * height of the window, and opening the list scrolls it into sight: that is no movement of the palette, so the scroll of every ancestor is added back (the position
+ * in the content is what must not change).
+ */
+async function contentBoxes(page: Page, ids: string[]): Promise<Record<string, { x: number; y: number; width: number; height: number }>> {
+  return page.evaluate((list) => {
+    const hundredth = (n: number) => Math.round(n * 100) / 100;
+    return Object.fromEntries(
+      list.map((id) => {
+        const el = document.querySelector(`[data-testid='${id}']`)!;
+        const r = el.getBoundingClientRect();
+        let x = r.x;
+        let y = r.y;
+        for (let a = el.parentElement; a; a = a.parentElement) {
+          x += a.scrollLeft;
+          y += a.scrollTop;
+        }
+        return [id, { x: hundredth(x), y: hundredth(y), width: hundredth(r.width), height: hundredth(r.height) }];
+      }),
+    );
+  }, ids);
 }
 
 /** Opens the list behind the chip of "what is still missing" (it is collapsed in every sketch session). */
@@ -614,8 +654,7 @@ test("what is still missing: a corner on the origin by a coincidence also makes 
 
 test("what is still missing: a free rectangle lists its position, width and height; the palette never moves", async ({ app }) => {
   const page = await openSketch(app);
-  const palette = page.getByTestId("sketch-palette");
-  const empty = (await palette.boundingBox())!;
+  const empty = await contentBoxes(page, ["sketch-palette"]);
   await expect(page.getByTestId("missing-chip")).toHaveCount(0); // nothing drawn: no chip
   await page.getByTestId("tool-rectangle").click();
   const from = await at(page, 0, 0, -60, 40);
@@ -631,7 +670,7 @@ test("what is still missing: a free rectangle lists its position, width and heig
   await expect(page.getByTestId("missing-length")).toHaveCount(2);
   await expect(page.getByTestId("missing-length").nth(0)).toContainText("Width free: The width of Rectangle 1");
   await expect(page.getByTestId("missing-length").nth(1)).toContainText("Height free: The height of Rectangle 1");
-  expect(await palette.boundingBox()).toEqual(empty);
+  expect(await contentBoxes(page, ["sketch-palette"])).toEqual(empty);
   await page.getByTestId("missing-length").nth(0).click();
   await expect(page.getByTestId("missing-length").nth(0)).toHaveAttribute("data-elements", /l\d+ l\d+/);
   expect(app.errors).toEqual([]);
@@ -641,15 +680,14 @@ test("what is still missing: collapsed by default, expands by click, Enter and S
   const page = await openSketch(app);
   await ownersRectangle(page);
   const chip = page.getByTestId("missing-chip");
-  const finish = page.getByTestId("finish-sketch-palette");
-  const palette = page.getByTestId("sketch-palette");
   await expect(chip).toHaveAttribute("aria-expanded", "false");
   await expect(chip).toHaveAttribute("data-state", "open"); // free position is no error: no triangle
-  const before = { palette: await palette.boundingBox(), finish: await finish.boundingBox(), chip: await chip.boundingBox() };
+  const ids = ["sketch-palette", "finish-sketch-palette", "missing-chip"];
+  const before = await contentBoxes(page, ids);
   await chip.click();
   await expect(chip).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByTestId("sketch-missing")).toBeVisible();
-  expect({ palette: await palette.boundingBox(), finish: await finish.boundingBox(), chip: await chip.boundingBox() }).toEqual(before);
+  expect(await contentBoxes(page, ids)).toEqual(before);
   await chip.click();
   await expect(page.getByTestId("sketch-missing")).toHaveCount(0);
   // The keyboard: focus the chip, Enter opens, Space closes, Esc closes.
@@ -663,7 +701,7 @@ test("what is still missing: collapsed by default, expands by click, Enter and S
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("sketch-missing")).toHaveCount(0);
   await expect(chip).toHaveAttribute("aria-expanded", "false");
-  expect({ palette: await palette.boundingBox(), finish: await finish.boundingBox() }).toEqual({ palette: before.palette, finish: before.finish });
+  expect(await contentBoxes(page, ids)).toEqual(before);
   // It never opens by itself: a new edit leaves it collapsed.
   await page.getByTestId("tool-circle").click();
   await click(page, await at(page, 0, 0, -200, 100));
@@ -1616,7 +1654,7 @@ for (const lang of ["en", "de"] as const) {
       finish: page.getByTestId("finish-sketch"),
       toolRectangle: page.getByTestId("tool-rectangle"),
       toolDimension: page.getByTestId("tool-dimension"),
-      toolPointOnCurve: page.getByTestId("tool-pointOnCurve"),
+      toolTangent: page.getByTestId("tool-tangent"),
     };
     await expect(page.getByTestId("tool-rectangle")).toContainText(w.rectangle);
     await expectNoHorizontalOverflow(page, "sketch tools");

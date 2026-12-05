@@ -35,8 +35,15 @@ export class FakeTransport implements EngineTransport {
     this.autoReply?.(cmd, this);
   }
 
+  /** Targets the client announced as user cancels (watchCancel), in order. */
+  watched: number[] = [];
+
   kill(): void {
     this.killed = true;
+  }
+
+  watchCancel(target: number): void {
+    this.watched.push(target);
   }
 
   /** The engine says something. */

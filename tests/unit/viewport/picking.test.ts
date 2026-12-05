@@ -180,6 +180,9 @@ describe("choosing one thing", () => {
       : kind === "profile" ? { kind, sketchId: "s", regionId: "r" } as const
       : kind === "body" ? { kind, bodyId: "b" } as const
       : kind === "component" ? { kind, componentId: "c" } as const
+      : kind === "vertex" ? { kind, bodyId: "b", vertexId: 4 } as const
+      : kind === "construction" ? { kind, stepId: "k1" } as const
+      : kind === "sketchPoint" ? { kind, sketchId: "s", pointId: "p1" } as const
       : { kind, plane: "xy" } as const;
     return { ref, point: [0, 0, 0], depth, distancePx: 0 };
   };
@@ -211,5 +214,30 @@ describe("choosing one thing", () => {
 
   it("nothing under the pointer gives nothing", () => {
     expect(choosePick({ sketch: null, edge: null, face: null, plane: null }, 1)).toBeNull();
+  });
+
+  it("a corner beats the sketch line and the edge it lies on, and an edge still beats the face", () => {
+    const base = { sketch: cand("sketch", 100), edge: cand("edge", 100), face: cand("face", 100), plane: null };
+    expect(choosePick({ ...base, vertex: cand("vertex", 100) }, 1)?.ref.kind).toBe("vertex");
+    expect(choosePick({ ...base, vertex: null }, 1)?.ref.kind).toBe("sketch");
+    expect(choosePick({ sketch: null, edge: cand("edge", 100), face: cand("face", 100), plane: null }, 1)?.ref.kind).toBe("edge");
+  });
+
+  it("the caller decides whether a corner is hidden (its own line of sight), so choosePick takes a given corner even if the pointer's solid is nearer", () => {
+    expect(choosePick({ sketch: null, edge: null, face: cand("face", 80), plane: null, vertex: cand("vertex", 100) }, 1)?.ref.kind).toBe("vertex");
+  });
+
+  it("construction points rank with corners, axes with lines, planes with the origin planes (the nearer one wins; a face beats both)", () => {
+    const none = { sketch: null, edge: null, face: null, plane: null };
+    expect(choosePick({ ...none, edge: cand("edge", 100), constructionPoint: cand("construction", 100) }, 1)?.ref.kind).toBe("construction");
+    expect(choosePick({ ...none, sketch: cand("sketch", 100), constructionAxis: cand("construction", 100) }, 1)?.ref.kind).toBe("sketch");
+    expect(choosePick({ ...none, edge: cand("edge", 100), constructionAxis: cand("construction", 100) }, 1)?.ref.kind).toBe("construction");
+    expect(choosePick({ ...none, plane: cand("plane", 90), constructionPlane: cand("construction", 70) }, 1)?.ref.kind).toBe("construction");
+    expect(choosePick({ ...none, plane: cand("plane", 50), constructionPlane: cand("construction", 70) }, 1)?.ref.kind).toBe("plane");
+    expect(choosePick({ ...none, face: cand("face", 100), constructionPlane: cand("construction", 70) }, 1)?.ref.kind).toBe("face");
+  });
+
+  it("construction axes behind a solid are not picked", () => {
+    expect(choosePick({ sketch: null, edge: null, face: cand("face", 100), plane: null, constructionAxis: cand("construction", 140) }, 1)?.ref.kind).toBe("face");
   });
 });

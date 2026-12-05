@@ -1,0 +1,289 @@
+{
+  "name": "solve-face-split",
+  "recordedWith": {
+    "engine": "v2026.11.14.8.191",
+    "platform": "native",
+    "os": "windows-x64"
+  },
+  "command": {
+    "type": "sketch.solve",
+    "sketch": {
+      "points": [
+        {
+          "id": "q4",
+          "x": 20,
+          "y": 0
+        },
+        {
+          "id": "q5",
+          "x": 20,
+          "y": 40
+        }
+      ],
+      "lines": [
+        {
+          "id": "n2",
+          "p1": "q4",
+          "p2": "q5",
+          "construction": false
+        }
+      ],
+      "circles": [],
+      "constraints": [
+        {
+          "id": "k13",
+          "kind": "pointOnCurve",
+          "refs": [
+            "q4",
+            "@edge:f2:end:l1"
+          ]
+        },
+        {
+          "id": "k14",
+          "kind": "pointOnCurve",
+          "refs": [
+            "q5",
+            "@edge:f2:end:l3"
+          ]
+        },
+        {
+          "id": "k15",
+          "kind": "vertical",
+          "refs": [
+            "n2"
+          ]
+        },
+        {
+          "id": "d11",
+          "kind": "distance",
+          "refs": [
+            "@edge:f2:end:l2"
+          ],
+          "value": {
+            "value": 40,
+            "unit": "mm"
+          },
+          "driving": false,
+          "label": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      ]
+    },
+    "plane": {
+      "kind": "bodyFace",
+      "face": {
+        "body": "b1",
+        "face": "f2:end"
+      },
+      "up": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      }
+    },
+    "frame": {
+      "origin": {
+        "x": 0,
+        "y": 0,
+        "z": 10
+      },
+      "u": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "v": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      },
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      }
+    },
+    "projected": {
+      "points": [
+        {
+          "id": "@vertex:f2:end:p1",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "@vertex:f2:end:p2",
+          "x": 60,
+          "y": 0
+        },
+        {
+          "id": "@vertex:f2:end:p3",
+          "x": 60,
+          "y": 40
+        },
+        {
+          "id": "@vertex:f2:end:p4",
+          "x": 0,
+          "y": 40
+        }
+      ],
+      "lines": [
+        {
+          "id": "@edge:f2:end:l1",
+          "p1": "@vertex:f2:end:p1",
+          "p2": "@vertex:f2:end:p2"
+        },
+        {
+          "id": "@edge:f2:end:l2",
+          "p1": "@vertex:f2:end:p2",
+          "p2": "@vertex:f2:end:p3"
+        },
+        {
+          "id": "@edge:f2:end:l3",
+          "p1": "@vertex:f2:end:p3",
+          "p2": "@vertex:f2:end:p4"
+        },
+        {
+          "id": "@edge:f2:end:l4",
+          "p1": "@vertex:f2:end:p4",
+          "p2": "@vertex:f2:end:p1"
+        }
+      ],
+      "circles": [],
+      "arcs": []
+    },
+    "profiles": true
+  },
+  "reply": {
+    "type": "sketchSolveResult",
+    "replyTo": null,
+    "status": "solved",
+    "dof": 1,
+    "points": [
+      {
+        "id": "q4",
+        "x": 20,
+        "y": 0
+      },
+      {
+        "id": "q5",
+        "x": 20,
+        "y": 40
+      }
+    ],
+    "circles": [],
+    "entities": {
+      "n2": "under",
+      "q4": "under",
+      "q5": "under"
+    },
+    "constraints": {
+      "d11": "ok",
+      "k13": "ok",
+      "k14": "ok",
+      "k15": "ok"
+    },
+    "conflicting": [],
+    "redundant": [],
+    "partiallyRedundant": [],
+    "reference": {
+      "d11": 40
+    },
+    "profiles": [
+      {
+        "key": "@edge:f2:end:l1[@vertex:f2:end:p1~q4],@edge:f2:end:l3[q5~@vertex:f2:end:p4],@edge:f2:end:l4,n2",
+        "outer": [
+          "@edge:f2:end:l1",
+          "n2",
+          "@edge:f2:end:l3",
+          "@edge:f2:end:l4"
+        ],
+        "holes": [],
+        "area": 800,
+        "determined": false,
+        "fill": {
+          "positions": {
+            "offset": 0,
+            "byteLength": 32
+          },
+          "indices": {
+            "offset": 32,
+            "byteLength": 24
+          },
+          "triangleCount": 2
+        },
+        "loops": [
+          {
+            "offset": 64,
+            "byteLength": 32
+          }
+        ]
+      },
+      {
+        "key": "@edge:f2:end:l1[q4~@vertex:f2:end:p2],@edge:f2:end:l2,@edge:f2:end:l3[@vertex:f2:end:p3~q5],n2",
+        "outer": [
+          "@edge:f2:end:l1",
+          "@edge:f2:end:l2",
+          "@edge:f2:end:l3",
+          "n2"
+        ],
+        "holes": [],
+        "area": 1600,
+        "determined": false,
+        "fill": {
+          "positions": {
+            "offset": 96,
+            "byteLength": 32
+          },
+          "indices": {
+            "offset": 128,
+            "byteLength": 24
+          },
+          "triangleCount": 2
+        },
+        "loops": [
+          {
+            "offset": 160,
+            "byteLength": 32
+          }
+        ]
+      }
+    ],
+    "freedom": [
+      {
+        "kind": "position",
+        "shape": "line",
+        "moves": 1,
+        "elements": [
+          "n2"
+        ]
+      }
+    ],
+    "frame": {
+      "origin": {
+        "x": 0,
+        "y": 0,
+        "z": 10
+      },
+      "u": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "v": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      },
+      "normal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      }
+    },
+    "profilesMs": 0.4421,
+    "timeMs": 0.5783
+  },
+  "payload": "solve-face-split.bin"
+}

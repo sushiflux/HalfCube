@@ -2,14 +2,19 @@
 //
 //   one line                      its length (a click into empty space places it)
 //   one circle                    its diameter (a click into empty space places it)
+//   one arc                       by where the label is held: inside its wedge (centre to rim) the radius, beyond the rim in that
+//                                 wedge the length of the arc, on the side without the arc the diameter of its circle
+//   one ellipse or elliptical arc the semi-axis whose end is nearer to the click (else the one the label is held along): the major
+//                                 or the minor radius
 //   point and point               the distance, or the horizontal or vertical distance, depending on where the label is held
 //   two lines                     the angle in the sector the label is held in; two parallel lines: their distance
 //   point or circle centre / line, point / circle rim, line / circle rim, circle rim / circle rim
 //                                 the shortest distance (a perpendicular for a line); a circle centre is a point, a click on
-//                                 the rim of a circle measures from the rim
+//                                 the rim of a circle measures from the rim; an arc is its circle here (its rim, or its centre as a
+//                                 point). An ellipse has no distance: it takes no partner.
 //
 // After the first pick a click on another line, circle or point picks the partner; a click into empty space places what the
-// first pick alone means (length, diameter). Once the pair is complete a click places the label. The value box opens with the
+// first pick alone means (length, diameter, radius, semi-axis). Once the pair is complete a click places the label. The value box opens with the
 // measured value; typing previews the sketch and Enter commits one undo step.
 //
 // The dimension is added with its current value first, so typing can move the sketch live. When the sketch already fixes that
@@ -27,21 +32,35 @@ import type { UndoGroup } from "../../document/store.ts";
 import type { DimensionKind } from "../../document/types.ts";
 import { SKETCH_ORIGIN } from "../../document/types.ts";
 import type { SketchHit, SketchPreview } from "../../viewport/sketch/types.ts";
-import { refOfHit } from "./constraint-tool.ts";
+import { isFixedId, refOfHit } from "./constraint-tool.ts";
 import type { P } from "./geometry.ts";
-import { measureDimension, pointAt, pointPairKind } from "./measure.ts";
+import { arcDimensionKind, circleOf, ellipseAxisKind, lineOf, measureDimension, pointAt, pointPairKind } from "./measure.ts";
 import { BaseTool, type Ghost, type Pointer, type PromptId } from "./tool.ts";
 
+/** How far beyond its rim (px) a label held in the wedge of an arc still means the radius: beyond that it is the length of the arc. */
+const ARC_RIM_MARGIN_PX = 8;
+
 interface Pick {
-  /** Engine reference: "p3", "l4", "c2" or "@origin". */
+  /** Engine reference: "p3", "l4", "c2", "r5", "e6" (also an elliptical arc, "u7") or "@origin". */
   id: string;
-  kind: "point" | "line" | "circle";
+  kind: "point" | "line" | "circle" | "arc" | "ellipse";
+  /** Where the click hit an ellipse (sketch coordinates): which of its semi-axes is meant. */
+  at?: P;
 }
 
-/** What a click picks for a dimension: points (a circle's centre too), the origin, lines and circles' rims (the axes are no dimension targets). */
+/**
+ * What a click picks for a dimension: points (a circle's or arc's centre too), the origin, lines, the rims of circles and arcs, ellipses and
+ * elliptical arcs (the axes are no dimension targets; splines, conics and texts have no dimension of this kind).
+ */
 function pickOf(hit: SketchHit | null): Pick | null {
   const ref = refOfHit(hit);
-  return ref && ref.kind !== "axis" ? { id: ref.id, kind: ref.kind } : null;
+  if (!ref) return null;
+  if (ref.kind === "point" || ref.kind === "line" || ref.kind === "circle" || ref.kind === "arc") return { id: ref.id, kind: ref.kind };
+  if (ref.kind === "ellipse" || ref.kind === "ellipseArc") {
+    const at: P | undefined = hit !== null && "u" in hit ? [hit.u, hit.v] : undefined;
+    return { id: ref.id, kind: "ellipse", ...(at ? { at } : {}) };
+  }
+  return null;
 }
 
 /** What the picks and the label position mean: the dimension to place and its measured value (mm or degrees). */
@@ -71,17 +90,23 @@ export class DimensionTool extends BaseTool {
     const [a] = this.picks;
     if (!a) return "dimensionFirst";
     if (this.picks.length === 2) return "dimensionPlace";
-    return a.kind === "point" ? "dimensionSecond" : a.kind === "line" ? "dimensionLine" : "dimensionCircle";
+    return a.kind === "point" ? "dimensionSecond" : a.kind === "line" ? "dimensionLine" : a.kind === "arc" ? "dimensionArc" : a.kind === "ellipse" ? "dimensionEllipse" : "dimensionCircle";
   }
 
-  /** Whether `b` can be the partner of `a`: another thing, and not the circle's own centre or a line's own end point. */
+  /** Whether `b` can be the partner of `a`: another thing, and not the circle's own centre, an arc's own points or a line's own end point. */
   private canPair(a: Pick, b: Pick): boolean {
     if (a.id === b.id) return false;
+    // The engine measures no distance to an ellipse.
+    if (a.kind === "ellipse" || b.kind === "ellipse") return false;
     const view = this.ctx.view();
     const owns = (x: Pick, y: Pick): boolean => {
-      if (x.kind === "circle" && y.kind === "point") return view.circles.find((c) => c.id === x.id)?.center === y.id;
+      if (x.kind === "circle" && y.kind === "point") return circleOf(view, x.id)?.center === y.id;
+      if (x.kind === "arc" && y.kind === "point") {
+        const arc = view.arcs.find((r) => r.id === x.id);
+        return arc !== undefined && (arc.center === y.id || arc.start === y.id || arc.end === y.id);
+      }
       if (x.kind === "line" && y.kind === "point") {
-        const l = view.lines.find((q) => q.id === x.id);
+        const l = lineOf(view, x.id);
         return l !== undefined && (l.p1 === y.id || l.p2 === y.id);
       }
       return false;
@@ -99,7 +124,21 @@ export class DimensionTool extends BaseTool {
       const value = measureDimension(view, kind, refs);
       return value === null ? null : { kind, refs, value };
     };
-    if (!b) return a.kind === "circle" ? measured("diameter", ids) : a.kind === "line" ? measured("distance", ids) : null;
+    if (!b) {
+      if (a.kind === "circle") return measured("diameter", ids);
+      if (a.kind === "line") return measured("distance", ids);
+      if (a.kind === "arc") {
+        const arc = geometryOf(view).arc?.(a.id);
+        if (!arc) return null;
+        return measured(arcDimensionKind(arc, label, ARC_RIM_MARGIN_PX / this.ctx.pxPerMm()), ids);
+      }
+      if (a.kind === "ellipse") {
+        const ellipse = geometryOf(view).ellipse?.(a.id);
+        if (!ellipse) return null;
+        return measured(ellipseAxisKind(ellipse, a.at, label), ids);
+      }
+      return null;
+    }
     if (a.kind === "point" && b.kind === "point") {
       const pa = pointAt(view, a.id);
       const pb = pointAt(view, b.id);
@@ -177,10 +216,23 @@ export class DimensionTool extends BaseTool {
     let group: UndoGroup | null = null;
     let handedOver = false;
     try {
+      // Only fixed geometry (edges and corners of the face, the origin, the axes): the value is given, so the dimension can only
+      // measure. It is made a reference dimension at once, without a value box and without the refusal of a driving one.
+      if (refs.every(isFixedId)) {
+        this.picks = [];
+        const made = await this.ctx.run(
+          { kind: "dimension", dimension: { dimKind: kind, refs, label, value: null } },
+          () => this.ctx.editor.addDimension(kind, refs, null, label, { driving: false }),
+        );
+        if (made.ok) this.ctx.notify("fixedReference");
+        return;
+      }
       group = this.ctx.editor.beginGroup();
       const outcome = await this.ctx.run(
         { kind: "dimension", dimension: { dimKind: kind, refs, label, value: null } },
-        () => this.ctx.editor.addDimension(kind, refs, null, label),
+        // A refusal is silent here (it turns into a reference dimension below), so the engine's search for the constraints that take
+        // part would run for nothing: explain is off, as for the silent automatic constraint of the line tool.
+        () => this.ctx.editor.addDimension(kind, refs, null, label, { explain: false }),
         { silent: true },
       );
       this.picks = [];

@@ -274,6 +274,18 @@ export function SettingsDialog({ tab, onTab, onClose }: SettingsDialogProps) {
                   ]}
                 />
               </Row>
+              <Row label={t("main.settings.sketchAutoOnFinish")} testId="setting-sketch-auto-on-finish">
+                <div className="flex min-h-9 items-center">
+                  <Toggle
+                    checked={settings.sketchAutoOnFinish === "on"}
+                    onChange={(on) => settingsStore.set("sketchAutoOnFinish", on ? "on" : "off")}
+                    label={settings.sketchAutoOnFinish === "on" ? t("main.settings.on") : t("main.settings.off")}
+                    aria-label={t("main.settings.sketchAutoOnFinish")}
+                    testId="sketch-auto-on-finish"
+                  />
+                </div>
+                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.sketchAutoOnFinishHelp")}</p>
+              </Row>
               <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.sketchNote")}</p>
             </>
           )}

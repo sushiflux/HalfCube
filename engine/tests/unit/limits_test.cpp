@@ -126,6 +126,9 @@ TEST_CASE("limits: the protocol constants are the owner's decision of 2026-11-29
     CHECK(protocol::kMaxModelExtentMm == 500000u);
     CHECK(protocol::kMaxSketchConstraints == 10000u);
     CHECK(protocol::kMaxSketchGeometry == 10000u);
+    // The owner's decision of 2026-11-30: projected geometry of a face sketch has its own limit of the same size.
+    CHECK(protocol::kMaxProjectedGeometry == 10000u);
+    CHECK(protocol::kMaxProjectedReachMm == 2u * protocol::kMaxModelExtentMm);
 }
 
 TEST_CASE("limits: point coordinates at the model extent pass, beyond it sketch.solve refuses them") {
@@ -409,4 +412,33 @@ TEST_CASE("limits: a drag step length that makes the step count infinite does no
     REQUIRE(r.drag.has_value());
     CHECK(r.drag->steps == options.maxDragSteps);
     CHECK(r.geometry.points[0].x == doctest::Approx(10.0));
+}
+
+TEST_CASE("limits: the frame of a face sketch is refused beyond the extent, its projected geometry only beyond maxProjectedReachMm") {
+    Client c;
+    const Json plane{{"kind", "bodyFace"}, {"face", {{"body", "b1"}, {"face", "f2:end"}}}, {"up", {{"x", 0}, {"y", 1}, {"z", 0}}}};
+    const auto frameAt = [](double z) {
+        return Json{{"origin", {{"x", 0}, {"y", 0}, {"z", z}}}, {"u", {{"x", 1}, {"y", 0}, {"z", 0}}}, {"v", {{"x", 0}, {"y", 1}, {"z", 0}}},
+                    {"normal", {{"x", 0}, {"y", 0}, {"z", 1}}}};
+    };
+    const Json sketch{{"points", Json::array({point("p1", 1, 1)})}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}};
+    const Json atLimit = c.solve(sketch, Json{{"plane", plane}, {"frame", frameAt(kLimit)}});
+    CHECK(atLimit["type"] == "sketchSolveResult");
+    const Json beyond = c.solve(sketch, Json{{"plane", plane}, {"frame", frameAt(kLimit + 1.0)}});
+    CHECK(beyond["code"] == "limit_exceeded");
+    CHECK(beyond["limit"]["what"] == "modelExtent");
+    CHECK(beyond["message"].get<std::string>().find("frame.origin.z") != std::string::npos);
+
+    // Projected geometry is exempt from the extent in sketch coordinates (a face within it reaches up to sqrt(3) times it from the
+    // frame origin); only beyond maxProjectedReachMm it is nothing a model.sync answers.
+    const double reach = static_cast<double>(protocol::kMaxProjectedReachMm);
+    Json projected{{"points", Json::array({point("@vertex:a", kLimit + 1.0, 0)})}, {"lines", Json::array()}, {"circles", Json::array()}, {"arcs", Json::array()}};
+    const Json beyondExtent = c.solve(sketch, Json{{"plane", plane}, {"frame", frameAt(0)}, {"projected", projected}});
+    CHECK(beyondExtent["type"] == "sketchSolveResult");
+    projected["points"][0]["x"] = reach;
+    CHECK(c.solve(sketch, Json{{"plane", plane}, {"frame", frameAt(0)}, {"projected", projected}})["type"] == "sketchSolveResult");
+    projected["points"][0]["x"] = reach + 1.0;
+    const Json far = c.solve(sketch, Json{{"plane", plane}, {"frame", frameAt(0)}, {"projected", projected}});
+    CHECK(far["code"] == "bad_message");
+    CHECK(far["message"].get<std::string>().find("projected.points[0].x") != std::string::npos);
 }

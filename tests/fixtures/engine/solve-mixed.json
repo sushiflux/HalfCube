@@ -1,7 +1,7 @@
 {
   "name": "solve-mixed",
   "recordedWith": {
-    "engine": "v2026.11.10.4.7806",
+    "engine": "v2026.11.14.8.191",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -198,17 +198,120 @@
     "redundant": [],
     "partiallyRedundant": [],
     "reference": {},
-    "profiles": [],
+    "profiles": [
+      {
+        "key": "c1[c1*c2#1~c1*c2#2],c2[c1*c2#1~c1*c2#2]",
+        "outer": [
+          "c1",
+          "c2"
+        ],
+        "holes": [],
+        "area": 47.830573874525896,
+        "determined": true,
+        "fill": {
+          "positions": {
+            "offset": 0,
+            "byteLength": 296
+          },
+          "indices": {
+            "offset": 304,
+            "byteLength": 420
+          },
+          "triangleCount": 35
+        },
+        "loops": [
+          {
+            "offset": 736,
+            "byteLength": 296
+          }
+        ]
+      },
+      {
+        "key": "c1[c1*c2#2~q],c1[q~c1*c2#1],c2[c1*c2#1~c1*c2#2]",
+        "outer": [
+          "c1",
+          "c1",
+          "c2"
+        ],
+        "holes": [],
+        "area": 30.709242465218928,
+        "determined": true,
+        "fill": {
+          "positions": {
+            "offset": 1040,
+            "byteLength": 216
+          },
+          "indices": {
+            "offset": 1264,
+            "byteLength": 300
+          },
+          "triangleCount": 25
+        },
+        "loops": [
+          {
+            "offset": 1568,
+            "byteLength": 216
+          }
+        ]
+      },
+      {
+        "key": "c1[c1*c2#2~q],c2[c1*c2#2~c2*n1#2],n1[q~c2*n1#2]",
+        "outer": [
+          "c1",
+          "c2",
+          "n1"
+        ],
+        "holes": [],
+        "area": 18.869081407221543,
+        "determined": true,
+        "fill": {
+          "positions": {
+            "offset": 1792,
+            "byteLength": 144
+          },
+          "indices": {
+            "offset": 1936,
+            "byteLength": 192
+          },
+          "triangleCount": 16
+        },
+        "loops": [
+          {
+            "offset": 2128,
+            "byteLength": 144
+          }
+        ]
+      },
+      {
+        "key": "c1[q~c1*c2#1],c2[c2*n1#2~c1*c2#1],n1[q~c2*n1#2]",
+        "outer": [
+          "c1",
+          "n1",
+          "c2"
+        ],
+        "holes": [],
+        "area": 28.96149246730437,
+        "determined": true,
+        "fill": {
+          "positions": {
+            "offset": 2272,
+            "byteLength": 184
+          },
+          "indices": {
+            "offset": 2464,
+            "byteLength": 252
+          },
+          "triangleCount": 21
+        },
+        "loops": [
+          {
+            "offset": 2720,
+            "byteLength": 184
+          }
+        ]
+      }
+    ],
     "freedom": [],
-    "problem": {
-      "code": "profile_intersecting",
-      "message": "Curves of the sketch cross or touch without sharing a point (n1 / c1, n1 / c2, c1 / c2); closed regions are only found among the other curves.",
-      "refs": [
-        "c1",
-        "c2",
-        "n1"
-      ]
-    },
     "frame": {
       "origin": {
         "x": 0,
@@ -231,8 +334,8 @@
         "z": 1
       }
     },
-    "profilesMs": 0.0177,
-    "timeMs": 0.3508
+    "profilesMs": 1.9578,
+    "timeMs": 2.2236
   },
-  "payload": null
+  "payload": "solve-mixed.bin"
 }

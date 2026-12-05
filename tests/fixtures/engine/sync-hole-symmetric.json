@@ -1,7 +1,7 @@
 {
   "name": "sync-hole-symmetric",
   "recordedWith": {
-    "engine": "v2026.11.11.37.70921",
+    "engine": "v2026.11.14.8.191",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -222,7 +222,7 @@
   "reply": {
     "type": "modelResult",
     "replyTo": null,
-    "revision": 1,
+    "revision": 3,
     "purpose": "commit",
     "outcome": "ok",
     "steps": [
@@ -230,13 +230,35 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.3853
+        "ms": 0.1862,
+        "frame": {
+          "origin": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "u": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          },
+          "v": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "normal": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          }
+        }
       },
       {
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 1.864,
+        "ms": 1.7106,
         "check": {
           "valid": true,
           "volume": 23214.601836602553,
@@ -479,14 +501,80 @@
             "offset": 6656,
             "byteLength": 1176
           }
-        }
+        },
+        "vertices": [
+          {
+            "name": "f2:start:p1",
+            "point": {
+              "x": 0,
+              "y": 0,
+              "z": -5
+            }
+          },
+          {
+            "name": "f2:end:p1",
+            "point": {
+              "x": 0,
+              "y": 0,
+              "z": 5
+            }
+          },
+          {
+            "name": "f2:start:p2",
+            "point": {
+              "x": 60,
+              "y": 0,
+              "z": -5
+            }
+          },
+          {
+            "name": "f2:end:p2",
+            "point": {
+              "x": 60,
+              "y": 0,
+              "z": 5
+            }
+          },
+          {
+            "name": "f2:start:p3",
+            "point": {
+              "x": 60,
+              "y": 40,
+              "z": -5
+            }
+          },
+          {
+            "name": "f2:end:p3",
+            "point": {
+              "x": 60,
+              "y": 40,
+              "z": 5
+            }
+          },
+          {
+            "name": "f2:start:p4",
+            "point": {
+              "x": 0,
+              "y": 40,
+              "z": -5
+            }
+          },
+          {
+            "name": "f2:end:p4",
+            "point": {
+              "x": 0,
+              "y": 40,
+              "z": 5
+            }
+          }
+        ]
       }
     ],
     "timings": {
-      "rebuildMs": 2.3039999999999994,
-      "meshMs": 1.6432,
-      "encodeMs": 0.6978,
-      "totalMs": 4.645
+      "rebuildMs": 1.9369999999999998,
+      "meshMs": 1.2786,
+      "encodeMs": 0.7227,
+      "totalMs": 3.9383
     }
   },
   "payload": "sync-hole-symmetric.bin"

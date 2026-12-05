@@ -72,13 +72,31 @@ function toLoadingSteps(steps: readonly StartupStep[], t: Translate): LoadingSte
 /** The first start (full screen) or a later (re)start while the app runs (panel). */
 export type EngineMode = "start" | "running";
 
+/** How the window names what a crash note named: a step and a body by their names in the open document, never by their ids. */
+export interface CrashNames {
+  step(id: string): string;
+  body(id: string): string;
+}
+
+/** What the window of the engine restart says about a crash that named a step: what happened, and what happens now. */
+export function crashWords(problem: EngineProblem, t: Translate, names: CrashNames): { subtitle: string; note: string } | null {
+  const crash = problem.crashedStep;
+  if (!crash) return null;
+  const step = names.step(crash.id);
+  return {
+    subtitle: crash.body === null ? t("model.problem.crash_building", { step }) : t("model.problem.crash_meshing", { step, body: names.body(crash.body) }),
+    note: t("model.problem.crash_next", { step }),
+  };
+}
+
 /**
  * The loading input for the engine's status.
  * start: the steps of the first start; a failure becomes the error card.
  * running: the engine went away while the app runs (or is being started again): a heading, the reason as a warning
- * step with the engine's own cause as sub line, then the steps of the new start.
+ * step with the engine's own cause as sub line, then the steps of the new start. When the crash named a step and `names` is given, the
+ * sub line and the note say which step it was, by its name, and what happens to it now (crashWords).
  */
-export function engineStatusToProgress(status: EngineStatus, t: Translate, mode: EngineMode): LoadingProgress {
+export function engineStatusToProgress(status: EngineStatus, t: Translate, mode: EngineMode, names?: CrashNames): LoadingProgress {
   const steps = toLoadingSteps(status.steps, t);
   const failedProblem = status.phase === "failed" ? status.problem : null;
   const error = failedProblem ? engineProblemToError(failedProblem, t) : undefined;
@@ -97,8 +115,9 @@ export function engineStatusToProgress(status: EngineStatus, t: Translate, mode:
       { id: "problem", label: engineProblemHeadline(status.problem.code, t), state: "warning", weight: 0 },
       ...steps,
     ];
-    progress.subtitle = status.problem.message;
-    progress.note = t("loading.panel.restartingNote");
+    const crash = names ? crashWords(status.problem, t, names) : null;
+    progress.subtitle = crash?.subtitle ?? status.problem.message;
+    progress.note = crash?.note ?? t("loading.panel.restartingNote");
   }
   if (error) progress.error = error;
   return progress;

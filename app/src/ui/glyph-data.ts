@@ -1,7 +1,11 @@
 // Glyph data of the product UI: Tabler Icons (MIT, tabler.io/icons) and HalfCube's own drawings in the same 24 px grid.
-// Generated once from an icon set and edited here from now on. Rendered by Glyph.tsx; nothing is
-// loaded at run time and every glyph follows currentColor. The four function icons (fn*) are two-tone: lines in
-// currentColor, the part a function changes in var(--c-fn), the function accent token.
+// Generated once from an icon set and edited here from now on; further sets of symbols are files in glyphs/ (see ExtraGlyphNames).
+// Rendered by Glyph.tsx; nothing is
+// loaded at run time and every glyph follows currentColor. The function icons (fn*) are two-tone: lines in
+// currentColor, the part a function changes in var(--c-fn), the function accent token. The icons of the body-making and construction tools
+// (revolve, hole, loft, ...) are in glyphs/body-create.ts and glyphs/construction.ts.
+// The three base sketch tools (toolLine, toolRect, toolCircle) use the stroke and point scale of glyph-scale.ts like every sketch symbol.
+import { acc, accDot, box, dot, given, HALF_PX, made, nudge, pc, ring } from "./glyph-scale.ts";
 
 export interface GlyphNode {
   t: string;
@@ -10,7 +14,7 @@ export interface GlyphNode {
   c?: readonly GlyphNode[];
 }
 
-export const glyphData = {
+const ownGlyphs = {
   document: [{"t":"g","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"c":[{"t":"path","a":{"d":"M14 3v4a1 1 0 0 0 1 1h4"}},{"t":"path","a":{"d":"M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2m-8-4h6m-6-4h6"}}]}],
   ruler: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M19.875 12c.621 0 1.125.512 1.125 1.143v5.714c0 .631-.504 1.143-1.125 1.143H4a1 1 0 0 1-1-1v-5.857C3 12.512 3.504 12 4.125 12zM9 12v2m-3-2v3m6-3v3m6-3v3m-3-3v2M3 3v4m0-2h18m0-2v4"}}],
   undo: [{"t":"g","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"c":[{"t":"path","a":{"d":"m9 14l-4-4l4-4"}},{"t":"path","a":{"d":"M5 10h11a4 4 0 1 1 0 8h-1"}}]}],
@@ -50,13 +54,14 @@ export const glyphData = {
   circle: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"}}],
   rectangle: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"}}],
   dimension: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M3 5h11m-2 2l2-2l-2-2M5 3L3 5l2 2m14 3v11m-2-2l2 2l2-2m0-7l-2-2l-2 2M3 12a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"}}],
-  cCoincident: [{"t":"g","a":{"fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"currentColor"},"c":[{"t":"path","a":{"d":"M4 6l8 6M20 6l-8 6"}}]},{"t":"circle","a":{"cx":"12","cy":"12","r":"2.6"},"s":{"fill":"currentColor","stroke":"none"}}],
-  cHorizontal: [{"t":"g","a":{"fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"currentColor"},"c":[{"t":"path","a":{"d":"M3 12h18"}}]}],
-  cVertical: [{"t":"g","a":{"fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"currentColor"},"c":[{"t":"path","a":{"d":"M12 3v18"}}]}],
-  cParallel: [{"t":"g","a":{"fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"currentColor"},"c":[{"t":"path","a":{"d":"M10 4L6 20M18 4l-4 16"}}]}],
-  cPerpendicular: [{"t":"g","a":{"fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"currentColor"},"c":[{"t":"path","a":{"d":"M4 19h16M12 19V5"}}]}],
-  cEqual: [{"t":"g","a":{"fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"currentColor"},"c":[{"t":"path","a":{"d":"M5 9h14M5 15h14"}}]}],
-  cFix: [{"t":"g","a":{"fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"currentColor"},"c":[{"t":"rect","a":{"x":"5","y":"11","width":"14","height":"9","rx":"2"}},{"t":"path","a":{"d":"M8 11V8a4 4 0 0 1 8 0v3"}}]}],
+  // Constraint tool symbols (E116, scale E117): only the identifying part is in the constraint accent, the rest is neutral; a point only where it carries the meaning.
+  cCoincident: nudge([given("M2.5 12H9.2M6.2 9.2L9.2 12L6.2 14.8M21.5 12H14.8M17.8 9.2L14.8 12L17.8 14.8"), accDot(12, 12)], 0, -HALF_PX),
+  cHorizontal: nudge([acc("M3.5 12H20.5")], 0, -HALF_PX),
+  cVertical: nudge([acc("M12 3.5V20.5")], -HALF_PX, 0),
+  cParallel: [acc("M9 4L5.5 20M18.5 4L15 20")],
+  cPerpendicular: nudge([given(`M3.5 ${pc(17)}H20.5`), acc(`M12 ${pc(17)}V4`)], -HALF_PX, 0),
+  cEqual: [acc(`M5 ${pc(8)}H19M5 ${pc(13)}H19`)],
+  cFix: [given("M5.5 11H18.5V20H5.5Z"), acc("M8.5 11V8A3.5 3.5 0 0 1 15.5 8V11")],
   point: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0"}}],
   plus: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M12 5v14m-7-7h14"}}],
   minus: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M5 12h14"}}],
@@ -67,14 +72,12 @@ export const glyphData = {
   pointer: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M7.904 17.563a1.2 1.2 0 0 0 2.228.308l2.09-3.093l4.907 4.907a1.067 1.067 0 0 0 1.509 0l1.047-1.047a1.067 1.067 0 0 0 0-1.509l-4.907-4.907l3.113-2.09a1.2 1.2 0 0 0-.309-2.228L4 4z"}}],
   fnExtrude: [{"t":"path","a":{"d":"M12 5.86L20.57 10.81L12 15.76L3.43 10.81Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"var(--c-fn,currentColor)","fillOpacity":"0.5","stroke":"currentColor"}},{"t":"path","a":{"d":"M20.57 16.75L12 21.7L12 15.76L20.57 10.81Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.1","stroke":"currentColor"}},{"t":"path","a":{"d":"M12 21.7L3.43 16.75L3.43 10.81L12 15.76Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.2","stroke":"currentColor"}},{"t":"path","a":{"d":"M12 10.81L12 5.83","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"none","stroke":"currentColor"}},{"t":"path","a":{"d":"M12 2.3L14.52 5.83L9.48 5.83Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1"},"s":{"fill":"currentColor","fillOpacity":"1","stroke":"currentColor"}}],
   fnFillet: [{"t":"path","a":{"d":"M12 3.6L21.7 9.2L15.3 12.89L14.59 13.23L13.78 13.48L12.91 13.63L12 13.68L11.09 13.63L10.22 13.48L9.41 13.23L8.7 12.89L2.3 9.2Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.06","stroke":"currentColor"}},{"t":"path","a":{"d":"M21.7 15.92L15.3 19.61L15.3 12.89L21.7 9.2Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.1","stroke":"currentColor"}},{"t":"path","a":{"d":"M8.7 19.61L2.3 15.92L2.3 9.2L8.7 12.89Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.2","stroke":"currentColor"}},{"t":"path","a":{"d":"M15.3 12.89L14.59 13.23L13.78 13.48L12.91 13.63L12 13.68L11.09 13.63L10.22 13.48L9.41 13.23L8.7 12.89L8.7 19.61L9.41 19.95L10.22 20.2L11.09 20.35L12 20.4L12.91 20.35L13.78 20.2L14.59 19.95L15.3 19.61Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"var(--c-fn,currentColor)","fillOpacity":"0.3","stroke":"var(--c-fn,currentColor)"}},{"t":"path","a":{"d":"M15.3 12.89L14.59 13.23L13.78 13.48L12.91 13.63L12 13.68L11.09 13.63L10.22 13.48L9.41 13.23L8.7 12.89","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"none","stroke":"var(--c-fn,currentColor)"}}],
-  fnHole: [{"t":"path","a":{"d":"M12 3.04L21.7 8.64L12 14.24L2.3 8.64Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.06","stroke":"currentColor"}},{"t":"path","a":{"d":"M21.7 15.36L12 20.96L12 14.24L21.7 8.64Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.1","stroke":"currentColor"}},{"t":"path","a":{"d":"M12 20.96L2.3 15.36L2.3 8.64L12 14.24Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.2","stroke":"currentColor"}},{"t":"path","a":{"d":"M14.62 10.15L14.12 10.39L13.57 10.58L12.96 10.71L12.32 10.77L11.68 10.77L11.04 10.71L10.43 10.58L9.88 10.39L9.38 10.15L8.97 9.87L8.64 9.54L8.42 9.19L8.31 8.83L8.31 8.45L8.42 8.09L8.64 7.74L8.97 7.41L9.38 7.13L9.88 6.89L10.43 6.7L11.04 6.57L11.68 6.51L12.32 6.51L12.96 6.57L13.57 6.7L14.12 6.89L14.62 7.13L15.03 7.41L15.36 7.74L15.58 8.09L15.69 8.45L15.69 8.83L15.58 9.19L15.36 9.54L15.03 9.87Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"var(--c-fn,currentColor)","fillOpacity":"0.5","stroke":"var(--c-fn,currentColor)"}},{"t":"path","a":{"d":"M10.43 10.29L11.04 10.16L11.68 10.09L12.32 10.09L12.96 10.16L13.57 10.29","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"none","stroke":"var(--c-fn,currentColor)"}}],
-  fnRevolve: [{"t":"path","a":{"d":"M5.47 9.3L5.54 8.78L5.75 8.27L6.1 7.79L6.57 7.34L7.16 6.95L7.85 6.61L8.62 6.34L9.45 6.14L10.33 6.01L11.23 5.97L12.13 6.01L13.01 6.14L13.84 6.34L14.61 6.61L15.3 6.95L15.89 7.34L16.36 7.79L16.7 8.27L16.92 8.78L16.99 9.3L16.99 18.38L16.92 18.9L16.7 19.4L16.36 19.89L15.89 20.33L15.3 20.73L14.61 21.07L13.84 21.34L13.01 21.54L12.13 21.66L11.23 21.7L10.33 21.66L9.45 21.54L8.62 21.34L7.85 21.07L7.16 20.73L6.57 20.33L6.1 19.89L5.75 19.4L5.54 18.9L5.47 18.38Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.06","stroke":"currentColor"}},{"t":"path","a":{"d":"M15.3 11.65L14.61 11.99L13.84 12.26L13.01 12.46L12.13 12.58L11.23 12.62L10.33 12.58L9.45 12.46L8.62 12.26L7.85 11.99L7.16 11.65L6.57 11.25L6.1 10.81L5.75 10.32L5.54 9.82L5.47 9.3L5.54 8.78L5.75 8.27L6.1 7.79L6.57 7.34L7.16 6.95L7.85 6.61L8.62 6.34L9.45 6.14L10.33 6.01L11.23 5.97L12.13 6.01L13.01 6.14L13.84 6.34L14.61 6.61L15.3 6.95L15.89 7.34L16.36 7.79L16.7 8.27L16.92 8.78L16.99 9.3L16.92 9.82L16.7 10.32L16.36 10.81L15.89 11.25Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"currentColor","fillOpacity":"0.1","stroke":"currentColor"}},{"t":"path","a":{"d":"M11.23 18.38L16.99 18.38L16.99 9.3L11.23 9.3Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"var(--c-fn,currentColor)","fillOpacity":"0.55","stroke":"currentColor"}},{"t":"path","a":{"d":"M11.23 20.51L11.23 5.45","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"0.9750000000000001"},"s":{"fill":"none","stroke":"currentColor","strokeDasharray":"2.4 1.9"}},{"t":"path","a":{"d":"M2.62 5.78L3.3 4.94L4.21 4.19L5.34 3.54L6.65 3.01L8.1 2.62L9.64 2.38L11.23 2.3L12.82 2.38L14.36 2.62L15.81 3.01L17.12 3.54L18.24 4.19L19.16 4.94L19.84 5.78","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.3"},"s":{"fill":"none","stroke":"currentColor"}},{"t":"path","a":{"d":"M21.38 7.32L17.46 6.61L20.67 3.4Z","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1"},"s":{"fill":"currentColor","fillOpacity":"1","stroke":"currentColor"}}],
   // Sketch tools (palette): the line the tool draws in the function accent, the points it sets in the neutral colour.
-  toolLine: [{"t":"path","a":{"d":"M7 17L17 7","fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"var(--c-fn,currentColor)"}},{"t":"circle","a":{"cx":"5.5","cy":"18.5","r":"2"},"s":{"fill":"currentColor","stroke":"none"}},{"t":"circle","a":{"cx":"18.5","cy":"5.5","r":"2"},"s":{"fill":"currentColor","stroke":"none"}}],
-  toolRect: [{"t":"rect","a":{"x":"4","y":"6","width":"16","height":"12","rx":"1","fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"var(--c-fn,currentColor)"}},{"t":"circle","a":{"cx":"4","cy":"6","r":"2"},"s":{"fill":"currentColor","stroke":"none"}},{"t":"circle","a":{"cx":"20","cy":"18","r":"2"},"s":{"fill":"currentColor","stroke":"none"}}],
-  toolCircle: [{"t":"circle","a":{"cx":"12","cy":"12","r":"8","fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"var(--c-fn,currentColor)"}},{"t":"circle","a":{"cx":"12","cy":"12","r":"2"},"s":{"fill":"currentColor","stroke":"none"}}],
+  toolLine: [made("M7 17L17 7"), dot(5.5, 18.5), dot(18.5, 5.5)],
+  toolRect: nudge([box("made", 4, 6, 16, 12, undefined, 1), dot(4, 6), dot(20, 18)], -0.15, 0), // shifted so the sides fall on pixel rows at 125 % scaling too
+  toolCircle: [ring("made", 12, 12, 8), dot(12, 12)],
   toolDim: [{"t":"path","a":{"d":"M5 5v14M19 5v14","fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"currentColor"}},{"t":"path","a":{"d":"M5 12h14M8.5 9L5 12l3.5 3M15.5 9L19 12l-3.5 3","fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"var(--c-fn,currentColor)"}}],
-  cOnCurve: [{"t":"g","a":{"fill":"none","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"s":{"stroke":"currentColor"},"c":[{"t":"path","a":{"d":"M3 18c4-9 14-9 18 0"}}]},{"t":"circle","a":{"cx":"12","cy":"11.2","r":"2.6"},"s":{"fill":"currentColor","stroke":"none"}}],
+  cOnCurve: [given("M3 19C7 8 17 8 21 19"), accDot(12, 10.75)],
   dimensionsShown: [{"t":"path","a":{"d":"M5 6v12M19 6v12M5 12h14M8.5 9L5 12l3.5 3M15.5 9L19 12l-3.5 3","fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"}}],
   constraintsShown: [{"t":"path","a":{"d":"M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM7 12h10","fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"}}],
   // Saved views in the browser tree (Tabler Icons): a camera for a view, a keyboard for its digit key, the arrows that update it from
@@ -113,4 +116,38 @@ export const glyphData = {
   zoomScan: [{"t":"g","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"c":[{"t":"path","a":{"d":"M8 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"}},{"t":"path","a":{"d":"M16 16l-2.5 -2.5"}},{"t":"path","a":{"d":"M3 7v-2a2 2 0 0 1 2 -2h2"}},{"t":"path","a":{"d":"M3 17v2a2 2 0 0 0 2 2h2"}},{"t":"path","a":{"d":"M17 3h2a2 2 0 0 1 2 2v2"}},{"t":"path","a":{"d":"M17 21h2a2 2 0 0 0 2 -2v-2"}}]}],
 } as const satisfies Record<string, readonly GlyphNode[]>;
 
-export type GlyphName = keyof typeof glyphData;
+/**
+ * The names of the glyphs that come from files in glyphs/ (one file per set of glyphs). A file adds its own names from its own file:
+ *   declare module "../glyph-data.ts" { interface ExtraGlyphNames { myGlyph: true } }
+ * so a new set of symbols is one new file and nothing here is edited.
+ */
+export interface ExtraGlyphNames {}
+
+export type GlyphName = keyof typeof ownGlyphs | keyof ExtraGlyphNames;
+
+/** What a file under glyphs/ default-exports: glyphs by name, each a list of nodes in the 24 px grid. */
+export type GlyphSet = Readonly<Record<string, readonly GlyphNode[]>>;
+
+/**
+ * The glyphs of the product: the ones above plus every set a file under glyphs/ default-exports. A name used twice (also against the ones
+ * above) or a file that does not export a set is a mistake in the code: it throws, naming the file and the glyph.
+ */
+export function mergeGlyphSets(base: GlyphSet, sets: readonly { file: string; glyphs: unknown }[]): GlyphSet {
+  const merged: Record<string, readonly GlyphNode[]> = { ...base };
+  for (const { file, glyphs } of [...sets].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0))) {
+    if (typeof glyphs !== "object" || glyphs === null || Array.isArray(glyphs)) throw new Error(`${file} does not default-export a set of glyphs.`);
+    for (const [name, nodes] of Object.entries(glyphs)) {
+      if (!Array.isArray(nodes) || nodes.length === 0) throw new Error(`The glyph "${name}" in ${file} is not a list of nodes.`);
+      if (Object.hasOwn(merged, name)) throw new Error(`The glyph "${name}" in ${file} exists already.`);
+      merged[name] = nodes as readonly GlyphNode[];
+    }
+  }
+  return merged;
+}
+
+const found = import.meta.glob<{ default?: unknown }>("./glyphs/*.ts", { eager: true });
+
+export const glyphData = mergeGlyphSets(
+  ownGlyphs,
+  Object.entries(found).map(([file, module]) => ({ file, glyphs: module.default })),
+) as Readonly<Record<GlyphName, readonly GlyphNode[]>>;

@@ -90,12 +90,12 @@ const stored = (store: DocumentStore, id: string): Analysis => {
 };
 
 describe("the analyses field", () => {
-  it("is optional: a document without it is valid, has no entries and stays at format 1", () => {
+  it("is optional: a document without it is valid, has no entries and has the current format (analyses brought no new version)", () => {
     const doc = fixture();
     expect(documentProblems(doc)).toEqual([]);
     expect(analysesOf(doc)).toEqual([]);
     expect(doc.format).toBe(DOCUMENT_FORMAT);
-    expect(DOCUMENT_FORMAT).toBe(1);
+    expect(DOCUMENT_FORMAT).toBe(2);
   });
 
   it("round-trips through the file text with a fixed key order and no change of the format", () => {
@@ -106,7 +106,7 @@ describe("the analyses field", () => {
     const doc = store.getSnapshot();
     const text = serializeDocument(doc);
     const back = JSON.parse(text) as HalfCubeDocument;
-    expect(back.format).toBe(1);
+    expect(back.format).toBe(DOCUMENT_FORMAT);
     expect(documentProblems(back)).toEqual([]);
     expect(serializeDocument(back)).toBe(text);
     expect(back.analyses).toEqual(canonicalDocument(doc).analyses);

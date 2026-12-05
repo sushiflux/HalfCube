@@ -2,19 +2,34 @@
 // client directly; Playwright, the manual clips and later the AI call the same functions.
 import type {
   BodyEdge,
+  CurveCuts,
+  CurveOpCuts,
+  CurveOpOffsetApprox,
+  OffsetSpline,
   FacePlane,
   FreedomFact,
+  LimitDetail,
   BodyFace,
+  BodyVertex,
   BoundingBox,
+  EndedBody,
   ModelTimings,
   PlaneFrame,
   Problem,
+  ProjectedGeometry,
   SketchSolveResult,
   StepStatus,
 } from "../engine/generated/protocol.ts";
+import type { BindingRefusal } from "../document/expression-bindings.ts";
 import type { DocumentStore, UndoGroup } from "../document/store.ts";
 import type { Form, Shape } from "../document/shape-names.ts";
-import type { BodyFaceRef, ConstraintKind, DimensionKind, OriginPlane, Quantity, SketchFeature, Vec2 } from "../document/types.ts";
+import type { BodyFaceRef, GeomRef, ConstraintKind, DimensionKind, OriginPlane, PlaneRef, ProjectionSource, Quantity, SketchArc, SketchConic, SketchEllipse, SketchEllipseArc, SketchFeature, SketchPattern, SketchSpline, SketchText, Vec2 } from "../document/types.ts";
+import type { ModelEditorHost } from "./preview-host.ts";
+import type { SketchPlaneState } from "./sketch-frames.ts";
+import type { ProjectionTool } from "./sketch-projections.ts";
+import type { LineType } from "./sketch-linetype.ts";
+import type { ModifyId, ModifyInputs, ModifyNote } from "./sketch-modify.ts";
+import type { InvalidCode, ShapeId, ShapeInputs } from "./sketch-shape.ts";
 
 export type EntityState = SketchSolveResult["entities"][string];
 export type ConstraintState = SketchSolveResult["constraints"][string];
@@ -23,23 +38,66 @@ export type SolveStatus = SketchSolveResult["status"];
 export type PointInput =
   /** A new free point (sketch coordinates, mm). */
   | { x: number; y: number }
-  /** An existing point id, or "@origin" (a new point joined to the origin by a coincident constraint). */
+  /**
+   * An existing point id, or a fixed point of the sketch: "@origin", or a projected point (@vertex:, @center:) of a sketch on a body
+   * face. A fixed point gets a new point of the sketch joined to it by a coincident constraint (the sketch's own lines and circles
+   * use only its own points).
+   */
   | { snap: string }
-  /** A new point on an existing line or circle (pointOnCurve). */
+  /**
+   * A new point on an existing line or circle (pointOnCurve), also a projected line or circle of a sketch on a body face. A projected
+   * arc is no reference: a point snapped onto it is a free point at that place.
+   */
   | { x: number; y: number; onCurve: string };
 
 export type EditOutcome =
-  | { ok: true }
+  /**
+   * The change was made (one undo step, or none when nothing changed). notes: what a modification wants the user to know (constraints and
+   * dimensions its rules took away, an offset contour that is not closed); only present when there is something to say.
+   */
+  | { ok: true; notes?: readonly ModifyNote[] }
   /**
    * The engine solved the proposed sketch and refused it (conflicting, redundant or not solvable). Nothing was
    * committed. For a contradicting dimension the UI offers "add as reference dimension" (addDimension / setDriving
-   * with driving false) or cancel.
+   * with driving false) or cancel. explained: when the sketch is redundant or conflicting after a constraint or dimension was added, the other constraints
+   * and dimensions the engine found that repeat or contradict the new one (sketch.solve explain); absent when the search ran out of time or found nothing.
+   * It only names what takes part: nothing is proposed to change.
    */
-  | { ok: false; reason: "rejected"; problem: Problem; conflicting: string[]; redundant: string[] }
+  | { ok: false; reason: "rejected"; problem: Problem; conflicting: string[]; redundant: string[]; explained?: string[] }
   /** The engine could not answer (crash, restart, malformed document). Nothing was committed. */
   | { ok: false; reason: "engine"; error: Error }
-  /** The edit itself is not possible (unknown id, wrong kind); a programming error of the caller. */
-  | { ok: false; reason: "invalid"; message: string };
+  /**
+   * The edit itself is not possible (unknown id, wrong kind); a programming error of the caller. binding: set when formulas are the
+   * reason (a value that others use is removed, a change would break a formula), so the interface can say it in its own words. code: set for a
+   * refusal the interface words in the user's language (model/sketch-shape.ts, InvalidCode); the message stays English. params: the numbers its text carries. ids: the elements it is about (moveBound: what holds the selection), which the interface names like the sketch does.
+   * malformed: the input of a modification is malformed (an unknown id, a cut without its parameter), which only a command or a script can send; a
+   * command answers it as invalid parameters.
+   */
+  | { ok: false; reason: "invalid"; message: string; binding?: BindingRefusal; code?: InvalidCode; params?: Readonly<Record<string, string | number>>; ids?: readonly string[]; malformed?: true };
+
+/** A constraint that is only a proposal (SketchEditor.propose): the kind and the references of an ordinary constraint (no dimension, no value). */
+export interface ConstraintProposal {
+  kind: ConstraintKind;
+  refs: string[];
+}
+
+/**
+ * The answer of SketchEditor.propose. ok: the proposals the engine kept are in the sketch as ONE undo step (none when every one was left out);
+ * added: the ids of the constraints made, dropped: the proposals that were left out because they would repeat or contradict what is there, in
+ * the order given; proposalsCut: the engine ran out of time (2 s) before it had checked them all (the unchecked ones are in dropped).
+ * Not ok: the sketch is unchanged, as for every other edit.
+ */
+export type ProposeOutcome =
+  | { ok: true; added: readonly string[]; dropped: readonly ConstraintProposal[]; proposalsCut: boolean }
+  | Exclude<EditOutcome, { ok: true }>;
+
+/** The answer of SketchEditor.curveOps: the value of the op, the problem the engine named, the limit it refused at, or the failure of the engine itself (crash, restart, timeout). */
+export type CurveOpsOutcome<T> =
+  | { ok: true; value: T }
+  | { ok: false; reason: "problem"; problem: Problem }
+  /** The engine refused the question because a limit was passed (the places the cuts would list, a sketch too large); the answer does not change until the sketch does. */
+  | { ok: false; reason: "limit"; limit: LimitDetail; error: Error }
+  | { ok: false; reason: "engine"; error: Error };
 
 export interface SketchPointView {
   id: string;
@@ -52,6 +110,8 @@ export interface SketchLineView {
   p1: string;
   p2: string;
   construction: boolean;
+  /** A centre line (always a construction line, drawn dash-dot). Absent: an ordinary or construction line. */
+  role?: "centerline";
   state: EntityState;
 }
 export interface SketchCircleView {
@@ -61,6 +121,18 @@ export interface SketchCircleView {
   construction: boolean;
   state: EntityState;
 }
+/**
+ * The curves the editor adds to a sketch besides lines and circles, as the view holds them: the document's element with the solver's
+ * state of it (every parameter of a curve counts, hidden ones of the solver included). A pattern has no state of its own.
+ */
+export type SketchArcView = SketchArc & { state: EntityState };
+export type SketchEllipseView = SketchEllipse & { state: EntityState };
+export type SketchEllipseArcView = SketchEllipseArc & { state: EntityState };
+export type SketchSplineView = SketchSpline & { state: EntityState };
+export type SketchConicView = SketchConic & { state: EntityState };
+export type SketchTextView = SketchText & { state: EntityState };
+export type SketchPatternView = SketchPattern;
+
 export interface SketchConstraintView {
   id: string;
   kind: ConstraintKind;
@@ -93,11 +165,27 @@ export interface SketchDimensionView {
  */
 export interface SketchView {
   sketchId: string;
-  plane: OriginPlane;
+  /** The plane as the document stores it: an origin plane or a body face. */
+  plane: PlaneRef;
   frame: PlaneFrame;
+  /**
+   * A sketch on a body face: the edges of the face as fixed geometry (projected lines, circles, arcs and their points), drawn in
+   * the line kind "projected", snapped to and usable as references of constraints and dimensions (points, lines and circles; an
+   * arc only through its points), never dragged or deleted. Absent on an origin plane.
+   */
+  projected?: ProjectedGeometry;
   points: SketchPointView[];
   lines: SketchLineView[];
   circles: SketchCircleView[];
+  /** The curves of the sketch besides lines and circles (empty lists for a sketch without them; the document writes no empty list). */
+  arcs: SketchArcView[];
+  ellipses: SketchEllipseView[];
+  /** The elliptical arcs (trimming and breaking an ellipse make them; empty for a sketch without them). */
+  ellipseArcs: SketchEllipseArcView[];
+  splines: SketchSplineView[];
+  conics: SketchConicView[];
+  texts: SketchTextView[];
+  patterns: SketchPatternView[];
   constraints: SketchConstraintView[];
   dimensions: SketchDimensionView[];
   /** Closed regions of the solved sketch, sorted by key; empty while a drag skips them (drag.profilesSkipped). */
@@ -140,15 +228,55 @@ export interface SketchEditor {
   /** Stable between changes; usable with useSyncExternalStore(editor.subscribe, editor.getView). */
   getView: () => SketchView;
   subscribe: (listener: () => void) => () => void;
+  /** Adds one shape through its module in model/sketch-shapes (one step, one undo step); an unknown shape id is an invalid edit. */
+  addShape<K extends ShapeId>(id: K, input: ShapeInputs[K]): Promise<EditOutcome>;
+  /**
+   * Changes the sketch through a modification module of model/sketch-modify/ (trim, extend, fillet, offset, move ...): the module works on a draft
+   * (it may replace and remove elements and rewrite references, besides adding), the editor solves the result and commits it as ONE undo step
+   * with the module's step (none for a module without one). A refusal of the module (Invalid), a result the solver does not take, or a result
+   * that would remove a value formulas use leaves the sketch unchanged. An unknown id is an invalid edit. What the engine has to tell first
+   * (cuts, the approximation of an offset) the tool fetches before the click (curveOps) and hands over in the input.
+   */
+  modify<K extends ModifyId>(id: K, input: ModifyInputs[K]): Promise<EditOutcome>;
+  /**
+   * Asks the engine for geometry the application cannot work out itself (sketch.curveOps) about the sketch as it is now (after the edits
+   * that are running): the cuts of every curve and the hits of line and arc extensions, or the B-spline that approximates an offset. Reads only:
+   * nothing is committed, no undo step. What the engine cannot compute (offset_too_large, curve_not_found, kernel_failed) comes back as a
+   * problem, not as an error.
+   */
+  curveOps: {
+    (op: CurveOpCuts): Promise<CurveOpsOutcome<CurveCuts[]>>;
+    (op: CurveOpOffsetApprox): Promise<CurveOpsOutcome<OffsetSpline>>;
+  };
   addLine(a: PointInput, b: PointInput, opts?: LineOptions): Promise<EditOutcome>;
   addRectangle(corner1: PointInput, corner2: PointInput): Promise<EditOutcome>;
   addCircle(center: PointInput, diameter: Quantity, opts?: { construction?: boolean }): Promise<EditOutcome>;
-  addConstraint(kind: ConstraintKind, refs: string[]): Promise<EditOutcome>;
+  /**
+   * Adds one constraint. When the engine refuses the sketch as redundant or conflicting it also looks for the other constraints that take part
+   * and names them in the outcome (explained); that search costs time. opts.explain false leaves it out, for a caller that drops the refusal
+   * without showing it (the automatic constraint of a line being drawn).
+   */
+  addConstraint(kind: ConstraintKind, refs: string[], opts?: { explain?: boolean }): Promise<EditOutcome>;
+  /**
+   * Takes constraints out and puts others in as ONE edit: one draft, one solver request, one commit, one undo step. When the engine refuses the
+   * result nothing is committed (the removed constraints keep their ids and steps, no empty undo step is left). explain: the index in `add` of the
+   * constraint the refusal is to be explained for (see addConstraint); absent when no single one is to blame.
+   */
+  changeConstraints(change: { remove: readonly string[]; add: readonly ConstraintProposal[]; explain?: number }): Promise<EditOutcome>;
+  /**
+   * Adds constraints that are only proposals (automatic constraints, in the order of priority, the most wanted first) as ONE undo step: the engine
+   * keeps each one only when the sketch stays neither redundant nor conflicting nor partly redundant with it, and solves the sketch with the
+   * kept ones. A proposal that cannot be made as a constraint (an unknown reference, a kind that refuses these references) is an invalid edit
+   * and nothing is added. Optional only because the editor of the test fakes (tests/unit/sketch/fakes.ts) does not have it yet; the editor of
+   * the program always does.
+   */
+  propose?(proposals: readonly ConstraintProposal[]): Promise<ProposeOutcome>;
   /**
    * value null: the current measured value. opts.driving false: a reference dimension. label: the point (sketch
-   * coordinates) where the number is to sit now; the document keeps it relative to the measured geometry.
+   * coordinates) where the number is to sit now; the document keeps it relative to the measured geometry. opts.explain false: a refusal
+   * carries no `explained` list (the caller handles the refusal itself and shows nothing, so the engine's search is skipped).
    */
-  addDimension(kind: DimensionKind, refs: string[], value: Quantity | null, label: Vec2, opts?: { driving?: boolean }): Promise<EditOutcome>;
+  addDimension(kind: DimensionKind, refs: string[], value: Quantity | null, label: Vec2, opts?: { driving?: boolean; explain?: boolean }): Promise<EditOutcome>;
   /** Live typing: the view follows every valid value (latest wins); never an undo step. */
   previewDimension(id: string, value: Quantity): void;
   /** Esc while typing: back to the committed sketch. */
@@ -159,6 +287,12 @@ export interface SketchEditor {
   /** Puts the number of a dimension at an absolute point (sketch coordinates); it follows the geometry from there on. */
   moveLabel(id: string, label: Vec2): Promise<EditOutcome>;
   remove(ids: string[]): Promise<EditOutcome>;
+  /**
+   * Sets the line type of existing elements: "normal", "construction" (belongs to no profile) or "centerline" (a line only; a construction
+   * line drawn dash-dot). One undo step, no sketch step. An id that has no line type (a point, a constraint, projected geometry) is an
+   * invalid edit and nothing changes.
+   */
+  setLineType(ids: string[], type: LineType): Promise<EditOutcome>;
   /**
    * Drag one or more points (sketch mode, B7). Several points move as a group: the first one goes to the pointer, the
    * others keep their offsets. Nothing touches the document until end(); there is at most one drag at a time and no
@@ -186,6 +320,18 @@ export interface SketchEditor {
   group<T>(action: () => Promise<T>): Promise<T>;
   /** Ends sketch mode; the model is rebuilt with the sketch. Not an undo step. Closes an open group. */
   finish(): Promise<void>;
+  /**
+   * "Projizieren" (tool project) and "Schnittmenge" (tool intersect): body edges, faces or whole bodies made before the sketch become fixed
+   * geometry of it, worked out by the engine at every rebuild (SketchFeature.projections), as ONE undo step. Refused (nothing changes): a
+   * body made at or after the sketch (projectLate), a source that gives nothing new (projectNothing), a sketch the engine refuses with them.
+   * Absent on an editor without an engine side.
+   */
+  project?(tool: ProjectionTool, sources: readonly ProjectionSource[]): Promise<EditOutcome>;
+  /**
+   * "Verknüpfung lösen": what the projection source of the projected element id brought in becomes own geometry of the sketch, held by fix
+   * constraints, and the source leaves the projections (ONE undo step). The face's own edges cannot be unlinked (unlinkNotLinked).
+   */
+  unlinkProjected?(id: string): Promise<EditOutcome>;
 }
 
 /** The handle of a drag in progress (SketchEditor.beginDrag). */
@@ -231,8 +377,8 @@ export interface SketchProfiles {
   profiles: ProfileView[];
 }
 
-export type ExtrudeExtent = "oneSide" | "symmetric";
-export type ExtrudeOperation = "newBody" | "join";
+export type ExtrudeExtent = "oneSide" | "symmetric" | "twoSides" | "toObject";
+export type ExtrudeOperation = "newBody" | "join" | "cut" | "intersect";
 
 export interface ExtrudeParams {
   /** The sketch region (a sketch input); always null for a face input, where set() ignores it. */
@@ -250,6 +396,20 @@ export interface ExtrudeParams {
    * join). Setting operation to join without a target takes the face's own body for a face input. Ignored for newBody.
    */
   target?: string | null;
+  /** cut and intersect: the bodies besides `target` the step works on, in the order of the choice. Absent or empty: only the target. */
+  moreTargets?: readonly string[];
+  /**
+   * The values of the extended extrusion. Each is absent (or null: cleared) while it is not used. taper, taper2 and startOffset
+   * absent mean 0; distance2 and taper2 belong to twoSides, toObject to the extent toObject. The step stores a value only for the extent
+   * that has it; the editor keeps the others, so going back to an extent restores them. Sketch input only (a face input has none of them).
+   */
+  taper?: Quantity | null;
+  distance2?: Quantity | null;
+  taper2?: Quantity | null;
+  startOffset?: Quantity | null;
+  toObject?: GeomRef | null;
+  /** The keys of further regions of the sketch, extruded together with `region` in one tool body. */
+  regions?: readonly string[];
 }
 
 /**
@@ -259,7 +419,7 @@ export interface ExtrudeParams {
 export type ExtrudePatch = Partial<ExtrudeParams> & {
   /**
    * A face input only (ignored for a sketch input, which keeps its sketch): the planar face the step starts from instead. This is how a
-   * step whose face was lost to an earlier change (face_not_found) is repaired. Its body must be made by a step before this one (the
+   * step whose face was lost to an earlier change (reference_lost) or cut into pieces by one (reference_ambiguous) is repaired. Its body must be made by a step before this one (the
    * view's `invalid` says when it is not). A join into the old face's own body follows to the new face's body, unless the target was
    * chosen separately; the plane of the old face is dropped until the next preview answer names the new one.
    */
@@ -331,6 +491,8 @@ export interface BodyView {
   bbox: BoundingBox;
   faces: BodyFace[];
   edges: BodyEdge[];
+  /** The corners of the body with their persistent names (the view's vertex id is the index here); absent for an older engine. */
+  vertices?: BodyVertex[];
   mesh: BodyMeshView;
 }
 
@@ -342,6 +504,8 @@ export interface ModelView {
   outcome: "ok" | "warning" | "error" | null;
   steps: StepStatus[];
   bodies: BodyView[];
+  /** The bodies a step used up (a combine's tools, a remove's bodies) with that step: not in `bodies`, still known to the document. */
+  endedBodies: readonly EndedBody[];
   timings: ModelTimings | null;
   /** A rebuild is being computed. */
   pending: boolean;
@@ -349,13 +513,51 @@ export interface ModelView {
   error?: Error;
 }
 
+/**
+ * The plane a sketch is created on or moved to: an origin plane, a planar face of a body, the plane of a constructionPlane step before the
+ * sketch (it must have worked in the shown model), or the plane of an existing sketch (the same plane reference, for a body face with the same
+ * up direction, so the same sketch coordinates are the same points in space).
+ */
+export type SketchPlaneChoice =
+  | { kind: "originPlane"; plane: OriginPlane }
+  | { kind: "bodyFace"; face: BodyFaceRef }
+  | { kind: "construction"; step: string }
+  | { kind: "sketchPlane"; sketch: string };
+
 export interface HalfCubeModel {
   readonly document: DocumentStore;
+  /**
+   * The store and the preview of the engine side, for the editors of the step kinds (model/preview-host.ts has the helpers a kind calls). Absent
+   * on a model without an engine side (a stand-in); the model of the window always has it.
+   */
+  editorHost?(): ModelEditorHost;
   getModelView: () => ModelView;
   subscribeModel: (listener: () => void) => () => void;
-  startSketch(plane: OriginPlane): Promise<SketchEditor>;
+  /**
+   * Creates a sketch (one undo step) and opens it. An origin plane ("xy", or { kind: "originPlane", plane }) or a planar face of a
+   * body ({ kind: "bodyFace", face }): the face must be planar in the shown model (otherwise a SketchPlaneError with face_not_planar
+   * or face_not_found, and nothing is created); the sketch stores the up direction of the rule (document/sketch-plane.ts) and gets
+   * the edges of the face as projected geometry.
+   */
+  startSketch(plane: OriginPlane | SketchPlaneChoice): Promise<SketchEditor>;
+  /** Opens a sketch. A sketch on a body face whose face is lost rejects with a SketchPlaneError (choose its plane again first). */
   editSketch(featureId: string): Promise<SketchEditor>;
-  startExtrude(init: { sketch: string; region?: string; extent?: ExtrudeExtent; distance?: Quantity }): ExtrudeEditor;
+  /**
+   * "Skizzenebene neu wählen": the sketch lies on another origin plane or body face from now on, as one undo step. Its own geometry
+   * stays where it is in sketch coordinates; constraints that name projected geometry the new face does not have are left out by the
+   * engine (projected_lost). Answers invalid (nothing changes) while the sketch is open and for an unknown sketch. A face that cannot
+   * carry the sketch throws a SketchPlaneError, as with startSketch, and nothing changes: face_not_found or face_not_planar (the shown
+   * model has no such planar face) in its problem, or no problem when its body or face is made at or after the sketch step. The model
+   * is rebuilt with it like with any change.
+   */
+  setSketchPlane(featureId: string, plane: OriginPlane | SketchPlaneChoice): EditOutcome;
+  /** Where the sketch lies in the shown model (see model/sketch-frames.ts). */
+  sketchPlane(featureId: string): SketchPlaneState | null;
+  /**
+   * A new extrusion of a sketch region. Without operation it takes the default of document/extrude-input.ts (a region of a sketch on a
+   * body face is joined to that body; otherwise a new body); join needs a target unless the sketch lies on a body face.
+   */
+  startExtrude(init: { sketch: string; region?: string; extent?: ExtrudeExtent; distance?: Quantity; operation?: ExtrudeOperation; target?: string }): ExtrudeEditor;
   /**
    * A new extrusion of a planar body face. Without operation it takes the default of document/extrude-input.ts
    * (defaultExtrudeOperation: joined to the face's own body); newBody makes a new body, join with a target fuses into that body.

@@ -1,0 +1,86 @@
+// German texts of the step kind "fillet" (steps.fillet.*): its tool, dialog, hints and the words of a refused preview. English has to match this
+// shape exactly (en/fillet.ts is typed against it).
+
+const fillet = {
+  title: "Abrunden",
+  toolLabel: "Abrunden",
+  toolTip: "Abrunden: Kanten eines Körpers mit einem Radius runden",
+  dialogLabel: "Abrunden",
+  close: "Fenster „Abrunden“ schließen",
+  stepName: "Abrunden{n}",
+  noBody: "Es gibt noch keinen Körper, dessen Kanten sich abrunden lassen.",
+  setTitle: "Satz {n}",
+  setsLabel: "Sätze von Kanten",
+  edges: "Kanten",
+  edgesNone: "Keine Kante gewählt",
+  edgesTip:
+    "Eine Kante anklicken wählt sie mit allen Kanten, die glatt an sie anschließen: Die Rundung läuft immer über die ganze Kette. Ein Klick auf eine gewählte Kante oder auf ihre Rundung nimmt sie wieder heraus.",
+  edgeChosen: "Kante · {body}",
+  edgesLost: "Eine gewählte Kante gibt es am Körper an dieser Stelle der Zeitleiste nicht mehr. Wähle die Kanten neu.",
+  edgesAmbiguous: "Ein früherer Schritt hat eine gewählte Kante in Stücke zerlegt. Wähle die Kanten neu.",
+  edgesUnsuitable: "Eine gewählte Kante lässt sich an dieser Stelle der Zeitleiste nicht abrunden. Wähle die Kanten neu.",
+  mode: "Verlauf",
+  modeConstant: "Gleich",
+  modeLinear: "Linear",
+  modePoints: "Punkte",
+  modeConstantTip: "Derselbe Radius über die ganze Kette.",
+  modeLinearTip: "Der Radius ändert sich gleichmäßig vom Anfang der Kette bis zu ihrem Ende.",
+  modePointsTip: "Der Radius ist an Stützpunkten entlang der Kette vorgegeben und geht glatt von einem zum nächsten über.",
+  reverse: "Anfang und Ende tauschen",
+  reverseTip: "Dreht den Verlauf um: Was am Anfang der Kette galt, gilt an ihrem Ende, und umgekehrt. Wo die Kette anfängt, zeigt die Vorschau.",
+  reverseConstant: "Ein gleicher Radius hat keinen Anfang und kein Ende.",
+  radius: "Radius",
+  radiusEnds: "Radius an den Enden",
+  radiusTip: "Der Radius der Rundung, mindestens 0,001 mm. Auch eine Formel mit Parametern ist möglich.",
+  radiusEndsTip:
+    "Der Radius am Anfang und am Ende der Kette, solange dort kein Stützpunkt liegt. Mindestens 0,001 mm; auch eine Formel mit Parametern ist möglich.",
+  columnStart: "Anfang",
+  columnEnd: "Ende",
+  startTip:
+    "Der Radius am Anfang der Kette: an dem Ende, an dem die zuerst gewählte Kante beginnt. Mindestens 0,001 mm; auch eine Formel mit Parametern ist möglich.",
+  endTip: "Der Radius am Ende der Kette, mindestens 0,001 mm. Auch eine Formel mit Parametern ist möglich.",
+  pointCount: "Stützpunkte",
+  pointCountTip: "Wie viele Stützpunkte der Verlauf hat. Ein neuer Punkt kommt hinter den letzten und hat zuerst den Radius an den Enden.",
+  columnAt: "Lage",
+  columnRadius: "Radius",
+  point: "Punkt {n}",
+  atName: "Lage von Punkt {n}",
+  pointRadiusName: "Radius von Punkt {n}",
+  atTip: "Wo der Punkt auf der Kette liegt: 0 % ist ihr Anfang, 100 % ihr Ende, gemessen entlang der Kette. Jeder Punkt liegt hinter dem davor.",
+  pointRadiusTip: "Der Radius an diesem Punkt, mindestens 0,001 mm. Auch eine Formel mit Parametern ist möglich.",
+  fieldLabel: "{name} (Einheit: {unit})",
+  percentLabel: "{name} (in Prozent der Kettenlänge)",
+  hintConstant: "Die Kanten werden mit dem Radius gerundet. Kanten, die glatt anschließen, werden mitgerundet.",
+  hintLinear: "Der Radius geht gleichmäßig vom Anfang der Kette zu ihrem Ende über. Wo die Kette anfängt, zeigt die Vorschau.",
+  hintPoints: "Der Radius geht glatt durch die Stützpunkte. 0 % ist der Anfang der Kette, 100 % ihr Ende.",
+  errorPositive: "{name} muss größer als 0 sein.",
+  errorTooSmall: "{name} muss mindestens {min} betragen.",
+  errorAtRange: "{name} muss zwischen 0 % und 100 % liegen.",
+  errorAtOrder: "{name} muss hinter dem Punkt davor liegen.",
+  errorAtNumber: "{name} ist keine Zahl. Gib die Lage in Prozent der Kettenlänge ein, von 0 bis 100.",
+  errorInSet: "Satz {set}: {text}",
+  pickHint: "Wähle die Kanten, die du abrunden willst",
+  pickHintKey: "Esc",
+  otherBody: "Diese Kante gehört zu einem anderen Körper. Abrunden nimmt Kanten eines Körpers.",
+  notEdge: "Das ist keine Kante, die sich abrunden lässt.",
+  madeByStep: "Diese Kante entsteht erst durch das Abrunden. Wähle eine Kante des Körpers davor.",
+  corner: "Das ist eine Eckfläche, in der sich mehrere Rundungen treffen. Klicke eine Kante oder eine Rundung an.",
+  notReady: "Die Kanten werden noch vorbereitet. Gleich geht es weiter.",
+  invalidNoEdges: "Wähle zuerst die Kanten, die du abrunden willst.",
+  invalidEmptySet: "Satz {set} hat keine Kanten. Wähle seine Kanten oder entferne den Satz.",
+  previewFailedTitle: "Vorschau nicht möglich",
+  commitFailedTitle: "Abrunden nicht übernommen",
+  previewFailedLead: "Mit diesen Werten gibt es keinen Körper. Ändere die Radien oder die Kanten.",
+  commitFailedLead: "Das Abrunden wurde nicht übernommen, das Dokument bleibt unverändert.",
+  engineTitle: "Die Engine hat die Vorschau nicht berechnet",
+  engineText: "Die Engine ist abgestürzt oder hat nicht geantwortet. Sie wird neu gestartet, die Vorschau kommt danach von selbst zurück. Deine Eingaben bleiben erhalten.",
+  invalidTitle: "Dieses Abrunden ist nicht möglich",
+} as const;
+
+export default fillet;
+
+declare module "../types.ts" {
+  interface StepMessages {
+    fillet: typeof fillet;
+  }
+}

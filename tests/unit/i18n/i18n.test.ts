@@ -48,6 +48,15 @@ describe("catalogue parity (the type system already rejects a missing key; this 
     }
   });
 
+  it("addresses the reader with du in German, never with the formal Sie", () => {
+    // A capital Sie or Ihr... inside a sentence (after a lower-case word or a comma) is the formal address; a sentence that starts with Sie
+    // or Ihre means "it" or "their" and is not looked at here.
+    const formal = [...de].filter(([, text]) => /(?<=[a-zäöüß,;] )(Sie|Ihr[a-zäöüß]*)(?![a-zäöüß])/.test(text));
+    expect(formal.map(([key]) => key)).toEqual([]);
+    // The one place that said "Ihre nicht gespeicherten Änderungen" to the user.
+    expect([...de].find(([key]) => key.endsWith(".discardText"))?.[1]).toContain("Deine nicht gespeicherten Änderungen");
+  });
+
   it("keeps the German text apart from the English one (no key left untranslated by accident)", () => {
     const same = [...de].filter(([key, text]) => en.get(key) === text && /[a-zäöüß]{4,}/i.test(text));
     // Texts that are the same in both languages on purpose (names, code-like or template-only texts).
@@ -57,6 +66,8 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "error.environmentDesktop",
       "common.stepOf",
       "main.tree.label",
+      // The column "Name" of the parameter dialog reads the same in both.
+      "main.parameters.colName",
       "main.timeline.constraints.horizontal",
       "main.timeline.constraints.parallel",
       "welcome.openProjectHint",
@@ -83,8 +94,29 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "sketch.palette.status",
       "sketch.dim.radius",
       "sketch.reject.engineMessage",
+      // The template of a name that comes several times in a list: it only arranges the translated name and the number.
+      "sketch.reject.repeated",
       "sketch.dim.tip",
       "sketch.shape.spline",
+      // Tool names and the text field's label that read the same in both languages ("Ellipse", "Text").
+      "sketch.tools.ellipse",
+      "sketch.tools.text",
+      "sketch.text.text",
+      // The torus is called "Torus" in both languages.
+      "steps.torus.title",
+      "steps.torus.toolLabel",
+      "steps.torus.dialogLabel",
+      "steps.torus.stepName",
+      // Names of shapes and elements that are spelled the same in both languages.
+      "sketch.shape.polygon",
+      "main.timeline.constraints.polygon",
+      "sketch.shape.ellipse",
+      "sketch.shape.text",
+      "sketch.element.ellipse",
+      "sketch.element.spline",
+      "sketch.element.text",
+      // The label of the radius field of the tangent circle tool: "Radius" in both languages.
+      "sketch.typed.circleRadius",
       // The graphics probe line of the 3D view's error: two technical names and two filled-in words.
       "viewport.probeLine",
       // Shadow map sizes: a number and the unit "px", the same in both languages.
@@ -102,6 +134,26 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       // Templates that only arrange already translated parts (a date and a time, a time and "vor 5 Minuten").
       "files.when.other",
       "files.when.sinceWithAgo",
+      // The name of a step kind that is the same word in both languages ("Torus").
+      "steps.torus.title",
+      // The accessible name of a constraint symbol: a template that only joins the name and the state, both translated.
+      "sketch.badge.withState",
+      // The chosen curve of a rib or web: a template that only joins the sketch name and the curve name.
+      "steps.wall.curveChosen",
+      // A chosen point of a hole: a template that only joins the point's name and the sketch name.
+      "steps.hole.pointPicked",
+      // The progression table of the pattern: the column "Start", the row "Radius" and the empty-field word "Original" are the same word in both languages.
+      "steps.pattern.columnStart",
+      "steps.pattern.rowRadius",
+      "steps.pattern.placeholderOriginal",
+      // The word "Ellipse" is the same in both languages (the subject of a sentence of the missing list).
+      "sketch.missing.subject.ellipse",
+      // The label of the turn angle of the move handles: a number and the degree sign, the same in both languages.
+      "steps.move.handleAngle",
+      // The fillet's radius mode "Linear", its field "Radius" and the column "Radius" of the point table are the same word in both languages.
+      "steps.fillet.modeLinear",
+      "steps.fillet.radius",
+      "steps.fillet.columnRadius",
     ]);
     const unexpected = same.map(([key]) => key).filter((key) => !allowed.has(key));
     expect(unexpected).toEqual([]);

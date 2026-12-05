@@ -5,6 +5,7 @@ import { angleNumberText, lengthNumberText } from "../../document/display.ts";
 import { formatQuantity, formsOf, isDimension, parameterName, shapesOf, type Form, type Shape } from "../../document/index.ts";
 import type { DimensionKind, DocumentSettings, HalfCubeDocument, Quantity, SketchData } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
+import { elementIds } from "../../document/sketch-elements.ts";
 import { formatNumber } from "./geometry.ts";
 import { refsText } from "./shape-name.ts";
 
@@ -78,11 +79,26 @@ export function dimensionLabel(t: Translate, d: DescribedDimension, decimalComma
   return `${dimensionLabelName(t, d)} · ${dimensionValueText(d, decimalComma, settings)}`;
 }
 
-/** A constraint in words, with what it holds together: "Parallel: Rechteck 1, Linie 3". */
+/**
+ * A constraint in words, with what it holds together: "Parallel: Rechteck 1, Linie 3". A polygon names its circle and every side (up to a hundred
+ * lines): each name is told once, so a polygon of one shape reads "Polygon: Polygon 1" and not a list of its sides.
+ */
 export function constraintLabel(t: Translate, sketch: Pick<DescribedSketch, "shapes" | "forms">, kind: string, refs: readonly string[]): string {
   const word = t(`main.timeline.constraints.${kind as "coincident"}`);
-  const what = refsText(t, sketch, refs);
+  const named = kind === "polygon" ? onePerName(t, sketch, refs) : refs;
+  const what = refsText(t, sketch, named);
   return what === "" ? word : `${word}: ${what}`;
+}
+
+/** The references with the ones that would be named the same left out (the first of each name stays). */
+function onePerName(t: Translate, sketch: Pick<DescribedSketch, "shapes" | "forms">, refs: readonly string[]): string[] {
+  const seen = new Set<string>();
+  return refs.filter((id) => {
+    const name = refsText(t, sketch, [id]);
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  });
 }
 
 /** Whether the sketch knows this constraint or dimension (the engine names the proposed dimension while solving, before it exists). */
@@ -110,7 +126,7 @@ export function describeDocumentId(t: Translate, doc: HalfCubeDocument, id: stri
   for (const f of doc.timeline) {
     if (f.type !== "sketch") continue;
     const s = f.sketch;
-    const there = [...s.points, ...s.lines, ...s.circles, ...s.constraints].some((e) => e.id === id);
+    const there = elementIds(s).includes(id);
     if (there) return describeElement(t, describeSketchData(s), id, decimalComma, doc.settings);
   }
   return refsText(t, { shapes: [], forms: [] }, [id]);

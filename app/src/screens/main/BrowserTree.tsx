@@ -8,11 +8,13 @@ import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import type { OriginPlane } from "../../document/types.ts";
-import { analysisRows, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
+import { analysisRows, rowMenuOf, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
 import type { AnalysesNodeProps, AnalysisPropertiesProps } from "./analyses-node-props.ts";
 import { AnalysesNodeRow, AnalysisContextMenu, AnalysisRow } from "./AnalysisTree.tsx";
 import { AnalysisProperties } from "./AnalysisProperties.tsx";
 import { RowEyeButton } from "./RowEye.tsx";
+import { NameField, StateMark } from "./StepEdit.tsx";
+import type { TreeEditProps } from "./step-edit-props.ts";
 import { TransparencyMark } from "./TransparencyMark.tsx";
 import { UnitSelect } from "./UnitSelect.tsx";
 import { unitName, unitShort } from "./unit-labels.ts";
@@ -20,8 +22,11 @@ import { ViewContextMenu, ViewKeyPicker } from "./ViewPopovers.tsx";
 import type { ViewsNodeProps } from "./views-node-props.ts";
 import { ViewRow, ViewsNodeRow } from "./ViewsNode.tsx";
 
-/** Rows with the context menu of the see-through value: a body and a component. */
-const hasMenu = (row: TreeRow): boolean => (row.kind === "body" && row.bodyId !== undefined) || (row.kind === "component" && row.componentId !== undefined);
+/** What the mark of a failed step or a step with a warning says: the reason when it is known, else a general sentence. */
+function markText(t: ReturnType<typeof useT>, row: TreeRow): string {
+  if (row.state === "error") return row.reason ? t("main.stepFailure.tree", { reason: row.reason }) : t("main.tree.stepFailed");
+  return row.reason ? t("main.stepFailure.treeWarning", { reason: row.reason }) : t("main.tree.stepWarning");
+}
 
 const rowGlyph: Record<TreeRowKind, GlyphName> = {
   component: "component",
@@ -29,6 +34,7 @@ const rowGlyph: Record<TreeRowKind, GlyphName> = {
   plane: "plane",
   axis: "axis",
   folder: "folder",
+  datum: "plane",
   sketch: "pencil",
   body: "body",
   settings: "document",
@@ -61,13 +67,15 @@ export interface BrowserTreeProps {
   onPickPlane: (plane: OriginPlane) => void;
   /** Double-click on a sketch opens it for editing. */
   onOpenSketch: (featureId: string) => void;
-  /** Double-click on a body edits the extrusion that made it. */
+  /** Double-click on a body edits the extrusion that made it, or the step that failed when the row shows a failure. */
   onOpenBody: (featureId: string) => void;
   onHoverPlane: (plane: OriginPlane | null) => void;
   /** The eye of a row was clicked (or V pressed on the row): show or hide what it stands for. Only rows with an eye can call it. */
   onToggleEye?: ((row: TreeRow) => void) | undefined;
   /** The menu of a body row or a component row was asked for (right button, menu key, Shift + F10); x and y are window coordinates. */
   onTransparencyMenu?: ((row: TreeRow, at: { x: number; y: number }) => void) | undefined;
+  /** The menu of a sketch row was asked for (same ways): "Skizzenebene neu wählen". x and y are window coordinates. */
+  onSketchMenu?: ((featureId: string, at: { x: number; y: number }) => void) | undefined;
   /** The id of the row whose thing the pointer is on in the 3D view (an origin plane or axis), or null: that row is marked. */
   hoveredId?: string | null | undefined;
   /** The document settings node; absent: the tree starts with the component. */
@@ -78,9 +86,11 @@ export interface BrowserTreeProps {
   analyses?: AnalysesNodeProps | undefined;
   /** The properties of the selected analysis entry, shown under the tree; absent or null: none. */
   properties?: AnalysisPropertiesProps | null | undefined;
+  /** Editing the steps behind the rows (renaming in the row, F2 and Delete, the marks of a step that is switched off); absent: the tree only shows them. */
+  edit?: TreeEditProps | undefined;
 }
 
-export function BrowserTree({ rows: documentRows, documentSettings, views, analyses, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, hoveredId }: BrowserTreeProps) {
+export function BrowserTree({ rows: documentRows, documentSettings, views, analyses, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, onSketchMenu, hoveredId, edit }: BrowserTreeProps) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   // The settings rows stand above the document's own rows; keys and focus treat them as rows of the same list.
@@ -89,6 +99,12 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
   const viewList = views ? viewRows(views.views, views.expanded, { views: t("main.tree.views") }) : [];
   const analysisList = analyses ? analysisRows(analyses.entries, analyses.expanded, { analyses: t("main.tree.analyses") }, analyses.detailOf) : [];
   const rows = [...settings, ...documentRows, ...viewList, ...analysisList];
+  /** The menu a row has: the see-through value of a body or component, the plane of a sketch. */
+  const openMenu = (row: TreeRow, at: { x: number; y: number }) => {
+    const menu = rowMenuOf(row);
+    if (menu === "sketchPlane") onSketchMenu?.(row.featureId!, at);
+    else if (menu === "transparency") onTransparencyMenu?.(row, at);
+  };
   const toggleRow = (row: TreeRow) => (row.kind === "views" ? views?.onToggle() : row.kind === "analyses" ? analyses?.onToggle() : onToggle(row.id));
 
   const focusRow = (id: string | undefined) => {
@@ -163,12 +179,23 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
         activate(row);
         break;
       case "F2":
+        // Rename in the row: a sketch (its step) and a body.
+        if (edit && (row.kind === "sketch" || row.kind === "body")) {
+          event.preventDefault();
+          edit.onStartRename(row);
+        }
+        break;
+      case "Delete":
+        if (edit && (row.kind === "sketch" || row.kind === "body")) {
+          event.preventDefault();
+          edit.onAskDelete(row);
+        }
         break;
       case "ContextMenu":
-        if (hasMenu(row)) {
+        if (rowMenuOf(row) !== null) {
           event.preventDefault();
           const rect = event.currentTarget.getBoundingClientRect();
-          onTransparencyMenu?.(row, { x: rect.left + 60, y: rect.bottom });
+          openMenu(row, { x: rect.left + 60, y: rect.bottom });
         }
         break;
       case "v":
@@ -239,32 +266,35 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                 data-row-id={row.id}
                 data-testid={`tree-row-${row.id}`}
                 data-state={row.state}
+                data-look={row.look?.kind}
                 data-transparency={row.transparency}
                 onClick={() => activate(row)}
                 onDoubleClick={() => {
                   if (row.kind === "sketch" && row.featureId) onOpenSketch(row.featureId);
-                  else if (row.kind === "body" && row.featureId) onOpenBody(row.featureId);
+                  // A body that shows a failure opens the step that failed (where it is repaired), else the step that made it.
+                  else if (row.kind === "body" && row.featureId) onOpenBody(row.failedStepId ?? row.featureId);
                   else if (row.hasChildren) onToggle(row.id);
                 }}
                 onKeyDown={(e) => onKeyDown(e, row, index)}
                 onContextMenu={(e) => {
-                  // No menu of the browser; a body or a component row has the menu of the see-through value.
+                  // No menu of the browser; a body or a component row has the menu of the see-through value, a sketch row its plane menu.
                   e.preventDefault();
-                  if (!hasMenu(row)) return;
+                  if (rowMenuOf(row) === null) return;
                   onSelect(row);
-                  onTransparencyMenu?.(row, { x: e.clientX, y: e.clientY });
+                  openMenu(row, { x: e.clientX, y: e.clientY });
                 }}
                 onPointerEnter={() => row.kind === "plane" && pickingPlane && row.plane && onHoverPlane(row.plane)}
                 onPointerLeave={() => row.kind === "plane" && onHoverPlane(null)}
                 style={{ paddingLeft: 10 + row.depth * 18 }}
                 className={cx(
-                  "relative flex h-7 cursor-pointer items-center gap-1.5 pr-2 text-[13px] whitespace-nowrap",
+                  "relative flex cursor-pointer items-center gap-1.5 pr-2 text-[13px] whitespace-nowrap",
+                  row.endedBy ? "min-h-7 py-[3px]" : "h-7",
                   "before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[3px] before:bg-primary before:content-['']",
                   pickable ? "bg-surface hover:shadow-[inset_0_0_0_1px_var(--c-primary)]" : marked ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-primary)]" : selected ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-line-strong)]" : "bg-primary-soft hover:bg-surface-2",
                   editing || marked ? "font-semibold" : "font-medium",
                 )}
                 data-marked={marked ? "true" : undefined}
-                aria-keyshortcuts={row.eye && !row.eye.covered ? "V" : undefined}
+                aria-keyshortcuts={[row.eye && !row.eye.covered ? "V" : "", edit && (row.kind === "sketch" || row.kind === "body") ? "F2 Delete" : ""].filter(Boolean).join(" ") || undefined}
               >
                 {row.hasChildren ? (
                   <button
@@ -292,14 +322,41 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                   />
                 ) : null}
                 <span className={cx("text-[16px]", editing ? "text-primary" : "text-muted")}>
-                  <Glyph name={rowGlyph[row.kind]} />
+                  <Glyph name={row.datum ?? rowGlyph[row.kind]} />
                 </span>
-                <span className={cx("min-w-0 flex-1 overflow-hidden", row.eye?.covered && "opacity-55")}>{row.label}</span>
+                {edit && edit.renamingRowId === row.id ? (
+                  <NameField
+                    key={row.id}
+                    initial={row.label}
+                    ariaLabel={t("steps.timeline.renameLabel", { name: row.label })}
+                    testId="tree-rename"
+                    issue={(draft) => edit.nameIssue(row, draft)}
+                    onCommit={(draft, focusBack) => edit.onRename(row, draft, focusBack)}
+                    onCancel={edit.onCancelRename}
+                  />
+                ) : (
+                  <span className={cx("min-w-0 flex-1", !row.endedBy && "overflow-hidden", row.eye?.covered && "opacity-55", (row.look || row.endedBy) && "text-muted")}>
+                    {row.label}
+                    {/* What ended the body stands under its name, whole: beside the name it did not fit the width of the tree and cut the name. */}
+                    {row.endedBy ? (
+                      <span data-testid="body-ended-by" data-step-id={row.endedBy.stepId} className="block text-[11px] leading-[14px] font-medium whitespace-normal text-muted">
+                        {t(row.endedBy.how === "removed" ? "main.tree.endedByRemoved" : "main.tree.endedBy", { step: row.endedBy.stepName })}
+                      </span>
+                    ) : null}
+                  </span>
+                )}
+                {row.look && edit ? (
+                  <Tip label={`${row.label}, ${edit.lookText(row.look)}`} align="start" fixed>
+                    <span role="img" aria-label={edit.lookText(row.look)} data-testid="step-look-mark" data-look={row.look.kind} className="text-[15px] text-fg">
+                      <StateMark kind={row.look.kind} />
+                    </span>
+                  </Tip>
+                ) : null}
                 {row.state === "error" || row.state === "warning" ? (
-                  <Tip label={row.state === "error" && row.reason ? t("main.stepFailure.tree", { reason: row.reason }) : t("main.tree.stepFailed")} align="end">
+                  <Tip label={markText(t, row)} align="start" fixed>
                     <span
                       role="img"
-                      aria-label={row.state === "error" && row.reason ? t("main.stepFailure.tree", { reason: row.reason }) : t("main.tree.stepFailed")}
+                      aria-label={markText(t, row)}
                       data-testid="step-failed-mark"
                       className={cx("text-[15px]", row.state === "error" ? "text-error" : "text-fg")}
                     >
@@ -381,7 +438,7 @@ function SettingsRow({
           <span aria-hidden="true" className="inline-block size-[18px]" />
         )}
         <span className="text-[16px] text-muted">
-          <Glyph name={rowGlyph[row.kind]} />
+          <Glyph name={row.datum ?? rowGlyph[row.kind]} />
         </span>
         <span className="min-w-0 flex-1 overflow-hidden">{row.label}</span>
         {isNode && !row.expanded ? (

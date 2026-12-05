@@ -97,7 +97,6 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
       "Copyright (c) 1994 by Xerox Corporation. All rights reserved.",
       "Copyright (c) 1998-2003 by the University of Florida.",
       "Copyright (c) 2001 Intel Corporation",
-      "Copyright (c) 2001 Intel Corporation.",
       "Copyright (c) 2006-2011 Benoit Jacob <jacob.benoit.1@gmail.com>",
       "Copyright (c) 2006 Timothy A. Davis.",
       "Copyright (c) 2007 Julien Pommier",
@@ -117,7 +116,6 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
       "Copyright (c) 2010-2013 Jitse Niesen <jitse@maths.leeds.ac.uk>",
       "Copyright (c) 2010 Thomas Capricelli <orzel@freehackers.org>",
       "Copyright (c) 2010 Vincent Lejeune",
-      "Copyright (c) 2011 Intel Corporation. All rights reserved.",
       "Copyright (c) 2011 Timothy E. Holy <tim.holy@gmail.com >",
       "Copyright (c) 2011-2014 Willow Garage, Inc.",
       "Copyright (c) 2012 Alexey Korepanov <kaikaikai@yandex.ru>",
@@ -250,6 +248,31 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "textFile": "licenses/motion.txt"
   },
   {
+    "id": "fontkit",
+    "group": "ui",
+    "name": "fontkit",
+    "version": "3.0.0",
+    "license": "MIT",
+    "copyright": [
+      "Copyright (c) 2014-present Devon Govett",
+      "Copyright (c) Devon Govett",
+      "Copyright 2013 Google Inc. All Rights Reserved.",
+      "Copyright (c) 2026 Arjun Barrett",
+      "Copyright (c) 2015-present Devon Govett",
+      "Copyright 2018"
+    ],
+    "source": "https://github.com/foliojs/fontkit",
+    "purpose": {
+      "de": "Lesen von Schrift-Umrissen (Text in Skizzen)",
+      "en": "Reading font outlines (text in sketches)"
+    },
+    "textFile": "licenses/fontkit.txt",
+    "note": {
+      "de": "Die Pakete brotli und dfa erklären MIT in ihrer package.json und liefern keine Lizenzdatei; das gilt auch für ihr Repository. Der Brotli-Decoder in dec/ steht laut Dateikopf unter Apache-2.0 (Copyright 2013 Google Inc.).",
+      "en": "The packages brotli and dfa declare MIT in their package.json and ship no licence file, nor does their repository. The Brotli decoder in dec/ is under Apache-2.0 according to its file headers (Copyright 2013 Google Inc.)."
+    }
+  },
+  {
     "id": "tailwindcss",
     "group": "ui",
     "name": "Tailwind CSS",
@@ -320,6 +343,27 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     "note": {
       "de": "SIL Open Font License, Version 1.1.",
       "en": "SIL Open Font License, Version 1.1."
+    }
+  },
+  {
+    "id": "katex-fonts",
+    "group": "ui",
+    "name": "KaTeX_Math, KaTeX_Main",
+    "version": "0.19.1",
+    "license": "OFL-1.1",
+    "copyright": [
+      "Copyright (c) 2009-2010, Design Science, Inc. (<www.mathjax.org>)",
+      "Copyright (c) 2014-2018 Khan Academy"
+    ],
+    "source": "https://github.com/KaTeX/KaTeX",
+    "purpose": {
+      "de": "Umrisse von f, x und den Klammern im Symbol „Parameter ändern“",
+      "en": "Outlines of f, x and the parentheses in the \"Change parameters\" symbol"
+    },
+    "textFile": "licenses/katex-fonts.txt",
+    "note": {
+      "de": "Die Glyphenumrisse sind unverändert aus KaTeX_Math-Italic und KaTeX_Main-Regular übernommen (Schriftdateien aus KaTeX 0.19.1, nicht Teil des Programmpakets). SIL Open Font License, Version 1.1; reservierte Schriftnamen: KaTeX_Math, KaTeX_Main.",
+      "en": "The glyph outlines are taken unchanged from KaTeX_Math-Italic and KaTeX_Main-Regular (font files from KaTeX 0.19.1, not part of the program bundle). SIL Open Font License, Version 1.1; reserved font names: KaTeX_Math, KaTeX_Main."
     }
   },
   {

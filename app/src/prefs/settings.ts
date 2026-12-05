@@ -59,6 +59,11 @@ export interface UiSettings extends GraphicsSettings {
   sketchFill: SketchFillMode;
   sketchColour: SketchColourMode;
   fieldLook: FieldLook;
+  /**
+   * "on": finishing a sketch first sets the constraints its geometry says (the command "Abhängigkeiten automatisch setzen", as a step of its own
+   * that can be undone). Default "off". A stored value that is neither is read as the default, so settings written before this one existed need no migration.
+   */
+  sketchAutoOnFinish: OnOff;
   updateCheck: UpdateCheckSetting;
   /** The input device of the navigation (applies at once). */
   inputDevice: InputDevice;
@@ -83,6 +88,7 @@ export const defaultSettings: UiSettings = {
   sketchFill: "band",
   sketchColour: "green",
   fieldLook: "dimension",
+  sketchAutoOnFinish: "off",
   updateCheck: "start",
   inputDevice: "mouse",
   orbitAtPointer: "on",
@@ -102,6 +108,7 @@ const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
   sketchFill: sketchFillModes,
   sketchColour: sketchColourModes,
   fieldLook: fieldLooks,
+  sketchAutoOnFinish: onOffValues,
   updateCheck: updateCheckModes,
   inputDevice: inputDevices,
   orbitAtPointer: onOffValues,

@@ -8,7 +8,7 @@ import { boxBody } from "../../../app/src/dev/viewport-sample.ts";
 import type { BodyData } from "../../../app/src/viewport/types.ts";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import { extrudeWithDialog, makeSketchWithRectangle, readDocument } from "../support/files.ts";
-import { expectNothingMoved, snapshot, type Targets } from "../support/layout.ts";
+import { expectNotTruncated, expectNothingMoved, snapshot, type Targets } from "../support/layout.ts";
 import { colourDistance, meanColour } from "../support/png.ts";
 import { shootHost } from "../support/viewport.ts";
 
@@ -715,6 +715,120 @@ test.describe("with a body the engine made", () => {
     await page.getByTestId("finish-sketch").click();
     await expect(page.getByTestId("tab-sketch")).toHaveCount(0);
     for (const id of ["nav-select-mode", "nav-select-choose", "nav-filter", "nav-through"]) await expect(page.getByTestId(id)).toHaveAttribute("aria-disabled", "false");
+    expect(app.errors).toEqual([]);
+  });
+});
+
+test.describe("the text of the menu and the tag is shown whole", () => {
+  async function openLang(app: AppUnderTest, lang: "de" | "en"): Promise<void> {
+    await app.open(`?screen=main&lang=${lang}`);
+    await expect(app.page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
+    await expect(app.page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
+    await app.page.waitForFunction(() => Boolean((window as unknown as Partial<Hooks>).__halfcube?.viewport), undefined, { timeout: 60_000 });
+  }
+
+  for (const lang of ["en", "de"] as const) {
+    test(`the hints of the selection modes wrap inside the menu and are not cut (${lang === "de" ? "German" : "English"}, narrowest window)`, async ({ app }) => {
+      const { page } = app;
+      await openLang(app, lang);
+      await app.setWidth(960);
+      await page.getByTestId("nav-select-choose").click();
+      const menu = page.getByTestId("nav-select-menu");
+      await expect(menu).toBeVisible();
+      const report = await menu.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const entries = Array.from(el.querySelectorAll<HTMLElement>("[role=menuitemradio]")).map((item) => {
+          const hint = item.querySelector("small");
+          const hintBox = hint?.getBoundingClientRect();
+          const itemBox = item.getBoundingClientRect();
+          return {
+            id: item.getAttribute("data-testid"),
+            hasHint: hint !== null,
+            hintLines: hint && hintBox ? Math.round(hintBox.height / parseFloat(getComputedStyle(hint).lineHeight)) : 0,
+            hintRight: hintBox?.right ?? 0,
+            itemClipX: item.scrollWidth - item.clientWidth,
+            itemClipY: item.scrollHeight - item.clientHeight,
+            hintBottomInItem: hintBox ? hintBox.bottom <= itemBox.bottom + 0.5 : true,
+            hintInsideItem: hintBox ? hintBox.right <= itemBox.right + 0.5 && hintBox.left >= itemBox.left - 0.5 : true,
+          };
+        });
+        const window = { width: innerWidth, height: innerHeight };
+        return { entries, menuClipX: el.scrollWidth - el.clientWidth, inWindow: box.left >= 0 && box.right <= window.width && box.top >= 0 && box.bottom <= window.height, menuRight: box.right };
+      });
+      expect(report.entries).toHaveLength(3);
+      expect(report.inWindow, "the menu lies inside the window").toBe(true);
+      expect(report.menuClipX, "the menu is not cut on the right").toBeLessThanOrEqual(1);
+      for (const e of report.entries) {
+        expect(e.hasHint, `${e.id} has its hint`).toBe(true);
+        expect(e.itemClipX, `${e.id}: text cut on the right`).toBeLessThanOrEqual(1);
+        expect(e.itemClipY, `${e.id}: text cut at the bottom`).toBeLessThanOrEqual(1);
+        expect(e.hintInsideItem && e.hintBottomInItem, `${e.id}: the hint lies inside its entry`).toBe(true);
+        expect(e.hintRight, `${e.id}: the hint ends inside the menu`).toBeLessThanOrEqual(report.menuRight);
+      }
+      // The two long hints really needed more than one line (they were cut off before).
+      const lines = Object.fromEntries(report.entries.map((e) => [e.id, e.hintLines]));
+      expect(lines["nav-select-tool-window"], "the hint of Window wraps").toBeGreaterThan(1);
+      expect(lines["nav-select-tool-freehand"], "the hint of Freehand wraps").toBeGreaterThan(1);
+      // Every text is whole in the DOM as well.
+      for (const hint of await menu.locator("small").all()) await expectNotTruncated(hint, "hint of a selection mode");
+      expect(app.errors).toEqual([]);
+    });
+  }
+
+  test("a long result in the tag grows or wraps and stays inside the view, in the middle and at both edges, at the narrowest width", async ({ app }) => {
+    test.setTimeout(150_000);
+    const { page } = app;
+    await openLang(app, "de");
+    await app.setWidth(960);
+    await putScene(page, ARRAY_OF_TWO, 0.45, 0.4);
+    await setFilters(page, ["component", "body", "face", "edge", "sketch"]);
+    const all = await screenBox(page, [-70, -80, -70], [70, 50, 45]);
+    const host = await page.getByTestId("viewport").boundingBox();
+    if (!host) throw new Error("no 3D view");
+
+    const tagReport = () =>
+      page.getByTestId("select-tag").evaluate((tag) => {
+        const r = tag.getBoundingClientRect();
+        const view = (document.querySelector("[data-testid=select-overlay]") as Element).getBoundingClientRect();
+        const outside = Array.from(tag.children).filter((k) => {
+          const b = k.getBoundingClientRect();
+          return b.right > r.right + 0.5 || b.left < r.left - 0.5 || b.bottom > r.bottom + 0.5 || b.top < r.top - 0.5;
+        });
+        return {
+          text: tag.textContent ?? "",
+          result: tag.querySelector("[data-testid=select-tag-result]")?.textContent ?? "",
+          inView: r.left >= view.left - 0.5 && r.right <= view.right + 0.5 && r.top >= view.top - 0.5 && r.bottom <= view.bottom + 0.5,
+          clipX: tag.scrollWidth - tag.clientWidth,
+          clipY: tag.scrollHeight - tag.clientHeight,
+          childrenOutside: outside.map((k) => k.tagName),
+          width: r.width,
+        };
+      });
+
+    // Three drags: the end of the drag (where the tag is) in the middle, at the right edge and at the left edge of the view. They start at the
+    // bottom (the axis navigator sits at the top right of the view and would take a drag that starts there).
+    const ends: [string, P, P][] = [
+      ["middle", { x: all.x1 + 8, y: all.y1 + 8 }, { x: all.x0 - 8, y: all.y0 - 8 }],
+      ["right edge", { x: all.x0 - 8, y: all.y1 + 8 }, { x: host.x + host.width - 6, y: all.y0 - 8 }],
+      ["left edge", { x: all.x1 + 8, y: all.y1 + 8 }, { x: host.x + 6, y: all.y0 - 8 }],
+    ];
+    let longest = "";
+    for (const [name, from, to] of ends) {
+      await drag(page, rect(from, to), {
+        hold: async () => {
+          await expect(page.getByTestId("select-tag")).toBeVisible();
+          const report = await tagReport();
+          if (report.result.length > longest.length) longest = report.result;
+          expect(report.inView, `${name}: the tag lies inside the view`).toBe(true);
+          expect(report.clipX, `${name}: the text of the tag sticks out to the right`).toBeLessThanOrEqual(1);
+          expect(report.clipY, `${name}: the text of the tag sticks out at the bottom`).toBeLessThanOrEqual(1);
+          expect(report.childrenOutside, `${name}: parts of the tag lie outside its frame`).toEqual([]);
+        },
+      });
+      await clickAt(page, await emptyPoint(page));
+    }
+    // The scene gives a result of several kinds ("1 Komponente, 2 Körper, ..."): the case that overflowed.
+    expect(longest.split(",").length, `the longest result was "${longest}"`).toBeGreaterThanOrEqual(2);
     expect(app.errors).toEqual([]);
   });
 });

@@ -7,14 +7,18 @@
 // An answer counts only for the body as it is now: it names the mesh key of the body it was computed on, and an answer for another key is
 // ignored (the model changed meanwhile and the next plan asks again).
 import type { CombAnalysis, SurfaceAnalysis, SurfaceRequest } from "../../model/analysis-service.ts";
-import type { BodyView, ModelView } from "../../model/index.ts";
+import { isNamedBy, type BodyView, type ModelView } from "../../model/index.ts";
 import { sampleSketchComb } from "../../model/curvature-comb.ts";
 import { analysesOf, resolveCombTarget, resolveSurfaceTarget, sketchStepOf } from "../../document/index.ts";
 import type { Analysis, CurvatureMapAnalysis, HalfCubeDocument, ZebraAnalysis } from "../../document/types.ts";
 import { autoRange, curvatureValue, effectiveRange, isSequential, type ValueRange } from "../../viewport/analysis-math.ts";
 import { DEFAULT_MANUAL_BOUND } from "../../document/index.ts";
+import { isOriginPlane } from "../../document/sketch-plane.ts";
 import { combSegments, planarRuns, type CombRun } from "../../viewport/comb-geometry.ts";
 import { originPlaneFrame } from "../../viewport/geometry.ts";
+import { sketchPlaneState } from "../../model/sketch-frames.ts";
+import { unbuiltBodies, type Unbuilt } from "./analysis-unbuilt.ts";
+import { viewFrameOf } from "./view-bridge.ts";
 import type { AnalysisComb, AnalysisContent, AnalysisSurface } from "../../viewport/types.ts";
 
 /** An answer in the cache: being asked, there, or failed with the engine's error code and text. */
@@ -181,6 +185,11 @@ export interface EntryStatus {
   message?: string;
   /** Faces or edges the engine does not have any more (they are shown as missing). */
   missing: number;
+  /**
+   * Bodies of the target that are not built (their step is suppressed, behind the rollback marker or failed), so the entry has nothing to
+   * draw for them: every body of the target (state "empty") or only some of them. Absent when all are built or nothing says otherwise.
+   */
+  unbuilt?: Unbuilt;
 }
 
 export interface BuiltAnalysis {
@@ -195,10 +204,11 @@ export interface BuildOptions {
   shaded: boolean;
 }
 
+/** The faces of the body the stored names stand for: a name is a face's own name or its shorter reference name (the engine resolves it the same way). */
 function faceIdsOf(body: BodyView, names: readonly string[]): number[] {
   const ids: number[] = [];
   body.faces.forEach((f, i) => {
-    if (names.includes(f.name)) ids.push(i);
+    if (names.some((n) => isNamedBy(f, n))) ids.push(i);
   });
   return ids;
 }
@@ -280,7 +290,8 @@ export function buildAnalysisContent(doc: HalfCubeDocument, view: ModelView, cac
     });
     surfaces.push(...made.surfaces);
     if (made.range && made.surfaces.length > 0) ranges.set(entry.id, made.range);
-    statuses.set(entry.id, { state: failure ? "failed" : state, ...(failure ?? {}), missing });
+    const unbuilt = unbuiltBodies(doc, view, resolveSurfaceTarget(doc, entry.target, { visibleOnly: true }).bodies);
+    statuses.set(entry.id, { state: failure ? "failed" : state, ...(failure ?? {}), missing, ...(unbuilt ? { unbuilt } : {}) });
   }
   memo.keepOnly(kept);
   return { content: { surfaces: options.shaded ? surfaces : [], combs }, statuses, ranges };
@@ -293,26 +304,33 @@ function buildComb(doc: HalfCubeDocument, view: ModelView, cache: AnalysisCache,
     if (!step) return { state: "empty", missing: 0 };
     // A comb on a sketch belongs to it: it is shown while the sketch is (the eye of the sketch hides it too).
     if (!step.visible) return { state: "ready", missing: 0 };
-    // The lines depend on the entry and the sketch step only: an edit of anything else leaves them as they are.
+    // A sketch on a body face lies where the shown model put its face; without a frame (face lost, not rebuilt yet) it has no comb.
+    const planeState = sketchPlaneState(step, view.steps);
+    if (planeState.state !== "resolved") return { state: "empty", missing: 0 };
+    const frame = isOriginPlane(step.plane) ? originPlaneFrame(step.plane.plane) : viewFrameOf(planeState.frame);
+    // The lines depend on the entry, the sketch step and where its plane lies only: an edit of anything else leaves them as they are.
     kept.add(`c:${entry.id}`);
-    const made = memo.get(`c:${entry.id}`, [entry, step], () => {
+    const made = memo.get(`c:${entry.id}`, [entry, step, JSON.stringify(frame)], () => {
       const sampling = sampleSketchComb(step.sketch, resolved.curves, entry.teeth);
-      const runs = planarRuns(sampling.curves, originPlaneFrame(step.plane.plane));
+      const runs = planarRuns(sampling.curves, frame);
       const seg = combSegments(runs, entry.lengthScale, entry.side, entry.envelope);
       return { comb: { key: entry.id, teeth: seg.teeth, envelope: seg.envelope } satisfies AnalysisComb, empty: runs.length === 0, missing: sampling.missing.length };
     });
     out.push(made.comb);
     return { state: made.empty ? "empty" : "ready", missing: made.missing + resolved.gaps.length };
   }
+  // Edges of a body that is not built have no curve to put the comb on; the entry says so.
+  const unbuilt = unbuiltBodies(doc, view, resolved.edges.map((e) => e.body));
+  const note = unbuilt ? { unbuilt } : {};
   const want = combAsk(doc, view, entry);
-  if (!want) return { state: "empty", missing: 0 };
+  if (!want) return { state: "empty", missing: 0, ...note };
   const got = cache.comb(want.key);
-  if (!got || got.state === "loading") return { state: "loading", missing: 0 };
-  if (got.state === "failed") return { state: "failed", code: got.code, message: got.message, missing: 0 };
+  if (!got || got.state === "loading") return { state: "loading", missing: 0, ...note };
+  if (got.state === "failed") return { state: "failed", code: got.code, message: got.message, missing: 0, ...note };
   const answer = got.value;
   // Curves computed on another version of their body are out of date; the next plan asks again.
   const current = answer.curves.filter((c) => committedBody(view, c.body)?.meshKey === c.meshKey);
-  if (current.length !== answer.curves.length) return { state: "loading", missing: answer.missing.length };
+  if (current.length !== answer.curves.length) return { state: "loading", missing: answer.missing.length, ...note };
   kept.add(`c:${entry.id}`);
   const comb = memo.get(`c:${entry.id}`, [entry, answer], () => {
     const runs: CombRun[] = answer.curves.map((c) => ({ points: answer.points, directions: answer.directions, curvature: answer.curvature, start: c.sampleStart, count: c.sampleCount }));
@@ -320,5 +338,5 @@ function buildComb(doc: HalfCubeDocument, view: ModelView, cache: AnalysisCache,
     return { key: entry.id, teeth: seg.teeth, envelope: seg.envelope } satisfies AnalysisComb;
   });
   out.push(comb);
-  return { state: "ready", missing: answer.missing.length };
+  return { state: "ready", missing: answer.missing.length, ...note };
 }

@@ -27,6 +27,8 @@ export interface ViewsState {
   statusMessage: StatusMessage | null;
   /** Puts a line into the status bar (one owner for every action of the window that has something to say there). */
   show: (message: StatusMessage) => void;
+  /** The line stays while the user is on it (reading, selecting, "Copy") and runs out its time afterwards. */
+  holdStatus: (held: boolean) => void;
   /** The node "Ansichten" of the browser tree. */
   tree: ViewsNodeProps;
 }
@@ -45,5 +47,5 @@ export function useViews({ model, doc, viewport, sketchToolRunning, report }: Vi
   const actions = useViewActions({ model, show: status.show, report });
   useViewKeys({ actions, sketchToolRunning });
   const tree = useNamedViews({ doc, viewport, actions });
-  return { statusMessage: status.message, show: status.show, tree };
+  return { statusMessage: status.message, show: status.show, holdStatus: status.hold, tree };
 }

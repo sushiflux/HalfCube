@@ -1,0 +1,57 @@
+// English texts of the step kind "mirror" (steps.mirror.*); the shape is the German one (de/mirror.ts).
+import type { StepTexts } from "../types.ts";
+
+const mirror: StepTexts<"mirror"> = {
+  title: "Mirror",
+  toolLabel: "Mirror",
+  toolTip: "Mirror: mirror bodies, or what a step made, at a plane",
+  dialogLabel: "Mirror",
+  close: "Close the “Mirror” window",
+  stepName: "Mirror{n}",
+  source: "Mirror",
+  sourceBodies: "Bodies",
+  sourceSteps: "Steps",
+  sourceTip: "Bodies mirrors the bodies as they are now. Steps mirrors what a step made (a hole or an extrusion, say) and applies it again.",
+  objects: "Objects",
+  objectsNoneBodies: "No body chosen",
+  objectsNoneSteps: "No step chosen",
+  objectsTipBodies:
+    "Click bodies in the view. With a body chosen and no plane yet, a click on a flat face chooses the plane; hold Shift to choose more bodies. A click on a chosen body takes it out again.",
+  objectsTipSteps:
+    "Click a face a step made: that step is mirrored. With a step chosen and no plane yet, a click on a flat face chooses the plane; hold Shift to choose more steps. A second click takes a step out again.",
+  objectsLost: "A chosen object does not exist at this point of the timeline because its step failed. Choose the objects again.",
+  objectsUnsuitable:
+    "A chosen step makes no body of its own that could be mirrored (a sketch, construction geometry or a step that only changes a body, for example). Mirror the body instead.",
+  plane: "Mirror plane",
+  planeNone: "No plane chosen",
+  planeTip: "Click an origin plane, a construction plane or a flat face in the view, or choose an origin plane below.",
+  planeLost: "The chosen plane no longer exists at this point of the timeline. Choose it again.",
+  planeAmbiguous: "An earlier step cut the chosen face into pieces. Choose the plane again.",
+  planeNotPlanar: "The chosen face is not flat at this point of the timeline, so it cannot serve as a mirror plane. Choose a flat face or a plane.",
+  planeUnsuitable: "The chosen reference cannot serve as a mirror plane at this point of the timeline. Choose another flat face or a plane.",
+  originPlane: "Origin plane",
+  hint: "The mirror image stands on the other side of the plane, as far from it as the original.",
+  pickHint: "Choose what to mirror, and the plane",
+  pickHintKey: "Esc",
+  objectNoStep: "No step that can be mirrored made this face.",
+  planeWrongKind: "That does not fit here. Choose an origin plane, a construction plane or a flat face.",
+  faceNotFlat: "This face is not flat and cannot be a mirror plane.",
+  invalidNoObject: "Choose first what to mirror.",
+  invalidNoPlane: "Choose the mirror plane first.",
+  invalidNoTarget: "Choose the body this works on.",
+  invalidInUse: "The body “{body}” is used by {steps}. This step can no longer make it.",
+  newBodyTip: "Every mirror image becomes a body of its own.",
+  joinTip: "The mirror image is joined to a body.",
+  cutTip: "The mirror images are cut from the chosen bodies.",
+  intersectTip: "Of the chosen bodies only what lies in the mirror images is left.",
+  previewFailedTitle: "No preview possible",
+  commitFailedTitle: "Mirror not applied",
+  previewFailedLead: "There is no mirror image with these values. Change the objects, the plane or the result.",
+  commitFailedLead: "The mirror was not applied, the document is unchanged.",
+  engineTitle: "The engine did not compute the preview",
+  engineText: "The engine crashed or did not answer. It is being restarted and the preview comes back by itself. Your input is kept.",
+  invalidTitle: "This mirror is not possible",
+  noBody: "Mirroring needs at least one body.",
+};
+
+export default mirror;

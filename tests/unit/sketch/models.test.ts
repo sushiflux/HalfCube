@@ -156,6 +156,17 @@ describe("texts of a refused edit", () => {
     expect(text).not.toMatch(/\b[lkpc]\d+\b|\(d\d+\)/);
   });
 
+  it("a dimension of the kind offset is never offered as a reference dimension, in the buttons or in the text", () => {
+    const offset = base({ action: { kind: "dimension", dimension: { dimKind: "offset", refs: ["l1", "l5"], label: { x: 0, y: 0 }, value: { value: 5, unit: "mm" } } } });
+    const r = rejectText(t, offset, true);
+    expect(r.offerReference).toBe(false);
+    expect(r.blocks.map((b) => b.text).join("\n")).not.toContain("Referenzmaß");
+    // Every other kind keeps the choice.
+    const other = rejectText(t, base({}), true);
+    expect(other.offerReference).toBe(true);
+    expect(other.blocks.map((b) => b.text).join("\n")).toContain("Referenzmaß");
+  });
+
     it("other edits only inform", () => {
     const r = rejectText(t, base({ action: { kind: "constraint" } }), true);
     expect(r.offerReference).toBe(false);
@@ -167,6 +178,16 @@ describe("texts of a refused edit", () => {
     const invalid = rejectText(t, base({ outcome: { ok: false, reason: "invalid", message: "no such point" } }), true);
     expect(invalid.code).toBe("HC-SKETCH-INVALID");
     expect(invalid.blocks[0]!.text).toContain("no such point");
+  });
+
+  it("moveBound names what holds the selection like the sketch does, never by id; without ids the old name text stays", () => {
+    const held = (ids?: string[]) =>
+      rejectText(t, base({ action: { kind: "constraint" }, outcome: { ok: false, reason: "invalid", message: "held", code: "moveBound", params: { name: "d3, k4" }, ...(ids ? { ids } : {}) } }), true).blocks.map((b) => b.text).join("\n");
+    const text = held(["d3", "k4"]);
+    expect(text).toContain("Festgehalten wird sie von: d3 · 60 mm; Vertikal: Rechteck 1.");
+    expect(text).not.toMatch(/\b[lkpc]\d+\b/);
+    expect(text).not.toContain("Bedingung");
+    expect(held()).toContain("Festgehalten wird sie von: d3, k4.");
   });
 
   it("English reads English", () => {

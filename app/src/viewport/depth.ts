@@ -28,6 +28,42 @@ export const BODY_DEPTH_SLOTS = 32;
 /** The slot of the grid and the ground: behind every body. */
 export const GRID_DEPTH_SLOT = BODY_DEPTH_SLOTS + 2;
 /**
+ * The grid of a sketch plane lies in the slot in front of every body (slot 0, the slot of the sketch lines), with a small slope
+ * and constant offset towards the eye: a body face lying in the sketch plane (a sketch on a face) then never covers it, and the
+ * margin to that face is the face's own slot (at least one DEPTH_SLOT_STEP, 32 bits of a float32; the same on every pixel, so
+ * nothing flickers while the camera moves or in the rest image). It is half the pull of the sketch lines (-2) on purpose: a face
+ * in front of the plane by more than the slot margin still hides the grid, and the slope part stays small there.
+ */
+export const SKETCH_GRID_DEPTH_SLOT = 0;
+export const SKETCH_GRID_OFFSET_FACTOR = -1;
+export const SKETCH_GRID_OFFSET_UNITS = -1;
+
+/** How the grid is placed in depth. */
+export interface GridDepthState {
+  slot: number;
+  offsetFactor: number;
+  offsetUnits: number;
+}
+
+/**
+ * The depth placement of the grid: in a sketch plane in front of the bodies (see above), otherwise (the ground grid in the XY plane)
+ * behind every body, so a face lying in the ground plane covers the grid instead of mixing with it.
+ */
+export function gridDepthState(inSketchPlane: boolean): GridDepthState {
+  return inSketchPlane
+    ? { slot: SKETCH_GRID_DEPTH_SLOT, offsetFactor: SKETCH_GRID_OFFSET_FACTOR, offsetUnits: SKETCH_GRID_OFFSET_UNITS }
+    : { slot: GRID_DEPTH_SLOT, offsetFactor: FACE_OFFSET_FACTOR, offsetUnits: FACE_OFFSET_UNITS };
+}
+
+/**
+ * The share of its depth by which a face of the body in `slot` must lie in front of the sketch grid to hide it: what the slot pushes
+ * the face back. Smaller gaps leave the grid in front (0.012 mm at 100 mm for the last of the 32 slots).
+ */
+export function gridHiddenGapShare(slot: number): number {
+  return Math.max(0, Math.floor(slot)) * DEPTH_SLOT_STEP;
+}
+
+/**
  * The slot of the origin axes (three-axes.ts): far behind every body, so that a face or an edge of a body lying on an axis covers it
  * (content is in front). A fat line is a quad that faces the screen, and its sides lie off the plane it is drawn in; where that plane is
  * seen at a slant they are behind or in front of a coplanar face by up to half the line width times the tangent of the viewing angle

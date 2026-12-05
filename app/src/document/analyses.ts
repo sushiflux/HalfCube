@@ -39,14 +39,15 @@ export const defaultRangeFor = (curvature: CurvatureMapAnalysis["curvature"], mo
 });
 
 /**
- * The settings patch for choosing another curvature kind on a map. The Gaussian curvature is in 1/mm^2, the others in 1/mm, so a manual
- * range typed for one family means nothing for the other: moving between them puts the default range of the new kind (the mode is kept).
- * Mean and maximum curvature share the unit, so their typed range stays. The same kind gives an empty patch.
+ * The settings patch for choosing another curvature kind on a map. A range that still is the default of the current kind was never
+ * touched by the user: it gets the default of the new kind (the Gaussian curvature is in 1/mm^2, the others in 1/mm, so ±0.1 and ±0.01),
+ * the mode is kept. A range the user changed stays as typed, whatever the kind. The same kind gives an empty patch.
  */
 export function curvatureKindPatch(entry: CurvatureMapAnalysis, next: CurvatureMapAnalysis["curvature"]): Partial<CurvatureMapSettings> {
   if (next === entry.curvature) return {};
-  const familyChanges = (entry.curvature === "gaussian") !== (next === "gaussian");
-  return familyChanges ? { curvature: next, range: defaultRangeFor(next, entry.range.mode) } : { curvature: next };
+  const current = defaultRangeFor(entry.curvature, entry.range.mode);
+  const untouched = entry.range.min === current.min && entry.range.max === current.max;
+  return untouched ? { curvature: next, range: defaultRangeFor(next, entry.range.mode) } : { curvature: next };
 }
 
 /** Curvature map: mean curvature (the Gaussian one is 0 on every plane and cylinder), automatic range, fine, edges drawn. */

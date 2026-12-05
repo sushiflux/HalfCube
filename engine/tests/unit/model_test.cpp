@@ -15,8 +15,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <fstream>
 #include <numbers>
+#include <random>
 #include <set>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -202,7 +205,7 @@ TEST_CASE("sketch steps are accepted and ignored, in sketch.solve and in model.s
     CHECK(stepped.header["points"] == plain.header["points"]);
     CHECK(c.sync(document(withSteps)).header["type"] == "modelResult");
     // A step with an unknown kind is refused like any other bad field.
-    withSteps["steps"][0]["kind"] = "polygon";
+    withSteps["steps"][0]["kind"] = "hexagram";
     CHECK(c.sync(document(withSteps)).header["code"] == "bad_document");
 }
 
@@ -313,7 +316,7 @@ TEST_CASE("sketch.solve with profiles: regions with keys, areas and fill triangl
     }
 }
 
-TEST_CASE("profiles: an open sketch has no region, crossing curves are reported") {
+TEST_CASE("profiles: an open sketch has no region, a line crossing the rectangle splits it") {
     Client c;
     Json open = rectangle(3);
     open["lines"].erase(3);
@@ -326,8 +329,16 @@ TEST_CASE("profiles: an open sketch has no region, crossing curves are reported"
     crossing["points"].push_back(point("x2", 30, 50));
     crossing["lines"].push_back(line("l5", "x1", "x2"));
     const Reply x = c.solve(crossing, Json{{"profiles", true}});
-    REQUIRE(x.header.contains("problem"));
-    CHECK(x.header["problem"]["code"] == "profile_intersecting");
+    CHECK_FALSE(x.header.contains("problem"));
+    // l5 is cut where it crosses l1 and l3; its ends outside the rectangle bound nothing. outer lists the sketch curves.
+    std::vector<std::string> split;
+    for (const Json& region : x.header["profiles"]) split.push_back(region["key"].get<std::string>());
+    CHECK(split == std::vector<std::string>{"l1[l1*l5~p2],l2,l3[p3~l3*l5],l5[l1*l5~l3*l5]", "l1[p1~l1*l5],l3[l3*l5~p4],l4,l5[l1*l5~l3*l5]"});
+    for (const Json& region : x.header["profiles"]) {
+        INFO(region["key"]);
+        CHECK(region["outer"].size() == 4);
+        for (const Json& id : region["outer"]) CHECK(id.get<std::string>().find('[') == std::string::npos);
+    }
 }
 
 TEST_CASE("model.sync: extrusion of the rectangle with names, checks and a mesh") {
@@ -579,6 +590,47 @@ TEST_CASE("model.sync: step problems") {
     CHECK(upstream.header["steps"][1]["problem"]["code"] == "upstream_failed");
 }
 
+TEST_CASE("model.sync: a tangency the solver cannot map fails its own sketch step (sketch_unsupported); the rest is built") {
+    // Two lines are never tangent: a well formed document whose sketch cannot be solved as it stands, never bad_document.
+    Json lines{{"points", Json::array({point("a", 0, 100), point("b", 10, 100), point("d", 20, 101)})},
+               {"lines", Json::array({line("m1", "a", "b"), line("m2", "b", "d")})},
+               {"circles", Json::array()},
+               {"constraints", Json::array({constraint("t1", "tangent", {"m1", "m2"})})}};
+    Json doc = document(rectangle(3));
+    doc["timeline"].insert(doc["timeline"].begin(), Json{{"id", "f0"},
+                                                          {"type", "sketch"},
+                                                          {"name", "Skizze0"},
+                                                          {"component", "root"},
+                                                          {"visible", true},
+                                                          {"plane", {{"kind", "originPlane"}, {"plane", "xy"}}},
+                                                          {"sketch", lines}});
+    Client c;
+    const Reply r = c.sync(doc);
+    REQUIRE(r.header["type"] != "error");
+    CHECK(r.header["outcome"] == "error");
+    CHECK(r.header["steps"][0]["state"] == "error");
+    CHECK(r.header["steps"][0]["problem"]["code"] == "sketch_unsupported");
+    CHECK(r.header["steps"][0]["problem"]["refs"] == Json::array({"t1", "m1", "m2"}));
+    CHECK(r.header["steps"][0]["problem"]["message"].get<std::string>().find("two lines are never tangent") != std::string::npos);
+    // The steps after it that do not use it are built.
+    CHECK(r.header["steps"][1]["state"] == "ok");
+    CHECK(r.header["steps"][2]["state"] == "ok");
+    CHECK(r.header["bodies"].size() == 1);
+
+    // sketch.solve answers the same sketch with the problem, never with an error.
+    const Reply solved = c.solve(lines);
+    CHECK(solved.header["type"] == "sketchSolveResult");
+    CHECK(solved.header["status"] == "failed");
+    CHECK(solved.header["problem"]["code"] == "sketch_unsupported");
+    CHECK(pointOf(solved, "d")["y"] == 101.0);
+
+    // A tangency of a line with itself still says nothing: a broken document.
+    Json itself = lines;
+    itself["constraints"][0]["refs"] = Json::array({"m1", "m1"});
+    doc["timeline"][0]["sketch"] = itself;
+    CHECK(c.sync(doc).header["code"] == "bad_document");
+}
+
 TEST_CASE("model.sync: malformed and newer documents") {
     Client c;
     Json doc = document(rectangle(3));
@@ -596,7 +648,7 @@ TEST_CASE("model.sync: malformed and newer documents") {
     CHECK(c.sync(twice).header["code"] == "bad_document");
 
     Json newer = document(rectangle(3));
-    newer["format"] = 2;
+    newer["format"] = protocol::kDocumentFormat + 1;
     newer["timeline"][0]["somethingNew"] = true;
     const Reply r = c.sync(newer);
     CHECK(r.header["code"] == "unsupported_document");
@@ -701,7 +753,40 @@ TEST_CASE("naturalLess sorts curve ids by number") {
     CHECK(model::naturalLess("c1", "l1"));
 }
 
-// ---------------------------------------------------------------------------------------------------- test plan 6.1
+TEST_CASE("sortKeyIds: one order of the ids of a key whatever order they come in; numbered ids by number") {
+    // naturalLess alone runs in a circle on such ids (l9 < l10 by number, l10 < l1[...] and l1[...] < l9 as text), so it can
+    // never be handed to std::sort; sortKeyIds sorts each kind alone and merges them.
+    CHECK(model::naturalLess("l9", "l10"));
+    CHECK(model::naturalLess("l10", "l1[l1*l12#1~l1*l12#2]"));
+    CHECK(model::naturalLess("l1[l1*l12#1~l1*l12#2]", "l9"));
+    const std::vector<std::string> ids{"l10", "l9", "l1[l1*l12#1~l1*l12#2]", "c2", "c10", "t1.2", "t1.10", "@edge:f2:end:l10",
+                                       "@edge:f2:end:l2", "l1", "n1[n1*n1~n1*n1]", "l12[l1*l12#2~l12]", "a", "p1", "l1"};
+    std::vector<std::string> first = ids;
+    model::sortKeyIds(first);
+    REQUIRE(first.size() == ids.size());
+    const auto pos = [&first](const std::string& id) { return std::find(first.begin(), first.end(), id) - first.begin(); };
+    CHECK(pos("l1") < pos("l9"));
+    CHECK(pos("l9") < pos("l10"));
+    CHECK(pos("c2") < pos("c10"));
+    CHECK(pos("@edge:f2:end:l10") < pos("@edge:f2:end:l2"));  // not numbered: as text, as always
+    std::mt19937 random(20261201);
+    for (int k = 0; k < 500; ++k) {
+        std::vector<std::string> shuffled = ids;
+        std::shuffle(shuffled.begin(), shuffled.end(), random);
+        model::sortKeyIds(shuffled);
+        REQUIRE(shuffled == first);
+    }
+    // Ids of a prefix and a number only keep the order they always had: by prefix, then by number.
+    std::vector<std::string> plain{"l10", "c3", "l2", "c12", "l1", "p7"};
+    model::sortKeyIds(plain);
+    CHECK(plain == std::vector<std::string>{"c3", "c12", "l1", "l2", "l10", "p7"});
+    // So do keys of pieces and crossings alone (plain text), and a mix without numbers of two or more digits.
+    std::vector<std::string> pieces{"l2[l2*l4~p3]", "c1[c1*l2#2~c1*l2#1]", "l4[p3~l2*l4]", "l3"};
+    model::sortKeyIds(pieces);
+    CHECK(pieces == std::vector<std::string>{"c1[c1*l2#2~c1*l2#1]", "l2[l2*l4~p3]", "l3", "l4[p3~l2*l4]"});
+}
+
+// ---------------------------------------------------------------------------------------------------- sketches built up step by step (t02 ...)
 
 namespace {
 
@@ -849,7 +934,7 @@ TEST_CASE("profiles: region area from the sketch matches the area of the kernel 
     const auto profiles = regionsOf(s, solved);
     REQUIRE(profiles.regions.size() == 2);
     for (const auto& region : profiles.regions) {
-        const auto face = model::buildProfileFace(region, solved, model::Frame{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}});
+        const auto face = model::buildProfileFace(region, model::Frame{{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}});
         GProp_GProps props;
         BRepGProp::SurfaceProperties(face.face, props);
         INFO(region.key);
@@ -885,7 +970,10 @@ TEST_CASE("model.sync stops between two steps when cancelled") {
     protocol::ModelSyncCommand command;
     protocol::parse(Json{{"revision", 1}, {"document", document(rectangle(3))}, {"purpose", "commit"}}, command);
     int polls = 0;
-    const CancelCheck cancelAfterFirstStep = [&polls] { return ++polls > 1; };
+    // Poll 1 is the rebuild's check before the sketch step, polls 2 to 7 are the solver's cancel points inside it (model.sync
+    // solves without the diagnosis of the element states: entry, after the validation, after building, after the diagnosis,
+    // after solving, at the end), poll 8 is the check after the sketch step was built, before it goes into the cache.
+    const CancelCheck cancelAfterFirstStep = [&polls] { return ++polls > 7; };
     bool cancelled = false;
     try {
         (void)m.sync(command, cancelAfterFirstStep);
@@ -1498,4 +1586,103 @@ TEST_CASE("freedom: a corner of a triangle that can move against the rest is a d
     CHECK(factOf(r, "direction", "l2") != nullptr);
     CHECK(factOf(r, "point") == nullptr);
     CHECK(factOf(r, "position") == nullptr);
+}
+
+TEST_CASE("model.sync: every sketch step on an origin plane reports its frame") {
+    struct Case {
+        const char* plane;
+        double u[3], v[3], n[3];
+    };
+    const Case cases[] = {
+        {"xy", {1, 0, 0}, {0, 1, 0}, {0, 0, 1}},
+        {"xz", {1, 0, 0}, {0, 0, 1}, {0, -1, 0}},
+        {"yz", {0, 1, 0}, {0, 0, 1}, {1, 0, 0}},
+    };
+    for (const auto& k : cases) {
+        INFO(k.plane);
+        Client c;
+        const Reply r = c.sync(document(rectangle(3), "oneSide", 10.0, "l1,l2,l3,l4", k.plane));
+        const Json& step = r.header["steps"][0];
+        REQUIRE(step.contains("frame"));
+        CHECK_FALSE(step.contains("projected"));
+        const Json& f = step["frame"];
+        const char* axes[3] = {"x", "y", "z"};
+        for (std::size_t a = 0; a < 3; ++a) {
+            CHECK(f["origin"][axes[a]].get<double>() == 0.0);
+            CHECK(f["u"][axes[a]].get<double>() == k.u[a]);
+            CHECK(f["v"][axes[a]].get<double>() == k.v[a]);
+            CHECK(f["normal"][axes[a]].get<double>() == k.n[a]);
+        }
+        // The frame comes with the cached step as well.
+        const Reply again = c.sync(document(rectangle(3), "oneSide", 10.0, "l1,l2,l3,l4", k.plane));
+        CHECK(again.header["steps"][0]["cached"].get<bool>());
+        CHECK(again.header["steps"][0]["frame"] == f);
+    }
+}
+
+TEST_CASE("model.sync: the mesh keys of recorded documents without face sketches stay byte-identical") {
+    // The recorded engine answers (tests/fixtures/engine) hold the mesh keys an earlier engine computed. A sketch on an
+    // origin plane keeps the cache key it always had, so every mesh key must come out exactly as recorded.
+    const char* recorded[] = {"sync-rectangle", "sync-rectangle-preview", "sync-disc-xz", "sync-hole-fine", "sync-hole-symmetric",
+                              "sync-hole-very-fine", "sync-face-join", "sync-face-join-preview"};
+    for (const char* name : recorded) {
+        INFO(name);
+        std::ifstream in(std::string(HC_ENGINE_FIXTURES_DIR) + "/" + name + ".json", std::ios::binary);
+        REQUIRE(in.good());
+        std::stringstream text;
+        text << in.rdbuf();
+        const Json fixture = Json::parse(text.str());
+        Client c;
+        Json command = fixture["command"];
+        command["revision"] = 1;
+        const Reply r = c.call(command);
+        REQUIRE(r.header["type"] == "modelResult");
+        const Json& want = fixture["reply"]["bodies"];
+        REQUIRE(r.header["bodies"].size() == want.size());
+        for (std::size_t i = 0; i < want.size(); ++i) {
+            CHECK(r.header["bodies"][i]["bodyId"] == want[i]["bodyId"]);
+            CHECK(r.header["bodies"][i]["meshKey"] == want[i]["meshKey"]);
+        }
+    }
+}
+
+TEST_CASE("sketch.solve: a sketch on a body face needs the frame of its face; a bad frame is refused") {
+    Client c;
+    const Json plane{{"kind", "bodyFace"}, {"face", {{"body", "b1"}, {"face", "f2:end"}}}, {"up", {{"x", 0}, {"y", 1}, {"z", 0}}}};
+    const Reply missing = c.call(Json{{"type", "sketch.solve"}, {"sketch", rectangle(3)}, {"plane", plane}});
+    CHECK(missing.header["code"] == "bad_message");
+    Json frame{{"origin", {{"x", 0}, {"y", 0}, {"z", 10}}}, {"u", {{"x", 1}, {"y", 0}, {"z", 0}}}, {"v", {{"x", 0}, {"y", 1}, {"z", 0}}},
+               {"normal", {{"x", 0}, {"y", 0}, {"z", 1}}}};
+    const Reply ok = c.call(Json{{"type", "sketch.solve"}, {"sketch", rectangle(3)}, {"plane", plane}, {"frame", frame}});
+    CHECK(ok.header["status"] == "solved");
+    CHECK(ok.header["frame"] == frame);
+    frame["normal"]["z"] = 1.000001;
+    const Reply bad = c.call(Json{{"type", "sketch.solve"}, {"sketch", rectangle(3)}, {"plane", plane}, {"frame", frame}});
+    CHECK(bad.header["code"] == "bad_message");
+    CHECK(bad.header["message"].get<std::string>().find("frame.normal") != std::string::npos);
+}
+
+TEST_CASE("sketch.solve: patterns beyond the copied values of a sketch are refused with the pattern, its values a place and its places") {
+    Json s{{"points", Json::array({point("a", 0, 0), point("b", 0, 10)})}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}};
+    s["patterns"] = Json::array();
+    for (const auto& [id, source, places] : {std::tuple<std::string, std::string, int>{"m1", "a", 301}, {"m2", "b", 200}}) {
+        Json instances = Json::array();
+        for (int i = 1; i < places; ++i) {
+            const std::string copy = id + "p" + std::to_string(i);
+            s["points"].push_back(point(copy, 10.0 * i, source == "a" ? 0.0 : 10.0));
+            instances.push_back({{"index", {i, 0}}, {"copies", {copy}}});
+        }
+        s["patterns"].push_back({{"id", id}, {"kind", "rectangular"}, {"sources", {source}}, {"count1", places}, {"direction1", deg(0)},
+                                 {"spacing1", mm(10)}, {"instances", instances}});
+    }
+    Client c;
+    const Reply r = c.solve(s);
+    CHECK(r.header["type"] == "error");
+    CHECK(r.header["code"] == "limit_exceeded");
+    CHECK(r.header["limit"]["what"] == "patternValues");
+    CHECK(r.header["limit"]["actual"] == 998);
+    CHECK(r.header["limit"]["allowed"] == 800);
+    CHECK(r.header["limit"]["pattern"] == "m2");
+    CHECK(r.header["limit"]["perPlace"] == 2);
+    CHECK(r.header["limit"]["maxPlaces"] == 101);
 }

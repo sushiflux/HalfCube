@@ -4,7 +4,7 @@ export { createEmptyDocument } from "./create.ts";
 export type { NewDocumentOptions } from "./create.ts";
 export { DocumentStore } from "./store.ts";
 export type { ChangeKind, DocumentListener, DocumentStoreOptions, UndoGroup } from "./store.ts";
-export { MAX_ANGLE_DEG, deg, formatLengthLimit, formatQuantity, mm, parseQuantity } from "./quantity.ts";
+export { MAX_ANGLE_DEG, deg, formatLengthLimit, formatQuantity, mm, parseCount, parseQuantity } from "./quantity.ts";
 export {
   MAX_MODEL_EXTENT_MM,
   MAX_SKETCH_CONSTRAINTS,
@@ -18,12 +18,39 @@ export {
 } from "./model-limits.ts";
 export type { LimitFinding, ModelLimit } from "./model-limits.ts";
 export { angleNumberText, lengthNumberText, liveLengthText, unitLabelOf } from "./display.ts";
-export type { ParseOptions, QuantityErrorCode, QuantityKind, QuantityParse } from "./quantity.ts";
+export type { CountParse, CountRule, ParseOptions, QuantityErrorCode, QuantityKind, QuantityParse } from "./quantity.ts";
 export { assertValidDocument, canonicalDocument, documentProblems, serializeDocument } from "./validate.ts";
 export { geometryOf, labelPlacement, labelPosition } from "./dimension-label.ts";
 export type { LabelGeometry } from "./dimension-label.ts";
 export { absoluteLabelsToRelative, numberNamesInDocument } from "./migrate.ts";
-export { bodiesBefore, defaultExtrudeOperation, extrudeInputOf, extrusionProblems, laterUsesOfBody } from "./extrude-input.ts";
+export { bodiesBefore, defaultExtrudeOperation, extrudeInputOf, extrusionProblems, laterUsesOfBody, sketchFaceBody } from "./extrude-input.ts";
+export {
+  bodyFacePlane,
+  constructionPlaneRef,
+  copiedSketchPlane,
+  defaultSketchUp,
+  facePlaneRefusal,
+  faceSketchFrame,
+  faceStepOf,
+  isOriginPlane,
+  planeBody,
+  planeConstructionStep,
+  planeKey,
+  planeNeedsFrame,
+  planeNeeds,
+  planeRefs,
+  sketchPlaneBody,
+  sketchPlaneProblems,
+  usableUp,
+} from "./sketch-plane.ts";
+export { stepProblems } from "./step-problems.ts";
+export { allKindRules, kindRules } from "./kinds/index.ts";
+export { bodiesEndedBy, bodiesMadeBy, bodiesUsedBy, changedBodies, fieldSign, makesBody, operationOf, stepNeeds, stepProblemsOf, stepRefs, usedBodies } from "./kinds/derive.ts";
+export { BODY_OPERATIONS, operationTargetCount, splitTargets, targetsOf } from "./kinds/body-operation.ts";
+export type { TargetCount } from "./kinds/body-operation.ts";
+export { GEOM_KIND_FITS, GEOM_WANTS, geomRefFits, stepOfName } from "./kinds/geom-ref.ts";
+export type { BodyOperationName, FieldSign, GeomWant, KindRules, OperationFields, StepCheck, StepRef } from "./kinds/types.ts";
+export type { FacePlaneRefusal, SketchFrame } from "./sketch-plane.ts";
 export type { ExtrudeDefault, ExtrudeInput, ExtrudeOperation } from "./extrude-input.ts";
 export { dimensionName, highestParameterNumber, nextParameterOf, numberDimensions, parameterName } from "./parameter-names.ts";
 export { formOfShapes, formsOf, isShapeStep, nextShapeNumber, numberShapes, reconcileForms, shapeKinds, shapesOf, shapesOfElements } from "./shape-names.ts";
@@ -130,3 +157,20 @@ export {
   updateAnalysisSettings,
 } from "./analyses.ts";
 export type { AnalysisEditFailure, AnalysisEdited, AnalysisSettingsPatch, CombSettings, CurvatureMapSettings, NewAnalysis, ZebraSettings } from "./analyses.ts";
+export { isPlainValueText, parseScalarInput, parseValueInput, fieldTextOf } from "./expression-input.ts";
+export type { NameScope, ValueInputOptions } from "./expression-input.ts";
+export {
+  dimensionSlotId,
+  documentScope,
+  expressionProblems,
+  fieldSlotId,
+  parameterSlotId,
+  recalculateOpened,
+  refusalMessage,
+  sketchScopeProvider,
+  removalRefusal,
+  removedDimensionSlots,
+  renameInFormulas,
+  settleExpressions,
+} from "./expression-bindings.ts";
+export type { BindingChange, BindingProblem, BindingRefusal, BindingWhere, Settled } from "./expression-bindings.ts";

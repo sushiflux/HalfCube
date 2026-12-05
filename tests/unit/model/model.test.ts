@@ -396,3 +396,33 @@ describe("replay stub", () => {
     sync.dispose();
   });
 });
+
+describe("ModelSync.waitPlaneSteps after a failed rebuild", () => {
+  it("asks again instead of waiting for the failed answer once more", async () => {
+    const f = fakeLink();
+    const store = new DocumentStore(document(rectangle(3)));
+    const sync = new ModelSync(f.link, store);
+    f.crash(0);
+    await flush();
+    // The first answer failed; a caller now (the document unchanged) gets a new request, not the old failure.
+    const waiting = sync.waitPlaneSteps("f1");
+    await flush();
+    expect(f.requests).toHaveLength(2);
+    f.answer(1);
+    await expect(waiting).resolves.toEqual([]);
+  });
+
+  it("a caller whose request fails gets the failure once; the next one asks again", async () => {
+    const f = fakeLink();
+    const store = new DocumentStore(document(rectangle(3)));
+    const sync = new ModelSync(f.link, store);
+    const first = sync.waitPlaneSteps("f1");
+    f.crash(0);
+    await expect(first).rejects.toThrow(/exit code 3/);
+    const second = sync.waitPlaneSteps("f1");
+    await flush();
+    expect(f.requests).toHaveLength(2);
+    f.answer(1);
+    await expect(second).resolves.toEqual([]);
+  });
+});

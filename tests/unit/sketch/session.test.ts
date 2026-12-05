@@ -1,6 +1,6 @@
 // The sketch tools and the session, driven the way the page drives them: pointer positions in, editor calls out. The editor
 // and the layer are fakes (fakes.ts), so every tool state machine runs without a browser or an engine.
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SketchSession, type RejectChoice, type Rejection } from "../../../app/src/screens/sketch/session.ts";
 import { constraintFromSelection, constraintSpecs } from "../../../app/src/screens/sketch/constraint-tool.ts";
 import type { ToolId } from "../../../app/src/screens/sketch/tool.ts";
@@ -104,6 +104,32 @@ describe("line tool", () => {
     expect(session.escape()).toBe(false);
   });
 
+  it("move tool with a selection: Esc and the right button take back only the open base point and keep the set; with nothing open Esc leaves the tool", async () => {
+    editor.seed({ points: [["p1", 0, 0], ["p2", 10, 0]], lines: [["l1", "p1", "p2"]] });
+    session.select(["l1"]);
+    session.setTool("move");
+    expect(session.getState().prompt).toBe("moveBase");
+    await click(0, 0);
+    expect(session.getState().prompt).toBe("moveValues");
+    expect(session.getState().inProgress).toBe(true);
+    // The right button does what Esc does: the base point is taken back, the set and the tool stay.
+    expect(session.cancelOpen()).toBe(true);
+    expect(session.getState().tool).toBe("move");
+    expect(session.getState().prompt).toBe("moveBase");
+    expect(session.getState().inProgress).toBe(false);
+    // Nothing is open any more: the right button changes nothing, and the set is still there for a new base point.
+    expect(session.cancelOpen()).toBe(false);
+    expect(session.getState().tool).toBe("move");
+    await click(3, 3);
+    expect(session.getState().prompt).toBe("moveValues");
+    // Esc: the open base point first, then (nothing open) the tool.
+    expect(session.escape()).toBe(true);
+    expect(session.getState().tool).toBe("move");
+    expect(session.getState().prompt).toBe("moveBase");
+    expect(session.escape()).toBe(true);
+    expect(session.getState().tool).toBe("select");
+  });
+
   it("typed length and angle follow in the preview, Tab changes the field, Enter commits, Esc discards the typing only", async () => {
     session.setTool("line");
     await click(5, 5);
@@ -128,6 +154,46 @@ describe("line tool", () => {
     expect(args[0]).toEqual({ x: 5, y: 5 });
     expect((args[1] as { x: number; y: number }).y).toBeCloseTo(25, 9);
     expect(args[2]).toEqual({ length: { value: 20, unit: "mm" }, angle: { value: 90, unit: "deg" } });
+  });
+
+  it("a click while values are typed is Enter at the click position: the typed values win (a typed length keeps the direction of the pointer)", async () => {
+    session.setTool("line");
+    await click(5, 5);
+    await move(30, 5);
+    key("2");
+    session.setTyped("length", "20");
+    // The click lies 25 mm away, the typed length is 20 mm: the line is 20 mm long along the way to the click.
+    await click(30, 5);
+    const args = calls("addLine")[0]!.args;
+    expect(args[0]).toEqual({ x: 5, y: 5 });
+    expect((args[1] as { x: number }).x).toBeCloseTo(25, 9);
+    expect(args[2]).toMatchObject({ length: { value: 20, unit: "mm" } });
+    // The chain goes on at the new point, and the typing is closed.
+    expect(session.getState().inProgress).toBe(true);
+    expect(session.getState().typed?.typing ?? false).toBe(false);
+  });
+
+  it("a click while the typed text is wrong does nothing (like Enter): the text and its message stay, nothing is drawn", async () => {
+    session.setTool("line");
+    await click(5, 5);
+    await move(30, 5);
+    key("2");
+    session.setTyped("length", "2x");
+    await click(30, 5);
+    expect(calls("addLine")).toHaveLength(0);
+    expect(session.getState().typed?.fields[0]?.error?.error).toBe("unknownUnit");
+    expect(session.getState().inProgress).toBe(true);
+  });
+
+  it("a click after the typed text was cleared again is a plain click at the pointer", async () => {
+    session.setTool("line");
+    await click(5, 5);
+    await move(30, 5);
+    key("2");
+    session.setTyped("length", "");
+    await click(30, 5);
+    // The end is where the click was (horizontal to the start, so the line is the usual horizontal one), with no typed length.
+    expect(calls("addLine")[0]!.args).toEqual([{ x: 5, y: 5 }, { x: 30, y: 5 }, { angle: { value: 0, unit: "deg" } }]);
   });
 
   it("Esc while typing discards the typing but keeps the start point", async () => {
@@ -278,7 +344,7 @@ describe("dimension tool", () => {
     await move(20, 8);
     expect(session.getState().ghost).toMatchObject({ dimKind: "distance", value: 40 });
     await click(20, 8);
-    expect(calls("addDimension")[0]!.args).toEqual(["distance", ["l1"], null, { x: 20, y: 8 }, undefined]);
+    expect(calls("addDimension")[0]!.args).toEqual(["distance", ["l1"], null, { x: 20, y: 8 }, { explain: false }]);
     const edit = session.getState().dimEdit!;
     expect(edit.text).toBe("40");
     session.setDimText("55");
@@ -353,6 +419,8 @@ describe("dimension tool", () => {
     // The refused try as a driving dimension, then the same dimension as a reference dimension with the measured value.
     const tries = calls("addDimension");
     expect(tries.map((c) => (c.args[4] as { driving?: boolean } | undefined)?.driving)).toEqual([undefined, false]);
+    // The refused driving try is silent and handled here, so it asks no explanation of the engine; the reference dimension is the plain call.
+    expect(tries.map((c) => c.args[4])).toEqual([{ explain: false }, { driving: false }]);
     expect(tries.at(-1)!.args[2]).toBeNull();
     expect(editor.view.dimensions.at(-1)).toMatchObject({ kind: "distance", refs: ["l1"], driving: false });
     // The notice goes with the next click, and stays while the pointer only moves.
@@ -360,6 +428,39 @@ describe("dimension tool", () => {
     expect(session.getState().notice).toBe("alreadyFixed");
     await click(0, 0);
     expect(session.getState().notice).toBeNull();
+  });
+
+  it("a key that nothing uses still takes the notice away, and tells the listeners; a pure modifier does not", async () => {
+    editor.refuse = (name, args) => (name === "addDimension" && (args[4] as { driving?: boolean } | undefined)?.driving !== false ? rejected("sketch_redundant") : undefined);
+    session.setTool("dimension");
+    await click(20, 0);
+    await click(20, 8);
+    expect(session.getState().notice).toBe("alreadyFixed");
+    const listener = vi.fn<() => void>();
+    session.subscribe(listener);
+    // Modifiers are held while the pointer works: the message stays.
+    for (const k of ["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock"]) expect(key(k)).toBe(false);
+    expect(session.getState().notice).toBe("alreadyFixed");
+    expect(listener).not.toHaveBeenCalled();
+    // A key that no function takes (it returns false) clears the notice in the published state at once.
+    expect(key("ArrowRight")).toBe(false);
+    expect(session.getState().notice).toBeNull();
+    expect(listener).toHaveBeenCalled();
+  });
+
+  it("each of the keys Tab, a letter and an arrow clears the notice from the published state", async () => {
+    for (const k of ["Tab", "ArrowRight", "q"]) {
+      start();
+      editor.seed({ points: [["p1", 0, 0], ["p2", 40, 0], ["p3", 40, 30]], lines: [["l1", "p1", "p2"], ["l2", "p2", "p3"]], circles: [["c1", "p1", 5]] });
+      layer.setSketch(editor.view, { highlight: "band", colour: "green", showConstraints: true, showDimensions: true });
+      editor.refuse =(name, args) => (name === "addDimension" && (args[4] as { driving?: boolean } | undefined)?.driving !== false ? rejected("sketch_redundant") : undefined);
+      session.setTool("dimension");
+      await click(20, 0);
+      await click(20, 8);
+      expect(session.getState().notice).toBe("alreadyFixed");
+      key(k);
+      expect([k, session.getState().notice]).toEqual([k, null]);
+    }
   });
 
   it("a refused new value of an existing dimension: the reference choice turns that dimension into a reference", async () => {
@@ -910,5 +1011,153 @@ describe("the right mouse button (cancelOpen)", () => {
     expect(session.cancelOpen()).toBe(false);
     expect(session.escape()).toBe(true);
     expect(session.getState().tool).toBe("select");
+  });
+});
+
+describe("a sketch on a body face: the projected edges are fixed geometry", () => {
+  /** The top face 60 x 40 projected, plus the own point p50 at (20, 20). */
+  function onFace(): void {
+    editor.view.plane = { kind: "bodyFace", face: { body: "b1", face: "f2:end" }, up: { x: 0, y: 1, z: 0 } };
+    editor.view.projected = {
+      points: [
+        { id: "@vertex:f2:end:p1", x: 0, y: 0 },
+        { id: "@vertex:f2:end:p2", x: 60, y: 0 },
+        { id: "@vertex:f2:end:p3", x: 60, y: 40 },
+        { id: "@center:f2:end:c1", x: 45, y: 25 },
+      ],
+      lines: [{ id: "@edge:f2:end:l1", p1: "@vertex:f2:end:p1", p2: "@vertex:f2:end:p2" }, { id: "@edge:f2:end:l2", p1: "@vertex:f2:end:p2", p2: "@vertex:f2:end:p3" }],
+      circles: [{ id: "@edge:f2:end:c1", center: "@center:f2:end:c1", radius: 5 }],
+      arcs: [],
+    };
+    editor.view.points.push({ id: "p50", x: 20, y: 20, state: "under" });
+  }
+
+  it("a dimension of only fixed geometry becomes a reference dimension at once: no driving try, no box, no dialog", async () => {
+    onFace();
+    session.setTool("dimension");
+    await click(30, 0); // the edge l1: its length
+    await click(30, -8);
+    const tries = calls("addDimension");
+    expect(tries).toHaveLength(1);
+    expect(tries[0]!.args.slice(0, 2)).toEqual(["distance", ["@edge:f2:end:l1"]]);
+    expect(tries[0]!.args[4]).toEqual({ driving: false });
+    expect(rejections).toHaveLength(0);
+    expect(session.getState().dimEdit).toBeNull();
+    expect(session.getState().notice).toBe("fixedReference");
+    expect(editor.view.dimensions.at(-1)).toMatchObject({ refs: ["@edge:f2:end:l1"], driving: false, value: { value: 60 } });
+    // Two projected corners and a projected circle alike.
+    session.setTool("dimension");
+    await click(0, 0.01);
+    await click(60, 40);
+    await click(30, 30);
+    expect(calls("addDimension").at(-1)!.args[4]).toEqual({ driving: false });
+    session.setTool("dimension");
+    await click(50, 25);
+    await click(55, 35);
+    expect(calls("addDimension").at(-1)!.args.slice(0, 2)).toEqual(["diameter", ["@edge:f2:end:c1"]]);
+    expect(calls("addDimension").at(-1)!.args[4]).toEqual({ driving: false });
+  });
+
+  it("a dimension from an own point to a projected corner is a driving one with its value box", async () => {
+    onFace();
+    session.setTool("dimension");
+    await click(20, 20);
+    await click(60, 40);
+    await click(40, 33);
+    const last = calls("addDimension").at(-1)!;
+    expect(last.args[1]).toEqual(["p50", "@vertex:f2:end:p3"]);
+    expect(last.args[4]).toEqual({ explain: false });
+    expect(session.getState().dimEdit).not.toBeNull();
+  });
+
+  it("a constraint of only fixed geometry is not made, and the hint says why; with an own element it is", async () => {
+    onFace();
+    session.setTool("horizontal");
+    await click(30, 0);
+    expect(calls("addConstraint")).toHaveLength(0);
+    expect(session.getState().notice).toBe("fixedConstraint");
+    session.setTool("coincident");
+    await click(60, 0);
+    await click(60, 40);
+    expect(calls("addConstraint")).toHaveLength(0);
+    expect(session.getState().notice).toBe("fixedConstraint");
+    session.setTool("coincident");
+    await click(20, 20);
+    await click(60, 40);
+    expect(calls("addConstraint").at(-1)!.args).toEqual(["coincident", ["p50", "@vertex:f2:end:p3"]]);
+  });
+});
+
+describe("Enter finishes a shape of variable length (Tool.finish)", () => {
+  const shapes = () => editor.calls.filter((c) => c.name === "addShape").map((c) => c.args as [string, Record<string, unknown>]);
+
+  it("makes the spline from the points so far, publishes the state, and uses the key", async () => {
+    session.setTool("splineFit");
+    await click(0, 0);
+    await click(20, 15);
+    await click(40, 0);
+    expect(session.getState().inProgress).toBe(true);
+    let published = 0;
+    session.subscribe(() => published++);
+    expect(key("Enter")).toBe(true);
+    await vi.waitFor(() => expect(shapes()).toHaveLength(1));
+    expect(shapes()[0]![0]).toBe("spline");
+    await vi.waitFor(() => expect(session.getState().inProgress).toBe(false));
+    expect(published).toBeGreaterThan(0);
+  });
+
+  it("leaves the key alone with too few points, with nothing started, and for a tool without finish", async () => {
+    session.setTool("splineFit");
+    // Nothing started: Enter does nothing and is not used.
+    expect(key("Enter")).toBe(false);
+    await click(0, 0);
+    // One point is too few: the key is used (the tool is in progress) but no spline is made and the point stays.
+    key("Enter");
+    await Promise.resolve();
+    expect(shapes()).toEqual([]);
+    expect(session.getState().inProgress).toBe(true);
+    // A line in progress has no finish: Enter is not used.
+    session.setTool("line");
+    await click(5, 5);
+    expect(key("Enter")).toBe(false);
+    expect(calls("addLine")).toHaveLength(0);
+  });
+});
+
+describe("right-click and Esc with a final set in the copy tools (E101)", () => {
+  it.each(["mirror", "patternRect", "patternCirc"] as const)("%s: the set from the selection survives, nothing is open, a second Esc leaves the tool", (tool) => {
+    editor.seed({ points: [["p1", 0, 0], ["p2", 10, 0]], lines: [["l1", "p1", "p2"]] });
+    session.select(["l1"]);
+    session.setTool(tool);
+    expect(session.cancelOpen()).toBe(false);
+    expect(session.getState().tool).toBe(tool);
+    expect(session.escape()).toBe(true);
+    expect(session.getState().tool).toBe("select");
+  });
+
+  it("patternCirc: with a centre set, the right button takes back only the centre; the tool and the set stay, then nothing is open", async () => {
+    editor.seed({ points: [["p1", 0, 0], ["p2", 10, 0]], lines: [["l1", "p1", "p2"]] });
+    session.select(["l1"]);
+    session.setTool("patternCirc");
+    await click(30, 30);
+    expect(session.getState().inProgress).toBe(true);
+    expect(session.cancelOpen()).toBe(true);
+    expect(session.getState().tool).toBe("patternCirc");
+    expect(session.getState().prompt).toBe("patternCircCentre");
+    expect(session.cancelOpen()).toBe(false);
+    expect(session.getState().tool).toBe("patternCirc");
+    expect(session.getState().prompt).toBe("patternCircCentre");
+    expect(calls("addShape")).toHaveLength(0);
+  });
+
+  it("mirror: a set picked by clicks is taken back by the right button, the tool stays", async () => {
+    editor.seed({ points: [["p1", 0, 0], ["p2", 10, 0]], lines: [["l1", "p1", "p2"]] });
+    layer.setSketch(editor.view, { highlight: "band", colour: "green", showConstraints: true, showDimensions: true });
+    session.setTool("mirror");
+    await click(5, 0);
+    expect(session.getState().inProgress).toBe(true);
+    expect(session.cancelOpen()).toBe(true);
+    expect(session.getState().prompt).toBe("mirrorChoose");
+    expect(session.getState().tool).toBe("mirror");
   });
 });

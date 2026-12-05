@@ -2,7 +2,8 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["es2023", "dom"],
-    "types": ["node"]
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client"]
   },
-  "include": ["config/**/*.ts", "tests/**/*.ts", "scripts/notices/**/*.ts", "scripts/features/**/*.ts", "scripts/ci/**/*.ts","playwright.config.ts", "vite.config.ts", "vite.desktop.config.ts", "vitest.config.ts"]
+  "include": ["app/src/model/sketch-shapes/*.ts", "app/src/model/sketch-modify/*.ts", "app/src/screens/sketch/draw/*.ts", "app/src/screens/sketch/modify/*.ts", "app/src/screens/sketch/constraints/*.ts", "app/src/i18n/de/*.ts", "app/src/i18n/en/*.ts", "app/src/i18n/de/sketch/*.ts", "app/src/i18n/en/sketch/*.ts", "app/src/i18n/de/main/*.ts", "app/src/i18n/en/main/*.ts", "app/src/i18n/de/commands/*.ts", "app/src/i18n/en/commands/*.ts", "app/src/i18n/de/problem/*.ts", "app/src/i18n/en/problem/*.ts", "app/src/ui/glyphs/*.ts", "app/src/fonts/*.d.ts", "config/**/*.ts", "tests/**/*.ts", "scripts/notices/**/*.ts", "scripts/features/**/*.ts", "scripts/ci/**/*.ts","playwright.config.ts", "vite.config.ts", "vite.desktop.config.ts", "vitest.config.ts"]
 }

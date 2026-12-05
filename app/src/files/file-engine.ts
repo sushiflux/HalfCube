@@ -4,6 +4,7 @@
 import type { EngineClient } from "../engine/client.ts";
 import { EngineNotRunningError } from "../engine/errors.ts";
 import { PAYLOAD_ALIGNMENT, type LimitDetail } from "../engine/generated/protocol.ts";
+import { withCurrentFormat } from "../document/create.ts";
 import { lengthUnitOfDocument, modelLimitFindings } from "../document/model-limits.ts";
 import { documentProblems } from "../document/validate.ts";
 import type { HalfCubeDocument, LengthUnit } from "../document/types.ts";
@@ -71,11 +72,12 @@ export function createFileEngine(getClient: () => ClientLike | null): FileEngine
         const limit = finding ? { detail: { what: finding.what, actual: finding.actual, allowed: finding.allowed }, lengthUnit: lengthUnitOfDocument(parsed) } : undefined;
         throw new DocumentCheckFailure(problems, limit);
       }
-      return { doc: parsed as HalfCubeDocument, savedAt: message.savedAt, writtenBy: message.writtenBy };
+      return { doc: withCurrentFormat(parsed as HalfCubeDocument), savedAt: message.savedAt, writtenBy: message.writtenBy };
     },
     supportedFormat: () => getClient()?.hello?.documentFormat,
   };
 }
+
 
 function fail(): never {
   throw new EngineNotRunningError("The engine is not running, so the file cannot be packed or read.");

@@ -2,10 +2,16 @@
 // text only; the UI shows the translated text and the engine text under "technical details").
 import type { Problem } from "../engine/generated/protocol.ts";
 import type { Translate } from "../i18n/core.ts";
-import { MAX_ANGLE_DEG, formatLengthLimit, formatQuantity, type QuantityKind, type QuantityParse } from "../document/quantity.ts";
+import { expressionErrorText } from "../document/expressions.ts";
+import { MAX_ANGLE_DEG, formatLengthLimit, formatQuantity, typedUnitLists, type CountParse, type QuantityKind, type QuantityParse } from "../document/quantity.ts";
 import { MAX_MODEL_EXTENT_MM } from "../document/model-limits.ts";
-import type { DocumentSettings } from "../document/types.ts";
+import { isPlainValueText } from "../document/expression-input.ts";
+import { elementKindOfId } from "../document/element-kind.ts";
+import { PROJECTED_CENTER, PROJECTED_EDGE, PROJECTED_VERTEX, type DocumentSettings } from "../document/types.ts";
+import type { InvalidCode } from "./sketch-shape.ts";
 import type { FeatureNames } from "./halfcube-model.ts";
+import { problemKey } from "./problem-variants.ts";
+import type { ModifyNote } from "./sketch-modify.ts";
 
 export function featureNames(t: Translate): FeatureNames & { root: string } {
   return {
@@ -25,19 +31,55 @@ export interface TextFormat {
 }
 
 /** Problem values that are lengths in mm, per problem code: they are shown in the document unit. */
-const LENGTH_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>>> = { extent_exceeded: ["extent", "allowed"] };
+const LENGTH_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>>> = {
+  extent_exceeded: ["extent", "allowed"],
+  offset_too_large: ["distance", "minRadius"],
+  // thread_not_cylinder: the offset and the length of the face it reaches past; pattern_path_too_short: the way to the last place and the path's length.
+  thread_not_cylinder: ["faceLength", "offset"],
+  // thread_size_mismatch: the diameter of the face and the minor and nominal diameter of the size the text names side by side.
+  thread_size_mismatch: ["faceDiameter", "minorDiameter", "majorDiameter"],
+  pattern_path_too_short: ["needed", "length"],
+  // chamfer_failed: the distances of the set that failed (its angle in degrees and its number stay plain numbers).
+  chamfer_failed: ["distance", "distance2"],
+  // offset_face_failed and offset_face_through: the distance the faces were to move (signed) and the largest one checked as safe.
+  offset_face_failed: ["distance"],
+  offset_face_through: ["distance", "allowed"],
+  // shell_too_thick: the smallest radius of curvature and the wall thickness as given; shell_failed: the thickness and the depth to the part the walls would meet.
+  shell_too_thick: ["radius", "thickness"],
+  shell_failed: ["thickness", "depth"],
+  // fillet_failed: the radius of the set that failed (the start radius of a variable one; the set's number stays a plain number).
+  fillet_failed: ["radius"],
+};
+
+/** Problem values that count things and are shown as whole numbers, per problem code (thread_too_long: the turns a modelled thread would have). */
+const COUNT_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>>> = {
+  thread_too_long: ["turns"],
+  // chamfer_chain_shared: the numbers of the two sets, as the dialog counts them.
+  chamfer_chain_shared: ["set", "otherSet"],
+};
 
 /**
- * The word for what an internal id stands for, by its kind letter ("Linie", "Kreis", "Schritt"); the fixed references of a sketch
- * (@origin, @axisU, @axisV) by their names. An id is never shown to the user: where nothing better is known (no numbered shape, no
+ * The word for what an internal id stands for, by its kind letter ("Linie", "Kreis", "Bogen", "Schritt"); the fixed references of a sketch
+ * (@origin, @axisU, @axisV) and the projected geometry of a face sketch (@edge:, @vertex:, @center:) by what they are. An id is never
+ * shown to the user: where nothing better is known (no numbered shape, no
  * document at hand) this word is what a text says.
  */
 export function elementWord(t: Translate, id: string): string {
   const key =
     id === "@origin" ? "origin" : id === "@axisU" ? "axisU" : id === "@axisV" ? "axisV"
-    : id.startsWith("p") ? "point" : id.startsWith("l") ? "line" : id.startsWith("c") ? "circle"
-    : id.startsWith("k") ? "constraint" : id.startsWith("d") ? "dimension" : id.startsWith("f") ? "step" : "unknown";
+    : id.startsWith(PROJECTED_EDGE) ? "projectedEdge" : id.startsWith(PROJECTED_VERTEX) ? "projectedVertex" : id.startsWith(PROJECTED_CENTER) ? "projectedCentre"
+    : (elementKindOfId(id) ?? "unknown");
   return t(`sketch.element.${key}`);
+}
+
+/**
+ * The names a message lists, in order; a name that comes more than once (two fixed ends of one line are both "Fixiert: Linie 1") is written once
+ * with how often it comes ("Fixiert: Linie 1 (2×)"), so no entry of a list repeats another and none is left out unseen.
+ */
+export function distinctNames(t: Translate, names: readonly string[]): string[] {
+  const counts = new Map<string, number>();
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return [...counts].map(([name, count]) => (count > 1 ? t("sketch.reject.repeated", { name, count }) : name));
 }
 
 /**
@@ -45,19 +87,96 @@ export function elementWord(t: Translate, id: string): string {
  * it every id is named by its kind ("Linie, Kreis"), never shown.
  */
 export function problemText(t: Translate, problem: Problem, describe: (id: string) => string = (id) => elementWord(t, id), format: TextFormat = {}): string {
-  const refs = (problem.refs ?? []).map(describe).join(", ");
+  const refs = distinctNames(t, (problem.refs ?? []).map(describe)).join(", ");
   const values: Record<string, string> = {};
   const lengths = LENGTH_VALUES[problem.code] ?? [];
+  const counts = COUNT_VALUES[problem.code] ?? [];
   for (const [k, v] of Object.entries(problem.values ?? {})) {
-    if (!lengths.includes(k)) values[k] = round(v);
+    if (counts.includes(k)) values[k] = String(Math.round(v));
+    else if (!lengths.includes(k)) values[k] = round(v);
     // A limit is rounded down so the text never names more than is allowed; a found value is shown like every length.
     else if (k === "allowed") values[k] = formatLengthLimit(v, format.settings?.lengthUnit ?? "mm", format.decimalComma);
     else values[k] = formatQuantity({ value: v, unit: "mm" }, format.decimalComma, format.settings);
   }
-  return t(`model.problem.${problem.code}`, { refs, ...values });
+  return t(problemKey(problem), { refs, ...values });
 }
 
-/** The translated text for a value that could not be read. */
+/**
+ * The sentence of the language for a refusal that has a code (sketch.reject.invalidCode.*). Most take their numbers as they are; a length
+ * is written here, in the document unit and with the decimal separator of the language, rounded down so that the text never names a
+ * distance the engine would still refuse (offsetTooLargeMax: the largest distance the curve allows, in mm). A limit that is not a usable
+ * number, or that is nothing at all in the unit shown, says it without a number (offsetTooLarge).
+ */
+export function refusalText(t: Translate, code: InvalidCode, params: Readonly<Record<string, string | number>> | undefined, format: TextFormat = {}): string {
+  if (code === "offsetTooLargeMax") {
+    const limit = params?.["limit"];
+    const shown = typeof limit === "number" && Number.isFinite(limit) && limit > 0 ? formatLengthLimit(limit, format.settings?.lengthUnit ?? "mm", format.decimalComma) : null;
+    if (shown === null || /^0(?:\s|$)/.test(shown)) return t("sketch.reject.invalidCode.offsetTooLarge");
+    return t("sketch.reject.invalidCode.offsetTooLargeMax", { limit: shown });
+  }
+  return t(`sketch.reject.invalidCode.${code}`, params);
+}
+
+/** The failure of a count field: what is wrong, with the limits and the number that was typed. */
+export type CountFailure = Extract<CountParse, { ok: false }>;
+
+/**
+ * The translated text for a count that is not allowed (sketch.count.*): not a whole number, below or above the limits of what is counted
+ * (sides, places), or too many or too few places together. The text names the number the user typed, so the message is true while typing.
+ */
+export function countErrorText(t: Translate, failure: CountFailure): string {
+  const { rule } = failure;
+  const typed = failure.value !== undefined && Number.isSafeInteger(failure.value) ? String(failure.value) : failure.text.trim();
+  const params = {
+    text: failure.text.trim(),
+    min: rule.min,
+    max: rule.max,
+    value: typed,
+    a: failure.total?.a ?? 0,
+    b: failure.total?.b ?? 0,
+    total: failure.total?.product ?? 0,
+    places: failure.values?.places ?? 0,
+    perPlace: failure.values?.perPlace ?? 0,
+    limit: failure.values?.max ?? 0,
+  };
+  switch (failure.error) {
+    case "notWhole":
+      return t("sketch.count.notWhole", params);
+    case "tooFew":
+      return t(rule.word === "sides" ? "sketch.count.minSides" : rule.min === 1 ? "sketch.count.minPlace" : "sketch.count.minPlaces", params);
+    case "tooMany":
+      return t(rule.word === "sides" ? "sketch.count.maxSides" : "sketch.count.maxPlaces", params);
+    case "totalTooFew":
+      return t("sketch.count.totalMin", params);
+    case "totalTooMany":
+      return t("sketch.count.totalMax", params);
+    case "valuesTooMany":
+      // No room for even one copy: "at most 1 places" would be no sentence.
+      return t(failure.values !== undefined && failure.values.places < 2 ? "sketch.count.valuesNone" : "sketch.count.valuesMax", params);
+  }
+}
+
+/**
+ * Whether a factor field's text failed because of a unit or because it is no number: a word right behind a number ("2x"), a plain value that
+ * has a unit ("2 mm", "30°": the formula reader calls it a result of the wrong kind), or no readable number. A formula that merely yields a
+ * length ("d1 * 2 mm") is not plain and says what it yields.
+ */
+function isUnitOrNoNumber(failure: Extract<QuantityParse, { ok: false }>): boolean {
+  if (failure.error === "notANumber" || failure.error === "unknownUnit" || failure.error === "wrongUnit") return true;
+  const code = failure.expression?.code;
+  return code === "unknownUnit" || (code === "resultKind" && isPlainValueText(failure.text));
+}
+
+/** The text of whatever a typed field could not read: a count field says it in its own words, any other field as quantityErrorText does. */
+export function fieldErrorText(t: Translate, failure: CountFailure | Extract<QuantityParse, { ok: false }>, kind: QuantityKind | "count" | "factor", decimalComma = false): string {
+  if ("rule" in failure) return countErrorText(t, failure);
+  // A factor has no unit: a text with a unit ("2 mm", "2x") or that is no number at all gets the factor's own words (the length and angle
+  // texts, which list the units, would mislead). A name that is no parameter ("abc") and a formula that fails keep their own messages.
+  if (kind === "factor" && isUnitOrNoNumber(failure)) return t("model.quantity.notAFactor", { text: failure.text });
+  return quantityErrorText(t, failure, kind === "count" || kind === "factor" ? "length" : kind, decimalComma);
+}
+
+/** The translated text for a value that could not be read: a number, or a formula (then the text says what is wrong in it). */
 export function quantityErrorText(t: Translate, parse: Extract<QuantityParse, { ok: false }>, kind: QuantityKind, decimalComma = false): string {
   const params = {
     text: parse.text,
@@ -65,7 +184,27 @@ export function quantityErrorText(t: Translate, parse: Extract<QuantityParse, { 
     // tooLarge names both limits, the length one in the document unit the parse used.
     maxLength: formatLengthLimit(MAX_MODEL_EXTENT_MM, parse.limitUnit ?? "mm", decimalComma),
     maxAngle: `${MAX_ANGLE_DEG}°`,
+    max: String(parse.max ?? 0),
+    // The lists of the "unknown unit" and "wrong unit" texts come from the parser's own tables.
+    lengthUnits: typedUnitLists().lengths,
+    angleUnits: typedUnitLists().angles,
   };
+  if (parse.error === "expression" && parse.expression) return expressionErrorText(parse.expression, t);
   if (parse.error === "wrongUnit") return t(kind === "length" ? "model.quantity.wrongUnitLength" : "model.quantity.wrongUnitAngle", params);
-  return t(`model.quantity.${parse.error}`, params);
+  // A formula that reached its error through "tooLarge" keeps the number text, which names both limits.
+  return t(`model.quantity.${parse.error === "expression" ? "notANumber" : parse.error}`, params);
+}
+
+/**
+ * A note of a modification in words, for the status line after the step (model/sketch-modify.ts, ModifyNote): "Entfallen: d0 (Länge),
+ * Mittelpunkt" for what the rules took away, "Kontur nicht geschlossen: ..." for an offset whose copies do not meet at a corner.
+ */
+export function modifyNoteText(t: Translate, note: ModifyNote): string {
+  if (note.kind === "offsetOpen") return t("sketch.notice.offsetOpen");
+  const items = note.items.map((item) =>
+    item.what === "dimension"
+      ? `${item.name} (${t(`sketch.dim.${item.kind as "distance"}`)})`
+      : t(`main.timeline.constraints.${item.kind as "coincident"}`),
+  );
+  return t("sketch.notice.modifyDropped", { list: items.join(t("sketch.dropped.separator")) });
 }

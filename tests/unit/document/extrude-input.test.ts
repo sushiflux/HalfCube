@@ -1,9 +1,9 @@
 // What an extrusion starts from (a sketch region or a body face) and the rules the document schema cannot say.
 import { describe, expect, it } from "vitest";
-import { bodiesBefore, defaultExtrudeOperation, extrudeInputOf, extrusionProblems, laterUsesOfBody } from "../../../app/src/document/extrude-input.ts";
+import { bodiesBefore, defaultExtrudeOperation, extrudeInputOf, extrusionProblems, laterUsesOfBody, sketchFaceBody } from "../../../app/src/document/extrude-input.ts";
 import type { ExtrudeFeature, HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { documentProblems, serializeDocument } from "../../../app/src/document/validate.ts";
-import { document, faceJoinDocument, mmQ, rectangle } from "../../fixtures/engine/cases.ts";
+import { document, faceDisc, faceJoinDocument, faceSketchDocument, mmQ, rectangle } from "../../fixtures/engine/cases.ts";
 
 const faceStep = (over: Partial<ExtrudeFeature> = {}): ExtrudeFeature => ({
   id: "f3",
@@ -66,8 +66,9 @@ describe("extrusion inputs", () => {
   });
 
   it("refuses an operation the format does not know, and a face reference with a missing field", () => {
-    expect(documentProblems(withSteps(faceStep({ operation: "cut" as ExtrudeFeature["operation"] })))).toEqual([
-      'document.timeline[2].operation must be one of "newBody", "join", got "cut".',
+    // cut and intersect are operations of the extrusion with the extended extrusion; a value outside the enum is still refused.
+    expect(documentProblems(withSteps(faceStep({ operation: "bogus" as ExtrudeFeature["operation"] })))).toEqual([
+      'document.timeline[2].operation must be one of "newBody", "join", "cut", "intersect", got "bogus".',
     ]);
     expect(documentProblems(withSteps(faceStep({ face: { body: "b1" } as ExtrudeFeature["face"] })))).toEqual(["document.timeline[2].face.face is missing."]);
   });
@@ -120,5 +121,23 @@ describe("default operation and the bodies a step may use", () => {
     expect(laterUsesOfBody(doc, "f4", "b2")).toEqual(["f5", "f6"]);
     expect(laterUsesOfBody(doc, "f6", "b1")).toEqual([]);
     expect(laterUsesOfBody(doc, "f99", "b1")).toEqual([]);
+  });
+
+  it("a region of a sketch on a body face is joined to that body; a sketch on an origin plane still makes a new body", () => {
+    const doc = faceSketchDocument(faceDisc(), { region: "c5" });
+    expect(sketchFaceBody(doc, "f5")).toBe("b1");
+    expect(sketchFaceBody(doc, "f1")).toBeNull();
+    expect(sketchFaceBody(doc, "f99")).toBeNull();
+    expect(defaultExtrudeOperation({ kind: "profile", profile: { sketch: "f5", region: "c5" } }, doc)).toEqual({ operation: "join", target: "b1" });
+    expect(defaultExtrudeOperation({ kind: "profile", profile: { sketch: "f1", region: "l1,l2,l3,l4" } }, doc)).toEqual({ operation: "newBody" });
+    // Without the document nothing tells where the sketch lies: a new body, as before.
+    expect(defaultExtrudeOperation({ kind: "profile", profile: { sketch: "f5", region: "c5" } })).toEqual({ operation: "newBody" });
+  });
+
+  it("counts a sketch on a face of the body as a later use of it", () => {
+    const doc = faceSketchDocument(faceDisc(), { region: "c5" });
+    expect(laterUsesOfBody(doc, "f2", "b1")).toEqual(["f5", "f6"]);
+    expect(laterUsesOfBody(doc, "f5", "b1")).toEqual(["f6"]);
+    expect(documentProblems(doc)).toEqual([]);
   });
 });

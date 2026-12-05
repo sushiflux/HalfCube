@@ -32,7 +32,7 @@ internal static class SetupTexts
         $"{ProductInfo.Name} {installed} is already installed and will be replaced. Your projects and settings are kept. Choose your language.");
     public static readonly Msg GermanText = new("Programm und Handbuch auf Deutsch.", "Programm und Handbuch auf Deutsch.");
     public static readonly Msg EnglishText = new("Program and manual in English.", "Program and manual in English.");
-    public static readonly Msg FeatureSketch = new("Skizzen mit Bedingungen und Maßen", "Sketches with constraints and dimensions");
+    public static readonly Msg FeatureSketch = new("Skizzen mit Abhängigkeiten und Maßen", "Sketches with constraints and dimensions");
     public static readonly Msg FeatureTimeline = new("Zeitleiste: jeder Schritt bleibt änderbar", "Timeline: every step stays editable");
     public static readonly Msg FeatureFree = new("Kostenlos nutzbar, quelloffen, ohne Konto", "Free to use, source-available, no account");
 
@@ -73,8 +73,8 @@ internal static class SetupTexts
     public static readonly Msg StartMenuTitle = new("Eintrag im Startmenü", "Start menu entry");
     public static readonly Msg DesktopTitle = new("Verknüpfung auf dem Desktop", "Desktop shortcut");
     public static readonly Msg DataNote = new(
-        "Deine Projekte und Einstellungen liegen getrennt vom Programm und bleiben bei Updates und beim Deinstallieren erhalten.",
-        "Your projects and settings are kept apart from the program and stay on updates and uninstall.");
+        "Deine Projekte (.hcube) bleiben bei Updates und beim Deinstallieren erhalten. Einstellungen werden beim Deinstallieren entfernt.",
+        "Your projects (.hcube) stay on updates and uninstall. Settings are removed on uninstall.");
     public static Msg FolderSpace(string needed, string free) => new(
         $"Benötigt etwa {needed}, frei sind {free}",
         $"Needs about {needed}, {free} free");
@@ -162,6 +162,12 @@ internal static class SetupTexts
         new($"Die Datei „{path}“ wurde nicht angelegt. Ein Virenschutz kann sie entfernt haben. Prüfe dessen Meldungen und versuche es erneut.",
             $"The file “{path}” was not created. A virus scanner may have removed it. Check its messages and try again."));
 
+    // The setup itself succeeded; only the optional start of the installed program after it failed.
+    public static Msg ErrLaunchFailed(string reason) => Fail("HC-SETUP-011",
+        new($"{ProductInfo.Name} ließ sich nicht starten", $"{ProductInfo.Name} could not be started"),
+        new($"{reason} {ProductInfo.Name} ist installiert und bleibt unverändert. Starte es über das Startmenü.",
+            $"{reason} {ProductInfo.Name} is installed and stays unchanged. Start it from the Start menu."));
+
     public static Msg ErrStartFailed(string reason) => Fail("HC-SETUP-010",
         new("Das Installationsprogramm ließ sich nicht starten", "The installer could not be started"),
         new($"{reason} Ein Virenschutz kann den Start verhindern. Bitte erneut versuchen.",
@@ -172,14 +178,14 @@ internal static class SetupTexts
     public static readonly Msg DoneTitle = new($"{ProductInfo.Name} ist bereit", $"{ProductInfo.Name} is ready");
     public static readonly Msg DoneUpdatedTitle = new($"{ProductInfo.Name} ist aktuell", $"{ProductInfo.Name} is up to date");
     public static readonly Msg DoneSubtitle = new(
-        $"Beim ersten Start zeigt dir {ProductInfo.Name} in einer kurzen Tour, wo alles ist.",
-        "On the first start a short tour shows you where everything is.");
-    public static readonly Msg TipSearchTitle = new("Jeder Befehl mit S", "Every command with S");
-    public static readonly Msg TipSearchText = new("Die Befehlssuche findet jedes Werkzeug beim Namen.", "The command search finds every tool by name.");
-    public static readonly Msg TipLookTitle = new("Farben und Linien nach deinem Geschmack", "Colours and lines your way");
-    public static readonly Msg TipLookText = new("Sieben Farbthemen und jede Linienfarbe im Einstellungsdialog.", "Seven colour themes and every line colour in the settings dialog.");
-    public static readonly Msg TipEarlyTitle = new("Frühphase", "Early access");
-    public static readonly Msg TipEarlyText = new("Vieles kommt noch. Fehler und Wünsche gern auf GitHub.", "Much is still to come. Bugs and wishes are welcome on GitHub.");
+        $"Drei Hinweise für den Anfang mit {ProductInfo.Name}.",
+        $"Three hints to get you started with {ProductInfo.Name}.");
+    public static readonly Msg TipSketchTitle = new("Erst skizzieren, dann bemaßen", "Sketch first, then dimension");
+    public static readonly Msg TipSketchText = new("Zeichne eine Skizze und tippe die Maße direkt ein.", "Draw a sketch and type the dimensions right away.");
+    public static readonly Msg TipExtrudeTitle = new("Mit E extrudieren", "Extrude with E");
+    public static readonly Msg TipExtrudeText = new("E zieht eine Skizzenfläche oder Körperfläche in die Höhe.", "E pulls a sketch area or a body face up into height.");
+    public static readonly Msg TipViewsTitle = new("Ansichten auf Zifferntasten", "Views on the digit keys");
+    public static readonly Msg TipViewsText = new("Strg + Ziffer speichert die Kamera, die Ziffer springt zurück.", "Ctrl + digit saves the camera, the digit jumps back.");
 }
 
 /// <summary>The texts of the uninstall window.</summary>
@@ -199,17 +205,17 @@ internal static class UninstallTexts
         $"The program is removed from this PC. This cannot be undone, but you can reinstall {ProductInfo.Name} at any time.");
     public static readonly Msg RemovedTitle = new("Wird entfernt", "Removed");
     public static Msg RemovedText(string size) => new(
-        $"Das Programm ({size}), der Eintrag im Startmenü und die Verknüpfung auf dem Desktop",
-        $"The program ({size}), the start menu entry and the desktop shortcut");
+        $"Das Programm ({size}) mit seinen Einstellungen, der Eintrag im Startmenü und die Verknüpfung auf dem Desktop",
+        $"The program ({size}) with its settings, the start menu entry and the desktop shortcut");
     public static readonly Msg KeptTitle = new("Bleibt erhalten", "Kept");
     public static readonly Msg KeptText = new(
-        "Deine Projekte (.hcube) und deine Einstellungen. Nach einer neuen Installation ist alles wie vorher.",
-        "Your projects (.hcube) and your settings. After a new installation everything is as before.");
+        "Deine Projekte (.hcube). Die Einstellungen werden mit dem Programm entfernt.",
+        "Your projects (.hcube). The settings are removed with the program.");
     public static readonly Msg ButtonUninstall = new("Deinstallieren", "Uninstall");
 
     public static readonly Msg RemoveKicker = new("Deinstallation", "Uninstall");
     public static readonly Msg RemoveTitle = new($"{ProductInfo.Name} wird entfernt", $"Removing {ProductInfo.Name}");
-    public static readonly Msg RemoveSubtitle = new("Deine Projekte und Einstellungen bleiben erhalten.", "Your projects and settings are kept.");
+    public static readonly Msg RemoveSubtitle = new("Deine Projekte bleiben erhalten, die Einstellungen werden entfernt.", "Your projects are kept, the settings are removed.");
     public static readonly Msg TaskStop = new($"{ProductInfo.Name} wird beendet", $"Closing {ProductInfo.Name}");
     public static readonly Msg TaskStopDone = new($"{ProductInfo.Name} beendet", $"{ProductInfo.Name} closed");
     public static readonly Msg TaskFiles = new("Programmdateien werden entfernt", "Removing program files");
@@ -222,8 +228,8 @@ internal static class UninstallTexts
     public static readonly Msg DoneSubtitle = new($"Danke, dass du {ProductInfo.Name} ausprobiert hast.", $"Thank you for trying {ProductInfo.Name}.");
     public static readonly Msg StillThereTitle = new("Noch da", "Still there");
     public static readonly Msg StillThereText = new(
-        $"Deine Projekte (.hcube) und deine Einstellungen. Wenn du {ProductInfo.Name} wieder installierst, ist alles wie vorher.",
-        $"Your projects (.hcube) and your settings. If you install {ProductInfo.Name} again, everything is as before.");
+        $"Deine Projekte (.hcube). Die Einstellungen sind mit dem Programm entfernt und beginnen nach einer neuen Installation von vorn.",
+        $"Your projects (.hcube). The settings were removed with the program and start from scratch after a new installation.");
     public static readonly Msg FailedTitle = new("Deinstallation unterbrochen", "Uninstall interrupted");
     public static readonly Msg FailedSubtitle = new("Der Grund steht unten vollständig.", "The full reason is shown below.");
 
@@ -241,11 +247,11 @@ internal static class UninstallTexts
 
     public static Msg ErrFailed(int exitCode, string folder, string logFile, string logTail) => Fail("HC-UNINST-003",
         new($"{ProductInfo.Name} konnte nicht vollständig entfernt werden", $"{ProductInfo.Name} could not be removed completely"),
-        new($"Das Deinstallationsprogramm (Velopack) endete mit Code {exitCode}. Der Programmordner „{folder}“ kann teilweise noch vorhanden sein. Beende {ProductInfo.Name} und versuche es erneut. Deine Projekte und Einstellungen sind nicht betroffen.\n\nProtokoll ({logFile}):\n{logTail}",
-            $"The uninstaller (Velopack) ended with code {exitCode}. The program folder “{folder}” may still be partly there. Close {ProductInfo.Name} and try again. Your projects and settings are not affected.\n\nLog ({logFile}):\n{logTail}"));
+        new($"Das Deinstallationsprogramm (Velopack) endete mit Code {exitCode}. Der Programmordner „{folder}“ kann teilweise noch vorhanden sein. Beende {ProductInfo.Name} und versuche es erneut. Deine Projekte sind nicht betroffen.\n\nProtokoll ({logFile}):\n{logTail}",
+            $"The uninstaller (Velopack) ended with code {exitCode}. The program folder “{folder}” may still be partly there. Close {ProductInfo.Name} and try again. Your projects are not affected.\n\nLog ({logFile}):\n{logTail}"));
 
     public static Msg ErrLeftover(string folder) => Fail("HC-UNINST-004",
         new("Der Programmordner ist noch vorhanden", "The program folder is still there"),
-        new($"Der Ordner „{folder}“ wurde nach der Deinstallation nicht entfernt, vermutlich hält ihn ein anderes Programm fest. Er lässt sich nach einem Neustart von Hand löschen. Deine Projekte und Einstellungen sind nicht betroffen.",
-            $"The folder “{folder}” was not removed after uninstalling, probably because another program holds it. It can be deleted by hand after a restart. Your projects and settings are not affected."));
+        new($"Der Ordner „{folder}“ wurde nach der Deinstallation nicht entfernt, vermutlich hält ihn ein anderes Programm fest. Er lässt sich nach einem Neustart von Hand löschen. Deine Projekte sind nicht betroffen.",
+            $"The folder “{folder}” was not removed after uninstalling, probably because another program holds it. It can be deleted by hand after a restart. Your projects are not affected."));
 }

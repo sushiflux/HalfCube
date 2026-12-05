@@ -10,6 +10,7 @@ import {
   NoticesError,
   productionClosure,
   readSources,
+  readTtfNames,
   readWoff2Names,
   scanCopyrights,
   type Sources,
@@ -46,6 +47,18 @@ describe("readWoff2Names", () => {
 
   it("rejects a file that is not WOFF2", () => {
     expect(() => readWoff2Names(Buffer.alloc(64))).toThrow("not a WOFF2 file");
+  });
+});
+
+describe("readTtfNames", () => {
+  it("reads copyright and version from the name table of a shipped KaTeX font", () => {
+    const names = readTtfNames(readFileSync(join(repoRoot, "third_party/fonts/katex/KaTeX_Math-Italic.ttf")));
+    expect(names.version).toMatch(/^Version \d+\.\d+/);
+    expect(names.copyright).toContain("Khan Academy");
+  });
+
+  it("rejects a file that is not TrueType", () => {
+    expect(() => readTtfNames(Buffer.alloc(64))).toThrow("not a TrueType file");
   });
 });
 
@@ -184,6 +197,20 @@ describe("buildNotices", () => {
     const problems = problemsOf(() => buildNotices(repo.root, readSources(repo.root)));
     expect(problems.some((p) => p.includes("foo ships no licence file"))).toBe(true);
     expect(problems.some((p) => p.includes("third_party/licenses/vendored.txt is missing"))).toBe(true);
+  });
+
+  it("uses a pinned fallback text for an npm package without a licence file, and rejects a moved pin", () => {
+    rmSync(join(repo.root, "node_modules/foo/LICENSE"));
+    mkdirSync(join(repo.root, "third_party/licenses"), { recursive: true });
+    writeFileSync(join(repo.root, "third_party/licenses/foo-LICENSE"), "MIT License\n\nCopyright (c) Foo Author\n");
+    const sources = readSources(repo.root);
+    const foo = sources.entries.find((e) => e.id === "foo");
+    if (foo?.from.kind !== "npm") throw new Error("test setup");
+    foo.from.fallbackLicenses = { foo: [{ path: "third_party/licenses/foo-LICENSE" }] };
+    const result = buildNotices(repo.root, sources);
+    expect(result.entries.find((e) => e.id === "foo")?.copyright).toEqual(["Copyright (c) Foo Author"]);
+    foo.from.fallbackLicenses = { foo: [{ path: "third_party/licenses/foo-LICENSE", sha256: "0".repeat(64) }] };
+    expect(problemsOf(() => buildNotices(repo.root, sources)).some((p) => p.includes("pins"))).toBe(true);
   });
 
   it("fails when a shipped manifest component has no entry", () => {

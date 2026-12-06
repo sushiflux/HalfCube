@@ -1,0 +1,59 @@
+{
+  "$comment": "The coordinate system step of the timeline (a construction object of the active component, never the orientation of a component) and the references to its parts. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "CoordinateSystemAxesDefinition": {
+      "doc": "A coordinate system from an origin point and two axes: X along xAxis exactly, the second axis (Y or Z, by second) made perpendicular to X in the plane of the two (Gram-Schmidt), the third by the right-hand rule. The axes' own points do not matter, only their directions; the origin is the point. Two axes within 1 degree of each other (either way round) fail with datum_degenerate (values angle in deg).",
+      "fields": {
+        "kind": { "type": "string", "const": "axes" },
+        "origin": { "ref": "GeomRef", "doc": "GeomRef as a point." },
+        "xAxis": { "ref": "GeomRef", "doc": "GeomRef as an axis." },
+        "second": { "type": "string", "enum": ["y", "z"], "doc": "Which axis of the coordinate system secondAxis gives." },
+        "secondAxis": { "ref": "GeomRef", "doc": "GeomRef as an axis." },
+        "flipX": { "type": "boolean", "optional": true, "doc": "X points against xAxis. Absent: false." },
+        "flipSecond": { "type": "boolean", "optional": true, "doc": "The second axis points against secondAxis (after it is made perpendicular). Absent: false." }
+      }
+    },
+    "CoordinateSystemThreePointsDefinition": {
+      "doc": "A coordinate system from three points: the origin, X from origin to xPoint, Y perpendicular to X towards planePoint (planePoint lies in the XY plane on the side of +Y), Z by the right-hand rule. Two points in one place or three on one line (closer than 1e-6 mm, values distance in mm) fail with datum_degenerate.",
+      "fields": {
+        "kind": { "type": "string", "const": "threePoints" },
+        "origin": { "ref": "GeomRef", "doc": "GeomRef as a point." },
+        "xPoint": { "ref": "GeomRef", "doc": "GeomRef as a point." },
+        "planePoint": { "ref": "GeomRef", "doc": "GeomRef as a point." }
+      }
+    },
+    "CoordinateSystemDefinition": {
+      "doc": "How a coordinate system is made.",
+      "union": { "tag": "kind", "variants": ["CoordinateSystemAxesDefinition", "CoordinateSystemThreePointsDefinition"] }
+    },
+    "CoordinateSystemFeature": {
+      "include": ["TimelineStep"],
+      "doc": "A coordinate system: no body, an origin with three perpendicular axes (right-handed) and the three planes between them, which later steps use one by one (CoordinateSystemGeomRef) and sketches lie on (CoordinateSystemPlaneRef). Its frame is StepStatus.frame (origin, u = X, v = Y, normal = Z).",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "coordinateSystem" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree, for the whole coordinate system." },
+        "definition": { "ref": "CoordinateSystemDefinition" }
+      }
+    },
+    "CoordinateSystemGeomRef": {
+      "doc": "One part of an earlier coordinate system step: a plane (xy, xz, yz: through its origin, the normal Z, -Y and X like the origin planes), an axis (x, y, z: through its origin along the axis) or its origin as a point. A part that can never be what the field takes (an axis as a plane) is bad_document, as is a step that is no earlier coordinate system; a coordinate system that failed fails the step with upstream_failed.",
+      "fields": {
+        "kind": { "type": "string", "const": "coordinateSystem" },
+        "step": { "type": "string", "doc": "Id of an earlier coordinateSystem step." },
+        "part": { "type": "string", "enum": ["xy", "xz", "yz", "x", "y", "z", "origin"] }
+      }
+    },
+    "CoordinateSystemPlaneRef": {
+      "doc": "A plane of an earlier coordinate system step as the plane of a sketch (or of a primitive or a coil). The frame is that of the origin plane of the same name, carried into the coordinate system's axes, with its origin as the frame's origin: xy: u X, v Y, normal Z; xz: u X, v Z, normal -Y; yz: u Y, v Z, normal X. Unlike a construction plane it stores no up direction: the coordinate system fixes the axes. A coordinate system that failed or is suppressed fails or suppresses the sketch (upstream_failed, upstream_suppressed). The sketch has no projected geometry.",
+      "fields": {
+        "kind": { "type": "string", "const": "coordinateSystem" },
+        "step": { "type": "string", "doc": "Id of an earlier coordinateSystem step." },
+        "part": { "type": "string", "enum": ["xy", "xz", "yz"], "doc": "Which plane; the same field as in CoordinateSystemGeomRef, so the plane of a sketch on it names the same part a GeomRef would." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["CoordinateSystemFeature"], "GeomRef": ["CoordinateSystemGeomRef"], "PlaneRef": ["CoordinateSystemPlaneRef"] }
+}

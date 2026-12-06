@@ -148,11 +148,11 @@ export function planeCandidates(x: number): V3[] {
   return out;
 }
 
-/** Sets the five selection filters through the menu of the navigation bar: exactly the kinds in `on` are switched on. */
+/** Sets the six selection filters through the menu of the navigation bar: exactly the kinds in `on` are switched on. */
 export async function setFilters(page: Page, on: readonly string[]): Promise<void> {
   await page.getByTestId("nav-filter").click();
   await expect(page.getByTestId("nav-filter-menu")).toBeVisible();
-  for (const key of ["component", "body", "face", "edge", "sketch"]) {
+  for (const key of ["component", "body", "face", "edge", "vertex", "sketch"]) {
     const item = page.getByTestId(`nav-filter-${key}`);
     const checked = (await item.getAttribute("aria-checked")) === "true";
     if (checked !== on.includes(key)) await item.click();

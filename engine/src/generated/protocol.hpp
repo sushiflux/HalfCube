@@ -36,7 +36,7 @@ inline constexpr std::uint32_t kMaxHeaderBytes = 16777216u;
 inline constexpr std::uint32_t kMaxPayloadBytes = 1073741824u;
 // Every buffer inside a payload starts at a multiple of this many bytes from the payload start.
 inline constexpr std::uint32_t kPayloadAlignment = 16u;
-// Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3 (planned, not written yet: the value stays 2 until the first Nightly that carries them): also arcs, ellipses, splines, conics, texts, patterns, centre lines and the new constraint and dimension kinds (tangent, midpoint, concentric, collinear, symmetric; arcLength, majorRadius, minorRadius); ellipse arcs, the dimension kind offset, the step kinds of the modify tools (trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the comment and favorite of a parameter; the constraint kinds curvature and polygon and the fields explain and proposals of sketch.solve (with explained, dropped and proposalsCut in its answer), which are messages only and never stored; the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation, the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove), sketches on construction planes (ConstructionPlaneRef) and the projections of a sketch (SketchFeature.projections). manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads only 1 does not call a file of 2 damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one.
+// Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3 (planned, not written yet: the value stays 2 until the first Nightly that carries them): also arcs, ellipses, splines, conics, texts, patterns, centre lines and the new constraint and dimension kinds (tangent, midpoint, concentric, collinear, symmetric; arcLength, majorRadius, minorRadius); ellipse arcs, the dimension kind offset, the step kinds of the modify tools (trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the comment and favorite of a parameter; the constraint kinds curvature and polygon and the fields explain and proposals of sketch.solve (with explained, dropped and proposalsCut in its answer), which are messages only and never stored; the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation, the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove), sketches on construction planes (ConstructionPlaneRef) and the projections of a sketch (SketchFeature.projections); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre). manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads only 1 does not call a file of 2 damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one.
 inline constexpr std::uint32_t kDocumentFormat = 2u;
 // When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then " (", what it was doing, ")". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step.
 inline constexpr std::string_view kCrashNotePrefix = "halfcube-engine: crashed in step ";
@@ -241,9 +241,9 @@ inline constexpr const char* kFilletChainShared = "fillet_chain_shared";
 inline constexpr const char* kFilletLoopRadius = "fillet_loop_radius";
 // Filleting: an edge of a set has nothing to round: it does not lie between two different faces (a seam, a free edge), or its two faces meet smoothly there. refs: the step. values: set (1-based).
 inline constexpr const char* kFilletEdgeUnsuitable = "fillet_edge_unsuitable";
-// A step refers to a part of a body that exists but cannot serve as what the step needs from it at this point of the timeline: a face as an axis that is no cylinder, cone, torus or surface of revolution, an edge as an axis that is not straight, an edge as a point that is no circle or circular arc (its centre). Never guessed; the reference has to be chosen again. Planar faces asked for as a plane fail with face_not_planar instead. refs: the body id, then the stored name. reference: the step, the field and the stored name.
+// A step refers to a part of a body that exists but cannot serve as what the step needs from it at this point of the timeline: a face as an axis that is no cylinder, cone, torus or surface of revolution, an edge as an axis that is not straight, an edge as a point that is no circle or circular arc (its centre), a face as a point that is no sphere or torus (its centre), a face of a tangent plane at an angle that is no cylinder or cone. Never guessed; the reference has to be chosen again. Planar faces asked for as a plane fail with face_not_planar instead. refs: the body id, then the stored name. reference: the step, the field and the stored name.
 inline constexpr const char* kReferenceUnsuitable = "reference_unsuitable";
-// A construction step cannot make its plane, axis or point from its references as they lie at this point of the timeline: three points on one line or two of them in one place, a midplane of two parallel planes that lie in one place, an angled plane whose axis does not lie in its plane, an axis through two points in one place. refs: the step. values: what the step measured (distance in mm, angle in deg), where it says so in the message.
+// A construction step cannot make its plane, axis or point from its references as they lie at this point of the timeline: three points on one line or two of them in one place, a midplane of two parallel planes that lie in one place, an angled plane whose axis does not lie in its plane, an axis through two points in one place, a point with no perpendicular foot on a face or curve, a position beyond the end of a path, curves or a curve and a plane that do not cross, parallel planes for an axis or a point where they cross, axes of a coordinate system that lie along each other. refs: the step. values: what the step measured (distance in mm, angle in deg), where it says so in the message.
 inline constexpr const char* kDatumDegenerate = "datum_degenerate";
 // Lofting: sections with different numbers of curves have no start points to match them by. refs: the sections' sketches.
 inline constexpr const char* kLoftIncompatible = "loft_incompatible";
@@ -422,6 +422,15 @@ struct BodyFacePlaneRef {
     Vec3 up;
 };
 
+// A plane of an earlier coordinate system step as the plane of a sketch (or of a primitive or a coil). The frame is that of the origin plane of the same name, carried into the coordinate system's axes, with its origin as the frame's origin: xy: u X, v Y, normal Z; xz: u X, v Z, normal -Y; yz: u Y, v Z, normal X. Unlike a construction plane it stores no up direction: the coordinate system fixes the axes. A coordinate system that failed or is suppressed fails or suppresses the sketch (upstream_failed, upstream_suppressed). The sketch has no projected geometry.
+struct CoordinateSystemPlaneRef {
+    std::string kind = "coordinateSystem";
+    // Id of an earlier coordinateSystem step.
+    std::string step;
+    // Which plane; the same field as in CoordinateSystemGeomRef, so the plane of a sketch on it names the same part a GeomRef would.
+    std::string part;
+};
+
 // The plane of an earlier constructionPlane step as the plane of a sketch. The frame follows the rule of a sketch on a body face (BodyFacePlaneRef): with the plane's normal n and a point p of it, origin o = n (n . p), v = normalize(up - (up . n) n), u = v x n; an up within 1 degree of n takes the axes of the rule for a new sketch, with the warning sketch_plane_turned. A construction step that failed or is suppressed fails or suppresses the sketch (upstream_failed, upstream_suppressed). The sketch has no projected geometry.
 struct ConstructionPlaneRef {
     std::string kind = "construction";
@@ -431,8 +440,8 @@ struct ConstructionPlaneRef {
     Vec3 up;
 };
 
-// The plane a sketch lies on: an origin plane or a planar face of a body. A document with a sketch on a body face needs protocol 6 or later; an older engine refuses it as bad_document.
-using PlaneRef = std::variant<OriginPlaneRef, BodyFacePlaneRef, ConstructionPlaneRef>;
+// The plane a sketch lies on: an origin plane, a planar face of a body, a construction plane or a plane of a coordinate system. A document with a sketch on a body face needs protocol 6 or later; an older engine refuses it as bad_document.
+using PlaneRef = std::variant<OriginPlaneRef, BodyFacePlaneRef, CoordinateSystemPlaneRef, ConstructionPlaneRef>;
 
 // A point of a sketch at its solved position (mm). Lines and circles that use the same point id are joined there.
 struct SketchPoint {
@@ -663,7 +672,7 @@ struct BodyEdgeRef {
     std::string edge;
 };
 
-// The line of a straight edge, directed along the edge.
+// The line of a straight edge, directed along the edge's own curve (from its start to its end), never by the orientation the edge has in one face, which a change elsewhere on the body can turn round.
 struct AxisAlongEdgeDefinition {
     std::string kind = "edge";
     BodyEdgeRef edge;
@@ -687,13 +696,13 @@ struct ConstructionGeomRef {
     std::string step;
 };
 
-// A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a point.
+// A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). As a point the centre of a spherical or toroidal face (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a curve.
 struct BodyFaceGeomRef {
     std::string kind = "bodyFace";
     BodyFaceRef face;
 };
 
-// An edge of a body: as an axis a straight edge (its line, directed along the edge), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face.
+// An edge of a body: as an axis a straight edge (its line, directed along its own curve, see AxisAlongEdgeDefinition), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face.
 struct BodyEdgeGeomRef {
     std::string kind = "bodyEdge";
     BodyEdgeRef edge;
@@ -731,8 +740,16 @@ struct SketchPointGeomRef {
     std::string point;
 };
 
+// One part of an earlier coordinate system step: a plane (xy, xz, yz: through its origin, the normal Z, -Y and X like the origin planes), an axis (x, y, z: through its origin along the axis) or its origin as a point. A part that can never be what the field takes (an axis as a plane) is bad_document, as is a step that is no earlier coordinate system; a coordinate system that failed fails the step with upstream_failed.
+struct CoordinateSystemGeomRef {
+    std::string kind = "coordinateSystem";
+    // Id of an earlier coordinateSystem step.
+    std::string step;
+    std::string part;
+};
+
 // A plane, an axis or a point a step builds on, told apart by kind. What a field takes is said at the field; a kind that can never be what the field takes (an origin axis as a plane, a vertex as an axis) is bad_document. Body parts are found by their persistent names at every rebuild and never guessed (naming rules of BodyFacePlaneRef).
-using GeomRef = std::variant<OriginPlaneRef, OriginAxisRef, OriginPointRef, ConstructionGeomRef, BodyFaceGeomRef, BodyEdgeGeomRef, BodyVertexGeomRef, SketchCurveGeomRef, SketchPointGeomRef>;
+using GeomRef = std::variant<OriginPlaneRef, OriginAxisRef, OriginPointRef, ConstructionGeomRef, BodyFaceGeomRef, BodyEdgeGeomRef, BodyVertexGeomRef, SketchCurveGeomRef, SketchPointGeomRef, CoordinateSystemGeomRef>;
 
 // The axis from the first point to the second.
 struct AxisTwoPointsDefinition {
@@ -743,8 +760,25 @@ struct AxisTwoPointsDefinition {
     GeomRef point2;
 };
 
+// The axis perpendicular to a face through the foot of the perpendicular from a point onto the face's surface, directed along the outward normal there; the foot is found as for a tangent plane (PlaneTangentDefinition), with the same failures.
+struct AxisNormalToFaceDefinition {
+    std::string kind = "normalToFace";
+    BodyFaceRef face;
+    // GeomRef as a point.
+    GeomRef point;
+};
+
+// The line where two planes cross, directed along plane1's normal x plane2's normal, its point the point of the line nearest to the point halfway between the points of the two planes. Parallel planes or one plane twice (normals within 1e-7 rad of each other, either way round) fail with datum_degenerate; planes so nearly parallel that their line lies beyond the model extent with extent_exceeded.
+struct AxisTwoPlanesDefinition {
+    std::string kind = "twoPlanes";
+    // GeomRef as a plane.
+    GeomRef plane1;
+    // GeomRef as a plane.
+    GeomRef plane2;
+};
+
 // How a construction axis is made.
-using ConstructionAxisDefinition = std::variant<AxisThroughFaceDefinition, AxisAlongEdgeDefinition, AxisTwoPointsDefinition>;
+using ConstructionAxisDefinition = std::variant<AxisThroughFaceDefinition, AxisAlongEdgeDefinition, AxisTwoPointsDefinition, AxisNormalToFaceDefinition, AxisTwoPlanesDefinition>;
 
 // A construction axis: no body, only an axis later steps can use (ConstructionGeomRef). Its axis is StepStatus.datum.
 struct ConstructionAxisFeature {
@@ -758,6 +792,67 @@ struct ConstructionAxisFeature {
     // The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.
     std::optional<bool> suppressed;
 };
+
+// A coordinate system from an origin point and two axes: X along xAxis exactly, the second axis (Y or Z, by second) made perpendicular to X in the plane of the two (Gram-Schmidt), the third by the right-hand rule. The axes' own points do not matter, only their directions; the origin is the point. Two axes within 1 degree of each other (either way round) fail with datum_degenerate (values angle in deg).
+struct CoordinateSystemAxesDefinition {
+    std::string kind = "axes";
+    // GeomRef as a point.
+    GeomRef origin;
+    // GeomRef as an axis.
+    GeomRef xAxis;
+    // Which axis of the coordinate system secondAxis gives.
+    std::string second;
+    // GeomRef as an axis.
+    GeomRef secondAxis;
+    // X points against xAxis. Absent: false.
+    std::optional<bool> flipX;
+    // The second axis points against secondAxis (after it is made perpendicular). Absent: false.
+    std::optional<bool> flipSecond;
+};
+
+// A coordinate system from three points: the origin, X from origin to xPoint, Y perpendicular to X towards planePoint (planePoint lies in the XY plane on the side of +Y), Z by the right-hand rule. Two points in one place or three on one line (closer than 1e-6 mm, values distance in mm) fail with datum_degenerate.
+struct CoordinateSystemThreePointsDefinition {
+    std::string kind = "threePoints";
+    // GeomRef as a point.
+    GeomRef origin;
+    // GeomRef as a point.
+    GeomRef xPoint;
+    // GeomRef as a point.
+    GeomRef planePoint;
+};
+
+// How a coordinate system is made.
+using CoordinateSystemDefinition = std::variant<CoordinateSystemAxesDefinition, CoordinateSystemThreePointsDefinition>;
+
+// A coordinate system: no body, an origin with three perpendicular axes (right-handed) and the three planes between them, which later steps use one by one (CoordinateSystemGeomRef) and sketches lie on (CoordinateSystemPlaneRef). Its frame is StepStatus.frame (origin, u = X, v = Y, normal = Z).
+struct CoordinateSystemFeature {
+    std::string id;
+    std::string type = "coordinateSystem";
+    std::string name;
+    std::string component;
+    // The eye in the browser tree, for the whole coordinate system.
+    bool visible = false;
+    CoordinateSystemDefinition definition;
+    // The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.
+    std::optional<bool> suppressed;
+};
+
+// A share of the chain's length, measured from its start in its direction: 0 the start, 1 the end, 0.5 halfway along its length (not halfway in the parameters of its curves).
+struct PathFractionPosition {
+    std::string mode = "fraction";
+    // From 0 to 1; a value outside fails the step with datum_degenerate (values fraction).
+    Scalar fraction;
+};
+
+// A length along the chain, measured from its start in its direction.
+struct PathDistancePosition {
+    std::string mode = "distance";
+    // mm, from 0 to the chain's length; a value beyond it fails the step with datum_degenerate (values distance and length in mm).
+    Quantity distance;
+};
+
+// Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge as its curve runs (never the orientation the edge has in one face, which can turn round when a step before it changes); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured.
+using PathPosition = std::variant<PathFractionPosition, PathDistancePosition>;
 
 // A plane parallel to another one at a distance along its normal (a negative distance goes against it).
 struct PlaneOffsetDefinition {
@@ -795,8 +890,55 @@ struct PlaneThreePointsDefinition {
     std::vector<GeomRef> points;
 };
 
+// The plane that touches a face at the foot of the perpendicular from a point onto the face's surface, its normal the outward normal of the face there and its point the foot. A cylinder, cone, sphere or torus counts as its whole surface (a point above the top of a cylinder still finds its side); every other surface only within its own range, and the foot must be a true perpendicular foot. No foot (the point on the axis of a cylinder, at the centre of a sphere) or a foot that is no perpendicular foot (the nearest point lies on the rim of a free-form surface) fails with datum_degenerate.
+struct PlaneTangentDefinition {
+    std::string kind = "tangent";
+    BodyFaceRef face;
+    // GeomRef as a point.
+    GeomRef point;
+};
+
+// The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis direction). Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate.
+struct PlaneTangentAngleDefinition {
+    std::string kind = "tangentAngle";
+    // A cylinder or a cone.
+    BodyFaceRef face;
+    // GeomRef as a plane.
+    GeomRef plane;
+    // deg.
+    Quantity angle;
+};
+
+// The plane perpendicular to a curve at the foot of the perpendicular from a point onto it, its normal the curve's tangent there in the curve's direction (the rule of PathPosition), its point the foot. A point whose nearest point is an end of the curve without a perpendicular gives the plane through that end, with a warning that the point does not lie in it; no foot (the point at the centre of a circle) fails with datum_degenerate.
+struct PlaneNormalToCurveDefinition {
+    std::string kind = "normalToCurve";
+    // GeomRef as a curve: a sketch curve or a body edge.
+    GeomRef curve;
+    // GeomRef as a point.
+    GeomRef point;
+};
+
+// The plane through two straight lines: crossing lines give the plane they span (normal line1 x line2, its point the point of line1), parallel lines the plane through both (normal line1 x (point of line2 - point of line1)). Skew lines (values distance in mm) and two lines on one line fail with datum_degenerate.
+struct PlaneTwoLinesDefinition {
+    std::string kind = "twoLines";
+    // GeomRef as an axis.
+    GeomRef line1;
+    // GeomRef as an axis.
+    GeomRef line2;
+};
+
+// The plane perpendicular to a chain of curves at a position along it, its normal the chain's tangent there in the chain's direction, its point the point of the chain there; at a corner of the chain the tangent of the curve before the position.
+struct PlaneAlongPathDefinition {
+    std::string kind = "alongPath";
+    // GeomRef as a curve: one connected chain in order (the rules of a sweep path).
+    std::vector<GeomRef> path;
+    PathPosition position;
+    // Turns the chain round before the position is measured. Absent: false.
+    std::optional<bool> flip;
+};
+
 // How a construction plane is made.
-using ConstructionPlaneDefinition = std::variant<PlaneOffsetDefinition, PlaneAngleDefinition, PlaneMidDefinition, PlaneThreePointsDefinition>;
+using ConstructionPlaneDefinition = std::variant<PlaneOffsetDefinition, PlaneAngleDefinition, PlaneMidDefinition, PlaneThreePointsDefinition, PlaneTangentDefinition, PlaneTangentAngleDefinition, PlaneNormalToCurveDefinition, PlaneTwoLinesDefinition, PlaneAlongPathDefinition>;
 
 // A construction plane: no body, only a plane later steps can use (ConstructionGeomRef, ConstructionPlaneRef). Its plane is StepStatus.datum.
 struct ConstructionPlaneFeature {
@@ -817,8 +959,54 @@ struct PointAtVertexDefinition {
     BodyVertexRef vertex;
 };
 
+// A point at what a point reference gives: the centre of a circular edge, of a sketch circle, arc, ellipse or ellipse arc, of a spherical or toroidal face; a sketch point, a corner, the origin, a construction point, the origin of a coordinate system.
+struct PointAtDefinition {
+    std::string kind = "at";
+    // GeomRef as a point.
+    GeomRef point;
+};
+
+// A point where two curves cross. Straight lines, circles and arcs count as their whole curve (two edges that only meet when extended still cross), every other curve only as far as it reaches. Only places where the curves lie within 1e-6 mm of each other count; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate.
+struct PointTwoCurvesDefinition {
+    std::string kind = "twoCurves";
+    // GeomRef as a curve.
+    GeomRef curve1;
+    // GeomRef as a curve.
+    GeomRef curve2;
+    // Which crossing, counted from 0 along curve1. Absent: 0.
+    std::optional<std::int64_t> which;
+};
+
+// The point where three planes meet. Two parallel planes or three through one line (the determinant of their unit normals below sin 1e-7 rad, values determinant) fail with datum_degenerate; a point beyond the model extent with extent_exceeded.
+struct PointThreePlanesDefinition {
+    std::string kind = "threePlanes";
+    // Exactly three planes (GeomRef as a plane).
+    std::vector<GeomRef> planes;
+};
+
+// A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition (lines, circles and arcs whole); the crossings are ordered along the curve in its direction and which picks one. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate.
+struct PointCurvePlaneDefinition {
+    std::string kind = "curvePlane";
+    // GeomRef as a curve.
+    GeomRef curve;
+    // GeomRef as a plane.
+    GeomRef plane;
+    // Which crossing, counted from 0 along the curve. Absent: 0.
+    std::optional<std::int64_t> which;
+};
+
+// The point of a chain of curves at a position along it.
+struct PointAlongPathDefinition {
+    std::string kind = "alongPath";
+    // GeomRef as a curve: one connected chain in order (the rules of a sweep path).
+    std::vector<GeomRef> path;
+    PathPosition position;
+    // Turns the chain round before the position is measured. Absent: false.
+    std::optional<bool> flip;
+};
+
 // How a construction point is made.
-using ConstructionPointDefinition = std::variant<PointAtVertexDefinition>;
+using ConstructionPointDefinition = std::variant<PointAtVertexDefinition, PointAtDefinition, PointTwoCurvesDefinition, PointThreePlanesDefinition, PointCurvePlaneDefinition, PointAlongPathDefinition>;
 
 // A construction point: no body, only a point later steps can use (ConstructionGeomRef). Its point is StepStatus.datum.
 struct ConstructionPointFeature {
@@ -1824,7 +2012,7 @@ struct ThreadGeometry {
 };
 
 // A step of the timeline, told apart by type.
-using Feature = std::variant<ConstructionAxisFeature, ConstructionPlaneFeature, ConstructionPointFeature, SketchFeature, ChamferFeature, CoilFeature, CombineFeature, DraftFeature, EmbossFeature, ExtrudeFeature, FilletFeature, HoleFeature, LoftFeature, MirrorFeature, MoveFeature, AlignFeature, OffsetFaceFeature, PatternFeature, PipeFeature, BoxFeature, CylinderFeature, SphereFeature, TorusFeature, RemoveFeature, ReplaceFaceFeature, RevolveFeature, RibFeature, WebFeature, ScaleFeature, ShellFeature, SplitBodyFeature, SplitFaceFeature, SplitSilhouetteFeature, SweepFeature, ThickenFeature, ThreadFeature>;
+using Feature = std::variant<ConstructionAxisFeature, CoordinateSystemFeature, ConstructionPlaneFeature, ConstructionPointFeature, SketchFeature, ChamferFeature, CoilFeature, CombineFeature, DraftFeature, EmbossFeature, ExtrudeFeature, FilletFeature, HoleFeature, LoftFeature, MirrorFeature, MoveFeature, AlignFeature, OffsetFaceFeature, PatternFeature, PipeFeature, BoxFeature, CylinderFeature, SphereFeature, TorusFeature, RemoveFeature, ReplaceFaceFeature, RevolveFeature, RibFeature, WebFeature, ScaleFeature, ShellFeature, SplitBodyFeature, SplitFaceFeature, SplitSilhouetteFeature, SweepFeature, ThickenFeature, ThreadFeature>;
 
 // A body of a component. Its geometry is computed, never stored.
 struct Body {
@@ -2479,7 +2667,7 @@ struct StepStatus {
     bool cached = false;
     double ms = 0.0;
     std::optional<StepCheck> check;
-    // A sketch step: where its plane lies; always for an origin plane, for a body face whenever the face was found and is planar. Send it with sketch.solve for a sketch on a body face.
+    // A sketch step: where its plane lies; always for an origin plane, for a body face whenever the face was found and is planar, for a construction plane or a plane of a coordinate system whenever that step worked. Send it with sketch.solve for a sketch on any plane but an origin plane. A coordinateSystem step that worked: its origin and axes (u = X, v = Y, normal = Z).
     std::optional<PlaneFrame> frame;
     // A sketch on a body face that has a frame: the edges of the face as fixed geometry in sketch coordinates. Send it unchanged with sketch.solve.
     std::optional<ProjectedGeometry> projected;
@@ -2518,6 +2706,8 @@ struct BodyEdge {
     std::optional<std::string> refName;
     // The tangent chain the edge belongs to, numbered from 1 per body in the order of the edges: edges that a fillet or chamfer of one of them rounds together (they continue each other smoothly) have the same number. Present only on edges of a chain of two or more; an edge a fillet rounds alone has none. Older engines leave it out.
     std::optional<std::int64_t> chain;
+    // The kind of the edge's curve: line (straight, an axis), circle (a whole circle or a circular arc, whose centre is a point), ellipse (whole or an arc), bspline (also Bezier curves), other. Older engines leave it out.
+    std::optional<std::string> curve;
     std::int64_t pointStart = 0;
     std::int64_t pointCount = 0;
 };
@@ -2695,7 +2885,7 @@ struct SketchSolveCommand {
     static constexpr bool kPayloadIn = false;
     SketchData sketch;
     PlaneRef plane;
-    // Required when plane is a body face, refused otherwise (bad_message): the frame the last model.sync resolved for this sketch (StepStatus.frame); the engine keeps nothing between commands and does not look the face up here. Checked: every number finite, u, v and normal unit vectors within 1e-9, perpendicular to each other within 1e-9 and normal = u x v within 1e-9 (otherwise bad_message), every coordinate of origin at most maxModelExtentMm in absolute value (otherwise limit_exceeded, modelExtent). Comes back as sketchSolveResult.frame.
+    // Required when plane is a body face, a construction plane or a plane of a coordinate system, refused for an origin plane (bad_message): the frame the last model.sync resolved for this sketch (StepStatus.frame); the engine keeps nothing between commands and does not look the face up here. Checked: every number finite, u, v and normal unit vectors within 1e-9, perpendicular to each other within 1e-9 and normal = u x v within 1e-9 (otherwise bad_message), every coordinate of origin at most maxModelExtentMm in absolute value (otherwise limit_exceeded, modelExtent). Comes back as sketchSolveResult.frame.
     std::optional<PlaneFrame> frame;
     // On every kind of plane: the projected geometry of the last model.sync (StepStatus.projected), solved as fixed geometry. Checked (bad_message): ids of the right form and unique, lines, circles and arcs refer to its own points, coordinates finite, radii finite and greater than 0, coordinates and radii at most maxProjectedReachMm in absolute value (not maxModelExtentMm: projected geometry is exempt from it in sketch coordinates); more than maxProjectedGeometry elements are limit_exceeded (projectedGeometry). Absent: none, so constraints that refer to projected ids are left out (problem projected_lost).
     std::optional<ProjectedGeometry> projected;
@@ -2932,7 +3122,7 @@ struct SketchSolveResult {
     std::optional<SketchDragResult> drag;
     // Why the sketch is not solved; for a solved sketch projected_lost.
     std::optional<Problem> problem;
-    // The frame of the origin plane, or the frame of the request for a body face.
+    // The frame of the origin plane, or the frame of the request for every other plane.
     PlaneFrame frame;
     // Milliseconds of timeMs spent on finding the regions and cutting them into triangles and outlines; present when the request had profiles and the sketch was solved. A drag skips profiles for the rest of the drag when this gets too large.
     std::optional<double> profilesMs;
@@ -3068,6 +3258,7 @@ inline Json toJsonValue(const OriginPlaneRef& v);
 inline Json toJsonValue(const BodyFaceRef& v);
 inline Json toJsonValue(const Vec3& v);
 inline Json toJsonValue(const BodyFacePlaneRef& v);
+inline Json toJsonValue(const CoordinateSystemPlaneRef& v);
 inline Json toJsonValue(const ConstructionPlaneRef& v);
 inline Json toJsonValue(const SketchPoint& v);
 inline Json toJsonValue(const SketchLine& v);
@@ -3099,14 +3290,32 @@ inline Json toJsonValue(const BodyVertexRef& v);
 inline Json toJsonValue(const BodyVertexGeomRef& v);
 inline Json toJsonValue(const SketchCurveGeomRef& v);
 inline Json toJsonValue(const SketchPointGeomRef& v);
+inline Json toJsonValue(const CoordinateSystemGeomRef& v);
 inline Json toJsonValue(const AxisTwoPointsDefinition& v);
+inline Json toJsonValue(const AxisNormalToFaceDefinition& v);
+inline Json toJsonValue(const AxisTwoPlanesDefinition& v);
 inline Json toJsonValue(const ConstructionAxisFeature& v);
+inline Json toJsonValue(const CoordinateSystemAxesDefinition& v);
+inline Json toJsonValue(const CoordinateSystemThreePointsDefinition& v);
+inline Json toJsonValue(const CoordinateSystemFeature& v);
+inline Json toJsonValue(const PathFractionPosition& v);
+inline Json toJsonValue(const PathDistancePosition& v);
 inline Json toJsonValue(const PlaneOffsetDefinition& v);
 inline Json toJsonValue(const PlaneAngleDefinition& v);
 inline Json toJsonValue(const PlaneMidDefinition& v);
 inline Json toJsonValue(const PlaneThreePointsDefinition& v);
+inline Json toJsonValue(const PlaneTangentDefinition& v);
+inline Json toJsonValue(const PlaneTangentAngleDefinition& v);
+inline Json toJsonValue(const PlaneNormalToCurveDefinition& v);
+inline Json toJsonValue(const PlaneTwoLinesDefinition& v);
+inline Json toJsonValue(const PlaneAlongPathDefinition& v);
 inline Json toJsonValue(const ConstructionPlaneFeature& v);
 inline Json toJsonValue(const PointAtVertexDefinition& v);
+inline Json toJsonValue(const PointAtDefinition& v);
+inline Json toJsonValue(const PointTwoCurvesDefinition& v);
+inline Json toJsonValue(const PointThreePlanesDefinition& v);
+inline Json toJsonValue(const PointCurvePlaneDefinition& v);
+inline Json toJsonValue(const PointAlongPathDefinition& v);
 inline Json toJsonValue(const ConstructionPointFeature& v);
 inline Json toJsonValue(const WholeBodyRef& v);
 inline Json toJsonValue(const SketchProjection& v);
@@ -3328,6 +3537,17 @@ inline void writeFields(Json& j, const BodyFacePlaneRef& v) {
     j["up"] = toJsonValue(v.up);
 }
 inline Json toJsonValue(const BodyFacePlaneRef& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const CoordinateSystemPlaneRef& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["step"] = toJsonValue(v.step);
+    j["part"] = toJsonValue(v.part);
+}
+inline Json toJsonValue(const CoordinateSystemPlaneRef& v) {
     Json j = Json::object();
     writeFields(j, v);
     return j;
@@ -3713,12 +3933,45 @@ inline Json toJsonValue(const SketchPointGeomRef& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const CoordinateSystemGeomRef& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["step"] = toJsonValue(v.step);
+    j["part"] = toJsonValue(v.part);
+}
+inline Json toJsonValue(const CoordinateSystemGeomRef& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const AxisTwoPointsDefinition& v) {
     j["kind"] = toJsonValue(v.kind);
     j["point1"] = toJsonValue(v.point1);
     j["point2"] = toJsonValue(v.point2);
 }
 inline Json toJsonValue(const AxisTwoPointsDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const AxisNormalToFaceDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["face"] = toJsonValue(v.face);
+    j["point"] = toJsonValue(v.point);
+}
+inline Json toJsonValue(const AxisNormalToFaceDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const AxisTwoPlanesDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["plane1"] = toJsonValue(v.plane1);
+    j["plane2"] = toJsonValue(v.plane2);
+}
+inline Json toJsonValue(const AxisTwoPlanesDefinition& v) {
     Json j = Json::object();
     writeFields(j, v);
     return j;
@@ -3734,6 +3987,68 @@ inline void writeFields(Json& j, const ConstructionAxisFeature& v) {
     if (v.suppressed) j["suppressed"] = toJsonValue(*v.suppressed);
 }
 inline Json toJsonValue(const ConstructionAxisFeature& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const CoordinateSystemAxesDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["origin"] = toJsonValue(v.origin);
+    j["xAxis"] = toJsonValue(v.xAxis);
+    j["second"] = toJsonValue(v.second);
+    j["secondAxis"] = toJsonValue(v.secondAxis);
+    if (v.flipX) j["flipX"] = toJsonValue(*v.flipX);
+    if (v.flipSecond) j["flipSecond"] = toJsonValue(*v.flipSecond);
+}
+inline Json toJsonValue(const CoordinateSystemAxesDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const CoordinateSystemThreePointsDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["origin"] = toJsonValue(v.origin);
+    j["xPoint"] = toJsonValue(v.xPoint);
+    j["planePoint"] = toJsonValue(v.planePoint);
+}
+inline Json toJsonValue(const CoordinateSystemThreePointsDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const CoordinateSystemFeature& v) {
+    j["id"] = toJsonValue(v.id);
+    j["type"] = toJsonValue(v.type);
+    j["name"] = toJsonValue(v.name);
+    j["component"] = toJsonValue(v.component);
+    j["visible"] = toJsonValue(v.visible);
+    j["definition"] = toJsonValue(v.definition);
+    if (v.suppressed) j["suppressed"] = toJsonValue(*v.suppressed);
+}
+inline Json toJsonValue(const CoordinateSystemFeature& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PathFractionPosition& v) {
+    j["mode"] = toJsonValue(v.mode);
+    j["fraction"] = toJsonValue(v.fraction);
+}
+inline Json toJsonValue(const PathFractionPosition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PathDistancePosition& v) {
+    j["mode"] = toJsonValue(v.mode);
+    j["distance"] = toJsonValue(v.distance);
+}
+inline Json toJsonValue(const PathDistancePosition& v) {
     Json j = Json::object();
     writeFields(j, v);
     return j;
@@ -3783,6 +4098,63 @@ inline Json toJsonValue(const PlaneThreePointsDefinition& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const PlaneTangentDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["face"] = toJsonValue(v.face);
+    j["point"] = toJsonValue(v.point);
+}
+inline Json toJsonValue(const PlaneTangentDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PlaneTangentAngleDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["face"] = toJsonValue(v.face);
+    j["plane"] = toJsonValue(v.plane);
+    j["angle"] = toJsonValue(v.angle);
+}
+inline Json toJsonValue(const PlaneTangentAngleDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PlaneNormalToCurveDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["curve"] = toJsonValue(v.curve);
+    j["point"] = toJsonValue(v.point);
+}
+inline Json toJsonValue(const PlaneNormalToCurveDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PlaneTwoLinesDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["line1"] = toJsonValue(v.line1);
+    j["line2"] = toJsonValue(v.line2);
+}
+inline Json toJsonValue(const PlaneTwoLinesDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PlaneAlongPathDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["path"] = toJsonValue(v.path);
+    j["position"] = toJsonValue(v.position);
+    if (v.flip) j["flip"] = toJsonValue(*v.flip);
+}
+inline Json toJsonValue(const PlaneAlongPathDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const ConstructionPlaneFeature& v) {
     j["id"] = toJsonValue(v.id);
     j["type"] = toJsonValue(v.type);
@@ -3803,6 +4175,62 @@ inline void writeFields(Json& j, const PointAtVertexDefinition& v) {
     j["vertex"] = toJsonValue(v.vertex);
 }
 inline Json toJsonValue(const PointAtVertexDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PointAtDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["point"] = toJsonValue(v.point);
+}
+inline Json toJsonValue(const PointAtDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PointTwoCurvesDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["curve1"] = toJsonValue(v.curve1);
+    j["curve2"] = toJsonValue(v.curve2);
+    if (v.which) j["which"] = toJsonValue(*v.which);
+}
+inline Json toJsonValue(const PointTwoCurvesDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PointThreePlanesDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["planes"] = toJsonValue(v.planes);
+}
+inline Json toJsonValue(const PointThreePlanesDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PointCurvePlaneDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["curve"] = toJsonValue(v.curve);
+    j["plane"] = toJsonValue(v.plane);
+    if (v.which) j["which"] = toJsonValue(*v.which);
+}
+inline Json toJsonValue(const PointCurvePlaneDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const PointAlongPathDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["path"] = toJsonValue(v.path);
+    j["position"] = toJsonValue(v.position);
+    if (v.flip) j["flip"] = toJsonValue(*v.flip);
+}
+inline Json toJsonValue(const PointAlongPathDefinition& v) {
     Json j = Json::object();
     writeFields(j, v);
     return j;
@@ -5516,6 +5944,7 @@ inline void writeFields(Json& j, const BodyEdge& v) {
     j["name"] = toJsonValue(v.name);
     if (v.refName) j["refName"] = toJsonValue(*v.refName);
     if (v.chain) j["chain"] = toJsonValue(*v.chain);
+    if (v.curve) j["curve"] = toJsonValue(*v.curve);
     j["pointStart"] = toJsonValue(v.pointStart);
     j["pointCount"] = toJsonValue(v.pointCount);
 }
@@ -5948,6 +6377,7 @@ inline void read(const Json& v, OriginPlaneRef& out, std::string_view cmd, const
 inline void read(const Json& v, BodyFaceRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, Vec3& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, BodyFacePlaneRef& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, CoordinateSystemPlaneRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ConstructionPlaneRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, PlaneRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchPoint& out, std::string_view cmd, const std::string& path);
@@ -5981,17 +6411,37 @@ inline void read(const Json& v, BodyVertexRef& out, std::string_view cmd, const 
 inline void read(const Json& v, BodyVertexGeomRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchCurveGeomRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchPointGeomRef& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, CoordinateSystemGeomRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, GeomRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, AxisTwoPointsDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, AxisNormalToFaceDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, AxisTwoPlanesDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ConstructionAxisDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ConstructionAxisFeature& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, CoordinateSystemAxesDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, CoordinateSystemThreePointsDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, CoordinateSystemDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, CoordinateSystemFeature& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PathFractionPosition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PathDistancePosition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PathPosition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, PlaneOffsetDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, PlaneAngleDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, PlaneMidDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, PlaneThreePointsDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PlaneTangentDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PlaneTangentAngleDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PlaneNormalToCurveDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PlaneTwoLinesDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PlaneAlongPathDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ConstructionPlaneDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ConstructionPlaneFeature& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, PointAtVertexDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PointAtDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PointTwoCurvesDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PointThreePlanesDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PointCurvePlaneDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, PointAlongPathDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ConstructionPointDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ConstructionPointFeature& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, WholeBodyRef& out, std::string_view cmd, const std::string& path);
@@ -6252,6 +6702,26 @@ inline void read(const Json& v, BodyFacePlaneRef& out, std::string_view cmd, con
     }
 }
 
+inline void read(const Json& v, CoordinateSystemPlaneRef& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "step", "part"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"coordinateSystem"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "step")) {
+        out.step = readString((*p), cmd, path + ".step");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".step") + " is missing.", path + ".step");
+    }
+    if (const Json* p = findField(v, "part")) {
+        out.part = readEnum((*p), cmd, path + ".part", {"xy", "xz", "yz"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".part") + " is missing.", path + ".part");
+    }
+}
+
 inline void read(const Json& v, ConstructionPlaneRef& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"kind", "step", "up"});
@@ -6276,7 +6746,7 @@ inline void read(const Json& v, PlaneRef& out, std::string_view cmd, const std::
     requireObject(v, cmd, path);
     const Json* t = findField(v, "kind");
     if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    const std::string tag = readEnum(*t, cmd, path + ".kind", {"originPlane", "bodyFace", "construction"});
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"originPlane", "bodyFace", "coordinateSystem", "construction"});
     if (tag == "originPlane") {
         OriginPlaneRef x;
         read(v, x, cmd, path);
@@ -6285,6 +6755,12 @@ inline void read(const Json& v, PlaneRef& out, std::string_view cmd, const std::
     }
     if (tag == "bodyFace") {
         BodyFacePlaneRef x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "coordinateSystem") {
+        CoordinateSystemPlaneRef x;
         read(v, x, cmd, path);
         out = std::move(x);
         return;
@@ -7258,11 +7734,31 @@ inline void read(const Json& v, SketchPointGeomRef& out, std::string_view cmd, c
     }
 }
 
+inline void read(const Json& v, CoordinateSystemGeomRef& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "step", "part"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"coordinateSystem"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "step")) {
+        out.step = readString((*p), cmd, path + ".step");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".step") + " is missing.", path + ".step");
+    }
+    if (const Json* p = findField(v, "part")) {
+        out.part = readEnum((*p), cmd, path + ".part", {"xy", "xz", "yz", "x", "y", "z", "origin"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".part") + " is missing.", path + ".part");
+    }
+}
+
 inline void read(const Json& v, GeomRef& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     const Json* t = findField(v, "kind");
     if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    const std::string tag = readEnum(*t, cmd, path + ".kind", {"originPlane", "originAxis", "originPoint", "construction", "bodyFace", "bodyEdge", "bodyVertex", "sketchCurve", "sketchPoint"});
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"originPlane", "originAxis", "originPoint", "construction", "bodyFace", "bodyEdge", "bodyVertex", "sketchCurve", "sketchPoint", "coordinateSystem"});
     if (tag == "originPlane") {
         OriginPlaneRef x;
         read(v, x, cmd, path);
@@ -7317,6 +7813,12 @@ inline void read(const Json& v, GeomRef& out, std::string_view cmd, const std::s
         out = std::move(x);
         return;
     }
+    if (tag == "coordinateSystem") {
+        CoordinateSystemGeomRef x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
 }
 
 inline void read(const Json& v, AxisTwoPointsDefinition& out, std::string_view cmd, const std::string& path) {
@@ -7339,11 +7841,51 @@ inline void read(const Json& v, AxisTwoPointsDefinition& out, std::string_view c
     }
 }
 
+inline void read(const Json& v, AxisNormalToFaceDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "face", "point"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"normalToFace"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "face")) {
+        read((*p), out.face, cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "point")) {
+        read((*p), out.point, cmd, path + ".point");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".point") + " is missing.", path + ".point");
+    }
+}
+
+inline void read(const Json& v, AxisTwoPlanesDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "plane1", "plane2"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"twoPlanes"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "plane1")) {
+        read((*p), out.plane1, cmd, path + ".plane1");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".plane1") + " is missing.", path + ".plane1");
+    }
+    if (const Json* p = findField(v, "plane2")) {
+        read((*p), out.plane2, cmd, path + ".plane2");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".plane2") + " is missing.", path + ".plane2");
+    }
+}
+
 inline void read(const Json& v, ConstructionAxisDefinition& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     const Json* t = findField(v, "kind");
     if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    const std::string tag = readEnum(*t, cmd, path + ".kind", {"faceAxis", "edge", "twoPoints"});
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"faceAxis", "edge", "twoPoints", "normalToFace", "twoPlanes"});
     if (tag == "faceAxis") {
         AxisThroughFaceDefinition x;
         read(v, x, cmd, path);
@@ -7358,6 +7900,18 @@ inline void read(const Json& v, ConstructionAxisDefinition& out, std::string_vie
     }
     if (tag == "twoPoints") {
         AxisTwoPointsDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "normalToFace") {
+        AxisNormalToFaceDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "twoPlanes") {
+        AxisTwoPlanesDefinition x;
         read(v, x, cmd, path);
         out = std::move(x);
         return;
@@ -7400,6 +7954,176 @@ inline void read(const Json& v, ConstructionAxisFeature& out, std::string_view c
     if (const Json* p = findField(v, "suppressed")) {
         out.suppressed.emplace();
         (*out.suppressed) = readBoolConst((*p), cmd, path + ".suppressed", true);
+    }
+}
+
+inline void read(const Json& v, CoordinateSystemAxesDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "origin", "xAxis", "second", "secondAxis", "flipX", "flipSecond"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"axes"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "origin")) {
+        read((*p), out.origin, cmd, path + ".origin");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".origin") + " is missing.", path + ".origin");
+    }
+    if (const Json* p = findField(v, "xAxis")) {
+        read((*p), out.xAxis, cmd, path + ".xAxis");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".xAxis") + " is missing.", path + ".xAxis");
+    }
+    if (const Json* p = findField(v, "second")) {
+        out.second = readEnum((*p), cmd, path + ".second", {"y", "z"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".second") + " is missing.", path + ".second");
+    }
+    if (const Json* p = findField(v, "secondAxis")) {
+        read((*p), out.secondAxis, cmd, path + ".secondAxis");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".secondAxis") + " is missing.", path + ".secondAxis");
+    }
+    if (const Json* p = findField(v, "flipX")) {
+        out.flipX.emplace();
+        (*out.flipX) = readBool((*p), cmd, path + ".flipX");
+    }
+    if (const Json* p = findField(v, "flipSecond")) {
+        out.flipSecond.emplace();
+        (*out.flipSecond) = readBool((*p), cmd, path + ".flipSecond");
+    }
+}
+
+inline void read(const Json& v, CoordinateSystemThreePointsDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "origin", "xPoint", "planePoint"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"threePoints"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "origin")) {
+        read((*p), out.origin, cmd, path + ".origin");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".origin") + " is missing.", path + ".origin");
+    }
+    if (const Json* p = findField(v, "xPoint")) {
+        read((*p), out.xPoint, cmd, path + ".xPoint");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".xPoint") + " is missing.", path + ".xPoint");
+    }
+    if (const Json* p = findField(v, "planePoint")) {
+        read((*p), out.planePoint, cmd, path + ".planePoint");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".planePoint") + " is missing.", path + ".planePoint");
+    }
+}
+
+inline void read(const Json& v, CoordinateSystemDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"axes", "threePoints"});
+    if (tag == "axes") {
+        CoordinateSystemAxesDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "threePoints") {
+        CoordinateSystemThreePointsDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, CoordinateSystemFeature& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "type", "name", "component", "visible", "definition", "suppressed"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "type")) {
+        out.type = readEnum((*p), cmd, path + ".type", {"coordinateSystem"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".type") + " is missing.", path + ".type");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "component")) {
+        out.component = readString((*p), cmd, path + ".component");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".component") + " is missing.", path + ".component");
+    }
+    if (const Json* p = findField(v, "visible")) {
+        out.visible = readBool((*p), cmd, path + ".visible");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".visible") + " is missing.", path + ".visible");
+    }
+    if (const Json* p = findField(v, "definition")) {
+        read((*p), out.definition, cmd, path + ".definition");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".definition") + " is missing.", path + ".definition");
+    }
+    if (const Json* p = findField(v, "suppressed")) {
+        out.suppressed.emplace();
+        (*out.suppressed) = readBoolConst((*p), cmd, path + ".suppressed", true);
+    }
+}
+
+inline void read(const Json& v, PathFractionPosition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"mode", "fraction"});
+    if (const Json* p = findField(v, "mode")) {
+        out.mode = readEnum((*p), cmd, path + ".mode", {"fraction"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".mode") + " is missing.", path + ".mode");
+    }
+    if (const Json* p = findField(v, "fraction")) {
+        read((*p), out.fraction, cmd, path + ".fraction");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".fraction") + " is missing.", path + ".fraction");
+    }
+}
+
+inline void read(const Json& v, PathDistancePosition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"mode", "distance"});
+    if (const Json* p = findField(v, "mode")) {
+        out.mode = readEnum((*p), cmd, path + ".mode", {"distance"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".mode") + " is missing.", path + ".mode");
+    }
+    if (const Json* p = findField(v, "distance")) {
+        read((*p), out.distance, cmd, path + ".distance");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".distance") + " is missing.", path + ".distance");
+    }
+}
+
+inline void read(const Json& v, PathPosition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "mode");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".mode") + " is missing.", path + ".mode");
+    const std::string tag = readEnum(*t, cmd, path + ".mode", {"fraction", "distance"});
+    if (tag == "fraction") {
+        PathFractionPosition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "distance") {
+        PathDistancePosition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
     }
 }
 
@@ -7489,11 +8213,126 @@ inline void read(const Json& v, PlaneThreePointsDefinition& out, std::string_vie
     }
 }
 
+inline void read(const Json& v, PlaneTangentDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "face", "point"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"tangent"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "face")) {
+        read((*p), out.face, cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "point")) {
+        read((*p), out.point, cmd, path + ".point");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".point") + " is missing.", path + ".point");
+    }
+}
+
+inline void read(const Json& v, PlaneTangentAngleDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "face", "plane", "angle"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"tangentAngle"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "face")) {
+        read((*p), out.face, cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "plane")) {
+        read((*p), out.plane, cmd, path + ".plane");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".plane") + " is missing.", path + ".plane");
+    }
+    if (const Json* p = findField(v, "angle")) {
+        read((*p), out.angle, cmd, path + ".angle");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".angle") + " is missing.", path + ".angle");
+    }
+}
+
+inline void read(const Json& v, PlaneNormalToCurveDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "curve", "point"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"normalToCurve"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "curve")) {
+        read((*p), out.curve, cmd, path + ".curve");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".curve") + " is missing.", path + ".curve");
+    }
+    if (const Json* p = findField(v, "point")) {
+        read((*p), out.point, cmd, path + ".point");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".point") + " is missing.", path + ".point");
+    }
+}
+
+inline void read(const Json& v, PlaneTwoLinesDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "line1", "line2"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"twoLines"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "line1")) {
+        read((*p), out.line1, cmd, path + ".line1");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".line1") + " is missing.", path + ".line1");
+    }
+    if (const Json* p = findField(v, "line2")) {
+        read((*p), out.line2, cmd, path + ".line2");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".line2") + " is missing.", path + ".line2");
+    }
+}
+
+inline void read(const Json& v, PlaneAlongPathDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "path", "position", "flip"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"alongPath"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "path")) {
+        requireArray((*p), cmd, path + ".path");
+        out.path.clear();
+        out.path.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.path.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".path" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".path") + " is missing.", path + ".path");
+    }
+    if (const Json* p = findField(v, "position")) {
+        read((*p), out.position, cmd, path + ".position");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".position") + " is missing.", path + ".position");
+    }
+    if (const Json* p = findField(v, "flip")) {
+        out.flip.emplace();
+        (*out.flip) = readBool((*p), cmd, path + ".flip");
+    }
+}
+
 inline void read(const Json& v, ConstructionPlaneDefinition& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     const Json* t = findField(v, "kind");
     if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    const std::string tag = readEnum(*t, cmd, path + ".kind", {"offset", "angle", "midplane", "threePoints"});
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"offset", "angle", "midplane", "threePoints", "tangent", "tangentAngle", "normalToCurve", "twoLines", "alongPath"});
     if (tag == "offset") {
         PlaneOffsetDefinition x;
         read(v, x, cmd, path);
@@ -7514,6 +8353,36 @@ inline void read(const Json& v, ConstructionPlaneDefinition& out, std::string_vi
     }
     if (tag == "threePoints") {
         PlaneThreePointsDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "tangent") {
+        PlaneTangentDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "tangentAngle") {
+        PlaneTangentAngleDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "normalToCurve") {
+        PlaneNormalToCurveDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "twoLines") {
+        PlaneTwoLinesDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "alongPath") {
+        PlaneAlongPathDefinition x;
         read(v, x, cmd, path);
         out = std::move(x);
         return;
@@ -7574,13 +8443,157 @@ inline void read(const Json& v, PointAtVertexDefinition& out, std::string_view c
     }
 }
 
+inline void read(const Json& v, PointAtDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "point"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"at"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "point")) {
+        read((*p), out.point, cmd, path + ".point");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".point") + " is missing.", path + ".point");
+    }
+}
+
+inline void read(const Json& v, PointTwoCurvesDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "curve1", "curve2", "which"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"twoCurves"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "curve1")) {
+        read((*p), out.curve1, cmd, path + ".curve1");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".curve1") + " is missing.", path + ".curve1");
+    }
+    if (const Json* p = findField(v, "curve2")) {
+        read((*p), out.curve2, cmd, path + ".curve2");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".curve2") + " is missing.", path + ".curve2");
+    }
+    if (const Json* p = findField(v, "which")) {
+        out.which.emplace();
+        (*out.which) = readInteger((*p), cmd, path + ".which", 0, std::numeric_limits<std::int64_t>::max());
+    }
+}
+
+inline void read(const Json& v, PointThreePlanesDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "planes"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"threePlanes"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "planes")) {
+        requireArray((*p), cmd, path + ".planes");
+        out.planes.clear();
+        out.planes.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.planes.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".planes" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".planes") + " is missing.", path + ".planes");
+    }
+}
+
+inline void read(const Json& v, PointCurvePlaneDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "curve", "plane", "which"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"curvePlane"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "curve")) {
+        read((*p), out.curve, cmd, path + ".curve");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".curve") + " is missing.", path + ".curve");
+    }
+    if (const Json* p = findField(v, "plane")) {
+        read((*p), out.plane, cmd, path + ".plane");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".plane") + " is missing.", path + ".plane");
+    }
+    if (const Json* p = findField(v, "which")) {
+        out.which.emplace();
+        (*out.which) = readInteger((*p), cmd, path + ".which", 0, std::numeric_limits<std::int64_t>::max());
+    }
+}
+
+inline void read(const Json& v, PointAlongPathDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "path", "position", "flip"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"alongPath"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "path")) {
+        requireArray((*p), cmd, path + ".path");
+        out.path.clear();
+        out.path.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.path.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".path" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".path") + " is missing.", path + ".path");
+    }
+    if (const Json* p = findField(v, "position")) {
+        read((*p), out.position, cmd, path + ".position");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".position") + " is missing.", path + ".position");
+    }
+    if (const Json* p = findField(v, "flip")) {
+        out.flip.emplace();
+        (*out.flip) = readBool((*p), cmd, path + ".flip");
+    }
+}
+
 inline void read(const Json& v, ConstructionPointDefinition& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     const Json* t = findField(v, "kind");
     if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    const std::string tag = readEnum(*t, cmd, path + ".kind", {"vertex"});
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"vertex", "at", "twoCurves", "threePlanes", "curvePlane", "alongPath"});
     if (tag == "vertex") {
         PointAtVertexDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "at") {
+        PointAtDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "twoCurves") {
+        PointTwoCurvesDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "threePlanes") {
+        PointThreePlanesDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "curvePlane") {
+        PointCurvePlaneDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "alongPath") {
+        PointAlongPathDefinition x;
         read(v, x, cmd, path);
         out = std::move(x);
         return;
@@ -10550,9 +11563,15 @@ inline void read(const Json& v, Feature& out, std::string_view cmd, const std::s
     requireObject(v, cmd, path);
     const Json* t = findField(v, "type");
     if (!t) throw FieldError(fieldWhat(cmd, path + ".type") + " is missing.", path + ".type");
-    const std::string tag = readEnum(*t, cmd, path + ".type", {"constructionAxis", "constructionPlane", "constructionPoint", "sketch", "chamfer", "coil", "combine", "draft", "emboss", "extrude", "fillet", "hole", "loft", "mirror", "move", "align", "offsetFace", "pattern", "pipe", "box", "cylinder", "sphere", "torus", "remove", "replaceFace", "revolve", "rib", "web", "scale", "shell", "splitBody", "splitFace", "splitSilhouette", "sweep", "thicken", "thread"});
+    const std::string tag = readEnum(*t, cmd, path + ".type", {"constructionAxis", "coordinateSystem", "constructionPlane", "constructionPoint", "sketch", "chamfer", "coil", "combine", "draft", "emboss", "extrude", "fillet", "hole", "loft", "mirror", "move", "align", "offsetFace", "pattern", "pipe", "box", "cylinder", "sphere", "torus", "remove", "replaceFace", "revolve", "rib", "web", "scale", "shell", "splitBody", "splitFace", "splitSilhouette", "sweep", "thicken", "thread"});
     if (tag == "constructionAxis") {
         ConstructionAxisFeature x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "coordinateSystem") {
+        CoordinateSystemFeature x;
         read(v, x, cmd, path);
         out = std::move(x);
         return;
@@ -12727,7 +13746,7 @@ inline void read(const Json& v, BodyFace& out, std::string_view cmd, const std::
 
 inline void read(const Json& v, BodyEdge& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"name", "refName", "chain", "pointStart", "pointCount"});
+    rejectUnknownMembers(v, cmd, path, {"name", "refName", "chain", "curve", "pointStart", "pointCount"});
     if (const Json* p = findField(v, "name")) {
         out.name = readString((*p), cmd, path + ".name");
     } else {
@@ -12740,6 +13759,10 @@ inline void read(const Json& v, BodyEdge& out, std::string_view cmd, const std::
     if (const Json* p = findField(v, "chain")) {
         out.chain.emplace();
         (*out.chain) = readInteger((*p), cmd, path + ".chain", 1, std::numeric_limits<std::int64_t>::max());
+    }
+    if (const Json* p = findField(v, "curve")) {
+        out.curve.emplace();
+        (*out.curve) = readEnum((*p), cmd, path + ".curve", {"line", "circle", "ellipse", "bspline", "other"});
     }
     if (const Json* p = findField(v, "pointStart")) {
         out.pointStart = readInteger((*p), cmd, path + ".pointStart", 0, std::numeric_limits<std::int64_t>::max());

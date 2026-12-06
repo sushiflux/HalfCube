@@ -1,7 +1,7 @@
 {
   "name": "sync-disc-xz",
   "recordedWith": {
-    "engine": "v2026.11.14.8.191",
+    "engine": "v2026.12.15.48.346871",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -118,7 +118,7 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.0816,
+        "ms": 0.1342,
         "frame": {
           "origin": {
             "x": 0,
@@ -146,7 +146,7 @@
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 0.522,
+        "ms": 0.5752,
         "check": {
           "valid": true,
           "volume": 3534.291735288518,
@@ -224,11 +224,13 @@
         "edges": [
           {
             "name": "f2:start:c1",
+            "curve": "circle",
             "pointStart": 0,
             "pointCount": 56
           },
           {
             "name": "f2:end:c1",
+            "curve": "circle",
             "pointStart": 56,
             "pointCount": 56
           }
@@ -262,10 +264,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 0.6362999999999999,
-      "meshMs": 0.9929,
-      "encodeMs": 0.2345,
-      "totalMs": 1.8637
+      "rebuildMs": 0.7611999999999999,
+      "meshMs": 1.0887,
+      "encodeMs": 0.2803,
+      "totalMs": 2.1302
     }
   },
   "payload": "sync-disc-xz.bin"

@@ -1,7 +1,7 @@
 {
   "name": "sync-face-join",
   "recordedWith": {
-    "engine": "v2026.11.14.8.191",
+    "engine": "v2026.12.15.48.346871",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -212,7 +212,7 @@
         "featureId": "f1",
         "state": "ok",
         "cached": true,
-        "ms": 0.0255,
+        "ms": 0.0387,
         "frame": {
           "origin": {
             "x": 0,
@@ -240,7 +240,7 @@
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 0.8707,
+        "ms": 1.0081,
         "check": {
           "valid": true,
           "volume": 24000,
@@ -254,7 +254,7 @@
         "featureId": "f3",
         "state": "ok",
         "cached": false,
-        "ms": 7.8617,
+        "ms": 8.9817,
         "check": {
           "valid": true,
           "volume": 36000,
@@ -409,61 +409,73 @@
         "edges": [
           {
             "name": "f2:lateral:p1",
+            "curve": "line",
             "pointStart": 0,
             "pointCount": 2
           },
           {
             "name": "f3:end:f2:end:l1",
+            "curve": "line",
             "pointStart": 2,
             "pointCount": 2
           },
           {
             "name": "f2:lateral:p2",
+            "curve": "line",
             "pointStart": 4,
             "pointCount": 2
           },
           {
             "name": "f2:start:l1",
+            "curve": "line",
             "pointStart": 6,
             "pointCount": 2
           },
           {
             "name": "f2:start:l2",
+            "curve": "line",
             "pointStart": 8,
             "pointCount": 2
           },
           {
             "name": "f2:start:l3",
+            "curve": "line",
             "pointStart": 10,
             "pointCount": 2
           },
           {
             "name": "f2:start:l4",
+            "curve": "line",
             "pointStart": 12,
             "pointCount": 2
           },
           {
             "name": "f2:lateral:p3",
+            "curve": "line",
             "pointStart": 14,
             "pointCount": 2
           },
           {
             "name": "f3:end:f2:end:l3",
+            "curve": "line",
             "pointStart": 16,
             "pointCount": 2
           },
           {
             "name": "f2:lateral:p4",
+            "curve": "line",
             "pointStart": 18,
             "pointCount": 2
           },
           {
             "name": "f3:end:f2:end:l2",
+            "curve": "line",
             "pointStart": 20,
             "pointCount": 2
           },
           {
             "name": "f3:end:f2:end:l4",
+            "curve": "line",
             "pointStart": 22,
             "pointCount": 2
           }
@@ -562,10 +574,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 8.789299999999999,
-      "meshMs": 0.6235,
-      "encodeMs": 0.4763,
-      "totalMs": 9.8891
+      "rebuildMs": 10.087100000000001,
+      "meshMs": 0.9477,
+      "encodeMs": 0.6365,
+      "totalMs": 11.6713
     }
   },
   "payload": "sync-face-join.bin"

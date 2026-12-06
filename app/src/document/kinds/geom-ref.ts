@@ -12,18 +12,31 @@ export const GEOM_WANTS: readonly GeomWant[] = ["plane", "axis", "point", "curve
  * Which wants a kind of reference can ever serve, before the document is looked at. A kind that never fits (an origin axis as a plane, a
  * vertex as an axis) is a mistake of the document, not of the geometry. A construction step serves exactly the want its own type makes
  * (checked against the step); a sketch curve serves an axis only as a line and a point only as the centre of a round curve (checked
- * against the sketch).
+ * against the sketch); a body face serves a point only as the centre of a sphere or torus (the engine's answer at the rebuild); a part of a
+ * coordinate system serves exactly the want of its part (COORDINATE_SYSTEM_PART_WANT).
  */
 export const GEOM_KIND_FITS: Readonly<Record<GeomRef["kind"], readonly GeomWant[]>> = {
   originPlane: ["plane"],
   originAxis: ["axis"],
   originPoint: ["point"],
   construction: ["plane", "axis", "point"],
-  bodyFace: ["plane", "axis"],
+  bodyFace: ["plane", "axis", "point"],
   bodyEdge: ["axis", "point", "curve"],
   bodyVertex: ["point"],
   sketchCurve: ["axis", "point", "curve"],
   sketchPoint: ["point"],
+  coordinateSystem: ["plane", "axis", "point"],
+};
+
+/** What each part of a coordinate system is: its three planes, its three axes and its origin. The twin of the engine's coordinateSystemPartWant. */
+export const COORDINATE_SYSTEM_PART_WANT: Readonly<Record<Extract<GeomRef, { kind: "coordinateSystem" }>["part"], GeomWant>> = {
+  xy: "plane",
+  xz: "plane",
+  yz: "plane",
+  x: "axis",
+  y: "axis",
+  z: "axis",
+  origin: "point",
 };
 
 /** Whether a reference of this kind can serve a field that takes `want`. */
@@ -44,6 +57,7 @@ const KIND_WORD: Readonly<Record<GeomRef["kind"], string>> = {
   bodyVertex: "a body vertex",
   sketchCurve: "a sketch curve",
   sketchPoint: "a sketch point",
+  coordinateSystem: "a part of a coordinate system",
 };
 
 /**
@@ -53,6 +67,7 @@ const KIND_WORD: Readonly<Record<GeomRef["kind"], string>> = {
 export const directionWant = (ref: GeomRef): WantOf => (check: StepCheck): GeomWant => {
   if (ref.kind === "originPlane" || ref.kind === "bodyFace") return "plane";
   if (ref.kind === "construction" && check.earlier.get(ref.step)?.type === CONSTRUCTION_STEP_TYPE.plane) return "plane";
+  if (ref.kind === "coordinateSystem" && COORDINATE_SYSTEM_PART_WANT[ref.part] === "plane") return "plane";
   return "axis";
 };
 
@@ -77,6 +92,8 @@ export const alignWant = (from: GeomRef): WantOf => (check: StepCheck): GeomWant
     case "bodyEdge":
     case "sketchCurve":
       return "axis";
+    case "coordinateSystem":
+      return COORDINATE_SYSTEM_PART_WANT[from.part];
   }
 };
 
@@ -166,6 +183,14 @@ export function geomRefProblems(ref: GeomRef, want: GeomWant, at: string, step: 
       else if (sketch && !sketch.points.some((p) => p.id === ref.point)) out.push(`${where} names "${ref.point}", which is no point of sketch ${ref.sketch}.`);
       break;
     }
+    case "coordinateSystem": {
+      if (check.earlier.get(ref.step)?.type !== "coordinateSystem") {
+        out.push(`${where} refers to "${ref.step}", which is no coordinateSystem step earlier in the timeline.`);
+      }
+      const part = COORDINATE_SYSTEM_PART_WANT[ref.part];
+      if (part !== want) out.push(`${where} names the part ${ref.part} of a coordinate system, which is ${WANT_WORD[part]}; this field needs ${WANT_WORD[want]}.`);
+      break;
+    }
   }
   return out;
 }
@@ -185,6 +210,7 @@ export function geomRefBodies(ref: GeomRef): string[] {
     case "construction":
     case "sketchCurve":
     case "sketchPoint":
+    case "coordinateSystem":
       return [];
   }
 }
@@ -196,6 +222,7 @@ export function geomRefBodies(ref: GeomRef): string[] {
 export function geomRefNeeds(ref: GeomRef, creatorOf: (body: string) => string | undefined): (string | undefined)[] {
   switch (ref.kind) {
     case "construction":
+    case "coordinateSystem":
       return [ref.step];
     case "bodyFace":
       return [creatorOf(ref.face.body), stepOfName(ref.face.face)];

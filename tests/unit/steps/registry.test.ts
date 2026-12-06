@@ -70,6 +70,7 @@ const ALL_KINDS = [
   "constructionAxis",
   "constructionPlane",
   "constructionPoint",
+  "coordinateSystem",
   "cylinder",
   "draft",
   "emboss",
@@ -101,8 +102,8 @@ const ALL_KINDS = [
 ];
 
 // The kinds that are still stubs: a descriptor and rules, but no dialog and no UI module yet. A kind adds its steps/<kind>/ui.tsx and takes itself
-// out of this list in the same change (none is left: every kind has its dialog).
-const STUBS_WITHOUT_UI: string[] = [];
+// out of this list in the same change. The coordinate system of Block 6 is registered by the seam (P1-B6); package 6d adds its dialog.
+const STUBS_WITHOUT_UI: string[] = ["coordinateSystem"];
 // The commands with a UI module of their own that are no step kind: "Drücken/Ziehen" writes offsetFace steps.
 const COMMANDS_WITHOUT_KIND = ["pressPull"];
 

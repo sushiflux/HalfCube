@@ -33,9 +33,54 @@
         "points": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "Exactly three points (GeomRef as a point)." }
       }
     },
+    "PlaneTangentDefinition": {
+      "doc": "The plane that touches a face at the foot of the perpendicular from a point onto the face's surface, its normal the outward normal of the face there and its point the foot. A cylinder, cone, sphere or torus counts as its whole surface (a point above the top of a cylinder still finds its side); every other surface only within its own range, and the foot must be a true perpendicular foot. No foot (the point on the axis of a cylinder, at the centre of a sphere) or a foot that is no perpendicular foot (the nearest point lies on the rim of a free-form surface) fails with datum_degenerate.",
+      "fields": {
+        "kind": { "type": "string", "const": "tangent" },
+        "face": { "ref": "BodyFaceRef" },
+        "point": { "ref": "GeomRef", "doc": "GeomRef as a point." }
+      }
+    },
+    "PlaneTangentAngleDefinition": {
+      "doc": "The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis direction). Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate.",
+      "fields": {
+        "kind": { "type": "string", "const": "tangentAngle" },
+        "face": { "ref": "BodyFaceRef", "doc": "A cylinder or a cone." },
+        "plane": { "ref": "GeomRef", "doc": "GeomRef as a plane." },
+        "angle": { "ref": "Quantity", "doc": "deg." }
+      }
+    },
+    "PlaneNormalToCurveDefinition": {
+      "doc": "The plane perpendicular to a curve at the foot of the perpendicular from a point onto it, its normal the curve's tangent there in the curve's direction (the rule of PathPosition), its point the foot. A point whose nearest point is an end of the curve without a perpendicular gives the plane through that end, with a warning that the point does not lie in it; no foot (the point at the centre of a circle) fails with datum_degenerate.",
+      "fields": {
+        "kind": { "type": "string", "const": "normalToCurve" },
+        "curve": { "ref": "GeomRef", "doc": "GeomRef as a curve: a sketch curve or a body edge." },
+        "point": { "ref": "GeomRef", "doc": "GeomRef as a point." }
+      }
+    },
+    "PlaneTwoLinesDefinition": {
+      "doc": "The plane through two straight lines: crossing lines give the plane they span (normal line1 x line2, its point the point of line1), parallel lines the plane through both (normal line1 x (point of line2 - point of line1)). Skew lines (values distance in mm) and two lines on one line fail with datum_degenerate.",
+      "fields": {
+        "kind": { "type": "string", "const": "twoLines" },
+        "line1": { "ref": "GeomRef", "doc": "GeomRef as an axis." },
+        "line2": { "ref": "GeomRef", "doc": "GeomRef as an axis." }
+      }
+    },
+    "PlaneAlongPathDefinition": {
+      "doc": "The plane perpendicular to a chain of curves at a position along it, its normal the chain's tangent there in the chain's direction, its point the point of the chain there; at a corner of the chain the tangent of the curve before the position.",
+      "fields": {
+        "kind": { "type": "string", "const": "alongPath" },
+        "path": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "GeomRef as a curve: one connected chain in order (the rules of a sweep path)." },
+        "position": { "ref": "PathPosition" },
+        "flip": { "type": "boolean", "optional": true, "doc": "Turns the chain round before the position is measured. Absent: false." }
+      }
+    },
     "ConstructionPlaneDefinition": {
       "doc": "How a construction plane is made.",
-      "union": { "tag": "kind", "variants": ["PlaneOffsetDefinition", "PlaneAngleDefinition", "PlaneMidDefinition", "PlaneThreePointsDefinition"] }
+      "union": {
+        "tag": "kind",
+        "variants": ["PlaneOffsetDefinition", "PlaneAngleDefinition", "PlaneMidDefinition", "PlaneThreePointsDefinition", "PlaneTangentDefinition", "PlaneTangentAngleDefinition", "PlaneNormalToCurveDefinition", "PlaneTwoLinesDefinition", "PlaneAlongPathDefinition"]
+      }
     },
     "ConstructionPlaneFeature": {
       "include": ["TimelineStep"],

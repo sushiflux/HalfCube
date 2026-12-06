@@ -117,13 +117,16 @@ export const DOCUMENT_SCHEMA = {
       }
     },
     "PlaneRef": {
-      "description": "The plane a sketch lies on: an origin plane or a planar face of a body. A document with a sketch on a body face needs protocol 6 or later; an older engine refuses it as bad_document.",
+      "description": "The plane a sketch lies on: an origin plane, a planar face of a body, a construction plane or a plane of a coordinate system. A document with a sketch on a body face needs protocol 6 or later; an older engine refuses it as bad_document.",
       "oneOf": [
         {
           "$ref": "#/$defs/OriginPlaneRef"
         },
         {
           "$ref": "#/$defs/BodyFacePlaneRef"
+        },
+        {
+          "$ref": "#/$defs/CoordinateSystemPlaneRef"
         },
         {
           "$ref": "#/$defs/ConstructionPlaneRef"
@@ -528,7 +531,7 @@ export const DOCUMENT_SCHEMA = {
       }
     },
     "AxisAlongEdgeDefinition": {
-      "description": "The line of a straight edge, directed along the edge.",
+      "description": "The line of a straight edge, directed along the edge's own curve (from its start to its end), never by the orientation the edge has in one face, which a change elsewhere on the body can turn round.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -569,6 +572,53 @@ export const DOCUMENT_SCHEMA = {
         }
       }
     },
+    "AxisNormalToFaceDefinition": {
+      "description": "The axis perpendicular to a face through the foot of the perpendicular from a point onto the face's surface, directed along the outward normal there; the foot is found as for a tangent plane (PlaneTangentDefinition), with the same failures.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "face",
+        "point"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "normalToFace"
+        },
+        "face": {
+          "$ref": "#/$defs/BodyFaceRef"
+        },
+        "point": {
+          "description": "GeomRef as a point.",
+          "$ref": "#/$defs/GeomRef"
+        }
+      }
+    },
+    "AxisTwoPlanesDefinition": {
+      "description": "The line where two planes cross, directed along plane1's normal x plane2's normal, its point the point of the line nearest to the point halfway between the points of the two planes. Parallel planes or one plane twice (normals within 1e-7 rad of each other, either way round) fail with datum_degenerate; planes so nearly parallel that their line lies beyond the model extent with extent_exceeded.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "plane1",
+        "plane2"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "twoPlanes"
+        },
+        "plane1": {
+          "description": "GeomRef as a plane.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "plane2": {
+          "description": "GeomRef as a plane.",
+          "$ref": "#/$defs/GeomRef"
+        }
+      }
+    },
     "ConstructionAxisDefinition": {
       "description": "How a construction axis is made.",
       "oneOf": [
@@ -580,6 +630,12 @@ export const DOCUMENT_SCHEMA = {
         },
         {
           "$ref": "#/$defs/AxisTwoPointsDefinition"
+        },
+        {
+          "$ref": "#/$defs/AxisNormalToFaceDefinition"
+        },
+        {
+          "$ref": "#/$defs/AxisTwoPlanesDefinition"
         }
       ]
     },
@@ -622,6 +678,242 @@ export const DOCUMENT_SCHEMA = {
           "const": true
         }
       }
+    },
+    "CoordinateSystemAxesDefinition": {
+      "description": "A coordinate system from an origin point and two axes: X along xAxis exactly, the second axis (Y or Z, by second) made perpendicular to X in the plane of the two (Gram-Schmidt), the third by the right-hand rule. The axes' own points do not matter, only their directions; the origin is the point. Two axes within 1 degree of each other (either way round) fail with datum_degenerate (values angle in deg).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "origin",
+        "xAxis",
+        "second",
+        "secondAxis"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "axes"
+        },
+        "origin": {
+          "description": "GeomRef as a point.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "xAxis": {
+          "description": "GeomRef as an axis.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "second": {
+          "description": "Which axis of the coordinate system secondAxis gives.",
+          "type": "string",
+          "enum": [
+            "y",
+            "z"
+          ]
+        },
+        "secondAxis": {
+          "description": "GeomRef as an axis.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "flipX": {
+          "description": "X points against xAxis. Absent: false.",
+          "type": "boolean"
+        },
+        "flipSecond": {
+          "description": "The second axis points against secondAxis (after it is made perpendicular). Absent: false.",
+          "type": "boolean"
+        }
+      }
+    },
+    "CoordinateSystemThreePointsDefinition": {
+      "description": "A coordinate system from three points: the origin, X from origin to xPoint, Y perpendicular to X towards planePoint (planePoint lies in the XY plane on the side of +Y), Z by the right-hand rule. Two points in one place or three on one line (closer than 1e-6 mm, values distance in mm) fail with datum_degenerate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "origin",
+        "xPoint",
+        "planePoint"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "threePoints"
+        },
+        "origin": {
+          "description": "GeomRef as a point.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "xPoint": {
+          "description": "GeomRef as a point.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "planePoint": {
+          "description": "GeomRef as a point.",
+          "$ref": "#/$defs/GeomRef"
+        }
+      }
+    },
+    "CoordinateSystemDefinition": {
+      "description": "How a coordinate system is made.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/CoordinateSystemAxesDefinition"
+        },
+        {
+          "$ref": "#/$defs/CoordinateSystemThreePointsDefinition"
+        }
+      ]
+    },
+    "CoordinateSystemFeature": {
+      "description": "A coordinate system: no body, an origin with three perpendicular axes (right-handed) and the three planes between them, which later steps use one by one (CoordinateSystemGeomRef) and sketches lie on (CoordinateSystemPlaneRef). Its frame is StepStatus.frame (origin, u = X, v = Y, normal = Z).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "name",
+        "component",
+        "visible",
+        "definition"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "coordinateSystem"
+        },
+        "name": {
+          "type": "string"
+        },
+        "component": {
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree, for the whole coordinate system.",
+          "type": "boolean"
+        },
+        "definition": {
+          "$ref": "#/$defs/CoordinateSystemDefinition"
+        },
+        "suppressed": {
+          "description": "The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.",
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "CoordinateSystemGeomRef": {
+      "description": "One part of an earlier coordinate system step: a plane (xy, xz, yz: through its origin, the normal Z, -Y and X like the origin planes), an axis (x, y, z: through its origin along the axis) or its origin as a point. A part that can never be what the field takes (an axis as a plane) is bad_document, as is a step that is no earlier coordinate system; a coordinate system that failed fails the step with upstream_failed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "step",
+        "part"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "coordinateSystem"
+        },
+        "step": {
+          "description": "Id of an earlier coordinateSystem step.",
+          "type": "string"
+        },
+        "part": {
+          "type": "string",
+          "enum": [
+            "xy",
+            "xz",
+            "yz",
+            "x",
+            "y",
+            "z",
+            "origin"
+          ]
+        }
+      }
+    },
+    "CoordinateSystemPlaneRef": {
+      "description": "A plane of an earlier coordinate system step as the plane of a sketch (or of a primitive or a coil). The frame is that of the origin plane of the same name, carried into the coordinate system's axes, with its origin as the frame's origin: xy: u X, v Y, normal Z; xz: u X, v Z, normal -Y; yz: u Y, v Z, normal X. Unlike a construction plane it stores no up direction: the coordinate system fixes the axes. A coordinate system that failed or is suppressed fails or suppresses the sketch (upstream_failed, upstream_suppressed). The sketch has no projected geometry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "step",
+        "part"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "coordinateSystem"
+        },
+        "step": {
+          "description": "Id of an earlier coordinateSystem step.",
+          "type": "string"
+        },
+        "part": {
+          "description": "Which plane; the same field as in CoordinateSystemGeomRef, so the plane of a sketch on it names the same part a GeomRef would.",
+          "type": "string",
+          "enum": [
+            "xy",
+            "xz",
+            "yz"
+          ]
+        }
+      }
+    },
+    "PathFractionPosition": {
+      "description": "A share of the chain's length, measured from its start in its direction: 0 the start, 1 the end, 0.5 halfway along its length (not halfway in the parameters of its curves).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "fraction"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "const": "fraction"
+        },
+        "fraction": {
+          "description": "From 0 to 1; a value outside fails the step with datum_degenerate (values fraction).",
+          "$ref": "#/$defs/Scalar"
+        }
+      }
+    },
+    "PathDistancePosition": {
+      "description": "A length along the chain, measured from its start in its direction.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "distance"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "const": "distance"
+        },
+        "distance": {
+          "description": "mm, from 0 to the chain's length; a value beyond it fails the step with datum_degenerate (values distance and length in mm).",
+          "$ref": "#/$defs/Quantity"
+        }
+      }
+    },
+    "PathPosition": {
+      "description": "Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge as its curve runs (never the orientation the edge has in one face, which can turn round when a step before it changes); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/PathFractionPosition"
+        },
+        {
+          "$ref": "#/$defs/PathDistancePosition"
+        }
+      ]
     },
     "PlaneOffsetDefinition": {
       "description": "A plane parallel to another one at a distance along its normal (a negative distance goes against it).",
@@ -722,6 +1014,136 @@ export const DOCUMENT_SCHEMA = {
         }
       }
     },
+    "PlaneTangentDefinition": {
+      "description": "The plane that touches a face at the foot of the perpendicular from a point onto the face's surface, its normal the outward normal of the face there and its point the foot. A cylinder, cone, sphere or torus counts as its whole surface (a point above the top of a cylinder still finds its side); every other surface only within its own range, and the foot must be a true perpendicular foot. No foot (the point on the axis of a cylinder, at the centre of a sphere) or a foot that is no perpendicular foot (the nearest point lies on the rim of a free-form surface) fails with datum_degenerate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "face",
+        "point"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "tangent"
+        },
+        "face": {
+          "$ref": "#/$defs/BodyFaceRef"
+        },
+        "point": {
+          "description": "GeomRef as a point.",
+          "$ref": "#/$defs/GeomRef"
+        }
+      }
+    },
+    "PlaneTangentAngleDefinition": {
+      "description": "The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis direction). Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "face",
+        "plane",
+        "angle"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "tangentAngle"
+        },
+        "face": {
+          "description": "A cylinder or a cone.",
+          "$ref": "#/$defs/BodyFaceRef"
+        },
+        "plane": {
+          "description": "GeomRef as a plane.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "angle": {
+          "description": "deg.",
+          "$ref": "#/$defs/Quantity"
+        }
+      }
+    },
+    "PlaneNormalToCurveDefinition": {
+      "description": "The plane perpendicular to a curve at the foot of the perpendicular from a point onto it, its normal the curve's tangent there in the curve's direction (the rule of PathPosition), its point the foot. A point whose nearest point is an end of the curve without a perpendicular gives the plane through that end, with a warning that the point does not lie in it; no foot (the point at the centre of a circle) fails with datum_degenerate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "curve",
+        "point"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "normalToCurve"
+        },
+        "curve": {
+          "description": "GeomRef as a curve: a sketch curve or a body edge.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "point": {
+          "description": "GeomRef as a point.",
+          "$ref": "#/$defs/GeomRef"
+        }
+      }
+    },
+    "PlaneTwoLinesDefinition": {
+      "description": "The plane through two straight lines: crossing lines give the plane they span (normal line1 x line2, its point the point of line1), parallel lines the plane through both (normal line1 x (point of line2 - point of line1)). Skew lines (values distance in mm) and two lines on one line fail with datum_degenerate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "line1",
+        "line2"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "twoLines"
+        },
+        "line1": {
+          "description": "GeomRef as an axis.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "line2": {
+          "description": "GeomRef as an axis.",
+          "$ref": "#/$defs/GeomRef"
+        }
+      }
+    },
+    "PlaneAlongPathDefinition": {
+      "description": "The plane perpendicular to a chain of curves at a position along it, its normal the chain's tangent there in the chain's direction, its point the point of the chain there; at a corner of the chain the tangent of the curve before the position.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "path",
+        "position"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "alongPath"
+        },
+        "path": {
+          "description": "GeomRef as a curve: one connected chain in order (the rules of a sweep path).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GeomRef"
+          }
+        },
+        "position": {
+          "$ref": "#/$defs/PathPosition"
+        },
+        "flip": {
+          "description": "Turns the chain round before the position is measured. Absent: false.",
+          "type": "boolean"
+        }
+      }
+    },
     "ConstructionPlaneDefinition": {
       "description": "How a construction plane is made.",
       "oneOf": [
@@ -736,6 +1158,21 @@ export const DOCUMENT_SCHEMA = {
         },
         {
           "$ref": "#/$defs/PlaneThreePointsDefinition"
+        },
+        {
+          "$ref": "#/$defs/PlaneTangentDefinition"
+        },
+        {
+          "$ref": "#/$defs/PlaneTangentAngleDefinition"
+        },
+        {
+          "$ref": "#/$defs/PlaneNormalToCurveDefinition"
+        },
+        {
+          "$ref": "#/$defs/PlaneTwoLinesDefinition"
+        },
+        {
+          "$ref": "#/$defs/PlaneAlongPathDefinition"
         }
       ]
     },
@@ -797,11 +1234,155 @@ export const DOCUMENT_SCHEMA = {
         }
       }
     },
+    "PointAtDefinition": {
+      "description": "A point at what a point reference gives: the centre of a circular edge, of a sketch circle, arc, ellipse or ellipse arc, of a spherical or toroidal face; a sketch point, a corner, the origin, a construction point, the origin of a coordinate system.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "point"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "at"
+        },
+        "point": {
+          "description": "GeomRef as a point.",
+          "$ref": "#/$defs/GeomRef"
+        }
+      }
+    },
+    "PointTwoCurvesDefinition": {
+      "description": "A point where two curves cross. Straight lines, circles and arcs count as their whole curve (two edges that only meet when extended still cross), every other curve only as far as it reaches. Only places where the curves lie within 1e-6 mm of each other count; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "curve1",
+        "curve2"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "twoCurves"
+        },
+        "curve1": {
+          "description": "GeomRef as a curve.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "curve2": {
+          "description": "GeomRef as a curve.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "which": {
+          "description": "Which crossing, counted from 0 along curve1. Absent: 0.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "PointThreePlanesDefinition": {
+      "description": "The point where three planes meet. Two parallel planes or three through one line (the determinant of their unit normals below sin 1e-7 rad, values determinant) fail with datum_degenerate; a point beyond the model extent with extent_exceeded.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "planes"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "threePlanes"
+        },
+        "planes": {
+          "description": "Exactly three planes (GeomRef as a plane).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GeomRef"
+          }
+        }
+      }
+    },
+    "PointCurvePlaneDefinition": {
+      "description": "A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition (lines, circles and arcs whole); the crossings are ordered along the curve in its direction and which picks one. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "curve",
+        "plane"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "curvePlane"
+        },
+        "curve": {
+          "description": "GeomRef as a curve.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "plane": {
+          "description": "GeomRef as a plane.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "which": {
+          "description": "Which crossing, counted from 0 along the curve. Absent: 0.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "PointAlongPathDefinition": {
+      "description": "The point of a chain of curves at a position along it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "path",
+        "position"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "alongPath"
+        },
+        "path": {
+          "description": "GeomRef as a curve: one connected chain in order (the rules of a sweep path).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GeomRef"
+          }
+        },
+        "position": {
+          "$ref": "#/$defs/PathPosition"
+        },
+        "flip": {
+          "description": "Turns the chain round before the position is measured. Absent: false.",
+          "type": "boolean"
+        }
+      }
+    },
     "ConstructionPointDefinition": {
       "description": "How a construction point is made.",
       "oneOf": [
         {
           "$ref": "#/$defs/PointAtVertexDefinition"
+        },
+        {
+          "$ref": "#/$defs/PointAtDefinition"
+        },
+        {
+          "$ref": "#/$defs/PointTwoCurvesDefinition"
+        },
+        {
+          "$ref": "#/$defs/PointThreePlanesDefinition"
+        },
+        {
+          "$ref": "#/$defs/PointCurvePlaneDefinition"
+        },
+        {
+          "$ref": "#/$defs/PointAlongPathDefinition"
         }
       ]
     },
@@ -2093,7 +2674,7 @@ export const DOCUMENT_SCHEMA = {
       }
     },
     "BodyFaceGeomRef": {
-      "description": "A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a point.",
+      "description": "A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). As a point the centre of a spherical or toroidal face (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a curve.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2111,7 +2692,7 @@ export const DOCUMENT_SCHEMA = {
       }
     },
     "BodyEdgeGeomRef": {
-      "description": "An edge of a body: as an axis a straight edge (its line, directed along the edge), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face.",
+      "description": "An edge of a body: as an axis a straight edge (its line, directed along its own curve, see AxisAlongEdgeDefinition), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -2223,6 +2804,9 @@ export const DOCUMENT_SCHEMA = {
         },
         {
           "$ref": "#/$defs/SketchPointGeomRef"
+        },
+        {
+          "$ref": "#/$defs/CoordinateSystemGeomRef"
         }
       ]
     },
@@ -4539,6 +5123,9 @@ export const DOCUMENT_SCHEMA = {
       "oneOf": [
         {
           "$ref": "#/$defs/ConstructionAxisFeature"
+        },
+        {
+          "$ref": "#/$defs/CoordinateSystemFeature"
         },
         {
           "$ref": "#/$defs/ConstructionPlaneFeature"

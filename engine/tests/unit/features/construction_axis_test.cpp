@@ -186,3 +186,43 @@ TEST_CASE("construction axis: later steps read it, and fail or are suppressed wi
     const Reply off = c.sync(doc);
     CHECK(stateOf(off, "f7") == "suppressed");
 }
+
+TEST_CASE("construction axis: through a torus, its axis through its centre (also on a tilted plane)") {
+    Client c;
+    // A torus (major diameter 60, minor 12) on the xy plane at (-100, 20), and the same on the plane through the x axis at 30 deg.
+    const auto torus = [](const std::string& id, const Json& plane, const std::string& body) {
+        return Json{{"id", id},
+                    {"type", "torus"},
+                    {"name", id},
+                    {"component", "root"},
+                    {"plane", plane},
+                    {"center", {{"x", -100.0}, {"y", 20.0}}},
+                    {"majorDiameter", mm(60.0)},
+                    {"minorDiameter", mm(12.0)},
+                    {"operation", "newBody"},
+                    {"body", body}};
+    };
+    const Json tilted{{"kind", "construction"}, {"step", "f6"}, {"up", {{"x", 0.0}, {"y", 1.0}, {"z", 0.0}}}};
+    const Json tiltedPlane = {{"id", "f6"},
+                              {"type", "constructionPlane"},
+                              {"name", "f6"},
+                              {"component", "root"},
+                              {"visible", true},
+                              {"definition", {{"kind", "angle"}, {"axis", {{"kind", "originAxis"}, {"axis", "x"}}}, {"plane", {{"kind", "originPlane"}, {"plane", "xy"}}},
+                                              {"angle", {{"value", 30.0}, {"unit", "deg"}}}}}};
+    const Json doc = boxDocument(Json::array({torus("f5", {{"kind", "originPlane"}, {"plane", "xy"}}, "b3"), tiltedPlane, torus("f7", tilted, "b4"),
+                                              faceAxis("f8", "b3", "f5:torus"), faceAxis("f9", "b4", "f7:torus")}),
+                                 Json::array({body("b3", "f5"), body("b4", "f7")}));
+    const Reply r = c.sync(doc);
+    REQUIRE_MESSAGE(r.header["type"] == "modelResult", r.header.dump());
+    const Line flat = axisOf(r, "f8");
+    CHECK(std::abs(flat.direction.Z()) == doctest::Approx(1.0));
+    CHECK(away(flat, -100, 20, 0) < 1e-9);
+    // On the tilted plane the axis is the plane's normal: not vertical, along the normal the angled plane publishes.
+    const Line tiltedAxis = axisOf(r, "f9");
+    CHECK(std::abs(tiltedAxis.direction.Z()) == doctest::Approx(std::sqrt(3.0) / 2.0));
+    const Json& frame = stepResult(r, "f6")["datum"];
+    INFO(frame.dump());
+    CHECK(gp_Vec(tiltedAxis.direction).Crossed(gp_Vec(frame["direction"]["x"].get<double>(), frame["direction"]["y"].get<double>(), frame["direction"]["z"].get<double>()))
+              .Magnitude() < 1e-12);
+}

@@ -27,6 +27,8 @@ SketchPlaneKind planeOf(const protocol::PlaneRef& plane) {
             using P = std::decay_t<decltype(p)>;
             if constexpr (std::is_same_v<P, protocol::OriginPlaneRef>) {
                 out.origin = &p;
+            } else if constexpr (std::is_same_v<P, protocol::CoordinateSystemPlaneRef>) {
+                out.coordinateSystem = &p;
             } else {
                 if constexpr (std::is_same_v<P, protocol::BodyFacePlaneRef>) out.face = &p;
                 else out.construction = &p;
@@ -156,6 +158,19 @@ std::unique_ptr<PlaneResolution> resolvePlane(const protocol::SketchFeature& sf,
         res->frame = model::faceSketchFrame(datum->origin, datum->direction, *kind.up, res->turned);
         return res;
     }
+    if (kind.coordinateSystem) {
+        // A plane of a coordinate system: the frame of the origin plane of that name in the coordinate system's axes, with its
+        // origin as the sketch origin (no up direction, no projected geometry).
+        const std::string& step = kind.coordinateSystem->step;
+        const auto* data = ctx.data<CoordinateSystemStepData>(step);
+        if (!data || ctx.failed(step)) {
+            res->problem =
+                makeProblem(protocol::problem::kUpstreamFailed, "Sketch " + sf.id + " lies on a plane of the coordinate system " + step + ", which failed.", {step});
+            return res;
+        }
+        res->frame = coordinateSystemFrame(data->axes, kind.coordinateSystem->part);
+        return res;
+    }
     const auto* face = kind.face;
     const std::string& bodyId = face->face.body;
     const std::string& faceName = face->face.face;
@@ -217,6 +232,8 @@ public:
         }
         if (const auto* construction = kind.construction; construction && !scan.earlierStep(construction->step, "constructionPlane"))
             scan.bad(where + ".plane.step (" + f.id + ") refers to \"" + construction->step + "\", which is no constructionPlane step earlier in the timeline.");
+        if (const auto* cs = kind.coordinateSystem; cs && !scan.earlierStep(cs->step, kCoordinateSystemStepType))
+            scan.bad(where + ".plane.step (" + f.id + ") refers to \"" + cs->step + "\", which is no coordinateSystem step earlier in the timeline.");
         if (const auto& up = kind.up) {
             if (!std::isfinite(up->x) || !std::isfinite(up->y) || !std::isfinite(up->z)) scan.bad(where + ".plane.up (" + f.id + ") is not a finite direction.");
             if (up->x == 0.0 && up->y == 0.0 && up->z == 0.0) scan.bad(where + ".plane.up (" + f.id + ") is the zero vector; it must be a direction.");
@@ -248,6 +265,7 @@ public:
         const SketchPlaneKind kind = planeOf(f.plane);
         std::vector<std::string> out;
         if (kind.construction) out = {kind.construction->step};
+        else if (kind.coordinateSystem) out = {kind.coordinateSystem->step};
         else if (kind.face) out = {ctx.creatorOf(kind.face->face.body), stepOfName(kind.face->face.face)};
         // The bodies and parts its projections take (none without projections).
         for (auto& step : projectionNeeds(f, ctx)) out.push_back(std::move(step));

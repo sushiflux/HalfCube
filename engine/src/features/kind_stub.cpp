@@ -1,5 +1,7 @@
 #include "features/kind_stub.hpp"
 
+#include "features/construction_data.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -92,6 +94,10 @@ void checkPlaneRef(const protocol::PlaneRef& plane, DocumentScan& scan, const st
                 if (!scan.earlierStep(p.step, "constructionPlane"))
                     scan.bad(at + " refers to \"" + p.step + "\", which is no constructionPlane step earlier in the timeline.");
                 checkUp(p.up);
+            } else if constexpr (std::is_same_v<P, protocol::CoordinateSystemPlaneRef>) {
+                // The coordinate system fixes the axes, so there is no up direction to check.
+                if (!scan.earlierStep(p.step, kCoordinateSystemStepType))
+                    scan.bad(at + " refers to \"" + p.step + "\", which is no coordinateSystem step earlier in the timeline.");
             }
         },
         plane);
@@ -100,6 +106,7 @@ void checkPlaneRef(const protocol::PlaneRef& plane, DocumentScan& scan, const st
 void addPlaneNeeds(const protocol::PlaneRef& plane, const StepContext& ctx, std::vector<std::string>& out) {
     if (const auto* face = std::get_if<protocol::BodyFacePlaneRef>(&plane)) addPartNeeds(face->face.body, face->face.face, ctx, out);
     else if (const auto* construction = std::get_if<protocol::ConstructionPlaneRef>(&plane)) out.push_back(construction->step);
+    else if (const auto* cs = std::get_if<protocol::CoordinateSystemPlaneRef>(&plane)) out.push_back(cs->step);
 }
 
 void checkObjects(const std::string& source, const std::vector<std::string>& objects, DocumentScan& scan, const std::string& where, const std::string& step) {

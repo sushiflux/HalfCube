@@ -120,7 +120,7 @@ test("a spline ends with a double click as well; a spline with control points ne
 
 // -------------------------------------------------------------------------------------------------------------- the menu under "Create"
 
-/** The expected families of the menu under "Create", in order. Line, rectangle and circle are buttons; the curves (ellipse, splines, conic) and the marks (point, text) are one family each. */
+/** The expected families of the menu under "Create", in order. Line, rectangle and circle are buttons; the curves (ellipse, splines, conic), the marks (point, text) and the projections (project, intersect) are one family each. */
 const FAMILIES: string[][] = [
   ["centerline", "lineMidpoint"],
   ["rectangle3p", "rectangleCenter"],
@@ -131,6 +131,7 @@ const FAMILIES: string[][] = [
   ["ellipse", "splineFit", "splineCtrl", "conic"],
   ["point", "text"],
   ["mirror", "patternRect", "patternCirc"],
+  ["project", "intersect"],
 ];
 
 test("the menu under Create holds the tools by family in columns, a separator between two families of a column; line, rectangle and circle stay buttons", async ({ app }) => {

@@ -9,7 +9,7 @@
       }
     },
     "AxisAlongEdgeDefinition": {
-      "doc": "The line of a straight edge, directed along the edge.",
+      "doc": "The line of a straight edge, directed along the edge's own curve (from its start to its end), never by the orientation the edge has in one face, which a change elsewhere on the body can turn round.",
       "fields": {
         "kind": { "type": "string", "const": "edge" },
         "edge": { "ref": "BodyEdgeRef" }
@@ -23,9 +23,25 @@
         "point2": { "ref": "GeomRef", "doc": "GeomRef as a point." }
       }
     },
+    "AxisNormalToFaceDefinition": {
+      "doc": "The axis perpendicular to a face through the foot of the perpendicular from a point onto the face's surface, directed along the outward normal there; the foot is found as for a tangent plane (PlaneTangentDefinition), with the same failures.",
+      "fields": {
+        "kind": { "type": "string", "const": "normalToFace" },
+        "face": { "ref": "BodyFaceRef" },
+        "point": { "ref": "GeomRef", "doc": "GeomRef as a point." }
+      }
+    },
+    "AxisTwoPlanesDefinition": {
+      "doc": "The line where two planes cross, directed along plane1's normal x plane2's normal, its point the point of the line nearest to the point halfway between the points of the two planes. Parallel planes or one plane twice (normals within 1e-7 rad of each other, either way round) fail with datum_degenerate; planes so nearly parallel that their line lies beyond the model extent with extent_exceeded.",
+      "fields": {
+        "kind": { "type": "string", "const": "twoPlanes" },
+        "plane1": { "ref": "GeomRef", "doc": "GeomRef as a plane." },
+        "plane2": { "ref": "GeomRef", "doc": "GeomRef as a plane." }
+      }
+    },
     "ConstructionAxisDefinition": {
       "doc": "How a construction axis is made.",
-      "union": { "tag": "kind", "variants": ["AxisThroughFaceDefinition", "AxisAlongEdgeDefinition", "AxisTwoPointsDefinition"] }
+      "union": { "tag": "kind", "variants": ["AxisThroughFaceDefinition", "AxisAlongEdgeDefinition", "AxisTwoPointsDefinition", "AxisNormalToFaceDefinition", "AxisTwoPlanesDefinition"] }
     },
     "ConstructionAxisFeature": {
       "include": ["TimelineStep"],

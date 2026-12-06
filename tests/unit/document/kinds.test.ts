@@ -323,14 +323,17 @@ describe("the table of which reference serves which field", () => {
     expect(geomRefFits({ kind: "originAxis" }, "plane")).toBe(false);
     expect(geomRefFits({ kind: "originPlane" }, "axis")).toBe(false);
     expect(geomRefFits({ kind: "bodyVertex" }, "axis")).toBe(false);
-    expect(geomRefFits({ kind: "bodyFace" }, "point")).toBe(false);
+    // A body face is a point only as the centre of a sphere or torus (the engine answers reference_unsuitable for any other face); never a curve.
+    expect(geomRefFits({ kind: "bodyFace" }, "point")).toBe(true);
+    expect(geomRefFits({ kind: "bodyFace" }, "curve")).toBe(false);
+    expect(geomRefFits({ kind: "coordinateSystem" }, "curve")).toBe(false);
     expect(geomRefFits({ kind: "bodyEdge" }, "plane")).toBe(false);
     expect(geomRefFits({ kind: "construction" }, "curve")).toBe(false);
     expect(geomRefFits({ kind: "sketchCurve" }, "curve")).toBe(true);
   });
 
   it("has an entry for every kind of reference, each serving at least one field", () => {
-    expect(Object.keys(GEOM_KIND_FITS).sort()).toEqual(["bodyEdge", "bodyFace", "bodyVertex", "construction", "originAxis", "originPlane", "originPoint", "sketchCurve", "sketchPoint"]);
+    expect(Object.keys(GEOM_KIND_FITS).sort()).toEqual(["bodyEdge", "bodyFace", "bodyVertex", "construction", "coordinateSystem", "originAxis", "originPlane", "originPoint", "sketchCurve", "sketchPoint"]);
     for (const wants of Object.values(GEOM_KIND_FITS)) expect(wants.length).toBeGreaterThan(0);
   });
 

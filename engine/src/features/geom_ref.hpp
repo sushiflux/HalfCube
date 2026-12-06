@@ -11,8 +11,9 @@
 //                  names with the three rules of naming/resolve.hpp (RefUse::Single): never guessed, reference_lost or
 //                  reference_ambiguous otherwise; a part made by a step that failed gives upstream_failed. A part that exists
 //                  but cannot serve (a face that is not planar as a plane: face_not_planar; a face that is not a surface of
-//                  revolution as an axis, an edge that is not straight as an axis, an edge that is not circular as a point:
-//                  reference_unsuitable) fails by name too.
+//                  revolution as an axis, a face that is no sphere or torus as a point, an edge that is not straight as an axis,
+//                  an edge that is not circular as a point: reference_unsuitable) fails by name too. A part of a coordinate
+//                  system is read from what that step published (features/construction_data.hpp).
 #pragma once
 
 #include "features/feature.hpp"
@@ -39,6 +40,10 @@ enum class GeomWant { Plane, Axis, Point, Curve };
 
 // "a plane", "an axis", "a point", "a curve", for messages.
 const char* wantWord(GeomWant want);
+
+// What a part of a coordinate system serves (CoordinateSystemGeomRef.part): xy, xz, yz a plane, x, y, z an axis, origin a point.
+// The steps that work out what a reference is from its kind (a draft's pull, an align step) ask this for a coordinate system.
+GeomWant coordinateSystemPartWant(const std::string& part);
 
 // Where a GeomRef sits, for messages and the reference of a problem.
 struct GeomSite {
@@ -79,7 +84,8 @@ struct ResolvedCurve {
     std::string name;    // the curve id of a sketch curve or the stored name of a body edge
     std::string body;    // the body of an edge; empty for a sketch curve
     std::string sketch;  // the sketch of a sketch curve; empty for an edge
-    // A sketch curve in the direction it runs (features::sketchCurveEdge), a body edge as the body holds it.
+    // A sketch curve in the direction it runs (features::sketchCurveEdge), a body edge in the direction of its own curve (never the
+    // orientation it has in one face of the body, which a change elsewhere on the body can turn round).
     std::optional<TopoDS_Edge> edge;
     std::optional<protocol::Problem> problem;
     std::string key;  // the curve as exact text (name, ends and middle), or the problem: equal text = equal curve
@@ -133,8 +139,9 @@ struct ResolvedChain {
 //   - a branch: three or more curve ends meet at one point (refs: the curves that meet there);
 //   - a gap: a curve does not begin where the one before it ends ("X does not continue where Y ends", refs [Y, X]).
 // The direction comes from the order: the first curve runs away from where it meets the second, every further one away from
-// the end of the one before; a single open curve keeps its own direction. Ends meet within the largest vertex tolerance of the
-// curves (at least Precision::Confusion()), the tolerance the kernel joins edges with. The wire may hold copies of the edges
+// the end of the one before; a single open curve keeps its own direction (a body edge: its curve's, see ResolvedCurve::edge).
+// Ends meet within the largest vertex tolerance of the curves (at least Precision::Confusion()), the tolerance the kernel joins
+// edges with. The wire may hold copies of the edges
 // with shared vertices (BRepBuilderAPI_MakeWire); ChainCurve::edge is the resolved edge, only turned. key: every curve's key
 // with its direction, and whether the chain is closed.
 // An empty list is reference_unsuitable. Throws like resolveCurve.
@@ -169,9 +176,10 @@ FoundParts findBodyPart(const std::string& body, const std::string& name, naming
 std::optional<protocol::Problem> setOnlyReference(const naming::Resolution& found, const naming::ReferenceSite& site, const StepContext& ctx);
 
 // Where a step stands that is placed on a PlaneRef (primitives, coils): the frame of an origin plane, of an earlier
-// constructionPlane step or of a planar body face, worked out exactly like the frame of a sketch on that plane
-// (model::frameOf, model::faceSketchFrame with the stored up direction): a step on a face stands where a sketch on it would,
-// and its origin is the model origin moved perpendicularly onto the plane (never the middle of the face).
+// constructionPlane step, of a planar body face or of a plane of an earlier coordinate system, worked out exactly like the frame
+// of a sketch on that plane (model::frameOf, model::faceSketchFrame with the stored up direction, coordinateSystemFrame): a step
+// on a face stands where a sketch on it would, and its origin is the model origin moved perpendicularly onto the plane (never the
+// middle of the face); on a plane of a coordinate system its origin is the coordinate system's origin.
 // A ResolvedPlane is a Resolved, so a kind can hand it from key() to build() (StepKey::resolved).
 struct ResolvedPlane : Resolved {
     model::Frame frame;
@@ -185,8 +193,8 @@ struct ResolvedPlane : Resolved {
     bool found() const { return !problem; }
 };
 
-// The frame of a PlaneRef at the step being built. Problems: upstream_failed (the construction step failed or published no
-// data, the body or the step that names the face failed), reference_lost / reference_ambiguous for the face (field
+// The frame of a PlaneRef at the step being built. Problems: upstream_failed (the construction step or the coordinate system
+// failed or published no data, the body or the step that names the face failed), reference_lost / reference_ambiguous for the face (field
 // site.field + ".face"), face_not_planar. noun names what stands on the plane in the face_not_planar message ("a coil":
 // "Coil f5: the face f2:side:l1 of body b1 is not planar; a coil stands on a plane or a planar face."). The messages are those
 // of the kinds that had their own copy (primitive.cpp, coil.cpp). Throws EngineError(internal) for a construction step that

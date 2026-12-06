@@ -1,7 +1,7 @@
 {
   "name": "sync-face-sketch-split",
   "recordedWith": {
-    "engine": "v2026.11.14.8.191",
+    "engine": "v2026.12.15.48.346871",
     "platform": "native",
     "os": "windows-x64"
   },
@@ -295,7 +295,7 @@
         "featureId": "f1",
         "state": "ok",
         "cached": false,
-        "ms": 0.1411,
+        "ms": 0.2208,
         "frame": {
           "origin": {
             "x": 0,
@@ -323,7 +323,7 @@
         "featureId": "f2",
         "state": "ok",
         "cached": false,
-        "ms": 0.8612,
+        "ms": 1.047,
         "check": {
           "valid": true,
           "volume": 24000,
@@ -337,7 +337,7 @@
         "featureId": "f5",
         "state": "ok",
         "cached": false,
-        "ms": 0.1517,
+        "ms": 0.2441,
         "frame": {
           "origin": {
             "x": 0,
@@ -413,7 +413,7 @@
         "featureId": "f6",
         "state": "ok",
         "cached": false,
-        "ms": 8.2324,
+        "ms": 9.504,
         "check": {
           "valid": true,
           "volume": 28000,
@@ -592,93 +592,111 @@
         "edges": [
           {
             "name": "f2:lateral:p1",
+            "curve": "line",
             "pointStart": 0,
             "pointCount": 2
           },
           {
             "name": "f6:end:@edge:f2:end:l1[@vertex:f2:end:p1~q4]",
+            "curve": "line",
             "pointStart": 2,
             "pointCount": 2
           },
           {
             "name": "f6:lateral:q4",
+            "curve": "line",
             "pointStart": 4,
             "pointCount": 2
           },
           {
             "name": "f2:end:l1#2",
             "refName": "f2:end:l1",
+            "curve": "line",
             "pointStart": 6,
             "pointCount": 2
           },
           {
             "name": "f2:lateral:p2",
+            "curve": "line",
             "pointStart": 8,
             "pointCount": 2
           },
           {
             "name": "f2:start:l1",
+            "curve": "line",
             "pointStart": 10,
             "pointCount": 2
           },
           {
             "name": "f2:start:l2",
+            "curve": "line",
             "pointStart": 12,
             "pointCount": 2
           },
           {
             "name": "f2:start:l3",
+            "curve": "line",
             "pointStart": 14,
             "pointCount": 2
           },
           {
             "name": "f2:start:l4",
+            "curve": "line",
             "pointStart": 16,
             "pointCount": 2
           },
           {
             "name": "f2:lateral:p3",
+            "curve": "line",
             "pointStart": 18,
             "pointCount": 2
           },
           {
             "name": "f2:end:l3#2",
             "refName": "f2:end:l3",
+            "curve": "line",
             "pointStart": 20,
             "pointCount": 2
           },
           {
             "name": "f6:lateral:q5",
+            "curve": "line",
             "pointStart": 22,
             "pointCount": 2
           },
           {
             "name": "f6:end:@edge:f2:end:l3[q5~@vertex:f2:end:p4]",
+            "curve": "line",
             "pointStart": 24,
             "pointCount": 2
           },
           {
             "name": "f2:lateral:p4",
+            "curve": "line",
             "pointStart": 26,
             "pointCount": 2
           },
           {
             "name": "f2:end:l2",
+            "curve": "line",
             "pointStart": 28,
             "pointCount": 2
           },
           {
             "name": "f6:start:n2",
+            "curve": "line",
             "pointStart": 30,
             "pointCount": 2
           },
           {
             "name": "f6:end:n2",
+            "curve": "line",
             "pointStart": 32,
             "pointCount": 2
           },
           {
             "name": "f6:end:@edge:f2:end:l4",
+            "curve": "line",
             "pointStart": 34,
             "pointCount": 2
           }
@@ -809,10 +827,10 @@
       }
     ],
     "timings": {
-      "rebuildMs": 9.4284,
-      "meshMs": 0.8718,
-      "encodeMs": 0.7632,
-      "totalMs": 11.0634
+      "rebuildMs": 11.114,
+      "meshMs": 1.0171,
+      "encodeMs": 0.8198,
+      "totalMs": 12.9509
     }
   },
   "payload": "sync-face-sketch-split.bin"

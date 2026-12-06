@@ -39,6 +39,9 @@ export function entityOfGeom(geom: GeomRef, bodies: readonly BodyView[]): Entity
       return { kind: "plane", plane: geom.plane };
     case "construction":
       return { kind: "construction", stepId: geom.step };
+    // The view does not show the parts of a coordinate system yet (Block 6, package 6d).
+    case "coordinateSystem":
+      return null;
     case "bodyFace": {
       const body = bodies.find((b) => b.id === geom.face.body && !b.preview);
       const faceId = body?.faces.findIndex((f) => (f.refName ?? f.name) === geom.face.face || f.name === geom.face.face) ?? -1;

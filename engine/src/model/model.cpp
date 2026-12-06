@@ -66,15 +66,21 @@ Answer<protocol::SketchSolveResult> solveSketch(const protocol::SketchSolveComma
     Frame frame;
     const auto* face = std::get_if<protocol::BodyFacePlaneRef>(&command.plane);
     const auto* construction = std::get_if<protocol::ConstructionPlaneRef>(&command.plane);
-    if (face || construction) {
-        const char* kind = face ? "a body face (plane.kind bodyFace)" : "a construction plane (plane.kind construction)";
+    const auto* coordinateSystem = std::get_if<protocol::CoordinateSystemPlaneRef>(&command.plane);
+    if (face || construction || coordinateSystem) {
+        const char* kind = face           ? "a body face (plane.kind bodyFace)"
+                           : construction ? "a construction plane (plane.kind construction)"
+                                          : "a plane of a coordinate system (plane.kind coordinateSystem)";
         if (!command.frame)
             throw EngineError(protocol::err::kBadMessage, std::string("The field \"frame\" is missing; a sketch on ") + kind +
                                                               " is solved in the frame model.sync resolved for it (StepStatus.frame).");
-        const protocol::Vec3& stored = face ? face->up : construction->up;
-        const Vec3d up{stored.x, stored.y, stored.z};
-        if (!std::isfinite(up.x) || !std::isfinite(up.y) || !std::isfinite(up.z) || (up.x == 0.0 && up.y == 0.0 && up.z == 0.0))
-            throw EngineError(protocol::err::kBadMessage, "The field \"plane.up\" must be a finite direction, not the zero vector.");
+        // A plane of a coordinate system stores no up direction: the coordinate system fixes its axes.
+        if (face || construction) {
+            const protocol::Vec3& stored = face ? face->up : construction->up;
+            const Vec3d up{stored.x, stored.y, stored.z};
+            if (!std::isfinite(up.x) || !std::isfinite(up.y) || !std::isfinite(up.z) || (up.x == 0.0 && up.y == 0.0 && up.z == 0.0))
+                throw EngineError(protocol::err::kBadMessage, "The field \"plane.up\" must be a finite direction, not the zero vector.");
+        }
         frame = checkedFrame(*command.frame, "frame");
     } else {
         if (command.frame)

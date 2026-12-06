@@ -102,6 +102,9 @@ export function copiedSketchPlane(source: PlaneRef, checkFace: (face: BodyFaceRe
     // The plane of a construction step needs no check here: it is copied with the up direction of the existing sketch.
     case "construction":
       return constructionPlaneRef(source.step, source.up);
+    // A plane of a coordinate system has the axes of the coordinate system; nothing to check or carry over.
+    case "coordinateSystem":
+      return { kind: "coordinateSystem", step: source.step, part: source.part };
     case "bodyFace": {
       const checked = checkFace(source.face);
       return checked.kind === "bodyFace" ? { ...checked, face: { ...source.face }, up: { ...source.up } } : checked;

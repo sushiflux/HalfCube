@@ -340,7 +340,7 @@ describe("the real protocol", () => {
   it("builds the union Feature from the parts: every step kind once, the sketch before the extrusion, as it always was", () => {
     // The parts are merged in path order (construction/, sketch/, solid/), so the step kinds of Blocks 4 and 5 sit around the
     // two older ones; the readers dispatch on the type tag, never on the position.
-    const kinds = ["ConstructionAxis", "ConstructionPlane", "ConstructionPoint", "Sketch", "Chamfer", "Coil", "Combine", "Draft", "Emboss", "Extrude",
+    const kinds = ["ConstructionAxis", "CoordinateSystem", "ConstructionPlane", "ConstructionPoint", "Sketch", "Chamfer", "Coil", "Combine", "Draft", "Emboss", "Extrude",
       "Fillet", "Hole", "Loft", "Mirror", "Move", "Align", "OffsetFace", "Pattern", "Pipe", "Box", "Cylinder", "Sphere", "Torus", "Remove",
       "ReplaceFace", "Revolve", "Rib", "Web", "Scale", "Shell", "SplitBody", "SplitFace", "SplitSilhouette", "Sweep", "Thicken", "Thread"].map(
       (k) => `${k}Feature`,

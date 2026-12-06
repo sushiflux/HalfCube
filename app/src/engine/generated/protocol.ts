@@ -15,7 +15,7 @@ export const MAX_HEADER_BYTES = 16777216;
 export const MAX_PAYLOAD_BYTES = 1073741824;
 /** Every buffer inside a payload starts at a multiple of this many bytes from the payload start. */
 export const PAYLOAD_ALIGNMENT = 16;
-/** Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3 (planned, not written yet: the value stays 2 until the first Nightly that carries them): also arcs, ellipses, splines, conics, texts, patterns, centre lines and the new constraint and dimension kinds (tangent, midpoint, concentric, collinear, symmetric; arcLength, majorRadius, minorRadius); ellipse arcs, the dimension kind offset, the step kinds of the modify tools (trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the comment and favorite of a parameter; the constraint kinds curvature and polygon and the fields explain and proposals of sketch.solve (with explained, dropped and proposalsCut in its answer), which are messages only and never stored; the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation, the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove), sketches on construction planes (ConstructionPlaneRef) and the projections of a sketch (SketchFeature.projections). manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads only 1 does not call a file of 2 damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one. */
+/** Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3 (planned, not written yet: the value stays 2 until the first Nightly that carries them): also arcs, ellipses, splines, conics, texts, patterns, centre lines and the new constraint and dimension kinds (tangent, midpoint, concentric, collinear, symmetric; arcLength, majorRadius, minorRadius); ellipse arcs, the dimension kind offset, the step kinds of the modify tools (trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the comment and favorite of a parameter; the constraint kinds curvature and polygon and the fields explain and proposals of sketch.solve (with explained, dropped and proposalsCut in its answer), which are messages only and never stored; the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation, the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove), sketches on construction planes (ConstructionPlaneRef) and the projections of a sketch (SketchFeature.projections); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre). manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads only 1 does not call a file of 2 damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one. */
 export const DOCUMENT_FORMAT = 2;
 /** When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then " (", what it was doing, ")". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step. */
 export const CRASH_NOTE_PREFIX = "halfcube-engine: crashed in step ";
@@ -233,8 +233,8 @@ export interface BodyFacePlaneRef {
   up: Vec3;
 }
 
-/** The plane a sketch lies on: an origin plane or a planar face of a body. A document with a sketch on a body face needs protocol 6 or later; an older engine refuses it as bad_document. */
-export type PlaneRef = OriginPlaneRef | BodyFacePlaneRef | ConstructionPlaneRef;
+/** The plane a sketch lies on: an origin plane, a planar face of a body, a construction plane or a plane of a coordinate system. A document with a sketch on a body face needs protocol 6 or later; an older engine refuses it as bad_document. */
+export type PlaneRef = OriginPlaneRef | BodyFacePlaneRef | CoordinateSystemPlaneRef | ConstructionPlaneRef;
 
 /** A point of a sketch at its solved position (mm). Lines and circles that use the same point id are joined there. */
 export interface SketchPoint {
@@ -333,7 +333,7 @@ export interface AxisThroughFaceDefinition {
   face: BodyFaceRef;
 }
 
-/** The line of a straight edge, directed along the edge. */
+/** The line of a straight edge, directed along the edge's own curve (from its start to its end), never by the orientation the edge has in one face, which a change elsewhere on the body can turn round. */
 export interface AxisAlongEdgeDefinition {
   kind: "edge";
   edge: BodyEdgeRef;
@@ -348,8 +348,25 @@ export interface AxisTwoPointsDefinition {
   point2: GeomRef;
 }
 
+/** The axis perpendicular to a face through the foot of the perpendicular from a point onto the face's surface, directed along the outward normal there; the foot is found as for a tangent plane (PlaneTangentDefinition), with the same failures. */
+export interface AxisNormalToFaceDefinition {
+  kind: "normalToFace";
+  face: BodyFaceRef;
+  /** GeomRef as a point. */
+  point: GeomRef;
+}
+
+/** The line where two planes cross, directed along plane1's normal x plane2's normal, its point the point of the line nearest to the point halfway between the points of the two planes. Parallel planes or one plane twice (normals within 1e-7 rad of each other, either way round) fail with datum_degenerate; planes so nearly parallel that their line lies beyond the model extent with extent_exceeded. */
+export interface AxisTwoPlanesDefinition {
+  kind: "twoPlanes";
+  /** GeomRef as a plane. */
+  plane1: GeomRef;
+  /** GeomRef as a plane. */
+  plane2: GeomRef;
+}
+
 /** How a construction axis is made. */
-export type ConstructionAxisDefinition = AxisThroughFaceDefinition | AxisAlongEdgeDefinition | AxisTwoPointsDefinition;
+export type ConstructionAxisDefinition = AxisThroughFaceDefinition | AxisAlongEdgeDefinition | AxisTwoPointsDefinition | AxisNormalToFaceDefinition | AxisTwoPlanesDefinition;
 
 /** A construction axis: no body, only an axis later steps can use (ConstructionGeomRef). Its axis is StepStatus.datum. */
 export interface ConstructionAxisFeature {
@@ -363,6 +380,84 @@ export interface ConstructionAxisFeature {
   /** The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts. */
   suppressed?: true;
 }
+
+/** A coordinate system from an origin point and two axes: X along xAxis exactly, the second axis (Y or Z, by second) made perpendicular to X in the plane of the two (Gram-Schmidt), the third by the right-hand rule. The axes' own points do not matter, only their directions; the origin is the point. Two axes within 1 degree of each other (either way round) fail with datum_degenerate (values angle in deg). */
+export interface CoordinateSystemAxesDefinition {
+  kind: "axes";
+  /** GeomRef as a point. */
+  origin: GeomRef;
+  /** GeomRef as an axis. */
+  xAxis: GeomRef;
+  /** Which axis of the coordinate system secondAxis gives. */
+  second: "y" | "z";
+  /** GeomRef as an axis. */
+  secondAxis: GeomRef;
+  /** X points against xAxis. Absent: false. */
+  flipX?: boolean;
+  /** The second axis points against secondAxis (after it is made perpendicular). Absent: false. */
+  flipSecond?: boolean;
+}
+
+/** A coordinate system from three points: the origin, X from origin to xPoint, Y perpendicular to X towards planePoint (planePoint lies in the XY plane on the side of +Y), Z by the right-hand rule. Two points in one place or three on one line (closer than 1e-6 mm, values distance in mm) fail with datum_degenerate. */
+export interface CoordinateSystemThreePointsDefinition {
+  kind: "threePoints";
+  /** GeomRef as a point. */
+  origin: GeomRef;
+  /** GeomRef as a point. */
+  xPoint: GeomRef;
+  /** GeomRef as a point. */
+  planePoint: GeomRef;
+}
+
+/** How a coordinate system is made. */
+export type CoordinateSystemDefinition = CoordinateSystemAxesDefinition | CoordinateSystemThreePointsDefinition;
+
+/** A coordinate system: no body, an origin with three perpendicular axes (right-handed) and the three planes between them, which later steps use one by one (CoordinateSystemGeomRef) and sketches lie on (CoordinateSystemPlaneRef). Its frame is StepStatus.frame (origin, u = X, v = Y, normal = Z). */
+export interface CoordinateSystemFeature {
+  id: string;
+  type: "coordinateSystem";
+  name: string;
+  component: string;
+  /** The eye in the browser tree, for the whole coordinate system. */
+  visible: boolean;
+  definition: CoordinateSystemDefinition;
+  /** The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts. */
+  suppressed?: true;
+}
+
+/** One part of an earlier coordinate system step: a plane (xy, xz, yz: through its origin, the normal Z, -Y and X like the origin planes), an axis (x, y, z: through its origin along the axis) or its origin as a point. A part that can never be what the field takes (an axis as a plane) is bad_document, as is a step that is no earlier coordinate system; a coordinate system that failed fails the step with upstream_failed. */
+export interface CoordinateSystemGeomRef {
+  kind: "coordinateSystem";
+  /** Id of an earlier coordinateSystem step. */
+  step: string;
+  part: "xy" | "xz" | "yz" | "x" | "y" | "z" | "origin";
+}
+
+/** A plane of an earlier coordinate system step as the plane of a sketch (or of a primitive or a coil). The frame is that of the origin plane of the same name, carried into the coordinate system's axes, with its origin as the frame's origin: xy: u X, v Y, normal Z; xz: u X, v Z, normal -Y; yz: u Y, v Z, normal X. Unlike a construction plane it stores no up direction: the coordinate system fixes the axes. A coordinate system that failed or is suppressed fails or suppresses the sketch (upstream_failed, upstream_suppressed). The sketch has no projected geometry. */
+export interface CoordinateSystemPlaneRef {
+  kind: "coordinateSystem";
+  /** Id of an earlier coordinateSystem step. */
+  step: string;
+  /** Which plane; the same field as in CoordinateSystemGeomRef, so the plane of a sketch on it names the same part a GeomRef would. */
+  part: "xy" | "xz" | "yz";
+}
+
+/** A share of the chain's length, measured from its start in its direction: 0 the start, 1 the end, 0.5 halfway along its length (not halfway in the parameters of its curves). */
+export interface PathFractionPosition {
+  mode: "fraction";
+  /** From 0 to 1; a value outside fails the step with datum_degenerate (values fraction). */
+  fraction: Scalar;
+}
+
+/** A length along the chain, measured from its start in its direction. */
+export interface PathDistancePosition {
+  mode: "distance";
+  /** mm, from 0 to the chain's length; a value beyond it fails the step with datum_degenerate (values distance and length in mm). */
+  distance: Quantity;
+}
+
+/** Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge as its curve runs (never the orientation the edge has in one face, which can turn round when a step before it changes); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured. */
+export type PathPosition = PathFractionPosition | PathDistancePosition;
 
 /** A plane parallel to another one at a distance along its normal (a negative distance goes against it). */
 export interface PlaneOffsetDefinition {
@@ -400,8 +495,55 @@ export interface PlaneThreePointsDefinition {
   points: GeomRef[];
 }
 
+/** The plane that touches a face at the foot of the perpendicular from a point onto the face's surface, its normal the outward normal of the face there and its point the foot. A cylinder, cone, sphere or torus counts as its whole surface (a point above the top of a cylinder still finds its side); every other surface only within its own range, and the foot must be a true perpendicular foot. No foot (the point on the axis of a cylinder, at the centre of a sphere) or a foot that is no perpendicular foot (the nearest point lies on the rim of a free-form surface) fails with datum_degenerate. */
+export interface PlaneTangentDefinition {
+  kind: "tangent";
+  face: BodyFaceRef;
+  /** GeomRef as a point. */
+  point: GeomRef;
+}
+
+/** The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis direction). Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate. */
+export interface PlaneTangentAngleDefinition {
+  kind: "tangentAngle";
+  /** A cylinder or a cone. */
+  face: BodyFaceRef;
+  /** GeomRef as a plane. */
+  plane: GeomRef;
+  /** deg. */
+  angle: Quantity;
+}
+
+/** The plane perpendicular to a curve at the foot of the perpendicular from a point onto it, its normal the curve's tangent there in the curve's direction (the rule of PathPosition), its point the foot. A point whose nearest point is an end of the curve without a perpendicular gives the plane through that end, with a warning that the point does not lie in it; no foot (the point at the centre of a circle) fails with datum_degenerate. */
+export interface PlaneNormalToCurveDefinition {
+  kind: "normalToCurve";
+  /** GeomRef as a curve: a sketch curve or a body edge. */
+  curve: GeomRef;
+  /** GeomRef as a point. */
+  point: GeomRef;
+}
+
+/** The plane through two straight lines: crossing lines give the plane they span (normal line1 x line2, its point the point of line1), parallel lines the plane through both (normal line1 x (point of line2 - point of line1)). Skew lines (values distance in mm) and two lines on one line fail with datum_degenerate. */
+export interface PlaneTwoLinesDefinition {
+  kind: "twoLines";
+  /** GeomRef as an axis. */
+  line1: GeomRef;
+  /** GeomRef as an axis. */
+  line2: GeomRef;
+}
+
+/** The plane perpendicular to a chain of curves at a position along it, its normal the chain's tangent there in the chain's direction, its point the point of the chain there; at a corner of the chain the tangent of the curve before the position. */
+export interface PlaneAlongPathDefinition {
+  kind: "alongPath";
+  /** GeomRef as a curve: one connected chain in order (the rules of a sweep path). */
+  path: GeomRef[];
+  position: PathPosition;
+  /** Turns the chain round before the position is measured. Absent: false. */
+  flip?: boolean;
+}
+
 /** How a construction plane is made. */
-export type ConstructionPlaneDefinition = PlaneOffsetDefinition | PlaneAngleDefinition | PlaneMidDefinition | PlaneThreePointsDefinition;
+export type ConstructionPlaneDefinition = PlaneOffsetDefinition | PlaneAngleDefinition | PlaneMidDefinition | PlaneThreePointsDefinition | PlaneTangentDefinition | PlaneTangentAngleDefinition | PlaneNormalToCurveDefinition | PlaneTwoLinesDefinition | PlaneAlongPathDefinition;
 
 /** A construction plane: no body, only a plane later steps can use (ConstructionGeomRef, ConstructionPlaneRef). Its plane is StepStatus.datum. */
 export interface ConstructionPlaneFeature {
@@ -422,8 +564,54 @@ export interface PointAtVertexDefinition {
   vertex: BodyVertexRef;
 }
 
+/** A point at what a point reference gives: the centre of a circular edge, of a sketch circle, arc, ellipse or ellipse arc, of a spherical or toroidal face; a sketch point, a corner, the origin, a construction point, the origin of a coordinate system. */
+export interface PointAtDefinition {
+  kind: "at";
+  /** GeomRef as a point. */
+  point: GeomRef;
+}
+
+/** A point where two curves cross. Straight lines, circles and arcs count as their whole curve (two edges that only meet when extended still cross), every other curve only as far as it reaches. Only places where the curves lie within 1e-6 mm of each other count; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate. */
+export interface PointTwoCurvesDefinition {
+  kind: "twoCurves";
+  /** GeomRef as a curve. */
+  curve1: GeomRef;
+  /** GeomRef as a curve. */
+  curve2: GeomRef;
+  /** Which crossing, counted from 0 along curve1. Absent: 0. */
+  which?: number;
+}
+
+/** The point where three planes meet. Two parallel planes or three through one line (the determinant of their unit normals below sin 1e-7 rad, values determinant) fail with datum_degenerate; a point beyond the model extent with extent_exceeded. */
+export interface PointThreePlanesDefinition {
+  kind: "threePlanes";
+  /** Exactly three planes (GeomRef as a plane). */
+  planes: GeomRef[];
+}
+
+/** A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition (lines, circles and arcs whole); the crossings are ordered along the curve in its direction and which picks one. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate. */
+export interface PointCurvePlaneDefinition {
+  kind: "curvePlane";
+  /** GeomRef as a curve. */
+  curve: GeomRef;
+  /** GeomRef as a plane. */
+  plane: GeomRef;
+  /** Which crossing, counted from 0 along the curve. Absent: 0. */
+  which?: number;
+}
+
+/** The point of a chain of curves at a position along it. */
+export interface PointAlongPathDefinition {
+  kind: "alongPath";
+  /** GeomRef as a curve: one connected chain in order (the rules of a sweep path). */
+  path: GeomRef[];
+  position: PathPosition;
+  /** Turns the chain round before the position is measured. Absent: false. */
+  flip?: boolean;
+}
+
 /** How a construction point is made. */
-export type ConstructionPointDefinition = PointAtVertexDefinition;
+export type ConstructionPointDefinition = PointAtVertexDefinition | PointAtDefinition | PointTwoCurvesDefinition | PointThreePlanesDefinition | PointCurvePlaneDefinition | PointAlongPathDefinition;
 
 /** A construction point: no body, only a point later steps can use (ConstructionGeomRef). Its point is StepStatus.datum. */
 export interface ConstructionPointFeature {
@@ -838,13 +1026,13 @@ export interface ConstructionGeomRef {
   step: string;
 }
 
-/** A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a point. */
+/** A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). As a point the centre of a spherical or toroidal face (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a curve. */
 export interface BodyFaceGeomRef {
   kind: "bodyFace";
   face: BodyFaceRef;
 }
 
-/** An edge of a body: as an axis a straight edge (its line, directed along the edge), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face. */
+/** An edge of a body: as an axis a straight edge (its line, directed along its own curve, see AxisAlongEdgeDefinition), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face. */
 export interface BodyEdgeGeomRef {
   kind: "bodyEdge";
   edge: BodyEdgeRef;
@@ -875,7 +1063,7 @@ export interface SketchPointGeomRef {
 }
 
 /** A plane, an axis or a point a step builds on, told apart by kind. What a field takes is said at the field; a kind that can never be what the field takes (an origin axis as a plane, a vertex as an axis) is bad_document. Body parts are found by their persistent names at every rebuild and never guessed (naming rules of BodyFacePlaneRef). */
-export type GeomRef = OriginPlaneRef | OriginAxisRef | OriginPointRef | ConstructionGeomRef | BodyFaceGeomRef | BodyEdgeGeomRef | BodyVertexGeomRef | SketchCurveGeomRef | SketchPointGeomRef;
+export type GeomRef = OriginPlaneRef | OriginAxisRef | OriginPointRef | ConstructionGeomRef | BodyFaceGeomRef | BodyEdgeGeomRef | BodyVertexGeomRef | SketchCurveGeomRef | SketchPointGeomRef | CoordinateSystemGeomRef;
 
 /** The plane of an earlier constructionPlane step as the plane of a sketch. The frame follows the rule of a sketch on a body face (BodyFacePlaneRef): with the plane's normal n and a point p of it, origin o = n (n . p), v = normalize(up - (up . n) n), u = v x n; an up within 1 degree of n takes the axes of the rule for a new sketch, with the warning sketch_plane_turned. A construction step that failed or is suppressed fails or suppresses the sketch (upstream_failed, upstream_suppressed). The sketch has no projected geometry. */
 export interface ConstructionPlaneRef {
@@ -1627,7 +1815,7 @@ export interface ThreadGeometry {
 }
 
 /** A step of the timeline, told apart by type. */
-export type Feature = ConstructionAxisFeature | ConstructionPlaneFeature | ConstructionPointFeature | SketchFeature | ChamferFeature | CoilFeature | CombineFeature | DraftFeature | EmbossFeature | ExtrudeFeature | FilletFeature | HoleFeature | LoftFeature | MirrorFeature | MoveFeature | AlignFeature | OffsetFaceFeature | PatternFeature | PipeFeature | BoxFeature | CylinderFeature | SphereFeature | TorusFeature | RemoveFeature | ReplaceFaceFeature | RevolveFeature | RibFeature | WebFeature | ScaleFeature | ShellFeature | SplitBodyFeature | SplitFaceFeature | SplitSilhouetteFeature | SweepFeature | ThickenFeature | ThreadFeature;
+export type Feature = ConstructionAxisFeature | CoordinateSystemFeature | ConstructionPlaneFeature | ConstructionPointFeature | SketchFeature | ChamferFeature | CoilFeature | CombineFeature | DraftFeature | EmbossFeature | ExtrudeFeature | FilletFeature | HoleFeature | LoftFeature | MirrorFeature | MoveFeature | AlignFeature | OffsetFaceFeature | PatternFeature | PipeFeature | BoxFeature | CylinderFeature | SphereFeature | TorusFeature | RemoveFeature | ReplaceFaceFeature | RevolveFeature | RibFeature | WebFeature | ScaleFeature | ShellFeature | SplitBodyFeature | SplitFaceFeature | SplitSilhouetteFeature | SweepFeature | ThickenFeature | ThreadFeature;
 
 /** A body of a component. Its geometry is computed, never stored. */
 export interface Body {
@@ -2293,7 +2481,7 @@ export interface StepStatus {
   cached: boolean;
   ms: number;
   check?: StepCheck;
-  /** A sketch step: where its plane lies; always for an origin plane, for a body face whenever the face was found and is planar. Send it with sketch.solve for a sketch on a body face. */
+  /** A sketch step: where its plane lies; always for an origin plane, for a body face whenever the face was found and is planar, for a construction plane or a plane of a coordinate system whenever that step worked. Send it with sketch.solve for a sketch on any plane but an origin plane. A coordinateSystem step that worked: its origin and axes (u = X, v = Y, normal = Z). */
   frame?: PlaneFrame;
   /** A sketch on a body face that has a frame: the edges of the face as fixed geometry in sketch coordinates. Send it unchanged with sketch.solve. */
   projected?: ProjectedGeometry;
@@ -2346,6 +2534,8 @@ export interface BodyEdge {
   refName?: string;
   /** The tangent chain the edge belongs to, numbered from 1 per body in the order of the edges: edges that a fillet or chamfer of one of them rounds together (they continue each other smoothly) have the same number. Present only on edges of a chain of two or more; an edge a fillet rounds alone has none. Older engines leave it out. */
   chain?: number;
+  /** The kind of the edge's curve: line (straight, an axis), circle (a whole circle or a circular arc, whose centre is a point), ellipse (whole or an arc), bspline (also Bezier curves), other. Older engines leave it out. */
+  curve?: "line" | "circle" | "ellipse" | "bspline" | "other";
   pointStart: number;
   pointCount: number;
 }
@@ -2516,7 +2706,7 @@ export interface SketchSolveCommand {
   id: number;
   sketch: SketchData;
   plane: PlaneRef;
-  /** Required when plane is a body face, refused otherwise (bad_message): the frame the last model.sync resolved for this sketch (StepStatus.frame); the engine keeps nothing between commands and does not look the face up here. Checked: every number finite, u, v and normal unit vectors within 1e-9, perpendicular to each other within 1e-9 and normal = u x v within 1e-9 (otherwise bad_message), every coordinate of origin at most maxModelExtentMm in absolute value (otherwise limit_exceeded, modelExtent). Comes back as sketchSolveResult.frame. */
+  /** Required when plane is a body face, a construction plane or a plane of a coordinate system, refused for an origin plane (bad_message): the frame the last model.sync resolved for this sketch (StepStatus.frame); the engine keeps nothing between commands and does not look the face up here. Checked: every number finite, u, v and normal unit vectors within 1e-9, perpendicular to each other within 1e-9 and normal = u x v within 1e-9 (otherwise bad_message), every coordinate of origin at most maxModelExtentMm in absolute value (otherwise limit_exceeded, modelExtent). Comes back as sketchSolveResult.frame. */
   frame?: PlaneFrame;
   /** On every kind of plane: the projected geometry of the last model.sync (StepStatus.projected), solved as fixed geometry. Checked (bad_message): ids of the right form and unique, lines, circles and arcs refer to its own points, coordinates finite, radii finite and greater than 0, coordinates and radii at most maxProjectedReachMm in absolute value (not maxModelExtentMm: projected geometry is exempt from it in sketch coordinates); more than maxProjectedGeometry elements are limit_exceeded (projectedGeometry). Absent: none, so constraints that refer to projected ids are left out (problem projected_lost). */
   projected?: ProjectedGeometry;
@@ -2811,7 +3001,7 @@ export interface SketchSolveResult {
   drag?: SketchDragResult;
   /** Why the sketch is not solved; for a solved sketch projected_lost. */
   problem?: Problem;
-  /** The frame of the origin plane, or the frame of the request for a body face. */
+  /** The frame of the origin plane, or the frame of the request for every other plane. */
   frame: PlaneFrame;
   /** Milliseconds of timeMs spent on finding the regions and cutting them into triangles and outlines; present when the request had profiles and the sketch was solved. A drag skips profiles for the rest of the drag when this gets too large. */
   profilesMs?: number;

@@ -150,6 +150,13 @@ export function formOfPlane(definition: PlaneDefinition): DatumForm | null {
       const [point1, point2, point3] = definition.points;
       return definition.points.length === 3 && point1 && point2 && point3 ? { method: "threePoints", refs: { point1, point2, point3 }, value: null } : null;
     }
+    // The definitions of Block 6 have no dialog yet (package P2-B6): a step made one of these ways is not opened.
+    case "tangent":
+    case "tangentAngle":
+    case "normalToCurve":
+    case "twoLines":
+    case "alongPath":
+      return null;
   }
 }
 
@@ -161,10 +168,16 @@ export function formOfAxis(definition: AxisDefinition): DatumForm | null {
       return { method: "edge", refs: { edge: edgeGeom(definition.edge) }, value: null };
     case "twoPoints":
       return { method: "twoPoints", refs: { point1: definition.point1, point2: definition.point2 }, value: null };
+    // Block 6, not opened yet (package P2-B6).
+    case "normalToFace":
+    case "twoPlanes":
+      return null;
   }
 }
 
-export function formOfPoint(definition: PointDefinition): DatumForm {
+export function formOfPoint(definition: PointDefinition): DatumForm | null {
+  // Only the point at a vertex has a dialog yet; the definitions of Block 6 are not opened (package P2-B6).
+  if (definition.kind !== "vertex") return null;
   return { method: "vertex", refs: { vertex: { kind: "bodyVertex", vertex: { body: definition.vertex.body, vertex: definition.vertex.vertex } } }, value: null };
 }
 

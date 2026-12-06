@@ -13,6 +13,7 @@ import { combineRules } from "./combine.ts";
 import { constructionAxisRules } from "./constructionAxis.ts";
 import { constructionPlaneRules } from "./constructionPlane.ts";
 import { constructionPointRules } from "./constructionPoint.ts";
+import { coordinateSystemRules } from "./coordinateSystem.ts";
 import { cylinderRules } from "./cylinder.ts";
 import { draftRules } from "./draft.ts";
 import { embossRules } from "./emboss.ts";
@@ -52,6 +53,7 @@ export const KIND_RULES = {
   constructionAxis: constructionAxisRules,
   constructionPlane: constructionPlaneRules,
   constructionPoint: constructionPointRules,
+  coordinateSystem: coordinateSystemRules,
   cylinder: cylinderRules,
   draft: draftRules,
   emboss: embossRules,

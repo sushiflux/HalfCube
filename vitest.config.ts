@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts"],
     environment: "node",
+    // Fixes the start language to German, independent of the machine (see the file).
+    setupFiles: ["tests/unit/setup/language.ts"],
   },
 });

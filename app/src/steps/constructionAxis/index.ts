@@ -8,7 +8,10 @@ import { defineConstructionAxisCommands } from "../construction-common/commands.
 import { DATUM_GLYPH } from "../construction-common/glyphs.ts";
 import { defineStepFromRules } from "../from-rules.ts";
 
+const FAMILY_GLYPH = DATUM_GLYPH.edge;
+
 export default defineStepFromRules<ConstructionAxisFeature>("constructionAxis", DATUM_GLYPH.faceAxis, {
-  glyphOf: (feature) => DATUM_GLYPH[feature.definition.kind],
+  // The ways of Block 6 show the family symbol until they get their own (package P2-B6).
+  glyphOf: (feature) => (Object.hasOwn(DATUM_GLYPH, feature.definition.kind) ? DATUM_GLYPH[feature.definition.kind as keyof typeof DATUM_GLYPH] : FAMILY_GLYPH),
   defineCommands: defineConstructionAxisCommands,
 });

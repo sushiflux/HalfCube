@@ -1,0 +1,23 @@
+{
+  "$comment": "Where a construction step lies along a chain of curves (a plane or a point along a path). A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "PathFractionPosition": {
+      "doc": "A share of the chain's length, measured from its start in its direction: 0 the start, 1 the end, 0.5 halfway along its length (not halfway in the parameters of its curves).",
+      "fields": {
+        "mode": { "type": "string", "const": "fraction" },
+        "fraction": { "ref": "Scalar", "doc": "From 0 to 1; a value outside fails the step with datum_degenerate (values fraction)." }
+      }
+    },
+    "PathDistancePosition": {
+      "doc": "A length along the chain, measured from its start in its direction.",
+      "fields": {
+        "mode": { "type": "string", "const": "distance" },
+        "distance": { "ref": "Quantity", "doc": "mm, from 0 to the chain's length; a value beyond it fails the step with datum_degenerate (values distance and length in mm)." }
+      }
+    },
+    "PathPosition": {
+      "doc": "Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge as its curve runs (never the orientation the edge has in one face, which can turn round when a step before it changes); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured.",
+      "union": { "tag": "mode", "variants": ["PathFractionPosition", "PathDistancePosition"] }
+    }
+  }
+}

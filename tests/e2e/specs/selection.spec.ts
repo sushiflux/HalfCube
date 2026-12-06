@@ -180,11 +180,11 @@ async function clickAt(page: Page, p: P, mods: { shift?: boolean; ctrl?: boolean
   if (mods.ctrl) await page.keyboard.up("Control");
 }
 
-/** Sets the five filters through the menu of the bar: exactly the kinds in `on` are switched on. */
+/** Sets the six filters through the menu of the bar: exactly the kinds in `on` are switched on. */
 async function setFilters(page: Page, on: readonly string[]): Promise<void> {
   await page.getByTestId("nav-filter").click();
   await expect(page.getByTestId("nav-filter-menu")).toBeVisible();
-  for (const key of ["component", "body", "face", "edge", "sketch"]) {
+  for (const key of ["component", "body", "face", "edge", "vertex", "sketch"]) {
     const item = page.getByTestId(`nav-filter-${key}`);
     const checked = (await item.getAttribute("aria-checked")) === "true";
     if (checked !== on.includes(key)) await item.click();
@@ -341,7 +341,7 @@ for (const renderer of renderers) {
       const top = await client(page, [0, -65, 20]);
       const empty = await emptyPoint(page);
 
-      // All five on: a click chooses the most specific thing, the face.
+      // All six on: a click chooses the most specific thing, the face.
       await clickAt(page, front);
       await expect.poll(() => selection(page)).toEqual(["face:near:2"]);
       await expect(page.getByTestId("status-selection")).toHaveText("Selection: Face · near");

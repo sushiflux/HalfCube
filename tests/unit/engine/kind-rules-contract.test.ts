@@ -81,6 +81,22 @@ const WRONG: readonly (readonly [Feature["type"], string, Record<string, unknown
   ["constructionPlane", "two points for a plane through points", { definition: { kind: "threePoints", points: [{ kind: "originPoint" }, { kind: "originPoint" }] } }],
   ["constructionAxis", "a plane as the second point of an axis", { definition: { kind: "twoPoints", point1: { kind: "originPoint" }, point2: { kind: "originPlane", plane: "xy" } } }],
   ["constructionPoint", "a corner of a body no step makes", { definition: { kind: "vertex", vertex: { body: "b9", vertex: "f2:end:p1" } } }],
+  // Block 6: the new definitions and the coordinate system (checked by the engine before they are built).
+  ["constructionPlane", "a tangent face of a body no step makes", { definition: { kind: "tangent", face: { body: "b9", face: "f2:end" }, point: { kind: "originPoint" } } }],
+  ["constructionPlane", "a plane as the curve of a plane perpendicular to it", { definition: { kind: "normalToCurve", curve: { kind: "originPlane", plane: "xy" }, point: { kind: "originPoint" } } }],
+  ["constructionPlane", "a point as a line of a plane through two lines", { definition: { kind: "twoLines", line1: { kind: "originAxis", axis: "x" }, line2: { kind: "originPoint" } } }],
+  ["constructionPlane", "an angle in mm for a tangent plane at an angle", {
+    definition: { kind: "tangentAngle", face: { body: "b1", face: "f2:end" }, plane: { kind: "originPlane", plane: "xz" }, angle: { value: 30, unit: "mm" } },
+  }],
+  ["constructionAxis", "a point as a plane of an axis where planes cross", { definition: { kind: "twoPlanes", plane1: { kind: "originPlane", plane: "xy" }, plane2: { kind: "originPoint" } } }],
+  ["constructionAxis", "a coordinate system that does not exist", { definition: { kind: "twoPoints", point1: { kind: "originPoint" }, point2: { kind: "coordinateSystem", step: "f99", part: "origin" } } }],
+  ["constructionPoint", "two planes for a point where three meet", { definition: { kind: "threePlanes", planes: [{ kind: "originPlane", plane: "xy" }, { kind: "originPlane", plane: "yz" }] } }],
+  ["constructionPoint", "an axis as the plane a curve crosses", { definition: { kind: "curvePlane", curve: { kind: "originAxis", axis: "x" }, plane: { kind: "originAxis", axis: "z" } } }],
+  ["constructionPoint", "a plane as the point a point lies at", { definition: { kind: "at", point: { kind: "originPlane", plane: "xy" } } }],
+  ["coordinateSystem", "a plane as the x axis", {
+    definition: { kind: "axes", origin: { kind: "originPoint" }, xAxis: { kind: "originPlane", plane: "xy" }, second: "z", secondAxis: { kind: "originAxis", axis: "z" } },
+  }],
+  ["coordinateSystem", "an axis as a point of three points", { definition: { kind: "threePoints", origin: { kind: "originPoint" }, xPoint: { kind: "originAxis", axis: "x" }, planePoint: { kind: "originPoint" } } }],
   ["box", "a body no component lists", { body: "b7" }],
   ["box", "moreTargets for a new body", { moreTargets: ["b1"] }],
   ["box", "a cut target no step makes", { operation: "cut", body: "b1", moreTargets: ["b9"] }],

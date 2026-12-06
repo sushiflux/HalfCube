@@ -340,7 +340,14 @@ TEST_CASE("align: documents the engine refuses, each with the field and the reas
     // from and to are of the same kind: a plane needs a plane, an axis an axis, a point a point.
     refused(with([](Json& a) { a["to"] = originAxis("z"); }), "to");
     refused(with([](Json& a) { a["to"] = originPoint(); }), "to");
-    refused(with([](Json& a) { a["from"] = originPoint(); }), "to");
+    refused(with([](Json& a) { a["from"] = originPoint(); a["to"] = originAxis("z"); }), "to");
+    // A body face can be a point (the centre of a sphere or torus, Block 6): a point onto a flat face loads, and the step fails by name.
+    {
+        Client c;
+        const Reply r = c.sync(with([](Json& a) { a["from"] = originPoint(); }));
+        CHECK(problemOf(r, "f5") == "reference_unsuitable");
+        CHECK(stepResult(r, "f5")["problem"]["reference"]["field"] == "to");
+    }
     refused(with([](Json& a) { a["from"] = originAxis("x"); a["to"] = originPlane("xy"); }), "to");
     // A construction plane before the step is a plane; a step that is not one is not.
     refused(with([](Json& a) { a["to"] = construction("f1"); }), "f1");

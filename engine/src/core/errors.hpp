@@ -12,6 +12,11 @@ namespace hc {
 
 // Which size limit was exceeded (error field "limit" with code limit_exceeded); what is a LimitDetail.what value.
 struct LimitInfo {
+    // An explicit constructor instead of aggregate initialisation: GCC rejects LimitInfo{what, actual, allowed} under
+    // -Werror=missing-field-initializers because the optional pattern fields are left out.
+    LimitInfo(std::string whatIn, double actualIn, double allowedIn)
+        : what(std::move(whatIn)), actual(actualIn), allowed(allowedIn) {}
+
     std::string what;
     double actual = 0.0;
     double allowed = 0.0;

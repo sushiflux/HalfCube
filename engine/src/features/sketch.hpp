@@ -30,6 +30,8 @@ struct SketchPlaneKind {
     const protocol::OriginPlaneRef* origin = nullptr;              // an origin plane: a fixed frame
     const protocol::BodyFacePlaneRef* face = nullptr;              // a planar face of a body
     const protocol::ConstructionPlaneRef* construction = nullptr;  // an earlier constructionPlane step
+    // A plane of an earlier coordinate system: its frame comes from the coordinate system, with no up direction of its own.
+    const protocol::CoordinateSystemPlaneRef* coordinateSystem = nullptr;
     // The stored up direction of a plane without a fixed frame (body face, construction plane).
     std::optional<model::Vec3d> up;
 };

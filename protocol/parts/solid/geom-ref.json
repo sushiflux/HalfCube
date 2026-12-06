@@ -1,8 +1,8 @@
 {
   "$comment": "References to geometry that a body or construction step builds on: origin planes, axes and point, construction steps, parts of bodies by their persistent names and elements of sketches. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
   "problems": [
-    { "code": "reference_unsuitable", "doc": "A step refers to a part of a body that exists but cannot serve as what the step needs from it at this point of the timeline: a face as an axis that is no cylinder, cone, torus or surface of revolution, an edge as an axis that is not straight, an edge as a point that is no circle or circular arc (its centre). Never guessed; the reference has to be chosen again. Planar faces asked for as a plane fail with face_not_planar instead. refs: the body id, then the stored name. reference: the step, the field and the stored name." },
-    { "code": "datum_degenerate", "doc": "A construction step cannot make its plane, axis or point from its references as they lie at this point of the timeline: three points on one line or two of them in one place, a midplane of two parallel planes that lie in one place, an angled plane whose axis does not lie in its plane, an axis through two points in one place. refs: the step. values: what the step measured (distance in mm, angle in deg), where it says so in the message." }
+    { "code": "reference_unsuitable", "doc": "A step refers to a part of a body that exists but cannot serve as what the step needs from it at this point of the timeline: a face as an axis that is no cylinder, cone, torus or surface of revolution, an edge as an axis that is not straight, an edge as a point that is no circle or circular arc (its centre), a face as a point that is no sphere or torus (its centre), a face of a tangent plane at an angle that is no cylinder or cone. Never guessed; the reference has to be chosen again. Planar faces asked for as a plane fail with face_not_planar instead. refs: the body id, then the stored name. reference: the step, the field and the stored name." },
+    { "code": "datum_degenerate", "doc": "A construction step cannot make its plane, axis or point from its references as they lie at this point of the timeline: three points on one line or two of them in one place, a midplane of two parallel planes that lie in one place, an angled plane whose axis does not lie in its plane, an axis through two points in one place, a point with no perpendicular foot on a face or curve, a position beyond the end of a path, curves or a curve and a plane that do not cross, parallel planes for an axis or a point where they cross, axes of a coordinate system that lie along each other. refs: the step. values: what the step measured (distance in mm, angle in deg), where it says so in the message." }
   ],
   "documentTypes": {
     "BodyVertexRef": {
@@ -33,14 +33,14 @@
       }
     },
     "BodyFaceGeomRef": {
-      "doc": "A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a point.",
+      "doc": "A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). As a point the centre of a spherical or toroidal face (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a curve.",
       "fields": {
         "kind": { "type": "string", "const": "bodyFace" },
         "face": { "ref": "BodyFaceRef" }
       }
     },
     "BodyEdgeGeomRef": {
-      "doc": "An edge of a body: as an axis a straight edge (its line, directed along the edge), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face.",
+      "doc": "An edge of a body: as an axis a straight edge (its line, directed along its own curve, see AxisAlongEdgeDefinition), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face.",
       "fields": {
         "kind": { "type": "string", "const": "bodyEdge" },
         "edge": { "ref": "BodyEdgeRef" }

@@ -790,7 +790,8 @@ for (const lang of ["en", "de"] as const) {
     await expect(page.getByTestId("pick-plane-hint")).toBeVisible();
     expect((await readModel(page)).types).toEqual(["sketch", "extrude"]);
     // The choice is still open: the flat end of the cylinder is accepted afterwards.
-    const end = await clientAt(page, [centre.x, centre.y, cylinder.bbox.max.z]);
+    // Not the exact centre: the origin (its point and the Z axis) lies there and is picked before the face.
+    const end = await clientAt(page, [centre.x - radius * 0.6, centre.y - radius * 0.4, cylinder.bbox.max.z]);
     expect(await faceUnder(page, end)).toMatchObject({ kind: "face", surface: "plane" });
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("pick-plane-hint")).toHaveCount(0);
@@ -809,7 +810,8 @@ test("after a refusal the choice goes on: the flat end of the cylinder still sta
   const toEye = { x: pose.eye[0] - centre.x, y: pose.eye[1] - centre.y };
   const len = Math.hypot(toEye.x, toEye.y);
   const side = await clientAt(page, [centre.x + (radius * toEye.x) / len, centre.y + (radius * toEye.y) / len, (cylinder.bbox.min.z + cylinder.bbox.max.z) / 2]);
-  const end = await clientAt(page, [centre.x, centre.y, cylinder.bbox.max.z]);
+  // Not the exact centre: the origin (its point and the Z axis) lies there and is picked before the face.
+    const end = await clientAt(page, [centre.x - radius * 0.6, centre.y - radius * 0.4, cylinder.bbox.max.z]);
   expect(await faceUnder(page, end)).toMatchObject({ kind: "face", surface: "plane" });
   await page.getByTestId("tool-sketch").click();
   await clickAt(page, side);

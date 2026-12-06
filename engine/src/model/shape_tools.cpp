@@ -2,6 +2,7 @@
 
 #include "core/errors.hpp"
 
+#include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepBndLib.hxx>
 #include <BRepClass_FaceClassifier.hxx>
@@ -77,6 +78,18 @@ const char* surfaceKind(const TopoDS_Face& f) {
     case GeomAbs_Sphere: return "sphere";
     case GeomAbs_Torus: return "torus";
     case GeomAbs_BSplineSurface: return "bspline";
+    default: return "other";
+    }
+}
+
+const char* curveKind(const TopoDS_Edge& e) {
+    const BRepAdaptor_Curve c(e);
+    switch (c.GetType()) {
+    case GeomAbs_Line: return "line";
+    case GeomAbs_Circle: return "circle";
+    case GeomAbs_Ellipse: return "ellipse";
+    case GeomAbs_BSplineCurve:
+    case GeomAbs_BezierCurve: return "bspline";
     default: return "other";
     }
 }

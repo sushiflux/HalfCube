@@ -261,6 +261,7 @@ void encodeMesh(const BodyShape& body, const kernel::Interrupt& interrupt, const
         be.name = n.name;
         if (std::string shortest = edgeNames.shortestName(n); shortest != n.name) be.refName = std::move(shortest);
         if (const int chain = chains[static_cast<std::size_t>(&n - body.edges.data())]; chain > 0) be.chain = chain;
+        be.curve = curveKind(edge);
         be.pointStart = static_cast<std::int64_t>(edgePts.size() / 3);
         const auto& nodes = poly->Nodes();
         for (int j = nodes.Lower(); j <= nodes.Upper(); ++j) {

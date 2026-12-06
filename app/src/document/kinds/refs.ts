@@ -133,7 +133,7 @@ export function refProblems(refs: readonly StepRef[], check: StepCheck, step: st
   return out;
 }
 
-/** What is wrong with the plane of a step: a face of a body no earlier step makes, a construction plane that is no earlier step, an up direction that is no direction. */
+/** What is wrong with the plane of a step: a face of a body no earlier step makes, a construction plane or coordinate system that is no earlier step, an up direction that is no direction. */
 export function planeProblems(plane: PlaneRef, at: string, step: string, check: StepCheck): string[] {
   const out: string[] = [];
   if (plane.kind === "bodyFace") {
@@ -143,6 +143,12 @@ export function planeProblems(plane: PlaneRef, at: string, step: string, check: 
     if (check.earlier.get(plane.step)?.type !== "constructionPlane") {
       out.push(`${at}.step (${step}) refers to "${plane.step}", which is no constructionPlane step earlier in the timeline.`);
     }
+  } else if (plane.kind === "coordinateSystem") {
+    // Its axes are fixed by the coordinate system, so it stores no up direction.
+    if (check.earlier.get(plane.step)?.type !== "coordinateSystem") {
+      out.push(`${at}.step (${step}) refers to "${plane.step}", which is no coordinateSystem step earlier in the timeline.`);
+    }
+    return out;
   }
   if (plane.kind !== "originPlane" && !usableUp(plane.up)) {
     out.push(`${at}.up (${step}) must be a finite direction other than 0, got (${plane.up.x}, ${plane.up.y}, ${plane.up.z}).`);

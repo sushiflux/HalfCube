@@ -21,6 +21,7 @@ const SHAPES: Readonly<Record<GeomRef["kind"], Readonly<Record<string, readonly 
   bodyVertex: { vertex: { part: "vertex" } },
   sketchCurve: { sketch: "string", curve: "string" },
   sketchPoint: { sketch: "string", point: "string" },
+  coordinateSystem: { step: "string", part: ["xy", "xz", "yz", "x", "y", "z", "origin"] },
 };
 
 const WANT_WORD: Readonly<Record<GeomWant, string>> = { plane: "a plane", axis: "an axis", point: "a point", curve: "a curve" };

@@ -156,6 +156,7 @@ void checkDirectionRef(const protocol::GeomRef& ref, DocumentScan& scan, const s
             using R = std::decay_t<decltype(r)>;
             if constexpr (std::is_same_v<R, protocol::OriginPlaneRef> || std::is_same_v<R, protocol::BodyFaceGeomRef>) return GeomWant::Plane;
             else if constexpr (std::is_same_v<R, protocol::ConstructionGeomRef>) return scan.earlierStep(r.step, "constructionPlane") ? GeomWant::Plane : GeomWant::Axis;
+            else if constexpr (std::is_same_v<R, protocol::CoordinateSystemGeomRef>) return coordinateSystemPartWant(r.part) == GeomWant::Plane ? GeomWant::Plane : GeomWant::Axis;
             else return GeomWant::Axis;
         },
         ref);

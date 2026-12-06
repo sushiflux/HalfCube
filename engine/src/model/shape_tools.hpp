@@ -13,6 +13,7 @@
 #include <NCollection_IndexedMap.hxx>
 #include <NCollection_List.hxx>
 #include <TopTools_ShapeMapHasher.hxx>
+#include <TopoDS_Edge.hxx>
 #include <TopoDS_Face.hxx>
 #include <TopoDS_Shape.hxx>
 #include <gp_Dir.hxx>
@@ -42,6 +43,10 @@ std::string describeFailure();
 
 // The kind of surface a face lies on, as BodyFace.surface names it.
 const char* surfaceKind(const TopoDS_Face& f);
+
+// The kind of curve an edge runs along, as BodyEdge.curve names it: line, circle (whole or an arc), ellipse (whole or an arc),
+// bspline (Bezier curves too), other.
+const char* curveKind(const TopoDS_Edge& e);
 
 // The outward normal of a planar face as it sits in its solid: the surface normal (D1U x D1V, the axis of a direct
 // placement, its opposite for an indirect one), reversed for a reversed face; in a valid solid it points out of the material.

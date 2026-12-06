@@ -1,11 +1,11 @@
-// The plane of a step that stands on a plane (a sketch, a box, a coil): an origin plane, a planar face of a body, or the plane of an earlier
-// construction step. The three variants differ in three things only, and this file answers each in one place, so no caller asks
+// The plane of a step that stands on a plane (a sketch, a box, a coil): an origin plane, a planar face of a body, the plane of an earlier
+// construction step, or a plane of an earlier coordinate system. The variants differ in three things only, and this file answers each in one place, so no caller asks
 // `plane.kind === "bodyFace"` itself (document/sketch-plane.ts re-exports these as the helpers of the sketch plane):
 //
-//   - where its frame comes from: an origin plane has a fixed one; a body face and a construction plane have the one the engine works out
-//     at every rebuild (StepStatus.frame), which sketch.solve needs sent along;
+//   - where its frame comes from: an origin plane has a fixed one; every other plane has the one the engine works out at every rebuild
+//     (StepStatus.frame), which sketch.solve needs sent along;
 //   - which earlier steps it cannot exist without: the step that makes the body and the step the face name starts with, or the
-//     construction step;
+//     construction step or the coordinate system;
 //   - what it is called: the body a face belongs to, or the construction step.
 //
 // Pure functions, run in Node.
@@ -30,14 +30,14 @@ export const planeConstructionStep = (plane: PlaneRef): string | null => (plane.
  */
 export function planeNeeds(plane: PlaneRef, creatorOf: (body: string) => string | undefined): (string | undefined)[] {
   if (plane.kind === "bodyFace") return [creatorOf(plane.face.body), stepOfName(plane.face.face)];
-  if (plane.kind === "construction") return [plane.step];
+  if (plane.kind === "construction" || plane.kind === "coordinateSystem") return [plane.step];
   return [];
 }
 
 /** What a problem of the plane names (Problem.refs): the body and the face, or the construction step; none for an origin plane. */
 export function planeRefs(plane: PlaneRef): string[] {
   if (plane.kind === "bodyFace") return [plane.face.body, plane.face.face];
-  if (plane.kind === "construction") return [plane.step];
+  if (plane.kind === "construction" || plane.kind === "coordinateSystem") return [plane.step];
   return [];
 }
 
@@ -45,6 +45,7 @@ export function planeRefs(plane: PlaneRef): string[] {
 export function planeKey(plane: PlaneRef): string {
   if (plane.kind === "originPlane") return `origin:${plane.plane}`;
   if (plane.kind === "construction") return JSON.stringify(["construction", plane.step, plane.up.x, plane.up.y, plane.up.z]);
+  if (plane.kind === "coordinateSystem") return JSON.stringify(["coordinateSystem", plane.step, plane.part]);
   return JSON.stringify(["face", plane.face.body, plane.face.face, plane.up.x, plane.up.y, plane.up.z]);
 }
 

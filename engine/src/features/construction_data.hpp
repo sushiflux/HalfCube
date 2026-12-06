@@ -1,14 +1,19 @@
 // What a construction step (constructionPlane, constructionAxis, constructionPoint) publishes for later steps: its plane,
-// axis or point in model coordinates. Read by features/geom_ref.hpp (ConstructionGeomRef) and by the sketch step
-// (ConstructionPlaneRef), so both work as soon as the construction kinds publish it; until then the construction steps
-// fail (unsupported_feature) and every step on them fails with upstream_failed.
+// axis or point in model coordinates; and what a coordinate system step publishes: its origin and axes, from which each of its
+// seven parts (three planes, three axes, the origin) is read. Read by features/geom_ref.hpp (ConstructionGeomRef,
+// CoordinateSystemGeomRef) and by the steps that stand on a plane (ConstructionPlaneRef, CoordinateSystemPlaneRef), so both work
+// as soon as a kind publishes it; while a kind is not built its steps fail (unsupported_feature) and every step on them fails
+// with upstream_failed.
 #pragma once
 
 #include "features/feature.hpp"
 #include "generated/protocol.hpp"
 #include "model/document.hpp"
 
+#include <gp_Ax3.hxx>
+
 #include <optional>
+#include <string>
 
 namespace hc::features {
 
@@ -49,5 +54,29 @@ inline const char* constructionStepType(DatumKind kind) {
     }
     return "constructionPoint";
 }
+
+// ------------------------------------------------------------------------------------------------ coordinate systems
+
+// Published by a coordinate system step that worked (StepContext::data<CoordinateSystemStepData>).
+struct CoordinateSystemStepData : StepData {
+    // Location: the origin; XDirection, YDirection, Direction: its X, Y and Z axes, unit and right-handed.
+    gp_Ax3 axes;
+};
+
+// What a part of a coordinate system is (protocol CoordinateSystemGeomRef.part): xy, xz, yz a plane, x, y, z an axis, origin a
+// point. Throws EngineError(internal) for a word that is none (the document reader refuses it before).
+DatumKind coordinateSystemPartKind(const std::string& part);
+
+// The frame of a plane of a coordinate system (xy, xz, yz), as a sketch on it gets it: the frame of the origin plane of the same
+// name (model::frameOf: xy u X, v Y, n Z; xz u X, v Z, n -Y; yz u Y, v Z, n X) with the model's axes replaced by the coordinate
+// system's, its origin the coordinate system's origin.
+model::Frame coordinateSystemFrame(const gp_Ax3& axes, const std::string& plane);
+
+// One part of a coordinate system as a datum: a plane (the frame's origin and normal), an axis (the origin and that axis) or
+// the origin as a point.
+ConstructionStepData coordinateSystemPart(const gp_Ax3& axes, const std::string& part);
+
+// The step type of a coordinate system ("coordinateSystem").
+inline constexpr const char* kCoordinateSystemStepType = "coordinateSystem";
 
 } // namespace hc::features

@@ -109,6 +109,8 @@ export const KIND_SAMPLES = {
   constructionPlane: () => withStep({ ...common("constructionPlane"), type: "constructionPlane", visible: true, definition: { kind: "offset", plane: originPlane, distance: q(5) } }),
   constructionAxis: () => withStep({ ...common("constructionAxis"), type: "constructionAxis", visible: true, definition: { kind: "edge", edge: { body: BASE_BODY, edge: "f2:end:l1" } } }),
   constructionPoint: () => withStep({ ...common("constructionPoint"), type: "constructionPoint", visible: true, definition: { kind: "vertex", vertex: { body: BASE_BODY, vertex: "f2:end:p1" } } }),
+  coordinateSystem: () =>
+    withStep({ ...common("coordinateSystem"), type: "coordinateSystem", visible: true, definition: { kind: "axes", origin: { kind: "originPoint" }, xAxis, second: "z", secondAxis: { kind: "originAxis", axis: "z" } } }),
   fillet: () => withStep({ ...common("fillet"), type: "fillet", sets: [{ edges: [EDGE], radius: q(1) }] }),
   chamfer: () => withStep({ ...common("chamfer"), type: "chamfer", sets: [{ edges: [EDGE], kind: "equal", distance: q(1) }] }),
   shell: () => withStep({ ...common("shell"), type: "shell", body: BASE_BODY, openFaces: [FACE], thickness: q(1), side: "inside" }),

@@ -1,6 +1,7 @@
 #include "features/geom_ref.hpp"
 
 #include "features/construction_data.hpp"
+#include "features/datum_geometry.hpp"
 #include "features/sketch.hpp"
 #include "features/sketch_input.hpp"
 #include "model/document.hpp"
@@ -164,11 +165,29 @@ std::optional<gp_Ax1> faceAxis(const TopoDS_Face& face) {
     }
 }
 
+// The centre of a face that is a sphere or a torus, or nothing.
+std::optional<gp_Pnt> faceCentre(const TopoDS_Face& face) {
+    const BRepAdaptor_Surface s(face, true);
+    switch (s.GetType()) {
+    case GeomAbs_Sphere: return s.Sphere().Location();
+    case GeomAbs_Torus: return s.Torus().Location();
+    default: return std::nullopt;
+    }
+}
+
 ResolvedGeom resolveFace(const protocol::BodyFaceGeomRef& r, GeomWant want, const StepContext& ctx, const GeomSite& site) {
     FoundPart found = findPart(r.face.body, r.face.face, naming::RefKind::Face, ctx, site, "face");
     if (found.problem) return failedWith(std::move(*found.problem));
     ResolvedGeom out;
-    if (want == GeomWant::Plane) {
+    if (want == GeomWant::Point) {
+        const auto centre = faceCentre(model::detail::faceInSolid(*found.shape, *found.part));
+        if (!centre)
+            return failedWith(partProblem(protocol::problem::kReferenceUnsuitable,
+                                          site.what + ": the face " + r.face.face + " of body " + r.face.body +
+                                              " is no sphere or torus, so it has no centre for " + site.field + ".",
+                                          site, naming::RefKind::Face, r.face.body, r.face.face));
+        out.point = *centre;
+    } else if (want == GeomWant::Plane) {
         const auto placement = model::planeAndNormalOf(*found.shape, *found.part);
         if (!placement)
             return failedWith(partProblem(protocol::problem::kFaceNotPlanar,
@@ -189,10 +208,11 @@ ResolvedGeom resolveFace(const protocol::BodyFaceGeomRef& r, GeomWant want, cons
     return out;
 }
 
+
 ResolvedGeom resolveEdge(const protocol::BodyEdgeGeomRef& r, GeomWant want, const StepContext& ctx, const GeomSite& site) {
     FoundPart found = findPart(r.edge.body, r.edge.edge, naming::RefKind::Edge, ctx, site, "edge");
     if (found.problem) return failedWith(std::move(*found.problem));
-    const TopoDS_Edge edge = TopoDS::Edge(found.part->shape);
+    const TopoDS_Edge edge = datum::curveOwnDirection(found.part->shape);
     const BRepAdaptor_Curve curve(edge);
     ResolvedGeom out;
     if (want == GeomWant::Axis) {
@@ -203,7 +223,7 @@ ResolvedGeom resolveEdge(const protocol::BodyEdgeGeomRef& r, GeomWant want, cons
                                               site.field + ".",
                                           site, naming::RefKind::Edge, r.edge.body, r.edge.edge));
         const gp_Pnt a = BRep_Tool::Pnt(v0), b = BRep_Tool::Pnt(v1);
-        // Along the edge from its first vertex to its last (as the edge is oriented); a straight edge always has length.
+        // Along the edge from the start of its curve to its end; a straight edge always has length.
         out.axis = gp_Ax1(a, gp_Dir(gp_Vec(a, b)));
     } else {
         if (curve.GetType() != GeomAbs_Circle)
@@ -288,6 +308,32 @@ ResolvedGeom resolveSketchPoint(const protocol::SketchPointGeomRef& r, const Ste
     return out;
 }
 
+// A part of an earlier coordinate system step, as it published it in this rebuild.
+ResolvedGeom resolveCoordinateSystem(const protocol::CoordinateSystemGeomRef& r, GeomWant want, const StepContext& ctx, const GeomSite& site) {
+    const auto* data = ctx.data<CoordinateSystemStepData>(r.step);
+    if (!data) {
+        if (ctx.failed(r.step))
+            return failedWith(makeProblem(protocol::problem::kUpstreamFailed, site.what + " needs coordinate system " + r.step + ", which failed.", {r.step}));
+        throw EngineError(protocol::err::kInternal, site.what + ": its coordinate system " + r.step + " was not built before it.");
+    }
+    if (coordinateSystemPartWant(r.part) != want)
+        throw EngineError(protocol::err::kInternal, site.what + ": the part " + r.part + " of coordinate system " + r.step + " is not " + wantWord(want) + ".");
+    ResolvedGeom out;
+    const ConstructionStepData part = coordinateSystemPart(data->axes, r.part);
+    const gp_Pnt o = toPnt(part.origin);
+    if (want == GeomWant::Point) {
+        out.point = o;
+    } else if (want == GeomWant::Axis) {
+        out.axis = gp_Ax1(o, gp_Dir(part.direction.x, part.direction.y, part.direction.z));
+    } else {
+        // The plane with the frame a sketch on it gets, so its x direction is the frame's u.
+        const model::Frame f = coordinateSystemFrame(data->axes, r.part);
+        out.plane = gp_Pln(gp_Ax3(o, gp_Dir(f.normal.x, f.normal.y, f.normal.z), gp_Dir(f.u.x, f.u.y, f.u.z)));
+    }
+    keyFound(out);
+    return out;
+}
+
 ResolvedGeom resolveConstruction(const protocol::ConstructionGeomRef& r, GeomWant want, const StepContext& ctx, const GeomSite& site) {
     const auto* data = ctx.data<ConstructionStepData>(r.step);
     if (!data) {
@@ -311,6 +357,15 @@ ResolvedGeom resolveConstruction(const protocol::ConstructionGeomRef& r, GeomWan
 }
 
 } // namespace
+
+GeomWant coordinateSystemPartWant(const std::string& part) {
+    switch (coordinateSystemPartKind(part)) {
+    case DatumKind::Plane: return GeomWant::Plane;
+    case DatumKind::Axis: return GeomWant::Axis;
+    case DatumKind::Point: return GeomWant::Point;
+    }
+    return GeomWant::Point;
+}
 
 const char* wantWord(GeomWant want) {
     switch (want) {
@@ -352,7 +407,8 @@ void checkGeomRef(const protocol::GeomRef& ref, GeomWant want, const DocumentSca
                     scan.bad(at + " refers to \"" + r.step + "\", which is no " + constructionStepType(kind) + " step earlier in the timeline; this field needs " +
                              wantWord(want) + ".");
             } else if constexpr (std::is_same_v<R, protocol::BodyFaceGeomRef>) {
-                if (want == GeomWant::Point || want == GeomWant::Curve) wrongKind("a body face");
+                // As a point a face gives the centre of a sphere or torus; whether it is one is the rebuild's answer.
+                if (want == GeomWant::Curve) wrongKind("a body face");
                 needBody(r.face.body, r.face.face, "face.face");
             } else if constexpr (std::is_same_v<R, protocol::BodyEdgeGeomRef>) {
                 if (want == GeomWant::Plane) wrongKind("a body edge");
@@ -375,6 +431,14 @@ void checkGeomRef(const protocol::GeomRef& ref, GeomWant want, const DocumentSca
             } else if constexpr (std::is_same_v<R, protocol::SketchPointGeomRef>) {
                 if (want != GeomWant::Point) wrongKind("a sketch point");
                 if (!listHas(needSketch(r.sketch).sketch.points, r.point)) scan.bad(at + " names \"" + r.point + "\", which is no point of sketch " + r.sketch + ".");
+            } else {
+                static_assert(std::is_same_v<R, protocol::CoordinateSystemGeomRef>, "a GeomRef variant without a check");
+                if (want == GeomWant::Curve) wrongKind("a part of a coordinate system");
+                if (!scan.earlierStep(r.step, kCoordinateSystemStepType))
+                    scan.bad(at + " refers to \"" + r.step + "\", which is no coordinateSystem step earlier in the timeline.");
+                const GeomWant part = coordinateSystemPartWant(r.part);
+                if (part != want)
+                    scan.bad(at + " names the part " + r.part + " of a coordinate system, which is " + wantWord(part) + "; this field needs " + wantWord(want) + ".");
             }
         },
         ref);
@@ -384,7 +448,7 @@ std::vector<std::string> geomNeeds(const protocol::GeomRef& ref, const StepConte
     return std::visit(
         [&](const auto& r) -> std::vector<std::string> {
             using R = std::decay_t<decltype(r)>;
-            if constexpr (std::is_same_v<R, protocol::ConstructionGeomRef>) return {r.step};
+            if constexpr (std::is_same_v<R, protocol::ConstructionGeomRef> || std::is_same_v<R, protocol::CoordinateSystemGeomRef>) return {r.step};
             else if constexpr (std::is_same_v<R, protocol::BodyFaceGeomRef>) return {ctx.creatorOf(r.face.body), stepOfName(r.face.face)};
             else if constexpr (std::is_same_v<R, protocol::BodyEdgeGeomRef>) return {ctx.creatorOf(r.edge.body), stepOfName(r.edge.edge)};
             else if constexpr (std::is_same_v<R, protocol::BodyVertexGeomRef>) return {ctx.creatorOf(r.vertex.body), stepOfName(r.vertex.vertex)};
@@ -428,6 +492,8 @@ ResolvedGeom resolveGeom(const protocol::GeomRef& ref, GeomWant want, const Step
                     return resolveVertex(r, ctx, site);
                 } else if constexpr (std::is_same_v<R, protocol::SketchCurveGeomRef>) {
                     return resolveSketchCurve(r, want, ctx, site);
+                } else if constexpr (std::is_same_v<R, protocol::CoordinateSystemGeomRef>) {
+                    return resolveCoordinateSystem(r, want, ctx, site);
                 } else {
                     static_assert(std::is_same_v<R, protocol::SketchPointGeomRef>, "a GeomRef variant without a resolver");
                     return resolveSketchPoint(r, ctx, site);
@@ -512,7 +578,8 @@ ResolvedCurve resolveBodyEdge(const protocol::BodyEdgeGeomRef& r, const StepCont
     out.body = r.edge.body;
     FoundPart found = findPart(r.edge.body, r.edge.edge, naming::RefKind::Edge, ctx, site, "edge");
     if (found.problem) return curveFailed(std::move(out), std::move(*found.problem));
-    const TopoDS_Edge edge = TopoDS::Edge(found.part->shape);
+    // Its own curve's direction, so a single edge as a path runs the same way after a change elsewhere on the body.
+    const TopoDS_Edge edge = datum::curveOwnDirection(found.part->shape);
     if (BRep_Tool::Degenerated(edge) || !endsOf(edge)) {
         protocol::Problem p = partProblem(protocol::problem::kReferenceUnsuitable,
                                           site.what + ": " + curveLabel(out) + " has no length, so it is no curve for " + site.field + ".", site,
@@ -759,6 +826,13 @@ ResolvedPlane resolvePlane(const protocol::PlaneRef& plane, const StepContext& c
         if (datum->kind != DatumKind::Plane) throw EngineError(protocol::err::kInternal, site.what + ": step " + step + " published no plane.");
         if (!kind.up) throw EngineError(protocol::err::kInternal, site.what + ": the construction plane " + step + " is stored without an up direction.");
         return placed(model::faceSketchFrame(datum->origin, datum->direction, *kind.up, out.turned));
+    }
+    if (kind.coordinateSystem) {
+        const std::string& step = kind.coordinateSystem->step;
+        const auto* data = ctx.data<CoordinateSystemStepData>(step);
+        if (!data || ctx.failed(step))
+            return fail(makeProblem(protocol::problem::kUpstreamFailed, site.what + " stands on a plane of the coordinate system " + step + ", which failed.", {step}));
+        return placed(coordinateSystemFrame(data->axes, kind.coordinateSystem->part));
     }
     if (!kind.face) throw EngineError(protocol::err::kInternal, site.what + ": " + site.field + " is a kind of plane this engine does not know.");
     const std::string& bodyId = kind.face->face.body;

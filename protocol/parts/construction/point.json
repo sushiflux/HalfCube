@@ -8,9 +8,50 @@
         "vertex": { "ref": "BodyVertexRef" }
       }
     },
+    "PointAtDefinition": {
+      "doc": "A point at what a point reference gives: the centre of a circular edge, of a sketch circle, arc, ellipse or ellipse arc, of a spherical or toroidal face; a sketch point, a corner, the origin, a construction point, the origin of a coordinate system.",
+      "fields": {
+        "kind": { "type": "string", "const": "at" },
+        "point": { "ref": "GeomRef", "doc": "GeomRef as a point." }
+      }
+    },
+    "PointTwoCurvesDefinition": {
+      "doc": "A point where two curves cross. Straight lines, circles and arcs count as their whole curve (two edges that only meet when extended still cross), every other curve only as far as it reaches. Only places where the curves lie within 1e-6 mm of each other count; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate.",
+      "fields": {
+        "kind": { "type": "string", "const": "twoCurves" },
+        "curve1": { "ref": "GeomRef", "doc": "GeomRef as a curve." },
+        "curve2": { "ref": "GeomRef", "doc": "GeomRef as a curve." },
+        "which": { "type": "integer", "minimum": 0, "optional": true, "doc": "Which crossing, counted from 0 along curve1. Absent: 0." }
+      }
+    },
+    "PointThreePlanesDefinition": {
+      "doc": "The point where three planes meet. Two parallel planes or three through one line (the determinant of their unit normals below sin 1e-7 rad, values determinant) fail with datum_degenerate; a point beyond the model extent with extent_exceeded.",
+      "fields": {
+        "kind": { "type": "string", "const": "threePlanes" },
+        "planes": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "Exactly three planes (GeomRef as a plane)." }
+      }
+    },
+    "PointCurvePlaneDefinition": {
+      "doc": "A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition (lines, circles and arcs whole); the crossings are ordered along the curve in its direction and which picks one. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate.",
+      "fields": {
+        "kind": { "type": "string", "const": "curvePlane" },
+        "curve": { "ref": "GeomRef", "doc": "GeomRef as a curve." },
+        "plane": { "ref": "GeomRef", "doc": "GeomRef as a plane." },
+        "which": { "type": "integer", "minimum": 0, "optional": true, "doc": "Which crossing, counted from 0 along the curve. Absent: 0." }
+      }
+    },
+    "PointAlongPathDefinition": {
+      "doc": "The point of a chain of curves at a position along it.",
+      "fields": {
+        "kind": { "type": "string", "const": "alongPath" },
+        "path": { "type": "array", "items": { "ref": "GeomRef" }, "doc": "GeomRef as a curve: one connected chain in order (the rules of a sweep path)." },
+        "position": { "ref": "PathPosition" },
+        "flip": { "type": "boolean", "optional": true, "doc": "Turns the chain round before the position is measured. Absent: false." }
+      }
+    },
     "ConstructionPointDefinition": {
       "doc": "How a construction point is made.",
-      "union": { "tag": "kind", "variants": ["PointAtVertexDefinition"] }
+      "union": { "tag": "kind", "variants": ["PointAtVertexDefinition", "PointAtDefinition", "PointTwoCurvesDefinition", "PointThreePlanesDefinition", "PointCurvePlaneDefinition", "PointAlongPathDefinition"] }
     },
     "ConstructionPointFeature": {
       "include": ["TimelineStep"],

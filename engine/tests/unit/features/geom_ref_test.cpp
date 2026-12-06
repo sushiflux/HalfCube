@@ -144,6 +144,7 @@ Json edge(const char* b, const char* e) { return {{"kind", "bodyEdge"}, {"edge",
 Json vertex(const char* b, const char* v) { return {{"kind", "bodyVertex"}, {"vertex", {{"body", b}, {"vertex", v}}}}; }
 Json sketchCurve(const char* s, const char* c) { return {{"kind", "sketchCurve"}, {"sketch", s}, {"curve", c}}; }
 Json sketchPoint(const char* s, const char* p) { return {{"kind", "sketchPoint"}, {"sketch", s}, {"point", p}}; }
+Json csPart(const char* step, const char* part) { return {{"kind", "coordinateSystem"}, {"step", step}, {"part", part}}; }
 
 // ---------------------------------------------------------------------------------------------- steps
 
@@ -179,6 +180,47 @@ Json holeStep(const std::string& id, const Json& point) {
             {"diameter", mm(5.0)},
             {"throughAll", true},
             {"body", "b1"}};
+}
+
+// A sweep whose path is the given reference (only its structural check runs in these tests: the path must be a curve).
+Json curveStep(const std::string& id, const Json& path) {
+    return {{"id", id},
+            {"type", "sweep"},
+            {"name", id},
+            {"component", "root"},
+            {"profiles", Json::array({{{"sketch", "f1"}, {"region", "l1,l2,l3,l4"}}})},
+            {"path", Json::array({path})},
+            {"orientation", "frenet"},
+            {"operation", "join"},
+            {"body", "b1"}};
+}
+
+// A sphere or torus primitive on the xy plane with its centre at (cx, cy, 0), as a new body.
+Json roundStep(const std::string& id, const char* type, double cx, double cy, const std::string& body) {
+    Json s{{"id", id},
+           {"type", type},
+           {"name", id},
+           {"component", "root"},
+           {"plane", originPlane("xy")},
+           {"center", {{"x", cx}, {"y", cy}}},
+           {"operation", "newBody"},
+           {"body", body}};
+    if (std::string(type) == "sphere") s["diameter"] = mm(12.0);
+    else {
+        s["majorDiameter"] = mm(30.0);
+        s["minorDiameter"] = mm(8.0);
+    }
+    return s;
+}
+
+// A coordinate system from the origin and the x and z axes (the step kind is not built yet: it fails with unsupported_feature).
+Json coordinateSystemStep(const std::string& id) {
+    return {{"id", id},
+            {"type", "coordinateSystem"},
+            {"name", id},
+            {"component", "root"},
+            {"visible", true},
+            {"definition", {{"kind", "axes"}, {"origin", originPoint()}, {"xAxis", originAxis("x")}, {"second", "z"}, {"secondAxis", originAxis("z")}}}};
 }
 
 // b1 (box 60 x 40 x 10 from the origin, f1/f2), a disc sketch f3 (circle c1 radius 5 at 100, 20) extruded into b2 by f4,
@@ -368,7 +410,8 @@ TEST_CASE("geom ref: references that can never be what the field needs are refus
         }
     };
     refused(boxDocument(Json::array({revolveStep("f3", originPlane("xy"))})), "document.timeline[2].axis (f3) is an origin plane, which is never an axis");
-    refused(boxDocument(Json::array({holeStep("f3", face("b1", "f2:end"))})), "is a body face, which is never a point");
+    // A body face can be a point (the centre of a sphere or torus, geom ref test below), never a curve.
+    refused(boxDocument(Json::array({curveStep("f3", face("b1", "f2:end"))})), "is a body face, which is never a curve");
     refused(boxDocument(Json::array({planeStep("f3", vertex("b1", "f2:end:p1"), 0)})), "is a body vertex, which is never a plane");
     refused(withDisc(Json::array({revolveStep("f5", sketchCurve("f3", "c1"))})), "which is no line of sketch f3; only a line is an axis");
     refused(boxDocument(Json::array({holeStep("f3", sketchCurve("f1", "l1"))})), "which is no circle, arc, ellipse or ellipse arc of sketch f1");
@@ -382,4 +425,66 @@ TEST_CASE("geom ref: references that can never be what the field needs are refus
     refused(boxDocument(Json::array({revolveStep("f3", edge("b2", "f4:lateral:p1")), profileExtrude("f4", "f1", "l1,l2,l3,l4", 10, "newBody", "b2")}),
                         Json::array({body("b2", "f4")})),
             "names the body \"b2\", which no earlier step of the timeline creates");
+}
+
+TEST_CASE("geom ref: a sphere or torus face as a point is its centre; any other face is reference_unsuitable") {
+    Fixture t;
+    const Json doc = boxDocument(Json::array({roundStep("f3", "sphere", 100, 0, "b3"), roundStep("f4", "torus", -100, 20, "b4"),
+                                              holeStep("f5", face("b3", "f3:sphere")), holeStep("f6", face("b4", "f4:torus")), holeStep("f7", face("b1", "f2:end"))}),
+                                 Json::array({body("b3", "f3"), body("b4", "f4")}));
+    const Reply r = t.sync(doc);
+    checkPoint(datumOf(r, "f5").origin, 100, 0, 0);
+    checkPoint(datumOf(r, "f6").origin, -100, 20, 0);
+    CHECK(problemOf(r, "f7") == "reference_unsuitable");
+    CHECK(stepResult(r, "f7")["problem"]["reference"]["field"] == "placement.points[0]");
+    CHECK(stepResult(r, "f7")["problem"]["reference"]["name"] == "f2:end");
+    CHECK(stepResult(r, "f7")["problem"]["message"].get<std::string>().find("is no sphere or torus, so it has no centre") != std::string::npos);
+}
+
+TEST_CASE("geom ref: parts of a coordinate system load, need their step, and fail with it while it is not built") {
+    Fixture t;
+    // An axis, a point and a sketch plane of the coordinate system f3; the step kind is a stub, so all three fail with it.
+    Json sketch{{"id", "f6"},
+                {"type", "sketch"},
+                {"name", "f6"},
+                {"component", "root"},
+                {"visible", true},
+                {"plane", {{"kind", "coordinateSystem"}, {"step", "f3"}, {"part", "xz"}}},
+                {"sketch", suffixed(rectangle(), "a")}};
+    const Json doc = boxDocument(Json::array({coordinateSystemStep("f3"), revolveStep("f4", csPart("f3", "x")), holeStep("f5", csPart("f3", "origin")), sketch}));
+    const Reply r = t.sync(doc);
+    CHECK(problemOf(r, "f3") == "unsupported_feature");
+    for (const char* id : {"f4", "f5", "f6"}) {
+        INFO(id);
+        CHECK(problemOf(r, id) == "upstream_failed");
+        CHECK(stepResult(r, id)["problem"]["refs"] == Json::array({"f3"}));
+    }
+    // Suppressing the coordinate system suppresses what uses it (needs()).
+    Json off = doc;
+    stepOf(off, "f3")["suppressed"] = true;
+    const Reply quiet = t.sync(off);
+    for (const char* id : {"f4", "f5", "f6"}) CHECK(stateOf(quiet, id) == "suppressed");
+}
+
+TEST_CASE("geom ref: a part of a coordinate system that cannot serve the field, or no coordinate system, is refused with the path") {
+    Fixture t;
+    const auto refused = [&](const Json& doc, const std::string& text) {
+        INFO(text);
+        Json msg{{"revision", ++t.revision}, {"document", doc}, {"purpose", "commit"}};
+        protocol::ModelSyncCommand command;
+        protocol::parse(msg, command);
+        try {
+            (void)t.m.sync(command, [] { return false; });
+            FAIL("not refused");
+        } catch (const EngineError& e) {
+            CHECK(e.code() == "bad_document");
+            CHECK(std::string(e.what()).find(text) != std::string::npos);
+        }
+    };
+    refused(boxDocument(Json::array({coordinateSystemStep("f3"), revolveStep("f4", csPart("f3", "xy"))})),
+            "document.timeline[3].axis (f4) names the part xy of a coordinate system, which is a plane; this field needs an axis.");
+    refused(boxDocument(Json::array({coordinateSystemStep("f3"), holeStep("f4", csPart("f3", "z"))})), "names the part z of a coordinate system, which is an axis");
+    refused(boxDocument(Json::array({revolveStep("f3", csPart("f2", "x"))})), "refers to \"f2\", which is no coordinateSystem step earlier in the timeline");
+    refused(boxDocument(Json::array({revolveStep("f3", csPart("f4", "x")), coordinateSystemStep("f4")})), "which is no coordinateSystem step earlier in the timeline");
+    refused(boxDocument(Json::array({coordinateSystemStep("f3"), curveStep("f4", csPart("f3", "x"))})), "is a part of a coordinate system, which is never a curve");
 }

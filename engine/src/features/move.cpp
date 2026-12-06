@@ -86,6 +86,8 @@ GeomWant alignWantOf(const protocol::GeomRef& ref, const IsStepOfType& isStepOfT
                 if (isStepOfType(r.step, constructionStepType(DatumKind::Plane))) return GeomWant::Plane;
                 if (isStepOfType(r.step, constructionStepType(DatumKind::Point))) return GeomWant::Point;
                 return GeomWant::Axis;
+            } else if constexpr (std::is_same_v<R, protocol::CoordinateSystemGeomRef>) {
+                return coordinateSystemPartWant(r.part);
             } else return GeomWant::Axis;
         },
         ref);

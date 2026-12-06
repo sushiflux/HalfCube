@@ -162,6 +162,13 @@ export function geomRefText(ref: GeomRef, words: GeomWords): string {
       return words.sketchName(ref.sketch, ref.curve);
     case "sketchPoint":
       return words.sketchName(ref.sketch, ref.point);
+    case "coordinateSystem": {
+      // The part by the word of the origin part of the same name ("XY", "X-Achse", "Ursprung"), after the step's name.
+      const p = ref.part;
+      const part =
+        p === "origin" ? words.originName({ kind: "originPoint" }) : p === "x" || p === "y" || p === "z" ? words.originName({ kind: "originAxis", axis: p }) : words.originName({ kind: "originPlane", plane: p });
+      return `${words.stepName(ref.step)} · ${part}`;
+    }
   }
 }
 

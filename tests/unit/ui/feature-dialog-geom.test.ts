@@ -97,7 +97,9 @@ describe("a pick becomes the reference a step stores, at once", () => {
 
   it("a face, an edge or a sketch element through the host's lookup, when it fits the field", () => {
     expect(pickGeomRef({ kind: "face", bodyId: "b1", faceId: 3 }, "plane", host())).toEqual({ ok: true, geom: { kind: "bodyFace", face: { body: "b1", face: "f2:face3" } } });
-    expect(pickGeomRef({ kind: "face", bodyId: "b1", faceId: 3 }, "point", host())).toEqual({ ok: false, refusal: "wrongKind" });
+    // A face can be a point (the centre of a sphere or torus; the engine refuses any other face for the step), never a curve.
+    expect(pickGeomRef({ kind: "face", bodyId: "b1", faceId: 3 }, "point", host())).toEqual({ ok: true, geom: { kind: "bodyFace", face: { body: "b1", face: "f2:face3" } } });
+    expect(pickGeomRef({ kind: "face", bodyId: "b1", faceId: 3 }, "curve", host())).toEqual({ ok: false, refusal: "wrongKind" });
     expect(pickGeomRef({ kind: "edge", bodyId: "b1", edgeId: 2 }, "axis", host())).toEqual({ ok: true, geom: { kind: "bodyEdge", edge: { body: "b1", edge: "f2:edge2" } } });
     expect(pickGeomRef({ kind: "edge", bodyId: "b1", edgeId: 2 }, "plane", host())).toEqual({ ok: false, refusal: "wrongKind" });
     expect(pickGeomRef({ kind: "sketch", sketchId: "f1", entityId: 1 }, "curve", host())).toEqual({ ok: false, refusal: "unknown" });

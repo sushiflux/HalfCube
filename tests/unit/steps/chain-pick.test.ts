@@ -178,6 +178,7 @@ describe("the links as stored", () => {
       kindWord: (kind: "vertex" | "edge" | "face") => kind,
       originName: () => "origin",
       sketchName: (sketch: string, element: string) => `${sketch} · ${element}`,
+      systemPartName: (step: string, part: string) => `${step}, ${part}`,
     };
     expect(chainTexts([line("l1"), edge("e1")], words)).toEqual(["1 · f1 · l1", "2 · edge · Körper b1"]);
     expect(chainTexts([], words)).toEqual([]);

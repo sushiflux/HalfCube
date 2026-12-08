@@ -28,7 +28,7 @@ double profileDepth(double pitch);
 
 // A face that lies on a cylinder, as it sits in its solid.
 struct CylinderFace {
-    gp_Pnt start;       // on the axis, at the end of the face where the face's axis begins (the start of its v range)
+    gp_Pnt start;       // on the axis, at the end of the face where the face's axis begins
     gp_Dir direction;   // the face's axis, from start towards the other end
     double length = 0;  // the extent of the face along its axis (its uv bounds), mm
     double radius = 0;  // mm
@@ -37,7 +37,8 @@ struct CylinderFace {
 
 // The cylinder a face lies on; nothing when its surface is no cylinder. `face` must be oriented as it lies in its solid
 // (model::detail::faceInSolid), so the side of the material is known. Throws what the kernel throws (Standard_Failure).
-std::optional<CylinderFace> cylinderFace(const TopoDS_Face& face);
+// against: the axis runs against the one of the kernel's cylinder (Named::against of the face, naming/face_direction.hpp).
+std::optional<CylinderFace> cylinderFace(const TopoDS_Face& face, bool against = false);
 
 // What a thread step asks for.
 struct ThreadInput {
@@ -53,6 +54,7 @@ struct ThreadInput {
     double length = 0;  // !full: mm, > 0
     double offset = 0;  // !full: mm, >= 0
     bool reversed = false;
+    bool against = false;  // Named::against of the face: which of its ends the thread starts at stays with the name of the face
     // Asked after the kernel has read the face; when it answers true, placeThread throws EngineError(cancelled). Empty: never.
     CancelCheck cancelled;
 };

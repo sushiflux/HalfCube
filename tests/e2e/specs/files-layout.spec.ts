@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect as pwExpect, test as pwTest, type Locator, type Page } from "@playwright/test";
-import { launchElectron } from "../support/electron-app.ts";
+import { launchElectron, sizeWindow } from "../support/electron-app.ts";
 import {
   expect,
   fileMenu,
@@ -196,8 +196,7 @@ for (const lang of ["en", "de"] as const satisfies readonly Lang[]) {
     const launched = await launchElectron({ language: lang });
     cleanups.push(() => launched.close());
     const page = await startMain(launched, lang);
-    await launched.app.evaluate(({ BrowserWindow }, width) => BrowserWindow.getAllWindows()[0]?.setSize(width, 900), NARROWEST_WIDTH);
-    await pwExpect.poll(() => page.evaluate(() => window.outerWidth)).toBeLessThanOrEqual(NARROWEST_WIDTH + 2);
+    await sizeWindow(launched.app, page, NARROWEST_WIDTH, 900);
     const targets = layoutTargets(page);
     const before = await snapshot(page, targets);
 
@@ -265,9 +264,8 @@ for (const lang of ["en", "de"] as const satisfies readonly Lang[]) {
     mkdirSync(first.userData, { recursive: true });
     const second = await launchElectron({ language: lang, userDataFolder: first.userData });
     cleanups.push(() => second.close());
-    await second.app.evaluate(({ BrowserWindow }, width) => BrowserWindow.getAllWindows()[0]?.setSize(width, 900), NARROWEST_WIDTH);
+    await sizeWindow(second.app, second.page, NARROWEST_WIDTH, 900);
     const page = await startMain(second, lang);
-    await pwExpect.poll(() => page.evaluate(() => window.outerWidth)).toBeLessThanOrEqual(NARROWEST_WIDTH + 2);
     const dialog = page.getByTestId("recovery-dialog");
     await pwExpect(dialog).toBeVisible();
     const targets = layoutTargets(page);

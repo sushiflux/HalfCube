@@ -13,16 +13,19 @@
 // a later change turns the face so far that the stored up lies within 1 degree of its normal, the axes are chosen again by that
 // rule (the engine warns with sketch_plane_turned).
 //
-// The plane of a step is an origin plane, a planar face of a body or the plane of a construction step; the rules that tell them apart (where the
+// A sketch on a plane of a coordinate system has another rule (coordinateSystemFrame): the origin of the coordinate system is the sketch origin, and
+// the axes are those of the origin plane of the same name, carried into it (shared table tests/fixtures/engine/coordinate-system-frames.json).
+//
+// The plane of a step is an origin plane, a planar face of a body, the plane of a construction step or a plane of a coordinate system; the rules that tell them apart (where the
 // frame comes from, which steps the plane needs, what it is called) are in kinds/plane-ref.ts and re-exported here, so no caller asks
 // `plane.kind === "bodyFace"` itself.
 //
 // Pure functions, tested in Node.
 import { bodiesBefore } from "./extrude-input.ts";
 import { stepOfName } from "./kinds/geom-ref.ts";
-import { constructionPlaneRef, planeBody } from "./kinds/plane-ref.ts";
+import { constructionPlaneRef, coordinateSystemPlaneRef, planeBody } from "./kinds/plane-ref.ts";
 import { stepProblems } from "./step-problems.ts";
-import type { BodyFacePlaneRef, BodyFaceRef, HalfCubeDocument, PlaneRef, Vec3 } from "./types.ts";
+import type { BodyFacePlaneRef, BodyFaceRef, CoordinateSystemPlaneRef, HalfCubeDocument, PlaneRef, Vec3 } from "./types.ts";
 
 /** One degree: the tolerance of "horizontal" and of an up direction that has turned onto the normal. */
 const COS_1_DEG = Math.cos(Math.PI / 180);
@@ -85,6 +88,24 @@ export function faceSketchFrame(point: Vec3, normal: Vec3, up: Vec3): { frame: S
   return { frame: { origin: scale(n, dot(n, point)), u, v, normal: n }, turned };
 }
 
+/**
+ * The frame of a sketch on a plane of a coordinate system, from the frame the engine reports for that step (StepStatus.frame: its origin, u = X,
+ * v = Y, normal = Z): xy has u X, v Y, normal Z; xz u X, v Z, normal -Y; yz u Y, v Z, normal X. All three are right-handed and have the origin of the
+ * coordinate system as their origin.
+ */
+export function coordinateSystemFrame(system: SketchFrame, part: CoordinateSystemPlaneRef["part"]): SketchFrame {
+  const { origin, u: x, v: y, normal: z } = system;
+  switch (part) {
+    case "xy":
+      return { origin, u: x, v: y, normal: z };
+    case "xz":
+      // Written as 0 - y so that an axis component of 0 does not become -0.
+      return { origin, u: x, v: z, normal: sub({ x: 0, y: 0, z: 0 }, y) };
+    case "yz":
+      return { origin, u: y, v: z, normal: x };
+  }
+}
+
 /** The plane of a new sketch on a body face with this outward normal (the up direction of the rule stored with it). */
 export function bodyFacePlane(face: BodyFaceRef, normal: Vec3): BodyFacePlaneRef {
   return { kind: "bodyFace", face: { body: face.body, face: face.face }, up: defaultSketchUp(normal) };
@@ -104,7 +125,7 @@ export function copiedSketchPlane(source: PlaneRef, checkFace: (face: BodyFaceRe
       return constructionPlaneRef(source.step, source.up);
     // A plane of a coordinate system has the axes of the coordinate system; nothing to check or carry over.
     case "coordinateSystem":
-      return { kind: "coordinateSystem", step: source.step, part: source.part };
+      return coordinateSystemPlaneRef(source.step, source.part);
     case "bodyFace": {
       const checked = checkFace(source.face);
       return checked.kind === "bodyFace" ? { ...checked, face: { ...source.face }, up: { ...source.up } } : checked;
@@ -148,4 +169,4 @@ export function sketchPlaneProblems(doc: Pick<HalfCubeDocument, "timeline" | "co
   return stepProblems(doc, "sketch");
 }
 
-export { isOriginPlane, planeBody, planeConstructionStep, planeKey, planeNeedsFrame, planeNeeds, planeRefs, constructionPlaneRef, usableUp } from "./kinds/plane-ref.ts";
+export { isOriginPlane, planeBody, planeConstructionStep, planeKey, planeNeedsFrame, planeNeeds, planeRefs, constructionPlaneRef, coordinateSystemPlaneRef, usableUp } from "./kinds/plane-ref.ts";

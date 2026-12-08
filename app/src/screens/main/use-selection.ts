@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { keysBelongToTarget } from "../../ui/typing-target.ts";
 import type { Region } from "../../viewport/region-select.ts";
-import { ALL_SELECT_FILTERS, combineMode, combineSelection, countFilters, countSelection, toggleFilter, type SelectFilter, type SelectFilterKey, type SelectionCounts } from "../../viewport/select-model.ts";
+import { ALL_SELECT_FILTERS, combineMode, combineSelection, countSelection, filtersRestrict, toggleFilter, type SelectFilter, type SelectFilterKey, type SelectionCounts } from "../../viewport/select-model.ts";
 import { refKey, type EntityRef, type HitStackInfo, type Viewport } from "../../viewport/types.ts";
 import { BRUSH_DEFAULT, nextSelectTool, selectKeyAction, stepBrush, type SelectTool } from "./select-bar-model.ts";
 import { brushRadiusFor, extendPath, frameLook, regionOf, startPath, type DragPath, type FrameLook } from "./select-region-model.ts";
@@ -347,7 +347,7 @@ export function useSelection({ viewport, enabled, content }: UseSelectionOptions
     selection,
     select: commit,
     filterMenuToken,
-    restricted: countFilters(filter) < 5 || through,
+    restricted: filtersRestrict(filter) || through,
   };
 }
 

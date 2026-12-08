@@ -8,7 +8,12 @@
 //     intersection: where two selected faces meet at an angle the offset faces are mitered into a sharp edge. Measured 2026-12-03
 //     on a plate with an edge, a hollow cylinder, a sphere cap and a face with a hole: the volume agrees with the formula to 1e-9
 //     (the arc join rounds the corners, BRepOffsetAPI_MakeThickSolid's simple algorithm gives wrong volumes at an edge).
-//   - Faces that do not touch along an edge are separate groups, each thickened on its own; the tool body holds one solid per group.
+//   - That offset needs the border of the faces to cross every such edge squarely. Where it does not (the top and a side of a box whose
+//     neighbouring vertical edge is rounded, of a slot), the solid is put together from pieces: features/thicken_pieces.hpp.
+//   - It also needs the offset faces to keep their outline: an edge that shrinks to nothing, or a border that runs into a hole, is found
+//     beforehand and refused (features/thicken_net.hpp).
+//   - Faces that do not touch along an edge are separate groups, each thickened on its own; the tool body holds one solid per group. Solids
+//     that grow into each other (top and bottom of a plate, each by more than half of it) are refused; solids that only touch are not.
 //   - Both sides: the shell is first shifted by half the thickness against its normals (an offset shape), then thickened by the whole
 //     thickness. Measured exact (a plate, an L, a sphere cap).
 //   - The kernel answers a thickness larger than the radius of curvature on the side it grows to (an inward offset of a small
@@ -16,15 +21,17 @@
 //     of every face and refused as thicken_failed with the radius.
 //   - A positive offset comes back as a solid whose shell points inward (negative volume); it is turned the right way round
 //     (BRepLib::OrientClosedSolid).
-//   - The plausibility volume (mean of both areas x thickness) is exact for flat faces and straight edges except at a corner where three
-//     or more selected faces meet: there it misses up to a share of thickness^3 (a mitred cube corner: half of it), which the
-//     tolerance of the expectation allows per corner.
+//   - The volume the result must have is worked out from the faces and the edges between them (volumeBetween in features/thicken_net.hpp),
+//     exactly for planes, cylinders, cones, spheres and tori that meet smoothly, along straight edges or along circles around their axis.
+//     For other sets it is the mean of the base and offset areas x thickness, which misses a share of thickness^3 at a corner where three or
+//     more selected faces meet and along a curved edge between two of them; the tolerance of the expectation allows for both.
 //
 // Names (the step id in front of every one, f5:...; <face> and <edge> are the persistent names of the selected face and of its edge on
 // the body, so a reference to the result follows the body's names):
 //   f5:base:<face>    the face the thickening grows from (against the normal for both sides, otherwise the selected face itself)
 //   f5:offset:<face>  the face it grows to
 //   f5:wall:<edge>    the wall along a free edge of the selected faces (an edge only one selected face has)
+//   f5:end:<edge>     the step at an end of an edge between two selected faces, where it lies in the plane of no wall
 //   the rest (edges, vertices, a wall the kernel gave no edge for) is named after its neighbours: f5:edge:<a>|<b>, f5:vertex:...
 // A face the kernel cut into pieces gives each piece its name with #1, #2 ... by position (naming/carry.hpp).
 #pragma once
@@ -52,7 +59,7 @@ struct Params {
 
 struct Outcome {
     std::optional<model::BodyShape> tool;  // missing when the step failed
-    // What the tool must be: the volume from the areas of its base and offset faces (the measure of the solid between them), and the
+    // What the tool must be: the volume worked out from the faces, or estimated from the areas of its base and offset faces, and the
     // number of solids. Handed to checkTool by the caller.
     kernel::Expectation expect;
     std::optional<protocol::Problem> problem;

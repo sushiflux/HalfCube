@@ -11,34 +11,55 @@
 import type { DialogOwner } from "../../commands/workspace.ts";
 import { angleNumberText, lengthNumberText } from "../../document/display.ts";
 import type { NameScope } from "../../document/expression-input.ts";
-import { parseValueInput } from "../../document/expression-input.ts";
+import { parseScalarInput, parseValueInput } from "../../document/expression-input.ts";
 import type { QuantityParse } from "../../document/quantity.ts";
-import type { ConstructionAxisFeature, ConstructionPlaneFeature, ConstructionPointFeature, DocumentSettings, GeomRef, Quantity } from "../../document/types.ts";
+import type { ConstructionAxisFeature, ConstructionPlaneFeature, ConstructionPointFeature, DocumentSettings, GeomRef, Quantity, Scalar } from "../../document/types.ts";
 import type { Problem } from "../../engine/generated/protocol.ts";
 import { nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
 import type { HalfCubeModel } from "../../model/editors.ts";
+import { positionProblem } from "./datum-dialog.ts";
 import { DatumEditor, datumDeps, type DatumEditorDeps, type DatumFeature, type DatumView } from "./datum-editor.ts";
 import {
   axisDefinition,
   formOfAxis,
   formOfPlane,
   formOfPoint,
+  hasPath,
   isAxisMethod,
   isPlaneMethod,
   planeDefinition,
   pointDefinition,
   toggleOriginPoint,
   valueOf,
+  START_EXTRAS,
+  type DatumExtras,
   type DatumForm,
   type DatumMethod,
+  type DatumNumber,
+  type DatumNumberKind,
   type DatumRefs,
-  type SlotKey,
+  type PathMode,
+  type RefKey,
 } from "./methods.ts";
 
 export type DatumType = DatumFeature["type"];
 
 /** Why the dialog shows a failure: the engine refused OK, or did not answer. */
 export type DatumFailure = { kind: "rejected"; problem: Problem } | { kind: "engine"; error: Error } | { kind: "invalid"; message: string };
+
+/** A typed number read: a quantity (length, angle) or a plain number (the share of a path), or why it does not read. */
+export type DatumNumberParse = { ok: true; value: DatumNumber } | Extract<QuantityParse, { ok: false }>;
+
+/** The most crossings a user can choose by number (a limit of the field, not of the engine, which names the real count when there are fewer). */
+const MAX_WHICH = 9999;
+
+/** A typed number of a crossing, counted from 1: the whole number, or null. */
+export function parseWhich(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return n >= 1 && n <= MAX_WHICH ? n : null;
+}
 
 export interface DatumState {
   phase: "idle" | "dialog";
@@ -51,7 +72,12 @@ export interface DatumState {
   /** The text of the number field (distance or angle); "" for a method without a number. */
   text: string;
   /** The text read as the method's value; null for a method without a number. */
-  value: QuantityParse | null;
+  value: DatumNumberParse | null;
+  /** What the method has besides references and the one number: the way the position along a path is given, the path turned round, which crossing (from 0). */
+  extras: DatumExtras;
+  /** The text of the number of the crossing (counted from 1) and whether it reads; only the ways with several crossings show it. */
+  whichText: string;
+  whichOk: boolean;
   /** The user typed in the field or tried OK: only then does a value that is not valid show red. */
   touched: boolean;
   /** What the engine said about the current values. */
@@ -85,15 +111,22 @@ const idle = (): DatumState => ({
   refs: {},
   text: "",
   value: null,
+  extras: START_EXTRAS,
+  whichText: "1",
+  whichOk: true,
   touched: false,
   view: IDLE_VIEW,
   confirming: false,
   failure: null,
 });
 
-/** The text a stored value is shown as: its formula, or the number in the document unit (lengths) or in degrees (angles). */
-export function valueText(value: Quantity, kind: "length" | "angle", settings: DocumentSettings, decimalComma: boolean): string {
+/** The text a stored value is shown as: its formula, or the number in the document unit (lengths), in degrees (angles) or as it is (a share). */
+export function valueText(value: Quantity | Scalar, kind: DatumNumberKind, settings: DocumentSettings, decimalComma: boolean): string {
   if (value.expression !== undefined) return value.expression;
+  if (kind === "scalar") {
+    const text = Number(value.value.toFixed(6)).toString();
+    return decimalComma ? text.replace(".", ",") : text;
+  }
   return kind === "length" ? lengthNumberText(value.value, settings, decimalComma) : angleNumberText(value.value, settings, decimalComma);
 }
 
@@ -104,7 +137,7 @@ export class DatumCommand {
   private offEditor: (() => void) | null = null;
   private releaseDialog: (() => void) | null = null;
   /** The text the field was given by the program and the value it stands for (a rounded display must not change the value). */
-  private baseline: { text: string; value: Quantity } | null = null;
+  private baseline: { text: string; value: DatumNumber } | null = null;
   /** The step being edited, as the document had it (name, eye, component and switch stay). */
   private base: DatumFeature | null = null;
 
@@ -165,8 +198,45 @@ export class DatumCommand {
     this.push();
   }
 
+  /** The path of a way along a path (the links in click order, see steps/common/chain-pick.ts); an empty list takes it out. */
+  setPath(chain: readonly GeomRef[]): void {
+    if (!this.active) return;
+    const refs = { ...this.state.refs };
+    if (chain.length > 0) refs.path = [...chain];
+    else delete refs.path;
+    this.set({ refs, failure: null });
+    this.push();
+  }
+
+  /** How the position along a path is given: the number starts again with the start of that mode (a share of 0.5, a distance of 10 mm). */
+  setPosition(mode: PathMode): void {
+    const { method, extras } = this.state;
+    if (!this.active || method === null || !hasPath(method) || extras.position === mode) return;
+    const spec = valueOf(method, mode);
+    if (!spec) return;
+    const text = valueText(spec.start, spec.kind, this.options.settings(), this.options.decimalComma);
+    this.baseline = { text, value: spec.start };
+    this.set({ extras: { ...extras, position: mode }, text, value: { ok: true, value: spec.start }, touched: false, failure: null });
+    this.push();
+  }
+
+  /** The path turned round before the position is measured. */
+  setFlip(flip: boolean): void {
+    if (!this.active) return;
+    this.set({ extras: { ...this.state.extras, flip }, failure: null });
+    this.push();
+  }
+
+  /** The number of the crossing as typed (counted from 1); a text that is no whole number from 1 leaves the step as it was and turns the field red. */
+  setWhichText(text: string): void {
+    if (!this.active) return;
+    const n = parseWhich(text);
+    this.set({ whichText: text, whichOk: n !== null, ...(n !== null ? { extras: { ...this.state.extras, which: n - 1 } } : {}), failure: null });
+    if (n !== null) this.push();
+  }
+
   /** A reference chosen in the view (or cleared with null). A failure of OK belongs to the old values and goes. */
-  setRef(key: SlotKey, geom: GeomRef | null): void {
+  setRef(key: RefKey, geom: GeomRef | null): void {
     if (!this.active) return;
     const refs = { ...this.state.refs };
     if (geom) refs[key] = geom;
@@ -188,6 +258,9 @@ export class DatumCommand {
       this.set({ touched: true });
       return false;
     }
+    // A crossing number that does not read leaves the step on the last number that did; storing it would hide the red field. The same for a
+    // position outside its range. The dialog already shows both without the field being touched.
+    if (!this.state.whichOk || positionProblem(this.state) !== null) return false;
     this.set({ confirming: true, failure: null });
     const outcome = await editor.commit();
     if (editor !== this.editor) return false;
@@ -220,14 +293,14 @@ export class DatumCommand {
 
   /** The step the current values make, or null while they are not complete. */
   feature(): DatumFeature | null {
-    const { featureId, name, method, refs, value } = this.state;
+    const { featureId, name, method, refs, value, extras } = this.state;
     if (featureId === null || name === null || method === null) return null;
     const quantity = value === null ? null : value.ok ? value.value : undefined;
     if (quantity === undefined) return null;
     const head = { id: featureId, name, component: this.base?.component ?? ROOT_COMPONENT, visible: this.base?.visible ?? true, ...(this.base?.suppressed ? { suppressed: true as const } : {}) };
     if (isPlaneMethod(method)) {
       if (this.options.type !== "constructionPlane") return null;
-      const definition = planeDefinition(method, refs, quantity);
+      const definition = planeDefinition(method, refs, quantity, extras);
       return definition ? ({ ...head, type: "constructionPlane", definition } satisfies ConstructionPlaneFeature) : null;
     }
     if (isAxisMethod(method)) {
@@ -236,7 +309,7 @@ export class DatumCommand {
       return definition ? ({ ...head, type: "constructionAxis", definition } satisfies ConstructionAxisFeature) : null;
     }
     if (this.options.type !== "constructionPoint") return null;
-    const definition = pointDefinition(method, refs);
+    const definition = pointDefinition(method, refs, quantity, extras);
     return definition ? ({ ...head, type: "constructionPoint", definition } satisfies ConstructionPointFeature) : null;
   }
 
@@ -254,11 +327,24 @@ export class DatumCommand {
   }
 
   private open(mode: "create" | "edit", featureId: string, name: string, form: DatumForm): void {
-    const spec = valueOf(form.method);
+    const extras: DatumExtras = { ...START_EXTRAS, ...form.extras };
+    const spec = valueOf(form.method, extras.position);
     const settings = this.options.settings();
     const text = spec && form.value ? valueText(form.value, spec.kind, settings, this.options.decimalComma) : "";
     this.baseline = spec && form.value ? { text, value: form.value } : null;
-    this.state = { ...idle(), phase: "dialog", mode, featureId, name, method: form.method, refs: { ...form.refs }, text, value: spec ? this.readWith(text, featureId, form.method) : null };
+    this.state = {
+      ...idle(),
+      phase: "dialog",
+      mode,
+      featureId,
+      name,
+      method: form.method,
+      refs: { ...form.refs },
+      text,
+      value: spec ? this.readWith(text, featureId, form.method, extras.position) : null,
+      extras,
+      whichText: String(extras.which + 1),
+    };
     const editor = new DatumEditor<DatumFeature>(this.options.deps ?? datumDeps(this.model), featureId, mode === "edit", this.feature());
     this.editor = editor;
     this.offEditor = editor.subscribe(() => {
@@ -271,18 +357,20 @@ export class DatumCommand {
     this.editor?.set(this.feature());
   }
 
-  private read(text: string): QuantityParse | null {
-    const { featureId, method } = this.state;
-    return featureId === null || method === null ? null : this.readWith(text, featureId, method);
+  private read(text: string): DatumNumberParse | null {
+    const { featureId, method, extras } = this.state;
+    return featureId === null || method === null ? null : this.readWith(text, featureId, method, extras.position);
   }
 
-  private readWith(text: string, featureId: string, method: DatumMethod): QuantityParse | null {
-    const spec = valueOf(method);
+  private readWith(text: string, featureId: string, method: DatumMethod, mode: PathMode): DatumNumberParse | null {
+    const spec = valueOf(method, mode);
     if (!spec) return null;
     // Text the program wrote itself is not read again: showing 40 mm as 1.575 in must not turn it into 40.005 mm.
     if (this.baseline && text === this.baseline.text) return { ok: true, value: this.baseline.value };
-    const scope = this.options.scope?.(featureId, spec.field);
-    return parseValueInput(text, { kind: spec.kind, sign: "any", settings: this.options.settings(), decimalComma: this.options.decimalComma, ...(scope ? { scope } : {}) });
+    // The path of the field in the definition names the formula slot ("position/fraction"), as documentScope reads it.
+    const scope = this.options.scope?.(featureId, spec.path);
+    const common = { sign: "any" as const, settings: this.options.settings(), decimalComma: this.options.decimalComma, ...(scope ? { scope } : {}) };
+    return spec.kind === "scalar" ? parseScalarInput(text, common) : parseValueInput(text, { kind: spec.kind, ...common });
   }
 
   private close(): void {

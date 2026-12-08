@@ -1,5 +1,6 @@
 #include "features/rib_ops.hpp"
 
+#include "kernel/curve_length.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/shape_tools.hpp"
@@ -19,7 +20,6 @@
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
-#include <GCPnts_AbscissaPoint.hxx>
 #include <GProp_GProps.hxx>
 #include <Geom_Circle.hxx>
 #include <Geom_Curve.hxx>
@@ -69,7 +69,7 @@ std::optional<EdgeEnds> endsOf(const TopoDS_Edge& e) {
         if (r.da.Magnitude() < 1e-12 || r.db.Magnitude() < 1e-12) return std::nullopt;
         r.da.Normalize();
         r.db.Normalize();
-        r.length = GCPnts_AbscissaPoint::Length(c);
+        r.length = kernel::curveLength(c);
         if (!(r.length > 0.0)) return std::nullopt;
         return r;
     } catch (const Standard_Failure&) {
@@ -80,7 +80,8 @@ std::optional<EdgeEnds> endsOf(const TopoDS_Edge& e) {
 Piece pieceOf(const SketchEdge& s, const EdgeEnds& e, bool reversed) {
     Piece p;
     p.id = s.curve;
-    p.edge = s.edge;
+    // The direction in the chain is `reversed`, so the edge itself runs along its curve.
+    p.edge = TopoDS::Edge(s.edge.Oriented(TopAbs_FORWARD));
     p.reversed = reversed;
     p.from = reversed ? e.b : e.a;
     p.to = reversed ? e.a : e.b;
@@ -107,9 +108,7 @@ Middle middleOf(const Chain& chain) {
             const BRepAdaptor_Curve c(p.edge);
             const double local = std::clamp(half - before, 0.0, p.length);
             const double s = p.reversed ? p.length - local : local;
-            double u = c.FirstParameter() + (c.LastParameter() - c.FirstParameter()) * (s / p.length);
-            const GCPnts_AbscissaPoint at(c, s, c.FirstParameter());
-            if (at.IsDone()) u = at.Parameter();
+            const double u = kernel::parameterAtLength(c, s, c.FirstParameter()).value_or(c.FirstParameter() + (c.LastParameter() - c.FirstParameter()) * (s / p.length));
             Middle m;
             gp_Vec d;
             c.D1(u, m.point, d);
@@ -640,7 +639,8 @@ Chain makeChain(const std::vector<SketchEdge>& curves, const std::string& sketch
         if (!ends.back()) return fail("the curve " + c.curve + " of sketch " + sketchId + " has no length or no direction at one of its ends.");
     }
     std::deque<Piece> chain;
-    chain.push_back(pieceOf(curves[0], *ends[0], false));
+    // The chain runs the way its first curve does: the orientation of a body edge says which way that is (naming/edge_direction.hpp).
+    chain.push_back(pieceOf(curves[0], *ends[0], curves[0].edge.Orientation() == TopAbs_REVERSED));
     std::vector<bool> used(curves.size(), false);
     used[0] = true;
     for (bool progress = true; progress;) {

@@ -88,7 +88,7 @@ struct ResolvedCurve {
     // orientation it has in one face of the body, which a change elsewhere on the body can turn round).
     std::optional<TopoDS_Edge> edge;
     std::optional<protocol::Problem> problem;
-    std::string key;  // the curve as exact text (name, ends and middle), or the problem: equal text = equal curve
+    std::string key;  // the curve as exact text (name, points, the shape of a spline), or the problem: equal text = equal curve
 
     bool found() const { return !problem; }
 };
@@ -168,6 +168,12 @@ FoundParts findBodyParts(const std::string& body, const std::vector<std::string>
 // but a problem names the field as it is (site.field, "face"), not as a list element ("face[0]").
 FoundParts findBodyPart(const std::string& body, const std::string& name, naming::RefKind kind, naming::RefUse use, const StepContext& ctx,
                         const GeomSite& site);
+
+// A problem about a stored reference to a part of a body that was found but cannot serve (reference_unsuitable, face_not_planar):
+// refs [body, name], and Problem.reference naming the step, the field and the stored name like reference_lost does, so the step's
+// dialog can mark the field. code: protocol::problem::k...; message: the whole sentence.
+protocol::Problem partProblem(const char* code, const std::string& message, const GeomSite& site, naming::RefKind kind, const std::string& body,
+                              const std::string& name);
 
 // A single reference (RefUse::Single) to a face whose role exists only as a set (StepData::setOnlyRole: the flanks, root and ends of a
 // modelled thread, naming rule 6): reference_unsuitable with refs [body, name] and Problem.reference naming the step and field, whether

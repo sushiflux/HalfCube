@@ -335,6 +335,11 @@ for (const renderer of ["auto", "webgl2"] as const) {
       test.setTimeout(120_000);
       const { page } = app;
       await openDemo(app, { renderer, panel: false });
+      // The far edge of a plane lies a sixth of the view's height from the axis, so a third of the height from its top: at a height that is no multiple of
+      // three it falls inside a row of pixels. The picture of a moving camera (4 samples per pixel) covers such a pixel in steps of a quarter,
+      // the rest image (16 shifted frames) in finer ones: up to 14 levels along the whole line that say nothing about its look. At this size
+      // the edge falls on the border of two rows.
+      await page.setViewportSize({ width: 1440, height: 864 });
       await emptyScene(page, true);
       // A top view: the X axis runs along one row of pixels, the planes' frames along rows and columns (the others are edge-on).
       await setView(page, { target: [0, 0, 0], azimuth: 0, elevation: Math.PI / 2, distance: 300 });

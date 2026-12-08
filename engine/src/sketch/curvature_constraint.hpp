@@ -1,11 +1,11 @@
-// Curvature continuity (G2) where two curves meet: an own planegcs row (decision E42: curvature to
-// B-splines through our own constraint class). Internal to the sketch solver; includes planegcs, never included by code outside
+// Curvature continuity (G2) where two curves meet: an own planegcs row (planegcs
+// has none for the curvature of a B-spline). Internal to the sketch solver; includes planegcs, never included by code outside
 // src/sketch.
 //
 // The row. The curvature vector at the end of a curve C is K = (C'' - (C''.t) t) / |C'|^2 with t = C' / |C'|; it does not depend on
 // the direction the curve runs. The residual is r = (K_a - K_b) . n, n the normal of the shared tangent at the joint. The tangent
 // itself is held by a second row, as a tangent constraint at a shared end point holds it (the locked angle 0 or pi), so a curvature
-// constraint gives the solver two rows. Two arcs are not joined by this row but by the shared end point and concentric (E42): two arcs
+// constraint gives the solver two rows. Two arcs are not joined by this row but by the shared end point and concentric: two arcs
 // with the same curvature at a smooth joint lie on one circle, and "equal radius + tangent" would also let an S-curve through, whose
 // curvature changes its sign at the joint.
 //
@@ -71,7 +71,7 @@ private:
 // How the solver maps a curvature constraint as the sketch stands.
 enum class CurvatureForm {
     NoJoint,        // the curves do not end at one point, or one has no ends (circle, ellipse, closed spline): sketch_unsupported
-    ArcArc,         // two arcs: the shared end point and concentric (E42)
+    ArcArc,         // two arcs: the shared end point and concentric
     LineAndCurved,  // a line and an arc, ellipse arc or conic: their curvature is never equal, the constraint is conflicting
     Row,            // the tangent row and ConstraintCurvatureJoint
 };

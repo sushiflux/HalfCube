@@ -6,23 +6,23 @@
 //     (StepStatus.frame), which sketch.solve needs sent along;
 //   - which earlier steps it cannot exist without: the step that makes the body and the step the face name starts with, or the
 //     construction step or the coordinate system;
-//   - what it is called: the body a face belongs to, or the construction step.
+//   - what it is called: the body a face belongs to, or the construction step or coordinate system.
 //
 // Pure functions, run in Node.
-import type { PlaneRef, Vec3 } from "../types.ts";
+import type { CoordinateSystemPlaneRef, PlaneRef, Vec3 } from "../types.ts";
 import { stepOfName } from "./geom-ref.ts";
 
 /** An origin plane: its frame is fixed and the engine needs nothing sent. */
 export const isOriginPlane = (plane: PlaneRef): plane is Extract<PlaneRef, { kind: "originPlane" }> => plane.kind === "originPlane";
 
-/** A plane whose frame the engine works out at every rebuild (StepStatus.frame): a body face or a construction plane. */
+/** A plane whose frame the engine works out at every rebuild (StepStatus.frame): a body face, a construction plane or a plane of a coordinate system. */
 export const planeNeedsFrame = (plane: PlaneRef): boolean => plane.kind !== "originPlane";
 
 /** The body whose face the plane is, or null for an origin plane and a construction plane. */
 export const planeBody = (plane: PlaneRef): string | null => (plane.kind === "bodyFace" ? plane.face.body : null);
 
-/** The construction step whose plane this is, or null. */
-export const planeConstructionStep = (plane: PlaneRef): string | null => (plane.kind === "construction" ? plane.step : null);
+/** The construction step whose plane this is (a construction plane or a coordinate system), or null. */
+export const planeConstructionStep = (plane: PlaneRef): string | null => (plane.kind === "construction" || plane.kind === "coordinateSystem" ? plane.step : null);
 
 /**
  * The earlier steps the plane cannot exist without: for a face the step that makes the body and the step the face name starts with, for a
@@ -52,6 +52,11 @@ export function planeKey(plane: PlaneRef): string {
 /** The plane of a new step on the plane of an earlier construction step, with the up direction the rule for a new sketch stores. */
 export function constructionPlaneRef(step: string, up: Vec3): PlaneRef {
   return { kind: "construction", step, up: { ...up } };
+}
+
+/** The plane of a new step on a plane of an earlier coordinate system: it has that system's axes, so no up direction is stored. */
+export function coordinateSystemPlaneRef(step: string, part: CoordinateSystemPlaneRef["part"]): CoordinateSystemPlaneRef {
+  return { kind: "coordinateSystem", step, part };
 }
 
 const finite = (a: Vec3): boolean => Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.z);

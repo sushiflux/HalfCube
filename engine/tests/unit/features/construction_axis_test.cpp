@@ -128,6 +128,7 @@ TEST_CASE("construction axis: two points in one place, a lost corner and a point
                                                     twoPoints("f5", vertexRef("b1", "f2:end:p9"), {{"kind", "originPoint"}})})));
     REQUIRE(r.header["type"] == "modelResult");
     CHECK(problemOf(r, "f3") == "datum_degenerate");
+    CHECK(stepResult(r, "f3")["problem"]["reason"] == "axis_points_coincide");
     CHECK(stepResult(r, "f3")["problem"]["values"]["distance"].get<double>() == doctest::Approx(0.0));
     CHECK(stepResult(r, "f3")["problem"]["message"].get<std::string>().find("two points lie in one place") != std::string::npos);
     CHECK(stepResult(r, "f3")["problem"]["refs"] == Json::array({"f3"}));

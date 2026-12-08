@@ -16,7 +16,7 @@ import {
   cameraBasis, DEFAULT_FOV_Y, defaultView, easeInOutCubic, fitBounds, focalPlanePoint, homeView, interpolateView, isOrthographic, levelView,
   orbitInMode, orthographicDepthRange, panByPixels, pixelsPerWorldAt, poseOfView, screenRay, startDirectionView, tanHalfFov, viewAfterAxisClick, viewAfterTip, viewAfterTurn, viewFromAxis, viewOfPose,
   viewFromOppositeSide, viewsAreEqual, withProjection, withRoll, worldToScreen, zoomAbout,
-  axisOfViewName, type AxisKey, type Lens, type StandardViewName, type StartDirection, type TipDirection, type TurnDirection, type ViewState,
+  axisOfViewName, type AxisKey, type Lens, type Ray, type StandardViewName, type StartDirection, type TipDirection, type TurnDirection, type ViewState,
 } from "./camera.ts";
 import {
   arcScaleOfLevel, bodyBounds, bodyEdgeSegments, buildFaceIndex, copyTriangles, largestPixelScale, nextArcLevel, originPlaneFrame, planeNormal, planeToWorld, segmentBounds,
@@ -28,7 +28,9 @@ import { boundsCenter, boundsRadius, distance, dot, emptyBounds, expandBounds, i
 import { classifyPointerDrag, classifyWheel, wheelDeltaInPixels, wheelZoomFactor, zoomEaseStep, type Modifiers, type NavigationPreset, type WheelZoomDirection } from "./navigation.ts";
 import { choosePick, nearestSegment, nearOwners, nearPoints, rayHitsBounds, rayMesh, rayMeshAll, rayPlane, VERTEX_PICK_PX, type PickCandidate, type PointHit } from "./picking.ts";
 import { constructionCandidates, constructionHits, type ConstructionPickable } from "./construction-pick.ts";
-import { isOriginPointStepId, ORIGIN_POINT_STEP_ID, originAxisOfStepId, originAxisStepId } from "./construction.ts";
+import { datumCamera, isOriginPointStepId, ORIGIN_POINT_STEP_ID, originAxisOfStepId, originAxisStepId } from "./construction.ts";
+import { fieldAsksForPlanes, fieldTakesPlanes, nextReveal, pickableItems, splitCoordinateSystems, systemOfRef, systemsUnderRay, type RevealInput } from "./coordinate-system-view.ts";
+import { crossingScreenMarks, sameCrossingMarks, type CrossingMarks } from "./crossing-marks.ts";
 import { ConstructionView } from "./three-construction.ts";
 import { ThreadView } from "./three-thread.ts";
 import type { CosmeticThread } from "./thread-cosmetic.ts";
@@ -65,10 +67,12 @@ import { ThreeSketchLayer } from "./sketch/three-sketch-layer.ts";
 import type { SketchLayer } from "./sketch/types.ts";
 import {
   planeIds, refKey, refsEqual, type BackendInfo, type BodyData, type CameraPose, type DirectionLock, type DisplayStyle, type EntityRef, type FitTarget, type FrameStats, type GraphicsEvent, type OrbitMode, type OriginHover, type OriginInfo, type OriginParts, type PickKind, type PickResult, type Projection,
-  type AnalysisContent, type AnalysisSurface, type ExtrudeHandle, type HitStackInfo, type MoveHandlesData, type RegionDragEvent, type PlaneFrame, type PlaneId, type PlanePoint, type PreviewData, type SurfaceHit, type ProfileData, type ProfileOptions, type RendererRequest, type SketchData, type PaneViewport, type ViewportEvents, type ViewportOptions,
+  type AnalysisContent, type AnalysisSurface, type ExtrudeHandle, type HitStackInfo, type MoveHandlesData, type OverlayMarks, type RegionDragEvent, type PlaneFrame, type PlaneId, type PlanePoint, type PreviewData, type SurfaceHit, type ProfileData, type ProfileOptions, type RendererRequest, type SketchData, type PaneViewport, type ViewportEvents, type ViewportOptions,
 } from "./types.ts";
 
 const TRANSITION_MS = 240;
+/** No coordinate system is revealed. */
+const NO_SYSTEMS: ReadonlySet<string> = new Set();
 const AXIS_NAMES = ["x", "y", "z"] as const;
 const axisIndexOf = (axis: "x" | "y" | "z"): AxisIndex => AXIS_NAMES.indexOf(axis) as AxisIndex;
 /** A selected origin axis is drawn this many plane edges to each side of the origin (the axes fade out at four). */
@@ -300,6 +304,17 @@ class ThreeViewport implements PaneViewport {
   private vertexMarkPoints: Vec3[] = [];
   /** What the host registered as pickable construction geometry (setConstructionPickables). */
   private constructionItems: readonly ConstructionPickable[] = [];
+  /**
+   * The coordinate systems whose planes the pointer reveals (coordinate-system-view.ts, nextReveal): a system is revealed while the pointer is on one of its parts,
+   * and stays so while it travels over one of its planes. The planes of a system that is not revealed are neither drawn nor picked, unless a command asks for planes.
+   */
+  private systemReveal: ReadonlySet<string> = new Set();
+  /** The hover comes from the pointer, not from the host (setHover): only the pointer reveals planes. */
+  private hoverByPointer = false;
+  /** The crossings the host named (setCrossingMarks), and what the labels over the view get of them and of the coordinate systems. */
+  private crossingMarks: CrossingMarks | null = null;
+  private overlay: OverlayMarks = { systems: [], crossings: [] };
+  private readonly overlayListeners = new Set<() => void>();
   private readonly bodyGroup = new THREE.Group();
   private readonly previewGroup = new THREE.Group();
   private readonly sketchGroup = new THREE.Group();
@@ -1356,7 +1371,7 @@ class ThreeViewport implements PaneViewport {
         // An origin axis is a pick target of its own (no step): it exists while it is drawn.
         const origin = originAxisOfStepId(ref.stepId);
         if (isOriginPointStepId(ref.stepId)) return pointDrawn(this.originState());
-        return origin !== null ? this.axisDrawn(axisIndexOf(origin)) : this.constructionItems.some((i) => i.stepId === ref.stepId);
+        return origin !== null ? this.axisDrawn(axisIndexOf(origin)) : this.constructionItems.some((i) => i.stepId === ref.stepId || i.stepId.startsWith(`${ref.stepId}:`));
       }
       case "sketchPoint": return this.sketchPointAt(ref.sketchId, ref.pointId) !== null;
       case "sketch": return this.sketches.some((s) => s.data.id === ref.sketchId && s.data.entities.some((e) => e.id === ref.entityId));
@@ -1472,6 +1487,7 @@ class ThreeViewport implements PaneViewport {
 
   setConstructionPickables(items: readonly ConstructionPickable[] | null): void {
     this.constructionItems = items ? [...items] : [];
+    this.systemReveal = new Set();
     // Picked things that are not registered any more drop out, and what is under the pointer may be another thing now.
     this.selection = this.selection.filter((r) => this.refExists(r));
     if (this.hover && !this.refExists(this.hover)) {
@@ -1490,6 +1506,71 @@ class ThreeViewport implements PaneViewport {
 
   setPickKinds(kinds: readonly PickKind[] | null): void {
     this.pickKinds = kinds ? new Set(kinds) : null;
+    // A command that accepts construction geometry asks for planes: the planes of the coordinate systems show then.
+    this.requestRender();
+  }
+
+  /**
+   * Whether the active field can take a plane: nothing restricts the picks, a sketch plane is being chosen, or the host's kinds name planes. A field for an
+   * axis or a point lists construction geometry and corners or edges but no plane, so the planes of a coordinate system are not shown and not hit for it.
+   */
+  private planesTakeable(): boolean {
+    return fieldTakesPlanes(this.pickKinds, this.planeChoice);
+  }
+
+  /** A command asks for a plane: a sketch plane is being chosen, or the active field of a dialog takes planes and construction geometry. */
+  private askingForPlanes(): boolean {
+    return fieldAsksForPlanes(this.pickKinds, this.planeChoice);
+  }
+
+  /** The systems whose planes show because of the pointer: none while the active field cannot take a plane. */
+  private revealedSystems(): ReadonlySet<string> {
+    return this.planesTakeable() ? this.systemReveal : NO_SYSTEMS;
+  }
+
+  /** The systems the hover by the pointer touches (a hover set by the host reveals nothing). */
+  private pointerTouched(): ReadonlySet<string> {
+    const step = this.hoverByPointer ? systemOfRef(this.hover) : null;
+    return step === null ? NO_SYSTEMS : new Set([step]);
+  }
+
+  /** What decides which planes of the coordinate systems a pick may hit: with a ray, also the systems the pointer travels over (no flicker from an axis onto a plane). */
+  private revealInput(ray?: Ray, basis?: ReturnType<typeof cameraBasis>): RevealInput {
+    let revealed = this.revealedSystems();
+    if (ray && basis && this.planesTakeable()) {
+      const systems = splitCoordinateSystems(this.constructionItems).systems;
+      if (systems.length > 0) revealed = nextReveal(this.systemReveal, this.pointerTouched(), systemsUnderRay(systems, ray, basis));
+    }
+    return { hover: this.hover, selection: this.selection, revealed, asking: this.askingForPlanes(), takesPlanes: this.planesTakeable() };
+  }
+
+  /** Brings the revealed systems up to date after the hover changed at the pointer position (x, y), or drops them (no position: the pointer left). */
+  private refreshReveal(at: { x: number; y: number } | null): void {
+    let next: ReadonlySet<string> = NO_SYSTEMS;
+    const systems = splitCoordinateSystems(this.constructionItems).systems;
+    if (at && systems.length > 0 && this.planesTakeable()) {
+      const basis = cameraBasis(this.view);
+      next = nextReveal(this.systemReveal, this.pointerTouched(), systemsUnderRay(systems, screenRay(this.view, this.lens, at.x, at.y, basis), basis));
+    }
+    if (next.size === this.systemReveal.size && [...next].every((step) => this.systemReveal.has(step))) return;
+    this.systemReveal = next;
+    this.requestRender();
+  }
+
+  setCrossingMarks(marks: CrossingMarks | null): void {
+    this.crossingMarks = marks;
+    this.requestRender();
+  }
+
+  overlayMarks(): OverlayMarks {
+    return this.overlay;
+  }
+
+  onOverlayMarks(listener: () => void): () => void {
+    this.overlayListeners.add(listener);
+    return () => {
+      this.overlayListeners.delete(listener);
+    };
   }
 
   /** What picking may return: the host's restriction (setPickKinds) when there is one, otherwise what the selection filters let through. */
@@ -1610,8 +1691,8 @@ class ThreeViewport implements PaneViewport {
     }
     if (filter.sketch) {
       if (this.constructionItems.length > 0) {
-        const found = constructionHits(this.constructionItems, { view: this.view, lens: this.lens, ray, x, y, basis });
-        for (const hit of [...found.point, ...found.axis, ...found.plane]) {
+        const found = constructionHits(pickableItems(this.constructionItems, this.revealInput(ray, basis)), { view: this.view, lens: this.lens, ray, x, y, basis });
+        for (const hit of [...found.point, ...found.axis, ...found.plane, ...found.systemPlane]) {
           entries.push({ ref: hit.ref, point: hit.point, depth: hit.depth, distancePx: hit.distancePx, hidden: !seeThrough && hit.depth > solidDepth + epsilon });
         }
       }
@@ -1941,8 +2022,9 @@ class ThreeViewport implements PaneViewport {
       const reach = this.planeEdge() * ORIGIN_AXIS_DRAW_EDGES;
       return expandBounds(expandBounds(b, [-d[0] * reach, -d[1] * reach, -d[2] * reach]), [d[0] * reach, d[1] * reach, d[2] * reach]);
     }
+    // The bare id of a coordinate system names all seven of its parts.
     for (const item of this.constructionItems) {
-      if (item.stepId !== stepId) continue;
+      if (item.stepId !== stepId && !item.stepId.startsWith(`${stepId}:`)) continue;
       if (item.type === "point") b = expandBounds(b, item.point);
       else if (item.type === "axis") b = expandBounds(expandBounds(b, item.from), item.to);
       else {
@@ -2587,8 +2669,8 @@ class ThreeViewport implements PaneViewport {
 
     const solid = this.nearestSolid(ray);
     const solidDepth = solid ? forward(solid.t) : Infinity;
-    const cand: { vertex: PickCandidate | null; sketchPoint: PickCandidate | null; constructionPoint: PickCandidate | null; constructionAxis: PickCandidate | null; constructionPlane: PickCandidate | null; sketch: PickCandidate | null; edge: PickCandidate | null; profile: PickCandidate | null; face: PickCandidate | null; plane: PickCandidate | null } =
-      { vertex: null, sketchPoint: null, constructionPoint: null, constructionAxis: null, constructionPlane: null, sketch: null, edge: null, profile: null, face: null, plane: null };
+    const cand: { vertex: PickCandidate | null; sketchPoint: PickCandidate | null; constructionPoint: PickCandidate | null; constructionAxis: PickCandidate | null; constructionPlane: PickCandidate | null; systemPlane: PickCandidate | null; sketch: PickCandidate | null; edge: PickCandidate | null; profile: PickCandidate | null; face: PickCandidate | null; plane: PickCandidate | null } =
+      { vertex: null, sketchPoint: null, constructionPoint: null, constructionAxis: null, constructionPlane: null, systemPlane: null, sketch: null, edge: null, profile: null, face: null, plane: null };
 
     if (solid && this.allowed("face")) {
       const faceId = solid.body.data.faceIds[solid.triangle]!;
@@ -2611,10 +2693,12 @@ class ThreeViewport implements PaneViewport {
       }
     }
     if (this.allowed("construction") && this.constructionItems.length > 0) {
-      const found = constructionCandidates(this.constructionItems, { view: this.view, lens: this.lens, ray, x, y, basis });
+      // The planes of a coordinate system that is not shown are no candidates (at rest only the parts the pointer can find are there).
+      const found = constructionCandidates(pickableItems(this.constructionItems, this.revealInput(ray, basis)), { view: this.view, lens: this.lens, ray, x, y, basis });
       cand.constructionPoint = found.point;
       cand.constructionAxis = found.axis;
       cand.constructionPlane = found.plane;
+      cand.systemPlane = found.systemPlane;
     }
     // A host that restricts what can be picked (a dialog asking for an axis, a plane or a point) can take the origin axes and the origin point too.
     if (this.pickKinds !== null && this.allowed("construction")) {
@@ -2717,6 +2801,7 @@ class ThreeViewport implements PaneViewport {
   }
 
   setHover(ref: EntityRef | null): void {
+    this.hoverByPointer = false;
     if (refsEqual(this.hover, ref)) return;
     this.hover = ref;
     this.highlightDirty = true;
@@ -2728,6 +2813,7 @@ class ThreeViewport implements PaneViewport {
   }
 
   private updateHover(result: PickResult | null): void {
+    this.hoverByPointer = true;
     const ref = result?.ref ?? null;
     if (refsEqual(this.hover, ref)) return;
     this.hover = ref;
@@ -2968,6 +3054,7 @@ class ThreeViewport implements PaneViewport {
       this.clearHits();
       this.updateHover(onHandle ? null : this.pickLocal(x, y));
     }
+    this.refreshReveal({ x, y });
     this.updateAxisHover(x, y, onHandle);
   }
 
@@ -3012,7 +3099,13 @@ class ThreeViewport implements PaneViewport {
 
   /** Brings the construction geometry up to date for this frame (three-construction.ts compares its inputs, so a still view does no work). */
   private updateConstruction(): void {
-    this.construction.update({ items: this.datumItems(), hover: this.hover, selection: this.selection, style: this.style, view: this.view, lens: this.lens });
+    this.construction.update({ items: this.datumItems(), hover: this.hover, selection: this.selection, style: this.style, view: this.view, lens: this.lens, revealed: this.revealedSystems(), asking: this.askingForPlanes(), takesPlanes: this.planesTakeable() });
+    // What the labels over the view need: the coordinate systems (from the display above) and the crossings of the dialog.
+    const crossings = this.crossingMarks === null && this.overlay.crossings.length === 0 ? this.overlay.crossings : crossingScreenMarks(this.crossingMarks, datumCamera(this.view, this.lens));
+    const crossingsChanged = !sameCrossingMarks(this.overlay.crossings, crossings);
+    if (!this.construction.marksChanged && !crossingsChanged) return;
+    this.overlay = { systems: this.construction.marks, crossings: crossingsChanged ? crossings : this.overlay.crossings };
+    for (const listener of [...this.overlayListeners]) listener();
   }
 
   /**
@@ -3132,6 +3225,7 @@ class ThreeViewport implements PaneViewport {
     }
     if (this.axes.setHover(null)) this.requestRender();
     this.setOriginHover(null);
+    this.refreshReveal(null);
     if (!this.drag && this.hover) {
       this.hover = null;
       this.highlightDirty = true;
@@ -3546,6 +3640,7 @@ class ThreeViewport implements PaneViewport {
     this.grid.dispose();
     this.axes.dispose();
     this.construction.dispose();
+    this.overlayListeners.clear();
     this.threads.dispose();
     this.originPointRing.dispose();
     this.originPointDisc.dispose();

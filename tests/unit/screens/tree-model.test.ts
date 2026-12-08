@@ -180,6 +180,47 @@ describe("the state of a body row", () => {
   it("the step that made the body failing is shown at it as before", () => {
     expect(rowOf([{ featureId: "f2", state: "error" }], "b1")).toMatchObject({ state: "error", failedStepId: "f2" });
   });
+
+  describe("construction geometry that refers to the body", () => {
+    // A point on an edge of b1, a plane on a face of b1 and an axis along an edge of b1: they read the body and never build or change it.
+    const datumDoc = {
+      ...docWith([]),
+      timeline: [
+        extrude("f2", "b1", "newBody"),
+        { id: "f6", type: "constructionPoint", name: "Punkt1", component: "root", visible: true, definition: { kind: "vertex", vertex: { body: "b1", vertex: "v" } } },
+        { id: "f7", type: "constructionAxis", name: "Achse1", component: "root", visible: true, definition: { kind: "edge", edge: { body: "b1", edge: "e" } } },
+        { id: "f8", type: "constructionPlane", name: "Ebene1", component: "root", visible: true, definition: { kind: "tangent", face: { body: "b1", face: "f2:end" }, point: { kind: "originPoint" } } },
+        extrude("f3", "b1", "join", { body: "b1", face: "f2:end" }),
+      ],
+      components: [{ id: "root", name: "Teil", bodies: [{ id: "b1", name: "Körper1", createdBy: "f2", visible: true }] }],
+    } as unknown as HalfCubeDocument;
+    const rows = (steps: { featureId: string; state: "ok" | "warning" | "error" }[]) => buildTree({ doc: datumDoc, steps: steps as never, expanded: open, text: { ...text, construction: "Konstruktion" } });
+    const ok ={ f2: "ok", f3: "ok", f6: "ok", f7: "ok", f8: "ok" } as const;
+    const states = (change: Partial<Record<"f2" | "f3" | "f6" | "f7" | "f8", "ok" | "warning" | "error">>) =>
+      Object.entries({ ...ok, ...change }).map(([featureId, state]) => ({ featureId, state }));
+
+    it("a warning on a construction step does not mark the body, but the step keeps its own mark", () => {
+      for (const id of ["f6", "f7", "f8"] as const) {
+        const result = rows(states({ [id]: "warning" }));
+        expect(result.find((r) => r.id === "body:b1")).toMatchObject({ state: "ok" });
+        expect(result.find((r) => r.id === `datum:${id}`)).toMatchObject({ state: "warning" });
+      }
+    });
+
+    it("a failure of a construction step does not mark the body either, and names no failed step on it", () => {
+      for (const id of ["f6", "f7", "f8"] as const) {
+        const row = rows(states({ [id]: "error" })).find((r) => r.id === "body:b1")!;
+        expect(row).toMatchObject({ state: "ok" });
+        expect(row.failedStepId).toBeUndefined();
+      }
+    });
+
+    it("steps that make or change the body still mark it, next to the construction steps", () => {
+      expect(rows(states({ f3: "warning", f7: "error" })).find((r) => r.id === "body:b1")).toMatchObject({ state: "warning" });
+      expect(rows(states({ f3: "error", f6: "error" })).find((r) => r.id === "body:b1")).toMatchObject({ state: "error", failedStepId: "f3" });
+      expect(rows(states({ f2: "error", f7: "error" })).find((r) => r.id === "body:b1")).toMatchObject({ state: "error", failedStepId: "f2" });
+    });
+  });
 });
 
 describe("rowMenuOf", () => {

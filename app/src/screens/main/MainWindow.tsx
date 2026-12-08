@@ -30,6 +30,7 @@ import { viewportBodyPicker } from "../sketch/project/view-picker.ts";
 import { SketchMode } from "../sketch/SketchMode.tsx";
 import { SketchToolbar } from "../sketch/SketchToolbar.tsx";
 import { isRepeatableTool } from "../sketch/tools.ts";
+import { systemPartWord } from "../../steps/coordinateSystem/part-words.ts";
 import type { FaceLookup, StepUiContext } from "../../steps/ui-types.ts";
 import { commandErrorText } from "../../commands/common.ts";
 import { useStepCommands } from "../../steps/use-step-commands.ts";
@@ -37,6 +38,7 @@ import type { SketchLayer, SketchLayerOptions } from "../../viewport/sketch/type
 import type { ViewState } from "../../viewport/camera.ts";
 import { useGroupSnapshot, ViewportView, type PaneOverlayInfo } from "../../viewport/ViewportView.tsx";
 import type { EntityRef } from "../../viewport/index.ts";
+import { refKey } from "../../viewport/types.ts";
 import type { ViewGroup } from "../../viewport/view-group.ts";
 import { SINGLE_LAYOUT, formatLayout, layoutsEqual, parseLayout, type ViewLayout } from "../../viewport/view-layout.ts";
 import { OriginAxisLabels } from "../../viewport/OriginAxisLabels.tsx";
@@ -71,7 +73,8 @@ import { TitleBar } from "./TitleBar.tsx";
 import { ParametersHost } from "./ParametersDialog.tsx";
 import { Toolbar } from "./Toolbar.tsx";
 import type { ToolbarWiring } from "./toolbar-types.ts";
-import { buildTree, CONSTRUCTION_FOLDER_ID, fitTargetOfRow, initiallyExpanded, SETTINGS_ROW_ID, type TreeRow, type TreeText } from "./tree-model.ts";
+import { COORDINATE_SYSTEM_PARTS, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
+import { buildTree, CONSTRUCTION_FOLDER_ID, fitTargetOfRow, initiallyExpanded, selectedRowGone, SETTINGS_ROW_ID, viewRefOfRow, type TreeRow, type TreeText } from "./tree-model.ts";
 import { unitShort } from "./unit-labels.ts";
 import { useOriginEyes } from "./use-origin-eyes.ts";
 import { useBodyTransparency } from "./use-body-transparency.tsx";
@@ -286,6 +289,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       sketches: t("main.tree.sketches"),
       bodies: t("main.tree.bodies"),
       construction: t("main.tree.construction"),
+      systemParts: Object.fromEntries(COORDINATE_SYSTEM_PARTS.map((part) => [part, systemPartWord(t, part)])) as Record<CoordinateSystemPart, string>,
     }),
     [t, planeLabels],
   );
@@ -868,8 +872,27 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     return next;
   };
 
+  // What a click on a tree row put into the view's selection (as a key); it is taken out again by the next click on a row without construction
+  // geometry, as long as it is still what the view selects.
+  const treeMark = useRef("");
+  // A click on the row of a construction step, a coordinate system or one of its parts marks that geometry in the 3D view as selected. While a
+  // command owns the view's selection nothing is changed. Only a click does this: a step that was just made is not marked.
+  const markTreeRow = (row: TreeRow) => {
+    if (!viewport || !selectEnabled) return;
+    const mark = viewRefOfRow(row);
+    if (mark) {
+      treeMark.current = refKey(mark);
+      selection.select([mark]);
+      return;
+    }
+    const own = treeMark.current;
+    treeMark.current = "";
+    if (own !== "" && viewport.getSelection().map(refKey).join("|") === own) selection.select([]);
+  };
+
   const selectRow = (row: TreeRow) => {
     analyses.node.onSelect(null);
+    markTreeRow(row);
     setSelectedTreeId(row.id);
     setSelectedStepId(row.featureId ?? null);
     setSelectedSubId(null);
@@ -883,11 +906,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       setSelectedStepId(null);
       setSelectedSubId(null);
     }
-    if (
-      selectedTreeId !== null &&
-      ((selectedTreeId.startsWith("sketch:") && !doc.timeline.some((f) => `sketch:${f.id}` === selectedTreeId)) ||
-        (selectedTreeId.startsWith("body:") && !doc.components.some((c) => c.bodies.some((b) => `body:${b.id}` === selectedTreeId))))
-    ) {
+    if (selectedTreeId !== null && selectedRowGone(selectedTreeId, doc)) {
       setSelectedTreeId(null);
     }
   }
@@ -902,6 +921,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // "Zoom auf Auswahl": what is selected in the view wins; otherwise the item selected in the tree, when it has an extent in the view.
   const treeRow = rows.find((r) => r.id === selectedTreeId);
   const treeFitTarget = fitTargetOfRow(treeRow, doc);
+
   const fitSelectionReason = selection.selection.length > 0 || treeFitTarget ? null : treeRow ? t("main.nav.fitSelectionNoExtent") : t("main.nav.fitSelectionNone");
 
   const showProblems = () => {
@@ -976,19 +996,26 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const faceBody = faceBodyId !== null ? bodyNameOf(doc, faceBodyId) : "";
   const constructionId = editingFeature ? planeConstructionStep(editingFeature.plane) : null;
   const constructionName = constructionId !== null ? (doc.timeline.find((f) => f.id === constructionId)?.name ?? constructionId) : "";
+  // A sketch on a plane of a coordinate system says which plane of which system ("XY-Ebene von Koordinatensystem1"), not "Konstruktionsebene".
+  const systemPart = editingFeature?.plane.kind === "coordinateSystem" ? editingFeature.plane.part : null;
+  const systemPlane = systemPart !== null ? systemPartWord(t, systemPart) : "";
   const sketchLabel = editingFeature
     ? {
         name: editingFeature.name,
         planeLabel: isOriginPlane(editingFeature.plane)
           ? planeLabels[editingFeature.plane.plane]
-          : constructionId !== null
-            ? t("main.sketchPlane.constructionLabel", { name: constructionName })
-            : t("main.sketchPlane.faceLabel", { body: faceBody }),
+          : systemPart !== null
+            ? t("main.sketchPlane.systemLabel", { plane: systemPlane, name: constructionName })
+            : constructionId !== null
+              ? t("main.sketchPlane.constructionLabel", { name: constructionName })
+              : t("main.sketchPlane.faceLabel", { body: faceBody }),
         contextPlane: isOriginPlane(editingFeature.plane)
           ? t("main.context.onPlane", { plane: planeLabels[editingFeature.plane.plane] })
-          : constructionId !== null
-            ? t("main.context.onConstruction", { name: constructionName })
-            : t("main.context.onFace", { body: faceBody }),
+          : systemPart !== null
+            ? t("main.context.onSystem", { plane: systemPlane, name: constructionName })
+            : constructionId !== null
+              ? t("main.context.onConstruction", { name: constructionName })
+              : t("main.context.onFace", { body: faceBody }),
       }
     : null;
 

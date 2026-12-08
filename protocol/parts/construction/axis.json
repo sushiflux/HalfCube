@@ -2,14 +2,14 @@
   "$comment": "The construction axis step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
   "documentTypes": {
     "AxisThroughFaceDefinition": {
-      "doc": "The axis of a cylindrical, conical or toroidal face, or of a surface of revolution.",
+      "doc": "The axis of a cylindrical, conical or toroidal face, or of a surface of revolution. It runs the way the face keeps with its name: the wall an extrusion makes of a circle or an arc along the normal of the sketch, whichever way it is extruded, a revolved face the way the axis of its step does, the round or chamfer of an edge the way the edge does, the inner side of a shell like the outer one, a face made by the round face of another body (split body, replace face) like that one, every other face the way it was built. The direction turns, moves and is mirrored with the body and does not change while the face keeps its name.",
       "fields": {
         "kind": { "type": "string", "const": "faceAxis" },
         "face": { "ref": "BodyFaceRef" }
       }
     },
     "AxisAlongEdgeDefinition": {
-      "doc": "The line of a straight edge, directed along the edge's own curve (from its start to its end), never by the orientation the edge has in one face, which a change elsewhere on the body can turn round.",
+      "doc": "The line of a straight edge, directed the way the edge runs: the direction the edge got when a step made it and keeps as long as it keeps its name (an edge of an extruded or swept profile along its curve, an edge another step makes with its first face by name on the left), never the orientation or the curve the kernel happens to give it, which a change elsewhere on the body can turn round.",
       "fields": {
         "kind": { "type": "string", "const": "edge" },
         "edge": { "ref": "BodyEdgeRef" }

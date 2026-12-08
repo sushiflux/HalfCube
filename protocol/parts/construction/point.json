@@ -16,7 +16,7 @@
       }
     },
     "PointTwoCurvesDefinition": {
-      "doc": "A point where two curves cross. Straight lines, circles and arcs count as their whole curve (two edges that only meet when extended still cross), every other curve only as far as it reaches. Only places where the curves lie within 1e-6 mm of each other count; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate.",
+      "doc": "A point where two curves cross. Each curve counts as the whole curve it is a piece of, so a crossing keeps its number when a step before cuts something off an edge: a line without end (two edges that only meet when extended still cross), an arc as its circle, a piece of an ellipse or a spline as all of it (a spline is never continued beyond its ends). Only places where the curves lie within 1e-6 mm of each other count, and a stretch of curve1 that stays that close to curve2 is one crossing (in its middle when the curves only touch), so curves that touch cross once; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. When curve1 is closed the order goes round and begins at the crossing that comes first along an open curve2, where curve1 passes to the back of the plane of a closed curve2 (its front is the side from which curve2 runs anticlockwise), or, when both lie in one plane, where curve1 goes into curve2; never at the place where the edge or its parameter begins, unless there is more than one such crossing. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate.",
       "fields": {
         "kind": { "type": "string", "const": "twoCurves" },
         "curve1": { "ref": "GeomRef", "doc": "GeomRef as a curve." },
@@ -32,7 +32,7 @@
       }
     },
     "PointCurvePlaneDefinition": {
-      "doc": "A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition (lines, circles and arcs whole); the crossings are ordered along the curve in its direction and which picks one. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate.",
+      "doc": "A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition, as the whole curve it is a piece of, and a stretch of it that stays within 1e-6 mm of the plane is one crossing (in its middle when the curve only touches the plane); the crossings are ordered along the curve in its direction and which picks one. When the curve is closed the order goes round and begins at the crossing where the curve passes from the front of the plane (the side of its normal) to its back. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate.",
       "fields": {
         "kind": { "type": "string", "const": "curvePlane" },
         "curve": { "ref": "GeomRef", "doc": "GeomRef as a curve." },

@@ -4,7 +4,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test as base, type CDPSession, type ElectronApplication, type Page } from "@playwright/test";
-import { engineChildren, launchElectron, type LaunchedElectron } from "./electron-app.ts";
+import { engineChildren, launchElectron, resizeWindow, sizeWindow, type LaunchedElectron } from "./electron-app.ts";
 import { e2eBuild } from "./paths.ts";
 
 export interface AppUnderTest {
@@ -84,8 +84,8 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
     testInfo.annotations.push({ type: "target", description });
     watch(page);
     // The page and its window are shared by all tests of a worker. Playwright's own page.setViewportSize would leave a viewport
-    // override behind (its size and device scale 1 instead of the window's real scale, 1.5 here), which makes the layout of every
-    // later test fractional in a different way. So the call becomes an override held by a session of this test only;
+    // override behind (its size and device scale 1, also when the suite runs at another scale), which makes the layout of every
+    // later test different. So the call becomes an override held by a session of this test only;
     // detaching that session at the end of the test removes it, and the page keeps the window's real size and scale for the next one.
     let emulation: CDPSession | undefined;
     page.setViewportSize = async ({ width, height }) => {
@@ -93,15 +93,6 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
       await emulation.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 0, mobile: false });
     };
     const origin = "app://halfcube";
-    const resize = (width: number, height: number) =>
-      electron.evaluate(
-        ({ BrowserWindow }, size) => {
-          const win = BrowserWindow.getAllWindows()[0];
-          if (!win) throw new Error("The program has no window.");
-          win.setSize(size.width, size.height);
-        },
-        { width, height },
-      );
     const handle: AppUnderTest = {
       page,
       electron,
@@ -113,20 +104,11 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
           localStorage.clear();
           sessionStorage.clear();
         });
-        await resize(1440, 900);
+        await resizeWindow(electron, 1440, 900);
         await page.goto(`${origin}/index.html${search}`);
       },
       url: (path) => `${origin}${path}`,
-      setWidth: async (width) => {
-        await resize(width, 900);
-        // The window is sized in device-independent pixels but lives on physical ones: on a display with a fractional scale
-        // factor (175 % here) the operating system rounds the window outwards, so it is up to two CSS pixels wider than asked
-        // (960 -> 962, 1440 -> 1441) and never narrower (the program's minimum width is honoured exactly).
-        const excess = () => page.evaluate((asked) => window.outerWidth - asked, width);
-        await expect.poll(excess).toBeGreaterThanOrEqual(0);
-        await expect.poll(excess).toBeLessThanOrEqual(2);
-        return page.evaluate(() => window.innerWidth);
-      },
+      setWidth: (width) => sizeWindow(electron, page, width, 900),
       readClipboard: () => electron.evaluate(({ clipboard }) => clipboard.readText()),
       crashEngine: async () => {
         const engines = engineChildren(electronHandle.pid);

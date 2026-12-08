@@ -7,6 +7,8 @@
 #include "model/profiles.hpp"
 #include "model/shape_tools.hpp"
 #include "naming/carry.hpp"
+#include "naming/edge_direction.hpp"
+#include "naming/face_direction.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
@@ -296,7 +298,11 @@ std::optional<BodyShape> draftPrism(const BodyShape& straight, const std::vector
         const auto carry = [&](const std::vector<Named>& in, std::vector<Named>& to) {
             for (const Named& n : in) {
                 TopoDS_Shape moved = draft.ModifiedShape(n.shape);
-                to.push_back({n.name, moved.IsNull() ? n.shape : moved});
+                if (moved.IsNull()) moved = n.shape;
+                const bool against = moved.ShapeType() == TopAbs_EDGE   ? naming::carriedAgainstCurve(n, TopoDS::Edge(moved))
+                                     : moved.ShapeType() == TopAbs_FACE ? naming::carriedAgainstAxis(n, TopoDS::Face(moved))
+                                                                        : false;
+                to.push_back({n.name, moved, against});
             }
         };
         carry(straight.faces, out.faces);
@@ -423,8 +429,11 @@ std::optional<BodyShape> loftLoop(const Loop2& loop, const TopoDS_Wire& top, con
         std::vector<TopoDS_Shape> made;
         for (const TopoDS_Shape& s : loft.Generated(edge)) made.push_back(s);
         std::stable_sort(made.begin(), made.end(), [](const TopoDS_Shape& a, const TopoDS_Shape& b) { return placedBefore(centreOf(a), centreOf(b)); });
+        // A round wall runs the way its curve goes round it, like that of a straight extrusion (naming/face_direction.hpp).
+        const TopoDS_Edge curve = TopoDS::Edge(edge.Oriented(TopAbs_FORWARD));
         for (std::size_t k = 0; k < made.size(); ++k)
-            in.faces.push_back({f + ":" + names.side + ":" + id + (made.size() > 1 ? "#" + std::to_string(k + 1) : std::string()) + tag, made[k]});
+            in.faces.push_back({f + ":" + names.side + ":" + id + (made.size() > 1 ? "#" + std::to_string(k + 1) : std::string()) + tag, made[k],
+                                naming::againstAxisBy(curve, TopoDS::Face(made[k])).value_or(false)});
     }
     static const NCollection_List<TopoDS_Shape> nothing;
     const naming::ShapeHistory identity{[](const TopoDS_Shape&) { return false; }, [](const TopoDS_Shape&) -> const NCollection_List<TopoDS_Shape>& { return nothing; }};

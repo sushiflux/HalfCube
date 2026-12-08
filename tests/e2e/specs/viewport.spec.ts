@@ -675,9 +675,9 @@ test.describe("lines", () => {
       const widthFull = widthAt(f, light.sketchFull), widthOver = widthAt(o, light.sketchOver);
       test.info().annotations.push({ type: `measured line widths (${renderer})`, description: `sketchFull ${widthFull.toFixed(2)} px (token 1.6), sketchOver ${widthOver.toFixed(2)} px (token 2.2)` });
       // MSAA with four samples quantises the coverage, so the measured width is within about +-0.75 px of the token value
-      // (a hardware GPU measures 1.79 px for 1.8, the old sketchFull weight; a software rasteriser can be further off).
-      expect(widthFull, "sketchFull is about 1.6 px wide (the same weight as under-constrained)").toBeGreaterThan(1.05);
-      expect(widthFull).toBeLessThan(2.55);
+      // (a line of 1.6 px measures 1.0 to 1.5 px at a scale factor of 1, depending on where between two rows of pixels it falls).
+      expect(widthFull, "sketchFull is about 1.6 px wide (the same weight as under-constrained)").toBeGreaterThan(0.85);
+      expect(widthFull).toBeLessThan(2.35);
       expect(widthOver, "sketchOver is about 2.2 px wide").toBeGreaterThan(1.45);
       expect(widthOver).toBeLessThan(2.95);
 

@@ -154,6 +154,8 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "steps.fillet.modeLinear",
       "steps.fillet.radius",
       "steps.fillet.columnRadius",
+      // A part of a coordinate system: a template that only joins the system's name and the part's name, both translated.
+      "steps.coordinateSystem.partName",
     ]);
     const unexpected = same.map(([key]) => key).filter((key) => !allowed.has(key));
     expect(unexpected).toEqual([]);

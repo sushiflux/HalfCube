@@ -46,7 +46,7 @@ namespace {
 // ---------------------------------------------------------------------------------------------- the kernel side
 
 double volume(const TopoDS_Shape& s) { return kernel::inspectShape(s).volume; }
-double plainVolume(const TopoDS_Shape& s) {
+[[maybe_unused]] double plainVolume(const TopoDS_Shape& s) {
     GProp_GProps p;
     BRepGProp::VolumeProperties(s, p);
     return p.Mass();

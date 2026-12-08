@@ -38,7 +38,7 @@ const faceParam = (description: string) =>
     { description },
   );
 
-type PlaneParams = { plane?: OriginPlane | undefined; face?: { body: string; face: string } | undefined; sketchPlane?: string | undefined; constructionPlane?: string | undefined };
+type PlaneParams = { plane?: OriginPlane | undefined; face?: { body: string; face: string } | undefined; sketchPlane?: string | undefined; constructionPlane?: string | undefined; coordinateSystemPlane?: { step: string; part: OriginPlane } | undefined };
 
 const constructionPlaneParam = () =>
   optional(
@@ -49,16 +49,24 @@ const constructionPlaneParam = () =>
     }),
   );
 
+const coordinateSystemPlaneParam = () =>
+  optional(
+    object(
+      { step: string({ minLength: 1, description: "Id of a coordinateSystem step before the sketch." }), part: oneOf(PLANES, { description: "Which of its planes." }) },
+      { description: "A plane of a coordinate system: the sketch origin is its origin, the axes are its axes. The step must have worked in the shown model." },
+    ),
+  );
+
 /**
- * The plane a command names: exactly one of plane (an origin plane), face (a planar body face) and, where the command offers it,
+ * The plane a command names: exactly one of plane (an origin plane), face (a planar body face), constructionPlane, coordinateSystemPlane and, where the command offers it,
  * sketchPlane (the plane of an existing sketch, the same reference and axes).
  */
 function planeChoice(p: PlaneParams, ctx: CommandContext, offersSketchPlane = false): SketchPlaneChoice {
-  const named = [p.plane, p.face, p.sketchPlane, p.constructionPlane].filter((x) => x !== undefined).length;
+  const named = [p.plane, p.face, p.sketchPlane, p.constructionPlane, p.coordinateSystemPlane].filter((x) => x !== undefined).length;
   if (named !== 1) {
     const message = offersSketchPlane
-      ? "Name exactly one plane: plane (an origin plane), face (a planar body face), constructionPlane (a construction plane) or sketchPlane (the plane of a sketch)."
-      : "Name exactly one plane: plane (an origin plane), face (a planar body face) or constructionPlane (a construction plane).";
+      ? "Name exactly one plane: plane (an origin plane), face (a planar body face), constructionPlane (a construction plane), coordinateSystemPlane (a plane of a coordinate system) or sketchPlane (the plane of a sketch)."
+      : "Name exactly one plane: plane (an origin plane), face (a planar body face), constructionPlane (a construction plane) or coordinateSystemPlane (a plane of a coordinate system).";
     failParams([{ path: "", message, code: "onePlane" }]);
   }
   if (p.plane !== undefined) return { kind: "originPlane", plane: p.plane };
@@ -66,6 +74,11 @@ function planeChoice(p: PlaneParams, ctx: CommandContext, offersSketchPlane = fa
     const step = ctx.store.getSnapshot().timeline.find((f) => f.id === p.constructionPlane);
     if (step?.type !== "constructionPlane") fail("not_found", `The document has no construction plane "${p.constructionPlane}".`, { id: p.constructionPlane });
     return { kind: "construction", step: step.id };
+  }
+  if (p.coordinateSystemPlane !== undefined) {
+    const { step, part } = p.coordinateSystemPlane;
+    if (ctx.store.getSnapshot().timeline.find((f) => f.id === step)?.type !== "coordinateSystem") fail("not_found", `The document has no coordinate system "${step}".`, { id: step });
+    return { kind: "coordinateSystem", step, part };
   }
   if (p.sketchPlane !== undefined) {
     if (!sketchFeature(ctx.store.getSnapshot(), p.sketchPlane)) fail("not_found", `The document has no sketch "${p.sketchPlane}".`, { id: p.sketchPlane });
@@ -287,6 +300,7 @@ export function defineSketchCommands(registry: CommandRegistry): void {
         }),
       ),
       constructionPlane: constructionPlaneParam(),
+      coordinateSystemPlane: coordinateSystemPlaneParam(),
     }),
     available: needsNoOpenSketch,
     run: async (ctx, p) => {
@@ -341,6 +355,7 @@ export function defineSketchCommands(registry: CommandRegistry): void {
         ),
       ),
       constructionPlane: constructionPlaneParam(),
+      coordinateSystemPlane: coordinateSystemPlaneParam(),
     }),
     available: needsNoOpenSketch,
     run: (ctx, p) => {

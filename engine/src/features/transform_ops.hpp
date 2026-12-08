@@ -8,7 +8,7 @@
 // appended (naming/copy.hpp), the copy word being the id of the step that made it: f3:side:l2 of the source is f3:side:l2@f7 of the copy made
 // by the step f7, a copy of that copy is f3:side:l2@f7@f9. The source stays as it is.
 //
-// Every result is checked like any tool body (kernel::checkPlausible after BRepCheck_Analyzer, E36): valid, the faces and solids of the source,
+// Every result is checked like any tool body (kernel::checkPlausible after BRepCheck_Analyzer): valid, the faces and solids of the source,
 // the volume of the source times the cube of the scale factor (a move or a turn keeps it), and the model extent. A body that fails fails the
 // whole step: nothing of it is published (a failed step leaves every body as it was).
 //

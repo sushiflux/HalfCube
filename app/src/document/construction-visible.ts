@@ -1,9 +1,9 @@
-// The eye of the construction steps (planes, axes and points): whether the 3D view draws and offers them. Pure functions on the document, tested in
+// The eye of the construction steps (planes, axes, points and coordinate systems, each with one eye for the whole): whether the 3D view draws and offers them. Pure functions on the document, tested in
 // Node. The eye of the browser folder "Konstruktion" and of each construction row run the command that calls these.
 import type { Feature, HalfCubeDocument } from "./types.ts";
 
 /** The construction steps of the timeline have an eye of their own, like a sketch. */
-export const CONSTRUCTION_TYPES = ["constructionPlane", "constructionAxis", "constructionPoint"] as const;
+export const CONSTRUCTION_TYPES = ["constructionPlane", "constructionAxis", "constructionPoint", "coordinateSystem"] as const;
 
 export type ConstructionFeature = Extract<Feature, { type: (typeof CONSTRUCTION_TYPES)[number] }>;
 

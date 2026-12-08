@@ -6,6 +6,8 @@
 #include "kernel/shape_check.hpp"
 #include "model/shape_tools.hpp"
 #include "naming/carry.hpp"
+#include "naming/edge_direction.hpp"
+#include "naming/face_direction.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
@@ -453,6 +455,14 @@ private:
         for (int i = 1; i <= faces.Extent(); ++i) tool.faces.push_back({faceNames[static_cast<std::size_t>(i - 1)], faces(i)});
         for (int i = 1; i <= edges.Extent(); ++i) tool.edges.push_back({edgeNames[static_cast<std::size_t>(i - 1)], edges(i)});
         for (int i = 1; i <= vertices.Extent(); ++i) tool.vertices.push_back({vertexNames[static_cast<std::size_t>(i - 1)], vertices(i)});
+        // Every edge is an intersection or an offset of faces of the body.
+        naming::directByFaces(tool, std::vector<bool>(tool.edges.size(), true));
+        // A round base, rim or cap is an offset of a face of the body and runs the way that one does.
+        std::vector<const model::Named*> sources;
+        for (const TargetFace& f : faces_)
+            for (const model::Named& n : body_.faces)
+                if (n.name == f.name) sources.push_back(&n);
+        naming::directLike(tool.faces, sources);
         return tool;
     }
 

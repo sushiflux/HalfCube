@@ -42,7 +42,7 @@ protocol::Problem faceProblem(const ThreadInput& in, const std::string& message)
 
 double profileDepth(double pitch) { return 5.0 * std::sqrt(3.0) / 16.0 * pitch; }
 
-std::optional<CylinderFace> cylinderFace(const TopoDS_Face& face) {
+std::optional<CylinderFace> cylinderFace(const TopoDS_Face& face, bool against) {
     // With the face's own restriction and location: Cylinder() and D1() answer in model coordinates.
     const BRepAdaptor_Surface surface(face, true);
     if (surface.GetType() != GeomAbs_Cylinder) return std::nullopt;
@@ -52,8 +52,8 @@ std::optional<CylinderFace> cylinderFace(const TopoDS_Face& face) {
     const gp_Ax1 axis = cylinder.Axis();
     CylinderFace out;
     // The v parameter of a cylinder is the distance along its axis from its location (gp_Cylinder, ElSLib::CylinderValue).
-    out.direction = axis.Direction();
-    out.start = axis.Location().Translated(gp_Vec(axis.Direction()) * v1);
+    out.direction = against ? axis.Direction().Reversed() : axis.Direction();
+    out.start = axis.Location().Translated(gp_Vec(axis.Direction()) * (against ? v2 : v1));
     out.length = v2 - v1;
     out.radius = cylinder.Radius();
     // Which side the material is on: the surface normal (D1U x D1V) in the middle of the face, reversed with the face, points out
@@ -74,7 +74,7 @@ ThreadOutcome placeThread(const TopoDS_Face& face, const ThreadInput& in) {
     const std::string where = "the face " + in.face + " of body " + in.body;
     std::optional<CylinderFace> cylinder;
     try {
-        cylinder = cylinderFace(face);
+        cylinder = cylinderFace(face, in.against);
     } catch (...) {
         out.problem = makeProblem(protocol::problem::kKernelFailed,
                                   in.what + ": the kernel could not read " + where + " (" + model::detail::describeFailure() + ").", {in.step});

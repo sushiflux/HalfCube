@@ -1,12 +1,15 @@
 #include "naming/carry.hpp"
 
 #include "model/shape_tools.hpp"
+#include "naming/edge_direction.hpp"
+#include "naming/face_direction.hpp"
 
 #include <BRepTools_History.hxx>
 #include <ShapeUpgrade_UnifySameDomain.hxx>
 #include <Standard_Failure.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
+#include <TopoDS.hxx>
 
 #include <algorithm>
 #include <map>
@@ -26,10 +29,12 @@ std::string baseName(const std::string& name) { return name.substr(0, name.find(
 // in order, so where parts become one the name of the first list wins. Parts no input name reaches stay empty in the
 // returned list (index order of TopExp::MapShapes on the result).
 // combined (optional): set for the parts that received two or more pieces of one split name (same baseName).
+// sources (optional): the input part each name comes from, null where none reaches.
 std::vector<std::string> carryNames(const ShapeHistory& op, const ShapeMap& all, const std::vector<const std::vector<Named>*>& inputs,
-                                    OpHistory& history, std::vector<bool>* combined) {
+                                    OpHistory& history, std::vector<bool>* combined, std::vector<const Named*>* sources) {
     std::vector<std::string> nameAt(static_cast<std::size_t>(all.Extent()));
     if (combined) combined->assign(nameAt.size(), false);
+    if (sources) sources->assign(nameAt.size(), nullptr);
     for (const std::vector<Named>* list : inputs) {
         for (const Named& n : *list) {
             std::vector<TopoDS_Shape> images;
@@ -54,8 +59,12 @@ std::vector<std::string> carryNames(const ShapeHistory& op, const ShapeMap& all,
             for (std::size_t k = 0; k < images.size(); ++k) {
                 const auto at = static_cast<std::size_t>(all.FindIndex(images[k]) - 1);
                 std::string& slot = nameAt[at];
-                if (slot.empty()) slot = images.size() == 1 ? n.name : n.name + "#" + std::to_string(k + 1);
-                else if (combined && baseName(slot) == baseName(n.name)) (*combined)[at] = true;
+                if (slot.empty()) {
+                    slot = images.size() == 1 ? n.name : n.name + "#" + std::to_string(k + 1);
+                    if (sources) (*sources)[at] = &n;
+                } else if (combined && baseName(slot) == baseName(n.name)) {
+                    (*combined)[at] = true;
+                }
                 outputs.push_back(slot);
             }
             if (outputs.size() != 1 || outputs[0] != n.name) history.entries.push_back({n.name, "modified", std::move(outputs)});
@@ -108,8 +117,9 @@ BodyShape carryBody(const TopoDS_Shape& shape, const BodyShape& in, const ShapeH
 namespace {
 
 // The role names of carryBody (see carry.hpp): the parts of each role that no name reached yet, by kind (0 faces, 1 edges,
-// 2 vertices), named role.name or role.name#k by position.
-void nameRoles(const std::vector<RolePart>& roles, const ShapeMap* const (&maps)[3], std::vector<std::string>* const (&names)[3], OpHistory& history) {
+// 2 vertices), named role.name or role.name#k by position. faceRoles: the role each face got its name from, null for the others.
+void nameRoles(const std::vector<RolePart>& roles, const ShapeMap* const (&maps)[3], std::vector<std::string>* const (&names)[3],
+               std::vector<const RolePart*>& faceRoles, OpHistory& history) {
     for (const RolePart& role : roles) {
         std::vector<TopoDS_Shape> parts[3];
         const auto take = [&](const TopoDS_Shape& s, int kind) {
@@ -139,12 +149,34 @@ void nameRoles(const std::vector<RolePart>& roles, const ShapeMap* const (&maps)
                 std::stable_sort(list.begin(), list.end(), [](const TopoDS_Shape& a, const TopoDS_Shape& b) { return placedBefore(centreOf(a), centreOf(b)); });
             for (std::size_t k = 0; k < list.size(); ++k) {
                 const std::string name = list.size() == 1 ? role.name : role.name + "#" + std::to_string(k + 1);
-                (*names[kind])[static_cast<std::size_t>(maps[kind]->FindIndex(list[k]) - 1)] = name;
+                const auto at = static_cast<std::size_t>(maps[kind]->FindIndex(list[k]) - 1);
+                (*names[kind])[at] = name;
+                if (kind == 0) faceRoles[at] = &role;
                 outputs.push_back(name);
             }
         }
         if (!outputs.empty()) history.entries.push_back({role.source, "generated", std::move(outputs)});
     }
+}
+
+// The direction of the axis of a face a role made, from what it is made from: a face on the round face of a tool runs the way that one does, the
+// round of an edge the way the edge does, the inner side of a wall the way the wall does. False (the way the kernel built it) for a role without
+// such a part.
+bool roleAgainst(const RolePart& role, const BodyShape& in, const TopoDS_Face& made) {
+    if (!surfaceAxis(made)) return false;
+    for (const auto& [shape, face] : role.on)
+        if (shape.IsSame(made))
+            if (const auto against = againstAxisLike(face, made)) return *against;
+    if (role.source.empty()) return false;
+    const auto named = [&](const std::vector<Named>& list) -> const Named* {
+        const auto it = std::find_if(list.begin(), list.end(), [&](const Named& n) { return n.name == role.source; });
+        return it == list.end() ? nullptr : &*it;
+    };
+    if (const Named* face = named(in.faces))
+        if (const auto against = againstAxisLike(*face, made)) return *against;
+    if (const Named* edge = named(in.edges))
+        if (const auto against = againstAxisBy(directed(*edge), made)) return *against;
+    return false;
 }
 
 } // namespace
@@ -165,8 +197,10 @@ BodyShape carryBody(const TopoDS_Shape& shape, const BodyShape& in, const ShapeH
     TopExp::MapShapes(shape, TopAbs_EDGE, edges);
     TopExp::MapShapes(shape, TopAbs_VERTEX, vertices);
     std::vector<bool> faceWhole, edgeWhole, vertexWhole;
-    std::vector<std::string> faceNames = carryNames(op, faces, {&faceLists.first, &faceLists.second}, history, &faceWhole);
-    std::vector<std::string> edgeNames = carryNames(op, edges, {&edgeLists.first, &edgeLists.second}, history, &edgeWhole);
+    std::vector<const Named*> faceSources, edgeSources;
+    std::vector<const RolePart*> faceRoles(static_cast<std::size_t>(faces.Extent()), nullptr);
+    std::vector<std::string> faceNames = carryNames(op, faces, {&faceLists.first, &faceLists.second}, history, &faceWhole, &faceSources);
+    std::vector<std::string> edgeNames = carryNames(op, edges, {&edgeLists.first, &edgeLists.second}, history, &edgeWhole, &edgeSources);
     std::vector<std::string> vertexNames = carryNames(op, vertices, {&vertexLists.first, &vertexLists.second}, history, &vertexWhole);
     // A part made whole again from all the pieces of one split name gets that name back (f2:end#1 and f2:end#2 merged into
     // one face is f2:end again), so a reference to the whole part keeps working. Only when no other piece of it is left.
@@ -183,7 +217,7 @@ BodyShape carryBody(const TopoDS_Shape& shape, const BodyShape& in, const ShapeH
             (*names)[i] = base;
         }
     }
-    if (!roles.empty()) nameRoles(roles, {&faces, &edges, &vertices}, {&faceNames, &edgeNames, &vertexNames}, history);
+    if (!roles.empty()) nameRoles(roles, {&faces, &edges, &vertices}, {&faceNames, &edgeNames, &vertexNames}, faceRoles, history);
     if (newParts) {
         const ShapeMap none;
         nameTheRest(shape, TopAbs_FACE, TopAbs_SHAPE, faces, faceNames, none, {}, step + ":face", history);
@@ -199,6 +233,21 @@ BodyShape carryBody(const TopoDS_Shape& shape, const BodyShape& in, const ShapeH
             if (name.empty()) throw NamingLost(std::string("the merge left a ") + what + " that no name of the body reaches");
             list->push_back({name, (*all)(i)});
         }
+    }
+    // The direction of the edges: kept where the name was kept, from the faces where the operation made the edge.
+    std::vector<bool> made(out.edges.size(), false);
+    bool any = false;
+    for (std::size_t i = 0; i < out.edges.size(); ++i) {
+        const Named* from = edgeSources[i];
+        if (!from) made[i] = any = true;
+        else out.edges[i].against = op.transformed ? from->against : carriedAgainstCurve(*from, TopoDS::Edge(out.edges[i].shape));
+    }
+    if (any) directByFaces(out, made);
+    // The direction of the axes of the round faces.
+    for (std::size_t i = 0; i < out.faces.size(); ++i) {
+        const TopoDS_Face& face = TopoDS::Face(out.faces[i].shape);
+        if (const Named* from = faceSources[i]) out.faces[i].against = op.transformed ? from->against : carriedAgainstAxis(*from, face);
+        else if (faceRoles[i]) out.faces[i].against = roleAgainst(*faceRoles[i], in, face);
     }
     return out;
 }

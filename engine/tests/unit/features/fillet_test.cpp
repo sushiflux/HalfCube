@@ -478,7 +478,7 @@ TEST_CASE("fillet: the top edges of twenty holes in a plate with r 1 take A(1) r
     int n = 0;
     for (int i = 0; i < 5; ++i)
         for (int j = 0; j < 4; ++j) {
-            char id[4];
+            char id[12];
             std::snprintf(id, sizeof id, "%02d", ++n);
             const Json hole = disc(id, 15.0 + 17.5 * i, 10.0 + 13.0 * j, R);
             for (const char* list : {"points", "circles", "constraints"})

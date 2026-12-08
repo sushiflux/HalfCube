@@ -10,6 +10,21 @@ import { expect, test } from "../support/fixtures.ts";
 import { cameraSettled, clickAt, clientNow } from "../support/faces.ts";
 import { badge, capture, documentText, figureRunner, languages, manualDisabled, openMain, padded, pointerAway, restImageDone, saver, settle, sketchAt, union, type Rect } from "../support/manual-shots.ts";
 import { buildPartA, drawBoss, openSketchOnTop } from "../support/manual-parts.ts";
+import {
+  acrossPoints,
+  boxEdge,
+  buildScene,
+  circlePoints,
+  clickThe,
+  curveOf,
+  cylinderRim,
+  edgeOf,
+  frameFree,
+  readyToConfirm,
+  rimOf,
+  startSystem,
+  startTool,
+} from "../support/construction-more.ts";
 import { clickWorld, frameRow, lookAt, mm, must, pickAt, shown, snapshot, type V3 } from "../support/block4.ts";
 
 const boxOf = async (target: Locator): Promise<Rect> => (await target.boundingBox())!;
@@ -412,6 +427,55 @@ test.describe("manual figures: bodies, create", () => {
           await restImageDone(page);
           await settle(page);
           save("skizze-verknuepfung-loesen", await capture(cdp, await sketchArea()));
+        });
+        // Chapter 9.30 (Block 6): the crossing field, the coordinate system dialog and the warning card, on the scene of the construction specs.
+        const constructionScene = async () => {
+          await open();
+          await ready();
+          const scene = await buildScene(page);
+          await page.mouse.move(2, 2);
+          await settle(page);
+          return scene;
+        };
+        await figures.run("dialog-punkt-zwei-kurven", async () => {
+          const scene = await constructionScene();
+          await startTool(page, "twoCurves");
+          await frameFree(page);
+          await clickThe(page, curveOf(scene, scene.circle), circlePoints());
+          await clickThe(page, curveOf(scene, scene.across), acrossPoints());
+          await readyToConfirm(page);
+          const dialog = await boxOf(page.getByTestId("construction-dialog"));
+          await restImageDone(page);
+          await blur();
+          await pointerAway(page);
+          await settle(page);
+          save("dialog-punkt-zwei-kurven", await grab([dialog], 6));
+        });
+        await figures.run("dialog-koordinatensystem", async () => {
+          const scene = await constructionScene();
+          await startSystem(page);
+          await frameFree(page);
+          await clickThe(page, rimOf(scene), cylinderRim());
+          await clickThe(page, edgeOf(scene, "top-front"), boxEdge.topFront());
+          await clickThe(page, edgeOf(scene, "top-left"), boxEdge.topLeft());
+          await expect(page.getByTestId("coordinate-system-ok")).toBeEnabled({ timeout: 30_000 });
+          await dialogShot("dialog-koordinatensystem", "coordinate-system");
+        });
+        await figures.run("dialog-ebene-warnung", async () => {
+          const scene = await constructionScene();
+          await startTool(page, "normalToCurve");
+          await frameFree(page);
+          await clickThe(page, edgeOf(scene, "top-front"), boxEdge.topFront());
+          await clickThe(page, rimOf(scene), cylinderRim());
+          await readyToConfirm(page);
+          await expect(page.getByTestId("construction-warning")).toBeVisible();
+          const dialog = await boxOf(page.getByTestId("construction-dialog"));
+          const card = await boxOf(page.getByTestId("construction-warning"));
+          await restImageDone(page);
+          await blur();
+          await pointerAway(page);
+          await settle(page);
+          save("dialog-ebene-warnung", await grab([dialog, card], 6));
         });
       } finally {
         await cdp.send("Emulation.clearDeviceMetricsOverride").catch(() => undefined);

@@ -1,6 +1,7 @@
 #include "features/pattern_ops.hpp"
 
 #include "features/feature.hpp"
+#include "kernel/curve_length.hpp"
 #include "model/shape_tools.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
@@ -9,7 +10,6 @@
 #include <BRepLib_FindSurface.hxx>
 #include <BRep_Builder.hxx>
 #include <Bnd_Box.hxx>
-#include <GCPnts_AbscissaPoint.hxx>
 #include <GProp_GProps.hxx>
 #include <Geom_Plane.hxx>
 #include <Standard_Failure.hxx>
@@ -184,7 +184,7 @@ std::vector<Leg> legsOf(const std::vector<ChainCurve>& curves) {
         leg.edge = c.edge;
         leg.first = curve.FirstParameter();
         leg.last = curve.LastParameter();
-        leg.length = GCPnts_AbscissaPoint::Length(curve);
+        leg.length = kernel::curveLength(curve);
         leg.start = at;
         leg.backward = c.edge.Orientation() == TopAbs_REVERSED;
         at += leg.length;
@@ -208,11 +208,11 @@ PathPoint pointAt(const std::vector<Leg>& legs, double d) {
         }
     const double local = std::clamp(d - leg->start, 0.0, leg->length);
     const BRepAdaptor_Curve curve(leg->edge);
-    GCPnts_AbscissaPoint at(curve, leg->backward ? -local : local, leg->backward ? leg->last : leg->first);
-    if (!at.IsDone()) throw Standard_Failure("no point at the distance along the curve");
+    const std::optional<double> at = kernel::parameterAtLength(curve, leg->backward ? -local : local, leg->backward ? leg->last : leg->first);
+    if (!at) throw Standard_Failure("no point at the distance along the curve");
     gp_Pnt p;
     gp_Vec v;
-    curve.D1(at.Parameter(), p, v);
+    curve.D1(*at, p, v);
     if (v.Magnitude() < 1e-12) throw Standard_Failure("the curve has no direction at the point");
     if (leg->backward) v.Reverse();
     return {p, gp_Dir(v)};

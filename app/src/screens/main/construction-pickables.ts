@@ -1,6 +1,10 @@
 // The construction planes, axes and points of the shown model as things the 3D view can pick (viewport/construction-pick.ts): one item per
-// construction step that is visible, worked and reported where it lies (StepStatus.datum). A pure converter, run in Node; the window hands
+// construction step that is visible, worked and reported where it lies (StepStatus.datum), and seven for a coordinate system (StepStatus.frame:
+// its planes, axes and origin, each with an id of its own). A pure converter, run in Node; the window hands
 // its result to viewport.setConstructionPickables at every model update.
+//
+// A coordinate system is seven items of its own (viewport/construction-pick.ts, coordinateSystemItems) that the view draws with its own look
+// (viewport/coordinate-system-view.ts), each plane a square, each axis longer; the name of the system rides on its origin as the tag.
 //
 // The same items are what the 3D view draws (viewport/construction.ts): the rectangle of a plane and the length of an axis are the drawn
 // and the pickable size at once. A plane's rectangle has the axes a new sketch on it would have (document/sketch-plane.ts, defaultSketchUp).
@@ -10,8 +14,9 @@
 import { defaultSketchUp } from "../../document/sketch-plane.ts";
 import type { ConstructionPlaneFeature, Feature, GeomRef } from "../../document/types.ts";
 import type { StepStatus, Vec3 } from "../../engine/generated/protocol.ts";
-import type { ConstructionPickable } from "../../viewport/construction-pick.ts";
+import { coordinateSystemItems, type ConstructionPickable } from "../../viewport/construction-pick.ts";
 import { axisSpanAround, cornersOfBoxes, facePoints, planeRectAround } from "../../viewport/construction-extent.ts";
+import { systemSize } from "../../viewport/coordinate-system-view.ts";
 import type { Bounds, Vec3 as ViewVec3 } from "../../viewport/math.ts";
 
 /** The half size (mm) of the pickable square of a plane and the half length of the pickable piece of an axis. */
@@ -26,9 +31,14 @@ export interface DatumBody {
   mesh: { positions: ArrayLike<number>; indices: ArrayLike<number> };
 }
 
-/** The face a plane is made from: the first reference of its definition that names a face of a body (the reference plane, or the first of two). */
+/**
+ * The face a plane is made from: the first reference of its definition that names a face of a body (the reference plane, or the first of two);
+ * a plane tangent to a face (both forms) sits on that face. The other extended planes (normal to a curve, through two lines, along a path)
+ * are not made from a face and are sized by the bodies as a whole (not checked how that looks for a long path).
+ */
 function faceOfDefinition(feature: ConstructionPlaneFeature): { body: string; face: string } | null {
   const d = feature.definition;
+  if (d.kind === "tangent" || d.kind === "tangentAngle") return d.face;
   const candidates: GeomRef[] = d.kind === "offset" ? [d.plane] : d.kind === "angle" ? [d.plane] : d.kind === "midplane" ? [d.plane1, d.plane2] : [];
   for (const c of candidates) if (c.kind === "bodyFace") return c.face;
   return null;
@@ -67,6 +77,15 @@ export function constructionPickablesOf(doc: { timeline: readonly Feature[] }, s
   const shown = bodies.filter((b) => !b.preview);
   const covered = cornersOfBoxes(shown.map(boundsOf));
   for (const feature of doc.timeline) {
+    if (feature.type === "coordinateSystem") {
+      const state = states.get(feature.id);
+      const frame = state?.frame;
+      if (!feature.visible || !frame || (state.state !== "ok" && state.state !== "warning")) continue;
+      if (![frame.origin, frame.u, frame.v, frame.normal].every(finite)) continue;
+      // The planes of a coordinate system are a fifth of the bodies' diagonal across (without bodies the plain size); its name is the tag in the view.
+      out.push(...coordinateSystemItems(feature.id, { origin: view(frame.origin), x: view(frame.u), y: view(frame.v), z: view(frame.normal) }, systemSize(shown.map(boundsOf), half), feature.name));
+      continue;
+    }
     if (!CONSTRUCTION_TYPES.has(feature.type) || !("visible" in feature) || !feature.visible) continue;
     const state = states.get(feature.id);
     const datum = state?.datum;

@@ -16,7 +16,7 @@
       }
     },
     "PathPosition": {
-      "doc": "Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge as its curve runs (never the orientation the edge has in one face, which can turn round when a step before it changes); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured.",
+      "doc": "Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge the way an axis along it runs (AxisAlongEdgeDefinition); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured.",
       "union": { "tag": "mode", "variants": ["PathFractionPosition", "PathDistancePosition"] }
     }
   }

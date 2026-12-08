@@ -4,6 +4,8 @@
 #include "kernel/interrupt.hpp"
 #include "model/extrude_prism.hpp"
 #include "model/shape_tools.hpp"
+#include "naming/edge_direction.hpp"
+#include "naming/face_direction.hpp"
 
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepBuilderAPI_Transform.hxx>
@@ -36,6 +38,9 @@ std::optional<protocol::Problem> zeroDistanceProblem(double distance, const std:
                                                                 " mm is below the kernel's precision of " + exactText(Precision::Confusion()) +
                                                                 " mm, so it counts as 0 mm; an extrusion needs a length.");
 }
+
+// Named::against of the wall an extrusion makes of an edge of its profile, from the direction the edge runs in (naming/face_direction.hpp).
+bool wallAgainst(const TopoDS_Edge& directed, const TopoDS_Shape& wall) { return naming::againstAxisBy(directed, TopoDS::Face(wall)).value_or(false); }
 
 } // namespace
 
@@ -75,7 +80,8 @@ BodyShape namedPrism(BRepPrimAPI_MakePrism& prism, const ProfileFace& pf, const 
             throw EngineError(protocol::err::kInternal, "Extrusion " + f + ": the kernel generated " + std::to_string(gen.Extent()) +
                                                             " faces from the edge of " + id + " instead of one.");
         const std::string side = f + ":" + names.side + ":" + id + tag;
-        body.faces.push_back({side, gen.First()});
+        // A wall around the axis of its circle or arc runs the way the curve goes round it, so along the normal of the sketch.
+        body.faces.push_back({side, gen.First(), wallAgainst(TopoDS::Edge(edge.Oriented(TopAbs_FORWARD)), gen.First())});
         body.edges.push_back({nearName + ":" + id + tag, prism.FirstShape(edge)});
         body.edges.push_back({farName + ":" + id + tag, prism.LastShape(edge)});
         body.history.entries.push_back({id, "generated", {side, nearName + ":" + id + tag, farName + ":" + id + tag}});
@@ -216,6 +222,9 @@ ExtrudeOutcome extrudeFace(const BodyShape& source, const Named& named, const st
         ShapeMap sourceEdges, sourceVertices;
         const std::vector<std::string> edgeNames = namesByIndex(source.shape, source.edges, TopAbs_EDGE, sourceEdges);
         const std::vector<std::string> vertexNames = namesByIndex(source.shape, source.vertices, TopAbs_VERTEX, sourceVertices);
+        std::vector<bool> edgeAgainst(edgeNames.size(), false);
+        for (const Named& e : source.edges)
+            if (const int at = sourceEdges.FindIndex(e.shape); at > 0) edgeAgainst[static_cast<std::size_t>(at - 1)] = e.against;
         const auto nameIn = [&](const ShapeMap& all, const std::vector<std::string>& names, const TopoDS_Shape& s, const char* what) {
             const int index = all.FindIndex(s);
             if (index <= 0 || names[static_cast<std::size_t>(index - 1)].empty())
@@ -240,9 +249,11 @@ ExtrudeOutcome extrudeFace(const BodyShape& source, const Named& named, const st
             if (gen.Extent() != 1)
                 throw EngineError(protocol::err::kInternal, "Extrusion " + f + ": the kernel generated " + std::to_string(gen.Extent()) +
                                                                 " faces from the edge " + en + " instead of one.");
-            body.faces.push_back({f + ":side:" + en, gen.First()});
-            body.edges.push_back({f + ":start:" + en, prism.FirstShape(copy)});
-            body.edges.push_back({f + ":end:" + en, prism.LastShape(copy)});
+            // Copies of the edge of the face: they run the way it does, and a round wall between them runs the way they go round it.
+            const bool against = edgeAgainst[static_cast<std::size_t>(sourceEdges.FindIndex(faceEdges(i)) - 1)];
+            body.faces.push_back({f + ":side:" + en, gen.First(), wallAgainst(naming::directed(Named{en, copy, against}), gen.First())});
+            body.edges.push_back({f + ":start:" + en, prism.FirstShape(copy), against});
+            body.edges.push_back({f + ":end:" + en, prism.LastShape(copy), against});
             body.history.entries.push_back({en, "generated", {f + ":side:" + en, f + ":start:" + en, f + ":end:" + en}});
         }
         for (int i = 1; i <= faceVertices.Extent(); ++i) {

@@ -12,6 +12,7 @@
 
 #include <gp_Ax3.hxx>
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -26,6 +27,9 @@ struct ConstructionStepData : StepData {
     model::Vec3d origin;
     // plane: the unit normal; axis: the unit direction; point: not used.
     model::Vec3d direction;
+    // point made by crossing two curves or a curve and a plane: how many crossings there are (at least 1), published as
+    // Datum.crossings so the dialog can show the chosen crossing against them. Absent for every other datum.
+    std::optional<std::int64_t> crossings;
 };
 
 // The protocol form (StepStatus.datum) of the data.
@@ -42,6 +46,7 @@ inline protocol::Datum toProtocol(const ConstructionStepData& d) {
         v.z = d.direction.z;
         out.direction = v;
     }
+    out.crossings = d.crossings;
     return out;
 }
 

@@ -59,17 +59,20 @@ async function setView(page: Page, view: ViewState): Promise<void> {
 
 const toClient = (page: Page, p: [number, number, number]) => demo<{ x: number; y: number }>(page, "viewport.worldToClient", [p]);
 
-/** Ink stretches along a horizontal scan (image pixels) against a reference colour; returns the middle x of each stretch, client px. */
+/**
+ * Ink stretches along a horizontal scan (image pixels) against a reference colour; returns the middle x of each stretch, client px.
+ * Two neighbouring pixels are added up: a line about a pixel wide can share its ink between them, whatever the scale of the display.
+ */
 function inkRunsOnRow(shot: HostShot, clientY: number, x0: number, x1: number, background: Rgb): number[] {
   const y = shot.at({ x: x0, y: clientY }).y;
   const from = shot.at({ x: x0, y: clientY }).x, to = shot.at({ x: x1, y: clientY }).x;
   const runs: number[] = [];
   let start = -1;
   for (let x = from; x <= to; x++) {
-    const ink = colourDistance(pixelAt(shot.image, x, y), background) > 40;
+    const ink = colourDistance(pixelAt(shot.image, x, y), background) + colourDistance(pixelAt(shot.image, x + 1, y), background) > 40;
     if (ink && start < 0) start = x;
     if (!ink && start >= 0) {
-      runs.push(shot.box.x + (start + x - 1) / 2 / shot.scale);
+      runs.push(shot.box.x + (start + x) / 2 / shot.scale);
       start = -1;
     }
   }

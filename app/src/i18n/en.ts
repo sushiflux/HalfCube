@@ -342,6 +342,7 @@ export const en: CoreMessages = {
       onPlane: "Plane {plane}",
       onFace: "on face of {body}",
       onConstruction: "on construction plane {name}",
+      onSystem: "on {plane} of {name}",
       pickPlaneKey: "Esc",
     },
     sketchPlane: {
@@ -354,6 +355,7 @@ export const en: CoreMessages = {
       faceNotBefore: "This face is only made by this or a later step. Choose a face that exists before the sketch.",
       faceLabel: "Face of {body}",
       constructionLabel: "Construction plane {name}",
+      systemLabel: "{plane} of {name}",
       projected: "Projected",
       menuLabel: "Menu of sketch {name}",
       menuSketchOpen:"Finish the open sketch first, then the sketch plane can be chosen again.",
@@ -1647,7 +1649,9 @@ export const en: CoreMessages = {
       reference_unsuitable:
         "The chosen face, edge or corner does not fit what this step needs at this point, for example a face without an axis of revolution or a curved edge as an axis. Choose the reference again.",
       datum_degenerate:
-        "The chosen references do not define anything unambiguous here, for example because three points lie on one line or two of them in the same place. Choose other references.",
+        "Nothing unambiguous can be worked out from the chosen references here, for example because they lie on top of each other or parallel to each other. Choose other references.",
+      datum_point_beyond_curve:
+        "The point lies {distance} beyond the end of the curve, where there is no perpendicular. The plane therefore stands at the end of the curve, perpendicular to it, and does not pass through the point. Choose a point beside the curve if the plane should pass through it.",
       cut_misses:
         "The tool body reaches into none of the target bodies ({refs}). The cut would remove nothing. Move it or choose other target bodies.",
       projection_empty:

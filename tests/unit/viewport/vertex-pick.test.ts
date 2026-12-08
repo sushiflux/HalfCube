@@ -233,7 +233,7 @@ describe("construction geometry that the host registers", () => {
   });
 
   it("nothing registered gives nothing; a plane seen edge-on is not picked", () => {
-    expect(constructionCandidates([], ctx(500, 300))).toEqual({ point: null, axis: null, plane: null });
+    expect(constructionCandidates([], ctx(500, 300))).toEqual({ point: null, axis: null, plane: null, systemPlane: null });
     const edgeOn: ConstructionPickable[] = [{ type: "plane", stepId: "e", frame: { origin: [0, 0, 0], xAxis: [1, 0, 0], yAxis: [0, 0, 1] }, halfWidth: 30, halfHeight: 20 }];
     const side: ViewState = { target: [0, 0, 0], azimuth: Math.PI / 2, elevation: 0, distance: 200 };
     const s = worldToScreen(side, lens, [0, 0, 0])!;

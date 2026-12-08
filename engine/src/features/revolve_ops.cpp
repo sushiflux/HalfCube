@@ -6,6 +6,7 @@
 #include "kernel/shape_check.hpp"
 #include "model/shape_tools.hpp"
 #include "naming/carry.hpp"
+#include "naming/face_direction.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAlgoAPI_Common.hxx>
@@ -387,6 +388,10 @@ RevolveOutcome revolveProfiles(const std::vector<SketchProfile>& profiles, const
             // What the sweep did not report (the degenerate edges at the poles of a sphere).
             nameTheRemaining(book.body, f);
             model::detail::verifyNames(book.body, what);
+            // Every round face runs the way the axis of the step does, also when the sweep was given the axis turned around.
+            for (model::Named& face : book.body.faces)
+                if (const std::optional<gp_Ax1> round = naming::surfaceAxis(TopoDS::Face(face.shape)))
+                    face.against = round->Direction().Dot(p.axis.Direction()) < 0.0;
 
             Revolved part;
             part.body = std::move(book.body);

@@ -498,7 +498,7 @@ CurveEnd PlanegcsModel::curveEnd(const std::string& id, const std::string& at) {
     return e;
 }
 
-// A curvature constraint (curvature_constraint.hpp): the tangent row and the own curvature row; two arcs as concentric (E42); a line
+// A curvature constraint (curvature_constraint.hpp): the tangent row and the own curvature row; two arcs as concentric; a line
 // against an always curved curve is named as conflicting by the diagnosis; without a shared end point the sketch is unsupported.
 void PlanegcsModel::addCurvature(const Constraint& c, int tag) {
     const CurvatureJoint joint = curvatureJoint(sketch_, c);

@@ -1,14 +1,16 @@
 // The coil in the main window: everything that wires the step to the window. Its start from the toolbar menu, the choice of the plane by a click on
 // an origin plane or a flat face in the 3D view, Esc, and the dialog. The window itself only knows "a function command is running" (steps/ui-types.ts).
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import { bodyFacePlane, facePlaneRefusal } from "../../document/index.ts";
 import type { PlaneRef, Vec3 } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { faceByName } from "../../screens/main/profile-bridge.ts";
 import { useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
+import { coordinateSystemPartId } from "../../viewport/construction-pick.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
+import { constructionPlaneOf } from "../primitive-common/construction-plane.ts";
 import { CoilPanel } from "./CoilDialog.tsx";
 import { CoilCommand, type CoilModelApi } from "./coil-command.ts";
 import type { CoilFieldId } from "./coil-form.ts";
@@ -51,12 +53,19 @@ function useCoilStep(ctx: StepUiContext): StepCommandUi {
   const state = useSyncExternalStore(command.subscribe, command.getState);
   const running = state.phase !== "idle";
 
+  const modelViewRef = useRef(modelView);
+  useEffect(() => {
+    modelViewRef.current = modelView;
+  }, [modelView]);
+
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : null;
 
   /** The plane a selected flat face stands for, so the dialog opens with it chosen; the xy plane when nothing or something else is selected. */
   const startPlane = useCallback((): PlaneRef => {
     const sel = viewSelectionRef.current;
     const only = sel.length === 1 ? sel[0] : undefined;
+    // A selected construction plane (or plane of a coordinate system) is the plane too.
+    if (only?.kind === "construction") return constructionPlaneOf(model.document.getSnapshot().timeline, modelViewRef.current.steps, only.stepId) ?? DEFAULT_PLANE;
     if (only?.kind !== "face") return DEFAULT_PLANE;
     const face = faceLookup(only.bodyId, only.faceId);
     if (!face?.plane) return DEFAULT_PLANE;
@@ -88,12 +97,18 @@ function useCoilStep(ctx: StepUiContext): StepCommandUi {
   useEffect(() => {
     if (!viewport || !running) return;
     viewport.setPlaneChoice(true);
-    viewport.setPickKinds(["plane", "face"]);
+    viewport.setPickKinds(["plane", "construction", "face"]);
     const off = viewport.on("pick", (hit) => {
       if (!hit) return;
       const ref = hit.ref;
       if (ref.kind === "plane") {
         command.setPlane({ kind: "originPlane", plane: ref.plane });
+        return;
+      }
+      if (ref.kind === "construction") {
+        const chosenPlane = constructionPlaneOf(model.document.getSnapshot().timeline, modelViewRef.current.steps, ref.stepId);
+        if (chosenPlane) command.setPlane(chosenPlane);
+        else showStatus({ text: t("steps.primitive.notAPlane"), tone: "warning" });
         return;
       }
       if (ref.kind !== "face") return;
@@ -126,7 +141,15 @@ function useCoilStep(ctx: StepUiContext): StepCommandUi {
     const view = viewportRef.current;
     if (!view || !running) return;
     const found = plane?.kind === "bodyFace" ? faceByName(modelView.bodies, plane.face) : null;
-    view.setSelection(plane?.kind === "bodyFace" && found ? [{ kind: "face", bodyId: plane.face.body, faceId: found.faceId }] : []);
+    view.setSelection(
+      plane?.kind === "bodyFace" && found
+        ? [{ kind: "face", bodyId: plane.face.body, faceId: found.faceId }]
+        : plane?.kind === "construction"
+          ? [{ kind: "construction", stepId: plane.step }]
+          : plane?.kind === "coordinateSystem"
+            ? [{ kind: "construction", stepId: coordinateSystemPartId(plane.step, plane.part) }]
+            : [],
+    );
   }, [viewportRef, running, plane, modelView.bodies]);
 
   const cancel = useCallback(() => command.cancel(), [command]);

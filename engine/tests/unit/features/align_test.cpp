@@ -341,7 +341,7 @@ TEST_CASE("align: documents the engine refuses, each with the field and the reas
     refused(with([](Json& a) { a["to"] = originAxis("z"); }), "to");
     refused(with([](Json& a) { a["to"] = originPoint(); }), "to");
     refused(with([](Json& a) { a["from"] = originPoint(); a["to"] = originAxis("z"); }), "to");
-    // A body face can be a point (the centre of a sphere or torus, Block 6): a point onto a flat face loads, and the step fails by name.
+    // A body face can be a point (the centre of a sphere or torus): a point onto a flat face loads, and the step fails by name.
     {
         Client c;
         const Reply r = c.sync(with([](Json& a) { a["from"] = originPoint(); }));

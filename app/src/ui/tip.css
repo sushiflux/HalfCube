@@ -44,18 +44,25 @@
 :is(.hc-tip, .hc-tipbox)[data-align="end"]::after {
   right: 0;
 }
+/* Hover and keyboard focus show it. The focus counts only as `:focus-visible`: a button that was clicked keeps the focus but
+   must not keep its tooltip open once the pointer has left. */
 :is(.hc-tip, .hc-tipbox):hover::after,
-.hc-tip:focus-within::after,
+.hc-tip:has(:focus-visible)::after,
 .hc-tipbox:focus-visible::after {
   opacity: 1;
   transition: opacity 0.1s linear 0.45s;
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.hc-tip, .hc-tipbox):hover::after,
-  .hc-tip:focus-within::after,
+  .hc-tip:has(:focus-visible)::after,
   .hc-tipbox:focus-visible::after {
     transition: none;
   }
+}
+/* Pressed with the pointer: closed at once, until the pointer leaves (Tip.tsx sets and clears data-dismissed). */
+.hc-tip[data-dismissed]::after {
+  opacity: 0;
+  transition: none;
 }
 /* Tip with `fixed`: placed against the window by Tip.tsx (left, top, shift and largest width are set on hover), so no scrolling
    ancestor clips it and it stays inside the window. Declared after the align and side rules so it wins over them. */

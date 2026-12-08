@@ -6,6 +6,7 @@ import { elementKindOfId, type ElementKind } from "../../document/element-kind.t
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { elementWord } from "../../model/index.ts";
+import { systemPartName } from "../coordinateSystem/part-words.ts";
 import { formName, shapeName } from "../../screens/sketch/shape-name.ts";
 import type { GeomWords } from "../../ui/feature-dialog/index.ts";
 
@@ -65,6 +66,7 @@ export function stepGeomWords(t: Translate, doc: Pick<HalfCubeDocument, "timelin
         : ref.kind === "originAxis"
           ? t(ref.axis === "x" ? "main.tree.axisX" : ref.axis === "y" ? "main.tree.axisY" : "main.tree.axisZ")
           : t("main.tree.origin"),
+    systemPartName: (step, part) => systemPartName(t, stepName(step), part),
     sketchName: (sketch, element) => `${stepName(sketch)} · ${sketchElementName(t, doc, sketch, element)}`,
   };
 }

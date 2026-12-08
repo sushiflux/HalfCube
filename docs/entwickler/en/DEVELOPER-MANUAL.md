@@ -21,7 +21,8 @@ HalfCube is in early development. This manual is incomplete and grows with the c
 - the curve kinds of the sketch with protocol 9: arcs, ellipses, splines, conics, text, mirror and pattern, their mapping to the solver, the regions and the app (chapters 18 to 20),
 - the sketch tools that change what is there (trim, extend, break, fillet, chamfer, blend curve, offset, copy, move, scale, edit a pattern): the protocol with the ellipse arc, the dimension `offset` and the command `sketch.curveOps` (chapter 21), the engine with cuts, approximation, solver and guards (22), the modify seam of the app (23), the rule core (24) and commands, field errors and notices (25),
 - the constraints of the sketch (block 3): the kinds `curvature` and `polygon`, `explain` and `proposals` with `explained`, `dropped` and `proposalsCut`, the check after solving (chapter 26), the engine with the curvature class, explanation, proposals and the rule for joints (27) and the app with the registry of constraint tools, the symbols, the automatic setting and the diagnosis (28),
-- the body steps (block 4): the protocol with twenty new step kinds, the field group `BodyOperation`, `GeomRef` and the projections of the sketch (chapter 29), the ways in the geometry kernel (30) and the app with one folder per kind, the dialog frame, the toolbar, the construction display and the projection tools (31).
+- the body steps (Block 4): the protocol with twenty new step kinds, the field group `BodyOperation`, `GeomRef` and the projections of the sketch (chapter 29), the ways in the geometry kernel (30) and the app with one folder per kind, the dialog frame, the toolbar, the construction display and the projection tools (31).
+- the construction of Block 6: twelve new methods for planes, axes and points, the coordinate system, crossings, the direction kept with the name and thickening from pieces (chapter 33),
 - copy and paste with Ctrl + C and Ctrl + V: the commands `clipboard.copy` and `clipboard.paste` and their rules (chapter 32).
 
 The protocol version this manual is based on is 9.
@@ -2522,7 +2523,9 @@ Block 4 added twenty step kinds: `revolve`, `sweep`, `loft`, `rib`, `web`, `embo
 | `solid/rib.json` | `RibFeature`, `WebFeature` | `rib_no_contact` |
 | `solid/emboss.json` | `EmbossFeature` | `emboss_outside_face`, `emboss_trimmed` |
 | `solid/thicken.json` | `ThickenFeature` | `thicken_failed` |
-| `construction/plane.json`, `axis.json`, `point.json` | `ConstructionPlaneFeature`, `ConstructionAxisFeature`, `ConstructionPointFeature`, each with one definition per method | |
+| `construction/plane.json`, `axis.json`, `point.json` | `ConstructionPlaneFeature`, `ConstructionAxisFeature`, `ConstructionPointFeature`, each with one definition per method (nine planes, five axes, six points, see 33.1) | `datum_point_beyond_curve` (warning) |
+| `construction/coordinate-system.json` | `CoordinateSystemFeature`, `CoordinateSystemAxesDefinition`, `CoordinateSystemThreePointsDefinition`, `CoordinateSystemGeomRef`, `CoordinateSystemPlaneRef` | |
+| `construction/path-position.json` | `PathPosition` with `PathFractionPosition` and `PathDistancePosition` | |
 | `sketch/sketch-project.json` | `SketchProjection`, `ProjectionSource`, `WholeBodyRef`, `ProjectedOrigin` | `projection_empty` |
 
 Every kind is a variant of the union `Feature` with `include: ["TimelineStep"]` and `type` as a constant (6.2).
@@ -2546,9 +2549,10 @@ Kinds that make bodies take `BodyOperation` over with `include`. It says what th
 - an origin element (`OriginAxisRef`, `OriginPointRef`, an origin plane),
 - a construction step (`ConstructionGeomRef`),
 - a part of a body by its persistent name: face, edge, vertex (`BodyFaceGeomRef`, `BodyEdgeGeomRef`, `BodyVertexGeomRef`),
-- an element of a sketch: curve or point (`SketchCurveGeomRef`, `SketchPointGeomRef`).
+- an element of a sketch: curve or point (`SketchCurveGeomRef`, `SketchPointGeomRef`),
+- a part of a coordinate system: plane, axis or origin (`CoordinateSystemGeomRef` with `step` and `part`).
 
-`ConstructionPlaneRef` is the plane of a sketch on a construction plane; it is a variant of `PlaneRef`.
+`ConstructionPlaneRef` is the plane of a sketch on a construction plane, `CoordinateSystemPlaneRef` that on a plane of a coordinate system; both are variants of `PlaneRef`.
 
 The engine checks a reference in three stages (`engine/src/features/geom_ref.hpp`), matching the three questions of the rebuild (7.3):
 
@@ -2556,7 +2560,7 @@ The engine checks a reference in three stages (`engine/src/features/geom_ref.hpp
 2. `geomNeeds`: which earlier steps the reference needs (for `needs`).
 3. `resolveGeom` at every rebuild: the geometry as the steps before it left it. Parts of bodies are found by their persistent name (chapter 8). If the part does not fit what the step needs, `reference_unsuitable` results; if it is missing or ambiguous, `reference_lost` or `reference_ambiguous`. The engine never guesses what was meant.
 
-`datum_degenerate` reports a construction element that does not result from its references: three points on a line, a mid-plane from two coincident planes or an axis through two points at the same place.
+`datum_degenerate` reports a construction element that does not result from its references. The cause is in the field `Problem.reason` as a stable name by which the app picks its sentence (never by the English text); the numbers of the sentence are in `values`. The names (28): `axis_tilted_out_of_plane`, `axis_beside_plane`, `planes_identical`, `planes_parallel`, `points_coincide`, `points_collinear`, `axis_points_coincide`, `curve_in_plane`, `line_parallel_to_plane`, `curve_misses_plane`, `curve_misses_plane_unmeasured`, `crossing_number_too_large`, `point_at_curve_centre`, `point_no_foot_on_face`, `path_no_length`, `fraction_off_path`, `distance_off_path`, `position_not_found`, `plane_perpendicular_to_axis`, `three_planes_two_parallel`, `three_planes_parallel_to_line`, `curves_identical`, `curves_parallel`, `curves_skew`, `curves_miss`, `lines_skew`, `lines_identical` and `axes_nearly_parallel`. A cause the engine does not name yet comes without `reason`; the app then says the general sentence of the code. The texts are in `app/src/i18n/{de,en}/problem/datum.ts` under `datum_degenerate_<reason>`.
 
 **Roles that exist only as a set.** The faces of the groove of a modelled thread (`flank+`, `flank-`, `root`, `start`, `end`) come in pieces whose number changes with the values of the thread. Another step may therefore name them only as a set, with the name without a piece number (`threadSetName` in `app/src/document/kinds/thread.ts`; the app applies it at every click in the view, `storedFaceName` in `steps/common/part-name.ts`). `StepData::setOnlyRole` (`feature.hpp`) says which roles are like that. A single reference to one of them as a plane, for example for the coil, is `reference_unsuitable` with the field `plane.face` (`geom_ref.cpp`, test `coil_plane_test.cpp`); a piece that does not exist stays `reference_lost`.
 
@@ -2595,9 +2599,10 @@ What is in the code, not the original plan:
 | `thread` (modelled) | Thread groove from the helix, then `BRepAlgoAPI_Common` with the body | `thread_model.cpp`, `helix.cpp` |
 | `rib`, `web` | A boolean way of its own, wall by wall. Not `BRepFeat_MakeLinearForm`: with an arc it ends the process (measured in the spike) | `rib_ops.cpp` |
 | `emboss` | Plate with the depth, cut with a prism: `BRepAlgoAPI_Common` | `emboss_ops.cpp` |
-| `thicken` | `BRepOffset_MakeOffset` in thickening mode with join type "intersection"; a value above the radius of curvature is found beforehand and refused as `thicken_failed`, because the kernel would otherwise return a wrong body without an error | `thicken_ops.cpp` |
+| `thicken` | `BRepOffset_MakeOffset` in thickening mode with join type "intersection"; beforehand `thicken_net.cpp` checks the edges and corners of the chosen faces, and a value above the radius of curvature, or a case the kernel cannot do, is refused as `thicken_failed`, because the kernel would otherwise return a wrong body without an error. Faces that meet at an angle are built from pieces by `thicken_pieces.cpp` (33.6) | `thicken_ops.cpp`, `thicken_net.cpp`, `thicken_pieces.cpp` |
 | `pattern`, `mirror` | Copies with `gp_Trsf` (30.1) | `replicate.cpp`, `pattern_ops.cpp`, `mirror_ops.cpp` |
-| `constructionPlane`, `constructionAxis`, `constructionPoint` | Pure geometry, no body | `construction_*.cpp` |
+| `constructionPlane`, `constructionAxis`, `constructionPoint` | Pure geometry, no body; one file per method (33.2) | `construction_def_<method>.cpp`, `datum_geometry.cpp`, `curve_contacts.cpp` |
+| `coordinateSystem` | Pure geometry: origin and three axes (33.4) | `coordinate_system.cpp` |
 | Projections of the sketch | `project`: edge exact, face as its edges; `silhouette`: outline through `HLRBRep_Algo`; `intersect`: `BRepAlgoAPI_Section` | `sketch_project.cpp` |
 
 `thread_model.cpp`, `helix.cpp` and `sketch_project.hpp` explain in their heads why they are built this way and which cases were measured.
@@ -2630,13 +2635,13 @@ A lost reference is shown by the frame as the row "Reference lost" with "Choose 
 
 ## 31.3 Toolbar and symbols
 
-Every descriptor has a `toolbar` entry with group, `rank`, `button` and `repeatable` (12.2, chapter 16). In this version the group `create` has four buttons (`MAX_GROUP_BUTTONS`): Sketch (`rank` 10), Extrude (20), Revolve (30) and Hole (40). The others are in the menu, ordered by `rank`: Sweep 45, Loft 50, Box to Torus 60 to 63, Coil 70, Pipe 71, Pattern 75, Mirror 77, Rib 80, Web 81, Emboss 85, Thread 90, Thicken 95. The construction tools are in `screens/main/toolbar/construction.ts`, group `construct`: one method per tool, with the button "Offset plane". `toolbar/planned.ts` holds only the tools that do not exist yet: today Fillet.
+Every descriptor has a `toolbar` entry with group, `rank`, `button` and `repeatable` (12.2, chapter 16). In this version the group `create` has four buttons (`MAX_GROUP_BUTTONS`): Sketch (`rank` 10), Extrude (20), Revolve (30) and Hole (40). The others are in the menu, ordered by `rank`: Sweep 45, Loft 50, Box to Torus 60 to 63, Coil 70, Pipe 71, Pattern 75, Mirror 77, Rib 80, Web 81, Emboss 85, Thread 90, Thicken 95. The construction tools are in `screens/main/toolbar/construction.ts`, group `construct`: one method per tool, with the button "Offset plane" (`rank` 10); the menu follows with plane at angle 20, midplane 30, tangent 31, tangent at angle 32, normal to curve 33, through two lines 34, through three points 35, along path 36, then the axes (40, 50, 55, 56, 57) and the points (60 to 65). The coordinate system is in `toolbar/coordinate-system.ts` (`rank` 70). `toolbar/planned.ts` holds only the tools that do not exist yet: today Fillet.
 
 Every kind has a symbol of its own (`glyph`, the drawings under `app/src/ui/glyphs/`). If the symbol depends on how a single step was made, `glyphOf(feature)` in the descriptor gives it, and `glyphOfStep` in `steps/registry.ts` asks for it first: the pattern has one per layout (`steps/pattern/glyphs.ts`: rectangular, circular, along a path), the construction plane one per method.
 
 ## 31.4 Construction display and tree
 
-`app/src/viewport/construction.ts` determines, as pure functions, which lines and faces a construction plane, axis and point consist of and in which colour (line type `datum`) in the three states rest, pointer and selection; `three-construction.ts` puts it on the screen, `construction-pick.ts` and `construction-extent.ts` supply picking and size. The tree (`screens/main/tree-model.ts`) has the folder `folder:construction` with an eye that shows and hides all of them, and one row per step.
+`app/src/viewport/construction.ts` determines, as pure functions, which lines and faces a construction plane, axis and point consist of and in which colour (line type `datum`) in the three states rest, pointer and selection; `three-construction.ts` puts it on the screen, `construction-pick.ts` and `construction-extent.ts` supply picking and size. The tree (`screens/main/tree-model.ts`) has the folder `folder:construction` with an eye that shows and hides all of them, and one row per step. A coordinate system has seven part rows (three planes, three axes, origin) and one eye for the whole system; a click on a row of the construction highlights it in the view. The drawing of the coordinate system is in `viewport/coordinate-system-view.ts` and `CoordinateSystemLabels.tsx`, the rings of the crossings are in `crossing-marks.ts` and `CrossingLabels.tsx`.
 
 ## 31.5 Projection tools
 
@@ -2712,3 +2717,80 @@ Only the window adds "the pointer is not over the view", "no point in space" (vi
 `clipboardKeyAction` decides as it does for the Space bar (chapter 16): only with the focus on the page or in the 3D view, never in a text field, a select, a menu or a dialog; `Ctrl` or `Cmd`, exactly one of them; `Shift` and `Alt` (AltGr too) make another shortcut; a key held down pastes once; events of an earlier handler and of an input method are never ours. The window reads the selection only at the key press, never while rendering. A pasted body stays chosen in the view, the tree and the timeline (`select`, `selectStep`). The marking of the target face stays `MARK_MS` (2.5 s) or until the next mouse press or key press; a notice stays `NOTICE_MS` (5 s).
 
 Tests: `tests/unit/clipboard/`, `tests/unit/commands/clipboard.test.ts` and `tests/unit/engine/clipboard-engine.test.ts`.
+
+# 33 Construction: Block 6 (planes, axes, points, coordinate system)
+
+Block 6 added twelve construction methods and the coordinate system. The protocol stayed at version 9 and `documentFormat` at 2. Everything here is in the code; where something is not checked, the text says so.
+
+## 33.1 Methods in the protocol
+
+Each method is a variant of the definition union (`kind` is the tag) in `protocol/parts/construction/`:
+
+| Kind | New methods (`kind`) |
+|---|---|
+| `constructionPlane` | `tangent` (`face`, `point`), `tangentAngle` (`face`, `plane`, `angle`), `normalToCurve` (`curve`, `point`), `twoLines` (`line1`, `line2`), `planeAlongPath` (`path`, `position`, `flip`) |
+| `constructionAxis` | `normalToFace` (`face`, `point`), `twoPlanes` (`plane1`, `plane2`) |
+| `constructionPoint` | `at` (`point`), `twoCurves` (`curve1`, `curve2`, `which`), `threePlanes` (`planes`), `curvePlane` (`curve`, `plane`, `which`), `pointAlongPath` (`path`, `position`, `flip`) |
+| `coordinateSystem` | `axes` (`origin`, `xAxis`, `second`, `secondAxis`, `flipX`, `flipSecond`) and `threePoints` (`origin`, `xPoint`, `planePoint`) |
+
+- **Path:** `PathPosition` is a union with the tag `mode`: `fraction` (share 0 to 1 of the length of the chain) or `distance` (mm from the start). `flip` turns the chain round before measuring. The chain is a list of `GeomRef` (sketch curves and body edges). Several curves run in their order, a single one in its own direction, a closed one starts at its seam. Values outside are `datum_degenerate` with the reasons `fraction_off_path`, `distance_off_path` and `path_no_length`.
+- **`which`** counts from 0 along the first curve; the dialog counts from 1. The step reports in `StepStatus.datum.crossings` how many crossings there are (`twoCurves` and `curvePlane`; the field is absent otherwise). A `which` beyond it is `datum_degenerate` with `crossing_number_too_large`; the values `count` and `crossing` name both numbers.
+- **Warning:** If, with `normalToCurve`, the point lies beyond the end of the curve, the engine builds the plane at the end point, square to the curve, and reports `datum_point_beyond_curve`. That is a warning: the step has the state `warning` (`StepStatus.state`), not `error`, and `values.distance` gives the distance in mm.
+- **Coordinate system:** `StepStatus.frame` holds, for a `coordinateSystem` step that worked, the origin (`origin`) and the axes (`u` = X, `v` = Y, `normal` = Z). References to a part go through `CoordinateSystemGeomRef` (`step`, `part`: planes `xy`, `xz`, `yz`, axes `x`, `y`, `z`, the origin); as the plane of a sketch, a basic body or a coil, through `CoordinateSystemPlaneRef`. Its frame is that of the origin plane of the same name, carried over into the system.
+
+## 33.2 Engine: one file per method
+
+`engine/src/features/construction_def_<method>.cpp` resolves the references (`geom_ref.hpp`), hands faces, edges and planes to `datum_geometry.cpp` and returns the result or `datum_degenerate`; they are registered in `construction_defs.cpp` (`construction_defs.hpp` explains the contract). `construction_ops.cpp` holds the shared measures: the length below which two places count as one is `kLinearTolMm` (1e-6 mm). `datum_geometry.cpp` is pure geometry without a document, so that `datum_geometry_test.cpp` can check it on its own; its functions only say what the kernel found, and the calling definition makes the reason and the numbers of it.
+
+The perpendicular onto a face (`tangent`, `normalToFace`): planes, cylinders, cones, spheres and tori count with their whole surface without the bounds, other faces only within their own parameter range. The foot counts only if the line from the foot to the point stands square on the face (tolerance `kLinearTolMm`); a kernel answer on the boundary of a free-form face is refused that way. No foot or no normal (a point on the axis of a cylinder or cone, the centre of a sphere, the apex of a cone) is `point_no_foot_on_face`.
+
+`curve_length.cpp` (under `engine/src/kernel/`) measures the length of a chain; `planeAlongPath` and `pointAlongPath` convert share and distance with it.
+
+## 33.3 Counting crossings
+
+`curve_contacts.cpp` delivers every place where a curve meets another curve or a plane, each exactly once. The number of a crossing has to be stable: a missed place shifts all later numbers, and the kernel's distance function misses places on wavy curves. So the method does not guess:
+
+1. The curves are halved. For each piece it is worked out how far it can lie at most from the straight line between its ends (poles of a spline, bend of a conic).
+2. Pairs whose strips lie too far apart drop out.
+3. What remains is searched from every pair that cannot be told from straight pieces any more.
+
+**What counts as one place:** a stretch of the first curve all of which lies no farther than `tol` (`kLinearTolMm`) from the other. Two curves that only touch, overlap a little or miss each other by less than `tol` give **one** place, the middle of that stretch. If the first curve goes over to the other side, the place is the crossing itself. The order is the one along the first curve, in the direction it keeps under its name (33.5). Curves that lie on each other all along, and a curve in the plane, are `curves_identical` and `curve_in_plane`.
+
+Every curve counts as the **whole** curve it is a piece of. Lines and circles are extended beyond their ends, ellipses and splines only as far as they reach. So a crossing keeps its number when a step before cuts an end off. Skew lines have no crossing (`curves_skew`, `lines_skew`); the engine does not take the point of closest approach.
+
+**Not checked:** whether the numbers stay stable for two closed curves with several hits and for closed wavy splines with several entries when the shape changes. The manual says so openly (9.30, "Limits").
+
+## 33.4 The coordinate system
+
+`coordinate_system.cpp` builds the frame. With `axes`, the X axis stays exactly the given direction (reversed with `flipX`); the second axis (`second`: `y` or `z`) is made perpendicular to X by the Gram-Schmidt method, and the third follows from both by the right-hand rule. If X and the second axis lie less than 1° apart (whichever way round they point), that is `axes_nearly_parallel`. With `threePoints`, X runs from the origin to `xPoint`, and `planePoint` fixes the XY plane and the side of Y; three points on a line are `points_collinear`, two in one place `points_coincide`.
+
+The app (`app/src/steps/coordinateSystem/`) has a dialog of its own because it has more fields and the choice of the kind. The switch `COORDINATE_SYSTEM_READY` in `ready.ts` is on, and the `commands.ts` there refuses the command with `not_ready` as long as it is off. The twelve methods hang on the lists in `steps/construction-common/ready-planes.ts`, `ready-axes.ts` and `ready-points.ts` (all entered): a method missing there is left out of the toolbar, and `use-datum-step.tsx` does not start it.
+
+The view draws the planes of a coordinate system only on pointing, on selection or when a tool asks for a plane (`viewport/coordinate-system-view.ts`). A sketch, basic body or coil on a plane of the system takes its origin as zero point; such a sketch shows no projected geometry of body faces.
+
+## 33.5 The direction stays with the name
+
+An axis or a chain has two directions, and the kernel keeps neither with the name. An edge has the direction that the step which made it gave it; a merge (`ShapeUpgrade_UnifySameDomain`), an offset or an intersection picks a new one. So the direction is kept **with the name** (`Named::against`), and the kernel's geometry is not turned round:
+
+- `naming/edge_direction.*`: an edge that keeps its name keeps its direction (`carriedAgainstCurve`). An edge that a step makes from scratch runs the way its first face by name goes round it (`directByFaces`: counter-clockwise seen from outside, the material on the left). A seam keeps the direction of its curve.
+- `naming/face_direction.*`: the same for the axis of a round face. The wall an extrusion makes of a circle or an arc runs round the sketch's normal by the right-hand rule, whichever way it was extruded. The face of a revolution runs like the axis it was made around; a round or a chamfer runs like the edge.
+
+It is used for the direction of `axisThroughFace` and `axisAlongEdge`, the start and direction of a path, the number of a crossing, the X direction of a coordinate system, the direction of a pattern and the start of a fillet with a varying radius. A rule "the side of a fixed direction" would have a place where it changes sides, and an axis tilted further and further arrives there.
+
+## 33.6 Thickening from pieces
+
+For connected faces, `thicken_ops.cpp` first asks the kernel (`BRepOffset_MakeOffset`, join type "intersection"). Where two chosen faces meet at an angle, the mitre has to end where the border of the set crosses the edge. The kernel can only do that when both border walls lie in one plane; otherwise it gives no solid or an invalid one, runs without end or ends the process (an offset edge on a circle stays without a vertex, and the general fuse reads a list that does not exist). So:
+
+- **Check beforehand** (`thicken_net.cpp`, `endsFit`): the kernel is not asked where its answer would be wrong: an edge that shrinks to nothing and turns round, a border that runs into a hole, walls in one plane with faces on both sides. Two faces folded closer than about 2.6° have a mitre that runs away and are refused.
+- **From pieces** (`thicken_pieces.cpp`): the set is cut into parts along the edges where two faces meet at an angle, each part is thickened by the kernel on its own, and the parts are fused. Where they stand apart, the mitre fills the gap (its cross section, swept along the edge); where they overlap, the fuse is the mitre. Where three flat faces meet at a corner with a gap, the corner is filled up to the three offset planes. This is exact for a straight edge between flat faces and for a circular edge between faces turned around its axis (plane, cylinder, cone); every other edge is refused.
+- **Volume check:** the volume of the result is compared with the sum of its pieces less what they share. Parts that reach into each other elsewhere, or overlap only partly, fail that.
+
+The message is `thicken_failed` with the reason in the text; the app shows the box "No preview possible". `thicken_net.cpp` cannot check free-form and torus faces completely beforehand (manual 9.29).
+
+## 33.7 App: dialog, browse bar, warning
+
+- `construction-common/methods.ts` is the table of the methods: fields, picking rules, symbols and toolbar entry per `kind`. `datum-dialog.ts` builds the dialog from it (fields, the line with the next step, box); `pick.ts` and `commands.ts` take clicks in the view and the tree, `use-datum-step.tsx` keeps the step in the dialog.
+- `crossing-model.ts` works out the browse bar (field "Crossing", "3 of 10", in a circle) and `viewport/crossing-marks.ts` the rings in the view; only the chosen crossing is marked. Before the first answer of the engine it says "1 of –" and the arrows are off.
+- The warning is shown by the box with `ErrorNotice` in the tone `warning`; the headline is `<warnedTitle>: <first sentence>`, the code `HC-CONSTRUCT-DATUM_POINT_BEYOND_CURVE`. It does not block OK. In the timeline a triangle sits at the corner of the step (`timeline-warning-mark`), in the tree one stands behind the row; both have the warning colour of the colour theme.
+- Long menus fade their edge and show an arrow (`ui/ScrollArea.tsx`).
+- Tests of the app: `tests/unit/steps/construction-*.test.ts`, `coordinate-system-*.test.ts`, `coordinateSystem.test.ts` and `datum-confirm.test.ts`; of the engine: `engine/tests/unit/features/datum_geometry_test.cpp`, `coordinate_system_*_test.cpp`, `thicken_*_test.cpp` and `curve_length_test.cpp`; the dialogs against the real engine: `tests/e2e/specs/construction-*.spec.ts`.

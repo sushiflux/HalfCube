@@ -81,7 +81,7 @@ TEST_CASE("split face naming: the whole name of the cut face is ambiguous for a 
     REQUIRE(again.header["outcome"] == "ok");
     CHECK(stateOf(again, "f6") == "ok");
     std::size_t pieces = 0;
-    for (const std::string& n : faceNames(again, "b1")) pieces += n.rfind("f2:end#", 0) == 0 ? 1 : 0;
+    for (const std::string& n : faceNames(again, "b1")) pieces += n.rfind("f2:end#", 0) == 0 ? 1U : 0U;
     CHECK(pieces == 4);
 }
 

@@ -13,13 +13,15 @@ import { shootHost } from "../support/viewport.ts";
 const THEMES = ["praezision", "skizze", "graphit", "blaupause", "kontrast", "farbsicher", "daemmerung"] as const;
 const MODES = ["light", "dark"] as const;
 
-const luminance = (c: Rgb): number => {
-  const f = (v: number) => {
-    const s = v / 255;
-    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
-  };
-  return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+const toLinear = (v: number): number => {
+  const s = v / 255;
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
 };
+const fromLinear = (v: number): number => {
+  const s = Math.min(1, Math.max(0, v));
+  return 255 * (s <= 0.0031308 ? s * 12.92 : 1.055 * Math.pow(s, 1 / 2.4) - 0.055);
+};
+const luminance = (c: Rgb): number => 0.2126 * toLinear(c[0]) + 0.7152 * toLinear(c[1]) + 0.0722 * toLinear(c[2]);
 const ratioOf = (a: Rgb, b: Rgb): number => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
 
 for (const theme of THEMES) {
@@ -41,26 +43,40 @@ for (const theme of THEMES) {
       await page.mouse.move(2, 2);
       await selectIds(page, []);
       const shot = await shootHost(page);
-      const lineColour = async (v: number): Promise<Rgb> => {
+      // How a line is drawn. A line little more than a pixel wide usually shares its ink between two rows, so no single pixel shows its full colour.
+      // Anti-aliasing mixes in linear light: the deviations from the ground, added up across the line, are the line's colour times its width, wherever
+      // it lies on the pixel grid. Measured against the wanted colour they give the width (CSS px) and, freed of it, the colour. The column with the
+      // most ink is taken (dashes have gaps); the ground is read in the same column, so a grid line crossing there does not count.
+      const drawnLine = async (v: number, wanted: Rgb): Promise<{ width: number; colour: Rgb }> => {
         const a = shot.at(await at(page, -120, v)), b = shot.at(await at(page, -40, v));
-        const ground = pixelAt(shot.image, a.x, a.y - 14 * shot.scale);
-        let worst: Rgb = ground;
+        let most = -1;
+        let line: { width: number; colour: Rgb } = { width: 0, colour: [0, 0, 0] };
         for (let x = a.x; x <= b.x; x += 1) {
-          for (let dy = -3; dy <= 3; dy++) {
-            const p = pixelAt(shot.image, x, a.y + dy);
-            if (colourDistance(p, ground) > colourDistance(worst, ground)) worst = p;
-          }
+          const ground = pixelAt(shot.image, x, a.y - 4).map(toLinear);
+          const sum = [0, 0, 0];
+          for (let dy = -3; dy <= 3; dy++) pixelAt(shot.image, x, a.y + dy).forEach((c, k) => (sum[k]! += toLinear(c) - ground[k]!));
+          const ink = Math.abs(sum[0]!) + Math.abs(sum[1]!) + Math.abs(sum[2]!);
+          if (ink <= most) continue;
+          most = ink;
+          const full = wanted.map((c, k) => toLinear(c) - ground[k]!);
+          const pixels = full.reduce((n, f, k) => n + f * sum[k]!, 0) / full.reduce((n, f) => n + f * f, 0);
+          line = { width: pixels / shot.scale, colour: ground.map((g, k) => fromLinear(g + sum[k]! / pixels)) as unknown as Rgb };
         }
-        return worst;
+        return line;
       };
       // The ratio is the one of the theme's colour of the line kind against the view's colour; the pixels only have to prove that the line is drawn in
-      // that colour (a thin anti-aliased line never shows the full colour in every pixel, so a ratio measured from pixels would be a little below).
+      // that colour.
       const tokens = getTheme(theme).tokens[mode];
-      for (const [name, v, token] of [["construction line", 57, tokens.construction], ["centre line", 77, tokens.centre]] as const) {
+      const weights = getTheme(theme).weights;
+      // At a whole scale the shot shows the drawn pixels themselves; at a fractional one it is resampled, which changes the ink by up to about an eighth.
+      const limits = Number.isInteger(shot.scale) ? { colour: 10, width: 0.08 } : { colour: 20, width: 0.15 };
+      for (const [name, v, token, width] of [["construction line", 57, tokens.construction, weights.construction], ["centre line", 77, tokens.centre, weights.centre]] as const) {
         const wanted = hexToRgb(token);
         results.push({ name: `${name} (${token}) against the view (${tokens.viewport})`, ratio: ratioOf(wanted, hexToRgb(tokens.viewport)), need: part, foreground: token, background: tokens.viewport, reportOnly: false });
-        const drawn = await lineColour(v);
-        expect(colourDistance(drawn, wanted), `${theme} ${mode}: the ${name} is drawn in its colour ${token}`).toBeLessThan(60);
+        const drawn = await drawnLine(v, wanted);
+        test.info().annotations.push({ type: name, description: `${drawn.width.toFixed(2)} px of ${width}, colour ${drawn.colour.map((c) => c.toFixed(0)).join(",")} of ${wanted.join(",")}` });
+        expect(colourDistance(drawn.colour, wanted), `${theme} ${mode}: the ${name} is drawn in its colour ${token}`).toBeLessThan(limits.colour);
+        expect(Math.abs(drawn.width / width - 1), `${theme} ${mode}: the ${name} has the ink of a line ${width} px wide (${drawn.width.toFixed(2)})`).toBeLessThan(limits.width);
       }
       await page.getByRole("checkbox", { name: "Constraints" }).check();
       await page.getByRole("checkbox", { name: "Dimensions" }).check();

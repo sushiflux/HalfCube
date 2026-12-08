@@ -347,6 +347,7 @@ export const de = {
       onPlane: "Ebene {plane}",
       onFace: "auf Fläche von {body}",
       onConstruction: "auf Konstruktionsebene {name}",
+      onSystem: "auf {plane} von {name}",
       pickPlaneKey: "Esc",
     },
     sketchPlane: {
@@ -359,6 +360,7 @@ export const de = {
       faceNotBefore: "Diese Fläche entsteht erst mit diesem oder einem späteren Schritt. Wähle eine Fläche, die es vor der Skizze schon gibt.",
       faceLabel: "Fläche von {body}",
       constructionLabel: "Konstruktionsebene {name}",
+      systemLabel: "{plane} von {name}",
       projected: "Projiziert",
       menuLabel: "Menü der Skizze {name}",
       menuSketchOpen:"Beende zuerst die offene Skizze, dann lässt sich die Skizzenebene neu wählen.",
@@ -1655,7 +1657,9 @@ export const de = {
       reference_unsuitable:
         "Die gewählte Fläche, Kante oder Ecke passt an dieser Stelle nicht zu dem, was dieser Schritt braucht, etwa eine Fläche ohne Drehachse oder eine gebogene Kante als Achse. Wähle den Bezug neu.",
       datum_degenerate:
-        "Die gewählten Bezüge legen hier nichts Eindeutiges fest, etwa weil drei Punkte auf einer Linie liegen oder zwei an derselben Stelle. Wähle andere Bezüge.",
+        "Aus den gewählten Bezügen lässt sich hier nichts Eindeutiges bestimmen, etwa weil sie aufeinander oder parallel zueinander liegen. Wähle andere Bezüge.",
+      datum_point_beyond_curve:
+        "Der Punkt liegt {distance} hinter dem Ende der Kurve; dort gibt es kein Lot. Die Ebene steht deshalb im Endpunkt der Kurve senkrecht zu ihr und geht nicht durch den Punkt. Wähle einen Punkt neben der Kurve, wenn die Ebene durch ihn gehen soll.",
       cut_misses:
         "Der Werkzeugkörper reicht in keinen der Zielkörper ({refs}). Das Abziehen würde nichts entfernen. Verschiebe ihn oder wähle andere Zielkörper.",
       projection_empty:

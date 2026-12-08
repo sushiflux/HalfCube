@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { _electron, type ElectronApplication, type Page } from "@playwright/test";
+import { _electron, expect, type ElectronApplication, type Page } from "@playwright/test";
 import { desktopDir, repoRoot } from "./paths.ts";
 
 export interface ElectronOptions {
@@ -36,6 +36,56 @@ export interface LaunchedElectron {
   kill(): Promise<void>;
   /** Closes the program, removes its folder (unless it was handed in), and throws when an engine process of it survived. */
   close(): Promise<void>;
+}
+
+/**
+ * The scale factor the windows of the suite draw at (device pixels per CSS pixel), or null for the one of the monitor they open on. 1 unless
+ * HALFCUBE_E2E_FORCE_DPR says otherwise: a number, or "monitor". At a fractional factor of the monitor (175 %) the layout is rounded to device pixels, so
+ * lengths read back with noise (30.0000019 instead of 30) and windows are a pixel larger than asked: a result would depend on the monitor.
+ */
+export function forcedScale(): number | null {
+  const raw = process.env.HALFCUBE_E2E_FORCE_DPR;
+  if (raw === undefined || raw === "") return 1;
+  if (raw === "monitor") return null;
+  const factor = Number(raw);
+  if (!Number.isFinite(factor) || factor <= 0) throw new Error(`HALFCUBE_E2E_FORCE_DPR must be a scale factor such as 1 or 1.75, or "monitor"; got "${raw}".`);
+  return factor;
+}
+
+/** The frame and the title bar of a window at 100 %: what a window of a given size has less for its page. */
+const FRAME = { width: 16, height: 39 } as const;
+
+/** The page a window of this size gets at a forced scale; null at the scale of the monitor, where the outer size is set (see resizeWindow). */
+const pageSizeOf = (width: number, height: number): { width: number; height: number } | null => (forcedScale() === null ? null : { width: width - FRAME.width, height: height - FRAME.height });
+
+/**
+ * Gives the program's window the size (CSS pixels). At a forced scale the page gets what a window of this size has at 100 % (1440 x 900: 1424 x 861), on
+ * every monitor: the operating system draws the frame at the scale of the monitor, so a window of one outer size would have a page of another size on each.
+ */
+export async function resizeWindow(app: ElectronApplication, width: number, height: number): Promise<void> {
+  await app.evaluate(
+    ({ BrowserWindow }, size) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      if (!win) throw new Error("The program has no window.");
+      if (size.content) win.setContentSize(size.content.width, size.content.height);
+      else win.setSize(size.width, size.height);
+    },
+    { width, height, content: pageSizeOf(width, height) },
+  );
+}
+
+/**
+ * resizeWindow, and waits until the page has the width; answers the width of the page. At the scale of the monitor the operating system rounds the window
+ * outwards when that scale is fractional, so it is up to two CSS pixels wider than asked (960 -> 962) and never narrower (the program's minimum width is
+ * honoured exactly).
+ */
+export async function sizeWindow(app: ElectronApplication, page: Page, width: number, height: number): Promise<number> {
+  await resizeWindow(app, width, height);
+  const content = pageSizeOf(width, height);
+  const excess = (): Promise<number> => page.evaluate((asked) => (asked.content ? window.innerWidth - asked.content.width : window.outerWidth - asked.width), { width, content });
+  await expect.poll(excess).toBeGreaterThanOrEqual(0);
+  await expect.poll(excess).toBeLessThanOrEqual(content ? 0 : 2);
+  return page.evaluate(() => window.innerWidth);
 }
 
 let engineLogged = false;
@@ -107,9 +157,8 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
     ...options.env,
   });
 
-  // HALFCUBE_E2E_FORCE_DPR=1 renders at that scale whatever monitor the window lands on, to prove pixel tests at 100 %.
-  const forcedDpr = process.env.HALFCUBE_E2E_FORCE_DPR;
-  const switches = forcedDpr ? [`--force-device-scale-factor=${forcedDpr}`] : [];
+  const scale = forcedScale();
+  const switches = scale === null ? [] : [`--force-device-scale-factor=${scale}`];
   const app = await _electron.launch({ executablePath: electronExe, args: [...switches, mainFile], env, timeout: 60_000 });
   // app.process() is the process Playwright started; the main process (parent of the engine) is what the program reports.
   const launcherPid = app.process().pid;

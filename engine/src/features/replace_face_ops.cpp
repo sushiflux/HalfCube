@@ -489,7 +489,9 @@ KernelStep replaceFaces(const ModifyInput& in, const Params& p) {
         gp_Pnt point;
         gp_Pnt2d uv;
         if (BOPTools_AlgoTools3D::PointInFace(face, point, uv, context) != 0) continue;
-        if (distanceToTarget(p.target, point) <= kOnTarget + BRep_Tool::Tolerance(face)) target.shapes.Append(face);
+        if (distanceToTarget(p.target, point) > kOnTarget + BRep_Tool::Tolerance(face)) continue;
+        target.shapes.Append(face);
+        if (p.target.named) target.on.emplace_back(face, *p.target.named);
     }
 
     KernelStep k;

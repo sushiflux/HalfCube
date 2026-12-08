@@ -1,7 +1,8 @@
 // The corners of a body between the engine and the 3D view. The engine lists them with persistent names (BodyResult.vertices); the view
 // picks them by their index in that list (EntityRef { kind: "vertex", bodyId, vertexId }). This file turns the list into the view's buffer
 // and a pick of the view back into the reference a step stores. Pure functions, tested in Node.
-import type { BodyVertex, BodyVertexGeomRef, ConstructionGeomRef, OriginAxisRef, OriginPointRef } from "../engine/generated/protocol.ts";
+import type { BodyVertex, BodyVertexGeomRef, ConstructionGeomRef, CoordinateSystemGeomRef, OriginAxisRef, OriginPointRef } from "../engine/generated/protocol.ts";
+import { coordinateSystemPartOfRef } from "../viewport/construction-pick.ts";
 import { originAxisOfRef, originPointOfRef } from "../viewport/construction.ts";
 import type { EntityRef } from "../viewport/types.ts";
 
@@ -31,9 +32,9 @@ export interface VertexBody {
  * "origin:x|y|z" and "origin:point", which name no step) is `{ kind: "originAxis", axis }` or `{ kind: "originPoint" }`. Null for every other pick (faces, edges and the rest have their own
  * lookups) and for a corner that is not in the shown model any more.
  */
-export function entityGeomRef(ref: EntityRef, bodies: readonly VertexBody[]): BodyVertexGeomRef | ConstructionGeomRef | OriginAxisRef | OriginPointRef | null {
-  // The origin axes and the origin point are no steps: they are told apart by their reserved ids before any step is looked up.
-  if (ref.kind === "construction") return originAxisOfRef(ref) ?? originPointOfRef(ref) ?? { kind: "construction", step: ref.stepId };
+export function entityGeomRef(ref: EntityRef, bodies: readonly VertexBody[]): BodyVertexGeomRef | ConstructionGeomRef | CoordinateSystemGeomRef | OriginAxisRef | OriginPointRef | null {
+  // The origin axes, the origin point and the parts of a coordinate system ("f3:xy") are no steps: they are told apart by their ids before any step is looked up.
+  if (ref.kind === "construction") return originAxisOfRef(ref) ?? originPointOfRef(ref) ?? coordinateSystemPartOfRef(ref) ?? { kind: "construction", step: ref.stepId };
   if (ref.kind !== "vertex") return null;
   const name = vertexRefName(bodies.find((b) => b.id === ref.bodyId)?.vertices, ref.vertexId);
   return name === null ? null : { kind: "bodyVertex", vertex: { body: ref.bodyId, vertex: name } };

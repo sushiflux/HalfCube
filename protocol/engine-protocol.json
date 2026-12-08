@@ -643,7 +643,8 @@
         "message": { "type": "string", "doc": "Complete English text written by the engine." },
         "refs": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Ids the problem is about (constraints, curves, steps, a region key)." },
         "values": { "type": "map", "values": { "type": "number" }, "optional": true, "doc": "Numbers for the translated text, e.g. volume and expectedVolume." },
-        "reference": { "ref": "ReferenceIssue", "optional": true, "doc": "reference_lost and reference_ambiguous: which stored reference of which step failed." }
+        "reference": { "ref": "ReferenceIssue", "optional": true, "doc": "reference_lost and reference_ambiguous: which stored reference of which step failed." },
+        "reason": { "type": "string", "enum": ["axis_tilted_out_of_plane", "axis_beside_plane", "planes_identical", "planes_parallel", "points_coincide", "points_collinear", "axis_points_coincide", "curve_in_plane", "line_parallel_to_plane", "curve_misses_plane", "curve_misses_plane_unmeasured", "crossing_number_too_large", "point_at_curve_centre", "point_no_foot_on_face", "path_no_length", "fraction_off_path", "distance_off_path", "position_not_found", "plane_perpendicular_to_axis", "three_planes_two_parallel", "three_planes_parallel_to_line", "curves_identical", "curves_parallel", "curves_skew", "curves_miss", "lines_skew", "lines_identical", "axes_nearly_parallel"], "optional": true, "doc": "The cause, for a code that has several (datum_degenerate: why the references give no plane, axis or point), as a stable name the UI picks its sentence by, never the English message. Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values." }
       }
     },
     "SolvedPoint": {
@@ -811,7 +812,8 @@
       "fields": {
         "kind": { "type": "string", "enum": ["plane", "axis", "point"] },
         "origin": { "ref": "Vec3" },
-        "direction": { "ref": "Vec3", "optional": true, "doc": "plane: the normal; axis: the direction. Absent for a point." }
+        "direction": { "ref": "Vec3", "optional": true, "doc": "plane: the normal; axis: the direction. Absent for a point." },
+        "crossings": { "type": "integer", "minimum": 1, "optional": true, "doc": "A point made by crossing two curves or a curve and a plane (twoCurves, curvePlane): how many crossings there are, so the dialog can show the crossing it chose against them. The step's own crossing number (which) counts from 0 along the first curve; the dialog counts from 1. Absent for every other datum." }
       }
     },
     "BoundingBox": {

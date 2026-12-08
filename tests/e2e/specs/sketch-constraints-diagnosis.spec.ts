@@ -589,22 +589,27 @@ const WINDOW_SIZES = [
 ] as const;
 
 /**
- * Scrolls the column of the sketch palette until the element is inside its visible part, then hit-tests the four corners (a little inside) and the centre: each must
- * hit the element itself or something inside it, so nothing covers it (the timeline, the navigation bar, the cut of the scroll area) and nothing of it lies outside the
- * window. Returns the points that fail.
+ * Hit-tests the four corners (a little inside) and the centre of the element, each after scrolling the column of the sketch palette just until that point is inside its
+ * visible part: each must hit the element itself or something inside it, so nothing covers it (the timeline, the navigation bar, the cut of the scroll area) and nothing
+ * of it lies outside the window. Point by point, because an element can be higher than the column: in the smallest window the list of what is missing (308 px) does not
+ * fit the column (190 px) at any scroll position, but all of it can be scrolled to. Returns the points that fail.
  */
 async function coveredPoints(page: Page, testId: string): Promise<string[]> {
   return page.evaluate((id) => {
     const el = document.querySelector(`[data-testid='${id}']`);
     const scroll = document.querySelector("[data-testid='sketch-column-scroll']");
     if (!el || !scroll) return [`${id}: not there`];
-    const s = scroll.getBoundingClientRect();
-    const r0 = el.getBoundingClientRect();
-    if (r0.top < s.top) scroll.scrollTop -= s.top - r0.top;
-    else if (r0.bottom > s.bottom) scroll.scrollTop += r0.bottom - s.bottom;
-    const b = el.getBoundingClientRect();
-    const spots: [number, number][] = [[b.x + 6, b.y + 6], [b.x + b.width - 6, b.y + 6], [b.x + 6, b.y + b.height - 6], [b.x + b.width - 6, b.y + b.height - 6], [b.x + b.width / 2, b.y + b.height / 2]];
-    return spots.flatMap(([x, y]) => {
+    const INSET = 6;
+    const size = el.getBoundingClientRect();
+    const spots: [number, number][] = [[INSET, INSET], [size.width - INSET, INSET], [INSET, size.height - INSET], [size.width - INSET, size.height - INSET], [size.width / 2, size.height / 2]];
+    return spots.flatMap(([dx, dy]) => {
+      const s = scroll.getBoundingClientRect();
+      // The point with its inset: at a corner that is the edge of the element, so the whole edge comes into sight.
+      const spot = el.getBoundingClientRect().y + dy;
+      if (spot - INSET < s.top) scroll.scrollTop -= s.top - (spot - INSET);
+      else if (spot + INSET > s.bottom) scroll.scrollTop += spot + INSET - s.bottom;
+      const b = el.getBoundingClientRect();
+      const [x, y] = [b.x + dx, b.y + dy];
       if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return [`${id}: (${Math.round(x)}, ${Math.round(y)}) lies outside the window`];
       const hit = document.elementFromPoint(x, y);
       // The slim scroll bar lies over the right edge of the column (it takes no room), so a hit on it is a hit on the element under it.

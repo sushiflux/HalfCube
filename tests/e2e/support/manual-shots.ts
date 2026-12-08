@@ -9,6 +9,7 @@ import { join } from "node:path";
 import type { CDPSession, Locator, Page } from "@playwright/test";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
+import { resizeWindow } from "./electron-app.ts";
 import { expect, type AppUnderTest } from "./fixtures.ts";
 import { settleMotion } from "./layout.ts";
 import { repoRoot } from "./paths.ts";
@@ -103,7 +104,7 @@ export async function openMain(app: AppUnderTest, cdp: CDPSession, lang: Lang, s
       },
       [SESSION_KEY, options.doc],
     );
-    await app.electron.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1440, 900));
+    await resizeWindow(app.electron, 1440, 900);
     await page.goto(app.url(`/index.html${url}`));
   }
   await cdp.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 2, mobile: false });

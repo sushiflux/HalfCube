@@ -140,6 +140,7 @@ export const STEP_PROBLEM_CODES = [
   "reference_ambiguous",
   "step_crashed",
   "upstream_suppressed",
+  "datum_point_beyond_curve",
   "sketch_unsupported",
   "offset_too_large",
   "curve_not_found",
@@ -327,13 +328,13 @@ export interface SketchData {
   patterns?: SketchPattern[];
 }
 
-/** The axis of a cylindrical, conical or toroidal face, or of a surface of revolution. */
+/** The axis of a cylindrical, conical or toroidal face, or of a surface of revolution. It runs the way the face keeps with its name: the wall an extrusion makes of a circle or an arc along the normal of the sketch, whichever way it is extruded, a revolved face the way the axis of its step does, the round or chamfer of an edge the way the edge does, the inner side of a shell like the outer one, a face made by the round face of another body (split body, replace face) like that one, every other face the way it was built. The direction turns, moves and is mirrored with the body and does not change while the face keeps its name. */
 export interface AxisThroughFaceDefinition {
   kind: "faceAxis";
   face: BodyFaceRef;
 }
 
-/** The line of a straight edge, directed along the edge's own curve (from its start to its end), never by the orientation the edge has in one face, which a change elsewhere on the body can turn round. */
+/** The line of a straight edge, directed the way the edge runs: the direction the edge got when a step made it and keeps as long as it keeps its name (an edge of an extruded or swept profile along its curve, an edge another step makes with its first face by name on the left), never the orientation or the curve the kernel happens to give it, which a change elsewhere on the body can turn round. */
 export interface AxisAlongEdgeDefinition {
   kind: "edge";
   edge: BodyEdgeRef;
@@ -456,7 +457,7 @@ export interface PathDistancePosition {
   distance: Quantity;
 }
 
-/** Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge as its curve runs (never the orientation the edge has in one face, which can turn round when a step before it changes); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured. */
+/** Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge the way an axis along it runs (AxisAlongEdgeDefinition); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured. */
 export type PathPosition = PathFractionPosition | PathDistancePosition;
 
 /** A plane parallel to another one at a distance along its normal (a negative distance goes against it). */
@@ -503,7 +504,7 @@ export interface PlaneTangentDefinition {
   point: GeomRef;
 }
 
-/** The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis direction). Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate. */
+/** The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis, which runs as AxisThroughFaceDefinition says). The plane's point lies on that line level with the middle of the face; its normal points away from the axis (a cone's surface normal there), also for a hollow face. Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate. */
 export interface PlaneTangentAngleDefinition {
   kind: "tangentAngle";
   /** A cylinder or a cone. */
@@ -571,7 +572,7 @@ export interface PointAtDefinition {
   point: GeomRef;
 }
 
-/** A point where two curves cross. Straight lines, circles and arcs count as their whole curve (two edges that only meet when extended still cross), every other curve only as far as it reaches. Only places where the curves lie within 1e-6 mm of each other count; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate. */
+/** A point where two curves cross. Each curve counts as the whole curve it is a piece of, so a crossing keeps its number when a step before cuts something off an edge: a line without end (two edges that only meet when extended still cross), an arc as its circle, a piece of an ellipse or a spline as all of it (a spline is never continued beyond its ends). Only places where the curves lie within 1e-6 mm of each other count, and a stretch of curve1 that stays that close to curve2 is one crossing (in its middle when the curves only touch), so curves that touch cross once; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. When curve1 is closed the order goes round and begins at the crossing that comes first along an open curve2, where curve1 passes to the back of the plane of a closed curve2 (its front is the side from which curve2 runs anticlockwise), or, when both lie in one plane, where curve1 goes into curve2; never at the place where the edge or its parameter begins, unless there is more than one such crossing. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate. */
 export interface PointTwoCurvesDefinition {
   kind: "twoCurves";
   /** GeomRef as a curve. */
@@ -589,7 +590,7 @@ export interface PointThreePlanesDefinition {
   planes: GeomRef[];
 }
 
-/** A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition (lines, circles and arcs whole); the crossings are ordered along the curve in its direction and which picks one. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate. */
+/** A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition, as the whole curve it is a piece of, and a stretch of it that stays within 1e-6 mm of the plane is one crossing (in its middle when the curve only touches the plane); the crossings are ordered along the curve in its direction and which picks one. When the curve is closed the order goes round and begins at the crossing where the curve passes from the front of the plane (the side of its normal) to its back. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate. */
 export interface PointCurvePlaneDefinition {
   kind: "curvePlane";
   /** GeomRef as a curve. */
@@ -954,7 +955,7 @@ export interface ExtrudeFeature {
   moreTargets?: string[];
 }
 
-/** A radius that changes along the tangent chain of the set's edges, by length: the set's radius at the start of the chain, end at its end. The kernel interpolates smoothly and keeps the radius flat at both ends (on one edge an S-shaped change, not a straight one). The start of a chain is reached by walking back from the start of the set's first edge on that chain (in the direction of the edge's curve) to the end of the chain; on a closed chain it is the start of that edge, and start and end need the same radius there (fillet_loop_radius). */
+/** A radius that changes along the tangent chain of the set's edges, by length: the set's radius at the start of the chain, end at its end. The kernel interpolates smoothly and keeps the radius flat at both ends (on one edge an S-shaped change, not a straight one). The start of a chain is reached by walking back from the start of the set's first edge on that chain (in the direction the edge runs, AxisAlongEdgeDefinition) to the end of the chain; on a closed chain it is the start of that edge, and start and end need the same radius there (fillet_loop_radius). */
 export interface FilletLinearRadius {
   kind: "linear";
   /** mm, at least 0.001: the radius at the end of the chain. */
@@ -1026,13 +1027,13 @@ export interface ConstructionGeomRef {
   step: string;
 }
 
-/** A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). As a point the centre of a spherical or toroidal face (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a curve. */
+/** A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution, running the way AxisThroughFaceDefinition says (otherwise reference_unsuitable). As a point the centre of a spherical or toroidal face (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a curve. */
 export interface BodyFaceGeomRef {
   kind: "bodyFace";
   face: BodyFaceRef;
 }
 
-/** An edge of a body: as an axis a straight edge (its line, directed along its own curve, see AxisAlongEdgeDefinition), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face. */
+/** An edge of a body: as an axis a straight edge (its line, directed the way the edge runs, see AxisAlongEdgeDefinition), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face. */
 export interface BodyEdgeGeomRef {
   kind: "bodyEdge";
   edge: BodyEdgeRef;
@@ -1757,7 +1758,7 @@ export interface ThickenFeature {
   moreTargets?: string[];
 }
 
-/** A thread on a cylindrical face of a body: cosmetic (recorded and shown only, the body stays as it is) or modelled (its groove is cut from the body of the face, an outer thread from the outside of a shaft, an inner one from the wall of a hole). Every thread has the 60 degree basic profile (ISO 68-1), so its root lies 5/8 H = 5 sqrt(3) / 16 x pitch below its crest; the engine reads no table of sizes: standard, size and fit are names, the numbers are stored in pitch and diameter. The thread runs along the axis of the face from its start: the end of the face where the face's axis begins (reversed: the other end), plus offset; full: to the other end of the face, otherwise length. The extent of the face along its axis is that of its uv bounds. A thread that would reach beyond the end of the face is shortened to it (ThreadGeometry.clipped). A modelled thread ends flat at its two ends; where it reaches an end of the face beyond which the body has no material (the tip of a shaft, the mouth of a hole), its groove runs a quarter pitch past it, so the last turn is whole; where material follows (a shoulder, the bottom of a blind hole), it ends exactly at the end of the face. Faces of a modelled thread: <step>:flank+ and <step>:flank- (the flank facing the direction the thread runs in, and the other one), <step>:root (the bottom of the groove), <step>:start and <step>:end (the flat ends); each comes in pieces <name>#1, #2 ... along the axis, one or more per turn, so their number changes with the length: other steps refer to them only as a set by the name without the piece number (naming rule 6). The crests keep the name of the face the thread lies on. */
+/** A thread on a cylindrical face of a body: cosmetic (recorded and shown only, the body stays as it is) or modelled (its groove is cut from the body of the face, an outer thread from the outside of a shaft, an inner one from the wall of a hole). Every thread has the 60 degree basic profile (ISO 68-1), so its root lies 5/8 H = 5 sqrt(3) / 16 x pitch below its crest; the engine reads no table of sizes: standard, size and fit are names, the numbers are stored in pitch and diameter. The thread runs along the axis of the face from its start: the end of the face where the face's axis begins in the direction the face keeps with its name (AxisThroughFaceDefinition; reversed: the other end), plus offset; full: to the other end of the face, otherwise length. The extent of the face along its axis is that of its uv bounds. A thread that would reach beyond the end of the face is shortened to it (ThreadGeometry.clipped). A modelled thread ends flat at its two ends; where it reaches an end of the face beyond which the body has no material (the tip of a shaft, the mouth of a hole), its groove runs a quarter pitch past it, so the last turn is whole; where material follows (a shoulder, the bottom of a blind hole), it ends exactly at the end of the face. Faces of a modelled thread: <step>:flank+ and <step>:flank- (the flank facing the direction the thread runs in, and the other one), <step>:root (the bottom of the groove), <step>:start and <step>:end (the flat ends); each comes in pieces <name>#1, #2 ... along the axis, one or more per turn, so their number changes with the length: other steps refer to them only as a set by the name without the piece number (naming rule 6). The crests keep the name of the face the thread lies on. */
 export interface ThreadFeature {
   id: string;
   type: "thread";
@@ -2313,6 +2314,8 @@ export interface Problem {
   values?: Record<string, number>;
   /** reference_lost and reference_ambiguous: which stored reference of which step failed. */
   reference?: ReferenceIssue;
+  /** The cause, for a code that has several (datum_degenerate: why the references give no plane, axis or point), as a stable name the UI picks its sentence by, never the English message. Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values. */
+  reason?: "axis_tilted_out_of_plane" | "axis_beside_plane" | "planes_identical" | "planes_parallel" | "points_coincide" | "points_collinear" | "axis_points_coincide" | "curve_in_plane" | "line_parallel_to_plane" | "curve_misses_plane" | "curve_misses_plane_unmeasured" | "crossing_number_too_large" | "point_at_curve_centre" | "point_no_foot_on_face" | "path_no_length" | "fraction_off_path" | "distance_off_path" | "position_not_found" | "plane_perpendicular_to_axis" | "three_planes_two_parallel" | "three_planes_parallel_to_line" | "curves_identical" | "curves_parallel" | "curves_skew" | "curves_miss" | "lines_skew" | "lines_identical" | "axes_nearly_parallel";
 }
 
 /** Position of a sketch point after solving (mm). */
@@ -2501,6 +2504,8 @@ export interface Datum {
   origin: Vec3;
   /** plane: the normal; axis: the direction. Absent for a point. */
   direction?: Vec3;
+  /** A point made by crossing two curves or a curve and a plane (twoCurves, curvePlane): how many crossings there are, so the dialog can show the crossing it chose against them. The step's own crossing number (which) counts from 0 along the first curve; the dialog counts from 1. Absent for every other datum. */
+  crossings?: number;
 }
 
 /** Axis-aligned bounding box in model coordinates (mm). */

@@ -3,6 +3,7 @@
 #include "features/body_operation.hpp"
 #include "features/combine_ops.hpp"
 #include "features/feature.hpp"
+#include "kernel/curve_length.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/shape_tools.hpp"
@@ -18,7 +19,6 @@
 #include <BRepOffsetAPI_MakePipeShell.hxx>
 #include <BRepTools_WireExplorer.hxx>
 #include <BRep_Tool.hxx>
-#include <GCPnts_AbscissaPoint.hxx>
 #include <GProp_GProps.hxx>
 #include <Precision.hxx>
 #include <Standard_Failure.hxx>
@@ -106,7 +106,7 @@ public:
             }
         }
         for (Piece& pc : pieces) {
-            pc.length = GCPnts_AbscissaPoint::Length(pc.curve, pc.t0, pc.t1);
+            pc.length = kernel::curveLength(pc.curve, pc.t0, pc.t1);
             length += pc.length;
         }
     }

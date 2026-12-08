@@ -3,7 +3,7 @@
 export { FEATURE_START_LENGTH, FEATURE_START_LENGTH_MM } from "./defaults.ts";
 export { FeatureDialog, FeatureDialogPanel, PickHint, type FeatureDialogPanelProps, type FeatureDialogProps } from "./FeatureDialog.tsx";
 export { failureBlocks, failureReserveOf, type FeatureFailure } from "./failure.ts";
-export { CheckField, ChoiceField, ColumnsRow, FieldRow, HeadingRow, NumberField, OperationField, PairField, PickField, SelectField, SetsField, TargetsField, TextField, ValueRow } from "./fields.tsx";
+export { BrowseField, CheckField, ChoiceField, ColumnsRow, FieldRow, HeadingRow, NumberField, OperationField, PairField, PickField, SelectField, SetsField, TargetsField, TextField, ValueRow } from "./fields.tsx";
 export {
   acceptedPickKinds,
   chosenTexts,
@@ -29,6 +29,8 @@ export { offeredOperations, operationOptions, operationTestId } from "./operatio
 export {
   FEATURE_OPERATIONS,
   PICK_KINDS,
+  type BrowseFieldSpec,
+  type BrowseStep,
   type CheckFieldSpec,
   type ChoiceOption,
   type ChoiceFieldSpec,

@@ -4,11 +4,14 @@
 // (OriginHidden), and a row says so with its eye.
 import type { EndedBody, StepStatus } from "../../engine/generated/protocol.ts";
 import type { Analysis, HalfCubeDocument, NamedView, OriginPlane } from "../../document/types.ts";
+import { isConstructionFeature } from "../../document/construction-visible.ts";
 import { originVisibilityOf } from "../../document/origin-hidden.ts";
 import { transparencyOf } from "../../document/body-transparency.ts";
 import { stepsAffectingBody } from "../../steps/registry.ts";
 import { bodyIsBuilt, stepLook, type StepLook } from "./timeline-edit-model.ts";
-import type { FitTarget } from "../../viewport/types.ts";
+import { COORDINATE_SYSTEM_GLYPH } from "../../steps/coordinateSystem/glyph.ts";
+import { COORDINATE_SYSTEM_PARTS, coordinateSystemPartId, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
+import type { EntityRef, FitTarget } from "../../viewport/types.ts";
 
 export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "settings" | "units" | "views" | "view" | "analyses" | "analysis";
 export type StepState = StepStatus["state"];
@@ -35,8 +38,10 @@ export interface TreeRow {
   expanded: boolean;
   plane?: OriginPlane;
   axis?: "x" | "y" | "z";
-  /** On a construction row: what kind of construction step it is (its symbol). */
-  datum?: "plane" | "axis" | "point";
+  /** On a construction row: what kind of construction step, or part of a coordinate system, it is (its symbol). */
+  datum?: "plane" | "axis" | "point" | typeof COORDINATE_SYSTEM_GLYPH;
+  /** On a row below a coordinate system: which of its parts it is (`featureId` names the coordinate system). */
+  part?: CoordinateSystemPart;
   /** The timeline step behind a sketch, construction or body row. */
   featureId?: string;
   bodyId?: string;
@@ -76,8 +81,10 @@ export interface TreeText {
   axes: Record<"x" | "y" | "z", string>;
   sketches: string;
   bodies: string;
-  /** The name of the folder of the construction planes, axes and points; without it the tree has no such folder. */
+  /** The name of the folder of the construction planes, axes, points and coordinate systems; without it the tree has no such folder. */
   construction?: string;
+  /** The words of the parts of a coordinate system ("XY-Ebene", "X-Achse", "Ursprung"); without them the rows show the letters and the origin's word. */
+  systemParts?: Readonly<Record<CoordinateSystemPart, string>>;
 }
 
 export interface TreeInput {
@@ -95,9 +102,30 @@ export const ORIGIN_ROW_ID = "origin";
 
 export const planeOrder: readonly OriginPlane[] = ["xy", "xz", "yz"];
 
-/** The folder of the construction steps (planes, axes, points): its eye shows and hides all of them, each row has its own. */
+/** The folder of the construction steps (planes, axes, points, coordinate systems): its eye shows and hides all of them, each row has its own. */
 export const CONSTRUCTION_FOLDER_ID = "folder:construction";
-const DATUM_OF_TYPE = { constructionPlane: "plane", constructionAxis: "axis", constructionPoint: "point" } as const;
+const DATUM_OF_TYPE = { constructionPlane: "plane", constructionAxis: "axis", constructionPoint: "point", coordinateSystem: COORDINATE_SYSTEM_GLYPH } as const;
+const DATUM_OF_PART = { xy: "plane", xz: "plane", yz: "plane", x: "axis", y: "axis", z: "axis", origin: "point" } as const satisfies Readonly<Record<CoordinateSystemPart, "plane" | "axis" | "point">>;
+
+const FALLBACK_PART_WORDS = (origin: string): Readonly<Record<CoordinateSystemPart, string>> => ({ xy: "XY", xz: "XZ", yz: "YZ", x: "X", y: "Y", z: "Z", origin });
+
+/**
+ * The rows below an open coordinate system: its three planes, three axes and its origin. Each part is named by its own words ("XY-Ebene", "X-Achse") without the name of the system, which the row above
+ * already carries; the words of the origin planes ("Oben", "Vorne") would be wrong for a coordinate system that is turned. The eye belongs to the coordinate system as a whole.
+ */
+function partRows(featureId: string, words: Readonly<Record<CoordinateSystemPart, string>>): TreeRow[] {
+  return COORDINATE_SYSTEM_PARTS.map((part) => ({
+    id: `datum:${featureId}:${part}`,
+    kind: "datum",
+    label: words[part],
+    depth: 3,
+    hasChildren: false,
+    expanded: false,
+    datum: DATUM_OF_PART[part],
+    part,
+    featureId,
+  }));
+}
 
 /** The row ids of the document settings node and its "Einheiten" row; they stand above the component and are not part of buildTree. */
 export const SETTINGS_ROW_ID = "settings";
@@ -158,6 +186,20 @@ export function rowMenuOf(row: TreeRow): RowMenu | null {
 }
 
 /**
+ * Whether the row a selection id names has gone from the document (its sketch, body or construction step was deleted or undone away). A part of a
+ * coordinate system ("datum:f1:xy") is no step of its own: it goes with its system, whose id is the middle part.
+ */
+export function selectedRowGone(rowId: string, doc: Pick<HalfCubeDocument, "timeline" | "components">): boolean {
+  if (rowId.startsWith("sketch:")) return !doc.timeline.some((f) => `sketch:${f.id}` === rowId);
+  if (rowId.startsWith("body:")) return !doc.components.some((c) => c.bodies.some((b) => `body:${b.id}` === rowId));
+  if (rowId.startsWith("datum:")) {
+    const stepId = rowId.slice("datum:".length).split(":")[0];
+    return !doc.timeline.some((f) => f.id === stepId && isConstructionFeature(f));
+  }
+  return false;
+}
+
+/**
  * What "Zoom auf Auswahl" frames for the item selected in the tree: a body, a component that holds bodies or a sketch. Everything else
  * (document settings, units, the origin and its parts, folders, views, analyses) has no extent in the view and gives null.
  */
@@ -172,15 +214,28 @@ export function fitTargetOfRow(row: TreeRow | undefined, doc: Pick<HalfCubeDocum
   return null;
 }
 
+/**
+ * What the 3D view marks as selected for the row selected in the tree: the construction geometry of a construction row (a plane, an axis, a point),
+ * the whole coordinate system for its row (by the bare step id, so all its parts take the selection look), one part for a part row. Null for every
+ * other row, which has no construction geometry to mark.
+ */
+export function viewRefOfRow(row: TreeRow | undefined): EntityRef | null {
+  if (row?.kind !== "datum" || row.featureId === undefined) return null;
+  return { kind: "construction", stepId: row.part === undefined ? row.featureId : coordinateSystemPartId(row.featureId, row.part) };
+}
+
 /** Rows that are open when the window starts. */
 export const initiallyExpanded: readonly string[] = ["component:root", "folder:sketches", CONSTRUCTION_FOLDER_ID, "folder:bodies"];
 
 /**
  * The state a body row shows: the step that made it, and every later step that works on the body (a join into it, an extrusion of one of
  * its faces). A failure of any of them is shown at the body, with the step that failed; a warning only when nothing failed.
+ * Construction geometry (a plane, axis, point or coordinate system) only refers to a body and never builds or changes it, so its state is
+ * its own and never marks the body it refers to.
  */
 export function bodyState(doc: Pick<HalfCubeDocument, "timeline">, stateOf: ReadonlyMap<string, StepState>, body: { id: string; createdBy: string }): { state: StepState | undefined; failedStepId?: string } {
-  const ids = [body.createdBy, ...stepsAffectingBody(doc, body.id, body.createdBy)];
+  const constructionIds = new Set(doc.timeline.filter(isConstructionFeature).map((f) => f.id));
+  const ids = [body.createdBy, ...stepsAffectingBody(doc, body.id, body.createdBy).filter((id) => !constructionIds.has(id))];
   const failed = ids.find((id) => stateOf.get(id) === "error");
   if (failed) return { state: "error", failedStepId: failed };
   const warned = ids.find((id) => stateOf.get(id) === "warning");
@@ -232,14 +287,18 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
     }
   }
 
-  const datums = text.construction === undefined ? [] : doc.timeline.flatMap((f) => (f.type === "constructionPlane" || f.type === "constructionAxis" || f.type === "constructionPoint" ? [f] : []));
+  const datums = text.construction === undefined ? [] : doc.timeline.filter(isConstructionFeature);
   if (text.construction !== undefined && datums.length > 0) {
     rows.push({ id: CONSTRUCTION_FOLDER_ID, kind: "folder", label: text.construction, depth: 1, hasChildren: true, expanded: open(CONSTRUCTION_FOLDER_ID), eye: { shown: datums.some((f) => f.visible), covered: false } });
     if (open(CONSTRUCTION_FOLDER_ID)) {
       for (const f of datums) {
         const state = stateOf.get(f.id);
         const look = stepLook(doc, statusOf.get(f.id));
-        rows.push({ id: `datum:${f.id}`, kind: "datum", label: f.name, depth: 2, hasChildren: false, expanded: false, datum: DATUM_OF_TYPE[f.type], featureId: f.id, ...(state ? { state } : {}), ...(look ? { look } : {}), eye: { shown: f.visible, covered: false } });
+        const id = `datum:${f.id}`;
+        const hasParts = f.type === "coordinateSystem";
+        const partsShown = hasParts && open(id);
+        rows.push({ id, kind: "datum", label: f.name, depth: 2, hasChildren: hasParts, expanded: partsShown, datum: DATUM_OF_TYPE[f.type], featureId: f.id, ...(state ? { state } : {}), ...(look ? { look } : {}), eye: { shown: f.visible, covered: false } });
+        if (partsShown) rows.push(...partRows(f.id, text.systemParts ?? FALLBACK_PART_WORDS(text.origin)));
       }
     }
   }

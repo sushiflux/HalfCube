@@ -111,6 +111,7 @@ public:
         if (f.length) in.length = f.length->value;
         if (f.offset) in.offset = f.offset->value;
         in.reversed = f.reversed.value_or(false);
+        in.against = part.against;
         in.cancelled = ctx.cancelled();
         const TopoDS_Face face = model::detail::faceInSolid(*found.body, part);
         thread::ThreadOutcome placed = thread::placeThread(face, in);

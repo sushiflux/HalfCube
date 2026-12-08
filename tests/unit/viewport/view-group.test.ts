@@ -220,6 +220,21 @@ describe("four views", () => {
     expect(s.group.renderCount).toBe(total);
   });
 
+  it("the crossings of the construction dialog go to every view, and into a view that starts later", async () => {
+    const s = await setup(four);
+    const marks = { chosen: { point: [1, 2, 3] as [number, number, number], number: 2, count: 3 }, others: [] };
+    s.group.setCrossingMarks(marks);
+    for (const slot of [0, 1, 2, 3]) {
+      if (!s.panes.has(slot)) continue;
+      expect(paneAt(s, slot).calls.filter((c) => c[0] === "setCrossingMarks").at(-1)?.[1]).toEqual([marks]);
+    }
+    const later = await setup(SINGLE_LAYOUT);
+    later.group.setCrossingMarks(marks);
+    later.group.setLayout(four);
+    await later.attach();
+    for (const slot of [2, 3]) expect(paneAt(later, slot).calls.filter((c) => c[0] === "setCrossingMarks").at(-1)?.[1]).toEqual([marks]);
+  });
+
   it("a press or a pick in a view makes it active; camera commands then act on it only", async () => {
     const s = await setup(four);
     expect(s.group.getActiveSlot()).toBe(1);

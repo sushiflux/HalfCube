@@ -1,9 +1,8 @@
-// The Block 6 construction definitions and the coordinate system step at the seam (features/construction_defs.hpp,
+// The construction definitions and the coordinate system step at the seam (features/construction_defs.hpp,
 // construction_def_<name>.cpp, coordinate_system.cpp), through the real engine: a document with every new definition and a
 // coordinate system loads, the structural checks of their references and values refuse a broken one with the path, and a
 // definition this engine does not build yet fails by name with unsupported_feature while the steps before it are built.
-// Only definitions that are still stubs are checked for unsupported_feature, so a package that builds one (6a to 6d) does not
-// break this test; its own tests check what it builds.
+// Only definitions that are still stubs are checked for unsupported_feature; the tests of each definition check what it builds.
 #include "features/naming_fixture.hpp"
 
 #include <doctest/doctest.h>
@@ -34,7 +33,7 @@ const Json kCorner{{"kind", "bodyVertex"}, {"vertex", {{"body", "b1"}, {"vertex"
 Json deg(double v) { return Json{{"value", v}, {"unit", "deg"}}; }
 Json fraction(double t) { return Json{{"mode", "fraction"}, {"fraction", {{"value", t}}}}; }
 
-// After the box of boxDocument (b1): one step of every Block 6 definition and a coordinate system, f3 to f15.
+// After the box of boxDocument (b1): one step of these definitions and a coordinate system, f3 to f15.
 Json everyDefinition() {
     return boxDocument(Json::array({
         datumStep("f3", "constructionPlane", {{"kind", "tangent"}, {"face", kTop}, {"point", kOrigin}}),
@@ -63,7 +62,7 @@ Json refused(const Json& doc) {
 
 } // namespace
 
-TEST_CASE("construction definitions: a document with every Block 6 definition and a coordinate system loads; each one not built yet fails by name") {
+TEST_CASE("construction definitions: a document with every kind of definition and a coordinate system loads; each one not built yet fails by name") {
     Client c;
     const Json doc = everyDefinition();
     const Reply r = c.sync(doc);

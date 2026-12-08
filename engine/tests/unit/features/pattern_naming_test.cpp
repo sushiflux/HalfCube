@@ -1,6 +1,6 @@
 // The naming rules for the pattern step: a step that stands on a face of a copy keeps it when a value before
 // it changes (survives), finds the one piece it names or reports reference_ambiguous when that face was cut in two (pieces), reports
-// reference_lost when the copy is gone and never takes another one (loss), leaving a place out renames no other copy (5.3 item 5),
+// reference_lost when the copy is gone and never takes another one (loss), leaving a place out renames no other copy,
 // and a pattern leaves the mesh keys of extrusions as they were (byte-identical keys; naming_regression_test.cpp stays unchanged).
 #include "features/naming_fixture.hpp"
 

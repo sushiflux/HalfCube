@@ -450,6 +450,27 @@ window.__prepare = async () => {
   }
   const images = [...document.images];
   await Promise.all(images.map((img) => img.decode().catch(() => {})));
+  // Screenshots go into the PDF as JPEG, at most 1.5 pixels per CSS pixel of their printed width (the pictures are taken at scale 2). The PDF
+  // otherwise carries every PNG as a full-size bitmap: a manual with 300 pictures reached 40 MB. The pictures are opaque, so no transparency is lost.
+  for (const img of document.querySelectorAll('.figure img')) {
+    if (!/^data:image[/]png/.test(img.src) || !img.naturalWidth) continue;
+    const cssWidth = img.getBoundingClientRect().width;
+    if (!cssWidth) continue;
+    const width = Math.min(img.naturalWidth, Math.round(cssWidth * 1.5));
+    const height = Math.round((img.naturalHeight * width) / img.naturalWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(img, 0, 0, width, height);
+    const shown = img.getBoundingClientRect();
+    img.src = canvas.toDataURL("image/jpeg", 0.8);
+    img.style.width = shown.width + 'px';
+    await img.decode().catch(() => {});
+  }
   return sources.length;
 };
 `;

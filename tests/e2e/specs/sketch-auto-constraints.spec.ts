@@ -71,6 +71,8 @@ test("a line that follows another one: the end is taken onto the perpendicular w
   await lineTool(page);
   await click(page, await at(page, -250, -60));
   await click(page, await at(page, -150, -20));
+  // The line is there once the engine has solved the sketch with it, some ten milliseconds after the click.
+  await expect.poll(async () => (await readSketch(page)).lines.length).toBe(1);
   const one = await readSketch(page);
   const first = one.lines[0]!.id;
   expect(one.constraints, "a slanted first line has no constraint").toEqual([]);

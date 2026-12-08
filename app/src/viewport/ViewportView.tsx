@@ -29,6 +29,8 @@ import type { NavigationPreset, WheelZoomDirection } from "./navigation.ts";
 import { styleFromTheme } from "./style.ts";
 import type { GraphicsOptions } from "./graphics.ts";
 import type { DisplayStyle, OrbitMode, PaneViewport, Projection, RendererRequest, ViewportOptions } from "./types.ts";
+import { CoordinateSystemLabels } from "./CoordinateSystemLabels.tsx";
+import { CrossingLabels } from "./CrossingLabels.tsx";
 import { claimAutoReload, clearAutoReload } from "./load-retry.ts";
 import { describeGraphicsLoss, describeViewportFailure, describeViewportLoadFailure, isModuleLoadError, probeGraphics, type GraphicsLoss, type GraphicsProbe } from "./unavailable.ts";
 import { ViewGroup, type GroupSnapshot, type PaneInfo, type SoloInfo } from "./view-group.ts";
@@ -379,6 +381,8 @@ function Pane({ pane, group, hostRef, active, sketch, sketchOpen, multi, solo, a
             </Button>
           </div>
         ) : null}
+        {vp ? <CoordinateSystemLabels viewport={vp} /> : null}
+        {vp ? <CrossingLabels viewport={vp} /> : null}
         {vp && showNavigator ? (
           <div className="pointer-events-none absolute top-3 right-3 z-[1] flex items-start" data-testid={`view-controls-${pane.slot}`}>
             {/* Beside the navigator's square (the arrows' band above it is skipped): Home, and under it the button "Gegenseite". */}

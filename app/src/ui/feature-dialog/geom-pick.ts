@@ -5,10 +5,11 @@
 // A pick is turned into the reference the step stores AT ONCE, while the view still shows the model it was made in: the id of a corner is
 // only its index in the engine's answer of that moment (EntityRef { kind: "vertex" }), so storing the id and looking it up later would name
 // another corner after the next rebuild. The persistent name does not change.
-import { CONSTRUCTION_STEP_TYPE, geomRefFits } from "../../document/kinds/geom-ref.ts";
+import { CONSTRUCTION_STEP_TYPE, COORDINATE_SYSTEM_PART_WANT, geomRefFits } from "../../document/kinds/geom-ref.ts";
 import type { GeomWant } from "../../document/kinds/types.ts";
 import type { GeomRef } from "../../document/types.ts";
 import { entityGeomRef, type VertexBody } from "../../model/body-vertices.ts";
+import { coordinateSystemPartOfRef } from "../../viewport/construction-pick.ts";
 import { originAxisOfRef, originPointOfRef } from "../../viewport/construction.ts";
 import { sketchPointOfRef } from "../../viewport/sketch-point.ts";
 import type { EntityRef } from "../../viewport/types.ts";
@@ -94,6 +95,9 @@ export function pickGeomRef(ref: EntityRef, want: GeomWant, host: GeomPickHost):
       // The origin axes and the origin point are no steps (reserved ids "origin:x|y|z", "origin:point"): they are told apart before the step lookup.
       const origin = originAxisOfRef(ref) ?? originPointOfRef(ref);
       if (origin) return fit(origin);
+      // A part of a coordinate system is what its name says: a plane, an axis or a point, and nothing else.
+      const part = coordinateSystemPartOfRef(ref);
+      if (part) return COORDINATE_SYSTEM_PART_WANT[part.part] === want ? { ok: true, geom: part } : { ok: false, refusal: want === "curve" ? "wrongKind" : "wrongConstruction" };
       if (want === "curve") return { ok: false, refusal: "wrongKind" };
       const type = host.stepType(ref.stepId);
       if (type === undefined) return { ok: false, refusal: "unknown" };
@@ -141,6 +145,8 @@ export interface GeomWords {
   originName(ref: Extract<GeomRef, { kind: "originPlane" | "originAxis" | "originPoint" }>): string;
   /** A sketch element ("Skizze1 · Linie l3"): the host knows the names. */
   sketchName(sketch: string, element: string): string;
+  /** A part of a coordinate system by the system and the part ("Koordinatensystem1, XY-Ebene"), never by the words of the origin planes. */
+  systemPartName(step: string, part: Extract<GeomRef, { kind: "coordinateSystem" }>["part"]): string;
 }
 
 /** The text of a stored reference in its field: "Ecke · Körper1", the name of a construction step, "XY". */
@@ -162,13 +168,8 @@ export function geomRefText(ref: GeomRef, words: GeomWords): string {
       return words.sketchName(ref.sketch, ref.curve);
     case "sketchPoint":
       return words.sketchName(ref.sketch, ref.point);
-    case "coordinateSystem": {
-      // The part by the word of the origin part of the same name ("XY", "X-Achse", "Ursprung"), after the step's name.
-      const p = ref.part;
-      const part =
-        p === "origin" ? words.originName({ kind: "originPoint" }) : p === "x" || p === "y" || p === "z" ? words.originName({ kind: "originAxis", axis: p }) : words.originName({ kind: "originPlane", plane: p });
-      return `${words.stepName(ref.step)} · ${part}`;
-    }
+    case "coordinateSystem":
+      return words.systemPartName(ref.step, ref.part);
   }
 }
 

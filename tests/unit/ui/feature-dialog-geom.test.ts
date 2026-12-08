@@ -132,6 +132,7 @@ const words: GeomWords = {
   kindWord: (kind) => ({ vertex: "Ecke", edge: "Kante", face: "Fläche" })[kind],
   originName: (ref) => (ref.kind === "originPlane" ? ref.plane.toUpperCase() : ref.kind === "originAxis" ? `${ref.axis.toUpperCase()}-Achse` : "Ursprung"),
   sketchName: (sketch, element) => `${sketch} · ${element}`,
+  systemPartName: (step, part) => `Schritt ${step}, ${part}`,
 };
 
 describe("what a stored reference is called in its field", () => {

@@ -4,7 +4,8 @@
 // is used with the keyboard: arrows, Home and End move (Left and Right change the column of a menu in columns), Enter and Space take an entry, Esc closes and gives the focus back to the
 // button, Tab closes. A press outside, a scroll anywhere or a resize close it without moving the focus.
 // A menu that is taller than the room its place has (a low window) is limited to that room and scrolls inside itself, with an overlay
-// scrollbar that takes no width; it never covers the button it hangs under. The rows (MenuItem) are shared with the menus of the
+// scrollbar that takes no width and a fade with a chevron at each edge that has more entries beyond it; it keeps a margin to the window
+// edge and never covers the button it hangs under. A menu that fits shows none of this. The rows (MenuItem) are shared with the menus of the
 // navigation bar: icon, name and an optional second line, a check mark and the accent line on the left for the chosen one.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -132,7 +133,9 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
       className="fixed z-[90] overflow-hidden rounded-ctl border border-muted bg-surface py-1 text-fg shadow-dialog"
     >
       {/* Limited only when the place has less room than the menu needs (the 10 px are the border and the padding of the box). */}
-      <ScrollArea {...(place?.maxHeight !== undefined ? { style: { maxHeight: Math.max(0, place.maxHeight - 10) } } : {})}>{children}</ScrollArea>
+      <ScrollArea edgeCues {...(place?.maxHeight !== undefined ? { style: { maxHeight: Math.max(0, place.maxHeight - 10) } } : {})}>
+        {children}
+      </ScrollArea>
     </div>,
     document.body,
   );

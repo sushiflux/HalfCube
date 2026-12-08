@@ -199,6 +199,8 @@ inline constexpr const char* kReferenceAmbiguous = "reference_ambiguous";
 inline constexpr const char* kStepCrashed = "step_crashed";
 // A step this one depends on is suppressed (Feature.suppressed), so this step is not built either; its state is suppressed. refs: the suppressed step the chain starts from (the step switched off with Feature.suppressed, also when the dependency runs through further steps).
 inline constexpr const char* kUpstreamSuppressed = "upstream_suppressed";
+// Warning of a construction plane perpendicular to a curve that built: the point lies beyond an end of the curve, where the curve has no perpendicular through it (the nearest point of the curve is its end). The plane is built through that end, perpendicular to the curve there, so it does not pass through the point. The step still built; choosing a point that lies beside the curve, or a longer curve, gives a plane through the point. refs: the step. values: distance (mm, from the point to the end of the curve).
+inline constexpr const char* kDatumPointBeyondCurve = "datum_point_beyond_curve";
 // The solver cannot map something the sketch holds as it stands, although the document is well formed: a tangency without an equation (a spline or conic that does not end at an end point of the other curve - the same point, or one joined to it by driving coincident constraints, directly or through a chain of them via other points (the origin and projected points included); where two curves meet at both ends, the joint is the same point first, else the first direct coincident constraint in sketch order, else the first pair of ends joined through a chain; for example after that coincidence was deleted -, two lines, an ellipse and a circle or arc), a mirror or pattern that makes one copy the image of two different sources (two points, or two circles, arcs, ellipses or texts, about one mirror line or in one pattern instance), a copy that is not built like its source, a mirror of a line about itself or of an element onto itself, a translation that maps a point onto itself. The sketch is not solved (status failed, geometry as sent, nothing diagnosed) and has no regions; in model.sync only this sketch step fails (state error) and the rest of the document is built. refs: the constraint or pattern first, then the elements it names.
 inline constexpr const char* kSketchUnsupported = "sketch_unsupported";
 // sketch.curveOps (op offsetApprox): the offset reaches or passes the centre of curvature of the curve on the side it goes to (|distance| at least the smallest radius of curvature there), so the offset curve would fold back on itself (cusps). Nothing is approximated. refs: the curve. values: distance (as sent, mm), minRadius (the smallest radius of curvature on that side, mm).
@@ -243,7 +245,7 @@ inline constexpr const char* kFilletLoopRadius = "fillet_loop_radius";
 inline constexpr const char* kFilletEdgeUnsuitable = "fillet_edge_unsuitable";
 // A step refers to a part of a body that exists but cannot serve as what the step needs from it at this point of the timeline: a face as an axis that is no cylinder, cone, torus or surface of revolution, an edge as an axis that is not straight, an edge as a point that is no circle or circular arc (its centre), a face as a point that is no sphere or torus (its centre), a face of a tangent plane at an angle that is no cylinder or cone. Never guessed; the reference has to be chosen again. Planar faces asked for as a plane fail with face_not_planar instead. refs: the body id, then the stored name. reference: the step, the field and the stored name.
 inline constexpr const char* kReferenceUnsuitable = "reference_unsuitable";
-// A construction step cannot make its plane, axis or point from its references as they lie at this point of the timeline: three points on one line or two of them in one place, a midplane of two parallel planes that lie in one place, an angled plane whose axis does not lie in its plane, an axis through two points in one place, a point with no perpendicular foot on a face or curve, a position beyond the end of a path, curves or a curve and a plane that do not cross, parallel planes for an axis or a point where they cross, axes of a coordinate system that lie along each other. refs: the step. values: what the step measured (distance in mm, angle in deg), where it says so in the message.
+// A construction step cannot make its plane, axis or point from its references as they lie at this point of the timeline: three points on one line or two of them in one place, a midplane of two parallel planes that lie in one place, an angled plane whose axis does not lie in its plane, an axis through two points in one place, a point with no perpendicular foot on a face or curve, a position beyond the end of a path, curves or a curve and a plane that do not cross, parallel planes for an axis or a point where they cross, axes of a coordinate system that lie along each other. refs: the step. reason: why, as a stable name (Problem.reason; absent for a cause not named yet). values: what the step measured, named by the reason: distance and length in mm, angle in deg, fraction, determinant, count (the crossings there are) and crossing (the number of the crossing that was asked for, from 1).
 inline constexpr const char* kDatumDegenerate = "datum_degenerate";
 // Lofting: sections with different numbers of curves have no start points to match them by. refs: the sections' sketches.
 inline constexpr const char* kLoftIncompatible = "loft_incompatible";
@@ -658,7 +660,7 @@ struct SketchData {
     std::optional<std::vector<SketchPattern>> patterns;
 };
 
-// The axis of a cylindrical, conical or toroidal face, or of a surface of revolution.
+// The axis of a cylindrical, conical or toroidal face, or of a surface of revolution. It runs the way the face keeps with its name: the wall an extrusion makes of a circle or an arc along the normal of the sketch, whichever way it is extruded, a revolved face the way the axis of its step does, the round or chamfer of an edge the way the edge does, the inner side of a shell like the outer one, a face made by the round face of another body (split body, replace face) like that one, every other face the way it was built. The direction turns, moves and is mirrored with the body and does not change while the face keeps its name.
 struct AxisThroughFaceDefinition {
     std::string kind = "faceAxis";
     BodyFaceRef face;
@@ -672,7 +674,7 @@ struct BodyEdgeRef {
     std::string edge;
 };
 
-// The line of a straight edge, directed along the edge's own curve (from its start to its end), never by the orientation the edge has in one face, which a change elsewhere on the body can turn round.
+// The line of a straight edge, directed the way the edge runs: the direction the edge got when a step made it and keeps as long as it keeps its name (an edge of an extruded or swept profile along its curve, an edge another step makes with its first face by name on the left), never the orientation or the curve the kernel happens to give it, which a change elsewhere on the body can turn round.
 struct AxisAlongEdgeDefinition {
     std::string kind = "edge";
     BodyEdgeRef edge;
@@ -696,13 +698,13 @@ struct ConstructionGeomRef {
     std::string step;
 };
 
-// A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution (otherwise reference_unsuitable). As a point the centre of a spherical or toroidal face (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a curve.
+// A face of a body: as a plane a planar face (its plane, the normal pointing out of the material; otherwise face_not_planar), as an axis the axis of a cylinder, cone, torus or surface of revolution, running the way AxisThroughFaceDefinition says (otherwise reference_unsuitable). As a point the centre of a spherical or toroidal face (otherwise reference_unsuitable). Looked up by its persistent name like the face of a face extrusion (reference_lost, reference_ambiguous, upstream_failed). Never a curve.
 struct BodyFaceGeomRef {
     std::string kind = "bodyFace";
     BodyFaceRef face;
 };
 
-// An edge of a body: as an axis a straight edge (its line, directed along its own curve, see AxisAlongEdgeDefinition), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face.
+// An edge of a body: as an axis a straight edge (its line, directed the way the edge runs, see AxisAlongEdgeDefinition), as a point the centre of a circular edge (otherwise reference_unsuitable). Never a plane. Looked up by its persistent name like a face.
 struct BodyEdgeGeomRef {
     std::string kind = "bodyEdge";
     BodyEdgeRef edge;
@@ -851,7 +853,7 @@ struct PathDistancePosition {
     Quantity distance;
 };
 
-// Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge as its curve runs (never the orientation the edge has in one face, which can turn round when a step before it changes); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured.
+// Where along a chain of curves (GeomRef list as a curve: sketch curves and body edges) a datum lies. The direction of the chain: several curves run in their order (the first away from where it meets the second); a single curve runs in its own direction, a sketch curve as it is drawn, a body edge the way an axis along it runs (AxisAlongEdgeDefinition); a closed curve starts at its seam. flip of the step turns the chain round before the position is measured.
 using PathPosition = std::variant<PathFractionPosition, PathDistancePosition>;
 
 // A plane parallel to another one at a distance along its normal (a negative distance goes against it).
@@ -898,7 +900,7 @@ struct PlaneTangentDefinition {
     GeomRef point;
 };
 
-// The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis direction). Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate.
+// The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis, which runs as AxisThroughFaceDefinition says). The plane's point lies on that line level with the middle of the face; its normal points away from the axis (a cone's surface normal there), also for a hollow face. Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate.
 struct PlaneTangentAngleDefinition {
     std::string kind = "tangentAngle";
     // A cylinder or a cone.
@@ -966,7 +968,7 @@ struct PointAtDefinition {
     GeomRef point;
 };
 
-// A point where two curves cross. Straight lines, circles and arcs count as their whole curve (two edges that only meet when extended still cross), every other curve only as far as it reaches. Only places where the curves lie within 1e-6 mm of each other count; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate.
+// A point where two curves cross. Each curve counts as the whole curve it is a piece of, so a crossing keeps its number when a step before cuts something off an edge: a line without end (two edges that only meet when extended still cross), an arc as its circle, a piece of an ellipse or a spline as all of it (a spline is never continued beyond its ends). Only places where the curves lie within 1e-6 mm of each other count, and a stretch of curve1 that stays that close to curve2 is one crossing (in its middle when the curves only touch), so curves that touch cross once; they are ordered along curve1 in its direction (the rule of PathPosition) and which picks one. When curve1 is closed the order goes round and begins at the crossing that comes first along an open curve2, where curve1 passes to the back of the plane of a closed curve2 (its front is the side from which curve2 runs anticlockwise), or, when both lie in one plane, where curve1 goes into curve2; never at the place where the edge or its parameter begins, unless there is more than one such crossing. No crossing (values distance: how close the curves come, in mm; skew lines never give the middle of their shortest connection), parallel lines and which beyond the crossings (values count) fail with datum_degenerate.
 struct PointTwoCurvesDefinition {
     std::string kind = "twoCurves";
     // GeomRef as a curve.
@@ -984,7 +986,7 @@ struct PointThreePlanesDefinition {
     std::vector<GeomRef> planes;
 };
 
-// A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition (lines, circles and arcs whole); the crossings are ordered along the curve in its direction and which picks one. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate.
+// A point where a curve crosses a plane. The curve counts as in PointTwoCurvesDefinition, as the whole curve it is a piece of, and a stretch of it that stays within 1e-6 mm of the plane is one crossing (in its middle when the curve only touches the plane); the crossings are ordered along the curve in its direction and which picks one. When the curve is closed the order goes round and begins at the crossing where the curve passes from the front of the plane (the side of its normal) to its back. A curve parallel to the plane, a curve that lies in the plane (its own message) and which beyond the crossings (values count) fail with datum_degenerate.
 struct PointCurvePlaneDefinition {
     std::string kind = "curvePlane";
     // GeomRef as a curve.
@@ -1225,7 +1227,7 @@ struct ExtrudeFeature {
     std::optional<std::vector<std::string>> moreTargets;
 };
 
-// A radius that changes along the tangent chain of the set's edges, by length: the set's radius at the start of the chain, end at its end. The kernel interpolates smoothly and keeps the radius flat at both ends (on one edge an S-shaped change, not a straight one). The start of a chain is reached by walking back from the start of the set's first edge on that chain (in the direction of the edge's curve) to the end of the chain; on a closed chain it is the start of that edge, and start and end need the same radius there (fillet_loop_radius).
+// A radius that changes along the tangent chain of the set's edges, by length: the set's radius at the start of the chain, end at its end. The kernel interpolates smoothly and keeps the radius flat at both ends (on one edge an S-shaped change, not a straight one). The start of a chain is reached by walking back from the start of the set's first edge on that chain (in the direction the edge runs, AxisAlongEdgeDefinition) to the end of the chain; on a closed chain it is the start of that edge, and start and end need the same radius there (fillet_loop_radius).
 struct FilletLinearRadius {
     std::string kind = "linear";
     // mm, at least 0.001: the radius at the end of the chain.
@@ -1954,7 +1956,7 @@ struct ThickenFeature {
     std::optional<std::vector<std::string>> moreTargets;
 };
 
-// A thread on a cylindrical face of a body: cosmetic (recorded and shown only, the body stays as it is) or modelled (its groove is cut from the body of the face, an outer thread from the outside of a shaft, an inner one from the wall of a hole). Every thread has the 60 degree basic profile (ISO 68-1), so its root lies 5/8 H = 5 sqrt(3) / 16 x pitch below its crest; the engine reads no table of sizes: standard, size and fit are names, the numbers are stored in pitch and diameter. The thread runs along the axis of the face from its start: the end of the face where the face's axis begins (reversed: the other end), plus offset; full: to the other end of the face, otherwise length. The extent of the face along its axis is that of its uv bounds. A thread that would reach beyond the end of the face is shortened to it (ThreadGeometry.clipped). A modelled thread ends flat at its two ends; where it reaches an end of the face beyond which the body has no material (the tip of a shaft, the mouth of a hole), its groove runs a quarter pitch past it, so the last turn is whole; where material follows (a shoulder, the bottom of a blind hole), it ends exactly at the end of the face. Faces of a modelled thread: <step>:flank+ and <step>:flank- (the flank facing the direction the thread runs in, and the other one), <step>:root (the bottom of the groove), <step>:start and <step>:end (the flat ends); each comes in pieces <name>#1, #2 ... along the axis, one or more per turn, so their number changes with the length: other steps refer to them only as a set by the name without the piece number (naming rule 6). The crests keep the name of the face the thread lies on.
+// A thread on a cylindrical face of a body: cosmetic (recorded and shown only, the body stays as it is) or modelled (its groove is cut from the body of the face, an outer thread from the outside of a shaft, an inner one from the wall of a hole). Every thread has the 60 degree basic profile (ISO 68-1), so its root lies 5/8 H = 5 sqrt(3) / 16 x pitch below its crest; the engine reads no table of sizes: standard, size and fit are names, the numbers are stored in pitch and diameter. The thread runs along the axis of the face from its start: the end of the face where the face's axis begins in the direction the face keeps with its name (AxisThroughFaceDefinition; reversed: the other end), plus offset; full: to the other end of the face, otherwise length. The extent of the face along its axis is that of its uv bounds. A thread that would reach beyond the end of the face is shortened to it (ThreadGeometry.clipped). A modelled thread ends flat at its two ends; where it reaches an end of the face beyond which the body has no material (the tip of a shaft, the mouth of a hole), its groove runs a quarter pitch past it, so the last turn is whole; where material follows (a shoulder, the bottom of a blind hole), it ends exactly at the end of the face. Faces of a modelled thread: <step>:flank+ and <step>:flank- (the flank facing the direction the thread runs in, and the other one), <step>:root (the bottom of the groove), <step>:start and <step>:end (the flat ends); each comes in pieces <name>#1, #2 ... along the axis, one or more per turn, so their number changes with the length: other steps refer to them only as a set by the name without the piece number (naming rule 6). The crests keep the name of the face the thread lies on.
 struct ThreadFeature {
     std::string id;
     std::string type = "thread";
@@ -2485,6 +2487,8 @@ struct Problem {
     std::optional<std::map<std::string, double>> values;
     // reference_lost and reference_ambiguous: which stored reference of which step failed.
     std::optional<ReferenceIssue> reference;
+    // The cause, for a code that has several (datum_degenerate: why the references give no plane, axis or point), as a stable name the UI picks its sentence by, never the English message. Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values.
+    std::optional<std::string> reason;
 };
 
 // Position of a sketch point after solving (mm).
@@ -2656,6 +2660,8 @@ struct Datum {
     Vec3 origin;
     // plane: the normal; axis: the direction. Absent for a point.
     std::optional<Vec3> direction;
+    // A point made by crossing two curves or a curve and a plane (twoCurves, curvePlane): how many crossings there are, so the dialog can show the crossing it chose against them. The step's own crossing number (which) counts from 0 along the first curve; the dialog counts from 1. Absent for every other datum.
+    std::optional<std::int64_t> crossings;
 };
 
 // Outcome of one timeline step. warning: the step worked with a remark, which problem holds (a problem code whose doc says the step still built, e.g. sketch_plane_turned); its bodies and everything else it reports are as with ok, and later steps use them as usual; one remark per step. error: the step failed; later steps that need it are skipped or fail with upstream_failed. suppressed: the step is switched off (Feature.suppressed) or depends on one that is (upstream_suppressed); it is not built. rolledBack: the step lies behind the rollback marker (HalfCubeDocument.rollbackBefore); it is not built.
@@ -5681,6 +5687,7 @@ inline void writeFields(Json& j, const Problem& v) {
     if (v.refs) j["refs"] = toJsonValue(*v.refs);
     if (v.values) j["values"] = toJsonValue(*v.values);
     if (v.reference) j["reference"] = toJsonValue(*v.reference);
+    if (v.reason) j["reason"] = toJsonValue(*v.reason);
 }
 inline Json toJsonValue(const Problem& v) {
     Json j = Json::object();
@@ -5889,6 +5896,7 @@ inline void writeFields(Json& j, const Datum& v) {
     j["kind"] = toJsonValue(v.kind);
     j["origin"] = toJsonValue(v.origin);
     if (v.direction) j["direction"] = toJsonValue(*v.direction);
+    if (v.crossings) j["crossings"] = toJsonValue(*v.crossings);
 }
 inline Json toJsonValue(const Datum& v) {
     Json j = Json::object();
@@ -13104,9 +13112,9 @@ inline void read(const Json& v, ReferenceIssue& out, std::string_view cmd, const
 
 inline void read(const Json& v, Problem& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"code", "message", "refs", "values", "reference"});
+    rejectUnknownMembers(v, cmd, path, {"code", "message", "refs", "values", "reference", "reason"});
     if (const Json* p = findField(v, "code")) {
-        out.code = readEnum((*p), cmd, path + ".code", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
+        out.code = readEnum((*p), cmd, path + ".code", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".code") + " is missing.", path + ".code");
     }
@@ -13137,6 +13145,10 @@ inline void read(const Json& v, Problem& out, std::string_view cmd, const std::s
     if (const Json* p = findField(v, "reference")) {
         out.reference.emplace();
         read((*p), (*out.reference), cmd, path + ".reference");
+    }
+    if (const Json* p = findField(v, "reason")) {
+        out.reason.emplace();
+        (*out.reason) = readEnum((*p), cmd, path + ".reason", {"axis_tilted_out_of_plane", "axis_beside_plane", "planes_identical", "planes_parallel", "points_coincide", "points_collinear", "axis_points_coincide", "curve_in_plane", "line_parallel_to_plane", "curve_misses_plane", "curve_misses_plane_unmeasured", "crossing_number_too_large", "point_at_curve_centre", "point_no_foot_on_face", "path_no_length", "fraction_off_path", "distance_off_path", "position_not_found", "plane_perpendicular_to_axis", "three_planes_two_parallel", "three_planes_parallel_to_line", "curves_identical", "curves_parallel", "curves_skew", "curves_miss", "lines_skew", "lines_identical", "axes_nearly_parallel"});
     }
 }
 
@@ -13616,7 +13628,7 @@ inline void read(const Json& v, FacePlane& out, std::string_view cmd, const std:
 
 inline void read(const Json& v, Datum& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"kind", "origin", "direction"});
+    rejectUnknownMembers(v, cmd, path, {"kind", "origin", "direction", "crossings"});
     if (const Json* p = findField(v, "kind")) {
         out.kind = readEnum((*p), cmd, path + ".kind", {"plane", "axis", "point"});
     } else {
@@ -13630,6 +13642,10 @@ inline void read(const Json& v, Datum& out, std::string_view cmd, const std::str
     if (const Json* p = findField(v, "direction")) {
         out.direction.emplace();
         read((*p), (*out.direction), cmd, path + ".direction");
+    }
+    if (const Json* p = findField(v, "crossings")) {
+        out.crossings.emplace();
+        (*out.crossings) = readInteger((*p), cmd, path + ".crossings", 1, std::numeric_limits<std::int64_t>::max());
     }
 }
 

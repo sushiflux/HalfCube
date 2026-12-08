@@ -14,7 +14,7 @@
 //   buildDefinition     the datum from what resolveDefinition found, called only when it found everything (no problem): the
 //                       step's outcome, normally construction::stepOutcome (datum_degenerate, extent_exceeded, the data later
 //                       steps read).
-// A definition this engine checks but does not build yet (Block 6 until its package fills it) resolves nothing and builds
+// A definition this engine checks but does not build yet resolves nothing and builds
 // notBuiltYet: the step fails with unsupported_feature, like a step kind that is not built (features/kind_stub.hpp).
 #pragma once
 
@@ -23,6 +23,10 @@
 #include "features/geom_ref.hpp"
 #include "features/kind_stub.hpp"
 #include "generated/protocol.hpp"
+
+#include <TopoDS_Edge.hxx>
+#include <TopoDS_Face.hxx>
+#include <gp_Ax1.hxx>
 
 #include <memory>
 #include <optional>
@@ -37,7 +41,7 @@ struct DefinitionSite {
     std::string step;  // its id
 };
 
-// What resolveDefinition found. A definition that reads more than GeomRefs (a face, a curve, a chain) keeps it in its own subclass.
+// What resolveDefinition found.
 struct DefinitionResolved {
     virtual ~DefinitionResolved() = default;
     // Everything the definition read, as exact text: "\n" and the key of each reference in the order of its fields. Equal text is
@@ -47,15 +51,38 @@ struct DefinitionResolved {
     std::optional<protocol::Problem> problem;
 };
 
-// A definition whose references are GeomRefs resolved with resolveGeom (most of them).
+// What the references of a definition gave, one list for each way of reading them, each in the order it was filled: planes, axes and
+// points (addGeom), faces (addFace), single curves (addCurve), chains of curves (addChain). Every definition uses it: it adds its
+// references in the order of its fields and reads them in buildDefinition (geomsOf), which runs only when all of them were found.
 struct GeomsResolved final : DefinitionResolved {
-    std::vector<ResolvedGeom> refs;  // in the order they were added
+    std::vector<ResolvedGeom> refs;
+    std::vector<TopoDS_Face> faces;
+    std::vector<std::optional<gp_Ax1>> faceAxes;  // of each of `faces`, in the direction it keeps with its name; nothing for one without
+    std::vector<ResolvedCurve> curves;
+    std::vector<ResolvedChain> chains;
 };
 
 // Resolves one reference into `into`: appended to refs, its key to the key text, its problem kept when it is the first.
 // field: the path of the reference inside the step ("definition.plane", "definition.points[1]").
 void addGeom(GeomsResolved& into, const protocol::GeomRef& ref, GeomWant want, const StepContext& ctx, const DefinitionSite& site,
              const std::string& field);
+
+// A face a definition reads as a surface (the face a plane touches, an axis stands on): found by its persistent name (RefUse::Single,
+// findBodyPart), oriented as it lies in the solid, so its normal points out of the material (datum::footOnFace). Its key holds the
+// state of the whole body: any change of the body before the step asks again, which costs nothing compared with a stale datum.
+// Appended to faces (a null face when it was not found), its axis to faceAxes (naming::directedAxis). Whether the surface can serve is buildDefinition's answer
+// (reference_unsuitable through features::partProblem).
+void addFace(GeomsResolved& into, const protocol::BodyFaceRef& ref, const StepContext& ctx, const DefinitionSite& site, const std::string& field);
+
+// A single curve (a sketch curve or a body edge, GeomWant::Curve) in its own direction (resolveCurve). Appended to curves: after a
+// resolve without a problem, curves[i].edge is set.
+void addCurve(GeomsResolved& into, const protocol::GeomRef& ref, const StepContext& ctx, const DefinitionSite& site, const std::string& field);
+
+// A path: the curves as one connected chain in order (resolveChain; the field of reference i is field + "[i]"). Appended to chains.
+void addChain(GeomsResolved& into, const std::vector<protocol::GeomRef>& refs, const StepContext& ctx, const DefinitionSite& site, const std::string& field);
+
+// The edges of a chain in its order, each turned to run along it, as datum::onChain takes them.
+std::vector<TopoDS_Edge> edgesOf(const ResolvedChain& chain);
 
 // What a GeomsResolved definition found, from the DefinitionResolved its resolveDefinition made. Throws EngineError(internal) for
 // another kind of result.
@@ -81,8 +108,7 @@ StepOutcome notBuiltYet(const DefinitionSite& site, const char* way);
     std::unique_ptr<DefinitionResolved> resolveDefinition(const protocol::Def& d, const StepContext& ctx, const DefinitionSite& site);      \
     StepOutcome buildDefinition(const protocol::Def& d, const DefinitionResolved& resolved, const StepContext& ctx, const DefinitionSite& site);
 
-// constructionPlane: built in 4n (offset, angle, midplane, threePoints); Block 6 package 6a (tangent, tangentAngle, normalToCurve,
-// twoLines, alongPath).
+// constructionPlane
 HC_CONSTRUCTION_DEFINITION(PlaneOffsetDefinition)          // construction_def_offset.cpp
 HC_CONSTRUCTION_DEFINITION(PlaneAngleDefinition)           // construction_def_angle.cpp
 HC_CONSTRUCTION_DEFINITION(PlaneMidDefinition)             // construction_def_midplane.cpp
@@ -93,14 +119,14 @@ HC_CONSTRUCTION_DEFINITION(PlaneNormalToCurveDefinition)   // construction_def_n
 HC_CONSTRUCTION_DEFINITION(PlaneTwoLinesDefinition)        // construction_def_twoLines.cpp
 HC_CONSTRUCTION_DEFINITION(PlaneAlongPathDefinition)       // construction_def_planeAlongPath.cpp
 
-// constructionAxis: built in 4n (faceAxis, edge, twoPoints); Block 6 package 6b (normalToFace, twoPlanes).
+// constructionAxis
 HC_CONSTRUCTION_DEFINITION(AxisThroughFaceDefinition)      // construction_def_faceAxis.cpp
 HC_CONSTRUCTION_DEFINITION(AxisAlongEdgeDefinition)        // construction_def_edge.cpp
 HC_CONSTRUCTION_DEFINITION(AxisTwoPointsDefinition)        // construction_def_twoPoints.cpp
 HC_CONSTRUCTION_DEFINITION(AxisNormalToFaceDefinition)     // construction_def_normalToFace.cpp
 HC_CONSTRUCTION_DEFINITION(AxisTwoPlanesDefinition)        // construction_def_twoPlanes.cpp
 
-// constructionPoint: built in 4n (vertex); Block 6 package 6c (at, twoCurves, threePlanes, curvePlane, alongPath).
+// constructionPoint
 HC_CONSTRUCTION_DEFINITION(PointAtVertexDefinition)        // construction_def_vertex.cpp
 HC_CONSTRUCTION_DEFINITION(PointAtDefinition)              // construction_def_at.cpp
 HC_CONSTRUCTION_DEFINITION(PointTwoCurvesDefinition)       // construction_def_twoCurves.cpp

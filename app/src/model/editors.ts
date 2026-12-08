@@ -515,13 +515,14 @@ export interface ModelView {
 
 /**
  * The plane a sketch is created on or moved to: an origin plane, a planar face of a body, the plane of a constructionPlane step before the
- * sketch (it must have worked in the shown model), or the plane of an existing sketch (the same plane reference, for a body face with the same
+ * sketch or a plane of a coordinateSystem step before it (the step must have worked in the shown model), or the plane of an existing sketch (the same plane reference, for a body face with the same
  * up direction, so the same sketch coordinates are the same points in space).
  */
 export type SketchPlaneChoice =
   | { kind: "originPlane"; plane: OriginPlane }
   | { kind: "bodyFace"; face: BodyFaceRef }
   | { kind: "construction"; step: string }
+  | { kind: "coordinateSystem"; step: string; part: OriginPlane }
   | { kind: "sketchPlane"; sketch: string };
 
 export interface HalfCubeModel {

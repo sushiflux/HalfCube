@@ -26,8 +26,11 @@ export interface ErrorNoticeProps {
   /** When it happened; defaults to the moment this failure first appears (a notice that shows another failure later starts again). */
   occurredAt?: Date;
   className?: string;
-  /** error (default): a failure, red accent. notice: something the user should know that blocks nothing (calm primary accent, an info icon, announced politely). */
-  tone?: "error" | "notice";
+  /**
+   * error (default): a failure, red accent. notice: something the user should know that blocks nothing (calm primary accent, an info icon, announced politely).
+   * warning: the step worked but with a remark (the warning colour and the warning triangle, announced politely, same copy and details as an error).
+   */
+  tone?: "error" | "notice" | "warning";
   /** Height limit of the details box in CSS length units; the box scrolls with an overlay thumb beyond that. */
   detailsMaxHeight?: string;
 }
@@ -80,19 +83,20 @@ function ErrorNoticeBody({
 
   return (
     <div
-      role={tone === "notice" ? "status" : "alert"}
+      role={tone === "error" ? "alert" : "status"}
       data-error-code={code}
+      data-tone={tone}
       className={cx(
         "selectable relative overflow-hidden rounded-card border border-line bg-surface py-4 pr-[18px] pl-[21px] text-left text-fg shadow-card",
         className,
       )}
     >
       {/* Accent line: thin, straight, flush on the left edge over the full height. */}
-      <span className={cx("absolute top-0 bottom-0 left-0 w-[3px]", tone === "notice" ? "bg-primary" : "bg-destructive")} aria-hidden="true" />
+      <span className={cx("absolute top-0 bottom-0 left-0 w-[3px]", tone === "notice" ? "bg-primary" : tone === "warning" ? "bg-warning" : "bg-destructive")} aria-hidden="true" />
       <div className="flex items-start gap-2.5">
-        {tone === "notice" ? (
-          <span className="mt-[2px] inline-grid size-4 flex-none place-items-center text-[16px] text-primary">
-            <Glyph name="info" />
+        {tone === "notice" || tone === "warning" ? (
+          <span className={cx("mt-[2px] inline-grid size-4 flex-none place-items-center text-[16px]", tone === "warning" ? "text-warning" : "text-primary")}>
+            <Glyph name={tone === "warning" ? "warning" : "info"} />
           </span>
         ) : (
           <StepIcon state="failed" className="mt-[2px]" />

@@ -44,7 +44,7 @@ void moveQuad(Json& doc, const std::string& id, double x0, double y0, double x1,
     Json& points = stepOf(doc, id)["sketch"]["points"];
     const double xs[] = {x0, x1, x1, x0};
     const double ys[] = {y0, y0, y1, y1};
-    for (int k = 0; k < 4; ++k) {
+    for (std::size_t k = 0; k < 4; ++k) {
         points[k]["x"] = xs[k];
         points[k]["y"] = ys[k];
     }

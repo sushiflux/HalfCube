@@ -696,7 +696,10 @@ BodyToolLookup bodyToolOf(const protocol::SplitTool& tool, bool extend, const st
                     out.problem = found.problem;
                     return;
                 }
-                for (const model::Named* part : found.parts) made.faces.push_back(model::detail::faceInSolid(*found.body, *part));
+                for (const model::Named* part : found.parts) {
+                    made.faces.push_back(model::detail::faceInSolid(*found.body, *part));
+                    made.named.push_back(*part);
+                }
                 if (extend) {
                     // All pieces of one face lie on one surface: the first one extended covers them all.
                     const auto whole = extendedFace(made.faces.front(), reach);
@@ -707,6 +710,7 @@ BodyToolLookup bodyToolOf(const protocol::SplitTool& tool, bool extend, const st
                         return;
                     }
                     made.faces = {*whole};
+                    made.named.resize(1);
                 }
                 made.shape = compoundOfFaces(made.faces);
             } else if constexpr (std::is_same_v<T, protocol::SplitBodyTool>) {
@@ -714,10 +718,16 @@ BodyToolLookup bodyToolOf(const protocol::SplitTool& tool, bool extend, const st
                     out.problem = std::move(missing);
                     return;
                 }
-                const TopoDS_Shape solid = ctx.body(t.body)->shape.shape;
+                const auto state = ctx.body(t.body);
+                const TopoDS_Shape solid = state->shape.shape;
                 made.body = solid;
                 made.shape = solid;
-                for (TopExp_Explorer e(solid, TopAbs_FACE); e.More(); e.Next()) made.faces.push_back(TopoDS::Face(e.Current()));
+                for (TopExp_Explorer e(solid, TopAbs_FACE); e.More(); e.Next()) {
+                    made.faces.push_back(TopoDS::Face(e.Current()));
+                    const auto& all = state->shape.faces;
+                    const auto it = std::find_if(all.begin(), all.end(), [&](const model::Named& n) { return n.shape.IsSame(e.Current()); });
+                    made.named.push_back(it == all.end() ? model::Named{"", e.Current()} : *it);
+                }
             } else {
                 throw EngineError(protocol::err::kInternal, site.what + ": curves are no tool of a split body (the document check rules them out).");
             }

@@ -85,6 +85,7 @@ struct BodyTool {
     std::optional<gp_Pln> plane;      // a plane tool (+ side: where the plane's normal points)
     std::optional<TopoDS_Shape> body; // a body tool (+ side: outside the body, where its faces' normals point)
     std::string role;                 // the name of the faces it gives the pieces: <step>:cut, <step>:cut2 ...
+    std::vector<model::Named> named{};  // the face of the document's body each of `faces` is (a part of); empty for a plane
 };
 
 // A body of the result: the solids that lie on the same side of every tool.

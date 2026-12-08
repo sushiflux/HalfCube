@@ -1,5 +1,6 @@
 #include "model/analysis.hpp"
 
+#include "kernel/curve_length.hpp"
 #include "kernel/interrupt.hpp"
 #include "model/payload.hpp"
 #include "naming/resolve.hpp"
@@ -13,7 +14,6 @@
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
-#include <GCPnts_AbscissaPoint.hxx>
 #include <GCPnts_UniformAbscissa.hxx>
 #include <NCollection_IndexedMap.hxx>
 #include <Poly_Triangulation.hxx>
@@ -228,7 +228,7 @@ EdgeCombAnalysis sampleEdgeComb(const std::vector<CombEdge>& edges, std::int64_t
     std::vector<double> lengths;
     for (const CombEdge& e : edges) {
         const BRepAdaptor_Curve curve(e.edge);
-        lengths.push_back(GCPnts_AbscissaPoint::Length(curve));
+        lengths.push_back(kernel::curveLength(curve));
         out.totalLength += lengths.back();
     }
     out.spacing = edges.empty() || teeth <= 0 ? 0.0 : out.totalLength / static_cast<double>(teeth);
@@ -256,11 +256,11 @@ EdgeCombAnalysis sampleEdgeComb(const std::vector<CombEdge>& edges, std::int64_t
         } else {
             params.push_back(u0);
             for (int k = 1; k < intervals; ++k) {
-                GCPnts_AbscissaPoint at(curve, length * k / intervals, u0);
-                if (!at.IsDone())
+                const std::optional<double> at = kernel::parameterAtLength(curve, length * k / intervals, u0);
+                if (!at)
                     throw EngineError(protocol::err::kInternal, "Curvature comb: the kernel could not find the point " + std::to_string(k) + " of " +
                                                                     std::to_string(intervals) + " along edge " + e.name + " of body " + e.body + ".");
-                params.push_back(at.Parameter());
+                params.push_back(*at);
             }
             params.push_back(u1);
         }

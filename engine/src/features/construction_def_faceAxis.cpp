@@ -1,5 +1,5 @@
 // Construction axis "faceAxis" (AxisThroughFaceDefinition): the axis of a cylindrical, conical or toroidal face, or of a surface of
-// revolution. A face that is not round fails with reference_unsuitable (features/geom_ref.hpp).
+// revolution, in the direction it keeps with the name of the face (naming/face_direction.hpp). A face that is not round fails with reference_unsuitable (features/geom_ref.hpp).
 #include "features/construction_defs.hpp"
 
 namespace hc::features::construction {

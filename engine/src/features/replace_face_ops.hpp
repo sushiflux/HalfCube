@@ -44,6 +44,7 @@ namespace hc::features::face_replace {
 struct Target {
     std::optional<gp_Pln> plane;
     TopoDS_Face face;  // set when plane is not
+    std::optional<model::Named> named{};  // the same face with its name: a round target gives its faces the direction of its axis
 };
 
 struct Params {

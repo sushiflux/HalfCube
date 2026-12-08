@@ -9,6 +9,8 @@ import type { GraphicsOptions } from "./graphics.ts";
 import type { HitEntry, SelectFilter } from "./select-model.ts";
 import type { Region } from "./region-select.ts";
 import type { ConstructionPickable } from "./construction-pick.ts";
+import type { CrossingMarks, CrossingScreenMark } from "./crossing-marks.ts";
+import type { SystemMark } from "./coordinate-system-view.ts";
 import type { CosmeticThread } from "./thread-cosmetic.ts";
 import type { MoveHandleEvent, MoveHandlesData } from "./move-handles.ts";
 import type { PasteTargetData } from "./paste-target.ts";
@@ -571,6 +573,12 @@ export interface Viewport {
    */
   setConstructionPickables(items: readonly ConstructionPickable[] | null): void;
   /**
+   * The crossings of the construction dialog "Schnittpunkt k von n" (null = none): the chosen one is highlighted in the selection colour with its number, the
+   * others lie quietly beside it (crossing-marks.ts). The engine reports only how many crossings there are, so a host can name the chosen one (the point of the
+   * preview step) and leaves `others` empty until the positions exist. Display only: nothing here can be picked.
+   */
+  setCrossingMarks(marks: CrossingMarks | null): void;
+  /**
    * The cosmetic threads to draw (null or empty = none), each where the engine reported it (StepStatus.threads, with the id of the step): in
    * fine lines in the theme's muted colour, by the drawing standard (E123; thread-cosmetic.ts). They are drawn only; they cannot be picked.
    */
@@ -727,4 +735,17 @@ export interface PaneViewport extends Viewport {
   /** New content fits the view again by itself until the user or the host moves the camera (as at the start). */
   followContent(): void;
   followsContent(): boolean;
+  /**
+   * What the labels over this view need (CoordinateSystemLabels, CrossingLabels): where the parts of the coordinate systems and the crossings are on the
+   * screen (CSS px inside the view) and in which state. The same object while it looks the same.
+   */
+  overlayMarks(): OverlayMarks;
+  /** Called after a draw in which the marks changed (the camera moved, a hover or selection changed, a system or crossing came or went). Returns the way off. */
+  onOverlayMarks(listener: () => void): () => void;
+}
+
+/** The marks of one view that are text or discs over its canvas (see PaneViewport.overlayMarks). */
+export interface OverlayMarks {
+  systems: readonly SystemMark[];
+  crossings: readonly CrossingScreenMark[];
 }

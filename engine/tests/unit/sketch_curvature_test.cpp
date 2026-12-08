@@ -1,5 +1,5 @@
-// Curvature continuity (G2) at a joint (decision E42). The cases go
-// through the engine's own solve().
+// Curvature continuity (G2) at a joint. The cases go through
+// the engine's own solve().
 #include "sketch/curvature_constraint.hpp"
 #include "sketch/sketch_check.hpp"
 #include "sketch/sketch_solver.hpp"
@@ -92,7 +92,7 @@ TEST_CASE("curvature: a line into a spline makes the spline start straight (firs
     const SolveResult r = solve(s);
     REQUIRE(r.status == SolveStatus::Solved);
     CHECK(r.dof == 6);
-    const Point &p0 = pt(r.geometry, "j"), &p1 = pt(r.geometry, "q1"), &p2 = pt(r.geometry, "q2"), &a = pt(r.geometry, "a");
+    const Point p0 = pt(r.geometry, "j"), p1 = pt(r.geometry, "q1"), p2 = pt(r.geometry, "q2"), a = pt(r.geometry, "a");
     CHECK(std::abs((p1.x - p0.x) * (p2.y - p1.y) - (p1.y - p0.y) * (p2.x - p1.x)) <= 1e-8);
     CHECK(std::abs((p0.x - a.x) * (p1.y - p0.y) - (p0.y - a.y) * (p1.x - p0.x)) <= 1e-8);  // and tangent to the line
     CHECK(residualOf(r, "k") <= 1e-9);
@@ -307,7 +307,7 @@ TEST_CASE("curvature: two arcs (K12a) become concentric at their shared end; an 
     shape.arcs[1] = {"r2", "m2", "b", "p", 10.0};
     const SolveResult sr = solve(shape);
     if (sr.status == SolveStatus::Solved) {
-        const Point &c1 = pt(sr.geometry, "m1"), &c2 = pt(sr.geometry, "m2");
+        const Point c1 = pt(sr.geometry, "m1"), c2 = pt(sr.geometry, "m2");
         CHECK(std::hypot(c1.x - c2.x, c1.y - c2.y) <= 1e-9);
     } else {
         CHECK(sr.status != SolveStatus::Redundant);
@@ -322,7 +322,7 @@ TEST_CASE("curvature: dragging a pole of the spline 50 steps keeps G2 after ever
     double worst = 0.0;
     int solved = 0;
     for (int step = 1; step <= 50; ++step) {
-        const Point& q = pt(r.geometry, "q3");
+        const Point q = pt(r.geometry, "q3");
         SolveOptions o;
         o.drag = {{"q3", q.x + 0.2, q.y + 0.1}};
         const SolveResult next = solve(r.geometry, o);
@@ -408,8 +408,8 @@ TEST_CASE("joint: a D-shape of arc and spline is checked where the solver joins 
 }
 
 TEST_CASE("joint: two arcs that share one end and are joined at the other by a coincident constraint") {
-    // r2 about m2 from pB to pE, pE joined to pA: tangent (or G2) at pB makes both halves of one circle. G2 of two arcs is concentric
-    // (E42), and the closed pair already puts m2 on the bisector of pA and pB, so one of its rows repeats that: redundant, never a
+    // r2 about m2 from pB to pE, pE joined to pA: tangent (or G2) at pB makes both halves of one circle. G2 of two arcs is concentric,
+    // and the closed pair already puts m2 on the bisector of pA and pB, so one of its rows repeats that: redundant, never a
     // conflict found by measuring at the wrong end.
     {
         Sketch s;

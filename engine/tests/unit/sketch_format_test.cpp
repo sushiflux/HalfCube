@@ -1024,12 +1024,12 @@ TEST_CASE("sketch format: an offset dimension counts once per reference, an elli
     // A copy that is a line or an arc counts 2 more (a pair up to 4 rows: parallel or concentric, the value, a normal at each end of
     // the copy), as planOffset can give them. 2500 pairs with a line or arc copy are exactly at the limit, 2501 beyond it.
     const auto pairs = [](std::size_t n, const std::string& copy) {
-        std::vector<std::string> refs;
+        std::vector<std::string> pairList;
         for (std::size_t i = 0; i < n; ++i) {
-            refs.push_back("c3");
-            refs.push_back(copy);
+            pairList.push_back("c3");
+            pairList.push_back(copy);
         }
-        return refs;
+        return pairList;
     };
     for (const std::string copy : {"l4", "r2"}) {
         INFO(copy);

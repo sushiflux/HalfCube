@@ -11,6 +11,7 @@ import type { Bounds, Vec3 } from "./math.ts";
 import type { Region } from "./region-select.ts";
 import type { HitEntry, SelectFilter } from "./select-model.ts";
 import type { ConstructionPickable } from "./construction-pick.ts";
+import type { CrossingMarks } from "./crossing-marks.ts";
 import type { CosmeticThread } from "./thread-cosmetic.ts";
 import type { SketchLayer } from "./sketch/types.ts";
 import type {
@@ -174,6 +175,7 @@ type ReplayKey =
   | "setPasteTarget"
   | "setPlaneChoice"
   | "setConstructionPickables"
+  | "setCrossingMarks"
   | "setCosmeticThreads"
   | "setPickKinds"
   | "setSelectFilter"
@@ -207,6 +209,7 @@ const replayOrder: readonly ReplayKey[] = [
   "setPasteTarget",
   "setPlaneChoice",
   "setConstructionPickables",
+  "setCrossingMarks",
   "setCosmeticThreads",
   "setPickKinds",
   "setSelectFilter",
@@ -563,6 +566,7 @@ export class ViewGroup implements Viewport {
   /** The see-through look while the right Alt key is held: every pane, in sketch mode too. */
   setSeeThrough(on: boolean): void { this.broadcast("setSeeThrough", [on]); }
   setConstructionPickables(items: readonly ConstructionPickable[] | null): void { this.broadcast("setConstructionPickables", [items]); }
+  setCrossingMarks(marks: CrossingMarks | null): void { this.broadcast("setCrossingMarks", [marks]); }
   setCosmeticThreads(items: readonly CosmeticThread[] | null): void { this.broadcast("setCosmeticThreads", [items]); }
   setPickKinds(kinds: readonly PickKind[] | null): void { this.broadcast("setPickKinds", [kinds]); }
   setSelectFilter(filter: SelectFilter): void { this.broadcast("setSelectFilter", [filter]); }

@@ -27,7 +27,8 @@ model::BodyShape transformedCopy(const model::BodyShape& source, const gp_Trsf& 
                 const TopoDS_Shape image = transform.ModifiedShape(n.shape);
                 if (image.IsNull())
                     throw EngineError(protocol::err::kInternal, "Step " + step + ": " + n.name + " has no image in copy " + copy + ".");
-                to.push_back({copyName(n.name, copy), image});
+                // The curve of an edge and the axis of a round face are transformed with it, so the copy runs along them as the part does.
+                to.push_back({copyName(n.name, copy), image, n.against});
                 out.history.entries.push_back({n.name, "generated", {to.back().name}});
             }
         };

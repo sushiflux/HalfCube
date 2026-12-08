@@ -78,7 +78,7 @@ void installCrashNote() {
 #else
     struct sigaction action {};
     action.sa_handler = onFatalSignal;
-    action.sa_flags = SA_RESETHAND;
+    action.sa_flags = static_cast<int>(SA_RESETHAND);
     sigemptyset(&action.sa_mask);
     for (const int sig : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) sigaction(sig, &action, nullptr);
 #endif

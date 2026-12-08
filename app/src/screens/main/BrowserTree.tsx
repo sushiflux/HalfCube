@@ -358,7 +358,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                       role="img"
                       aria-label={markText(t, row)}
                       data-testid="step-failed-mark"
-                      className={cx("text-[15px]", row.state === "error" ? "text-error" : "text-fg")}
+                      className={cx("text-[15px]", row.state === "error" ? "text-error" : "text-warning")}
                     >
                       <Glyph name="warning" />
                     </span>

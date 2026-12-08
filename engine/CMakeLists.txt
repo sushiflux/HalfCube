@@ -101,6 +101,7 @@ add_library(halfcube_engine_core STATIC
     src/file/zip_writer.cpp
     src/file/zip_reader.cpp
     src/file/project_file.cpp
+    src/kernel/curve_length.cpp
     src/kernel/shape_check.cpp
     src/kernel/interrupt.cpp
     src/kernel/kernel_selftest.cpp
@@ -114,6 +115,8 @@ add_library(halfcube_engine_core STATIC
     src/model/mesh.cpp
     src/naming/carry.cpp
     src/naming/copy.cpp
+    src/naming/edge_direction.cpp
+    src/naming/face_direction.cpp
     src/naming/resolve.cpp
     src/model/analysis.cpp
     src/model/model.cpp

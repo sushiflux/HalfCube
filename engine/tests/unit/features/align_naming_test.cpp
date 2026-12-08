@@ -1,7 +1,7 @@
 // The naming rules for the align step: a step that stands on a face of an aligned body or of its copy keeps it when a value before
 // it changes (survives); an aligned-to face that was cut in two before the step is found as its one piece or reported reference_ambiguous (pieces); a
 // face that is gone is reference_lost at the field that names it and never replaced by another one (loss); a copy's names do not depend on what else the
-// step moves (5.3 item 5); and an align leaves the mesh keys of the bodies it does not touch as they were (byte-identical keys).
+// step moves; and an align leaves the mesh keys of the bodies it does not touch as they were (byte-identical keys).
 #include "features/naming_fixture.hpp"
 
 #include <doctest/doctest.h>

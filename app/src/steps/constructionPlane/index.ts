@@ -6,13 +6,13 @@
 // Each method has its own symbol (construction-common/glyphs.ts); the kind's own is that of the first method, which a step being made shows until it is in the document.
 import type { ConstructionPlaneFeature } from "../../document/types.ts";
 import { defineConstructionPlaneCommands } from "../construction-common/commands.ts";
-import { DATUM_GLYPH } from "../construction-common/glyphs.ts";
+import { DATUM_GLYPH, glyphOfDatumKind } from "../construction-common/glyphs.ts";
 import { defineStepFromRules } from "../from-rules.ts";
 
 const FAMILY_GLYPH = DATUM_GLYPH.offset;
 
 export default defineStepFromRules<ConstructionPlaneFeature>("constructionPlane", DATUM_GLYPH.offset, {
-  // The ways of Block 6 show the family symbol until they get their own (package P2-B6).
-  glyphOf: (feature) => (Object.hasOwn(DATUM_GLYPH, feature.definition.kind) ? DATUM_GLYPH[feature.definition.kind as keyof typeof DATUM_GLYPH] : FAMILY_GLYPH),
+  // Each way has its own symbol, read by the definition's kind together with the step type (alongPath is also the kind of a point).
+  glyphOf: (feature) => glyphOfDatumKind("constructionPlane", feature.definition.kind) ?? FAMILY_GLYPH,
   defineCommands: defineConstructionPlaneCommands,
 });

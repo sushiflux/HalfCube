@@ -222,6 +222,7 @@ TEST_CASE("construction points fuzz: 20 random choices of corners give a datum t
             } else {
                 REQUIRE(s.contains("problem"));
                 CHECK(s["problem"]["code"] == "datum_degenerate");
+                CHECK(s["problem"].contains("reason"));
                 ++refused;
             }
         }

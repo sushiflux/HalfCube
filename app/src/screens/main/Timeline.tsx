@@ -117,6 +117,12 @@ function StepButton({ step, labels, selected, editing, onSelect, onOpen, edit, f
       </span>
       {named ? <span>{step.label}</span> : null}
       {failed ? <span aria-hidden="true" className="absolute -top-[2px] -right-[2px] size-2 rounded-full border-[1.5px] border-surface bg-error" /> : null}
+      {step.state === "warning" ? (
+        // A step that built with a remark: the warning triangle on its corner, in the warning colour (the reason is the tooltip and the label).
+        <span aria-hidden="true" data-testid="timeline-warning-mark" className="absolute -top-[6px] -right-[5px] flex size-[14px] items-center justify-center rounded-full bg-surface text-[13px] text-warning">
+          <Glyph name="warning" />
+        </span>
+      ) : null}
       {look ? <StateMark kind={look.kind} className="absolute top-px right-px size-[11px] rounded-full bg-surface text-fg" /> : null}
       {marked && framed ? <span aria-hidden="true" className="absolute inset-0 shadow-[inset_0_0_0_1.5px_var(--c-primary)]" /> : null}
     </button>

@@ -212,7 +212,7 @@ ProfileFace buildProfileFace(const RegionInfo& region, const Frame& frame) {
             part->Segment(lo, hi);
             first = part->FirstParameter();
             last = part->LastParameter();
-            return part;
+            return occ::handle<Geom_Curve>(part);
         };
         for (std::size_t k = 0; k < n; ++k) {
             double first = 0.0, last = 0.0;

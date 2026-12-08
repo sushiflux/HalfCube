@@ -1,36 +1,36 @@
 #include "features/thicken_ops.hpp"
 
 #include "features/feature.hpp"
+#include "features/thicken_pieces.hpp"
 #include "kernel/interrupt.hpp"
 #include "model/shape_tools.hpp"
 #include "naming/carry.hpp"
+#include "naming/edge_direction.hpp"
+#include "naming/face_direction.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
-#include <BRepBuilderAPI_Copy.hxx>
+#include <BRepAlgoAPI_Common.hxx>
+#include <BRepBndLib.hxx>
 #include <BRepGProp.hxx>
 #include <BRepGProp_Face.hxx>
 #include <BRepLProp_CLProps.hxx>
 #include <BRepLProp_SLProps.hxx>
-#include <BRepLib.hxx>
-#include <BRepOffset_MakeOffset.hxx>
 #include <BRepTools.hxx>
 #include <BRepTopAdaptor_FClass2d.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
+#include <Bnd_Box.hxx>
 #include <GProp_GProps.hxx>
 #include <GeomAbs_CurveType.hxx>
 #include <GeomAbs_SurfaceType.hxx>
-#include <NCollection_IndexedDataMap.hxx>
 #include <NCollection_List.hxx>
 #include <Precision.hxx>
-#include <Standard_Failure.hxx>
 #include <TopExp.hxx>
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Compound.hxx>
 #include <TopoDS_Edge.hxx>
-#include <TopoDS_Shell.hxx>
 #include <TopoDS_Solid.hxx>
 #include <gp_Pnt2d.hxx>
 
@@ -56,6 +56,10 @@ constexpr double kCollapseShare = 1.0 - 1e-4;
 constexpr int kBendGrid = 9;
 // Points along a curved edge.
 constexpr int kEdgeSamples = 9;
+// The solids of two groups of faces overlap when they share more than this of the smaller one.
+constexpr double kSharedShare = 1e-7;
+// How close the volume is to the one worked out from the faces, where that is exact.
+constexpr double kExactShare = 1e-6;
 
 double areaOf(const TopoDS_Shape& face) {
     GProp_GProps props;
@@ -110,20 +114,6 @@ std::vector<std::vector<std::size_t>> groupsOf(const std::vector<TopoDS_Face>& f
     return out;
 }
 
-const char* offsetErrorText(BRepOffset_Error error) {
-    switch (error) {
-    case BRepOffset_BadNormalsOnGeometry: return "the kernel finds no normal on one of the faces";
-    case BRepOffset_C0Geometry: return "one of the faces is not smooth (it has a kink)";
-    case BRepOffset_NullOffset: return "the offset is zero";
-    case BRepOffset_NotConnectedShell: return "the faces are not connected";
-    case BRepOffset_CannotTrimEdges:
-    case BRepOffset_CannotFuseVertices:
-    case BRepOffset_CannotExtentEdge: return "the offset faces cannot be joined at the edges of the faces (the thickness is too large for them)";
-    case BRepOffset_MixedConnectivity: return "two faces meet partly smoothly and partly at an angle along one edge";
-    default: return "the kernel gives no reason";
-    }
-}
-
 // Gives the name to the parts (faces of the result that have no name yet); more than one part: each takes #1, #2 ... by position.
 // Returns the names given, in position order.
 std::vector<std::string> nameParts(const std::vector<TopoDS_Shape>& parts, const std::string& name, const ShapeMap& all, std::vector<std::string>& nameAt) {
@@ -154,6 +144,8 @@ struct Built {
     std::vector<Named> faces, edges, vertices;
     std::vector<model::OpHistory::Entry> history;
     double baseArea = 0.0, offsetArea = 0.0;
+    std::optional<double> volume;  // worked out from the faces; nothing when unknown
+    double slack = 0.0;
 };
 
 struct GroupInput {
@@ -163,72 +155,28 @@ struct GroupInput {
     const ShapeMap* bodyEdges;
 };
 
+ThickParams thickParams(const Params& p, const std::string& what) {
+    ThickParams tp;
+    tp.thickness = p.thickness;
+    tp.growth = p.side == "inside" ? -1.0 : 1.0;
+    tp.both = p.side == "both";
+    tp.what = what;
+    return tp;
+}
+
 Built buildGroup(const GroupInput& in, const Params& p, const std::string& what) {
     Built out;
     const std::string& f = p.step;
     kernel::Interrupt interrupt(p.cancelled);
-    const auto stopHere = [&] { interrupt.throwIfStopped(what); };
-    const auto fail = [&](const std::string& message, std::vector<std::string> refs = {}) {
-        out.problem = makeProblem(protocol::problem::kThickenFailed, what + ": " + message, std::move(refs));
-        return std::move(out);
-    };
 
-    // The shell of the faces, copied: the body's geometry is not ours to touch. The faces share the body's edges, so no sewing.
-    TopoDS_Shell shell;
-    BRep_Builder builder;
-    builder.MakeShell(shell);
-    for (const TopoDS_Face& face : in.faces) builder.Add(shell, face);
-    BRepBuilderAPI_Copy copy(shell, true, false);
-    stopHere();
-    const TopoDS_Shape copied = copy.Shape();
-
-    // Free edges of the faces: the ones that only one face holds (a seam is held twice by its own face; poles are degenerate).
-    std::vector<TopoDS_Edge> freeEdges;
-    {
-        ShapeMap edges;
-        std::vector<int> count;
-        for (const TopoDS_Face& face : in.faces)
-            for (TopExp_Explorer ex(face, TopAbs_EDGE); ex.More(); ex.Next()) {
-                const TopoDS_Edge edge = TopoDS::Edge(ex.Current());
-                if (BRep_Tool::Degenerated(edge)) continue;
-                const int at = edges.Add(edge);
-                if (static_cast<std::size_t>(at) > count.size()) count.push_back(0);
-                ++count[static_cast<std::size_t>(at - 1)];
-            }
-        for (int i = 1; i <= edges.Extent(); ++i)
-            if (count[static_cast<std::size_t>(i - 1)] == 1) freeEdges.push_back(TopoDS::Edge(edges(i)));
+    const ThickSet made = thickenSet(in.faces, thickParams(p, what), interrupt);
+    if (!made.failure.empty()) {
+        out.problem = makeProblem(protocol::problem::kThickenFailed, what + ": " + made.failure, {p.bodyId});
+        return out;
     }
-
-    // The kernel: with both sides the shell is moved half the thickness against its normals first, then thickened by all of it.
-    const bool both = p.side == "both";
-    const double distance = p.side == "inside" ? -p.thickness : p.thickness;
-    BRepOffset_MakeOffset shift, thick;
-    TopoDS_Shape thickInput = copied;
-    try {
-        if (both) {
-            shift.Initialize(copied, -p.thickness / 2.0, 1e-4, BRepOffset_Skin, true, false, GeomAbs_Intersection, false, false);
-            shift.MakeOffsetShape(interrupt.range());
-            stopHere();
-            if (!shift.IsDone()) return fail(std::string("the faces cannot be moved half the thickness to the other side (") + offsetErrorText(shift.Error()) + ").", {p.bodyId});
-            thickInput = shift.Shape();
-        }
-        thick.Initialize(thickInput, both ? p.thickness : distance, 1e-4, BRepOffset_Skin, true, false, GeomAbs_Intersection, true, false);
-        thick.MakeThickSolid(interrupt.range());
-        stopHere();
-        if (!thick.IsDone()) return fail(std::string("the faces cannot be thickened by ") + exactText(p.thickness) + " mm (" + offsetErrorText(thick.Error()) + ").", {p.bodyId});
-    } catch (const Standard_Failure&) {
-        stopHere();
-        return fail("the kernel failed while thickening (" + model::detail::describeFailure() + ").", {p.bodyId});
-    }
-
-    // One solid; a hollow result (a closed set of faces) is one solid with an inner shell.
-    std::vector<TopoDS_Shape> solids;
-    for (TopExp_Explorer ex(thick.Shape(), TopAbs_SOLID); ex.More(); ex.Next()) solids.push_back(ex.Current());
-    if (solids.size() != 1) return fail(std::string("the kernel built ") + std::to_string(solids.size()) + " solids instead of one.", {p.bodyId});
-    out.solid = TopoDS::Solid(solids.front());
-    // The offset in the direction of the normal comes back with its shell turned inward (a negative volume); turn it right.
-    if (!BRepLib::OrientClosedSolid(out.solid)) return fail("the solid the kernel built cannot be oriented.", {p.bodyId});
-    stopHere();
+    out.solid = made.solid;
+    out.volume = made.volume;
+    out.slack = made.slack;
 
     ShapeMap faces, edges, vertices;
     TopExp::MapShapes(out.solid, TopAbs_FACE, faces);
@@ -237,62 +185,41 @@ Built buildGroup(const GroupInput& in, const Params& p, const std::string& what)
     std::vector<std::string> faceNames(static_cast<std::size_t>(faces.Extent())), edgeNames(static_cast<std::size_t>(edges.Extent())),
         vertexNames(static_cast<std::size_t>(vertices.Extent()));
 
-    // The faces: what the history says each selected face became.
+    // The faces each selected face became.
     std::set<int> baseIndex, offsetIndex;
     for (std::size_t i = 0; i < in.faces.size(); ++i) {
         const std::string& source = in.faceNames[i];
-        const TopoDS_Shape start = copy.ModifiedShape(in.faces[i]);
-        std::vector<TopoDS_Shape> base, offset;
-        if (both) {
-            for (const TopoDS_Shape& s : shift.Generated(start)) base.push_back(s);
-        } else {
-            base.push_back(start);
+        const auto baseNames = nameParts(made.base[i], f + ":base:" + source, faces, faceNames);
+        const auto offsetNames = nameParts(made.offset[i], f + ":offset:" + source, faces, faceNames);
+        if (baseNames.empty() || offsetNames.empty()) {
+            out.problem = makeProblem(protocol::problem::kThickenFailed,
+                                      what + ": the kernel gave no " + std::string(baseNames.empty() ? "base" : "offset") + " face for the face " + source +
+                                          "; the thickness does not fit this face.",
+                                      {p.bodyId, source});
+            return out;
         }
-        for (const TopoDS_Shape& b : base)
-            for (const TopoDS_Shape& o : thick.Generated(b))
-                if (o.ShapeType() == TopAbs_FACE) offset.push_back(o);
-        const auto baseNames = nameParts(base, f + ":base:" + source, faces, faceNames);
-        const auto offsetNames = nameParts(offset, f + ":offset:" + source, faces, faceNames);
-        if (baseNames.empty() || offsetNames.empty())
-            return fail("the kernel gave no " + std::string(baseNames.empty() ? "base" : "offset") + " face for the face " + source +
-                            "; the thickness does not fit this face.",
-                        {p.bodyId, source});
-        for (const TopoDS_Shape& s : base) baseIndex.insert(faces.FindIndex(s));
-        for (const TopoDS_Shape& s : offset) offsetIndex.insert(faces.FindIndex(s));
-        std::vector<std::string> made = baseNames;
-        made.insert(made.end(), offsetNames.begin(), offsetNames.end());
-        out.history.push_back({source, "generated", std::move(made)});
+        for (const TopoDS_Shape& s : made.base[i]) baseIndex.insert(faces.FindIndex(s));
+        for (const TopoDS_Shape& s : made.offset[i]) offsetIndex.insert(faces.FindIndex(s));
+        std::vector<std::string> names = baseNames;
+        names.insert(names.end(), offsetNames.begin(), offsetNames.end());
+        out.history.push_back({source, "generated", std::move(names)});
     }
     baseIndex.erase(0);
     offsetIndex.erase(0);
 
-    // The walls: along every free edge the one face of the result that is neither base nor offset.
-    NCollection_IndexedDataMap<TopoDS_Shape, NCollection_List<TopoDS_Shape>, TopTools_ShapeMapHasher> around;
-    TopExp::MapShapesAndAncestors(out.solid, TopAbs_EDGE, TopAbs_FACE, around);
-    for (const TopoDS_Edge& edge : freeEdges) {
-        const int at = in.bodyEdges->FindIndex(edge);
-        if (at <= 0 || (*in.edgeNameAt)[static_cast<std::size_t>(at - 1)].empty())
-            throw EngineError(protocol::err::kInternal, what + ": an edge of the selected faces has no name on its body.");
-        const std::string& edgeName = (*in.edgeNameAt)[static_cast<std::size_t>(at - 1)];
-        const TopoDS_Shape start = copy.ModifiedShape(edge);
-        std::vector<TopoDS_Shape> ends;
-        if (both) {
-            for (const TopoDS_Shape& s : shift.Generated(start)) ends.push_back(s);
-        } else {
-            ends.push_back(start);
+    // The walls along the free edges, and the steps at the ends of edges between two selected faces.
+    const auto nameAlong = [&](const std::vector<AlongEdge>& list, const char* role) {
+        for (const AlongEdge& along : list) {
+            const int at = in.bodyEdges->FindIndex(along.edge);
+            if (at <= 0 || (*in.edgeNameAt)[static_cast<std::size_t>(at - 1)].empty())
+                throw EngineError(protocol::err::kInternal, what + ": an edge of the selected faces has no name on its body.");
+            const std::string& edgeName = (*in.edgeNameAt)[static_cast<std::size_t>(at - 1)];
+            const auto names = nameParts(along.faces, f + role + edgeName, faces, faceNames);
+            if (!names.empty()) out.history.push_back({edgeName, "generated", names});
         }
-        std::vector<TopoDS_Shape> walls;
-        for (const TopoDS_Shape& e : ends) {
-            const int k = around.FindIndex(e);
-            if (k <= 0) continue;
-            for (const TopoDS_Shape& a : around(k)) {
-                const int index = faces.FindIndex(a);
-                if (index > 0 && !baseIndex.count(index) && !offsetIndex.count(index)) walls.push_back(a);
-            }
-        }
-        const auto names = nameParts(walls, f + ":wall:" + edgeName, faces, faceNames);
-        if (!names.empty()) out.history.push_back({edgeName, "generated", names});
-    }
+    };
+    nameAlong(made.walls, ":wall:");
+    nameAlong(made.ends, ":end:");
 
     // Everything else, named after the neighbours (a wall the kernel gave no edge for, the edges and corners of the result).
     const ShapeMap none;
@@ -307,8 +234,29 @@ Built buildGroup(const GroupInput& in, const Params& p, const std::string& what)
 
     for (const int index : baseIndex) out.baseArea += areaOf(faces(index));
     for (const int index : offsetIndex) out.offsetArea += areaOf(faces(index));
-    stopHere();
+    interrupt.throwIfStopped(what);
     return out;
+}
+
+// Whether two solids have a part in common; solids that only touch have none.
+bool overlap(const TopoDS_Solid& a, const TopoDS_Solid& b, kernel::Interrupt& interrupt, const std::string& what) {
+    Bnd_Box boxA, boxB;
+    BRepBndLib::Add(a, boxA);
+    BRepBndLib::Add(b, boxB);
+    if (boxA.IsOut(boxB)) return false;
+    NCollection_List<TopoDS_Shape> arguments, tools;
+    arguments.Append(a);
+    tools.Append(b);
+    BRepAlgoAPI_Common common;
+    common.SetArguments(arguments);
+    common.SetTools(tools);
+    common.SetNonDestructive(true);
+    common.Build(interrupt.range());
+    interrupt.throwIfStopped(what);
+    if (!common.IsDone() || common.HasErrors()) return true;
+    const double shared = model::detail::solidCount(common.Shape()) == 0 ? 0.0 : kernel::measureVolume(common.Shape());
+    interrupt.throwIfStopped(what);
+    return shared > kSharedShare * std::min(kernel::measureVolume(a), kernel::measureVolume(b));
 }
 
 } // namespace
@@ -396,13 +344,19 @@ Outcome thickenFaces(const BodyShape& body, const std::vector<const Named*>& nam
             if (entry.second.size() >= 3) ++cornerCount;
     }
 
+    // A curved edge where two of them meet at an angle is such a corner spread along the edge (a quarter circle between faces at a right
+    // angle: pi / 8 x thickness^3).
+    const double turn = turnOfMitres(faces, thickParams(p, what));
+
     ShapeMap bodyEdges;
     const std::vector<std::string> edgeNameAt = model::detail::namesByIndex(body.shape, body.edges, TopAbs_EDGE, bodyEdges);
 
     BodyShape tool;
     tool.history.step = p.step;
     std::vector<TopoDS_Solid> solids;
-    double baseArea = 0.0, offsetArea = 0.0;
+    std::vector<std::string> firstNames;  // by solid: a face it grew from
+    double baseArea = 0.0, offsetArea = 0.0, slack = 0.0;
+    std::optional<double> exact = 0.0;
     for (const std::vector<std::size_t>& group : groupsOf(faces)) {
         GroupInput in;
         for (const std::size_t i : group) {
@@ -416,7 +370,20 @@ Outcome thickenFaces(const BodyShape& body, const std::vector<const Named*>& nam
             out.problem = std::move(built.problem);
             return out;
         }
+        for (std::size_t i = 0; i < solids.size(); ++i) {
+            kernel::Interrupt interrupt(p.cancelled);
+            if (!overlap(solids[i], built.solid, interrupt, what)) continue;
+            out.problem = makeProblem(protocol::problem::kThickenFailed,
+                                      what + ": the faces " + firstNames[i] + " and " + in.faceNames.front() + " are not connected, but at a thickness of " + exactText(p.thickness) +
+                                          " mm they grow into each other. Take a smaller thickness, or thicken them in two steps.",
+                                      {p.bodyId, firstNames[i], in.faceNames.front()});
+            return out;
+        }
         solids.push_back(built.solid);
+        firstNames.push_back(in.faceNames.front());
+        if (exact && built.volume) *exact += *built.volume;
+        else exact.reset();
+        slack += built.slack;
         baseArea += built.baseArea;
         offsetArea += built.offsetArea;
         for (Named& n : built.faces) tool.faces.push_back(std::move(n));
@@ -433,7 +400,20 @@ Outcome thickenFaces(const BodyShape& body, const std::vector<const Named*>& nam
         for (const TopoDS_Solid& s : solids) builder.Add(compound, s);
         tool.shape = compound;
     }
+    // Every edge comes from an offset of faces of the body.
+    naming::directByFaces(tool, std::vector<bool>(tool.edges.size(), true));
+    // A round face made from a round face of the body keeps the direction of its axis.
+    naming::directLike(tool.faces, named);
 
+    out.expect.solidCount = static_cast<int>(solids.size());
+    if (exact) {
+        out.expect.volume = *exact;
+        out.expect.relativeTolerance = kExactShare + slack / *exact;
+        out.tool = std::move(tool);
+        return out;
+    }
+
+    // Where the volume cannot be worked out (free-form faces, faces that meet at an angle along any curve), it is estimated from the areas.
     // The solid between a base and an offset surface holds the area of the surfaces in between, which grows (or shrinks) steadily
     // from one to the other: with flat faces and straight edges exactly, so the mean of both areas times the thickness is its
     // volume. Curved faces and edges bend that growth; the error of the mean is at most (thickness x curvature)^2 / 6 of the volume
@@ -441,8 +421,9 @@ Outcome thickenFaces(const BodyShape& body, const std::vector<const Named*>& nam
     out.expect.volume = p.thickness * (baseArea + offsetArea) / 2.0;
     out.expect.relativeTolerance = flat ? 1e-5 : 2e-4 + (p.thickness * bend) * (p.thickness * bend) / 4.0;
     // Each corner of three or more faces: up to 2 x thickness^3 (a right-angled one is 0.5 x), with the volume as the measure.
-    if (cornerCount > 0 && *out.expect.volume > 0.0) out.expect.relativeTolerance += cornerCount * 2.0 * p.thickness * p.thickness * p.thickness / *out.expect.volume;
-    out.expect.solidCount = static_cast<int>(solids.size());
+    // A curved edge at an angle: thickness^3 per radian it turns.
+    if ((cornerCount > 0 || turn > 0.0) && *out.expect.volume > 0.0)
+        out.expect.relativeTolerance += (cornerCount * 2.0 + turn) * p.thickness * p.thickness * p.thickness / *out.expect.volume;
     out.tool = std::move(tool);
     return out;
 }

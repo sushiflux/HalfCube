@@ -67,7 +67,7 @@ Json fixedLine(const std::string& id, const std::string& p, double x0, double y0
 
 std::size_t piecesOf(const std::set<std::string>& names, const std::string& face) {
     std::size_t n = 0;
-    for (const std::string& name : names) n += name.rfind(face + "#", 0) == 0 ? 1 : 0;
+    for (const std::string& name : names) n += name.rfind(face + "#", 0) == 0 ? 1U : 0U;
     return n;
 }
 

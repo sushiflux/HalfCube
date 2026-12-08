@@ -193,6 +193,7 @@ describe("every dialog hands the frame its reserve", () => {
         "coil/CoilDialog.tsx",
         "combine/Dialog.tsx",
         "construction-common/use-datum-step.tsx",
+        "coordinateSystem/Dialog.tsx",
         "draft/Dialog.tsx",
         "emboss/Dialog.tsx",
         "extrude/ExtrudeDialog.tsx",

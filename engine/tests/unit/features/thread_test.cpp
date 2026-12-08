@@ -206,8 +206,20 @@ TEST_CASE("thread placement: length, offset, the other end, and a thread that is
     CHECK(along(out.geometry->direction, 2) == doctest::Approx(-1));
     CHECK(out.geometry->length == doctest::Approx(8));
 
-    // 30 mm from 5 mm on a face of 20 mm: shortened to the 15 mm that are left.
+    // A face whose axis runs against the kernel's begins at the other end, with the same thread on it.
+    in.against = true;
+    out = th::placeThread(side, in);
+    REQUIRE(out.geometry);
+    CHECK(along(out.geometry->origin, 2) == doctest::Approx(2));
+    CHECK(along(out.geometry->direction, 2) == doctest::Approx(1));
     in.reversed = false;
+    out = th::placeThread(side, in);
+    REQUIRE(out.geometry);
+    CHECK(along(out.geometry->origin, 2) == doctest::Approx(18));
+    CHECK(along(out.geometry->direction, 2) == doctest::Approx(-1));
+    in.against = false;
+
+    // 30 mm from 5 mm on a face of 20 mm: shortened to the 15 mm that are left.
     in.length = 30;
     in.offset = 5;
     out = th::placeThread(side, in);

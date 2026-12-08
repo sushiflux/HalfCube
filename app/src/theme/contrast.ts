@@ -140,7 +140,10 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "u13", label: "Update warning triangle (destructive) on the title bar, its hover surface and the tinted update slot", kind: "ui", fg: "destructive", bgs: ["surface", "surface2", "primarySoft"] },
   { id: "u14", label: "Progress arc and bar (primary) on their track (muted over the surface)", kind: "ui", fg: "primary", bgs: ["progressTrack"] },
   { id: "u15", label: "Progress bar 'ready' (toggle on) on its track, the check 'up to date' on the slot card", kind: "ui", fg: "toggleOn", bgs: ["progressTrack", "surface2", "primarySoft"] },
-  { id: "u16", label: "Warning icon of the restart dialog (the amber of the hover highlight) on the surface", kind: "ui", fg: "hover", bgs: ["surface"] },
+  { id: "u16", label: "Warning icon of the restart dialog (the warning colour) on the surface", kind: "ui", fg: "warning", bgs: ["surface"] },
+  // The warning colour (a step built with a remark): the triangle and the accent line of the notice card, the mark in the tree and the timeline, and the
+  // words that name it in a hint; in the view it is the border of a partly fixed constraint badge. Held to the text ratio (4.5, 7 in High contrast) on every surface they sit on, which also covers the 3:1 of the marks.
+  { id: "t26", label: "Warning colour as text and mark on the surface, the background, the hover surface, the selected surface and in the view", kind: "text", fg: "warning", bgs: ["surface", "bg", "surface2", "primarySoft", ...view] },
   { id: "u7", label: "Failed-step icon on the tree band and surface", kind: "ui", fg: "error", bgs: ["surface", "primarySoft", "surface2"] },
   { id: "l1", label: "Sketch line, under-constrained", kind: "line", fg: "sketchUnder", bgs: view },
   { id: "l2", label: "Sketch line, fully constrained", kind: "line", fg: "sketchFull", bgs: view },

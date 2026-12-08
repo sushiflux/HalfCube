@@ -2,7 +2,7 @@
   "$comment": "The fillet step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
   "documentTypes": {
     "FilletLinearRadius": {
-      "doc": "A radius that changes along the tangent chain of the set's edges, by length: the set's radius at the start of the chain, end at its end. The kernel interpolates smoothly and keeps the radius flat at both ends (on one edge an S-shaped change, not a straight one). The start of a chain is reached by walking back from the start of the set's first edge on that chain (in the direction of the edge's curve) to the end of the chain; on a closed chain it is the start of that edge, and start and end need the same radius there (fillet_loop_radius).",
+      "doc": "A radius that changes along the tangent chain of the set's edges, by length: the set's radius at the start of the chain, end at its end. The kernel interpolates smoothly and keeps the radius flat at both ends (on one edge an S-shaped change, not a straight one). The start of a chain is reached by walking back from the start of the set's first edge on that chain (in the direction the edge runs, AxisAlongEdgeDefinition) to the end of the chain; on a closed chain it is the start of that edge, and start and end need the same radius there (fillet_loop_radius).",
       "fields": {
         "kind": { "type": "string", "const": "linear" },
         "end": { "ref": "Quantity", "doc": "mm, at least 0.001: the radius at the end of the chain." }

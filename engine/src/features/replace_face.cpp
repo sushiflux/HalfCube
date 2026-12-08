@@ -99,8 +99,12 @@ private:
             if (found.problem) return fail(std::move(*found.problem));
             const TopoDS_Face shape = model::detail::faceInSolid(*found.body, *found.parts.front());
             const BRepAdaptor_Surface surface(shape, false);
-            if (surface.GetType() == GeomAbs_Plane) out.target.plane = surface.Plane();
-            else out.target.face = shape;
+            if (surface.GetType() == GeomAbs_Plane) {
+                out.target.plane = surface.Plane();
+            } else {
+                out.target.face = shape;
+                out.target.named = *found.parts.front();
+            }
             out.key = "bodyFace " + face->face.body + " " + ctx.stateKey(face->face.body) + " " + face->face.face;
             return;
         }

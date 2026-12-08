@@ -8,6 +8,7 @@ import { facePlaneRefusal, planeKey } from "../../document/index.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { SketchPlaneChoice } from "../../model/editors.ts";
 import { SketchPlaneError } from "../../model/sketch-frames.ts";
+import { coordinateSystemPartOfRef } from "../../viewport/construction-pick.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import type { FaceLookup } from "../../steps/ui-types.ts";
 
@@ -37,14 +38,17 @@ export interface PlanePickContext {
 
 /**
  * A construction step under the pointer: a constructionPlane step before the sketch carries it; one at or after the sketch is refused like a
- * face made too late; a construction axis or point is no plane and is ignored. Whether the plane worked in the shown model is the model's
+ * face made too late; a plane of a coordinate system likewise; a construction axis or point is no plane and is ignored. Whether the plane worked in the shown model is the model's
  * check when the sketch is made (a SketchPlaneError, see refusalOfError).
  */
 function constructionPick(stepId: string, ctx: PlanePickContext): PlanePickOutcome {
-  const index = ctx.doc.timeline.findIndex((f) => f.id === stepId);
-  if (ctx.doc.timeline[index]?.type !== "constructionPlane") return { kind: "ignore" };
+  const part = coordinateSystemPartOfRef({ kind: "construction", stepId });
+  const index = ctx.doc.timeline.findIndex((f) => f.id === (part?.step ?? stepId));
+  if (ctx.doc.timeline[index]?.type !== (part ? "coordinateSystem" : "constructionPlane")) return { kind: "ignore" };
+  if (part && part.part !== "xy" && part.part !== "xz" && part.part !== "yz") return { kind: "ignore" };
   const end = ctx.sketchId === null ? ctx.doc.timeline.length : ctx.doc.timeline.findIndex((f) => f.id === ctx.sketchId);
   if (end >= 0 && index >= end) return { kind: "refuse", refusal: "notBefore" };
+  if (part) return { kind: "choose", choice: { kind: "coordinateSystem", step: part.step, part: part.part as "xy" | "xz" | "yz" } };
   return { kind: "choose", choice: { kind: "construction", step: stepId } };
 }
 

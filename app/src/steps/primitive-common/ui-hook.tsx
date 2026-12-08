@@ -2,31 +2,21 @@
 // toolbar, the choice of the plane by a click on an origin plane or a flat face in the 3D view, Esc, and the dialog. The window itself only knows
 // "a function command is running" (steps/ui-types.ts). The four kinds differ only in their table row (spec.ts), so one hook serves all of them.
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { bodyFacePlane, constructionPlaneRef, defaultSketchUp, facePlaneRefusal } from "../../document/index.ts";
-import type { StepStatus } from "../../engine/generated/protocol.ts";
+import { bodyFacePlane, facePlaneRefusal } from "../../document/sketch-plane.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
-import type { Feature, PlaneRef, Vec3 } from "../../document/types.ts";
+import type { PlaneRef, Vec3 } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { featureNames } from "../../model/index.ts";
 import { faceByName } from "../../screens/main/profile-bridge.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
+import { coordinateSystemPartId } from "../../viewport/construction-pick.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { PrimitiveCommand } from "./command.ts";
+import { constructionPlaneOf } from "./construction-plane.ts";
 import { PrimitivePanel } from "./Dialog.tsx";
 import { hostOf } from "./host.ts";
 import { PRIMITIVES, type PrimitiveType, type SizeField } from "./spec.ts";
-
-/**
- * The plane a construction pick stands for when it is a construction plane step that worked in the shown model (its datum gives the normal, from
- * which the up direction of the plane follows, as for a sketch on it); null for any other step (an axis, a point), an id that is none, or a plane
- * that is not built (failed, not yet answered).
- */
-function constructionPlaneOf(timeline: readonly Feature[], steps: readonly StepStatus[], stepId: string): PlaneRef | null {
-  if (timeline.find((f) => f.id === stepId)?.type !== "constructionPlane") return null;
-  const datum = steps.find((s) => s.featureId === stepId)?.datum;
-  return datum?.kind === "plane" && datum.direction ? constructionPlaneRef(stepId, defaultSketchUp(datum.direction)) : null;
-}
 
 /** The face lookup types the plane loosely (the engine's FacePlane: a point and the outward normal). */
 const normalOf = (plane: unknown): Vec3 => (plane as { normal: Vec3 }).normal;
@@ -149,7 +139,9 @@ function usePrimitiveStep(type: PrimitiveType, ctx: StepUiContext): StepCommandU
         ? [{ kind: "face", bodyId: plane.face.body, faceId: found.faceId }]
         : plane?.kind === "construction"
           ? [{ kind: "construction", stepId: plane.step }]
-          : [],
+          : plane?.kind === "coordinateSystem"
+            ? [{ kind: "construction", stepId: coordinateSystemPartId(plane.step, plane.part) }]
+            : [],
     );
   }, [viewportRef, running, plane, modelView.bodies]);
 

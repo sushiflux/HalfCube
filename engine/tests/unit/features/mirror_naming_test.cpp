@@ -1,7 +1,7 @@
 // The naming rules for the mirror step: a step that stands on a face of a mirror image keeps it when a value before it
 // changes (survives), finds the one piece it names or reports reference_ambiguous when that face was cut in two (pieces), reports
 // reference_lost when the face is gone and never takes another one (loss), the name of an image does not depend on what else the step
-// mirrors (5.3 item 5: the copy word is the step's, not a position), and a mirror leaves the mesh keys of extrusions as they were
+// mirrors (the copy word is the step's, not a position), and a mirror leaves the mesh keys of extrusions as they were
 // (byte-identical keys; naming_regression_test.cpp stays unchanged).
 #include "features/naming_fixture.hpp"
 

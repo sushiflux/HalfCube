@@ -91,12 +91,11 @@
   --color-selection: var(--c-selection);
   --color-hover: var(--c-hover);
   --color-error: var(--c-error);
+  --color-warning: var(--c-warning);
   /* The background of the value field that has the keyboard (primary) and of a wrong value (error); mixed in the base layer below. */
   --color-field-tint: var(--c-field-tint);
   --color-field-tint-error: var(--c-field-tint-error);
   --color-progress-track: var(--c-progress-track);
-  /* The amber of the hover highlight doubles as the warning colour (no extra token needed). */
-  --color-warning: var(--c-hover);
   --color-veil: var(--veil);
 
   /* Logo colours, the same in every theme. */

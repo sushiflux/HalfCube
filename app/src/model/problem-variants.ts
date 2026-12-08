@@ -9,6 +9,9 @@ import type { MessageKey } from "../i18n/types.ts";
 export type ProblemVariant = (problem: Problem) => MessageKey | null;
 
 export const PROBLEM_VARIANTS: Readonly<Partial<Record<Problem["code"], ProblemVariant>>> = {
+  // protocol Problem.reason: the cause of a construction step that cannot make its plane, axis or point (i18n/*/problem/datum.ts has a text for every
+  // reason, tests/unit/model/datum-reasons.test.ts holds them to the protocol). No reason (a cause the engine does not name): the general sentence.
+  datum_degenerate: ({ reason }) => (reason === undefined ? null : `model.problem.datum_degenerate_${reason}`),
   // protocol/parts/solid/thread.json: `faceLength` and `offset` (the offset reaches past the face), `internal` 1 (the face is now the wall of a
   // hole) or 0 (it is now the outside), no values (the face is no cylinder).
   thread_not_cylinder: ({ values }) => {

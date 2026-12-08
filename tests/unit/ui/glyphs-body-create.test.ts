@@ -12,7 +12,7 @@ import { glyphOfStep, allSteps, stepFor } from "../../../app/src/steps/registry.
 import { toolbarTools } from "../../../app/src/screens/main/toolbar-registry.ts";
 import { PATTERN_GLYPH } from "../../../app/src/steps/pattern/glyphs.ts";
 import { DATUM_GLYPH } from "../../../app/src/steps/construction-common/glyphs.ts";
-import { AXIS_METHODS, PLANE_METHODS, POINT_METHODS } from "../../../app/src/steps/construction-common/methods.ts";
+import { AXIS_METHODS, BASE_AXIS_METHODS, BASE_PLANE_METHODS, BASE_POINT_METHODS, PLANE_METHODS, POINT_METHODS } from "../../../app/src/steps/construction-common/methods.ts";
 import constructionTools from "../../../app/src/screens/main/toolbar/construction.ts";
 import projectTool from "../../../app/src/screens/sketch/project/tools/project.ts";
 import intersectTool from "../../../app/src/screens/sketch/project/tools/intersect.ts";
@@ -306,10 +306,11 @@ describe("body and datum symbols: the wiring", () => {
     }
   });
 
-  it("names a symbol for every method of the construction tools, one each, with the construction point reusing the sketch point", () => {
+  it("names a symbol for every method of the construction tools, one each for the ways of package 4n and its own for every extended way, with the construction point at a corner reusing the sketch point", () => {
     const methods = [...PLANE_METHODS, ...AXIS_METHODS, ...POINT_METHODS];
     expect(Object.keys(DATUM_GLYPH).sort()).toEqual([...methods].sort());
-    expect(DATUM_GLYPH).toEqual({
+    const base = [...BASE_PLANE_METHODS, ...BASE_AXIS_METHODS, ...BASE_POINT_METHODS];
+    expect(Object.fromEntries(base.map((m) => [m, DATUM_GLYPH[m]]))).toEqual({
       offset: "fnPlaneOffset",
       angle: "fnPlaneAngle",
       midplane: "fnPlaneMid",
@@ -319,9 +320,26 @@ describe("body and datum symbols: the wiring", () => {
       twoPoints: "fnAxis2Pt",
       vertex: "toolPoint",
     });
-    expect(new Set(Object.values(DATUM_GLYPH)).size).toBe(methods.length);
+    expect(new Set(base.map((m) => DATUM_GLYPH[m])).size).toBe(base.length);
+    // The extended ways have their own symbols (glyphs/construction-more.ts, tested in glyphs-construction-more.test.ts): the tangent plane shares one for both ways.
+    const extended = [...PLANE_METHODS, ...AXIS_METHODS, ...POINT_METHODS].filter((m) => !(base as readonly string[]).includes(m));
+    expect(Object.fromEntries(extended.map((m) => [m, DATUM_GLYPH[m]]))).toEqual({
+      tangent: "fnPlaneTangent",
+      tangentAngle: "fnPlaneTangent",
+      normalToCurve: "fnPlaneNormal",
+      twoLines: "fnPlane2Lines",
+      planeAlongPath: "fnPlanePath",
+      normalToFace: "fnAxisNormal",
+      twoPlanes: "fnAxis2Planes",
+      at: "fnPointCentre",
+      twoCurves: "fnPoint2Curves",
+      threePlanes: "fnPoint3Planes",
+      curvePlane: "fnPointCurvePlane",
+      pointAlongPath: "fnPointPath",
+    });
+    // A tool shows its method's symbol (the extended ways are not offered yet, so they have no tool: see construction-block6.test.ts).
     const tools = Object.fromEntries((constructionTools as readonly { id: string; glyph: string }[]).map((t) => [t.id, t.glyph]));
-    for (const method of methods) {
+    for (const method of base) {
       const id = Object.keys(tools).find((key) => key.endsWith(`-${method}`));
       expect([method, id ? tools[id] : undefined]).toEqual([method, DATUM_GLYPH[method]]);
     }

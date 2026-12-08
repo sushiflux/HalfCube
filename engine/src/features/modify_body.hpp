@@ -14,7 +14,7 @@
 //   3. the names are carried onto the result through that history (naming::carryBody with roles): every part the operation
 //      left keeps its name, pieces get #1, #2 by position, made parts get their role names (<step>:fillet:<edge name>), the
 //      rest is named after its neighbours;
-//   4. the check every result gets (E36): every part named exactly once, BRepCheck_Analyzer, and the kind's plausibility
+//   4. the check every result gets: every part named exactly once, BRepCheck_Analyzer, and the kind's plausibility
 //      expectation (kernel::checkPlausible: volume, faces, solids), then the model extent;
 //   5. the body is published with its own id as the step's result (StepOutcome::bodies). Nothing else changes; a failed step
 //      leaves the body as it was.

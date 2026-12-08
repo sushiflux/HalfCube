@@ -589,7 +589,7 @@ TEST_CASE("sweep fuzz: 24 random profiles along random paths give a valid body o
         for (int k = 0; k < corners; ++k) {
             const double radius = uniform(2, 8);
             const std::string id = std::to_string(k + 1);
-            profile["points"].push_back(point("q" + id, cx + radius * std::cos(angles[k]), cy + radius * std::sin(angles[k])));
+            profile["points"].push_back(point("q" + id, cx + radius * std::cos(angles[static_cast<std::size_t>(k)]), cy + radius * std::sin(angles[static_cast<std::size_t>(k)])));
             profile["constraints"].push_back(constraint("kq" + id, "fix", {"q" + id}));
             profile["lines"].push_back(line("m" + id, "q" + id, "q" + std::to_string(k % corners + 2 > corners ? 1 : k + 2)));
             region += (region.empty() ? "" : ",") + std::string("m") + id;

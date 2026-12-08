@@ -59,6 +59,7 @@
   --c-selection: #1f75ae;
   --c-hover: #b05f00;
   --c-error: #b0124a;
+  --c-warning: #8a5200;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -170,6 +171,7 @@
     --c-selection: #4cd1e0;
     --c-hover: #ffd166;
     --c-error: #ffa1bb;
+    --c-warning: #f0b84a;
     --w-sketch-under: 1.6;
     --d-sketch-under: none;
     --w-sketch-full: 1.6;
@@ -291,6 +293,7 @@
   --c-selection: #1f75ae;
   --c-hover: #b05f00;
   --c-error: #b0124a;
+  --c-warning: #8a5200;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -399,6 +402,7 @@
   --c-selection: #4cd1e0;
   --c-hover: #ffd166;
   --c-error: #ffa1bb;
+  --c-warning: #f0b84a;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -507,6 +511,7 @@
   --c-selection: #0d7895;
   --c-hover: #7a4fd0;
   --c-error: #b0124a;
+  --c-warning: #7d5a00;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -615,6 +620,7 @@
   --c-selection: #4cd1e0;
   --c-hover: #bba5ff;
   --c-error: #ff92b9;
+  --c-warning: #f2cf4a;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -723,6 +729,7 @@
   --c-selection: #ad510a;
   --c-hover: #2563a8;
   --c-error: #a3123a;
+  --c-warning: #6f5700;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -831,6 +838,7 @@
   --c-selection: #f2a03d;
   --c-hover: #81b6f2;
   --c-error: #ff8faf;
+  --c-warning: #f1d94a;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -939,6 +947,7 @@
   --c-selection: #1b4f9c;
   --c-hover: #b45309;
   --c-error: #b0124a;
+  --c-warning: #8a5200;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -1047,6 +1056,7 @@
   --c-selection: #9fd8ff;
   --c-hover: #ffd23f;
   --c-error: #ff9bb0;
+  --c-warning: #ffd34d;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -1155,6 +1165,7 @@
   --c-selection: #0026c0;
   --c-hover: #a64b00;
   --c-error: #8a0044;
+  --c-warning: #633a00;
   --w-sketch-under: 2.4;
   --d-sketch-under: none;
   --w-sketch-full: 2.4;
@@ -1263,6 +1274,7 @@
   --c-selection: #ffe14d;
   --c-hover: #4de1ff;
   --c-error: #ffb6da;
+  --c-warning: #ffb061;
   --w-sketch-under: 2.4;
   --d-sketch-under: none;
   --w-sketch-full: 2.4;
@@ -1371,6 +1383,7 @@
   --c-selection: #10557c;
   --c-hover: #b37c00;
   --c-error: #8a1f1f;
+  --c-warning: #7a5800;
   --w-sketch-under: 2;
   --d-sketch-under: none;
   --w-sketch-full: 2;
@@ -1479,6 +1492,7 @@
   --c-selection: #88caef;
   --c-hover: #f0e442;
   --c-error: #ffa07a;
+  --c-warning: #f0b84a;
   --w-sketch-under: 2;
   --d-sketch-under: none;
   --w-sketch-full: 2;
@@ -1587,6 +1601,7 @@
   --c-selection: #3c5a9e;
   --c-hover: #8a5f10;
   --c-error: #a3205f;
+  --c-warning: #744e05;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;
@@ -1695,6 +1710,7 @@
   --c-selection: #7f9bd8;
   --c-hover: #c9a86a;
   --c-error: #e0709a;
+  --c-warning: #e3b455;
   --w-sketch-under: 1.6;
   --d-sketch-under: none;
   --w-sketch-full: 1.6;

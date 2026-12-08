@@ -9,7 +9,10 @@
 //   parts, see carryBody);
 // - a part the operation removes loses its name (history entry "deleted");
 // - parts the operation makes from scratch are named after their neighbours (nameTheRest);
-// - a part made whole again from all pieces of one split name gets that name back.
+// - a part made whole again from all pieces of one split name gets that name back;
+// - an edge that keeps a name keeps the direction it runs in, a new one gets its direction from its faces (naming/edge_direction.hpp);
+// - a round face that keeps a name keeps the direction of its axis, one made in a role takes it from the edge or face it is made from
+//   (naming/face_direction.hpp).
 #pragma once
 
 #include "model/geometry.hpp"
@@ -26,6 +29,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace hc::naming {
@@ -43,14 +47,17 @@ std::string baseName(const std::string& name);
 struct ShapeHistory {
     std::function<bool(const TopoDS_Shape&)> removed;
     std::function<const NCollection_List<TopoDS_Shape>&(const TopoDS_Shape&)> modified;
+    // Every part was moved, turned, mirrored or scaled as a whole, its curves and surfaces with it: each edge still runs along its curve and each
+    // axis along that of its surface as before, and its place cannot be compared with the place before. Off for every operation that leaves the body where it is.
+    bool transformed = false;
 };
 
 // Carries the names of the inputs onto the parts of one kind of an operation's result (index order of TopExp::MapShapes
 // on the result in `all`). The lists are taken in order, so where parts become one the name of the first list wins.
 // Parts no input name reaches stay empty in the returned list. combined (optional): set for the parts that received two
-// or more pieces of one split name (same baseName).
+// or more pieces of one split name (same baseName). sources (optional): the input part each name comes from, null where none reaches.
 std::vector<std::string> carryNames(const ShapeHistory& op, const ShapeMap& all, const std::vector<const std::vector<Named>*>& inputs,
-                                    OpHistory& history, std::vector<bool>* combined = nullptr);
+                                    OpHistory& history, std::vector<bool>* combined = nullptr, std::vector<const Named*>* sources = nullptr);
 
 // Names for result parts that no input name reached: <prefix>:<sorted names of the neighbours joined by |>, with #1,
 // #2 ... by position when several parts get the same text. Neighbours: the faces at an edge, the edges at a vertex;
@@ -80,6 +87,9 @@ struct RolePart {
     std::string source;  // the input name the parts are made from, for the history ("" when there is none)
     // The parts. Faces, edges and vertices are named as they are; a shell, solid or compound gives its faces.
     NCollection_List<TopoDS_Shape> shapes;
+    // Faces of `shapes` that lie on a face of another body, the tool or target of the step, each with that face: a round one takes the direction
+    // of its axis from there (naming/face_direction.hpp).
+    std::vector<std::pair<TopoDS_Shape, model::Named>> on{};
 };
 
 // carryBody with the parts an operation makes named by their role. After the names of the inputs are carried (and a part

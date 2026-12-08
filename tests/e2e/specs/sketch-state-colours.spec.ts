@@ -141,6 +141,13 @@ async function shoot(page: Page) {
   return { pixel, shareOf, nearest, image: img, differenceFrom };
 }
 
+/**
+ * A place (mm) inside the rectangle the tests draw (-60, 20 to -20, 50) that lies on no grid line: the lines run every 10 mm (at (-40, 35) the pixel is one of
+ * the line x = -40, and how much of its colour a pixel shows depends on where in the pixel the line falls, so on the size of the window). The band and the
+ * places beside an edge are sampled at the same u.
+ */
+const OFF_GRID = { u: -42.5, v: 32.5 };
+
 const statusOf = (page: Page) => page.getByTestId("sketch-status");
 
 async function setFill(page: Page): Promise<void> {
@@ -169,17 +176,17 @@ for (const mode of ["light", "dark"] as const) {
     expect(band.shareOf(edge, hexToRgb(tokens.sketchFullBlue), bg, PIXEL_MATCH_STRICT), "and it is no longer the old blue").toBeLessThan(LINE_SHARE);
     expect(band.shareOf(edge, hexToRgb(tokens.sketchFull), bg, PIXEL_MATCH_STRICT), "nor the green of a fully constrained line").toBeLessThan(LINE_SHARE);
     // The inner band: right inside the contour the ground is tinted (reddish), further in the middle of the area it is not.
-    const inside = band.pixel(await at(page, -40, 20, 0, -3.5));
+    const inside = band.pixel(await at(page, OFF_GRID.u, 20, 0, -3.5));
     expect(colourDistance(inside, bg), "a band along the inside of the closed loop").toBeGreaterThan(14);
     expect(inside[0] - inside[2], "in the tone of the under-constrained lines (reddish)").toBeGreaterThan(mode === "light" ? 4 : 2);
-    expect(colourDistance(band.pixel(await at(page, -40, 35)), bg), "the middle of the area stays empty").toBeLessThan(10);
+    expect(colourDistance(band.pixel(await at(page, OFF_GRID.u, OFF_GRID.v)), bg), "the middle of the area stays empty").toBeLessThan(10);
 
     await setFill(page);
-    await expect.poll(async () => colourDistance((await shoot(page)).pixel(await at(page, -40, 35)), bg)).toBeGreaterThan(12);
+    await expect.poll(async () => colourDistance((await shoot(page)).pixel(await at(page, OFF_GRID.u, OFF_GRID.v)), bg)).toBeGreaterThan(12);
     const fill = await shoot(page);
-    const middle = fill.pixel(await at(page, -40, 35));
+    const middle = fill.pixel(await at(page, OFF_GRID.u, OFF_GRID.v));
     expect(middle[0] - middle[2], "the area is filled in the tone of the under-constrained lines").toBeGreaterThan(mode === "light" ? 4 : 2);
-    expect(colourDistance(fill.pixel(await at(page, -40, 20, 0, 40)), bg), "outside the loop nothing").toBeLessThan(10);
+    expect(colourDistance(fill.pixel(await at(page, OFF_GRID.u, 20, 0, 40)), bg), "outside the loop nothing").toBeLessThan(10);
     expect(app.errors).toEqual([]);
   });
 }
@@ -222,11 +229,11 @@ test("an open chain of lines is light red and gets no highlight, band or fill", 
   const bg = hexToRgb(tokens.viewport);
   const band = await shoot(page);
   expect(band.shareOf(await at(page, -40, 20), hexToRgb(tokens.sketchUnder), bg), "the open chain is drawn light red").toBeGreaterThan(LINE_SHARE);
-  expect(colourDistance(band.pixel(await at(page, -40, 20, 0, -4)), bg), "no band beside it").toBeLessThan(10);
-  expect(colourDistance(band.pixel(await at(page, -40, 35)), bg), "no area where nothing is closed").toBeLessThan(10);
+  expect(colourDistance(band.pixel(await at(page, OFF_GRID.u, 20, 0, -4)), bg), "no band beside it").toBeLessThan(10);
+  expect(colourDistance(band.pixel(await at(page, OFF_GRID.u, OFF_GRID.v)), bg), "no area where nothing is closed").toBeLessThan(10);
   await setFill(page);
   const fill = await shoot(page);
-  expect(colourDistance(fill.pixel(await at(page, -40, 35)), bg), "no fill either").toBeLessThan(10);
+  expect(colourDistance(fill.pixel(await at(page, OFF_GRID.u, OFF_GRID.v)), bg), "no fill either").toBeLessThan(10);
   expect(app.errors).toEqual([]);
 });
 

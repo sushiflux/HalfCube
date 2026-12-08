@@ -1,19 +1,22 @@
 #include "features/geom_ref.hpp"
 
 #include "features/construction_data.hpp"
-#include "features/datum_geometry.hpp"
 #include "features/sketch.hpp"
 #include "features/sketch_input.hpp"
 #include "model/document.hpp"
 #include "model/geometry.hpp"
 #include "model/shape_tools.hpp"
 #include "model/sketch_plane.hpp"
+#include "naming/edge_direction.hpp"
+#include "naming/face_direction.hpp"
 #include "naming/resolve.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
 #include <BRepBuilderAPI_MakeWire.hxx>
 #include <BRep_Tool.hxx>
+#include <Geom_BSplineCurve.hxx>
+#include <Geom_BezierCurve.hxx>
 #include <Precision.hxx>
 #include <Standard_Failure.hxx>
 #include <TopExp.hxx>
@@ -67,8 +70,8 @@ ResolvedGeom failedWith(protocol::Problem p) {
     return r;
 }
 
-// A problem about a stored body reference (reference_unsuitable, face_not_planar), with the reference named like
-// reference_lost names it, so the step's dialog can mark the field.
+} // namespace
+
 protocol::Problem partProblem(const char* code, const std::string& message, const GeomSite& site, naming::RefKind kind, const std::string& body,
                               const std::string& name) {
     protocol::Problem p = makeProblem(code, message, {body, name});
@@ -81,8 +84,6 @@ protocol::Problem partProblem(const char* code, const std::string& message, cons
     p.reference = std::move(issue);
     return p;
 }
-
-} // namespace
 
 std::optional<protocol::Problem> setOnlyReference(const naming::Resolution& found, const naming::ReferenceSite& site, const StepContext& ctx) {
     if (found.status == naming::Resolution::Status::Lost || site.kind != naming::RefKind::Face) return std::nullopt;
@@ -153,18 +154,6 @@ FoundPart findPart(const std::string& body, const std::string& name, naming::Ref
     return out;
 }
 
-// The axis of a face that is a surface of revolution, or nothing.
-std::optional<gp_Ax1> faceAxis(const TopoDS_Face& face) {
-    const BRepAdaptor_Surface s(face, true);
-    switch (s.GetType()) {
-    case GeomAbs_Cylinder: return s.Cylinder().Axis();
-    case GeomAbs_Cone: return s.Cone().Axis();
-    case GeomAbs_Torus: return s.Torus().Axis();
-    case GeomAbs_SurfaceOfRevolution: return s.AxeOfRevolution();
-    default: return std::nullopt;
-    }
-}
-
 // The centre of a face that is a sphere or a torus, or nothing.
 std::optional<gp_Pnt> faceCentre(const TopoDS_Face& face) {
     const BRepAdaptor_Surface s(face, true);
@@ -196,7 +185,7 @@ ResolvedGeom resolveFace(const protocol::BodyFaceGeomRef& r, GeomWant want, cons
                                           site, naming::RefKind::Face, r.face.body, r.face.face));
         out.plane = gp_Pln(toPnt(placement->point), gp_Dir(placement->normal.x, placement->normal.y, placement->normal.z));
     } else {
-        const auto axis = faceAxis(model::detail::faceInSolid(*found.shape, *found.part));
+        const auto axis = naming::directedAxis(*found.part);
         if (!axis)
             return failedWith(partProblem(protocol::problem::kReferenceUnsuitable,
                                           site.what + ": the face " + r.face.face + " of body " + r.face.body +
@@ -212,7 +201,7 @@ ResolvedGeom resolveFace(const protocol::BodyFaceGeomRef& r, GeomWant want, cons
 ResolvedGeom resolveEdge(const protocol::BodyEdgeGeomRef& r, GeomWant want, const StepContext& ctx, const GeomSite& site) {
     FoundPart found = findPart(r.edge.body, r.edge.edge, naming::RefKind::Edge, ctx, site, "edge");
     if (found.problem) return failedWith(std::move(*found.problem));
-    const TopoDS_Edge edge = datum::curveOwnDirection(found.part->shape);
+    const TopoDS_Edge edge = naming::directed(*found.part);
     const BRepAdaptor_Curve curve(edge);
     ResolvedGeom out;
     if (want == GeomWant::Axis) {
@@ -223,7 +212,7 @@ ResolvedGeom resolveEdge(const protocol::BodyEdgeGeomRef& r, GeomWant want, cons
                                               site.field + ".",
                                           site, naming::RefKind::Edge, r.edge.body, r.edge.edge));
         const gp_Pnt a = BRep_Tool::Pnt(v0), b = BRep_Tool::Pnt(v1);
-        // Along the edge from the start of its curve to its end; a straight edge always has length.
+        // Along the edge in the direction it runs; a straight edge always has length.
         out.axis = gp_Ax1(a, gp_Dir(gp_Vec(a, b)));
     } else {
         if (curve.GetType() != GeomAbs_Circle)
@@ -544,14 +533,59 @@ std::optional<CurveEnds> endsOf(const TopoDS_Edge& edge) {
     return CurveEnds{BRep_Tool::Pnt(v0), BRep_Tool::Pnt(v1), std::max(BRep_Tool::Tolerance(v0), BRep_Tool::Tolerance(v1))};
 }
 
+// What a few points of a curve do not fix, as a short hash after a space: the poles, weights and knots of a B-spline or Bezier curve,
+// of which a part can move while the points at the quarters stay (only the spans next to a pole follow it), and points all along a
+// curve of another kind. Nothing for a line, a circle, an ellipse, a parabola or a hyperbola: the points of curveKey fix those.
+std::string shapeKey(const BRepAdaptor_Curve& c) {
+    std::string text;
+    const auto add = [&](double v) { text += exactNumber(v) + " "; };
+    const auto addPoint = [&](const gp_Pnt& p) { text += point3(p) + " "; };
+    switch (c.GetType()) {
+    case GeomAbs_Line:
+    case GeomAbs_Circle:
+    case GeomAbs_Ellipse:
+    case GeomAbs_Parabola:
+    case GeomAbs_Hyperbola: return {};
+    case GeomAbs_BSplineCurve: {
+        const occ::handle<Geom_BSplineCurve> b = c.BSpline();
+        add(b->Degree());
+        for (int i = 1; i <= b->NbPoles(); ++i) {
+            addPoint(b->Pole(i));
+            add(b->Weight(i));
+        }
+        for (int i = 1; i <= b->NbKnots(); ++i) {
+            add(b->Knot(i));
+            add(b->Multiplicity(i));
+        }
+        break;
+    }
+    case GeomAbs_BezierCurve: {
+        const occ::handle<Geom_BezierCurve> b = c.Bezier();
+        for (int i = 1; i <= b->NbPoles(); ++i) {
+            addPoint(b->Pole(i));
+            add(b->Weight(i));
+        }
+        break;
+    }
+    default: {
+        constexpr int kPoints = 64;
+        for (int i = 0; i <= kPoints; ++i) addPoint(c.Value(c.FirstParameter() + (c.LastParameter() - c.FirstParameter()) * i / kPoints));
+        break;
+    }
+    }
+    add(c.FirstParameter());
+    add(c.LastParameter());
+    return " " + shortHash(text);
+}
+
 // The curve as exact text: its start, two inner points and its end as the edge is oriented (three distinct points fix a
-// circle, so a closed curve is told apart from another one through the same start).
+// circle, so a closed curve is told apart from another one through the same start), and for a free-form curve its shape.
 std::string curveKey(const std::string& label, const TopoDS_Edge& edge) {
     const BRepAdaptor_Curve c(edge);
     const double f = c.FirstParameter(), l = c.LastParameter();
     const bool reversed = edge.Orientation() == TopAbs_REVERSED;
     const auto at = [&](double t) { return point3(c.Value(reversed ? l - t * (l - f) : f + t * (l - f))); };
-    return "curve " + label + " " + at(0) + " " + at(0.25) + " " + at(0.5) + " " + at(1);
+    return "curve " + label + " " + at(0) + " " + at(0.25) + " " + at(0.5) + " " + at(1) + shapeKey(c);
 }
 
 ResolvedCurve resolveSketchCurveEdge(const protocol::SketchCurveGeomRef& r, const StepContext& ctx, const GeomSite& site) {
@@ -578,8 +612,8 @@ ResolvedCurve resolveBodyEdge(const protocol::BodyEdgeGeomRef& r, const StepCont
     out.body = r.edge.body;
     FoundPart found = findPart(r.edge.body, r.edge.edge, naming::RefKind::Edge, ctx, site, "edge");
     if (found.problem) return curveFailed(std::move(out), std::move(*found.problem));
-    // Its own curve's direction, so a single edge as a path runs the same way after a change elsewhere on the body.
-    const TopoDS_Edge edge = datum::curveOwnDirection(found.part->shape);
+    // The direction it keeps under its name, so a single edge as a path runs the same way after a change elsewhere on the body.
+    const TopoDS_Edge edge = naming::directed(*found.part);
     if (BRep_Tool::Degenerated(edge) || !endsOf(edge)) {
         protocol::Problem p = partProblem(protocol::problem::kReferenceUnsuitable,
                                           site.what + ": " + curveLabel(out) + " has no length, so it is no curve for " + site.field + ".", site,

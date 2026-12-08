@@ -103,31 +103,36 @@ public:
     }
 };
 
-// A construction axis step that always fails (kernel_failed), so the tests of a failed construction step do not depend on
-// whether the real constructionAxis kind is built yet.
-class FailingAxis final : public features::FeatureKind {
+// A step that always fails (kernel_failed), so the tests of what uses a failed construction axis or coordinate system do not depend on
+// whether the real kind is built yet.
+class Failing final : public features::FeatureKind {
 public:
-    const char* type() const override { return "constructionAxis"; }
+    explicit Failing(const char* type) : type_(type) {}
+    const char* type() const override { return type_; }
     bool buildsBodies() const override { return false; }
     void check(const protocol::Feature& f, features::DocumentScan& scan, const std::string& path) const override { builtin(type()).check(f, scan, path); }
     std::vector<std::string> needs(const protocol::Feature& f, const features::StepContext& ctx) const override { return builtin(type()).needs(f, ctx); }
     features::StepKey key(const protocol::Feature& f, const features::StepContext&) const override {
         features::StepKey k;
-        k.text = "test failing axis\n" + protocol::toJsonValue(f).dump();
+        k.text = "test failing step\n" + protocol::toJsonValue(f).dump();
         return k;
     }
     features::StepOutcome build(const protocol::Feature& f, const features::StepContext&, const features::Resolved*) const override {
         const std::string id = features::idOf(f);
-        return failedWith(features::makeProblem(protocol::problem::kKernelFailed, "Construction axis " + id + " always fails in this test.", {id}));
+        return failedWith(features::makeProblem(protocol::problem::kKernelFailed, "The step " + id + " always fails in this test.", {id}));
     }
+
+private:
+    const char* type_;
 };
 
 struct Fixture {
     TestRevolve revolve;
     TestPlane plane;
     TestHole hole;
-    FailingAxis axis;
-    ReplacedRegistry kinds{&revolve, &plane, &hole, &axis};
+    Failing axis{"constructionAxis"};
+    Failing coordinateSystem{"coordinateSystem"};
+    ReplacedRegistry kinds{&revolve, &plane, &hole, &axis, &coordinateSystem};
     model::Model m{kinds.registry()};
     std::int64_t revision = 0;
     Reply sync(const Json& doc) { return syncModel(m, doc, ++revision); }
@@ -213,7 +218,8 @@ Json roundStep(const std::string& id, const char* type, double cx, double cy, co
     return s;
 }
 
-// A coordinate system from the origin and the x and z axes (the step kind is not built yet: it fails with unsupported_feature).
+// A coordinate system from the origin and the x and z axes (its step always fails in these tests; what reads one that worked is in
+// coordinate_system_parts_test.cpp).
 Json coordinateSystemStep(const std::string& id) {
     return {{"id", id},
             {"type", "coordinateSystem"},
@@ -441,9 +447,9 @@ TEST_CASE("geom ref: a sphere or torus face as a point is its centre; any other 
     CHECK(stepResult(r, "f7")["problem"]["message"].get<std::string>().find("is no sphere or torus, so it has no centre") != std::string::npos);
 }
 
-TEST_CASE("geom ref: parts of a coordinate system load, need their step, and fail with it while it is not built") {
+TEST_CASE("geom ref: parts of a coordinate system load, need their step, and fail with it") {
     Fixture t;
-    // An axis, a point and a sketch plane of the coordinate system f3; the step kind is a stub, so all three fail with it.
+    // An axis, a point and a sketch plane of the coordinate system f3, which fails, so all three fail with it.
     Json sketch{{"id", "f6"},
                 {"type", "sketch"},
                 {"name", "f6"},
@@ -453,7 +459,7 @@ TEST_CASE("geom ref: parts of a coordinate system load, need their step, and fai
                 {"sketch", suffixed(rectangle(), "a")}};
     const Json doc = boxDocument(Json::array({coordinateSystemStep("f3"), revolveStep("f4", csPart("f3", "x")), holeStep("f5", csPart("f3", "origin")), sketch}));
     const Reply r = t.sync(doc);
-    CHECK(problemOf(r, "f3") == "unsupported_feature");
+    CHECK(problemOf(r, "f3") == "kernel_failed");
     for (const char* id : {"f4", "f5", "f6"}) {
         INFO(id);
         CHECK(problemOf(r, id) == "upstream_failed");

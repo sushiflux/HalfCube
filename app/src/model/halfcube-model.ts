@@ -10,7 +10,7 @@ import { createCommands } from "../commands/index.ts";
 import type { DisplayAccuracySource } from "./display-accuracy.ts";
 import type { CommandRegistry } from "../commands/registry.ts";
 import type { WatchdogClock } from "../engine/watchdog.ts";
-import { bodyFacePlane, constructionPlaneRef, copiedSketchPlane, defaultSketchUp, facePlaneRefusal, planeNeedsFrame } from "../document/sketch-plane.ts";
+import { bodyFacePlane, constructionPlaneRef, coordinateSystemPlaneRef, copiedSketchPlane, defaultSketchUp, facePlaneRefusal, planeNeedsFrame } from "../document/sketch-plane.ts";
 import { DocumentStore } from "../document/store.ts";
 import type { BodyFaceRef, OriginPlane, HalfCubeDocument, PlaneRef, Quantity, SketchFeature } from "../document/types.ts";
 import { appendFeature, bodyOf, insertionIndex, nextNumber, ROOT_COMPONENT, sketchFeature, withSketchPlane } from "./doc-edit.ts";
@@ -239,6 +239,7 @@ export class HalfCubeModelImpl implements HalfCubeModel {
     if (choice.kind === "originPlane") return { kind: "originPlane", plane: choice.plane };
     if (choice.kind === "bodyFace") return this.facePlaneRef(featureId, choice.face);
     if (choice.kind === "construction") return this.constructionPlaneRefOf(featureId, choice.step);
+    if (choice.kind === "coordinateSystem") return this.coordinateSystemPlaneRefOf(featureId, choice.step, choice.part);
     const source = sketchFeature(this.document.getSnapshot(), choice.sketch);
     if (!source) throw new Error(`The document has no sketch "${choice.sketch}".`);
     return copiedSketchPlane(source.plane, (face) => this.facePlaneRef(featureId, face));
@@ -286,6 +287,20 @@ export class HalfCubeModelImpl implements HalfCubeModel {
       throw new SketchPlaneError(featureId ?? "", state?.problem ?? null, `The construction plane "${step}" has no plane in the shown model${state?.problem ? ` (${state.problem.code})` : ""}.`);
     }
     return constructionPlaneRef(step, defaultSketchUp(datum.direction));
+  }
+
+  /** The plane of a sketch on a plane of a coordinate system, by the same rules: the step comes before the sketch and worked in the shown model. */
+  private coordinateSystemPlaneRefOf(featureId: string | null, step: string, part: OriginPlane): PlaneRef {
+    const doc = this.document.getSnapshot();
+    const index = doc.timeline.findIndex((f) => f.id === step);
+    if (doc.timeline[index]?.type !== "coordinateSystem") throw new Error(`The document has no coordinate system "${step}".`);
+    const at = featureId === null ? insertionIndex(doc) : doc.timeline.findIndex((f) => f.id === featureId);
+    if (at >= 0 && index >= at) throw new SketchPlaneError(featureId ?? "", null, `The coordinate system "${step}" comes at or after the sketch step, so it cannot carry the sketch.`);
+    const state = this.sync.getView().steps.find((s) => s.featureId === step);
+    if (!state?.frame) {
+      throw new SketchPlaneError(featureId ?? "", state?.problem ?? null, `The coordinate system "${step}" is not built in the shown model${state?.problem ? ` (${state.problem.code})` : ""}.`);
+    }
+    return coordinateSystemPlaneRef(step, part);
   }
 
   private extrudeContext(): ExtrudeStartContext {

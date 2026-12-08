@@ -96,6 +96,7 @@ KernelStep stepOf(std::shared_ptr<Held<Builder>> held, const Facts& facts, doubl
     }
     out.shape = held->builder.Shape();
     out.history = held->history.history();
+    out.history.transformed = true;
     out.expect = expectationOf(facts, volumeFactor);
     out.keep = std::move(held);
     return out;

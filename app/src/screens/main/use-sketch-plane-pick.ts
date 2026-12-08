@@ -66,7 +66,9 @@ const paramsOf = (choice: SketchPlaneChoice) =>
       ? { face: choice.face }
       : choice.kind === "construction"
         ? { constructionPlane: choice.step }
-        : { sketchPlane: choice.sketch };
+        : choice.kind === "coordinateSystem"
+          ? { coordinateSystemPlane: { step: choice.step, part: choice.part } }
+          : { sketchPlane: choice.sketch };
 
 export function useSketchPlanePick({ model, doc, viewport, pick, setPick, sketchOpen, extruding, faceLookup, selectionRef, show, report, onBegin }: SketchPlanePickOptions): SketchPlanePick {
   const { t } = useI18n();

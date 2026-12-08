@@ -82,6 +82,10 @@ RegionTriangles triangulateRegion(const RegionInfo& region, const CancelCheck& c
 struct Named {
     std::string name;
     TopoDS_Shape shape;
+    // The direction the part keeps under its name runs against the one the kernel stores: for an edge that of its curve
+    // (naming/edge_direction.hpp), for a round face that of the axis of its surface (naming/face_direction.hpp). Never read from the orientation
+    // of `shape`, which is the one of the face or builder the shape was taken from. False for every other part.
+    bool against = false;
 };
 
 // Which step made which named parts, and how. Extrusions generate their parts from the sketch or from the named edges

@@ -4,18 +4,23 @@
 //
 // What a hit is: `{ kind: "construction", stepId }`, which the host turns into the protocol's ConstructionGeomRef ({ kind: "construction", step }).
 // The viewport never asks what an item is made of; it only needs where it is.
+//
+// A coordinate system is one step with seven things to pick: each is an item of its own whose id is the step's with the part behind it ("f3:xy"), so
+// it is drawn, hovered and selected like any plane, axis or point, and coordinateSystemPartOfRef reads the pick back.
 import { cameraBasis, type CameraBasis, type Lens, type Ray, type ViewState } from "./camera.ts";
 import { planeNormal, type SegmentBuffers } from "./geometry.ts";
-import { dot, sub, type Vec3 } from "./math.ts";
+import { add, dot, scale, sub, type Vec3 } from "./math.ts";
 import { nearestPoint, nearestSegment, rayPlane, VERTEX_PICK_PX, type PickCandidate } from "./picking.ts";
-import type { PlaneFrame } from "./types.ts";
+import type { EntityRef, PlaneFrame } from "./types.ts";
 
 /** A construction point: where it is. */
 export interface ConstructionPointItem {
   type: "point";
-  /** The id of the timeline step that makes it. */
+  /** The id of the timeline step that makes it (for a part of a coordinate system: coordinateSystemPartId). */
   stepId: string;
   point: Vec3;
+  /** The name of a coordinate system, on the item of its origin: the permanent tag of the system in the view (coordinate-system-view.ts). */
+  label?: string;
 }
 
 /** A construction axis, as the finite piece of its line that can be picked (the host decides how long it is). */
@@ -37,6 +42,60 @@ export interface ConstructionPlaneItem {
 
 export type ConstructionPickable = ConstructionPointItem | ConstructionAxisItem | ConstructionPlaneItem;
 
+// --- the parts of a coordinate system ------------------------------------------------------------------------------------------
+
+/** The seven parts of a coordinate system: its planes, its axes and its origin. */
+export const COORDINATE_SYSTEM_PARTS = ["xy", "xz", "yz", "x", "y", "z", "origin"] as const;
+export type CoordinateSystemPart = (typeof COORDINATE_SYSTEM_PARTS)[number];
+
+/** The id of a part as a construction pick: the step's id and the part ("f3:xy"). Step ids have no colon. */
+export const coordinateSystemPartId = (step: string, part: CoordinateSystemPart): string => `${step}:${part}`;
+
+/**
+ * What the document stores for a pick of a part of a coordinate system (GeomRef `coordinateSystem`), or null when the pick is something else. The
+ * reserved ids of the origin ("origin:x", viewport/construction.ts) have the same form and name no step, so they are none.
+ */
+export function coordinateSystemPartOfRef(ref: EntityRef | null): { kind: "coordinateSystem"; step: string; part: CoordinateSystemPart } | null {
+  if (ref?.kind !== "construction") return null;
+  const at = ref.stepId.indexOf(":");
+  if (at <= 0) return null;
+  const step = ref.stepId.slice(0, at);
+  const part = COORDINATE_SYSTEM_PARTS.find((p) => p === ref.stepId.slice(at + 1));
+  return part === undefined || step === "origin" ? null : { kind: "coordinateSystem", step, part };
+}
+
+/** A coordinate system in the view: where its origin is and its three unit axes. */
+export interface CoordinateSystemAxes {
+  origin: Vec3;
+  x: Vec3;
+  y: Vec3;
+  z: Vec3;
+}
+
+/** How far an axis of a coordinate system runs, in sides of its planes (the proportion of the chosen look: planes 24, axes 46), so its end lies free of the planes. */
+export const COORDINATE_SYSTEM_AXIS_REACH = 46 / 24;
+
+/**
+ * The seven parts of a coordinate system as items to draw and pick: each plane is the square of side `size` (mm) between its two positive axes, each
+ * axis runs from the origin COORDINATE_SYSTEM_AXIS_REACH times as far. `name` is the permanent tag of the system, carried by the origin.
+ */
+export function coordinateSystemItems(stepId: string, axes: CoordinateSystemAxes, size: number, name?: string): ConstructionPickable[] {
+  const { origin, x, y, z } = axes;
+  const half = size / 2;
+  const plane = (part: "xy" | "xz" | "yz", u: Vec3, v: Vec3): ConstructionPlaneItem => ({
+    type: "plane",
+    stepId: coordinateSystemPartId(stepId, part),
+    frame: { origin: add(origin, scale(add(u, v), half)), xAxis: u, yAxis: v },
+    halfWidth: half,
+    halfHeight: half,
+  });
+  const axis = (part: "x" | "y" | "z", direction: Vec3): ConstructionAxisItem => ({ type: "axis", stepId: coordinateSystemPartId(stepId, part), from: origin, to: add(origin, scale(direction, size * COORDINATE_SYSTEM_AXIS_REACH)) });
+  const point: ConstructionPointItem = { type: "point", stepId: coordinateSystemPartId(stepId, "origin"), point: origin, ...(name !== undefined ? { label: name } : {}) };
+  return [plane("xy", x, y), plane("xz", x, z), plane("yz", y, z), axis("x", x), axis("y", y), axis("z", z), point];
+}
+
+// --- picking -------------------------------------------------------------------------------------------------------------------
+
 /** How far from a construction axis (CSS px) the pointer still picks it. Fixed in pixels like every pick distance. */
 export const CONSTRUCTION_AXIS_PICK_PX = 6;
 /** How far from a construction point (CSS px) the pointer still picks it: that of a body's corner. */
@@ -52,15 +111,19 @@ export interface ConstructionPickContext {
   basis?: CameraBasis;
 }
 
-/** The nearest construction point, axis and plane under the pointer (each null when none). */
+/**
+ * The nearest construction point, axis and plane under the pointer (each null when none). A plane of a coordinate system is a candidate of its own
+ * (`systemPlane`): it is drawn only while the system is touched or a command asks for planes, and where it is drawn it wins over the face it lies on.
+ */
 export interface ConstructionCandidates {
   point: PickCandidate | null;
   axis: PickCandidate | null;
   plane: PickCandidate | null;
+  systemPlane: PickCandidate | null;
 }
 
 /** Depth of a plane's hit in front of the camera, or null when the ray misses the rectangle (or runs parallel to the plane). */
-function planeHit(item: ConstructionPlaneItem, ray: Ray, basis: CameraBasis): { point: Vec3; depth: number } | null {
+export function planeHit(item: ConstructionPlaneItem, ray: Ray, basis: CameraBasis): { point: Vec3; depth: number } | null {
   const hit = rayPlane(ray, item.frame.origin, planeNormal(item.frame));
   if (!hit) return null;
   const rel = sub(hit.point, item.frame.origin);
@@ -76,9 +139,9 @@ function axisBuffers(axis: ConstructionAxisItem): SegmentBuffers {
 const candidate = (stepId: string, point: Vec3, depth: number, distancePx: number): PickCandidate => ({ ref: { kind: "construction", stepId }, point, depth, distancePx });
 
 /** Every construction item under the pointer, each kind nearest first: the points and axes by their distance on the screen, the planes by their depth. */
-export function constructionHits(items: readonly ConstructionPickable[], ctx: ConstructionPickContext): { point: PickCandidate[]; axis: PickCandidate[]; plane: PickCandidate[] } {
+export function constructionHits(items: readonly ConstructionPickable[], ctx: ConstructionPickContext): { point: PickCandidate[]; axis: PickCandidate[]; plane: PickCandidate[]; systemPlane: PickCandidate[] } {
   const basis = ctx.basis ?? cameraBasis(ctx.view);
-  const out = { point: [] as PickCandidate[], axis: [] as PickCandidate[], plane: [] as PickCandidate[] };
+  const out = { point: [] as PickCandidate[], axis: [] as PickCandidate[], plane: [] as PickCandidate[], systemPlane: [] as PickCandidate[] };
   const points = items.filter((i): i is ConstructionPointItem => i.type === "point");
   for (const p of points) {
     const hit = nearestPoint(ctx.view, ctx.lens, Float32Array.from(p.point), ctx.x, ctx.y, CONSTRUCTION_POINT_PICK_PX, basis);
@@ -92,16 +155,18 @@ export function constructionHits(items: readonly ConstructionPickable[], ctx: Co
   for (const p of items) {
     if (p.type !== "plane") continue;
     const hit = planeHit(p, ctx.ray, basis);
-    if (hit) out.plane.push(candidate(p.stepId, hit.point, hit.depth, 0));
+    if (!hit) continue;
+    (coordinateSystemPartOfRef({ kind: "construction", stepId: p.stepId }) ? out.systemPlane : out.plane).push(candidate(p.stepId, hit.point, hit.depth, 0));
   }
   out.point.sort((a, b) => a.distancePx - b.distancePx);
   out.axis.sort((a, b) => a.distancePx - b.distancePx);
   out.plane.sort((a, b) => a.depth - b.depth);
+  out.systemPlane.sort((a, b) => a.depth - b.depth);
   return out;
 }
 
 /** The one point, axis and plane a click would take: the nearest of each kind. */
 export function constructionCandidates(items: readonly ConstructionPickable[], ctx: ConstructionPickContext): ConstructionCandidates {
   const hits = constructionHits(items, ctx);
-  return { point: hits.point[0] ?? null, axis: hits.axis[0] ?? null, plane: hits.plane[0] ?? null };
+  return { point: hits.point[0] ?? null, axis: hits.axis[0] ?? null, plane: hits.plane[0] ?? null, systemPlane: hits.systemPlane[0] ?? null };
 }

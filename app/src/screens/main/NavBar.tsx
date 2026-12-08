@@ -14,7 +14,7 @@ import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
-import { countFilters, type SelectFilter, type SelectFilterKey } from "../../viewport/select-model.ts";
+import { countFilters, filtersRestrict, type SelectFilter, type SelectFilterKey } from "../../viewport/select-model.ts";
 import type { DisplayStyle, OrbitMode, Projection } from "../../viewport/types.ts";
 import { displayEntries, entryOf, nextMenuIndex, openMenuKeys, orbitEntries, projectionEntries, type MenuEntry } from "./nav-menu-model.ts";
 import { filterEntries, selectToolEntries, type SelectTool } from "./select-bar-model.ts";
@@ -304,7 +304,7 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
               <span className="text-[11px]">
                 <Glyph name="chevronUp" />
               </span>
-              {on < 5 ? (
+              {filtersRestrict(select.filter) ? (
                 <span data-testid="nav-filter-badge" aria-hidden="true" className="mono absolute top-px right-[3px] grid h-[15px] min-w-[15px] place-items-center rounded-[3px] bg-primary px-[3px] text-[10px] leading-none font-bold text-on-primary">
                   {on}
                 </span>

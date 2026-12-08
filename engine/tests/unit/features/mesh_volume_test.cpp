@@ -1,26 +1,33 @@
 // The volume of a body in the reply (model/mesh.cpp): measured like every check of a step (kernel::measureVolume), so a body with
-// B-spline walls gets its exact volume, and what that costs on a large free-form body next to the other work done for the same shape.
+// B-spline walls gets its exact volume, and what that costs on a large free-form body next to the other work done for the same shape,
+// wherever the body stands in the model.
+#include "features/coil_ops.hpp"
 #include "features/naming_fixture.hpp"
 #include "kernel/shape_check.hpp"
 
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepBuilderAPI_GTransform.hxx>
+#include <BRepBuilderAPI_Transform.hxx>
 #include <BRepGProp.hxx>
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
 #include <BRep_Builder.hxx>
 #include <GProp_GProps.hxx>
+#include <TopLoc_Location.hxx>
 #include <TopoDS_Compound.hxx>
 #include <gp_Ax2.hxx>
 #include <gp_GTrsf.hxx>
 #include <gp_Mat.hxx>
+#include <gp_Trsf.hxx>
+#include <gp_Vec.hxx>
 
 #include <doctest/doctest.h>
 
 #include <chrono>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 using namespace hc;
 using namespace hc::testing;
@@ -93,4 +100,64 @@ TEST_CASE("mesh volume: the reply's volume of a cylinder stretched per axis is t
     CHECK(volumeOf(r, "b2") == stepResult(r, "f4")["check"]["volume"].get<double>());
     // A body without free-form geometry is measured with the fixed rule, as before.
     CHECK(volumeOf(r, "b1") == doctest::Approx(60.0 * 40.0 * 10.0).epsilon(1e-12));
+}
+
+TEST_CASE("mesh volume: a coil is measured as fast away from the world origin as on it, with the same volume") {
+    // Three whole turns: the two round ends lie in one plane with the axis, and so does the middle of the coil's vertices. The share of
+    // such an end in the volume is 0, which away from the origin is a rounding error instead of an exact 0.
+    const auto coilAt = [](const model::Vec3d& origin) {
+        features::coil::Params p;
+        p.step = "f1";
+        p.plane = {origin, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        p.diameter = 10.0;
+        p.kind = features::coil::Kind::RevolutionsHeight;
+        p.revolutions = 3.0;
+        p.height = 10.0;
+        p.section = features::coil::Section::Circular;
+        p.sectionSize = 1.0;
+        features::coil::Outcome made = features::coil::buildCoil(p);
+        REQUIRE(made.body);
+        return made.body->shape;
+    };
+    const auto measure = [](const TopoDS_Shape& shape) {
+        const auto t0 = std::chrono::steady_clock::now();
+        const double volume = kernel::measureVolume(shape);
+        return std::pair{volume, msSince(t0)};
+    };
+    // Pappus-Guldin: the area of the wire times the way of its centre round the axis.
+    const double exact = kPi * 0.25 * 3.0 * 2.0 * kPi * 5.0;
+    const auto [atOrigin, originMs] = measure(coilAt({0, 0, 0}));
+    CHECK(atOrigin == doctest::Approx(exact).epsilon(1e-4));
+    for (const model::Vec3d& origin : {model::Vec3d{50, 40, 0}, model::Vec3d{50, 40, 30}, model::Vec3d{-200, 100, 7}, model::Vec3d{1000, 1000, 1000}}) {
+        const auto [volume, ms] = measure(coilAt(origin));
+        MESSAGE("coil at " << origin.x << ", " << origin.y << ", " << origin.z << ": " << ms << " ms (on the origin " << originMs << " ms)");
+        CHECK(volume == doctest::Approx(atOrigin).epsilon(1e-9));
+        // It took about 80 times as long.
+        CHECK(ms < 5.0 * originMs + 200.0);
+    }
+}
+
+TEST_CASE("mesh volume: planar faces with holes, turned round or cut by splines count with their exact share, wherever the body stands") {
+    // A box with a through hole stretched along y (B-spline wall, planes with an elliptic hole), also as a cavity: its faces are reversed.
+    gp_GTrsf stretch;
+    stretch.SetVectorialPart(gp_Mat(1, 0, 0, 0, 2.0, 0, 0, 0, 1));
+    for (const gp_Vec& away : {gp_Vec(0, 0, 0), gp_Vec(53.1, -41.7, 29.3), gp_Vec(-900.3, 870.1, 1000.7)}) {
+        for (const bool through : {true, false}) {
+            const TopoDS_Shape tool = BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(10, 5, through ? -1.0 : 2.0), gp_Dir(0, 0, 1)), 3.0, through ? 12.0 : 5.0).Shape();
+            BRepAlgoAPI_Cut cut(BRepPrimAPI_MakeBox(20, 10, 10).Shape(), tool);
+            REQUIRE(cut.IsDone());
+            BRepBuilderAPI_GTransform transform(cut.Shape(), stretch, true);
+            REQUIRE(transform.IsDone());
+            gp_Trsf shift;
+            shift.SetTranslation(away);
+            // Once with the geometry moved, once with a location on the shape.
+            const TopoDS_Shape copied = BRepBuilderAPI_Transform(transform.Shape(), shift, true).Shape();
+            const TopoDS_Shape located = transform.Shape().Moved(TopLoc_Location(shift));
+            const double exact = (20.0 * 10.0 * 10.0 - kPi * 9.0 * (through ? 10.0 : 5.0)) * 2.0;
+            CHECK(kernel::hasFreeForm(copied));
+            CHECK(kernel::measureVolume(copied) == doctest::Approx(exact).epsilon(1e-9));
+            CHECK(kernel::measureVolume(located) == doctest::Approx(exact).epsilon(1e-9));
+            CHECK(kernel::measureVolume(copied.Reversed()) == doctest::Approx(-exact).epsilon(1e-9));
+        }
+    }
 }

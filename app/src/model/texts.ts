@@ -2,6 +2,7 @@
 // text only; the UI shows the translated text and the engine text under "technical details").
 import type { Problem } from "../engine/generated/protocol.ts";
 import type { Translate } from "../i18n/core.ts";
+import { angleNumberText } from "../document/display.ts";
 import { expressionErrorText } from "../document/expressions.ts";
 import { MAX_ANGLE_DEG, formatLengthLimit, formatQuantity, typedUnitLists, type CountParse, type QuantityKind, type QuantityParse } from "../document/quantity.ts";
 import { MAX_MODEL_EXTENT_MM } from "../document/model-limits.ts";
@@ -49,6 +50,10 @@ const LENGTH_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>
   shell_failed: ["thickness", "depth"],
   // fillet_failed: the radius of the set that failed (the start radius of a variable one; the set's number stays a plain number).
   fillet_failed: ["radius"],
+  // datum_degenerate (by its reason): the distances and the path length the refusal names. Its angles, share and determinant stay plain numbers.
+  // datum_point_beyond_curve: how far the point lies beyond the end of the curve.
+  datum_degenerate: ["distance", "length"],
+  datum_point_beyond_curve: ["distance"],
 };
 
 /** Problem values that count things and are shown as whole numbers, per problem code (thread_too_long: the turns a modelled thread would have). */
@@ -56,6 +61,14 @@ const COUNT_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>>
   thread_too_long: ["turns"],
   // chamfer_chain_shared: the numbers of the two sets, as the dialog counts them.
   chamfer_chain_shared: ["set", "otherSet"],
+  // datum_degenerate: the crossings there are and the number that was asked for.
+  datum_degenerate: ["count", "crossing"],
+};
+
+/** Problem values that are angles in degrees, per problem code: they are written with the angle decimals of the document and its decimal separator. */
+const ANGLE_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>>> = {
+  // datum_degenerate: how far an axis turns out of its plane, the angle between two axes and the least angle they need.
+  datum_degenerate: ["angle", "minimum"],
 };
 
 /**
@@ -91,8 +104,10 @@ export function problemText(t: Translate, problem: Problem, describe: (id: strin
   const values: Record<string, string> = {};
   const lengths = LENGTH_VALUES[problem.code] ?? [];
   const counts = COUNT_VALUES[problem.code] ?? [];
+  const angles = ANGLE_VALUES[problem.code] ?? [];
   for (const [k, v] of Object.entries(problem.values ?? {})) {
     if (counts.includes(k)) values[k] = String(Math.round(v));
+    else if (angles.includes(k)) values[k] = format.settings ? angleNumberText(v, format.settings, format.decimalComma ?? false) : round(v);
     else if (!lengths.includes(k)) values[k] = round(v);
     // A limit is rounded down so the text never names more than is allowed; a found value is shown like every length.
     else if (k === "allowed") values[k] = formatLengthLimit(v, format.settings?.lengthUnit ?? "mm", format.decimalComma);

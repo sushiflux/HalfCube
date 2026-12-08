@@ -3,6 +3,7 @@
 #include "features/body_operation.hpp"
 #include "features/combine_ops.hpp"
 #include "features/feature.hpp"
+#include "kernel/curve_length.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/shape_tools.hpp"
@@ -22,7 +23,6 @@
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
-#include <GCPnts_AbscissaPoint.hxx>
 #include <GProp_GProps.hxx>
 #include <GeomAPI_Interpolate.hxx>
 #include <Geom_BSplineCurve.hxx>
@@ -136,7 +136,7 @@ public:
         }
         double at0 = 0.0;
         for (Piece& pc : pieces) {
-            pc.length = GCPnts_AbscissaPoint::Length(pc.curve, pc.t0, pc.t1);
+            pc.length = kernel::curveLength(pc.curve, pc.t0, pc.t1);
             pc.start = at0;
             at0 += pc.length;
         }
@@ -160,11 +160,10 @@ public:
         return s;
     }
 
-    // The arc length from the start of the path to the point at u along the piece.
-    double arcAt(const Piece& pc, double u) const {
-        const double t = pc.reversed ? pc.t1 - (pc.t1 - pc.t0) * u : pc.t0 + (pc.t1 - pc.t0) * u;
-        const double a = pc.reversed ? t : pc.t0, b = pc.reversed ? pc.t1 : t;
-        return pc.start + (b - a > 1e-14 ? GCPnts_AbscissaPoint::Length(pc.curve, a, b) : 0.0);
+    // The arc length between the points at u0 and at u1 along the piece (u0 <= u1).
+    double arcBetween(const Piece& pc, double u0, double u1) const {
+        const auto parameter = [&](double u) { return pc.reversed ? pc.t1 - (pc.t1 - pc.t0) * u : pc.t0 + (pc.t1 - pc.t0) * u; };
+        return u1 > u0 ? kernel::curveLength(pc.curve, parameter(u0), parameter(u1)) : 0.0;
     }
 
     // The tangent where piece i ends and where piece i+1 (i+1 mod n) starts; the angle between them.
@@ -434,8 +433,13 @@ TopoDS_Wire auxiliarySpine(const Path& path, double twist, double d) {
     bool first = true;
     for (const Piece& pc : path.pieces) {
         const int count = std::max(8, static_cast<int>(std::ceil(static_cast<double>(wanted) * pc.length / path.length)));
+        // The arc length from the start of the path to the point: added up from point to point, since measuring each from the start of
+        // the piece again would cost the square of the number of points (up to kMaxAuxPoints).
+        double along = pc.start;
         for (int j = (first ? 0 : 1); j <= count; ++j) {
-            const Spot s = path.at(pc, static_cast<double>(j) / count);
+            const double u = static_cast<double>(j) / count;
+            const Spot s = path.at(pc, u);
+            if (j > 0) along += path.arcBetween(pc, static_cast<double>(j - 1) / count, u);
             if (first) {
                 // Any direction perpendicular to the first tangent starts the frame.
                 const gp_Vec axis = std::abs(s.t.X()) < 0.6 ? gp_Vec(1, 0, 0) : gp_Vec(0, 1, 0);
@@ -457,7 +461,7 @@ TopoDS_Wire auxiliarySpine(const Path& path, double twist, double d) {
                 frame = frame - s.t * frame.Dot(s.t);
                 frame.Normalize();
             }
-            const double theta = twist * path.arcAt(pc, static_cast<double>(j) / count) / path.length;
+            const double theta = twist * along / path.length;
             const gp_Vec across = s.t.Crossed(frame);
             const gp_Vec offset = (frame * std::cos(theta) + across * std::sin(theta)) * d;
             points.push_back(s.p.Translated(offset));

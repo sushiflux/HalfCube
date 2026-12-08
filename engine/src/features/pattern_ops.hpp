@@ -24,7 +24,7 @@
 //                normal of its plane, otherwise about the cross product of the two directions). Every place must lie on the path:
 //                d_i at most its length (pattern_path_too_short), on a closed path less than its length.
 //
-// Progression (rectangular and circular; the owner's choice of 2026-12-03, decision E122, "start and end apart"): the size, the
+// Progression (rectangular and circular): the size, the
 // distance between neighbours (rows) and the distance from the axis (around an axis) change evenly from place 0 to the last place
 // of the first direction. Each has a start (place 0) and an end (place count1 - 1); place i takes start + (end - start) x i / (count1 - 1).
 // The distance between neighbours is a gap between two places, so it runs over the count1 - 1 gaps: gap k (place k to k + 1) is

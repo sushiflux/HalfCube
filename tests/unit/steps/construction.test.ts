@@ -1,4 +1,4 @@
-// The construction planes, axes and points of packages 4n-1 and 4n-2 on the app side: the methods (slots, values, definitions both ways, where a
+// The construction planes, axes and points of basic ways on the app side: the methods (slots, values, definitions both ways, where a
 // pick goes), what a pick of the view is as a plane, an axis or a point, the command as a state machine (one undo step at OK, nothing at Cancel,
 // the dialog claim) and the rules of its dialog (when OK works, which message shows).
 import { describe, expect, it } from "vitest";
@@ -278,6 +278,10 @@ describe("the construction command and its dialog", () => {
     const fields = datumFields(t, command.getState(), datumWords(t, store.getSnapshot()), {
       clear: () => undefined,
       originPoint: () => undefined,
+      clearPath: () => undefined,
+      setPosition: () => undefined,
+      setFlip: () => undefined,
+      setWhichText: () => undefined,
       number: {
         unit: "mm",
         unitName: "Millimeter",
@@ -493,7 +497,7 @@ describe("the commands of the point methods", () => {
     command.begin("threePoints");
     command.setRef("point1", origin);
     const words = datumWords(t, store.getSnapshot());
-    const actions = { clear: () => undefined, originPoint: () => undefined, number: { unit: "mm", unitName: "Millimeter", decimalComma: true, onText: () => undefined, names: null } };
+    const actions = { clear: () => undefined, clearPath: () => undefined, setPosition: () => undefined, setFlip: () => undefined, setWhichText: () => undefined, originPoint: () => undefined, number: { unit: "mm", unitName: "Millimeter", decimalComma: true, onText: () => undefined, names: null } };
     const fields = datumFields(t, command.getState(), words, actions);
     expect(fields.map((f) => f.id)).toEqual(["point1", "point2", "point3", "originPoint"]);
     expect(fields[0]).toMatchObject({ type: "pick", chosen: [t("main.tree.origin")], label: t("steps.constructionPlane.point1") });

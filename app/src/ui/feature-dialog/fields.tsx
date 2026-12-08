@@ -15,6 +15,8 @@ import { fieldNames } from "./number.ts";
 import { PICK_GLYPH, pickText } from "./pick.ts";
 import { toggledTargets } from "./targets.ts";
 import type {
+  BrowseFieldSpec,
+  BrowseStep,
   CheckFieldSpec,
   ChoiceFieldSpec,
   ColumnsSpec,
@@ -385,6 +387,79 @@ export function SelectField({ spec }: { spec: SelectFieldSpec }) {
         </FloatingMenu>
       ) : null}
     </>
+  );
+}
+
+/** One button of a browse bar: a chevron in a square the height of the bar; without an action it stays, dimmed, so the bar keeps its shape. */
+function BrowseButton({ step, back }: { step: BrowseStep; back: boolean }) {
+  const pressed = step.onPress;
+  return (
+    <button
+      type="button"
+      aria-label={step.label}
+      disabled={pressed === undefined}
+      onClick={pressed}
+      data-testid={back ? "browse-prev" : "browse-next"}
+      className={cx(
+        "grid w-[34px] flex-none cursor-pointer place-items-center bg-transparent text-[17px] text-fg hover:bg-surface-2 focus-visible:relative focus-visible:z-[1] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+        // A dimmed button keeps the muted text at 70 % (3:1 in every theme, like a disabled segment of a bar) and no hover.
+        "disabled:cursor-not-allowed disabled:text-muted disabled:opacity-70 disabled:hover:bg-transparent",
+        back ? "rounded-l-sm" : "rounded-r-sm",
+      )}
+    >
+      <span className={cx("grid place-items-center", back && "rotate-180")}>
+        <Glyph name="chevronRight" />
+      </span>
+    </button>
+  );
+}
+
+/**
+ * A browse bar ("Blätterleiste"): back button, the position in words, forward button, one connected frame. The middle holds its text and, invisible in
+ * the same grid cell, every text it can show, so it is as wide as the longest from the start and nothing moves when the text changes. The left and right
+ * arrow keys press the buttons from anywhere in the bar; Enter on a button presses it (the dialog confirms only from outside the buttons). The middle is a
+ * polite live region that says a whole sentence, so a screen reader hears the new position after every press.
+ */
+export function BrowseField({ spec, describedBy }: { spec: BrowseFieldSpec; describedBy?: string }) {
+  const invalid = spec.invalid === true;
+  const idle = spec.prev.onPress === undefined && spec.next.onPress === undefined;
+  const reserved = [...new Set([...spec.reserve, spec.text])];
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === "ArrowLeft" ? spec.prev : event.key === "ArrowRight" ? spec.next : null;
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    step.onPress?.();
+  };
+  const bar = (
+    <div
+      role="group"
+      aria-label={spec.ariaLabel}
+      {...(invalid && describedBy !== undefined ? { "aria-describedby": describedBy } : {})}
+      data-testid={spec.testId}
+      data-kind="browse"
+      data-invalid={invalid || undefined}
+      onKeyDown={onKeyDown}
+      className={cx("inline-flex h-8 max-w-full items-stretch rounded-ctl border", invalid ? "border-error" : "border-line-strong", idle ? "bg-surface-2" : "bg-surface")}
+    >
+      <BrowseButton step={spec.prev} back />
+      <span role="status" data-testid="browse-position" className={cx("grid min-w-[104px] place-items-center border-x border-line px-3 text-[13.5px] leading-none font-semibold whitespace-nowrap tabular-nums", invalid && "text-error")}>
+        <span className="sr-only">{spec.announce}</span>
+        <span aria-hidden="true" className="col-start-1 row-start-1">
+          {spec.text}
+        </span>
+        {reserved.map((text) => (
+          <span key={text} aria-hidden="true" data-reserve={text} className="invisible col-start-1 row-start-1 after:content-[attr(data-reserve)]" />
+        ))}
+      </span>
+      <BrowseButton step={spec.next} back={false} />
+    </div>
+  );
+  return spec.tip ? (
+    <Tip label={spec.tip} align="start" fixed>
+      {bar}
+    </Tip>
+  ) : (
+    bar
   );
 }
 

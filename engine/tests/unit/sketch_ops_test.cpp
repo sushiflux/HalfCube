@@ -240,7 +240,7 @@ TEST_CASE("sketch ops cuts: a line across an ellipse: two crossings at (+-19.078
     CHECK_FALSE(r.problem);
     // The order of the sketch: lines, circles, arcs, ellipses.
     CHECK(ids(r) == std::vector<std::string>{"l1", "e1"});
-    const auto& l1 = of(r, "l1");
+    const auto l1 = of(r, "l1");
     REQUIRE(l1.cuts.size() == 2);
     CHECK(l1.cuts[0].x == doctest::Approx(-19.0788).epsilon(1e-6));
     CHECK(l1.cuts[0].y == doctest::Approx(3.0).epsilon(1e-9));
@@ -252,7 +252,7 @@ TEST_CASE("sketch ops cuts: a line across an ellipse: two crossings at (+-19.078
         CHECK(c.kind == "cross");
     }
     // The ellipse: the angle of the whole ellipse from majorEnd, sorted: (19.0788, 3) at asin(0.3), (-19.0788, 3) at pi - asin(0.3).
-    const auto& e1 = of(r, "e1");
+    const auto e1 = of(r, "e1");
     REQUIRE(e1.cuts.size() == 2);
     CHECK(e1.cuts[0].t == doctest::Approx(std::asin(0.3)).epsilon(1e-8));
     CHECK(e1.cuts[0].x == doctest::Approx(19.0788).epsilon(1e-6));
@@ -269,7 +269,7 @@ TEST_CASE("sketch ops cuts: two ellipses cross four times, a line along the top 
     SketchJson s = plainEllipse();
     s.eTall("e2", 0, 0, 15, 8);
     const auto r = cuts(s.json());
-    const auto& e1 = of(r, "e1");
+    const auto e1 = of(r, "e1");
     REQUIRE(e1.cuts.size() == 4);
     std::set<std::pair<int, int>> signs;
     for (const auto& c : e1.cuts) {
@@ -308,7 +308,7 @@ TEST_CASE("sketch ops cuts: ends: lines meeting at a corner, an end on another c
     s.c("c1", 20, 0, 5);          // l4 runs from its centre across it at (25, 0)
     const auto r = cuts(s.json());
     // l1: end 1 with l2 (shared end), a crossing with l3 at t = 0.4.
-    const auto& l1 = of(r, "l1");
+    const auto l1 = of(r, "l1");
     REQUIRE(l1.cuts.size() == 2);
     CHECK(l1.cuts[0].with == "l3");
     CHECK(l1.cuts[0].kind == "cross");
@@ -333,7 +333,7 @@ TEST_CASE("sketch ops cuts: a spline crossing itself is listed at both parameter
     // The periodic spline of the regions test: a figure of eight through the origin.
     s.spline("n", {{12, 0}, {6, 7}, {-6, -7}, {-12, 0}, {-6, 7}, {6, -7}}, 3, {0, 1, 2, 3, 4, 5, 6}, {1, 1, 1, 1, 1, 1, 1}, true);
     const auto r = cuts(s.json());
-    const auto& n = of(r, "n");
+    const auto n = of(r, "n");
     REQUIRE(n.cuts.size() == 2);
     for (const auto& c : n.cuts) {
         CHECK(c.with == "n");
@@ -367,7 +367,7 @@ TEST_CASE("sketch ops cuts: an ellipse arc over the start of its parameter: t be
     const double x = 20.0 * std::cos(1.0);
     s.l("l1", x, -30, x, 30);
     const auto r = cuts(s.json());
-    const auto& u1 = of(r, "u1");
+    const auto u1 = of(r, "u1");
     const auto hits = withCurve(u1, "l1");
     REQUIRE(hits.size() == 2);
     CHECK(hits[0].t == doctest::Approx(2.0 * kPi - 1.0).epsilon(1e-9));
@@ -438,7 +438,7 @@ TEST_CASE("sketch ops cuts: extensions of a line: both ends, the nearest first, 
     s.l("l4", -7, -5, -7, 5);   // beyond p1
     s.l("l5", 5, 40, 5, 50);    // does not lie on the way
     const auto r = cuts(s.json());
-    const auto& l1 = of(r, "l1");
+    const auto l1 = of(r, "l1");
     REQUIRE(l1.extensions);
     REQUIRE(l1.extensions->size() == 3);
     const auto& x = *l1.extensions;
@@ -473,7 +473,7 @@ TEST_CASE("sketch ops cuts: extensions of an arc and of an ellipse arc run over 
     s.a("r1", 0, 0, 10, 0.0, kPi / 2.0);
     s.l("l1", -6, -20, -6, 20);
     const auto r = cuts(s.json());
-    const auto& r1 = of(r, "r1");
+    const auto r1 = of(r, "r1");
     REQUIRE(r1.extensions);
     REQUIRE(r1.extensions->size() == 4);
     const double a1 = std::atan2(8.0, -6.0), a2 = std::atan2(-8.0, -6.0) + 2.0 * kPi;
@@ -498,7 +498,7 @@ TEST_CASE("sketch ops cuts: extensions of an arc and of an ellipse arc run over 
     t.u("u1", 0, 0, 20, 10, 0.0, kPi / 2.0);
     t.l("l1", -10, -20, -10, 20);
     const auto rt = cuts(t.json());
-    const auto& u1 = of(rt, "u1");
+    const auto u1 = of(rt, "u1");
     REQUIRE(u1.extensions);
     REQUIRE(u1.extensions->size() == 4);
     const auto& y = *u1.extensions;
@@ -888,7 +888,7 @@ TEST_CASE("sketch ops cuts: an ellipse arc that starts within 1e-9 below 2 pi: i
     s.l("L", 0, -20, 0, 20);
     s.lines.push_back(line("M", "e", "s"));
     const auto r = cuts(s.json());
-    const auto& u = of(r, "u");
+    const auto u = of(r, "u");
     const auto top = withCurve(u, "L");
     REQUIRE(top.size() == 1);
     CHECK(top[0].t == doctest::Approx(2.0 * kPi + kPi / 2.0).epsilon(1e-12));
@@ -920,7 +920,7 @@ TEST_CASE("sketch ops: curve_not_found for a projected curve, kernel_failed with
     s.p("z1", 5, 5).p("z2", 5, 5);
     s.lines.push_back(line("zero", "z1", "z2"));
     const auto r = cuts(s.json());
-    const auto& zero = of(r, "zero");
+    const auto zero = of(r, "zero");
     CHECK(zero.cuts.empty());
     CHECK_FALSE(zero.extensions);
     const auto none = offset(s.json(), "zero", 1.0);

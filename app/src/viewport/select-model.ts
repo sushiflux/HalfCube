@@ -23,6 +23,11 @@ export function countFilters(filter: SelectFilter): number {
   return selectFilterKeys.filter((k) => filter[k]).length;
 }
 
+/** At least one filter is off (the count is taken from the list of filters, so a seventh filter changes nothing here). */
+export function filtersRestrict(filter: SelectFilter): boolean {
+  return countFilters(filter) < selectFilterKeys.length;
+}
+
 export function toggleFilter(filter: SelectFilter, key: SelectFilterKey): SelectFilter {
   return { ...filter, [key]: !filter[key] };
 }

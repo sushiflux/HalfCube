@@ -3,7 +3,7 @@
 // carry their own colours.
 
 /** Colour tokens of one theme in one mode. */
-export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","constraintAccent","projected","profileFill","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error"] as const;
+export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","constraintAccent","projected","profileFill","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error","warning"] as const;
 export type ColourTokenName = (typeof colourTokenNames)[number];
 export type ColourTokens = Record<ColourTokenName, string>;
 
@@ -357,6 +357,7 @@ export const themes: readonly Theme[] = [
         selection: "#1f75ae",
         hover: "#b05f00",
         error: "#b0124a",
+        warning: "#8a5200",
       },
       dark: {
         bg: "#0e1317",
@@ -408,6 +409,7 @@ export const themes: readonly Theme[] = [
         selection: "#4cd1e0",
         hover: "#ffd166",
         error: "#ffa1bb",
+        warning: "#f0b84a",
       },
     },
   },
@@ -494,6 +496,7 @@ export const themes: readonly Theme[] = [
         selection: "#0d7895",
         hover: "#7a4fd0",
         error: "#b0124a",
+        warning: "#7d5a00",
       },
       dark: {
         bg: "#0c1215",
@@ -545,6 +548,7 @@ export const themes: readonly Theme[] = [
         selection: "#4cd1e0",
         hover: "#bba5ff",
         error: "#ff92b9",
+        warning: "#f2cf4a",
       },
     },
   },
@@ -631,6 +635,7 @@ export const themes: readonly Theme[] = [
         selection: "#ad510a",
         hover: "#2563a8",
         error: "#a3123a",
+        warning: "#6f5700",
       },
       dark: {
         bg: "#121214",
@@ -682,6 +687,7 @@ export const themes: readonly Theme[] = [
         selection: "#f2a03d",
         hover: "#81b6f2",
         error: "#ff8faf",
+        warning: "#f1d94a",
       },
     },
   },
@@ -768,6 +774,7 @@ export const themes: readonly Theme[] = [
         selection: "#1b4f9c",
         hover: "#b45309",
         error: "#b0124a",
+        warning: "#8a5200",
       },
       dark: {
         bg: "#0a2745",
@@ -819,6 +826,7 @@ export const themes: readonly Theme[] = [
         selection: "#9fd8ff",
         hover: "#ffd23f",
         error: "#ff9bb0",
+        warning: "#ffd34d",
       },
     },
   },
@@ -905,6 +913,7 @@ export const themes: readonly Theme[] = [
         selection: "#0026c0",
         hover: "#a64b00",
         error: "#8a0044",
+        warning: "#633a00",
       },
       dark: {
         bg: "#000000",
@@ -956,6 +965,7 @@ export const themes: readonly Theme[] = [
         selection: "#ffe14d",
         hover: "#4de1ff",
         error: "#ffb6da",
+        warning: "#ffb061",
       },
     },
   },
@@ -1042,6 +1052,7 @@ export const themes: readonly Theme[] = [
         selection: "#10557c",
         hover: "#b37c00",
         error: "#8a1f1f",
+        warning: "#7a5800",
       },
       dark: {
         bg: "#101317",
@@ -1093,6 +1104,7 @@ export const themes: readonly Theme[] = [
         selection: "#88caef",
         hover: "#f0e442",
         error: "#ffa07a",
+        warning: "#f0b84a",
       },
     },
   },
@@ -1179,6 +1191,7 @@ export const themes: readonly Theme[] = [
         selection: "#3c5a9e",
         hover: "#8a5f10",
         error: "#a3205f",
+        warning: "#744e05",
       },
       dark: {
         bg: "#080a10",
@@ -1230,6 +1243,7 @@ export const themes: readonly Theme[] = [
         selection: "#7f9bd8",
         hover: "#c9a86a",
         error: "#e0709a",
+        warning: "#e3b455",
       },
     },
   },

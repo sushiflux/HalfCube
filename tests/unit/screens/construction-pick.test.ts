@@ -1,9 +1,9 @@
 // Construction geometry in the main window: the converter that makes the construction steps of the shown model pickable in the
 // 3D view, and a construction plane as the plane of a sketch (a click while a plane is chosen, and "Neue Skizze" with it selected).
 import { describe, expect, it } from "vitest";
-import type { ConstructionAxisFeature, ConstructionPlaneFeature, ConstructionPointFeature, HalfCubeDocument } from "../../../app/src/document/types.ts";
+import type { ConstructionAxisFeature, ConstructionPlaneFeature, ConstructionPointFeature, CoordinateSystemFeature, HalfCubeDocument } from "../../../app/src/document/types.ts";
 import type { StepStatus } from "../../../app/src/engine/generated/protocol.ts";
-import { CONSTRUCTION_PICK_HALF_MM, constructionPickablesOf } from "../../../app/src/screens/main/construction-pickables.ts";
+import { CONSTRUCTION_PICK_HALF_MM, constructionPickablesOf, type DatumBody } from "../../../app/src/screens/main/construction-pickables.ts";
 import { choiceFromSelection, decidePlanePick } from "../../../app/src/screens/main/sketch-plane-pick.ts";
 import type { FaceLookup } from "../../../app/src/steps/ui-types.ts";
 import { faceJoinDocument } from "../../fixtures/engine/cases.ts";
@@ -43,6 +43,27 @@ describe("constructionPickablesOf", () => {
       { type: "plane", stepId: "f7", frame: { origin: [0, 0, 5], xAxis: [1, 0, 0], yAxis: [0, 1, 0] }, halfWidth: CONSTRUCTION_PICK_HALF_MM, halfHeight: CONSTRUCTION_PICK_HALF_MM },
       { type: "axis", stepId: "f8", from: [60, 0, -CONSTRUCTION_PICK_HALF_MM], to: [60, 0, CONSTRUCTION_PICK_HALF_MM] },
     ]);
+  });
+
+  it("gives a coordinate system its name on the origin item, and a size that follows the bodies", () => {
+    const system: CoordinateSystemFeature = {
+      id: "f9",
+      type: "coordinateSystem",
+      name: "Haltewinkel",
+      component: "root",
+      visible: true,
+      definition: { kind: "axes", origin: { kind: "originPoint" }, xAxis: { kind: "originAxis", axis: "x" }, second: "y", secondAxis: { kind: "originAxis", axis: "y" } },
+    };
+    const frame = { origin: { x: 0, y: 0, z: 0 }, u: { x: 1, y: 0, z: 0 }, v: { x: 0, y: 1, z: 0 }, normal: { x: 0, y: 0, z: 1 } };
+    const steps: StepStatus[] = [{ featureId: "f9", state: "ok", cached: false, ms: 0, frame }];
+    const plain = constructionPickablesOf({ timeline: [system] }, steps);
+    const origin = plain.find((i) => i.stepId === "f9:origin");
+    expect(origin).toMatchObject({ type: "point", label: "Haltewinkel" });
+    expect(plain.filter((i) => i.type !== "point" || i.stepId === "f9:origin")).toHaveLength(plain.length);
+    const planeSize = (items: ReturnType<typeof constructionPickablesOf>) => items.find((i) => i.type === "plane" && i.stepId === "f9:xy") as { halfWidth: number };
+    // Bodies 1000 mm across the diagonal make the planes larger than the plain size.
+    const body = { id: "b1", preview: false, bbox: { min: { x: 0, y: 0, z: 0 }, max: { x: 600, y: 600, z: 600 } }, faces: [] } as unknown as DatumBody;
+    expect(planeSize(constructionPickablesOf({ timeline: [system] }, steps, CONSTRUCTION_PICK_HALF_MM, [body])).halfWidth).toBeGreaterThan(planeSize(plain).halfWidth);
   });
 
   it("leaves out hidden steps, failed steps, steps without a datum and a datum of the wrong kind", () => {

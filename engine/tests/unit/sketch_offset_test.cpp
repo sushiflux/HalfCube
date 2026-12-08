@@ -380,7 +380,7 @@ TEST_CASE("sketch offset: a chain of 20 rectangle offsets solves and follows a n
         REQUIRE(r.status == SolveStatus::Solved);
         CHECK(r.dof == 0);
         CHECK(r.unknownCount == static_cast<std::size_t>(8 * (n + 1)));
-        const Point& outer = pt(r.geometry, "r" + std::to_string(n) + "p1");
+        const Point outer = pt(r.geometry, "r" + std::to_string(n) + "p1");
         CHECK(outer.x == doctest::Approx(20.0 + 3.0 * n).epsilon(1e-9));
         Sketch next = r.geometry;
         for (Constraint& c : next.constraints)

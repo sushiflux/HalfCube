@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALL_SELECT_FILTERS, combineMode, combineSelection, countFilters, countSelection, cycleIndex, filteredRef, filtersEqual, hitSignature,
+  ALL_SELECT_FILTERS, combineMode, combineSelection, countFilters, countSelection, filtersRestrict, cycleIndex, filteredRef, filtersEqual, hitSignature,
   orderHits, surfaceRef, toggleFilter, wantsSurfaces, type HitEntry, type SelectFilter,
 } from "../../../app/src/viewport/select-model.ts";
 import { refKey, type EntityRef } from "../../../app/src/viewport/types.ts";
@@ -15,6 +15,13 @@ describe("the filters", () => {
     expect(f.edge).toBe(false);
     expect(countFilters(f)).toBe(5);
     expect(filtersEqual(toggleFilter(f, "edge"), ALL_SELECT_FILTERS)).toBe(true);
+  });
+
+  it("count as restricted as soon as one filter is off, not only when two are", () => {
+    expect(filtersRestrict(ALL_SELECT_FILTERS)).toBe(false);
+    expect(filtersRestrict(toggleFilter(ALL_SELECT_FILTERS, "edge"))).toBe(true);
+    expect(filtersRestrict(toggleFilter(toggleFilter(ALL_SELECT_FILTERS, "edge"), "body"))).toBe(true);
+    expect(filtersRestrict(none)).toBe(true);
   });
 
   it("surfaces are wanted when any of face, body or component is on", () => {

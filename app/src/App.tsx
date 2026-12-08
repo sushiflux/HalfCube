@@ -26,6 +26,7 @@ const DemoGallery = lazy(() => import("./dev/demos.tsx").then((m) => ({ default:
 const DemoCrash = lazy(() => import("./dev/demos.tsx").then((m) => ({ default: m.DemoCrash })));
 const DemoFeatureDialog = lazy(() => import("./dev/feature-dialog-demo.tsx").then((m) => ({ default: m.DemoFeatureDialog })));
 const DemoBlock4Dialogs = lazy(() => import("./dev/block4-dialogs-demo.tsx").then((m) => ({ default: m.DemoBlock4Dialogs })));
+const DemoBlock6Dialogs = lazy(() => import("./dev/block6-dialogs-demo.tsx").then((m) => ({ default: m.DemoBlock6Dialogs })));
 
 function Shell() {
   const { t } = useI18n();
@@ -84,6 +85,14 @@ function Shell() {
     return (
       <Suspense fallback={null}>
         <DemoBlock4Dialogs />
+      </Suspense>
+    );
+  }
+
+  if (demo === "block6") {
+    return (
+      <Suspense fallback={null}>
+        <DemoBlock6Dialogs />
       </Suspense>
     );
   }

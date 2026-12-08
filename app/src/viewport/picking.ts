@@ -223,6 +223,8 @@ export interface PickCandidates {
   constructionPoint?: PickCandidate | null;
   constructionAxis?: PickCandidate | null;
   constructionPlane?: PickCandidate | null;
+  /** A plane of a coordinate system that is drawn now (viewport/coordinate-system-view.ts): it lies on what it marks, so it wins over the face under it. */
+  systemPlane?: PickCandidate | null;
   /** A point of a finished sketch within the pixel distance of the pointer (sketch-point.ts); only offered while a host asks for points. */
   sketchPoint?: PickCandidate | null;
   sketch: PickCandidate | null;
@@ -253,6 +255,8 @@ export function choosePick(c: PickCandidates, epsilon: number, solidDepth: numbe
   if (visible(c.constructionAxis)) return c.constructionAxis;
   if (visible(c.edge)) return c.edge;
   if (visible(c.profile)) return c.profile;
+  // A drawn plane of a coordinate system is not a loose marker: a sketch on it differs from one on the face it lies on (its own origin and axes).
+  if (visible(c.systemPlane)) return c.systemPlane;
   // A plane (an origin plane or a construction plane) is a small marker: a face under the pointer wins even where the plane lies in front of it.
   if (c.face) return c.face;
   const cp = c.constructionPlane ?? null;

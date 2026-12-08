@@ -12,6 +12,7 @@ import type { BodyView } from "../../model/editors.ts";
 import type { GeomWords } from "../../ui/feature-dialog/geom-pick.ts";
 import { geomRefText } from "../../ui/feature-dialog/geom-pick.ts";
 import type { EntityRef } from "../../viewport/types.ts";
+import { coordinateSystemPartId } from "../../viewport/construction-pick.ts";
 import { datumPick } from "../construction-common/pick.ts";
 import { storedFaceName } from "../common/part-name.ts";
 
@@ -156,6 +157,7 @@ export function shownToolEntities(tools: readonly SplitTool[], bodies: ToolWorld
     if (tool.kind === "body") out.push({ kind: "body", bodyId: tool.body });
     if (tool.kind === "plane" && tool.plane.kind === "originPlane") out.push({ kind: "plane", plane: tool.plane.plane });
     if (tool.kind === "plane" && tool.plane.kind === "construction") out.push({ kind: "construction", stepId: tool.plane.step });
+    if (tool.kind === "plane" && tool.plane.kind === "coordinateSystem") out.push({ kind: "construction", stepId: coordinateSystemPartId(tool.plane.step, tool.plane.part) });
     if (tool.kind === "face") {
       const body = bodies.find((b) => b.id === tool.face.body);
       const faceId = body ? body.faces.findIndex((f) => (f.refName ?? f.name) === tool.face.face || f.name === tool.face.face) : -1;

@@ -125,8 +125,11 @@ public:
             // The faces each tool made, named by its role.
             for (const split::BodyTool& t : tools) {
                 naming::RolePart role{t.role, "", {}};
-                for (const TopoDS_Face& face : t.faces)
-                    for (const TopoDS_Shape& made : split::imagesOf(*run.op, face, run.shape)) role.shapes.Append(made);
+                for (std::size_t i = 0; i < t.faces.size(); ++i)
+                    for (const TopoDS_Shape& made : split::imagesOf(*run.op, t.faces[i], run.shape)) {
+                        role.shapes.Append(made);
+                        if (i < t.named.size()) role.on.emplace_back(made, t.named[i]);
+                    }
                 k.roles.push_back(std::move(role));
             }
             k.history = naming::historyOf(*run.op);

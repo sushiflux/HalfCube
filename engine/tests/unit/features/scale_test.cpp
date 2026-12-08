@@ -50,7 +50,7 @@ std::set<std::string> surfacesOf(const Reply& r, const std::string& body) {
     return out;
 }
 
-std::string surfaceOfFace(const Reply& r, const std::string& body, const std::string& face) {
+[[maybe_unused]] std::string surfaceOfFace(const Reply& r, const std::string& body, const std::string& face) {
     for (const Json& f : bodyResult(r, body)["faces"])
         if (f["name"] == face) return f["surface"].get<std::string>();
     FAIL("no face " << face << " on body " << body);

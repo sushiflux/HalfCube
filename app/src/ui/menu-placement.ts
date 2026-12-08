@@ -2,7 +2,10 @@
 // (a right-click); always inside the window. A menu that fits neither side of its button is limited to the roomier side (it then scrolls
 // inside itself), so it never covers the button it hangs under and never reaches out of the window.
 const GAP = 2;
+/** Least distance of a menu that fits to the window edge. */
 const MARGIN = 8;
+/** Distance of a menu that has to scroll to the window edge it is cut off at: wider, so the cut reads as a deliberate limit. */
+const SCROLL_MARGIN = 16;
 
 export interface MenuPlace {
   left: number;
@@ -21,11 +24,11 @@ export function placeFloatingMenu(anchor: { left: number; top: number; bottom: n
   if (above >= MARGIN) return { left, top: above };
   // A menu at a point that is taller than the window: from the top margin down, as tall as the window allows.
   if ("x" in anchor) {
-    const tall = win.height - 2 * MARGIN;
-    return size.height <= tall ? { left, top: Math.max(MARGIN, win.height - size.height - MARGIN) } : { left, top: MARGIN, maxHeight: tall };
+    if (size.height <= win.height - 2 * MARGIN) return { left, top: Math.max(MARGIN, win.height - size.height - MARGIN) };
+    return { left, top: SCROLL_MARGIN, maxHeight: win.height - 2 * SCROLL_MARGIN };
   }
   // A menu under a button that fits on neither side: it takes the roomier side and scrolls there, the button stays free.
-  const roomBelow = win.height - MARGIN - below;
-  const roomAbove = anchor.top - GAP - MARGIN;
-  return roomBelow >= roomAbove ? { left, top: below, maxHeight: Math.max(0, roomBelow) } : { left, top: MARGIN, maxHeight: Math.max(0, roomAbove) };
+  const roomBelow = win.height - SCROLL_MARGIN - below;
+  const roomAbove = anchor.top - GAP - SCROLL_MARGIN;
+  return roomBelow >= roomAbove ? { left, top: below, maxHeight: Math.max(0, roomBelow) } : { left, top: SCROLL_MARGIN, maxHeight: Math.max(0, roomAbove) };
 }

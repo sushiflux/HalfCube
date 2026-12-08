@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cx } from "./cx.ts";
+import { Glyph } from "./Glyph.tsx";
 
 export interface ScrollAreaProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   children: ReactNode;
   /** Class names for the scrolling viewport (set max-h-* here). */
   viewportClassName?: string;
+  /**
+   * Shows a fade and a chevron at the top and the bottom edge while more content lies beyond that edge, so a cut-off row reads as
+   * "scrolls on". The cues sit over the content, take no layout space and let clicks through; they use the surface colour behind the area.
+   */
+  edgeCues?: boolean;
 }
 
 interface Thumb {
@@ -12,13 +18,35 @@ interface Thumb {
   top: number;
 }
 
+/** Height of one edge cue; the viewport keeps this much room when the focus scrolls a row into view. */
+const CUE_HEIGHT = 36;
+
+/** The fade and chevron at one edge of a scroll area that has more content beyond it (see ScrollAreaProps.edgeCues). */
+function EdgeCue({ side }: { side: "top" | "bottom" }) {
+  const top = side === "top";
+  return (
+    <div
+      aria-hidden="true"
+      data-scroll-cue={side}
+      style={{ height: CUE_HEIGHT }}
+      className={cx(
+        "pointer-events-none absolute inset-x-0 flex justify-center text-[18px] text-muted",
+        top ? "top-0 items-start bg-gradient-to-b from-surface from-55% to-surface/0" : "bottom-0 items-end bg-gradient-to-t from-surface from-55% to-surface/0",
+      )}
+    >
+      <Glyph name={top ? "chevronUp" : "chevronDown"} />
+    </div>
+  );
+}
+
 /**
  * Scroll container whose scrollbar overlays the content and never takes layout space: the native bar is hidden and
  * a slim thumb appears only when there is something to scroll, while scrolling, on hover and while dragging.
  */
-export function ScrollArea({ children, className, viewportClassName, ...rest }: ScrollAreaProps) {
+export function ScrollArea({ children, className, viewportClassName, edgeCues = false, style, ...rest }: ScrollAreaProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState<Thumb | null>(null);
+  const [more, setMore] = useState({ above: false, below: false });
   const [visible, setVisible] = useState(false);
   const hideTimer = useRef<number | undefined>(undefined);
   const drag = useRef<{ startY: number; startTop: number } | null>(null);
@@ -29,8 +57,12 @@ export function ScrollArea({ children, className, viewportClassName, ...rest }: 
     const ratio = el.clientHeight / el.scrollHeight;
     if (ratio >= 1 || el.scrollHeight === 0) {
       setThumb(null);
+      setMore((m) => (m.above || m.below ? { above: false, below: false } : m));
       return;
     }
+    const above = el.scrollTop > 1;
+    const below = el.scrollTop < el.scrollHeight - el.clientHeight - 1;
+    setMore((m) => (m.above === above && m.below === below ? m : { above, below }));
     const height = Math.max(28, el.clientHeight * ratio);
     const top = (el.scrollTop / (el.scrollHeight - el.clientHeight)) * (el.clientHeight - height);
     setThumb({ height, top });
@@ -90,10 +122,13 @@ export function ScrollArea({ children, className, viewportClassName, ...rest }: 
         }}
         // A scrollable area has to be reachable with the keyboard.
         tabIndex={thumb ? 0 : undefined}
+        style={edgeCues ? { scrollPaddingBlock: CUE_HEIGHT, ...style } : style}
         {...rest}
       >
         {children}
       </div>
+      {edgeCues && more.above ? <EdgeCue side="top" /> : null}
+      {edgeCues && more.below ? <EdgeCue side="bottom" /> : null}
       {thumb ? (
         <div
           role="presentation"

@@ -22,6 +22,7 @@ HalfCube befindet sich in früher Entwicklung. Dieses Handbuch ist noch unvollst
 - die Skizzenwerkzeuge zum Ändern (Stutzen, Verlängern, Unterbrechen, Abrunden, Fase, Verschmelzkurve, Versatz, Kopieren, Verschieben, Skalieren, Anordnung bearbeiten): das Protokoll mit Ellipsenbogen, Maß `offset` und Befehl `sketch.curveOps` (Kapitel 21), die Engine mit Schnittstellen, Näherung, Löser und Wächtern (22), die Ändern-Naht der App (23), der Regelkern (24) sowie Befehle, Feldfehler und Hinweise (25),
 - die Abhängigkeiten der Skizze (Block 3): die Arten `curvature` und `polygon`, `explain` und `proposals` mit `explained`, `dropped` und `proposalsCut`, die Nachprüfung nach dem Lösen (Kapitel 26), die Engine mit Krümmungsklasse, Erklärung, Vorschlägen und der Regel für Verbindungsstellen (27) und die App mit dem Register der Abhängigkeits-Werkzeuge, den Symbolen, der Automatik und der Diagnose (28),
 - die Körperschritte (Block 4): das Protokoll mit zwanzig neuen Schrittarten, der Feldgruppe `BodyOperation`, `GeomRef` und den Projektionen der Skizze (Kapitel 29), die Wege im Geometriekern (30) und die App mit einem Ordner je Art, dem Dialograhmen, der Werkzeugleiste, der Konstruktionsanzeige und den Projektionswerkzeugen (31).
+- die Konstruktion von Block 6: zwölf neue Methoden für Ebenen, Achsen und Punkte, das Koordinatensystem, Schnittpunkte, die Richtung beim Namen und das Verdicken aus Stücken (Kapitel 33),
 - Kopieren und Einfügen mit Strg + C und Strg + V: die Befehle `clipboard.copy` und `clipboard.paste` und ihre Regeln (Kapitel 32).
 
 Die Protokollversion, von der dieses Handbuch ausgeht, ist 9.
@@ -2522,7 +2523,9 @@ Mit Block 4 kamen zwanzig Schrittarten dazu: `revolve`, `sweep`, `loft`, `rib`, 
 | `solid/rib.json` | `RibFeature`, `WebFeature` | `rib_no_contact` |
 | `solid/emboss.json` | `EmbossFeature` | `emboss_outside_face`, `emboss_trimmed` |
 | `solid/thicken.json` | `ThickenFeature` | `thicken_failed` |
-| `construction/plane.json`, `axis.json`, `point.json` | `ConstructionPlaneFeature`, `ConstructionAxisFeature`, `ConstructionPointFeature` mit je einer Definition je Methode | |
+| `construction/plane.json`, `axis.json`, `point.json` | `ConstructionPlaneFeature`, `ConstructionAxisFeature`, `ConstructionPointFeature` mit je einer Definition je Methode (neun Ebenen, fünf Achsen, sechs Punkte, siehe 33.1) | `datum_point_beyond_curve` (Warnung) |
+| `construction/coordinate-system.json` | `CoordinateSystemFeature`, `CoordinateSystemAxesDefinition`, `CoordinateSystemThreePointsDefinition`, `CoordinateSystemGeomRef`, `CoordinateSystemPlaneRef` | |
+| `construction/path-position.json` | `PathPosition` mit `PathFractionPosition` und `PathDistancePosition` | |
 | `sketch/sketch-project.json` | `SketchProjection`, `ProjectionSource`, `WholeBodyRef`, `ProjectedOrigin` | `projection_empty` |
 
 Jede Art ist eine Variante der Union `Feature` mit `include: ["TimelineStep"]` und `type` als Konstante (6.2).
@@ -2546,9 +2549,10 @@ Körperbildende Arten nehmen `BodyOperation` mit `include` über. Sie sagt, was 
 - ein Ursprungselement (`OriginAxisRef`, `OriginPointRef`, eine Ursprungsebene),
 - ein Konstruktionsschritt (`ConstructionGeomRef`),
 - ein Teil eines Körpers über seinen dauerhaften Namen: Fläche, Kante, Ecke (`BodyFaceGeomRef`, `BodyEdgeGeomRef`, `BodyVertexGeomRef`),
-- ein Element einer Skizze: Kurve oder Punkt (`SketchCurveGeomRef`, `SketchPointGeomRef`).
+- ein Element einer Skizze: Kurve oder Punkt (`SketchCurveGeomRef`, `SketchPointGeomRef`),
+- ein Teil eines Koordinatensystems: Ebene, Achse oder Ursprung (`CoordinateSystemGeomRef` mit `step` und `part`).
 
-`ConstructionPlaneRef` ist die Ebene einer Skizze auf einer Konstruktionsebene; sie ist eine Variante von `PlaneRef`.
+`ConstructionPlaneRef` ist die Ebene einer Skizze auf einer Konstruktionsebene, `CoordinateSystemPlaneRef` die auf einer Ebene eines Koordinatensystems; beide sind Varianten von `PlaneRef`.
 
 Die Engine prüft einen Bezug in drei Stufen (`engine/src/features/geom_ref.hpp`), passend zu den drei Fragen des Neuaufbaus (7.3):
 
@@ -2556,7 +2560,7 @@ Die Engine prüft einen Bezug in drei Stufen (`engine/src/features/geom_ref.hpp`
 2. `geomNeeds`: Welche früheren Schritte der Bezug braucht (für `needs`).
 3. `resolveGeom` bei jedem Neuaufbau: Die Geometrie, wie die Schritte davor sie hinterlassen haben. Teile von Körpern werden über ihren dauerhaften Namen gefunden (Kapitel 8). Passt das Teil nicht zu dem, was der Schritt braucht, entsteht `reference_unsuitable`; fehlt es oder ist es mehrdeutig, `reference_lost` oder `reference_ambiguous`. Die Engine rät nie, was gemeint war.
 
-`datum_degenerate` meldet ein Konstruktionselement, das aus seinen Bezügen nicht entsteht: drei Punkte auf einer Geraden, eine Mittelebene aus zwei deckungsgleichen Ebenen oder eine Achse durch zwei Punkte am selben Ort.
+`datum_degenerate` meldet ein Konstruktionselement, das aus seinen Bezügen nicht entsteht. Der Grund steht im Feld `Problem.reason` als stabiler Name, nach dem die App ihren Satz wählt (nie nach dem englischen Text); die Zahlen des Satzes stehen in `values`. Die Namen (28): `axis_tilted_out_of_plane`, `axis_beside_plane`, `planes_identical`, `planes_parallel`, `points_coincide`, `points_collinear`, `axis_points_coincide`, `curve_in_plane`, `line_parallel_to_plane`, `curve_misses_plane`, `curve_misses_plane_unmeasured`, `crossing_number_too_large`, `point_at_curve_centre`, `point_no_foot_on_face`, `path_no_length`, `fraction_off_path`, `distance_off_path`, `position_not_found`, `plane_perpendicular_to_axis`, `three_planes_two_parallel`, `three_planes_parallel_to_line`, `curves_identical`, `curves_parallel`, `curves_skew`, `curves_miss`, `lines_skew`, `lines_identical` und `axes_nearly_parallel`. Ein Grund, den die Engine noch nicht benennt, kommt ohne `reason`; die App sagt dann den allgemeinen Satz des Codes. Die Texte stehen in `app/src/i18n/{de,en}/problem/datum.ts` unter `datum_degenerate_<reason>`.
 
 **Rollen, die es nur als Menge gibt.** Die Flächen der Nut eines modellierten Gewindes (`flank+`, `flank-`, `root`, `start`, `end`) kommen in Stücken, deren Zahl mit den Werten des Gewindes wechselt. Ein anderer Schritt darf sie darum nur als Menge nennen, mit dem Namen ohne Stücknummer (`threadSetName` in `app/src/document/kinds/thread.ts`; die App setzt ihn bei jedem Klick in der Ansicht, `storedFaceName` in `steps/common/part-name.ts`). Welche Rollen das sind, sagt `StepData::setOnlyRole` (`feature.hpp`). Ein einzelner Bezug darauf als Ebene, etwa für die Spirale, ist `reference_unsuitable` mit dem Feld `plane.face` (`geom_ref.cpp`, Test `coil_plane_test.cpp`); ein Stück, das es nicht gibt, bleibt `reference_lost`.
 
@@ -2595,9 +2599,10 @@ Was im Code steht, nicht der ursprüngliche Plan:
 | `thread` (modelliert) | Gewindegang aus der Schraubenlinie, dann `BRepAlgoAPI_Common` mit dem Körper | `thread_model.cpp`, `helix.cpp` |
 | `rib`, `web` | Eigener boolescher Weg, Wand für Wand. Nicht `BRepFeat_MakeLinearForm`: Mit einem Bogen beendet es den Prozess (gemessen im Spike) | `rib_ops.cpp` |
 | `emboss` | Platte mit der Tiefe, geschnitten mit einem Prisma: `BRepAlgoAPI_Common` | `emboss_ops.cpp` |
-| `thicken` | `BRepOffset_MakeOffset` im Verdickungsmodus mit Verbindungsart „Schnitt“; ein Wert über dem Krümmungsradius wird vorher gefunden und als `thicken_failed` abgelehnt, weil der Kern sonst einen falschen Körper ohne Fehler liefert | `thicken_ops.cpp` |
+| `thicken` | `BRepOffset_MakeOffset` im Verdickungsmodus mit Verbindungsart „Schnitt“; vorher prüft `thicken_net.cpp` Kanten und Ecken der gewählten Flächen, und ein Wert über dem Krümmungsradius oder ein Fall, den der Kern nicht kann, wird als `thicken_failed` abgelehnt, weil der Kern sonst einen falschen Körper ohne Fehler liefert. Flächen, die in einem Winkel aneinanderstoßen, baut `thicken_pieces.cpp` aus Stücken (33.6) | `thicken_ops.cpp`, `thicken_net.cpp`, `thicken_pieces.cpp` |
 | `pattern`, `mirror` | Kopien mit `gp_Trsf` (30.1) | `replicate.cpp`, `pattern_ops.cpp`, `mirror_ops.cpp` |
-| `constructionPlane`, `constructionAxis`, `constructionPoint` | Reine Geometrie, kein Körper | `construction_*.cpp` |
+| `constructionPlane`, `constructionAxis`, `constructionPoint` | Reine Geometrie, kein Körper; eine Datei je Methode (33.2) | `construction_def_<methode>.cpp`, `datum_geometry.cpp`, `curve_contacts.cpp` |
+| `coordinateSystem` | Reine Geometrie: Ursprung und drei Achsen (33.4) | `coordinate_system.cpp` |
 | Projektionen der Skizze | `project`: Kante exakt, Fläche als ihre Kanten; `silhouette`: Umriss über `HLRBRep_Algo`; `intersect`: `BRepAlgoAPI_Section` | `sketch_project.cpp` |
 
 `thread_model.cpp`, `helix.cpp` und `sketch_project.hpp` erklären im Kopf, warum sie so gebaut sind und welche Fälle gemessen wurden.
@@ -2630,13 +2635,13 @@ Ein verlorener Bezug zeigt der Rahmen als Zeile „Bezug verloren“ mit „Neu 
 
 ## 31.3 Werkzeugleiste und Symbole
 
-Jeder Beschreiber hat einen `toolbar`-Eintrag mit Gruppe, `rank`, `button` und `repeatable` (12.2, Kapitel 16). Die Gruppe `create` hat in dieser Version vier Knöpfe (`MAX_GROUP_BUTTONS`): Skizze (`rank` 10), Extrudieren (20), Drehen (30) und Bohrung (40). Die übrigen stehen im Menü, nach `rank` geordnet: Entlang Pfad 45, Erhebung 50, Quader bis Torus 60 bis 63, Spirale 70, Leitung 71, Muster 75, Spiegeln 77, Rippe 80, Steg 81, Prägen 85, Gewinde 90, Verdicken 95. Die Konstruktionswerkzeuge stehen in `screens/main/toolbar/construction.ts`, Gruppe `construct`: eine Methode je Werkzeug, mit dem Knopf „Ebene versetzt“. `toolbar/planned.ts` hält nur noch die Werkzeuge, die es noch nicht gibt: heute Abrunden.
+Jeder Beschreiber hat einen `toolbar`-Eintrag mit Gruppe, `rank`, `button` und `repeatable` (12.2, Kapitel 16). Die Gruppe `create` hat in dieser Version vier Knöpfe (`MAX_GROUP_BUTTONS`): Skizze (`rank` 10), Extrudieren (20), Drehen (30) und Bohrung (40). Die übrigen stehen im Menü, nach `rank` geordnet: Entlang Pfad 45, Erhebung 50, Quader bis Torus 60 bis 63, Spirale 70, Leitung 71, Muster 75, Spiegeln 77, Rippe 80, Steg 81, Prägen 85, Gewinde 90, Verdicken 95. Die Konstruktionswerkzeuge stehen in `screens/main/toolbar/construction.ts`, Gruppe `construct`: eine Methode je Werkzeug, mit dem Knopf „Ebene versetzt“ (`rank` 10); im Menü folgen Ebene im Winkel 20, Mittelebene 30, tangential 31, tangential im Winkel 32, lotrecht zur Kurve 33, durch zwei Geraden 34, durch drei Punkte 35, entlang Pfad 36, dann die Achsen (40, 50, 55, 56, 57) und die Punkte (60 bis 65). Das Koordinatensystem steht in `toolbar/coordinate-system.ts` (`rank` 70). `toolbar/planned.ts` hält nur noch die Werkzeuge, die es noch nicht gibt: heute Abrunden.
 
 Jede Art hat ein eigenes Symbol (`glyph`, die Zeichnungen unter `app/src/ui/glyphs/`). Hängt das Symbol davon ab, wie ein einzelner Schritt gemacht ist, gibt `glyphOf(feature)` im Beschreiber es an, und `glyphOfStep` in `steps/registry.ts` fragt zuerst danach: Das Muster hat je Anordnung eines (`steps/pattern/glyphs.ts`: rechteckig, rund, entlang eines Pfads), die Konstruktionsebene je Methode.
 
 ## 31.4 Konstruktionsanzeige und Baum
 
-`app/src/viewport/construction.ts` bestimmt als reine Funktionen, aus welchen Linien und Flächen eine Konstruktionsebene, -achse und ein -punkt bestehen und in welcher Farbe (Linienart `datum`) in den drei Zuständen Ruhe, Zeiger und Auswahl; `three-construction.ts` bringt das auf den Bildschirm, `construction-pick.ts` und `construction-extent.ts` liefern das Wählen und die Größe. Der Baum (`screens/main/tree-model.ts`) hat den Ordner `folder:construction` mit einem Auge, das alle ein- und ausblendet, und je einer Zeile je Schritt.
+`app/src/viewport/construction.ts` bestimmt als reine Funktionen, aus welchen Linien und Flächen eine Konstruktionsebene, -achse und ein -punkt bestehen und in welcher Farbe (Linienart `datum`) in den drei Zuständen Ruhe, Zeiger und Auswahl; `three-construction.ts` bringt das auf den Bildschirm, `construction-pick.ts` und `construction-extent.ts` liefern das Wählen und die Größe. Der Baum (`screens/main/tree-model.ts`) hat den Ordner `folder:construction` mit einem Auge, das alle ein- und ausblendet, und je einer Zeile je Schritt. Ein Koordinatensystem hat sieben Teilzeilen (drei Ebenen, drei Achsen, Ursprung) und ein Auge für das ganze System; ein Klick auf eine Zeile der Konstruktion hebt sie in der Ansicht hervor. Die Zeichnung des Koordinatensystems steht in `viewport/coordinate-system-view.ts` und `CoordinateSystemLabels.tsx`, die Ringe der Schnittpunkte in `crossing-marks.ts` und `CrossingLabels.tsx`.
 
 ## 31.5 Projektionswerkzeuge
 
@@ -2712,3 +2717,80 @@ Nur im Fenster entstehen außerdem „der Zeiger steht nicht über der Ansicht�
 `clipboardKeyAction` entscheidet, wie bei der Leertaste (Kapitel 16): Nur mit dem Fokus auf der Seite oder in der 3D-Ansicht, nie in einem Textfeld, einer Auswahlliste, einem Menü oder einem Dialog; `Strg` oder `Cmd` genau eines, `Umschalt` und `Alt` (auch AltGr) machen ein anderes Kürzel; eine gehaltene Taste fügt nur einmal ein; Ereignisse eines früheren Handlers und einer Eingabemethode gehören nie uns. Das Fenster liest die Auswahl erst beim Druck, nie beim Zeichnen. Ein eingefügter Körper bleibt in Ansicht, Baum und Zeitleiste gewählt (`select`, `selectStep`). Die Markierung der Zielfläche bleibt `MARK_MS` (2,5 s) oder bis zum nächsten Mausdruck oder Tastendruck; ein Hinweis bleibt `NOTICE_MS` (5 s).
 
 Tests: `tests/unit/clipboard/`, `tests/unit/commands/clipboard.test.ts` und `tests/unit/engine/clipboard-engine.test.ts`.
+
+# 33 Konstruktion: Block 6 (Ebenen, Achsen, Punkte, Koordinatensystem)
+
+Block 6 brachte zwölf Konstruktionsmethoden und das Koordinatensystem dazu. Das Protokoll blieb bei Version 9 und `documentFormat` bei 2. Alles hier steht im Code; wo etwas nicht geprüft ist, sagt es der Text.
+
+## 33.1 Methoden im Protokoll
+
+Jede Methode ist eine Variante der Definitionsunion (`kind` ist die Marke) in `protocol/parts/construction/`:
+
+| Art | Neue Methoden (`kind`) |
+|---|---|
+| `constructionPlane` | `tangent` (`face`, `point`), `tangentAngle` (`face`, `plane`, `angle`), `normalToCurve` (`curve`, `point`), `twoLines` (`line1`, `line2`), `planeAlongPath` (`path`, `position`, `flip`) |
+| `constructionAxis` | `normalToFace` (`face`, `point`), `twoPlanes` (`plane1`, `plane2`) |
+| `constructionPoint` | `at` (`point`), `twoCurves` (`curve1`, `curve2`, `which`), `threePlanes` (`planes`), `curvePlane` (`curve`, `plane`, `which`), `pointAlongPath` (`path`, `position`, `flip`) |
+| `coordinateSystem` | `axes` (`origin`, `xAxis`, `second`, `secondAxis`, `flipX`, `flipSecond`) und `threePoints` (`origin`, `xPoint`, `planePoint`) |
+
+- **Pfad:** `PathPosition` ist eine Union mit der Marke `mode`: `fraction` (Anteil 0 bis 1 der Länge der Kette) oder `distance` (mm vom Anfang). `flip` dreht die Kette um, bevor gemessen wird. Die Kette ist eine Liste von `GeomRef` (Skizzenkurven und Körperkanten). Mehrere Kurven laufen in ihrer Reihenfolge, eine einzelne in ihrer eigenen Richtung, eine geschlossene beginnt an ihrer Naht. Werte außerhalb sind `datum_degenerate` mit den Gründen `fraction_off_path`, `distance_off_path` und `path_no_length`.
+- **`which`** zählt ab 0 entlang der ersten Kurve, der Dialog zählt ab 1. Der Schritt meldet in `StepStatus.datum.crossings`, wie viele Schnittpunkte es gibt (`twoCurves` und `curvePlane`; sonst fehlt das Feld). Ein `which` darüber ist `datum_degenerate` mit `crossing_number_too_large`; die Werte `count` und `crossing` nennen beide Zahlen.
+- **Warnung:** Liegt der Punkt bei `normalToCurve` hinter dem Ende der Kurve, baut die Engine die Ebene im Endpunkt, senkrecht zur Kurve, und meldet `datum_point_beyond_curve`. Das ist eine Warnung: Der Schritt hat den Zustand `warning` (`StepStatus.state`), nicht `error`, und `values.distance` nennt den Abstand in mm.
+- **Koordinatensystem:** `StepStatus.frame` führt bei einem gelungenen `coordinateSystem`-Schritt Ursprung (`origin`) und Achsen (`u` = X, `v` = Y, `normal` = Z). Bezüge auf ein Teil gehen über `CoordinateSystemGeomRef` (`step`, `part`: Ebenen `xy`, `xz`, `yz`, Achsen `x`, `y`, `z`, der Ursprung); als Ebene einer Skizze, eines Grundkörpers oder einer Spirale über `CoordinateSystemPlaneRef`. Dessen Rahmen ist der der gleichnamigen Ursprungsebene, in das System übertragen.
+
+## 33.2 Engine: eine Datei je Methode
+
+`engine/src/features/construction_def_<methode>.cpp` löst die Bezüge auf (`geom_ref.hpp`), reicht Flächen, Kanten und Ebenen an `datum_geometry.cpp` und liefert das Ergebnis oder `datum_degenerate`; angemeldet sind sie in `construction_defs.cpp` (`construction_defs.hpp` erklärt den Vertrag). `construction_ops.cpp` hat die gemeinsamen Maße: Die Länge, unter der zwei Orte als einer gelten, ist `kLinearTolMm` (1e-6 mm). `datum_geometry.cpp` ist reine Geometrie ohne Dokument, damit `datum_geometry_test.cpp` sie einzeln prüft; seine Funktionen sagen nur, was der Kern fand, und die aufrufende Definition macht daraus Grund und Zahlen.
+
+Das Lot auf eine Fläche (`tangent`, `normalToFace`): Ebene, Zylinder, Kegel, Kugel und Torus zählen mit ihrer ganzen Fläche ohne Rand, andere Flächen nur im eigenen Parameterbereich. Das Lot gilt nur, wenn die Linie vom Fußpunkt zum Punkt senkrecht auf der Fläche steht (Toleranz `kLinearTolMm`); ein Kernergebnis am Rand einer Freiformfläche wird so abgelehnt. Kein Fußpunkt oder keine Normale (Punkt auf der Achse eines Zylinders oder Kegels, Mitte einer Kugel, Spitze eines Kegels) ist `point_no_foot_on_face`.
+
+`curve_length.cpp` (unter `engine/src/kernel/`) misst die Länge einer Kette; `planeAlongPath` und `pointAlongPath` rechnen damit Anteil und Abstand um.
+
+## 33.3 Schnittpunkte zählen
+
+`curve_contacts.cpp` liefert jeden Ort, an dem eine Kurve eine andere Kurve oder eine Ebene trifft, genau einmal. Die Nummer eines Schnittpunkts muss stabil sein: Ein übersehener Ort verschiebt alle späteren Nummern, und die Abstandsfunktion des Kerns übersieht Orte bei welligen Kurven. Darum rät das Verfahren nicht:
+
+1. Die Kurven werden halbiert. Für jedes Stück ist ausgerechnet, wie weit es höchstens von der Geraden zwischen seinen Enden abweicht (Pole eines Splines, Biegung eines Kegelschnitts).
+2. Paare, deren Streifen zu weit auseinanderliegen, scheiden aus.
+3. Was bleibt, wird von jedem Paar aus gesucht, das sich von geraden Stücken nicht mehr unterscheiden lässt.
+
+**Was als ein Ort zählt:** ein Stück der ersten Kurve, das ganz höchstens `tol` (`kLinearTolMm`) von der anderen entfernt liegt. Zwei Kurven, die sich nur berühren, ein wenig überlappen oder um weniger als `tol` verfehlen, ergeben **einen** Ort, und zwar die Mitte dieses Stücks. Geht die erste Kurve auf die andere Seite, ist der Ort der Schnittpunkt selbst. Die Reihenfolge ist die entlang der ersten Kurve, in der Richtung, die sie unter ihrem Namen behält (33.5). Kurven, die ganz aufeinander liegen, und eine Kurve in der Ebene sind `curves_identical` und `curve_in_plane`.
+
+Jede Kurve zählt als die **ganze** Kurve, von der sie ein Stück ist. Linien und Kreise werden über ihr Ende hinaus verlängert, Ellipsen und Splines nur so weit, wie sie reichen. So behält ein Schnittpunkt seine Nummer, wenn ein Schritt davor ein Ende abschneidet. Windschiefe Linien haben keinen Schnittpunkt (`curves_skew`, `lines_skew`); die Engine nimmt nicht den Punkt der größten Nähe.
+
+**Nicht geprüft:** ob die Nummern bei zwei geschlossenen Kurven mit mehreren Treffern und bei geschlossenen, welligen Splines mit mehreren Eintritten stabil bleiben, wenn sich die Form ändert. Das Handbuch sagt das offen (9.30, „Grenzen“).
+
+## 33.4 Das Koordinatensystem
+
+`coordinate_system.cpp` baut den Rahmen. Bei `axes` bleibt die X-Achse genau die gegebene Richtung (mit `flipX` umgekehrt); die zweite Achse (`second`: `y` oder `z`) wird nach dem Verfahren von Gram-Schmidt senkrecht zu X gestellt, die dritte ergibt sich aus beiden nach der Rechte-Hand-Regel. Liegen X und die zweite Achse weniger als 1° auseinander (in jeder Richtung), ist das `axes_nearly_parallel`. Bei `threePoints` läuft X vom Ursprung zu `xPoint`, und `planePoint` legt die XY-Ebene und die Seite von Y fest; drei Punkte auf einer Geraden sind `points_collinear`, zwei am selben Ort `points_coincide`.
+
+Die App (`app/src/steps/coordinateSystem/`) hat einen eigenen Dialog, weil er mehr Felder und die Wahl der Art hat. Der Schalter `COORDINATE_SYSTEM_READY` in `ready.ts` ist an, und `commands.ts` dort lehnt den Befehl mit `not_ready` ab, solange er aus ist. Die zwölf Methoden hängen an den Listen in `steps/construction-common/ready-planes.ts`, `ready-axes.ts` und `ready-points.ts` (alle eingetragen): Eine Methode, die dort fehlt, lässt die Werkzeugleiste weg, und `use-datum-step.tsx` startet sie nicht.
+
+Die Ebenen eines Koordinatensystems zeichnet die Ansicht nur beim Zeigen, bei Auswahl oder wenn ein Werkzeug eine Ebene verlangt (`viewport/coordinate-system-view.ts`). Skizze, Grundkörper und Spirale auf einer Ebene des Systems nehmen dessen Ursprung als Nullpunkt; eine solche Skizze zeigt keine projizierte Geometrie von Körperflächen.
+
+## 33.5 Die Richtung bleibt beim Namen
+
+Eine Achse oder Kette hat zwei Richtungen, und der Kern hält keine davon beim Namen. Eine Kante hat die Richtung, die ihr der Schritt gab, der sie machte; ein Zusammenfassen (`ShapeUpgrade_UnifySameDomain`), ein Versatz oder ein Schnitt wählt eine neue. Darum wird die Richtung **mit dem Namen** gehalten (`Named::against`), und die Geometrie des Kerns wird nicht umgedreht:
+
+- `naming/edge_direction.*`: Eine Kante, die ihren Namen behält, behält ihre Richtung (`carriedAgainstCurve`). Eine Kante, die ein Schritt neu macht, läuft so, wie ihre erste Fläche nach Namen sie umläuft (`directByFaces`: gegen den Uhrzeigersinn von außen gesehen, das Material links). Eine Naht behält die Richtung ihrer Kurve.
+- `naming/face_direction.*`: dasselbe für die Achse einer runden Fläche. Die Wand, die eine Extrusion aus einem Kreis oder Bogen macht, läuft nach der Rechte-Hand-Regel um die Normale der Skizze, gleich in welche Richtung extrudiert wurde. Die Fläche einer Drehung läuft wie die Achse, um die sie entstand; eine Rundung oder Fase wie die Kante.
+
+Gebraucht wird das für die Richtung von `axisThroughFace` und `axisAlongEdge`, Anfang und Richtung eines Pfads, die Nummer eines Schnittpunkts, die X-Richtung eines Koordinatensystems, die Richtung eines Musters und den Anfang einer Rundung mit wechselndem Radius. Eine Regel „Seite einer festen Richtung“ hätte einen Ort, an dem sie die Seite wechselt, und eine immer weiter gekippte Achse kommt dort an.
+
+## 33.6 Verdicken aus Stücken
+
+`thicken_ops.cpp` fragt für zusammenhängende Flächen zuerst den Kern (`BRepOffset_MakeOffset`, Verbindungsart „Schnitt“). Wo zwei gewählte Flächen in einem Winkel aneinanderstoßen, muss die Gehrung dort enden, wo der Rand der Menge die Kante kreuzt. Das kann der Kern nur, wenn beide Randwände in einer Ebene liegen; sonst liefert er keinen Körper oder einen ungültigen, läuft ohne Ende oder beendet den Prozess (eine versetzte Kante an einem Kreis bleibt ohne Ecke, und die allgemeine Verschmelzung liest eine Liste, die es nicht gibt). Deshalb gilt:
+
+- **Vorher prüfen** (`thicken_net.cpp`, `endsFit`): Der Kern wird nicht gefragt, wo seine Antwort falsch wäre: eine Kante, die auf null schrumpft und sich umdreht, ein Rand, der an ein Loch stößt, Wände in einer Ebene mit Flächen auf beiden Seiten. Zwei Flächen, die enger als etwa 2,6° gefaltet sind, haben eine Gehrung, die davonläuft, und werden abgelehnt.
+- **Aus Stücken** (`thicken_pieces.cpp`): Die Menge wird an den Kanten, wo zwei Flächen in einem Winkel stoßen, in Teile geschnitten, jedes Teil für sich vom Kern verdickt und die Teile werden verschmolzen. Wo sie auseinanderstehen, füllt die Gehrung die Lücke (ihr Querschnitt, an der Kante entlang gezogen); wo sie sich überlappen, ist die Verschmelzung die Gehrung. Wo drei ebene Flächen an einer Ecke mit Lücke zusammenkommen, wird die Ecke bis zu den drei Versatzebenen gefüllt. Das ist genau für eine gerade Kante zwischen ebenen Flächen und für eine Kreiskante zwischen Flächen um ihre Achse (Ebene, Zylinder, Kegel); jede andere Kante wird abgelehnt.
+- **Volumenprobe:** Das Volumen des Ergebnisses wird mit der Summe der Teile minus dem Gemeinsamen verglichen. Teile, die an anderer Stelle ineinanderreichen oder sich nur zum Teil überlappen, scheitern daran.
+
+Die Meldung ist `thicken_failed` mit dem Grund im Text; die App zeigt den Kasten „Vorschau nicht möglich“. Freiform- und Torusflächen kann `thicken_net.cpp` nicht vollständig vorab prüfen (Handbuch 9.29).
+
+## 33.7 App: Dialog, Blätterleiste, Warnung
+
+- `construction-common/methods.ts` ist die Tabelle der Methoden: Felder, Auswahlregeln, Symbole und Werkzeugleiste je `kind`. `datum-dialog.ts` baut daraus den Dialog (Felder, Zeile mit dem nächsten Schritt, Kasten); `pick.ts` und `commands.ts` nehmen Klicks in der Ansicht und im Baum an, `use-datum-step.tsx` hält den Schritt im Dialog.
+- `crossing-model.ts` rechnet die Blätterleiste (Feld „Schnittpunkt“, „3 von 10“, im Kreis) und `viewport/crossing-marks.ts` die Ringe der Ansicht; markiert wird nur der gewählte. Vor der ersten Antwort der Engine steht „1 von –“, und die Pfeile sind aus.
+- Die Warnung zeigt der Kasten mit `ErrorNotice` im Ton `warning`; die Überschrift ist `<warnedTitle>: <erster Satz>`, der Code `HC-CONSTRUCT-DATUM_POINT_BEYOND_CURVE`. Er sperrt OK nicht. In der Zeitleiste sitzt ein Dreieck an der Ecke des Schritts (`timeline-warning-mark`), im Baum steht eins hinter der Zeile; beide haben die Warnfarbe des Farbthemas.
+- Lange Menüs blenden ihren Rand aus und zeigen einen Pfeil (`ui/ScrollArea.tsx`).
+- Tests der App: `tests/unit/steps/construction-*.test.ts`, `coordinate-system-*.test.ts`, `coordinateSystem.test.ts` und `datum-confirm.test.ts`; der Engine: `engine/tests/unit/features/datum_geometry_test.cpp`, `coordinate_system_*_test.cpp`, `thicken_*_test.cpp` und `curve_length_test.cpp`; die Dialoge gegen die echte Engine: `tests/e2e/specs/construction-*.spec.ts`.

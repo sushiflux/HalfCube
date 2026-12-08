@@ -4,6 +4,7 @@
 #include "features/combine_ops.hpp"
 #include "features/feature.hpp"
 #include "features/planar_faces.hpp"
+#include "kernel/curve_length.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/shape_tools.hpp"
@@ -24,7 +25,6 @@
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
-#include <GCPnts_AbscissaPoint.hxx>
 #include <GeomAPI_ProjectPointOnCurve.hxx>
 #include <GeomLib_IsPlanarSurface.hxx>
 #include <GeomProjLib.hxx>
@@ -92,8 +92,7 @@ struct Piece {
 using Loop = std::vector<Piece>;
 
 double lengthOf(const TopoDS_Edge& edge) {
-    const BRepAdaptor_Curve c(edge);
-    return GCPnts_AbscissaPoint::Length(c, c.FirstParameter(), c.LastParameter());
+    return kernel::curveLength(BRepAdaptor_Curve(edge));
 }
 
 gp_Pnt startOf(const Piece& p) { return BRep_Tool::Pnt(TopExp::FirstVertex(p.edge, true)); }
@@ -166,9 +165,9 @@ std::pair<Piece, Piece> splitAt(const Piece& p, double t) {
 std::pair<Piece, Piece> splitAlong(const Piece& p, double along) {
     const BRepAdaptor_Curve c(p.edge);
     const bool reversed = p.edge.Orientation() == TopAbs_REVERSED;
-    GCPnts_AbscissaPoint a(c, reversed ? -along : along, reversed ? c.LastParameter() : c.FirstParameter());
-    if (!a.IsDone()) throw Standard_Failure("a place on a section's outline was not found by its arc length");
-    return splitAt(p, a.Parameter());
+    const std::optional<double> t = kernel::parameterAtLength(c, reversed ? -along : along, reversed ? c.LastParameter() : c.FirstParameter());
+    if (!t) throw Standard_Failure("a place on a section's outline was not found by its arc length");
+    return splitAt(p, *t);
 }
 
 void rotateTo(Loop& loop, std::size_t first) { std::rotate(loop.begin(), loop.begin() + static_cast<std::ptrdiff_t>(first), loop.end()); }

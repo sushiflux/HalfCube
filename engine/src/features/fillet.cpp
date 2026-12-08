@@ -14,11 +14,10 @@
 //     radius flat at both ends of the chain (Law_Interpol with zero slopes in ChFiDS_FilSpine), so "linear" from 2 to 5 on one edge is an
 //     S-shaped change from 2 to 5, not a straight one. Where a chain has several edges, every edge gets the radii at its own ends (and the
 //     support points inside it), so the change follows the whole chain.
-//   - The start of a chain is where the kernel starts it: the first edge of the set on that chain is the kernel's first edge, in its own
-//     direction (the direction of its curve, ChFi3d_FilBuilder::Add stores it FORWARD), and the chain is continued from there both ways.
-//     So the start is the end of the chain reached by walking back from the start of that edge, and on a closed chain the start of that
-//     edge. This depends only on the edge's name and how its curve runs, never on the order the kernel finds the faces in, so it stays the
-//     same when the model is edited; the dialog can reverse the radius law instead of the chain.
+//   - The start of a chain is the end reached by walking back from the start of the first edge of the set on it, and on a closed chain the
+//     start of that edge, in the direction the edge runs (naming/edge_direction.hpp), so it stays the same when the model is edited; the
+//     dialog can reverse the radius law instead of the chain. The kernel starts its chain the same way but takes the edge along its curve
+//     (ChFi3d_FilBuilder::Add stores it FORWARD), so where the edge runs against its curve the law is turned round (turnedLaw).
 //   - A closed chain has one point that is its start and its end, so a variable radius there needs the same radius at both
 //     (fillet_loop_radius); the kernel would silently put the start radius at the end otherwise.
 //   - It reports success for some results that are not fillets: every result is checked by BRepCheck_Analyzer, and here also against the
@@ -35,6 +34,7 @@
 #include "features/geom_ref.hpp"
 #include "features/kind_stub.hpp"
 #include "features/modify_body.hpp"
+#include "kernel/curve_length.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/document.hpp"
 #include "model/shape_tools.hpp"
@@ -48,7 +48,6 @@
 #include <BRep_Tool.hxx>
 #include <Geom_Surface.hxx>
 #include <ChFi3d.hxx>
-#include <GCPnts_AbscissaPoint.hxx>
 #include <NCollection_Array1.hxx>
 #include <NCollection_IndexedDataMap.hxx>
 #include <NCollection_List.hxx>
@@ -163,13 +162,13 @@ std::vector<TopoDS_Face> facesOf(const TopoDS_Edge& edge, const EdgeFaces& ances
 }
 
 double edgeLength(const TopoDS_Edge& edge) {
-    BRepAdaptor_Curve curve(edge);
-    return GCPnts_AbscissaPoint::Length(curve);
+    return kernel::curveLength(BRepAdaptor_Curve(edge));
 }
 
 // What one builder holds: the contours it made, each with the set it was made for.
 struct Contours {
-    std::vector<std::size_t> set;  // set[c - 1]: the set of the contour c
+    std::vector<std::size_t> set;            // set[c - 1]: the set of the contour c
+    std::vector<const model::Named*> first;  // first[c - 1]: the edge of the set the contour c was started with
 };
 
 // Puts the edges of set s into the builder. An edge whose chain the set has already is skipped; an edge on the chain of another set, an
@@ -205,13 +204,39 @@ std::optional<protocol::Problem> addSet(BRepFilletAPI_MakeFillet& mk, std::size_
                                   "; its two faces meet smoothly there, so there is no corner to round.",
                               step, s);
         contours.set.resize(static_cast<std::size_t>(mk.NbContours()), s);
+        contours.first.resize(static_cast<std::size_t>(mk.NbContours()), named);
     }
     return std::nullopt;
 }
 
+// The law along the kernel's chain when its first edge runs against its curve: the kernel then walks the chain the other way round. On an
+// open chain t becomes 1 - t. On a closed one both start at the first edge, at its two ends: firstEnd is the kernel's t where that edge
+// ends, which is where the law starts.
+SetLaw turnedLaw(const SetLaw& law, bool closed, double firstEnd) {
+    SetLaw out = law;
+    out.knots.clear();
+    if (!closed) {
+        for (auto k = law.knots.rbegin(); k != law.knots.rend(); ++k) out.knots.emplace_back(1.0 - k->first, k->second);
+        return out;
+    }
+    const double seam = law.at(firstEnd);
+    for (const auto& [t, radius] : law.knots) {
+        double at = firstEnd - t;
+        if (at < 0.0) at += 1.0;
+        if (at > 0.0 && at < 1.0) out.knots.emplace_back(at, radius);
+    }
+    std::sort(out.knots.begin(), out.knots.end());
+    // The start and the end of the law are one place.
+    out.knots.erase(std::unique(out.knots.begin(), out.knots.end(), [](const auto& a, const auto& b) { return b.first - a.first < 1e-12; }), out.knots.end());
+    out.knots.insert(out.knots.begin(), {0.0, seam});
+    out.knots.emplace_back(1.0, seam);
+    return out;
+}
+
 // Sets the radius law of the contour c on every edge of it. A constant law is one radius per edge; a variable one gives every edge the radii
 // at its own ends and the knots inside it, as support points from 0 (where the edge starts along the chain) to 1.
-std::optional<protocol::Problem> applyLaw(BRepFilletAPI_MakeFillet& mk, int c, const SetLaw& law, std::size_t s, const std::string& step, const std::string& what) {
+std::optional<protocol::Problem> applyLaw(BRepFilletAPI_MakeFillet& mk, int c, const SetLaw& law, const model::Named& first, std::size_t s, const std::string& step,
+                                          const std::string& what) {
     const int n = mk.NbEdges(c);
     if (!law.variable) {
         for (int j = 1; j <= n; ++j) mk.SetRadius(law.radius, c, j);
@@ -228,15 +253,24 @@ std::optional<protocol::Problem> applyLaw(BRepFilletAPI_MakeFillet& mk, int c, c
         lengths.push_back(edgeLength(mk.Edge(c, j)));
         total += lengths.back();
     }
+    SetLaw along = law;
+    if (first.against && total > 0.0) {
+        double firstEnd = 0.0;
+        for (int j = 1; j <= n; ++j) {
+            firstEnd += lengths[static_cast<std::size_t>(j - 1)];
+            if (mk.Edge(c, j).IsSame(first.shape)) break;
+        }
+        along = turnedLaw(law, mk.Closed(c), std::min(1.0, firstEnd / total));
+    }
     double from = 0.0;
     for (int j = 1; j <= n; ++j) {
         const double len = lengths[static_cast<std::size_t>(j - 1)];
         const double t0 = total > 0.0 ? from / total : 0.0;
         const double t1 = total > 0.0 ? (from + len) / total : 1.0;
-        std::vector<gp_Pnt2d> points{gp_Pnt2d(0.0, law.at(t0))};
-        for (const auto& [t, r] : law.knots)
+        std::vector<gp_Pnt2d> points{gp_Pnt2d(0.0, along.at(t0))};
+        for (const auto& [t, r] : along.knots)
             if (t > t0 && t < t1) points.emplace_back((t - t0) / (t1 - t0), r);
-        points.emplace_back(1.0, law.at(t1));
+        points.emplace_back(1.0, along.at(t1));
         NCollection_Array1<gp_Pnt2d> array(1, static_cast<int>(points.size()));
         for (std::size_t k = 0; k < points.size(); ++k) array(static_cast<int>(k) + 1) = points[k];
         mk.SetRadius(array, c, j);
@@ -260,7 +294,7 @@ Prepared prepare(const TopoDS_Shape& shape, const std::vector<std::size_t>& whic
         if ((out.problem = addSet(*out.mk, s, in.parts[s], laws[s], ancestors, out.contours, step, what))) return out;
     for (int c = 1; c <= out.mk->NbContours(); ++c) {
         const std::size_t s = out.contours.set[static_cast<std::size_t>(c - 1)];
-        if ((out.problem = applyLaw(*out.mk, c, laws[s], s, step, what))) return out;
+        if ((out.problem = applyLaw(*out.mk, c, laws[s], *out.contours.first[static_cast<std::size_t>(c - 1)], s, step, what))) return out;
     }
     return out;
 }

@@ -1,10 +1,9 @@
-// The step kind "coordinateSystem": an origin with three perpendicular axes and the three planes between them, which later steps use one
-// by one and sketches lie on. No body; what it needs is answered by its rules (document/kinds/coordinateSystem.ts).
-//
-// The seam of Block 6 (P1-B6) registers the kind so a document with it loads and shows in the tree and the timeline; the engine does not
-// build it yet (unsupported_feature). Block 6 package 6d adds its tool, its commands, its dialog (ui.tsx), its texts and its own symbol;
-// until then it shows the symbol of the origin.
+// The step kind "coordinateSystem": an origin with three perpendicular axes and the three planes between them, which later steps use one by one
+// and sketches lie on. No body; where it lies is what the engine reports in StepStatus.frame, and what it needs is answered by its rules
+// (document/kinds/coordinateSystem.ts). Its tool is a tool of the register (screens/main/toolbar/coordinate-system.ts).
 import type { CoordinateSystemFeature } from "../../document/types.ts";
 import { defineStepFromRules } from "../from-rules.ts";
+import { defineCoordinateSystemCommands } from "./commands.ts";
+import { COORDINATE_SYSTEM_GLYPH } from "./glyph.ts";
 
-export default defineStepFromRules<CoordinateSystemFeature>("coordinateSystem", "origin");
+export default defineStepFromRules<CoordinateSystemFeature>("coordinateSystem", COORDINATE_SYSTEM_GLYPH, { defineCommands: defineCoordinateSystemCommands });

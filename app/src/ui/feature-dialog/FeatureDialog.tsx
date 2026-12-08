@@ -15,7 +15,7 @@ import { ErrorNotice, ErrorNoticeReserve, type ErrorNoticeReserveText } from "..
 import { Glyph, type GlyphName } from "../Glyph.tsx";
 import { NotchFrame, NOTCH_BUTTON } from "../NotchFrame.tsx";
 import { ScrollArea } from "../ScrollArea.tsx";
-import { CheckField, ChoiceField, ColumnsRow, FieldRow, HeadingRow, NumberField, OperationField, PairField, PickField, SelectField, SetsField, TargetsField, TextField, ValueRow } from "./fields.tsx";
+import { BrowseField, CheckField, ChoiceField, ColumnsRow, FieldRow, HeadingRow, NumberField, OperationField, PairField, PickField, SelectField, SetsField, TargetsField, TextField, ValueRow } from "./fields.tsx";
 import { failureBlocks, type FeatureFailure } from "./failure.ts";
 import { placeHint, type HintPlace } from "./hint-place.ts";
 import { confirmsOnKey, useTakeKeyboard } from "./keys.ts";
@@ -71,6 +71,8 @@ function Control({ field, input, api, hint }: { field: Exclude<FieldSpec, { type
       return <ChoiceField spec={field} api={api} />;
     case "select":
       return <SelectField spec={field} />;
+    case "browse":
+      return <BrowseField spec={field} describedBy={hint} />;
     case "value":
       return <ValueRow spec={field} />;
     case "check":
@@ -255,6 +257,11 @@ export interface FeatureDialogPanelProps {
   children: ReactNode;
   /** A failure of the command (failure.ts): shown as a short headline with the code, and the reason as the first block behind the arrow. */
   failure?: FeatureFailure | null;
+  /**
+   * A step that built with a remark (state "warning"): the same card as a failure, with the warning colour and the warning triangle, and the same
+   * details and copy. A failure wins where both are given. `testId` replaces `<id>-warning` as the test id of the card.
+   */
+  warning?: (FeatureFailure & { testId?: string }) | null;
   /** A short note laid under the dialog where there is no failure (a calm sentence: the chosen area is gone). */
   note?: { testId: string; text: string } | null;
   /** Absent: the reserve of the short headlines below. A kind names its own candidates with failureReserveOf (failure.ts); the failure shown is always counted too. */
@@ -277,8 +284,10 @@ const LEAST_DETAILS_ROOM = 88;
  * the window shrinks (its fields scroll) to leave it. The notice or a short note lies over that room; when the unfolded details would run past the
  * bottom of the view, the notice grows upwards instead (over the lower part of the window) and its details scroll inside it.
  */
-export function FeatureDialogPanel({ id, children, failure = null, note = null, failureReserve }: FeatureDialogPanelProps) {
-  const blocks = useMemo(() => (failure ? failureBlocks(failure) : undefined), [failure]);
+export function FeatureDialogPanel({ id, children, failure = null, warning = null, note = null, failureReserve }: FeatureDialogPanelProps) {
+  // One card at a time: the failure, else the remark of a step that built.
+  const shown = failure ?? warning;
+  const blocks = useMemo(() => (shown ? failureBlocks(shown) : undefined), [shown]);
   const box = useRef<HTMLDivElement>(null);
   // The room between the bottom of the panel and the bottom of the view (14 px margin kept).
   const [room, setRoom] = useState(999);
@@ -293,7 +302,7 @@ export function FeatureDialogPanel({ id, children, failure = null, note = null, 
     observer.observe(view);
     return () => observer.disconnect();
   }, []);
-  const candidates = [...(failureReserve ?? SAMPLE_RESERVE), ...(failure ? [{ headline: failure.headline, code: failure.code }] : [])];
+  const candidates = [...(failureReserve ?? SAMPLE_RESERVE), ...(shown ? [{ headline: shown.headline, code: shown.code }] : [])];
   const pinned = room < LEAST_DETAILS_ROOM;
   const place = pinned ? "inset-x-0" : "inset-x-0 top-0";
   const placeStyle = pinned ? { bottom: -room } : undefined;
@@ -307,9 +316,15 @@ export function FeatureDialogPanel({ id, children, failure = null, note = null, 
       {children}
       <div className="relative shrink-0" style={{ marginTop: NOTICE_GAP }}>
         <ErrorNoticeReserve candidates={candidates} />
-        {failure ? (
-          <div className={cx("absolute", place)} style={placeStyle} data-testid={`${id}-failure`} data-code={failure.code}>
-            <ErrorNotice headline={failure.headline} code={failure.code} details={blocks} detailsMaxHeight={pinned ? "min(32vh, 220px)" : `${Math.min(220, Math.max(72, room - 16))}px`} />
+        {shown ? (
+          <div className={cx("absolute", place)} style={placeStyle} data-testid={failure ? `${id}-failure` : (warning?.testId ?? `${id}-warning`)} data-code={shown.code}>
+            <ErrorNotice
+              headline={shown.headline}
+              code={shown.code}
+              details={blocks}
+              tone={failure ? "error" : "warning"}
+              detailsMaxHeight={pinned ? "min(32vh, 220px)" : `${Math.min(220, Math.max(72, room - 16))}px`}
+            />
           </div>
         ) : note ? (
           <p role="status" data-testid={note.testId} className={cx("absolute rounded-card border border-line-strong bg-surface px-3.5 py-2.5 text-[12.5px] leading-[1.4] shadow-card", place)} style={placeStyle}>

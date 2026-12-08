@@ -10,20 +10,21 @@
 import { expectOk, sketchIsOpen } from "../../commands/common.ts";
 import { object, oneOf, optional, quantity, string, type ObjectOf, type Shape } from "../../commands/params.ts";
 import { fail, failParams, type AvailabilityContext, type CommandContext, type CommandRegistry, type Unavailable } from "../../commands/registry.ts";
-import type { ConstructionAxisFeature, ConstructionPlaneFeature, ConstructionPointFeature, GeomRef, Quantity } from "../../document/types.ts";
+import type { ConstructionAxisFeature, ConstructionPlaneFeature, ConstructionPointFeature, GeomRef } from "../../document/types.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { nextNumber, ROOT_COMPONENT } from "../../model/doc-edit.ts";
 import { DatumEditor, datumDeps, type DatumFeature } from "./datum-editor.ts";
 import {
   axisDefinition,
+  BASE_PLANE_METHODS,
   formOfAxis,
   formOfPlane,
-  PLANE_METHODS,
   planeDefinition,
   pointDefinition,
   slotsOf,
   valueOf,
   type AxisMethod,
+  type DatumNumber,
   type DatumRefs,
   type PlaneMethod,
   type PointMethod,
@@ -101,7 +102,7 @@ async function commitDatum(ctx: CommandContext, feature: DatumFeature, editing: 
 }
 
 /** The references and value of a plane: those given, on top of the stored ones (only when the method stays). Fields the method does not have are refused. */
-function planeInput(method: PlaneMethod, p: PlaneParams, stored: { refs: DatumRefs; value: Quantity | null } | null) {
+function planeInput(method: PlaneMethod, p: PlaneParams, stored: { refs: DatumRefs; value: DatumNumber | null } | null) {
   const allowed = new Set<string>(slotsOf(method).map((s) => s.key));
   const value = valueOf(method);
   const issues = [
@@ -142,7 +143,8 @@ export function defineConstructionPlaneCommands(registry: CommandRegistry): void
   registry.define({
     id: "constructionPlane.create",
     title: "commands.constructionPlane.create",
-    params: object({ kind: oneOf(PLANE_METHODS, { description: "offset, angle, midplane or threePoints." }), ...planeFields, name: optional(string({ minLength: 1 })) }),
+    // The command interface names the basic ways only; the extended ways are made in the dialog (their references are chains and lists the parameters do not have yet).
+    params: object({ kind: oneOf(BASE_PLANE_METHODS, { description: "offset, angle, midplane or threePoints." }), ...planeFields, name: optional(string({ minLength: 1 })) }),
     available: noSketch,
     run: async (ctx, p) => {
       const definition = planeInput(p.kind, p, null);
@@ -164,7 +166,7 @@ export function defineConstructionPlaneCommands(registry: CommandRegistry): void
     title: "commands.constructionPlane.edit",
     params: object({
       feature: string({ minLength: 1, description: "Id of the construction plane step." }),
-      kind: optional(oneOf(PLANE_METHODS, { description: "Another way to make the plane; its references must then be given." })),
+      kind: optional(oneOf(BASE_PLANE_METHODS, { description: "Another way to make the plane; its references must then be given." })),
       ...planeFields,
     }),
     available: needsStep("constructionPlane"),
@@ -173,6 +175,10 @@ export function defineConstructionPlaneCommands(registry: CommandRegistry): void
       if (found?.type !== "constructionPlane") fail("not_found", `The document has no construction plane "${p.feature}".`, { id: p.feature });
       const stored = formOfPlane(found.definition);
       if (!stored) fail("refused", `The construction plane "${found.id}" is made through points this version cannot open (a plane through points needs exactly three).`, { reason: "not_editable", id: found.id });
+      // An extended plane is changed in its dialog; the parameters here describe the four basic ways.
+      if (!(BASE_PLANE_METHODS as readonly string[]).includes(stored.method)) {
+        fail("refused", `The construction plane "${found.id}" is made the way "${stored.method}", which this command does not describe; change it in its dialog.`, { reason: "not_editable", id: found.id });
+      }
       const method = (p.kind ?? stored.method) as PlaneMethod;
       const given = PLANE_REF_KEYS.some((k) => p[k] !== undefined) || p.distance !== undefined || p.angle !== undefined || p.kind !== undefined;
       if (!given) failParams([{ path: "", message: "Name at least one of kind, plane, axis, plane1, plane2, point1, point2, point3, distance and angle." }]);

@@ -969,7 +969,7 @@ namespace detail {
 std::size_t relationParameters(const Sketch& s, const RelationPlan& plan) {
     std::size_t n = 0;
     for (const Pattern& p : s.patterns)
-        if (p.kind == PatternKind::Circular) n += 1 + (p.center == kOrigin ? 2 : 0);
+        if (p.kind == PatternKind::Circular) n += 1 + (p.center == kOrigin ? 2U : 0U);
     for (const RelationEquation& e : plan.equations) {
         // Only the selected rows (sketch_relations.hpp) get their constants.
         if (e.kind == RelationKind::PatternPair && !e.circular) n += (e.rows & 1u) + ((e.rows >> 1) & 1u);

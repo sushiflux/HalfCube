@@ -1041,8 +1041,8 @@
         {
   "title": { "de": "Spirale", "en": "Coil" },
   "note": {
-    "de": "Setzt einen Draht als Schraubenlinie oder flache Spirale auf eine Ebene. Der Durchmesser gilt bis zur Mitte des Drahts; der Draht darf die Achse nicht erreichen und sich nicht selbst berühren. Als Ebene dienen eine Ursprungsebene oder eine ebene Fläche eines früheren Körpers; eine einzelne Fläche aus der Nut eines modellierten Gewindes trägt keine Spirale, und der Dialog sagt das in einer eigenen Meldung.",
-    "en": "Places a wire as a helix or a flat spiral on a plane. The diameter counts to the centre of the wire; the wire may not reach the axis or touch itself. The plane is an origin plane or a flat face of an earlier body; a single face of the groove of a modelled thread cannot carry a coil, and the dialog says so in a message of its own."
+    "de": "Setzt einen Draht als Schraubenlinie oder flache Spirale auf eine Ebene. Der Durchmesser gilt bis zur Mitte des Drahts; der Draht darf die Achse nicht erreichen und sich nicht selbst berühren. Als Ebene dienen eine Ursprungsebene, eine Konstruktionsebene, eine Ebene eines Koordinatensystems oder eine ebene Fläche eines früheren Körpers; eine einzelne Fläche aus der Nut eines modellierten Gewindes trägt keine Spirale, und der Dialog sagt das in einer eigenen Meldung.",
+    "en": "Places a wire as a helix or a flat spiral on a plane. The diameter counts to the centre of the wire; the wire may not reach the axis or touch itself. The plane is an origin plane, a construction plane, a plane of a coordinate system or a flat face of an earlier body; a single face of the groove of a modelled thread cannot carry a coil, and the dialog says so in a message of its own."
   },
   "items": [
     {
@@ -1456,6 +1456,97 @@
         "de": "Ein Konstruktionspunkt an der Ecke eines Körpers.",
         "en": "A construction point at the corner of a body."
       }
+    },
+    {
+      "title": { "de": "Ebene tangential", "en": "Tangent plane" },
+      "note": {
+        "de": "Eine Ebene, die eine Körperfläche berührt, auch eine gewölbte. HalfCube fällt das Lot vom gewählten Punkt auf die Fläche; dort liegt die Ebene flach auf ihr. Zylinder, Kegel, Kugel und Torus zählen mit ihrer ganzen Fläche, bei anderen Flächen muss das Lot innerhalb der Fläche treffen.",
+        "en": "A plane that touches a body face, curved ones too. HalfCube drops the perpendicular from the chosen point onto the face; there the plane lies flat on it. Cylinders, cones, spheres and tori count with their whole surface; with other faces the perpendicular must meet within the face."
+      }
+    },
+    {
+      "title": { "de": "Ebene tangential im Winkel", "en": "Tangent plane at angle" },
+      "note": {
+        "de": "Eine Ebene, die einen Zylinder oder Kegel entlang einer Geraden berührt. Der Winkel (Standard 90°) dreht diese Gerade um die Achse der Fläche, gezählt von der Richtung der gewählten Ebene aus. Steht die Achse senkrecht auf der Ebene, wird das mit Grund abgelehnt.",
+        "en": "A plane that touches a cylinder or cone along a straight line. The angle (default 90°) turns this line about the axis of the face, counted from the direction of the chosen plane. If the axis stands square on the plane, this is refused with the reason."
+      }
+    },
+    {
+      "title": { "de": "Ebene lotrecht zur Kurve", "en": "Plane normal to curve" },
+      "note": {
+        "de": "Eine Ebene quer zu einer Kante oder Skizzenkurve an der Stelle, die dem gewählten Punkt am nächsten liegt. Liegt der Punkt hinter dem Ende der Kurve, entsteht die Ebene im Endpunkt, und ein Warnkasten sagt, wie weit der Punkt dahinter liegt; OK bleibt möglich.",
+        "en": "A plane across an edge or sketch curve at the place nearest to the chosen point. If the point lies beyond the end of the curve, the plane is made at the end point, and a warning box says how far beyond it lies; OK stays possible."
+      }
+    },
+    {
+      "title": { "de": "Ebene durch zwei Geraden", "en": "Plane through two lines" },
+      "note": {
+        "de": "Die Ebene, die zwei Geraden enthält (gerade Kanten, Skizzenlinien oder Konstruktionsachsen). Die Geraden müssen sich schneiden oder parallel sein; windschiefe Geraden werden mit Grund abgelehnt.",
+        "en": "The plane that contains two lines (straight edges, sketch lines or construction axes). The lines must cross or be parallel; skew lines are refused with the reason."
+      }
+    },
+    {
+      "title": { "de": "Ebene entlang Pfad", "en": "Plane along path" },
+      "note": {
+        "de": "Eine Ebene quer zu einem Pfad aus zusammenhängenden Kanten und Skizzenkurven. Die Lage gibst du als Anteil (0 bis 1, Standard 0,5) oder als Abstand vom Anfang (Standard 10 mm) an; „Pfad umkehren“ misst vom anderen Ende.",
+        "en": "A plane across a path of connected edges and sketch curves. You give the position as a share (0 to 1, default 0.5) or as a distance from the start (default 10 mm); “Reverse path” measures from the other end."
+      }
+    },
+    {
+      "title": { "de": "Achse lotrecht zur Fläche", "en": "Axis normal to face" },
+      "note": {
+        "de": "Eine Gerade, die an der Stelle der Fläche, die dem gewählten Punkt am nächsten liegt, senkrecht auf ihr steht. Sie zeigt aus dem Körper heraus. Die Richtung bleibt auch nach Änderungen davor erhalten.",
+        "en": "A line that stands square on the face at the place nearest to the chosen point. It points out of the body. The direction is kept after changes before it."
+      }
+    },
+    {
+      "title": { "de": "Achse durch zwei Ebenen", "en": "Axis through two planes" },
+      "note": {
+        "de": "Die Gerade, in der sich zwei Ebenen oder ebene Flächen schneiden. Die Reihenfolge der Ebenen bestimmt die Richtung. Parallele Ebenen werden mit Grund abgelehnt.",
+        "en": "The line where two planes or flat faces cross. The order of the planes decides the direction. Parallel planes are refused with the reason."
+      }
+    },
+    {
+      "title": { "de": "Punkt in der Mitte", "en": "Point at centre" },
+      "note": {
+        "de": "Ein Konstruktionspunkt an einer Ecke, einem Konstruktions- oder Skizzenpunkt oder in der Mitte eines Kreises, Kreisbogens, einer Kugel oder eines Torus.",
+        "en": "A construction point at a corner, a construction or sketch point, or in the middle of a circle, circular arc, sphere or torus."
+      }
+    },
+    {
+      "title": { "de": "Punkt durch zwei Kurven", "en": "Point through two curves" },
+      "note": {
+        "de": "Ein Konstruktionspunkt dort, wo sich zwei Kanten oder Skizzenkurven schneiden. Gibt es mehrere Schnittpunkte, blätterst du im Feld „Schnittpunkt“ mit zwei Pfeilen und der Angabe „3 von 10“; in der Ansicht trägt der gewählte einen Ring mit Nummer. Gezählt wird entlang der ersten Kurve; nur Linien und Kreise werden über ihre Enden hinaus verlängert.",
+        "en": "A construction point where two edges or sketch curves cross. If there are several crossings, you page through them in the field “Crossing” with two arrows and a note like “3 of 10”; in the view the chosen one carries a ring with its number. They are counted along the first curve; only lines and circles are extended beyond their ends."
+      }
+    },
+    {
+      "title": { "de": "Punkt durch drei Ebenen", "en": "Point through three planes" },
+      "note": {
+        "de": "Ein Konstruktionspunkt dort, wo sich drei Ebenen treffen. Parallele Ebenen oder drei Ebenen parallel zu einer Linie werden mit Grund abgelehnt.",
+        "en": "A construction point where three planes meet. Parallel planes, or three planes parallel to one line, are refused with the reason."
+      }
+    },
+    {
+      "title": { "de": "Punkt an Kurve und Ebene", "en": "Point at curve and plane" },
+      "note": {
+        "de": "Ein Konstruktionspunkt dort, wo eine Kurve eine Ebene durchstößt. Bei mehreren Treffern wählst du den Schnittpunkt wie bei „Punkt durch zwei Kurven“.",
+        "en": "A construction point where a curve passes through a plane. With several hits you choose the crossing as with “Point through two curves”."
+      }
+    },
+    {
+      "title": { "de": "Punkt entlang Pfad", "en": "Point along path" },
+      "note": {
+        "de": "Ein Konstruktionspunkt an einer Stelle eines Pfades, angegeben als Anteil oder Abstand wie bei „Ebene entlang Pfad“.",
+        "en": "A construction point at a place on a path, given as a share or distance as with “Plane along path”."
+      }
+    },
+    {
+      "title": { "de": "Koordinatensystem", "en": "Coordinate system" },
+      "note": {
+        "de": "Ein eigener Bezug aus Ursprung, drei Achsen und drei Ebenen, frei im Raum. Festgelegt durch „Zwei Achsen“ (Ursprung, X-Achse genau, zweite Achse als Y oder Z, rechtwinklig ausgerichtet; mindestens 1° dazwischen) oder „Drei Punkte“. Alle sieben Teile lassen sich wie der Ursprung des Modells wählen, auch für Skizzen, Grundkörper und Spiralen; deren Nullpunkt ist dann der Ursprung des Systems. Im Browser ein aufklappbarer Eintrag mit einem Auge für das ganze System.",
+        "en": "A reference of its own made of an origin, three axes and three planes, free in space. Defined by “Two axes” (origin, X axis exact, second axis as Y or Z, made perpendicular; at least 1° between them) or by “Three points”. All seven parts can be chosen like the origin of the model, for sketches, basic bodies and coils too; their zero point is then the origin of the system. In the browser a foldable entry with one eye for the whole system."
+      }
     }
   ]
 }
@@ -1499,7 +1590,7 @@
           },
           "items": [
             { "title": { "de": "Schritte als Symbolreihe", "en": "Steps as an icon row" }, "note": { "de": "Ein Plus an der Skizze zeigt die Schritte darin (Linien, Rechtecke, Kreise, Bögen, Polygone, Langlöcher, Ellipsen, Splines, Text, Spiegelungen, Anordnungen und die übrigen Formen, dazu Maße und Abhängigkeiten). Wahl in den Einstellungen unter „Darstellung“: nur Symbole oder Symbole mit Namen (Standard: nur Symbole).", "en": "A plus on a sketch shows the steps inside it (lines, rectangles, circles, arcs, polygons, slots, ellipses, splines, text, mirrors, patterns and the other shapes, plus dimensions and constraints). Chosen in the settings under “Display”: icons only or icons with names (default: icons only)." } },
-            { "title": { "de": "Fehlgeschlagene Schritte und Warnungen", "en": "Failed steps and warnings" }, "note": { "de": "Sind in Zeitleiste und Browser markiert. Zeigst du darauf, steht der Grund im Hinweistext. Ein Schritt, bei dem die Engine abgestürzt ist, steht ebenfalls dort (siehe „Schritt, der die Engine abstürzen lässt“).", "en": "Are marked in the timeline and the browser. Point at one and the reason appears in the hint text. A step on which the engine crashed is shown there as well (see “A step that crashes the engine”)." } },
+            { "title": { "de": "Fehlgeschlagene Schritte und Warnungen", "en": "Failed steps and warnings" }, "note": { "de": "Sind in Zeitleiste und Browser markiert, ein Fehler rot, eine Warnung (etwa „Ebene mit Hinweis gebaut“, wenn bei „Ebene lotrecht zur Kurve“ der Punkt hinter dem Ende der Kurve liegt) als Warndreieck in der Warnfarbe; eine Warnung sperrt OK nicht. Zeigst du darauf, steht der Grund im Hinweistext. Ein Schritt, bei dem die Engine abgestürzt ist, steht ebenfalls dort (siehe „Schritt, der die Engine abstürzen lässt“).", "en": "Are marked in the timeline and the browser, an error in red, a warning (such as “Plane built with a note” when, with “Plane normal to curve”, the point lies beyond the end of the curve) as a warning triangle in the warning colour; a warning does not block OK. Point at one and the reason appears in the hint text. A step on which the engine crashed is shown there as well (see “A step that crashes the engine”)." } },
             {
               "title": { "de": "Menü eines Schritts", "en": "Menu of a step" },
               "note": {
@@ -1717,16 +1808,16 @@
         {
           "title": { "de": "Browser", "en": "Browser" },
           "note": {
-            "de": "Baum links mit Ursprung, Skizzen, Körpern, Konstruktion (Ebenen, Achsen und Punkte), Analysen, Ansichten und Dokumenteinstellungen (Einheiten). Ursprung, Skizzen, Konstruktion (der Ordner und jede Zeile) und Analysen haben ein Auge. Pfeiltasten bewegen, Rechts und Links klappen auf und zu, Enter öffnet, V schaltet das Auge der gewählten Zeile, F2 benennt eine Skizze oder einen Körper um, Entf löscht sie nach Rückfrage. Das Menü einer Skizze oder eines Körpers enthält die Einträge zum Bearbeiten des Schritts (siehe „Zeitleiste“). Körper von unterdrückten oder zurückgerollten Schritten stehen nicht im Browser.",
-            "en": "Tree on the left with origin, sketches, bodies, construction (planes, axes and points), analyses, views and document settings (units). The origin, sketches, construction (the folder and every row) and analyses have an eye. Arrow keys move, Right and Left expand and collapse, Enter opens, V toggles the eye of the selected row, F2 renames a sketch or a body, Delete removes it after asking. The menu of a sketch or a body holds the entries for editing the step (see “Timeline”). Bodies of suppressed or rolled-back steps are not listed in the browser."
+            "de": "Baum links mit Ursprung, Skizzen, Körpern, Konstruktion (Ebenen, Achsen und Punkte), Analysen, Ansichten und Dokumenteinstellungen (Einheiten). Ursprung, Skizzen, Konstruktion (der Ordner und jede Zeile) und Analysen haben ein Auge. Pfeiltasten bewegen, Rechts und Links klappen auf und zu, Enter öffnet, V schaltet das Auge der gewählten Zeile, F2 benennt eine Skizze oder einen Körper um, Entf löscht sie nach Rückfrage. Das Menü einer Skizze oder eines Körpers enthält die Einträge zum Bearbeiten des Schritts (siehe „Zeitleiste“). Körper von unterdrückten oder zurückgerollten Schritten stehen nicht im Browser. Ein Klick auf eine Zeile der Konstruktion hebt sie in der Ansicht hervor. Ein Koordinatensystem klappt in seine sieben Teile auf (drei Ebenen, drei Achsen, Ursprung) und hat ein Auge für das ganze System.",
+            "en": "Tree on the left with origin, sketches, bodies, construction (planes, axes and points), analyses, views and document settings (units). The origin, sketches, construction (the folder and every row) and analyses have an eye. Arrow keys move, Right and Left expand and collapse, Enter opens, V toggles the eye of the selected row, F2 renames a sketch or a body, Delete removes it after asking. The menu of a sketch or a body holds the entries for editing the step (see “Timeline”). Bodies of suppressed or rolled-back steps are not listed in the browser. A click on a row of the construction highlights it in the view. A coordinate system unfolds into its seven parts (three planes, three axes, origin) and has one eye for the whole system."
           },
           "key": "V"
         },
         {
           "title": { "de": "Werkzeugleiste mit Reitern", "en": "Toolbar with tabs" },
           "note": {
-            "de": "Reiter „Körper“ (Erstellen, Ändern, Konstruktion, Prüfen) und „Skizze“ (Erstellen, Ändern, Bemaßen, Abhängigkeiten). Eine Gruppe zeigt höchstens vier Knöpfe, die Gruppe „Abhängigkeiten“ acht kleine in zwei Reihen; weitere Werkzeuge einer Gruppe stehen in einem Menü unter dem Gruppennamen. Im Reiter „Körper“ hat „Erstellen“ die Knöpfe Skizze, Extrudieren, Drehen und Bohrung, „Ändern“ die Knöpfe Drücken/Ziehen, Abrunden, Fase und Schale, „Konstruktion“ den Knopf „Ebene versetzt“; alle übrigen Funktionen stehen im Menü unter dem Gruppennamen. Im Reiter „Skizze“ hat „Erstellen“ die Knöpfe Linie, Rechteck und Kreis; alle weiteren Zeichenwerkzeuge stehen im Menü, nach Familien geordnet und durch Linien getrennt (bei wenig Fensterhöhe in mehreren Spalten). Solange eine Funktion wie „Extrudieren“ offen ist, ist „Skizze“ grau („Bestätige oder beende zuerst die offene Funktion.“).",
-            "en": "Tabs “Body” (Create, Modify, Construct, Inspect) and “Sketch” (Create, Modify, Dimension, Constraints). A group shows at most four buttons, the group “Constraints” eight small ones in two rows; further tools of a group stand in a menu under the group name. In the tab “Body” the group “Create” has the buttons Sketch, Extrude, Revolve and Hole, the group “Modify” the buttons Press/Pull, Fillet, Chamfer and Shell, the group “Construct” the button “Offset plane”; all other functions are in the menu under the group name. In the tab “Sketch” the group “Create” has the buttons Line, Rectangle and Circle; every other drawing tool is in the menu, ordered by family and separated by lines (in several columns when the window is low). As long as a function such as “Extrude” is open, “Sketch” is grey (“Confirm or cancel the open function first.”)."
+            "de": "Reiter „Körper“ (Erstellen, Ändern, Konstruktion, Prüfen) und „Skizze“ (Erstellen, Ändern, Bemaßen, Abhängigkeiten). Eine Gruppe zeigt höchstens vier Knöpfe, die Gruppe „Abhängigkeiten“ acht kleine in zwei Reihen; weitere Werkzeuge einer Gruppe stehen in einem Menü unter dem Gruppennamen. Im Reiter „Körper“ hat „Erstellen“ die Knöpfe Skizze, Extrudieren, Drehen und Bohrung, „Ändern“ die Knöpfe Drücken/Ziehen, Abrunden, Fase und Schale, „Konstruktion“ den Knopf „Ebene versetzt“; alle übrigen Funktionen stehen im Menü unter dem Gruppennamen; ist ein Menü länger als der Platz, blendet sein Rand aus und ein Pfeil zeigt, dass es weitergeht. Im Reiter „Skizze“ hat „Erstellen“ die Knöpfe Linie, Rechteck und Kreis; alle weiteren Zeichenwerkzeuge stehen im Menü, nach Familien geordnet und durch Linien getrennt (bei wenig Fensterhöhe in mehreren Spalten). Solange eine Funktion wie „Extrudieren“ offen ist, ist „Skizze“ grau („Bestätige oder beende zuerst die offene Funktion.“).",
+            "en": "Tabs “Body” (Create, Modify, Construct, Inspect) and “Sketch” (Create, Modify, Dimension, Constraints). A group shows at most four buttons, the group “Constraints” eight small ones in two rows; further tools of a group stand in a menu under the group name. In the tab “Body” the group “Create” has the buttons Sketch, Extrude, Revolve and Hole, the group “Modify” the buttons Press/Pull, Fillet, Chamfer and Shell, the group “Construct” the button “Offset plane”; all other functions are in the menu under the group name; if a menu is longer than the room it has, its edge fades out and an arrow shows that there is more. In the tab “Sketch” the group “Create” has the buttons Line, Rectangle and Circle; every other drawing tool is in the menu, ordered by family and separated by lines (in several columns when the window is low). As long as a function such as “Extrude” is open, “Sketch” is grey (“Confirm or cancel the open function first.”)."
           }
         },
         {

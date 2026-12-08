@@ -242,7 +242,7 @@ enum class ConstraintType {
     // same point id or points joined by coincident constraints, directly or through a chain, as Tangent at an end; the rule is
     // curveJoint in sketch_system.hpp): the same tangent and the same curvature
     // vector there (G2; curvature_constraint.hpp). Two arcs: the shared end point and concentric (a
-    // composition, E42). No shared end point, a circle, an ellipse or a closed spline is SketchUnsupported, never a broken
+    // composition). No shared end point, a circle, an ellipse or a closed spline is SketchUnsupported, never a broken
     // document; a curve with itself and two lines are refused when the document is read.
     Curvature,
     // Polygon: refs circle k, line l1, ..., line ln (n >= 3), the lines own lines in chain order (li.p2 = l(i+1).p1, ln.p2 = l1.p1,

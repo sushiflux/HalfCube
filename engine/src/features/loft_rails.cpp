@@ -1,6 +1,7 @@
 #include "features/loft_rails.hpp"
 
 #include "features/feature.hpp"
+#include "kernel/curve_length.hpp"
 #include "model/shape_tools.hpp"
 
 #include <BRepAdaptor_CompCurve.hxx>
@@ -11,7 +12,6 @@
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
-#include <GCPnts_AbscissaPoint.hxx>
 #include <GeomAPI_Interpolate.hxx>
 #include <Geom_BSplineCurve.hxx>
 #include <NCollection_HArray1.hxx>
@@ -46,7 +46,7 @@ public:
         const GeomAbs_CurveType type = curve_.GetType();
         uniform_ = type == GeomAbs_Line || type == GeomAbs_Circle;
         straight_ = type == GeomAbs_Line;
-        length_ = GCPnts_AbscissaPoint::Length(curve_, f_, l_);
+        length_ = kernel::curveLength(curve_);
     }
 
     bool straight() const { return straight_; }
@@ -58,9 +58,9 @@ public:
         if (uniform_) {
             t = reversed_ ? l_ - fraction * (l_ - f_) : f_ + fraction * (l_ - f_);
         } else {
-            GCPnts_AbscissaPoint a(curve_, reversed_ ? -fraction * length_ : fraction * length_, reversed_ ? l_ : f_);
-            if (!a.IsDone()) throw Standard_Failure("a point at a fraction of a section's arc length was not found");
-            t = a.Parameter();
+            const std::optional<double> found = kernel::parameterAtLength(curve_, reversed_ ? -fraction * length_ : fraction * length_, reversed_ ? l_ : f_);
+            if (!found) throw Standard_Failure("a point at a fraction of a section's arc length was not found");
+            t = *found;
         }
         return curve_.Value(t);
     }

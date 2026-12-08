@@ -4,58 +4,23 @@
 //
 // The planes are built when the items, the style or a state change; the axes and points (ticks and rhombi have a size in pixels) also when the
 // camera moves. Nothing is created before the first item appears.
+//
+// The parts of coordinate systems (items with ids like "f3:xy") are not drawn here: they go to three-coordinate-system.ts, which has its own look.
 import * as THREE from "three/webgpu";
 import { cameraBasis, pixelsPerWorldAt, type Lens, type ViewState } from "./camera.ts";
 import { buildGlyphDrawing, buildPlaneDrawing, datumCamera, datumFills, datumStateLook, datumStateOf, datumStates, datumWidths, hasGlyphs, type DatumState } from "./construction.ts";
 import type { ConstructionPickable } from "./construction-pick.ts";
+import { splitCoordinateSystems, type SystemMark } from "./coordinate-system-view.ts";
+import { CoordinateSystemView } from "./three-coordinate-system.ts";
 import { distance } from "./math.ts";
-import { rebase } from "./render-origin.ts";
+import { FillMesh } from "./three-fill-mesh.ts";
 import type { ViewportStyle } from "./style.ts";
 import type { EntityRef } from "./types.ts";
 import { LineLayer } from "./three-lines.ts";
 
-/** Render orders: the fills lie with the origin planes (below the translucent bodies), the lines over the body edges, the faint inside part before them. */
-const FILL_ORDER = 1.2;
+/** Render orders: the lines over the body edges, the faint inside part before them (the fills: three-fill-mesh.ts). */
 const LINE_ORDER = 19;
 const HIDDEN_ORDER = 1;
-
-/** A flat fill: triangles in one colour and opacity. */
-class FillMesh {
-  readonly mesh: THREE.Mesh;
-  private readonly material: THREE.MeshBasicMaterial;
-  private geometry = new THREE.BufferGeometry();
-
-  constructor() {
-    this.material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    this.mesh = new THREE.Mesh(this.geometry, this.material);
-    this.mesh.renderOrder = FILL_ORDER;
-    this.mesh.frustumCulled = false;
-    this.mesh.visible = false;
-  }
-
-  /** Replaces the triangles (xyz per corner, world mm); an empty list hides the mesh. */
-  set(triangles: readonly number[]): void {
-    this.geometry.dispose();
-    this.geometry = new THREE.BufferGeometry();
-    this.mesh.visible = triangles.length >= 9;
-    this.mesh.geometry = this.geometry;
-    if (triangles.length < 9) return;
-    // Stored relative to an anchor near the triangles, so the view can draw them camera-relative without jitter far from the origin.
-    const r = rebase(Float32Array.from(triangles));
-    this.mesh.position.set(r.anchor[0], r.anchor[1], r.anchor[2]);
-    this.geometry.setAttribute("position", new THREE.BufferAttribute(r.positions, 3));
-  }
-
-  style(color: string, opacity: number): void {
-    this.material.color.set(color);
-    this.material.opacity = opacity;
-  }
-
-  dispose(): void {
-    this.geometry.dispose();
-    this.material.dispose();
-  }
-}
 
 /** Segments with dash phases for the faint inside part (each segment starts its own pattern): the distances are the segment lengths in mm. */
 function withDistances(positions: readonly number[]): { positions: Float32Array; distanceStart: Float32Array; distanceEnd: Float32Array } {
@@ -86,10 +51,23 @@ export interface ConstructionInput {
   style: ViewportStyle;
   view: ViewState;
   lens: Lens;
+  /** The coordinate systems whose planes the pointer reveals, and whether a command asks for planes (coordinate-system-view.ts); absent: none, no. */
+  revealed?: ReadonlySet<string>;
+  asking?: boolean;
+  takesPlanes?: boolean;
 }
+
+const NO_STEPS: ReadonlySet<string> = new Set();
 
 export class ConstructionView {
   readonly group = new THREE.Group();
+  /** The planes, axes and points that belong to no coordinate system; hidden while there are none. */
+  private readonly plain = new THREE.Group();
+  /** The coordinate systems: drawn by a view of their own, so the display of planes, axes and points above stays as it is. */
+  private readonly systems = new CoordinateSystemView();
+  /** What the labels over the view need of the coordinate systems (the same array while they look the same), and whether it changed in the last update. */
+  marks: SystemMark[] = [];
+  marksChanged = false;
   private parts: Record<DatumState, StateParts> | null = null;
   private items: readonly ConstructionPickable[] | null = null;
   private style: ViewportStyle | null = null;
@@ -98,7 +76,8 @@ export class ConstructionView {
   private reversedDepth = true;
 
   constructor() {
-    this.group.visible = false;
+    this.plain.visible = false;
+    this.group.add(this.plain, this.systems.group);
   }
 
   private ensure(): Record<DatumState, StateParts> {
@@ -113,7 +92,7 @@ export class ConstructionView {
         lines: line(),
         inside: LineLayer.empty({ renderOrder: HIDDEN_ORDER, behindSolids: true }, true),
       };
-      this.group.add(parts.planeFill.mesh, parts.pointFill.mesh, parts.frame.group, parts.brackets.group, parts.lines.group, parts.inside.group);
+      this.plain.add(parts.planeFill.mesh, parts.pointFill.mesh, parts.frame.group, parts.brackets.group, parts.lines.group, parts.inside.group);
       return parts;
     };
     this.parts = { rest: make(), hover: make(), selected: make() };
@@ -125,6 +104,7 @@ export class ConstructionView {
 
   setReversedDepth(reversed: boolean): void {
     this.reversedDepth = reversed;
+    this.systems.setReversedDepth(reversed);
     if (!this.parts) return;
     for (const p of Object.values(this.parts)) for (const layer of [p.frame, p.brackets, p.lines, p.inside]) layer.setReversedDepth(reversed);
   }
@@ -132,6 +112,7 @@ export class ConstructionView {
   /** Forces everything to be built again at the next update (after a style change). */
   invalidate(): void {
     this.style = null;
+    this.systems.invalidate();
   }
 
   /**
@@ -139,7 +120,17 @@ export class ConstructionView {
    * changed, the axes and points again also when the camera moved. Returns true when something was uploaded.
    */
   update(input: ConstructionInput): boolean {
-    const { items, style, view, lens } = input;
+    const { style, view, lens } = input;
+    const split = splitCoordinateSystems(input.items);
+    const drawn = this.systems.update({ groups: split.systems, hover: input.hover, selection: input.selection, revealed: input.revealed ?? NO_STEPS, asking: input.asking ?? false, takesPlanes: input.takesPlanes ?? true, style, view, lens });
+    this.marks = drawn.marks;
+    this.marksChanged = drawn.changed;
+    return this.updatePlain(split.plain, input) || drawn.changed;
+  }
+
+  /** The planes, axes and points that are no part of a coordinate system. */
+  private updatePlain(items: readonly ConstructionPickable[], input: ConstructionInput): boolean {
+    const { style, view, lens } = input;
     if (items.length === 0) {
       if (this.items !== null && this.items.length > 0) this.clear();
       this.items = items;
@@ -179,7 +170,7 @@ export class ConstructionView {
     this.style = style;
     this.signature = signature;
     this.cameraKey = cameraKey;
-    this.group.visible = true;
+    this.plain.visible = true;
     this.updateDashScale(view, lens);
     return true;
   }
@@ -218,18 +209,20 @@ export class ConstructionView {
       p.pointFill.set([]);
       for (const layer of [p.frame, p.brackets, p.lines, p.inside]) layer.replaceGeometry({ positions: new Float32Array(0) });
     }
-    this.group.visible = false;
+    this.plain.visible = false;
     this.signature = "";
     this.cameraKey = "";
   }
 
   dispose(): void {
+    this.systems.dispose();
     if (!this.parts) return;
     for (const p of Object.values(this.parts)) {
       p.planeFill.dispose();
       p.pointFill.dispose();
       for (const layer of [p.frame, p.brackets, p.lines, p.inside]) layer.dispose();
     }
+    this.plain.clear();
     this.group.clear();
     this.parts = null;
   }

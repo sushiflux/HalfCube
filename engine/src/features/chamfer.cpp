@@ -31,6 +31,7 @@
 #include "features/geom_ref.hpp"
 #include "features/kind_stub.hpp"
 #include "features/modify_body.hpp"
+#include "kernel/curve_length.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/document.hpp"
 #include "model/shape_tools.hpp"
@@ -40,7 +41,6 @@
 #include <BRepFilletAPI_MakeChamfer.hxx>
 #include <BRepLProp_CLProps.hxx>
 #include <BRep_Tool.hxx>
-#include <GCPnts_AbscissaPoint.hxx>
 #include <GeomAbs_CurveType.hxx>
 #include <NCollection_IndexedDataMap.hxx>
 #include <Precision.hxx>
@@ -174,7 +174,7 @@ double turningOf(const TopoDS_Edge& edge) {
     for (int i = 0; i < kTurnSamples; ++i) {
         const double u0 = a + (b - a) * i / kTurnSamples;
         const double u1 = a + (b - a) * (i + 1) / kTurnSamples;
-        total += std::max({bend(u0), bend(0.5 * (u0 + u1)), bend(u1)}) * GCPnts_AbscissaPoint::Length(curve, u0, u1);
+        total += std::max({bend(u0), bend(0.5 * (u0 + u1)), bend(u1)}) * kernel::curveLength(curve, u0, u1);
     }
     return total;
 }

@@ -1,12 +1,14 @@
-// The shared geometry of the Block 6 construction definitions (features/datum_geometry.hpp), without a document: the cases the
-// plan measured in its spike (Block 6 plan, section 7) with the numbers found there. The foot on a face takes round surfaces
-// whole and refuses a foot that is no perpendicular (a point beyond a free-form face), the foot on a curve says when the point lies
-// beyond its end, a position along a chain follows the chain's direction (a reversed curve in it, flip, a kink), lines and circles
-// cross as whole curves and B-splines only within their edges, and a line in a plane is told apart from a parallel one.
+// The shared geometry of the construction definitions (features/datum_geometry.hpp), without a document. The foot on a face takes round
+// surfaces whole and refuses a foot that is no perpendicular (a point beyond a free-form face), the foot on a curve says when the point lies
+// beyond its end, a position along a chain follows the chain's direction (a reversed curve in it, flip, a kink), a crossing
+// keeps its number whichever piece of its curve the edge is and wherever a closed curve begins, a spline is not continued beyond its ends, and a
+// line in a plane is told apart from a parallel one.
 #include "features/datum_geometry.hpp"
 
 #include <doctest/doctest.h>
 
+#include <BRepAdaptor_Curve.hxx>
+#include <Geom_Curve.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <BRepBuilderAPI_MakeFace.hxx>
 #include <BRepPrimAPI_MakeCone.hxx>
@@ -26,13 +28,19 @@
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Vertex.hxx>
+#include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
+#include <gp_Parab.hxx>
+#include <gp_Hypr.hxx>
 #include <gp_Ax2.hxx>
 #include <gp_Circ.hxx>
+#include <gp_Elips.hxx>
 #include <gp_Vec.hxx>
 
 #include <cmath>
 #include <numbers>
+#include <optional>
+#include <string>
 #include <vector>
 
 using namespace hc;
@@ -53,9 +61,22 @@ occ::handle<Geom_Curve> interpolate(const std::vector<gp_Pnt>& p) {
     for (std::size_t i = 0; i < p.size(); ++i) pts->SetValue(static_cast<int>(i) + 1, p[i]);
     GeomAPI_Interpolate ip(pts, false, 1e-9);
     ip.Perform();
-    return ip.Curve();
+    return occ::handle<Geom_Curve>(ip.Curve());
 }
 TopoDS_Edge spline(const std::vector<gp_Pnt>& p) { return BRepBuilderAPI_MakeEdge(interpolate(p)).Edge(); }
+
+TopoDS_Edge ellipse(double major, double minor) { return BRepBuilderAPI_MakeEdge(gp_Elips(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), major, minor)).Edge(); }
+// A round periodic spline through (10, 0), (0, 10), (-10, 0) and (0, -10), starting at the first.
+TopoDS_Edge closedSpline() {
+    occ::handle<NCollection_HArray1<gp_Pnt>> pts = new NCollection_HArray1<gp_Pnt>(1, 4);
+    pts->SetValue(1, gp_Pnt(10, 0, 0));
+    pts->SetValue(2, gp_Pnt(0, 10, 0));
+    pts->SetValue(3, gp_Pnt(-10, 0, 0));
+    pts->SetValue(4, gp_Pnt(0, -10, 0));
+    GeomAPI_Interpolate ip(pts, true, 1e-9);
+    ip.Perform();
+    return BRepBuilderAPI_MakeEdge(occ::handle<Geom_Curve>(ip.Curve())).Edge();
+}
 
 TopoDS_Face firstFace(const TopoDS_Shape& s, GeomAbs_SurfaceType type) {
     for (TopExp_Explorer x(s, TopAbs_FACE); x.More(); x.Next())
@@ -98,7 +119,7 @@ protocol::PathPosition distance(double mm) {
     return p;
 }
 
-// Line (0,0,0)-(40,0,0), quarter arc r 20 around (40,20,0) to (60,20,0), spline on to (90,50,10): the spike's path.
+// Line (0,0,0)-(40,0,0), quarter arc r 20 around (40,20,0) to (60,20,0), spline on to (90,50,10).
 std::vector<TopoDS_Edge> testPath() {
     const occ::handle<Geom_TrimmedCurve> arc =
         GC_MakeArcOfCircle(gp_Pnt(40, 0, 0), gp_Pnt(40 + 20 * std::sin(kPi / 4), 20 - 20 * std::cos(kPi / 4), 0), gp_Pnt(60, 20, 0)).Value();
@@ -106,18 +127,6 @@ std::vector<TopoDS_Edge> testPath() {
 }
 
 } // namespace
-
-// ------------------------------------------------------------------------------------------------ curve direction
-
-TEST_CASE("datum geometry: a body edge runs along its own curve, whatever orientation it carries") {
-    const TopoDS_Edge e = seg(gp_Pnt(60, 40, 20), gp_Pnt(0, 40, 20));
-    for (const TopoDS_Edge& carried : {e, reversed(e)}) {
-        const TopoDS_Edge own = datum::curveOwnDirection(carried);
-        CHECK(own.Orientation() == TopAbs_FORWARD);
-        checkPoint(BRep_Tool::Pnt(TopExp::FirstVertex(own, true)), 60, 40, 20);
-        checkPoint(BRep_Tool::Pnt(TopExp::LastVertex(own, true)), 0, 40, 20);
-    }
-}
 
 // ------------------------------------------------------------------------------------------------ foot on a face
 
@@ -203,7 +212,7 @@ TEST_CASE("datum geometry: the foot on a curve, its tangent in the edge's direct
     foot = datum::footOnCurve(reversed(line), gp_Pnt(20, 10, 5));
     REQUIRE(foot);
     checkDir(foot->tangent, -1, 0, 0);
-    // Beyond the end: the foot is the end, and the point is not on the plane perpendicular to the line there (60 mm off in the spike).
+    // Beyond the end: the foot is the end, and the point is not on the plane perpendicular to the line there (60 mm off).
     foot = datum::footOnCurve(line, gp_Pnt(120, 0, 30));
     REQUIRE(foot);
     checkPoint(foot->point, 60, 0, 0);
@@ -307,7 +316,7 @@ TEST_CASE("datum geometry: two curves meeting at a corner, crossing in 3D, and c
     x = datum::curveIntersections(seg(gp_Pnt(-10, 2, -3), gp_Pnt(30, 2, 17)), seg(gp_Pnt(10, -20, 7), gp_Pnt(10, 20, 7)));
     REQUIRE(x.points.size() == 1);
     checkPoint(x.points[0], 10, 2, 7);
-    // Lines count whole (F-B6-3): the two segments are 20.6 mm apart, their lines cross.
+    // Lines count whole: the two segments are 20.6 mm apart, their lines cross.
     x = datum::curveIntersections(seg(gp_Pnt(0, 0, 0), gp_Pnt(10, 0, 0)), seg(gp_Pnt(30, 5, 0), gp_Pnt(30, 20, 0)));
     REQUIRE(x.points.size() == 1);
     checkPoint(x.points[0], 30, 0, 0);
@@ -341,7 +350,7 @@ TEST_CASE("datum geometry: a line through a circle: four extrema, two crossings,
     CHECK(x.points.size() == 2);
 }
 
-TEST_CASE("datum geometry: B-splines cross only within their edges") {
+TEST_CASE("datum geometry: B-splines are not continued beyond their ends") {
     const TopoDS_Edge s1 = spline({gp_Pnt(0, 0, 0), gp_Pnt(10, 5, 0), gp_Pnt(20, 0, 3)});
     const TopoDS_Edge s2 = spline({gp_Pnt(5, -5, 2), gp_Pnt(10, 5, 0), gp_Pnt(12, 15, -1)});
     auto x = datum::curveIntersections(s1, s2);
@@ -351,6 +360,131 @@ TEST_CASE("datum geometry: B-splines cross only within their edges") {
     x = datum::curveIntersections(s1, seg(gp_Pnt(30, -5, 3), gp_Pnt(30, 5, 3)));
     CHECK(x.points.empty());
     CHECK(x.distance == doctest::Approx(10.0).epsilon(1e-6));
+}
+
+TEST_CASE("datum geometry: two circles: parallel is said of lines only, and one curve along another is identical") {
+    // Concentric in one plane, and on one axis in two planes: no crossing, the distance between them.
+    auto x = datum::curveIntersections(circle(10), circle(15));
+    CHECK(x.points.empty());
+    CHECK_FALSE(x.parallel);
+    CHECK_FALSE(x.identical);
+    CHECK_FALSE(x.failed);
+    CHECK(x.distance == doctest::Approx(5.0));
+    x = datum::curveIntersections(circle(10), circle(10, gp_Pnt(0, 0, 4)));
+    CHECK(x.points.empty());
+    CHECK_FALSE(x.parallel);
+    CHECK_FALSE(x.identical);
+    CHECK(x.distance == doctest::Approx(4.0));
+    // The same circle, the same one with its axis the other way round, and an arc of it.
+    for (const TopoDS_Edge& other : {circle(10), circle(10, gp_Pnt(0, 0, 0), gp_Dir(0, 0, -1)), BRepBuilderAPI_MakeEdge(gp_Circ(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), 10), 0.3, 1.1).Edge()}) {
+        x = datum::curveIntersections(circle(10), other);
+        CHECK(x.points.empty());
+        CHECK(x.identical);
+        CHECK_FALSE(x.parallel);
+    }
+    // One ellipse twice, one spline twice.
+    const TopoDS_Edge e = ellipse(20, 10);
+    CHECK(datum::curveIntersections(e, ellipse(20, 10)).identical);
+    CHECK_FALSE(datum::curveIntersections(e, ellipse(21, 10)).identical);
+    const std::vector<gp_Pnt> p{gp_Pnt(0, 0, 0), gp_Pnt(10, 5, 0), gp_Pnt(20, 0, 3)};
+    CHECK(datum::curveIntersections(spline(p), spline(p)).identical);
+    // One line twice, and two circles that cross.
+    x = datum::curveIntersections(seg(gp_Pnt(0, 0, 0), gp_Pnt(10, 0, 0)), seg(gp_Pnt(30, 0, 0), gp_Pnt(20, 0, 0)));
+    CHECK(x.identical);
+    x = datum::curveIntersections(circle(10), circle(10, gp_Pnt(10, 0, 0)));
+    CHECK(x.points.size() == 2);
+    CHECK_FALSE(x.identical);
+}
+
+TEST_CASE("datum geometry: the crossings of a closed curve begin where the two lie to each other, also when one is the start of the curve") {
+    struct Closed {
+        std::string name;
+        TopoDS_Edge edge;
+    };
+    const Closed closed[] = {{"circle", circle(10)}, {"ellipse", ellipse(10, 6)}, {"closed spline", closedSpline()}};
+    for (const Closed& c : closed)
+        for (bool back : {false, true})
+            for (double off : {0.0, 1e-13, -1e-13, 1e-10, -1e-10, 1e-8, -1e-8}) {
+                INFO(c.name << std::string(back ? ", reversed" : "") << ", off by " << off);
+                const TopoDS_Edge edge = back ? reversed(c.edge) : c.edge;
+                // All three start at (10, 0, 0), run anticlockwise and pass (-10, 0, 0) halfway. A line: the crossing that comes first along it.
+                const TopoDS_Edge line = seg(gp_Pnt(-30, off, 0), gp_Pnt(30, off, 0));
+                for (bool turned : {false, true}) {
+                    const auto x = datum::curveIntersections(edge, turned ? reversed(line) : line);
+                    REQUIRE(x.points.size() == 2);
+                    checkPoint(x.points[0], turned ? 10 : -10, 0, 0, 1e-6);
+                    checkPoint(x.points[1], turned ? -10 : 10, 0, 0, 1e-6);
+                }
+                // A plane: the crossing where the curve passes to its back.
+                for (bool turned : {false, true}) {
+                    const auto p = datum::curvePlaneIntersections(edge, gp_Pln(gp_Pnt(0, off, 0), gp_Dir(0, turned ? -1 : 1, 0)));
+                    REQUIRE(p.points.size() == 2);
+                    checkPoint(p.points[0], turned == back ? -10 : 10, 0, 0, 1e-6);
+                    checkPoint(p.points[1], turned == back ? 10 : -10, 0, 0, 1e-6);
+                }
+            }
+    // Two closed curves: the crossing where the first goes into the second, whichever way that runs.
+    for (bool back : {false, true})
+        for (bool turned : {false, true}) {
+            INFO("first reversed: " << back << ", second the other way round: " << turned);
+            const gp_Dir n(0, 0, turned ? -1 : 1);
+            for (const TopoDS_Edge& other : {circle(10, gp_Pnt(10, 0, 0), n), BRepBuilderAPI_MakeEdge(gp_Elips(gp_Ax2(gp_Pnt(10, 0, 0), n, gp_Dir(0, 1, 0)), 12, 6)).Edge()}) {
+                const auto x = datum::curveIntersections(back ? reversed(circle(10)) : circle(10), other);
+                REQUIRE(x.points.size() == 2);
+                // The first circle runs up on its right side, so it goes into the other curve below and comes out above.
+                CHECK((x.points[0].Y() > 0) == back);
+                CHECK((x.points[1].Y() > 0) == !back);
+            }
+        }
+}
+
+TEST_CASE("datum geometry: a crossing keeps its number whichever piece of its curve the edge is") {
+    const auto piece = [](const TopoDS_Edge& whole, double from, double to) {
+        double f = 0, l = 0;
+        const occ::handle<Geom_Curve> c = BRep_Tool::Curve(whole, f, l);
+        return BRepBuilderAPI_MakeEdge(c, from, to).Edge();
+    };
+    const TopoDS_Edge wave = spline({gp_Pnt(-30, -5, 0), gp_Pnt(-15, 6, 0), gp_Pnt(0, -6, 0), gp_Pnt(15, 6, 0), gp_Pnt(30, -5, 0)});
+    const TopoDS_Edge parabola = BRepBuilderAPI_MakeEdge(gp_Parab(gp_Ax2(gp_Pnt(0, -8, 0), gp_Dir(0, 0, 1), gp_Dir(0, 1, 0)), 3), -20, 20).Edge();
+    const TopoDS_Edge hyperbola = BRepBuilderAPI_MakeEdge(gp_Hypr(gp_Ax2(gp_Pnt(0, -12, 0), gp_Dir(0, 0, 1), gp_Dir(0, 1, 0)), 6, 4), -3, 3).Edge();
+    const struct {
+        const char* name;
+        TopoDS_Edge edge;
+        std::size_t crossings;
+        bool closed;
+    } curves[] = {{"circle", circle(10), 2, true},     {"ellipse", ellipse(10, 6), 2, true}, {"closed spline", closedSpline(), 2, true},
+                  {"spline", wave, 4, false}, {"parabola", parabola, 2, false},    {"hyperbola", hyperbola, 2, false}};
+    const gp_Pln plane(gp_Pnt(0, 0, 0), gp_Dir(0, 1, 0));
+    const TopoDS_Edge line = seg(gp_Pnt(-3, 0, 0), gp_Pnt(4, 0, 0));
+    for (const auto& c : curves) {
+        double f = 0, l = 0;
+        BRep_Tool::Range(c.edge, f, l);
+        for (bool back : {false, true}) {
+            const auto turned = [&](const TopoDS_Edge& e) { return back ? reversed(e) : e; };
+            const auto wholeP = datum::curvePlaneIntersections(turned(c.edge), plane);
+            const auto wholeX = datum::curveIntersections(turned(c.edge), line);
+            INFO(std::string(c.name) << ", reversed: " << back);
+            REQUIRE(wholeP.points.size() == c.crossings);
+            REQUIRE(wholeX.points.size() == c.crossings);
+            for (int k = 0; k < 12; ++k)
+                for (double part : {0.05, 0.4, 0.9}) {
+                    const double from = f + (l - f) * k / 12.0;
+                    // A conic has pieces across the beginning of its parameter; another curve ends there.
+                    const bool conic = BRepAdaptor_Curve(c.edge).GetType() == GeomAbs_Circle || BRepAdaptor_Curve(c.edge).GetType() == GeomAbs_Ellipse;
+                    const double to = conic ? from + part * (l - f) : std::min(l, from + part * (l - f));
+                    const TopoDS_Edge e = turned(piece(c.edge, from, to));
+                    INFO("from " << from << " to " << to);
+                    const auto p = datum::curvePlaneIntersections(e, plane);
+                    const auto x = datum::curveIntersections(e, line);
+                    REQUIRE(p.points.size() == c.crossings);
+                    REQUIRE(x.points.size() == c.crossings);
+                    for (std::size_t i = 0; i < c.crossings; ++i) {
+                        CHECK(p.points[i].Distance(wholeP.points[i]) < 1e-6);
+                        CHECK(x.points[i].Distance(wholeX.points[i]) < 1e-6);
+                    }
+                }
+        }
+    }
 }
 
 // ------------------------------------------------------------------------------------------------ a curve and a plane
@@ -364,7 +498,7 @@ TEST_CASE("datum geometry: a curve crossing a plane; a line in the plane is told
     x = datum::curvePlaneIntersections(seg(gp_Pnt(0, 0, 0), gp_Pnt(10, 5, 2)), z4);
     REQUIRE(x.points.size() == 1);
     checkPoint(x.points[0], 20, 10, 4);
-    // A spline only within its edge.
+    // A spline is not continued beyond its ends.
     const TopoDS_Edge s = spline({gp_Pnt(0, 0, -10), gp_Pnt(5, 8, 0), gp_Pnt(15, 3, 12)});
     x = datum::curvePlaneIntersections(s, gp_Pln(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)));
     REQUIRE(x.points.size() == 1);
@@ -383,5 +517,47 @@ TEST_CASE("datum geometry: a curve crossing a plane; a line in the plane is told
     x = datum::curvePlaneIntersections(seg(gp_Pnt(0, 0, 4), gp_Pnt(10, 0, 4)), z4);
     CHECK(x.points.empty());
     CHECK(x.inPlane);
+    CHECK_FALSE(x.parallel);
+}
+
+TEST_CASE("datum geometry: a spline that only returns to the plane again and again does not lie in it") {
+    // Equally spaced along x, so it is in the plane z = 0 at every quarter of its parameter range, and 2 mm off between them.
+    std::vector<gp_Pnt> wave, flat;
+    for (int i = 0; i <= 8; ++i) {
+        wave.emplace_back(10.0 * i, 0, i % 2 == 0 ? 0.0 : (i % 4 == 1 ? 2.0 : -2.0));
+        flat.emplace_back(10.0 * i, i % 2 == 0 ? 0.0 : (i % 4 == 1 ? 2.0 : -2.0), 0);
+    }
+    const gp_Pln ground(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1));
+    auto p = datum::curvePlaneIntersections(spline(wave), ground);
+    CHECK_FALSE(p.inPlane);
+    CHECK_FALSE(p.failed);
+    REQUIRE(p.points.size() == 5);
+    for (std::size_t i = 0; i < 5; ++i) checkPoint(p.points[i], 20.0 * static_cast<double>(i), 0, 0, 1e-6);
+    // The same wave lying in the plane.
+    p = datum::curvePlaneIntersections(spline(flat), ground);
+    CHECK(p.inPlane);
+    CHECK(p.points.empty());
+}
+
+TEST_CASE("datum geometry: an open spline that ends on the plane crosses it there once, a hair before or beyond it") {
+    const TopoDS_Edge s = spline({gp_Pnt(0, 0, 0), gp_Pnt(5, 8, 6), gp_Pnt(15, 3, 12)});
+    for (double off : {0.0, 1e-13, -1e-13, 1e-9, -1e-9, 1e-7, -1e-7}) {
+        INFO("off by " << off);
+        const auto p = datum::curvePlaneIntersections(s, gp_Pln(gp_Pnt(0, 0, off), gp_Dir(0, 0, 1)));
+        REQUIRE(p.points.size() == 1);
+        checkPoint(p.points[0], 0, 0, 0, 1e-6);
+    }
+    CHECK(datum::curvePlaneIntersections(s, gp_Pln(gp_Pnt(0, 0, -1e-4), gp_Dir(0, 0, 1))).points.empty());
+}
+
+TEST_CASE("datum geometry: an edge without a curve in space is a failure of the kernel, not a curve in the plane or one curve twice") {
+    TopoDS_Edge none;
+    BRep_Builder().MakeEdge(none);
+    const auto p = datum::curvePlaneIntersections(none, gp_Pln(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)));
+    CHECK(p.failed);
+    CHECK_FALSE(p.inPlane);
+    const auto x = datum::curveIntersections(none, circle(10));
+    CHECK(x.failed);
+    CHECK_FALSE(x.identical);
     CHECK_FALSE(x.parallel);
 }

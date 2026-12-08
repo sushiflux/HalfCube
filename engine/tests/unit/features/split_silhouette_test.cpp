@@ -88,7 +88,7 @@ std::string sideOf(const Reply& r, const std::string& body) {
 
 std::size_t piecesOf(const std::set<std::string>& names, const std::string& face) {
     std::size_t n = 0;
-    for (const std::string& name : names) n += name.rfind(face + "#", 0) == 0 ? 1 : 0;
+    for (const std::string& name : names) n += name.rfind(face + "#", 0) == 0 ? 1U : 0U;
     return n;
 }
 

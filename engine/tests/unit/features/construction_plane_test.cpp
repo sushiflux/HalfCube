@@ -260,6 +260,7 @@ TEST_CASE("construction plane: midplane of parallel and of crossing faces") {
     CHECK(std::abs(upright.direction.X()) == doctest::Approx(1.0));
     // Two planes in one place have no plane between them.
     CHECK(problemOf(r, "f5") == "datum_degenerate");
+    CHECK(stepResult(r, "f5")["problem"]["reason"] == "planes_identical");
     CHECK(stepResult(r, "f5")["problem"]["values"]["distance"].get<double>() == doctest::Approx(0.0));
     CHECK(stepResult(r, "f5")["problem"]["refs"] == Json::array({"f5"}));
     CHECK_FALSE(stepResult(r, "f5").contains("datum"));
@@ -279,10 +280,12 @@ TEST_CASE("construction plane: datum_degenerate and extent_exceeded as named fai
     REQUIRE(r.header["type"] == "modelResult");
     // The Z axis does not lie in xy: the angle it leaves it at.
     CHECK(problemOf(r, "f3") == "datum_degenerate");
+    CHECK(stepResult(r, "f3")["problem"]["reason"] == "axis_tilted_out_of_plane");
     CHECK(stepResult(r, "f3")["problem"]["values"]["angle"].get<double>() == doctest::Approx(90.0));
     CHECK(stateOf(r, "f4") == "ok");
     // The X axis lies 2 mm under the plane f5.
     CHECK(problemOf(r, "f6") == "datum_degenerate");
+    CHECK(stepResult(r, "f6")["problem"]["reason"] == "axis_beside_plane");
     CHECK(stepResult(r, "f6")["problem"]["values"]["distance"].get<double>() == doctest::Approx(2.0));
     CHECK(stepResult(r, "f6")["problem"]["message"].get<std::string>().find("Construction plane f6 cannot be made") != std::string::npos);
     // 800 m above the origin: beyond the model extent.
@@ -424,10 +427,12 @@ TEST_CASE("construction plane: three points in one place or on one line, a lost 
     REQUIRE(r.header["type"] == "modelResult");
     // The corners (0,0,0), (30,0,0) and (60,0,0) lie on one line.
     CHECK(problemOf(r, "f3") == "datum_degenerate");
+    CHECK(stepResult(r, "f3")["problem"]["reason"] == "points_collinear");
     CHECK(stepResult(r, "f3")["problem"]["message"].get<std::string>().find("lie on one line") != std::string::npos);
     CHECK(stepResult(r, "f3")["problem"]["values"]["distance"].get<double>() == doctest::Approx(0.0).epsilon(1e-9));
     // The origin and the corner (0,0,0) are one place.
     CHECK(problemOf(r, "f4") == "datum_degenerate");
+    CHECK(stepResult(r, "f4")["problem"]["reason"] == "points_coincide");
     CHECK(stepResult(r, "f4")["problem"]["message"].get<std::string>().find("two of its three points lie in one place") != std::string::npos);
     CHECK(stepResult(r, "f4")["problem"]["refs"] == Json::array({"f4"}));
     CHECK_FALSE(stepResult(r, "f4").contains("datum"));

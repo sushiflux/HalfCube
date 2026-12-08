@@ -256,6 +256,37 @@ export interface SelectFieldSpec extends FieldBase {
   testId?: string;
 }
 
+/** One of the two buttons of a browse bar: its accessible name and what it does; without `onPress` it is there but disabled. */
+export interface BrowseStep {
+  label: string;
+  onPress?: () => void;
+}
+
+/**
+ * A bar to page through a few numbered things (the crossings of two curves): a button back, the position as words ("3 von 10") and a button
+ * forward. The bar never changes its size: the middle takes the room of the longest text it can show (`reserve`) from the start. The kind decides
+ * where each button goes (paging in a circle is its rule) and whether a button works at all; the frame only draws, announces the middle to a
+ * screen reader and lets the arrow keys press the buttons.
+ */
+export interface BrowseFieldSpec extends FieldBase {
+  type: "browse";
+  /** The name of the bar for screen readers ("Schnittpunkt wählen"). */
+  ariaLabel: string;
+  /** The words in the middle ("3 von 10", "Kein Schnittpunkt"). */
+  text: string;
+  /** What a screen reader says when the middle changes, a whole sentence ("Schnittpunkt 3 von 10"). */
+  announce: string;
+  /** Every text the middle can show, for its room; the shown text is always counted too. */
+  reserve: readonly string[];
+  prev: BrowseStep;
+  next: BrowseStep;
+  /** The choice is not acceptable: red, together with the message under the fields, and linked to it for screen readers. */
+  invalid?: boolean;
+  /** A hint on hover and keyboard focus of the bar; absent: none. */
+  tip?: string;
+  testId?: string;
+}
+
 /**
  * A value the dialog shows and the user cannot change (a derived size such as the minor diameter, the length of a path): a row of the same
  * height and place as an input, drawn quiet, so the user sees it is read, not typed. The text comes ready (with its unit).
@@ -369,7 +400,7 @@ export interface SetsFieldSpec extends FieldBase {
 /** The fields a set may hold: every kind of field but a list of sets. */
 export type SetRowSpec = Exclude<FieldSpec, SetsFieldSpec>;
 
-export type FieldSpec = SetsFieldSpec | NumberFieldSpec | PairFieldSpec | ColumnsSpec | HeadingSpec | TextFieldSpec | PickFieldSpec | ChoiceFieldSpec | SelectFieldSpec | ValueRowSpec | CheckFieldSpec | OperationFieldSpec | TargetsFieldSpec;
+export type FieldSpec = SetsFieldSpec | NumberFieldSpec | PairFieldSpec | ColumnsSpec | HeadingSpec | TextFieldSpec | PickFieldSpec | ChoiceFieldSpec | SelectFieldSpec | BrowseFieldSpec | ValueRowSpec | CheckFieldSpec | OperationFieldSpec | TargetsFieldSpec;
 
 /** The message of the dialog: it has two lines of room from the start, so a hint, a problem or nothing never moves a row. */
 export interface DialogMessage {

@@ -11,7 +11,7 @@ import type { PatternState } from "./pattern-command.ts";
 export const sameRef = (a: GeomRef, b: GeomRef | null): boolean => b !== null && JSON.stringify(a) === JSON.stringify(b);
 
 /** The step types whose result a pattern of steps can copy: the steps that make a body of their own (a tool). */
-const NOT_COPYABLE = new Set(["sketch", "constructionPlane", "constructionAxis", "constructionPoint"]);
+const NOT_COPYABLE = new Set(["sketch", "constructionPlane", "constructionAxis", "constructionPoint", "coordinateSystem"]);
 
 /** The step a face of the shown model stands for as an object of a pattern of steps, or null when no step that can be copied made it. */
 export function stepOfFace(ref: Extract<EntityRef, { kind: "face" }>, bodies: readonly BodyView[], timeline: readonly Feature[]): string | null {

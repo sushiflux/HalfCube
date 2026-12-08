@@ -1,5 +1,8 @@
 {
   "$comment": "The construction plane step of the timeline. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "problems": [
+    { "code": "datum_point_beyond_curve", "doc": "Warning of a construction plane perpendicular to a curve that built: the point lies beyond an end of the curve, where the curve has no perpendicular through it (the nearest point of the curve is its end). The plane is built through that end, perpendicular to the curve there, so it does not pass through the point. The step still built; choosing a point that lies beside the curve, or a longer curve, gives a plane through the point. refs: the step. values: distance (mm, from the point to the end of the curve)." }
+  ],
   "documentTypes": {
     "PlaneOffsetDefinition": {
       "doc": "A plane parallel to another one at a distance along its normal (a negative distance goes against it).",
@@ -42,7 +45,7 @@
       }
     },
     "PlaneTangentAngleDefinition": {
-      "doc": "The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis direction). Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate.",
+      "doc": "The plane that touches a cylindrical or conical face along one of its straight lines: the line lies where the normal of the reference plane, laid perpendicular to the face's axis, points after it is turned by the angle around the axis (right-hand rule around the axis, which runs as AxisThroughFaceDefinition says). The plane's point lies on that line level with the middle of the face; its normal points away from the axis (a cone's surface normal there), also for a hollow face. Every other face is reference_unsuitable; a reference plane perpendicular to the axis (no direction to start from) fails with datum_degenerate.",
       "fields": {
         "kind": { "type": "string", "const": "tangentAngle" },
         "face": { "ref": "BodyFaceRef", "doc": "A cylinder or a cone." },

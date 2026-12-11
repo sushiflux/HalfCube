@@ -49,9 +49,9 @@ describe("project file constants", () => {
     expect(MAX_ENTRY_NAME_BYTES).toBe(255);
   });
 
-  it("a project file fits into one message; format 2 since sketches on body faces", () => {
+  it("a project file fits into one message; format 3 since the formulas, new kinds, materials and appearances", () => {
     expect(MAX_PROJECT_FILE_BYTES).toBeLessThanOrEqual(MAX_PAYLOAD_BYTES);
-    expect(DOCUMENT_FORMAT).toBe(2);
+    expect(DOCUMENT_FORMAT).toBe(3);
   });
 
   it("names the new error codes", () => {

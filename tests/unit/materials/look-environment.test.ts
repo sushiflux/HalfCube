@@ -80,3 +80,15 @@ describe("a metal ball and the studio", () => {
     expect(brassTop[0]! - brassTop[2]!).toBeGreaterThan(aluminiumTop[0]! - aluminiumTop[2]! + 20);
   });
 });
+
+describe("the brightness of the studio", () => {
+  it("lights the side of a part: what a vertical face reflects, looking down at about 40 degrees, is a bright floor (at least 0.45), still darker than the sky above", () => {
+    const side = luma(lookRadiance([0.3, -0.64, 0.7]));
+    expect(side).toBeGreaterThanOrEqual(0.45);
+    expect(side).toBeLessThan(luma(lookRadiance([0.6, 0.35, -0.7])));
+  });
+  it("keeps the top of a part (the sky above) as it was, so a bright metal is not blown out further", () => {
+    expect(luma(lookRadiance([0, 1, 0]))).toBeLessThan(5);
+    expect(lookRadiance([0.6, 0.7, -0.7])[1]).toBeLessThan(2.1);
+  });
+});

@@ -24,6 +24,8 @@ import {
 import type { V3 } from "../support/block4.ts";
 
 const reviewOut = process.env.HALFCUBE_REVIEW_SHOTS;
+/** HALFCUBE_MANUAL_FIGS may name the manual figures wanted (separated by commas); the others are not made again. */
+const manualOnly = (process.env.HALFCUBE_MANUAL_FIGS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const reviewOnly = (process.env.HALFCUBE_REVIEW_FIGS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
 interface Ctx {
@@ -81,6 +83,7 @@ const figures: Record<string, Figure> = {
   "aendern-menue": async (c) => {
     const { page } = c;
     await start(c, plateWithBoss, PLATE_BOX);
+    // The menu is longer than the window and scrolls inside itself: the picture shows its upper part; its end (the material entries) is the figure "material-menue".
     await page.getByTestId("toolgroup-modify-menu").click();
     const list = page.getByTestId("toolgroup-modify-list");
     await expect(list).toBeVisible();
@@ -415,6 +418,7 @@ test.describe("manual figures: the group Modify", () => {
       try {
         for (const name of names) {
           if (name === "baum-verbraucht-entfernt") continue;
+          if (manualOnly.length > 0 && !manualOnly.includes(name)) continue;
           try {
             const ctx: Ctx = { app, page, cdp, lang, marks: true, open: () => openMain(app, cdp, lang, "") };
             save(name, await figures[name]!(ctx));

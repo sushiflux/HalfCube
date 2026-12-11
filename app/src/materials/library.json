@@ -112,28 +112,28 @@
         "de": "PMMA (Acryl)",
         "en": "PMMA (acrylic)"
       },
-      "density": 1.18,
+      "density": 1.19,
       "appearance": "plasticlightgrey",
       "source": {
-        "title": "Physically Based material database (CC0 1.0)",
-        "url": "https://api.physicallybased.info/materials",
-        "accessed": "2026-12-10",
-        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Plastic (Acrylic)', 1180 kg/m3."
+        "title": "PLEXIGLAS GS/XT technical information (Evonik, September 2011)",
+        "url": "https://igepa.ee/wp-content/uploads/2017/06/211-1-PLEXIGLAS-GS-XT-en.pdf",
+        "accessed": "2026-12-11",
+        "note": "Typical value at 23 degC and 50 % relative humidity, ISO 1183, for cast (GS) and extruded (XT) PMMA. Other PMMA grades differ slightly."
       }
     },
     {
       "key": "pp",
       "name": {
-        "de": "PP",
-        "en": "PP"
+        "de": "PP (Homopolymer)",
+        "en": "PP (homopolymer)"
       },
-      "density": 0.9,
+      "density": 0.905,
       "appearance": "plasticwhite",
       "source": {
-        "title": "Physically Based material database (CC0 1.0)",
-        "url": "https://api.physicallybased.info/materials",
-        "accessed": "2026-12-10",
-        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Plastic (PP)', 900 kg/m3."
+        "title": "Polypropylene homopolymer HC001A-B1, product data sheet (Borealis, 11 September 2024)",
+        "url": "https://www.borealisgroup.com/storage/Datasheets/HC001A-B1-PDS-REG_WORLD-EN-V4-PDS-WORLD-25290-PDS_HC001A-B1_4_11092024.pdf",
+        "accessed": "2026-12-11",
+        "note": "Typical value 905 kg/m3, ISO 1183-1. Copolymers and filled grades differ."
       }
     },
     {
@@ -172,13 +172,13 @@
         "de": "Edelstahl 1.4301 (304)",
         "en": "Stainless steel 1.4301 (304)"
       },
-      "density": 8,
+      "density": 7.9,
       "appearance": "stainless",
       "source": {
-        "title": "Aalco data sheet, stainless steel 1.4301 (304) bar and section",
-        "url": "https://www.aalco.co.uk/datasheets/Stainless-Steel-14301-304-Bar-and-Section_34.ashx",
-        "accessed": "2026-12-10",
-        "note": "Dealer's data sheet."
+        "title": "Swisssteel data sheet 1.4301 (X5CrNi18-10, EN 10088-3)",
+        "url": "https://www.swisssteel-group.com/content-media/documents/Data-Sheets/Stainless-Steel/Datenblatt_4301_UK.pdf",
+        "accessed": "2026-12-11",
+        "note": "Density 7.90 kg/dm3 in the table of physical properties."
       }
     },
     {
@@ -190,25 +190,25 @@
       "density": 8,
       "appearance": "stainless",
       "source": {
-        "title": "Aalco data sheet, stainless steel 1.4404 (316L) bar and section",
-        "url": "https://www.aalco.co.uk/datasheets/Stainless-Steel-14404-316L-Bar-and-Section_39.ashx",
-        "accessed": "2026-12-10",
-        "note": "Dealer's data sheet."
+        "title": "Swisssteel data sheet 1.4404 (X2CrNiMo17-12-2, EN 10088-3)",
+        "url": "https://swisssteel-group.com/content-media/documents/Data-Sheets/Stainless-Steel/1.4404_en.pdf",
+        "accessed": "2026-12-11",
+        "note": "Density 8.0 kg/dm3 in the table of physical properties."
       }
     },
     {
       "key": "steel",
       "name": {
-        "de": "Baustahl (S235/S355)",
-        "en": "Structural steel (S235/S355)"
+        "de": "Baustahl S235JR",
+        "en": "Structural steel S235JR"
       },
       "density": 7.85,
       "appearance": "steel",
       "source": {
-        "title": "Wikipedia, Steel (range 7.75 to 8.05 g/cm3), and Physically Based, Iron (7.87 g/cm3)",
-        "url": "https://en.wikipedia.org/wiki/Steel",
-        "accessed": "2026-12-10",
-        "note": "Secondary sources. 7.85 is the usual design value for structural steel (EN 1993-1-1); the standard itself could not be read, so the value is not checked against it."
+        "title": "Material data sheet S235JR (1.0038), hot rolled non-alloyed structural steel (thyssenkrupp, 11/2016)",
+        "url": "https://ucpcdn.thyssenkrupp.com/_legacy/UCPthyssenkruppBAMXFrance/assets.files/product_pdf/carbon_flat_steel_/plates_and_slabs_carbon_steel/s235jr_1_0038_11_2016_engl.pdf",
+        "accessed": "2026-12-11",
+        "note": "Density 7.85 kg/dm3 at 20 degC. Other structural steel grades (e.g. S355) are not covered by this sheet."
       }
     },
     {
@@ -244,31 +244,31 @@
     {
       "key": "ti",
       "name": {
-        "de": "Titan (rein)",
-        "en": "Titanium (pure)"
+        "de": "Titan Grade 2",
+        "en": "Titanium grade 2"
       },
-      "density": 4.54,
+      "density": 4.51,
       "appearance": "titanium",
       "source": {
-        "title": "Physically Based material database (CC0 1.0)",
-        "url": "https://api.physicallybased.info/materials",
-        "accessed": "2026-12-10",
-        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Titanium', 4540 kg/m3; alloys such as Ti-6Al-4V differ and are not in the library."
+        "title": "CP Grade 2 titanium data sheet (UPMET)",
+        "url": "https://www.upmet.com/sites/default/files/datasheets/cp-grade-2.pdf",
+        "accessed": "2026-12-11",
+        "note": "Density 0.1630 lb/in3 = 4.512 g/cm3; a second dealer data sheet for grade 2 gives 4.51 g/cm3. Alloys such as Ti-6Al-4V differ and are not in the library."
       }
     },
     {
       "key": "zinc",
       "name": {
-        "de": "Zink",
-        "en": "Zinc"
+        "de": "Titanzink",
+        "en": "Zinc (titanium zinc)"
       },
-      "density": 7,
+      "density": 7.2,
       "appearance": "zinc",
       "source": {
-        "title": "Physically Based material database (CC0 1.0)",
-        "url": "https://api.physicallybased.info/materials",
-        "accessed": "2026-12-10",
-        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Zinc', 7000 kg/m3."
+        "title": "Material data sheet RHEINZINK-CLASSIC (RHEINZINK)",
+        "url": "https://www.rheinzink.de/fileadmin/redaktion/RHEINZINK_DE/Downloads/Technische-Unterlagen/MDB_CLASSIC_Additionally_Soft_de.pdf",
+        "accessed": "2026-12-11",
+        "note": "Density 7.2 g/cm3 at 20 degC for the alloy (zinc 99.995 %, Z1 to EN 1179, with small additions of copper and titanium). Pure zinc is slightly lower."
       }
     },
     {
@@ -280,25 +280,25 @@
       "density": 2.5,
       "appearance": "glass",
       "source": {
-        "title": "Physically Based material database (CC0 1.0)",
-        "url": "https://api.physicallybased.info/materials",
-        "accessed": "2026-12-10",
-        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Glass', 2500 kg/m3; the glass standard itself was not read."
+        "title": "Technical data sheet Planibel float glass (AGC, 11/2024)",
+        "url": "https://www.agc-yourglass.com/sites/default/files/2024-12/TDS_Planibel_1224_EN.pdf",
+        "accessed": "2026-12-11",
+        "note": "Density 2 500 kg/m3 at 18 degC for soda-lime silicate glass to EN 572-1 and EN 572-2."
       }
     },
     {
       "key": "beech",
       "name": {
-        "de": "Buche, 12 % Holzfeuchte",
-        "en": "Beech, 12 % moisture"
+        "de": "Rotbuche, 12-15 % Holzfeuchte",
+        "en": "European beech, 12-15 % moisture"
       },
       "density": 0.72,
       "appearance": "beech",
       "source": {
-        "title": "USDA Forest Products Laboratory, Wood Handbook FPL-GTR-282, table 5-3a (American beech)",
-        "url": "https://research.fs.usda.gov/treesearch/62200",
-        "accessed": "2026-12-05",
-        "note": "Density at 12 % moisture = specific gravity 0.64 x 1.12 = 0.717, rounded to 0.72 (a US government work). American beech; European species are not covered. The handbook was not re-read on the day the library was filled."
+        "title": "Torno, Das Holz der Rotbuche: Eigenschaften und Verwendung (LWF Wissen 86, Bayerische Landesanstalt fuer Wald und Forstwirtschaft)",
+        "url": "https://lfl.bayern.de/mam/cms04/forsttechnik-holz/dateien/lwf_wissen_86_holz.pdf",
+        "accessed": "2026-12-11",
+        "note": "Fagus sylvatica: density 540 to 720 to 910 kg/m3 (minimum, mean, maximum) at 12 to 15 % moisture."
       }
     }
   ],

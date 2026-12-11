@@ -8,6 +8,7 @@
 *.webp binary
 *.ico binary
 *.icns binary
+*.hcube binary
 *.woff binary
 *.woff2 binary
 *.ttf binary

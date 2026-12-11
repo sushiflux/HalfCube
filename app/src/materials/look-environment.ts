@@ -24,8 +24,8 @@ interface SoftBox {
 
 export const LOOK_ENVIRONMENT = {
   /** Radiance of the sky at the horizon and straight above, and of the floor at the horizon and straight below. */
-  sky: { horizon: 0.75, zenith: 1.5, tint: [0.96, 0.99, 1.04] as Vec3 },
-  floor: { horizon: 0.7, nadir: 0.2, tint: [1, 0.99, 0.97] as Vec3 },
+  sky: { horizon: 0.85, zenith: 1.5, tint: [0.96, 0.99, 1.04] as Vec3 },
+  floor: { horizon: 0.9, nadir: 0.35, tint: [1, 0.99, 0.97] as Vec3 },
   /** Width of the step from floor to sky at the horizon, in the tangent of the angle. */
   horizonWidth: 0.05,
   boxes: [
@@ -82,7 +82,7 @@ export function lookRadiance(direction: Vec3, blur = 0, floorScale = 1): Vec3 {
   // The sky and the floor, with a soft step at the horizon.
   const above = smooth(0.5 + d[1] / (2 * width));
   const skyLevel = mix(e.sky.horizon, e.sky.zenith, smooth(d[1] / 0.9));
-  const floorLevel = mix(e.floor.nadir, e.floor.horizon, Math.pow(1 - clamp01(-d[1]), 2.4)) * floorScale;
+  const floorLevel = mix(e.floor.nadir, e.floor.horizon, Math.pow(1 - clamp01(-d[1]), 1.8)) * floorScale;
   const out: [number, number, number] = [0, 0, 0];
   for (let k = 0; k < 3; k++) out[k] = mix(floorLevel * e.floor.tint[k]!, skyLevel * e.sky.tint[k]!, above);
   for (let i = 0; i < FRAMES.length; i++) {

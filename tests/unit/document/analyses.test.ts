@@ -95,7 +95,7 @@ describe("the analyses field", () => {
     expect(documentProblems(doc)).toEqual([]);
     expect(analysesOf(doc)).toEqual([]);
     expect(doc.format).toBe(DOCUMENT_FORMAT);
-    expect(DOCUMENT_FORMAT).toBe(2);
+    expect(DOCUMENT_FORMAT).toBe(3);
   });
 
   it("round-trips through the file text with a fixed key order and no change of the format", () => {

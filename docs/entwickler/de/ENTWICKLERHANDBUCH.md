@@ -237,7 +237,7 @@ Der Text hat feste Schlüsselreihenfolge, zwei Leerzeichen Einrückung und einen
 | Feld | Typ | Bedeutung |
 |---|---|---|
 | `format` | Text | **Formatkennung.** Daran erkennt HalfCube seine Dateien am Inhalt statt an der Endung. Der Wert ist die Protokollkonstante `documentFormatId` (`protocol/engine-protocol.json`). Fehlt das Feld oder weicht der Wert ab, ist die Datei keine HalfCube-Datei (`not_a_project_file`, `HC-FILE-003`). Die Konstante darf nach einer veröffentlichten Version nie geändert werden, sonst würden ältere Dateien nicht mehr erkannt. |
-| `formatVersion` | ganze Zahl ≥ 1 | Formatversion der Datei. Muss gleich dem Feld `format` in `history.json` sein. Geschrieben wird immer die aktuelle Version, heute `2` (Konstante `documentFormat`, 3.14). |
+| `formatVersion` | ganze Zahl ≥ 1 | Formatversion der Datei. Muss gleich dem Feld `format` in `history.json` sein. Geschrieben wird immer die aktuelle Version, heute `3` (Konstante `documentFormat`, 3.14). |
 | `generator.name` | Text | Programmname des Schreibers (Markenname). |
 | `generator.version` | Text | Version des schreibenden Programms. Der Leser meldet sie als `writtenBy`, damit Meldungen sie nennen können. Fehlt sie, bleibt `writtenBy` leer. |
 | `documentId` | Text | Id des Dokuments; muss gleich dem Feld `documentId` in `history.json` sein. Der Schreiber verlangt einen nicht leeren Text. |
@@ -511,16 +511,18 @@ Wenn das Fenster geschlossen ist, gibt `closed` alle Token und Sperren des Fenst
 
 ## 3.14 Formatversionen und neuere Dateien
 
-Es gibt zwei getrennte Zahlen. Die **Protokollversion** ändert sich mit jeder Änderung der Nachrichten. Die **Dokumentformatversion** (`documentFormat`, heute `2`) ändert sich nur, wenn sich das gespeicherte Format unvereinbar ändert. Sie steht im Manifest (`formatVersion`), in `history.json` (`format`) und in `helloResult.documentFormat`.
+Es gibt zwei getrennte Zahlen. Die **Protokollversion** ändert sich mit jeder Änderung der Nachrichten. Die **Dokumentformatversion** (`documentFormat`, heute `3`) ändert sich nur, wenn sich das gespeicherte Format unvereinbar ändert. Sie steht im Manifest (`formatVersion`), in `history.json` (`format`) und in `helloResult.documentFormat`.
 
 | Version | Inhalt |
 |---|---|
 | 1 | Bis zur ersten Nightly: Skizzen nur auf Ursprungsebenen; Bereiche ließen Kurven aus, die sich kreuzen. |
 | 2 | Skizzen auch auf ebenen Körperflächen (`BodyFacePlaneRef`, Kapitel 5); Bereiche werden an Schnittpunkten geteilt (5.9). |
+| 3 | Alles, was nach Version 2 gespeichert wird (seit 2026-12-11): Formeln (`Quantity.expression`, Typ `Scalar`), Kommentar und Favorit eines Parameters, unterdrückte Schritte (`suppressed`) und die Rückschritt-Marke (`rollbackBefore`); die Kurven, Abhängigkeits-, Maß- und Skizzenschrittarten der Blöcke 1 bis 3 samt Mittellinien und Projektionen; die erweiterte Extrusion; die Schrittarten der Blöcke 4 bis 6 (Körper erzeugen, ändern, konstruieren, Koordinatensystem) mit ihren Bezügen; die Analysearten und `meshImport` mit den Netzdateien im Container (Block 7); Materialien und Darstellungen (`materials`, `appearances`, `Body.material`, `Body.appearance`, `Body.faceAppearances`) und `DocumentSettings.massUnit` (Block 8). Die vollständige Liste steht in der Beschreibung der Konstante in `protocol/engine-protocol.json`. |
 
 - Der Schreiber schreibt nur die aktuelle Version (`packProject` lehnt ein `format` kleiner als `documentFormat` mit `bad_document` ab).
-- Der Leser liest alle Versionen von 1 bis `documentFormat`; eine Null oder eine negative Zahl gilt als beschädigt. Version 1 braucht keinen Umwandler: Jedes Dokument der Version 1 ist auch eines der Version 2. Die App setzt beim Öffnen und vor dem Packen nur `format` auf die aktuelle Version (`withCurrentFormat` in `app/src/document/create.ts`, benutzt in `file-engine.ts` und `pack.ts`); so wird ein Dokument immer mit ihr gespeichert und nie unspeicherbar. `model.sync` nimmt jede Version bis `documentFormat`.
+- Der Leser liest alle Versionen von 1 bis `documentFormat`; eine Null oder eine negative Zahl gilt als beschädigt. Die Versionen 1 und 2 brauchen keinen Umwandler: Jedes Dokument der Version 1 oder 2 ist auch eines der Version 3, denn alles Spätere ist ein optionales Feld oder eine neue Art. Die App setzt beim Öffnen und vor dem Packen nur `format` auf die aktuelle Version (`withCurrentFormat` in `app/src/document/create.ts`, benutzt in `file-engine.ts` und `pack.ts`); so wird ein Dokument immer mit ihr gespeichert und nie unspeicherbar. `model.sync` nimmt jede Version bis `documentFormat`.
 - **Warum Version 2.** Ein Programm, das nur Version 1 liest, lehnt eine Datei der Version 2 mit `newer_format` ab („stammt aus einer neueren Version“, `HC-FILE-005`), weil es die `formatVersion` des Manifests mit seinem `documentFormat` vergleicht. Bliebe die Version 1, läse es die Datei und meldete eine Flächenskizze als beschädigt (`HC-FILE-004`): Sein Dokumentschema kennt `BodyFacePlaneRef` nicht. Auch die Bereichsschlüssel geteilter Kurven kennt es nicht.
+- **Warum Version 3.** Die Engine liest keine unbekannten Felder und Arten: Ein Programm, das nur Version 1 oder 2 liest, würde eine Formel, einen unterdrückten Schritt, eine neue Kurven-, Schritt- oder Analyseart oder ein Material als beschädigt melden. Mit Version 3 lehnt es die Datei vorher mit `newer_format` ab (die Prüfung der `formatVersion` kommt gleich nach dem Erkennen der Datei, vor Prüfsumme und Inhalt, 3.7), und `model.sync` lehnt ein Dokument mit höherer Version mit `unsupported_document` ab, bevor ein Feld gelesen wird. Die erste Nightly liest nur Version 1 und lehnte deshalb schon Dateien der Version 2 als zu neu ab; Version 3 trennt die nach Version 2 gespeicherten Arten von denen der Version 2. Die Protokollversion blieb bei diesem Sprung 9: Keine Nachricht änderte ihre Form, nur der Wert der Konstante und damit `helloResult.documentFormat`. Belegt durch die aufbewahrten Dateien `tests/fixtures/files/format-1-box.hcube`, `format-2-face-sketch.hcube` (von einer Engine der Version 2 gepackt) und `format-4-newer.hcube`, gelesen von `engine/tests/unit/project_file_test.cpp` und `tests/unit/engine/format-files-engine.test.ts`.
 - **Neuere Datei:** Nennt das Manifest eine höhere Version, wird die Datei mit `newer_format` (`HC-FILE-005`) abgelehnt. Es gibt keinen Nur-Lesen-Modus und kein Manifestfeld „kleinste lesende Version“. Die Engine-Meldung nennt die Version der Datei, die lesbare Version, die schreibende Programmversion (falls bekannt) und den Hinweis, das Programm zu aktualisieren. Die Prüfung läuft nach dem Erkennen der Datei und vor der Prüfsumme (3.7).
 - `documentFormatId` und `historyDigestContext` bleiben nach einer veröffentlichten Version unverändert.
 
@@ -916,7 +918,7 @@ Eine neue Art ist im Dokument eine neue Union-Variante und ihre Felder sind opti
 | Probleme `reference_lost`, `reference_ambiguous`, `upstream_suppressed` | Siehe 8.3 und 7.4. `Problem.reference` (`ReferenceIssue`) nennt Schritt, Feld, gespeicherten Namen, Körper und die Stücke. |
 | `BodyFace.refName`, `BodyEdge.refName` | Der Name, den ein neuer Bezug speichert, wenn er kürzer ist als der Name des Teils (8.3). |
 
-`documentFormat` bleibt 2. Ob ein Dokument mit Formel, unterdrücktem Schritt oder Marke von einem Programm mit älterem Schema als beschädigt oder als zu neu gemeldet wird, ist beim Integrationsschritt noch zu klären und hier nicht belegt.
+Formeln, unterdrückte Schritte und die Marke gehören zu `documentFormat` 3 (3.14): Ein Programm, das nur Version 1 oder 2 liest, meldet ein solches Dokument als zu neu (`newer_format`), nicht als beschädigt.
 
 ## 6.4 Neu in Protokoll 9
 
@@ -926,7 +928,7 @@ Für die Skizzenwerkzeuge zum Ändern wurde Protokoll 9 ergänzt, ohne die Versi
 
 Für die Abhängigkeiten der Skizze (Block 3) wurde Protokoll 9 noch einmal ergänzt, ohne die Versionsnummer zu ändern: die Abhängigkeitsarten `curvature` und `polygon`, die Anfragefelder `explain` und `proposals` von `sketch.solve` und die Antwortfelder `explained`, `dropped` und `proposalsCut`, dazu die Nachprüfung jeder Lösung. Alles steht in Kapitel 26; die Engine in Kapitel 27, die App in Kapitel 28.
 
-Für die Körperschritte (Block 4) wurde Protokoll 9 ein drittes Mal ergänzt, ohne die Versionsnummer zu ändern: zwanzig Schrittarten (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), die Feldgruppe `BodyOperation`, die Bezüge `GeomRef`, die neuen Felder von `extrude` und `SketchFeature.projections`. Alles steht in Kapitel 29; die Engine in Kapitel 30, die App in Kapitel 31. `documentFormat` bleibt 2.
+Für die Körperschritte (Block 4) wurde Protokoll 9 ein drittes Mal ergänzt, ohne die Versionsnummer zu ändern: zwanzig Schrittarten (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), die Feldgruppe `BodyOperation`, die Bezüge `GeomRef`, die neuen Felder von `extrude` und `SketchFeature.projections`. Alles steht in Kapitel 29; die Engine in Kapitel 30, die App in Kapitel 31. Die Arten gehören zu `documentFormat` 3 (3.14).
 
 # 7 Engine: Register der Schrittarten
 
@@ -1483,7 +1485,7 @@ Die Id-Buchstaben der neuen Arten sind `r` (Bogen), `e` (Ellipse), `n` (Spline),
 
 `sketchSolveResult` bekommt keine neuen Felder: Jede Kurve ist durch Punkte bestimmt (Bogenradius aus Anfang und Mittelpunkt, Ellipsenradien aus den Achsenenden, Pole sind Punkte, Text aus Anker und Richtung), und `points` liefert alle Punkte. Hilfsgrößen des Lösers wie der Brennpunkt einer Ellipse, Bogenwinkel und Kurvenparameter bleiben in der Engine.
 
-`documentFormat` bleibt 2. Der Sprung auf 3 ist geplant und wird erst mit der ersten Nightly gemacht, die diese Arten enthält (siehe die Beschreibung der Konstante in `engine-protocol.json`). Wie ein älteres Programm eine Datei mit den neuen Listen meldet, als beschädigt oder als zu neu, ist nicht geprüft.
+Die neuen Listen gehören zu `documentFormat` 3 (3.14, seit 2026-12-11). Ein Programm, das nur Version 1 oder 2 liest, lehnt eine Datei mit ihnen als zu neu ab (`newer_format`), nicht als beschädigt.
 
 ## 18.3 Abhängigkeiten und Maße
 
@@ -1713,7 +1715,7 @@ Ein Feld der Art `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) liest
 
 # 21 Protokoll: Ellipsenbogen, Maß `offset` und `sketch.curveOps`
 
-Die Skizzenwerkzeuge zum Ändern (Stutzen, Verlängern, Unterbrechen, Abrunden, Fase, Verschmelzkurve, Versatz, Kopieren, Verschieben, Skalieren, Anordnung bearbeiten) brauchen vom Protokoll wenig: eine Kurvenart, eine Maßart, neue Schrittarten und einen lesenden Befehl. Die Buchführung (Ids, Abhängigkeiten, Kopien, Formeln, Schritte) bleibt vollständig in der App (Kapitel 23 und 24). Die Engine liefert nur, was die App nicht billig oder nicht genau selbst kann: die Schnittstellen aller Kurven und die Näherung eines Versatzes allgemeiner Kurven. Die Protokollversion bleibt **9**, `documentFormat` bleibt 2.
+Die Skizzenwerkzeuge zum Ändern (Stutzen, Verlängern, Unterbrechen, Abrunden, Fase, Verschmelzkurve, Versatz, Kopieren, Verschieben, Skalieren, Anordnung bearbeiten) brauchen vom Protokoll wenig: eine Kurvenart, eine Maßart, neue Schrittarten und einen lesenden Befehl. Die Buchführung (Ids, Abhängigkeiten, Kopien, Formeln, Schritte) bleibt vollständig in der App (Kapitel 23 und 24). Die Engine liefert nur, was die App nicht billig oder nicht genau selbst kann: die Schnittstellen aller Kurven und die Näherung eines Versatzes allgemeiner Kurven. Die Protokollversion bleibt **9**; die neuen Arten gehören zu `documentFormat` 3 (3.14).
 
 ## 21.1 Das Teil `sketch-modify.json`
 
@@ -2303,7 +2305,7 @@ Ein neuer Hinweis: die Id in `NoticeId` ergänzen und den Text unter `notice.*` 
 
 # 26 Protokoll: Abhängigkeiten, Erklärung und Vorschläge
 
-Dieses Kapitel gehört zu Block 3 „Skizze: Abhängigkeiten“. Es beschreibt, was das Protokoll 9 dafür kennt. Die Versionsnummer bleibt 9, `documentFormat` bleibt 2. Die Quelle ist `protocol/engine-protocol.json` (die Texte stehen dort im Feld `doc`; die Dateien `engine-protocol.schema.json`, `document.schema.json` und `app/src/engine/generated/protocol.ts` entstehen daraus mit `protocol/generate.mjs`).
+Dieses Kapitel gehört zu Block 3 „Skizze: Abhängigkeiten“. Es beschreibt, was das Protokoll 9 dafür kennt. Die Versionsnummer bleibt 9; die neuen Arten gehören zu `documentFormat` 3 (3.14). Die Quelle ist `protocol/engine-protocol.json` (die Texte stehen dort im Feld `doc`; die Dateien `engine-protocol.schema.json`, `document.schema.json` und `app/src/engine/generated/protocol.ts` entstehen daraus mit `protocol/generate.mjs`).
 
 ## 26.1 Neue Arten von Abhängigkeiten
 
@@ -2506,7 +2508,7 @@ Diese Regeln gelten für alle Änderungen an diesem Teil; der Code hält sie ein
 
 # 29 Protokoll: Körperschritte (Block 4)
 
-Mit Block 4 kamen zwanzig Schrittarten dazu: `revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis` und `constructionPoint`. `extrude` bekam neue Felder. Alles steht in Protokoll 9: Die Versionsnummer blieb, wie bei den Skizzenarten (6.4); `documentFormat` bleibt 2 (29.5). Die Quelle sind die Teile unter `protocol/parts/` (6.1).
+Mit Block 4 kamen zwanzig Schrittarten dazu: `revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis` und `constructionPoint`. `extrude` bekam neue Felder. Alles steht in Protokoll 9: Die Versionsnummer blieb, wie bei den Skizzenarten (6.4); die Arten gehören zu `documentFormat` 3 (29.5). Die Quelle sind die Teile unter `protocol/parts/` (6.1).
 
 ## 29.1 Teile und Schrittarten
 
@@ -2575,7 +2577,7 @@ Die Kanten der Fläche, auf der die Skizze liegt, bestimmt `model::projectFaceEd
 
 ## 29.5 documentFormat
 
-`documentFormat` bleibt 2. Das Feld `value` der Konstante in `protocol/engine-protocol.json` führt die Stufe 3 als geplant auf (Bögen, Ellipsen, Splines, Kegelschnitte, Text, Anordnungen, Mittellinien, neue Abhängigkeits- und Maßarten, die Schrittarten der Änderungswerkzeuge und von Block 4, Projektionen). Sie wird erst geschrieben, wenn der erste Nightly sie trägt. Ob ein Programm mit älterem Schema ein Dokument mit den neuen Arten als zu neu meldet, ist nicht geprüft.
+`documentFormat` ist seit 2026-12-11 **3**. Die Beschreibung der Konstante in `protocol/engine-protocol.json` zählt alles auf, was Version 3 gegenüber Version 2 bringt, darunter alle Arten von Block 4. Ein Programm, das nur Version 1 oder 2 liest, lehnt eine Datei der Version 3 als zu neu ab (`newer_format`, `HC-FILE-005`), nicht als beschädigt; Dateien der Versionen 1 und 2 öffnen weiter und werden mit 3 gespeichert (3.14).
 
 # 30 Engine: Körperschritte (Block 4)
 
@@ -2723,7 +2725,7 @@ Tests: `tests/unit/clipboard/`, `tests/unit/commands/clipboard.test.ts` und `tes
 
 # 33 Konstruktion: Block 6 (Ebenen, Achsen, Punkte, Koordinatensystem)
 
-Block 6 brachte zwölf Konstruktionsmethoden und das Koordinatensystem dazu. Das Protokoll blieb bei Version 9 und `documentFormat` bei 2. Alles hier steht im Code; wo etwas nicht geprüft ist, sagt es der Text.
+Block 6 brachte zwölf Konstruktionsmethoden und das Koordinatensystem dazu. Das Protokoll blieb bei Version 9; die neuen Arten gehören zu `documentFormat` 3 (3.14). Alles hier steht im Code; wo etwas nicht geprüft ist, sagt es der Text.
 
 ## 33.1 Methoden im Protokoll
 
@@ -2800,7 +2802,7 @@ Die Meldung ist `thicken_failed` mit dem Grund im Text; die App zeigt den Kasten
 
 # 34 Prüfen: Block 7 (Messen, Analysen, Netzkörper)
 
-Block 7 brachte das Werkzeug Messen, acht neue Analysearten und das Einfügen von Netzdateien. Das Protokoll blieb bei Version 9, `documentFormat` bei 2. Eine alte Engine lehnt allerdings ein Dokument mit dem neuen Feld `showEach` ab (die Engine liest unbekannte Felder nicht, siehe 34.2), und ein Dokument mit Netzen braucht den Eintrag `meshes` im Container (34.1). Alles hier steht im Code; wo etwas nicht geprüft ist, sagt es der Text.
+Block 7 brachte das Werkzeug Messen, acht neue Analysearten und das Einfügen von Netzdateien. Das Protokoll blieb bei Version 9; die neuen Arten gehören zu `documentFormat` 3 (3.14), so dass eine ältere Engine ein Dokument mit dem neuen Feld `showEach` als zu neu ablehnt und nicht als fehlerhaft (die Engine liest unbekannte Felder nicht, siehe 34.2), und ein Dokument mit Netzen braucht den Eintrag `meshes` im Container (34.1). Alles hier steht im Code; wo etwas nicht geprüft ist, sagt es der Text.
 
 ## 34.1 Befehle und Antworten
 
@@ -2919,7 +2921,7 @@ Das Register (`registry.ts`, `ui-registry.ts`) sammelt die Arten; die Dokumenteb
 
 # 35 Material und Darstellung: Block 8 (Material, Darstellung, Stückliste, Export)
 
-Block 8 gibt Körpern ein physisches Material und eine Darstellung, rechnet daraus Massen, listet alle Körper in einer Stückliste und schreibt sie als CSV-Datei. Das Protokoll blieb bei Version 9, `documentFormat` bei 2. Alle neuen Dokumentfelder sind optional: Ein Dokument ohne sie bleibt gültig und ändert sich beim Laden nicht. Die Engine **rechnet nichts** aus Material und Darstellung. Sie prüft die Felder nur und liefert wie bisher pro Körper Volumen und `BodyMass` bei Dichte 1. Gewichtet wird in der App.
+Block 8 gibt Körpern ein physisches Material und eine Darstellung, rechnet daraus Massen, listet alle Körper in einer Stückliste und schreibt sie als CSV-Datei. Das Protokoll blieb bei Version 9; die neuen Felder gehören zu `documentFormat` 3 (3.14). Alle neuen Dokumentfelder sind optional: Ein Dokument ohne sie bleibt gültig und ändert sich beim Laden nicht. Die Engine **rechnet nichts** aus Material und Darstellung. Sie prüft die Felder nur und liefert wie bisher pro Körper Volumen und `BodyMass` bei Dichte 1. Gewichtet wird in der App.
 
 ## 35.1 Datenmodell und Protokoll
 

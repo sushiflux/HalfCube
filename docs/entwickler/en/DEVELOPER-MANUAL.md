@@ -237,7 +237,7 @@ The text has a fixed key order, two-space indentation and a newline at the end. 
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | string | **Format identifier.** It lets HalfCube recognise its files by content instead of by extension. The value is the protocol constant `documentFormatId` (`protocol/engine-protocol.json`). If the field is missing or the value differs, the file is not a HalfCube file (`not_a_project_file`, `HC-FILE-003`). The constant must never change once a version has been published, or older files would no longer be recognised. |
-| `formatVersion` | integer ≥ 1 | Format version of the file. Must equal the field `format` in `history.json`. Always the current version is written, `2` today (constant `documentFormat`, 3.14). |
+| `formatVersion` | integer ≥ 1 | Format version of the file. Must equal the field `format` in `history.json`. Always the current version is written, `3` today (constant `documentFormat`, 3.14). |
 | `generator.name` | string | Program name of the writer (the brand name). |
 | `generator.version` | string | Version of the program that wrote the file. The reader reports it as `writtenBy` so messages can name it. If it is missing, `writtenBy` stays empty. |
 | `documentId` | string | Id of the document; must equal the field `documentId` in `history.json`. The writer requires a non-empty string. |
@@ -511,16 +511,18 @@ When the window is closed, `closed` releases all tokens and locks of the window.
 
 ## 3.14 Format versions and newer files
 
-There are two separate numbers. The **protocol version** changes with every change of the messages. The **document format version** (`documentFormat`, `2` today) changes only when the stored format changes incompatibly. It appears in the manifest (`formatVersion`), in `history.json` (`format`) and in `helloResult.documentFormat`.
+There are two separate numbers. The **protocol version** changes with every change of the messages. The **document format version** (`documentFormat`, `3` today) changes only when the stored format changes incompatibly. It appears in the manifest (`formatVersion`), in `history.json` (`format`) and in `helloResult.documentFormat`.
 
 | Version | Content |
 |---|---|
 | 1 | Up to the first Nightly: sketches on origin planes only; regions left out curves that cross. |
 | 2 | Sketches also on planar body faces (`BodyFacePlaneRef`, chapter 5); regions are split where curves cross (5.9). |
+| 3 | Everything stored after version 2 (since 2026-12-11): formulas (`Quantity.expression`, type `Scalar`), the comment and favourite of a parameter, suppressed steps (`suppressed`) and the rollback marker (`rollbackBefore`); the curve, constraint, dimension and sketch step kinds of blocks 1 to 3 including centre lines and projections; the extended extrusion; the step kinds of blocks 4 to 6 (create and modify bodies, construction, coordinate system) with their references; the analysis kinds and `meshImport` with the mesh files in the container (block 7); materials and appearances (`materials`, `appearances`, `Body.material`, `Body.appearance`, `Body.faceAppearances`) and `DocumentSettings.massUnit` (block 8). The complete list is in the description of the constant in `protocol/engine-protocol.json`. |
 
 - The writer writes only the current version (`packProject` refuses a `format` lower than `documentFormat` with `bad_document`).
-- The reader reads every version from 1 to `documentFormat`; zero or a negative number counts as damaged. Version 1 needs no converter: every document of version 1 is also one of version 2. When it opens one and before it packs one, the app only sets `format` to the current version (`withCurrentFormat` in `app/src/document/create.ts`, used in `file-engine.ts` and `pack.ts`); a document is thus always saved with it and never becomes unsaveable. `model.sync` takes every version up to `documentFormat`.
+- The reader reads every version from 1 to `documentFormat`; zero or a negative number counts as damaged. Versions 1 and 2 need no converter: every document of version 1 or 2 is also one of version 3, because everything later is an optional field or a new kind. When it opens one and before it packs one, the app only sets `format` to the current version (`withCurrentFormat` in `app/src/document/create.ts`, used in `file-engine.ts` and `pack.ts`); a document is thus always saved with it and never becomes unsaveable. `model.sync` takes every version up to `documentFormat`.
 - **Why version 2.** A program that reads only version 1 refuses a file of version 2 with `newer_format` ("comes from a newer version", `HC-FILE-005`), because it compares the manifest's `formatVersion` with its `documentFormat`. Had the version stayed 1, it would read the file and report a face sketch as damaged (`HC-FILE-004`): its document schema does not know `BodyFacePlaneRef`. Nor does it know the region keys of split curves.
+- **Why version 3.** The engine does not read unknown fields and kinds: a program that reads only version 1 or 2 would report a formula, a suppressed step, a new curve, step or analysis kind or a material as damaged. With version 3 it refuses the file beforehand with `newer_format` (the `formatVersion` check comes right after the file is recognised, before the checksum and the content, 3.7), and `model.sync` refuses a document of a higher version with `unsupported_document` before any field is read. The first Nightly reads only version 1 and therefore already refused files of version 2 as too new; version 3 separates the kinds stored after version 2 from those of version 2. The protocol version stayed 9 with this step: no message changed its shape, only the value of the constant and with it `helloResult.documentFormat`. Shown by the kept files `tests/fixtures/files/format-1-box.hcube`, `format-2-face-sketch.hcube` (packed by an engine of version 2) and `format-4-newer.hcube`, read by `engine/tests/unit/project_file_test.cpp` and `tests/unit/engine/format-files-engine.test.ts`.
 - **Newer file:** if the manifest names a higher version, the file is refused with `newer_format` (`HC-FILE-005`). There is no read-only mode and no manifest field "smallest reading version". The engine's message names the file's version, the readable version, the writing program version (when known) and the hint to update the program. The check runs after the file is recognised and before the digest (3.7).
 - `documentFormatId` and `historyDigestContext` stay unchanged once a version has been published.
 
@@ -916,7 +918,7 @@ In the document a new kind is a new union variant, and its fields are optional o
 | Problems `reference_lost`, `reference_ambiguous`, `upstream_suppressed` | See 8.3 and 7.4. `Problem.reference` (`ReferenceIssue`) names step, field, stored name, body and the pieces. |
 | `BodyFace.refName`, `BodyEdge.refName` | The name a new reference stores when it is shorter than the name of the part (8.3). |
 
-`documentFormat` stays 2. Whether a document with a formula, a suppressed step or a marker is reported as damaged or as too new by a program with an older schema is still to be settled in the integration step and is not verified here.
+Formulas, suppressed steps and the marker belong to `documentFormat` 3 (3.14): a program that reads only version 1 or 2 reports such a document as too new (`newer_format`), not as damaged.
 
 ## 6.4 New in protocol 9
 
@@ -926,7 +928,7 @@ For the sketch tools that change what is there, protocol 9 was extended without 
 
 For the constraints of the sketch (block 3), protocol 9 was extended once more without changing its version number: the constraint kinds `curvature` and `polygon`, the request fields `explain` and `proposals` of `sketch.solve` and the answer fields `explained`, `dropped` and `proposalsCut`, and the check of every solution. Everything is in chapter 26; the engine in chapter 27, the app in chapter 28.
 
-For the body steps (block 4), protocol 9 was extended a third time without changing its version number: twenty step kinds (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), the field group `BodyOperation`, the references `GeomRef`, the new fields of `extrude` and `SketchFeature.projections`. Everything is in chapter 29; the engine in chapter 30, the app in chapter 31. `documentFormat` stays 2.
+For the body steps (block 4), protocol 9 was extended a third time without changing its version number: twenty step kinds (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), the field group `BodyOperation`, the references `GeomRef`, the new fields of `extrude` and `SketchFeature.projections`. Everything is in chapter 29; the engine in chapter 30, the app in chapter 31. The kinds belong to `documentFormat` 3 (3.14).
 
 # 7 Engine: the register of step kinds
 
@@ -1483,7 +1485,7 @@ The id letters of the new kinds are `r` (arc), `e` (ellipse), `n` (spline), `o` 
 
 `sketchSolveResult` gets no new fields: every curve is determined by points (arc radius from start and centre, ellipse radii from the axis ends, poles are points, text from anchor and direction), and `points` returns all points. Helper quantities of the solver such as the focus of an ellipse, arc angles and curve parameters stay in the engine.
 
-`documentFormat` stays 2. The jump to 3 is planned and will be made only with the first Nightly that contains these kinds (see the description of the constant in `engine-protocol.json`). How an older program reports a file with the new lists, as damaged or as too new, is not verified.
+The new lists belong to `documentFormat` 3 (3.14, since 2026-12-11). A program that reads only version 1 or 2 refuses a file with them as too new (`newer_format`), not as damaged.
 
 ## 18.3 Constraints and dimensions
 
@@ -1713,7 +1715,7 @@ A field of the kind `count` (`TypedFields`, `screens/sketch/typed-fields.ts`) re
 
 # 21 Protocol: ellipse arc, dimension `offset` and `sketch.curveOps`
 
-The sketch tools that change what is there (trim, extend, break, fillet, chamfer, blend curve, offset, copy, move, scale, edit a pattern) need little from the protocol: one curve kind, one dimension kind, new step kinds and one read-only command. The bookkeeping (ids, constraints, copies, formulas, steps) stays entirely in the app (chapters 23 and 24). The engine delivers only what the app cannot do cheaply or exactly by itself: where all kinds of curves cut each other, and the approximation of an offset of general curves. The protocol version stays **9**, `documentFormat` stays 2.
+The sketch tools that change what is there (trim, extend, break, fillet, chamfer, blend curve, offset, copy, move, scale, edit a pattern) need little from the protocol: one curve kind, one dimension kind, new step kinds and one read-only command. The bookkeeping (ids, constraints, copies, formulas, steps) stays entirely in the app (chapters 23 and 24). The engine delivers only what the app cannot do cheaply or exactly by itself: where all kinds of curves cut each other, and the approximation of an offset of general curves. The protocol version stays **9**; the new kinds belong to `documentFormat` 3 (3.14).
 
 ## 21.1 The part `sketch-modify.json`
 
@@ -2303,7 +2305,7 @@ A new notice: add the id to `NoticeId` and write the text under `notice.*` into 
 
 # 26 Protocol: constraints, explanation and proposals
 
-This chapter belongs to block 3 “Sketch: constraints”. It describes what protocol 9 knows for it. The version number stays 9, `documentFormat` stays 2. The source is `protocol/engine-protocol.json` (the texts are in the field `doc` there; the files `engine-protocol.schema.json`, `document.schema.json` and `app/src/engine/generated/protocol.ts` are generated from it with `protocol/generate.mjs`).
+This chapter belongs to block 3 “Sketch: constraints”. It describes what protocol 9 knows for it. The version number stays 9; the new kinds belong to `documentFormat` 3 (3.14). The source is `protocol/engine-protocol.json` (the texts are in the field `doc` there; the files `engine-protocol.schema.json`, `document.schema.json` and `app/src/engine/generated/protocol.ts` are generated from it with `protocol/generate.mjs`).
 
 ## 26.1 New kinds of constraint
 
@@ -2506,7 +2508,7 @@ These rules apply to every change to this part; the code keeps them:
 
 # 29 Protocol: body steps (block 4)
 
-Block 4 added twenty step kinds: `revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis` and `constructionPoint`. `extrude` got new fields. All of it is in protocol 9: the version number stayed, as with the sketch kinds (6.4); `documentFormat` stays 2 (29.5). The source is the parts under `protocol/parts/` (6.1).
+Block 4 added twenty step kinds: `revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis` and `constructionPoint`. `extrude` got new fields. All of it is in protocol 9: the version number stayed, as with the sketch kinds (6.4); the kinds belong to `documentFormat` 3 (29.5). The source is the parts under `protocol/parts/` (6.1).
 
 ## 29.1 Parts and step kinds
 
@@ -2575,7 +2577,7 @@ The edges of the face the sketch lies on are worked out by `model::projectFaceEd
 
 ## 29.5 documentFormat
 
-`documentFormat` stays 2. The field `value` of the constant in `protocol/engine-protocol.json` lists stage 3 as planned (arcs, ellipses, splines, conics, text, patterns, centre lines, new constraint and dimension kinds, the step kinds of the change tools and of block 4, projections). It is written only when the first Nightly carries it. Whether a program with an older schema reports a document with the new kinds as too new has not been checked.
+`documentFormat` is **3** since 2026-12-11. The description of the constant in `protocol/engine-protocol.json` lists everything version 3 brings over version 2, among it all kinds of block 4. A program that reads only version 1 or 2 refuses a file of version 3 as too new (`newer_format`, `HC-FILE-005`), not as damaged; files of versions 1 and 2 still open and are saved with 3 (3.14).
 
 # 30 Engine: body steps (block 4)
 
@@ -2723,7 +2725,7 @@ Tests: `tests/unit/clipboard/`, `tests/unit/commands/clipboard.test.ts` and `tes
 
 # 33 Construction: Block 6 (planes, axes, points, coordinate system)
 
-Block 6 added twelve construction methods and the coordinate system. The protocol stayed at version 9 and `documentFormat` at 2. Everything here is in the code; where something is not checked, the text says so.
+Block 6 added twelve construction methods and the coordinate system. The protocol stayed at version 9; the new kinds belong to `documentFormat` 3 (3.14). Everything here is in the code; where something is not checked, the text says so.
 
 ## 33.1 Methods in the protocol
 
@@ -2800,7 +2802,7 @@ The message is `thicken_failed` with the reason in the text; the app shows the b
 
 # 34 Inspecting: Block 7 (measuring, analyses, mesh bodies)
 
-Block 7 brought the Measure tool, eight new analysis kinds and the insertion of mesh files. The protocol stays at version 9 and `documentFormat` at 2. An old engine does, however, refuse a document with the new field `showEach` (the engine does not read unknown members, see 34.2), and a document with meshes needs the entry `meshes` in the container (34.1). Everything here is in the code; where something was not checked, the text says so.
+Block 7 brought the Measure tool, eight new analysis kinds and the insertion of mesh files. The protocol stays at version 9; the new kinds belong to `documentFormat` 3 (3.14), so an older engine refuses a document with the new field `showEach` as too new rather than as faulty (the engine does not read unknown members, see 34.2), and a document with meshes needs the entry `meshes` in the container (34.1). Everything here is in the code; where something was not checked, the text says so.
 
 ## 34.1 Commands and answers
 
@@ -2919,7 +2921,7 @@ The register (`registry.ts`, `ui-registry.ts`) collects the kinds; the document 
 
 # 35 Material and appearance: Block 8 (material, appearance, bill of materials, export)
 
-Block 8 gives bodies a physical material and an appearance, works out masses from them, lists all bodies in a bill of materials and writes it as a CSV file. The protocol stayed at version 9, `documentFormat` at 2. All new document fields are optional: a document without them stays valid and does not change on loading. The engine **computes nothing** from material and appearance. It only checks the fields and, as before, returns volume and `BodyMass` at density 1 per body. Weighting is done in the app.
+Block 8 gives bodies a physical material and an appearance, works out masses from them, lists all bodies in a bill of materials and writes it as a CSV file. The protocol stayed at version 9; the new fields belong to `documentFormat` 3 (3.14). All new document fields are optional: a document without them stays valid and does not change on loading. The engine **computes nothing** from material and appearance. It only checks the fields and, as before, returns volume and `BodyMass` at density 1 per body. Weighting is done in the app.
 
 ## 35.1 Data model and protocol
 

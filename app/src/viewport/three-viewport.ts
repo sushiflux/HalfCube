@@ -58,6 +58,7 @@ import { rebase } from "./render-origin.ts";
 import { BodyMaterial, makeToneUniforms, type ToneUniforms } from "./three-body-material.ts";
 import { groupsFor, lookSlots, LookEnvironment, paintMaterial, setGroups, type LookDefaults, type LookSlots } from "./three-appearance.ts";
 import { chooseRims, type Rim } from "./selection-rim.ts";
+import { blendOver, chooseTint, TINT_RULES } from "./selection-tint.ts";
 import { triangleOutline } from "./highlight-lines.ts";
 import { hasAppearance, sameViewLook, type AppearanceLook, type BodyViewLook } from "../materials/appearance.ts";
 import { allHits, nearestHit, type SolidHit, type SolidTarget } from "./pick-solid.ts";
@@ -390,6 +391,9 @@ class ThreeViewport implements PaneViewport {
   /** The crossings the host named (setCrossingMarks), and what the labels over the view get of them and of the coordinate systems. */
   private crossingMarks: CrossingMarks | null = null;
   private overlay: OverlayMarks = { systems: [], crossings: [], cards: [] };
+  /** Counts the changes of the bodies and previews, and the shown/hidden state of the bodies at the last frame: the labels over the view keep off the bodies, so they place themselves again when one comes, goes or changes. */
+  private contentEpoch = 0;
+  private contentSignature = "";
   private readonly overlayListeners = new Set<() => void>();
   private readonly bodyGroup = new THREE.Group();
   private readonly previewGroup = new THREE.Group();
@@ -921,6 +925,12 @@ class ThreeViewport implements PaneViewport {
     return own?.color ?? this.slotColour(b, 0);
   }
 
+  /** The metalness of what the tint of a marked face lies on (0 for a body without a look): a metal is seen brighter than its colour (selection-tint.ts). */
+  private markedMetalness(b: BodyView, faceId?: number): number {
+    const own = faceId === undefined ? undefined : b.look?.faces.get(faceId);
+    return own?.metalness ?? b.look?.body?.metalness ?? 0;
+  }
+
   private lookDefaults(): LookDefaults {
     const l = this.style.lighting;
     return { color: this.style.body.left, roughness: l.roughness, environment: l.environment };
@@ -1179,6 +1189,7 @@ class ThreeViewport implements PaneViewport {
   // --- content --------------------------------------------------------------------------------------------------
 
   setBodies(bodies: readonly BodyData[]): void {
+    this.contentEpoch++;
     // A body that comes with the arrays it had keeps its buffers: a change of one body beside a large mesh does not touch the mesh.
     const kept = keptBodies(this.bodies, bodies);
     const stays = new Set(kept);
@@ -1384,6 +1395,7 @@ class ThreeViewport implements PaneViewport {
   }
 
   setPreview(preview: PreviewData | null): void {
+    this.contentEpoch++;
     this.disposeBodies(this.previewBodies);
     this.disposeSketches(this.previewSketches);
     this.previewBodies = (preview?.bodies ?? []).map((b, i) => this.makeBody(b, this.previewBodyGroup, true, i));
@@ -3382,7 +3394,13 @@ class ThreeViewport implements PaneViewport {
       }
       if (ref.kind === "face" || ref.kind === "body" || ref.kind === "component") {
         for (const [body, tris] of this.trianglesOfRef(ref)) {
-          const material = new THREE.MeshBasicMaterial({ color: style.color, transparent: true, opacity: this.style.opacity[kind], depthWrite: false, depthTest: !onTop, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+          // The fill is strengthened (or darkened) where the plain tint would hardly show on this body's colour (selection-tint.ts).
+          const faceId = ref.kind === "face" ? ref.faceId : undefined;
+          // A preview is seen as its translucent fill over the view colour, not as a lit body; a place left out of a pattern has no fill, the view colour shows.
+          const tint = body.preview
+            ? chooseTint(style.color, this.style.opacity[kind], (this.outlineIds.has(body.data.id) ? this.style.background : blendOver(this.style.background, this.style.preview.fill, this.style.preview.fillOpacity)), 0, TINT_RULES[kind], true)
+            : chooseTint(style.color, this.style.opacity[kind], this.markedColour(body, faceId), this.markedMetalness(body, faceId), TINT_RULES[kind]);
+          const material = new THREE.MeshBasicMaterial({ color: tint.color, transparent: true, opacity: tint.opacity, depthWrite: false, depthTest: !onTop, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
           let geometry = body.geometry;
           const at = body.mesh.position.clone();
           // The mark of some faces has triangles of its own; the one of a whole body draws the body's.
@@ -3681,7 +3699,10 @@ class ThreeViewport implements PaneViewport {
     const crossingsChanged = !sameCrossingMarks(this.overlay.crossings, crossings);
     const cards = this.analysis.cards();
     const cardsChanged = !sameBoxes(cards, this.overlay.cards);
-    if (!this.construction.marksChanged && !crossingsChanged && !cardsChanged) return;
+    const signature = `${this.contentEpoch}|${this.bodies.map((b) => (b.mesh.visible ? 1 : 0)).join("")}`;
+    const contentChanged = signature !== this.contentSignature;
+    this.contentSignature = signature;
+    if (!this.construction.marksChanged && !crossingsChanged && !cardsChanged && !contentChanged) return;
     this.overlay = { systems: this.construction.marks, crossings: crossingsChanged ? crossings : this.overlay.crossings, cards: cardsChanged ? [...cards] : this.overlay.cards };
     for (const listener of [...this.overlayListeners]) listener();
   }

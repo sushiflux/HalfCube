@@ -77,10 +77,15 @@ for (const mode of MODES) {
       await expect.poll(async () => changed(await shoot()), { message: "the hover mark at the place" }).toBeGreaterThan(300);
       const hovered = await shoot();
       expect(inked(hovered, outline, 40), "the outline while it is hovered").toBeGreaterThan(5);
-      // The mark leans toward the hover colour: the middle of the place moves closer to it than it was bare.
+      // The mark leans toward the hover hue: the middle of the place moves closer to it than it was bare. The hover fill may be made darker or
+      // lighter on a pale view so that it stands out (selection-tint.ts), so the hue is compared with the brightness taken out.
+      const chroma = ([r, g, b]: Rgb): Rgb => {
+        const m = (r + g + b) / 3;
+        return [r - m, g - m, b - m];
+      };
       const middle = await clientNow(page, [30, 0, 5]);
       const at = (img: Image) => pixelAt(img, Math.round(middle.x * scale), Math.round(middle.y * scale));
-      expect(distance(at(hovered), hover)).toBeLessThan(distance(at(resting), hover));
+      expect(distance(chroma(at(hovered)), chroma(hover))).toBeLessThan(distance(chroma(at(resting)), chroma(hover)));
       // The pointer away: the place is bare again.
       await page.mouse.move(2, 2);
       await expect.poll(async () => changed(await shoot()), { message: "the hover mark goes away" }).toBeLessThan(40);

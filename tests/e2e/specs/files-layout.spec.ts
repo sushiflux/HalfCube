@@ -115,7 +115,7 @@ for (const lang of ["en", "de"] as const) {
     const before = await snapshot(page, targets);
 
     const path = files.path(LONG_NAME);
-    writeFileSync(path, newerFormatFile(3, "v2099.1.1"));
+    writeFileSync(path, newerFormatFile(4, "v2099.1.1"));
     await files.answerOpen(path);
     await page.keyboard.press("Control+o");
     const dialog = page.getByRole("alertdialog");

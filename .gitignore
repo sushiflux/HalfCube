@@ -42,3 +42,6 @@ Thumbs.db
 _deps/
 _build/
 _results/
+
+# Review pictures written to a wrong target folder
+/1/

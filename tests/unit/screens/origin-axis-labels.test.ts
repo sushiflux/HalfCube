@@ -1,6 +1,6 @@
 // Where the tags at the origin-axis ends go: pure placement, no DOM.
 import { describe, expect, it } from "vitest";
-import { boxesOverlap, insideLayer, MIN_AXIS_PX, placeTag, RING_SIZE, TAG_HEIGHT, tagWidth } from "../../../app/src/ui/axis-label-placement.ts";
+import { BODY_CLEARANCE, BODY_SAMPLE_SPACING, boxSamples, boxesOverlap, firstClearTag, insideLayer, LABEL_REACH, LABEL_SEARCH_END, LABEL_SEARCH_STEPS, MIN_AXIS_PX, placeTag, reachAtStep, RING_SIZE, TAG_HEIGHT, tagWidth, type TagBox } from "../../../app/src/ui/axis-label-placement.ts";
 
 const origin = { x: 200, y: 200 };
 
@@ -58,5 +58,35 @@ describe("keeping the tags clear", () => {
     expect(boxesOverlap(tag, { left: 140, top: 0, right: 300, bottom: 300 })).toBe(false);
     expect(boxesOverlap(tag, { left: 139, top: 0, right: 300, bottom: 300 })).toBe(true);
     expect(boxesOverlap(tag, { left: 0, top: 120, right: 300, bottom: 300 })).toBe(false);
+  });
+});
+
+describe("keeping a tag off the bodies", () => {
+  const tagAt = (step: number): TagBox => ({ cx: 300 + step * 40, cy: 200, w: 40, h: 20 });
+  it("steps outward from the end of the solid axis to the end of its fade, in equal steps", () => {
+    expect(reachAtStep(0)).toBeCloseTo(LABEL_REACH);
+    expect(reachAtStep(LABEL_SEARCH_STEPS)).toBeCloseTo(LABEL_REACH * LABEL_SEARCH_END);
+    expect(reachAtStep(4) - reachAtStep(3)).toBeCloseTo(reachAtStep(1) - reachAtStep(0));
+  });
+  it("keeps the first place when no body is there, and moves on only as far as the first free one", () => {
+    expect(firstClearTag(tagAt, () => false)).toEqual(tagAt(0));
+    expect(firstClearTag(tagAt, (box) => box.cx < 420)).toEqual(tagAt(3));
+  });
+  it("leaves the tag out when every place is over a body or an axis cannot carry a tag there", () => {
+    expect(firstClearTag(tagAt, () => true)).toBeNull();
+    expect(firstClearTag((step) => (step === 0 ? tagAt(0) : null), () => true)).toBeNull();
+    expect(firstClearTag(() => null, () => false)).toBeNull();
+  });
+  it("looks at corners, edges and an even grid of points over the box and a margin around it", () => {
+    const box = { cx: 100, cy: 50, w: 58, h: 20 };
+    const points = boxSamples(box);
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
+    expect(Math.min(...xs)).toBeCloseTo(100 - 29 - BODY_CLEARANCE);
+    expect(Math.max(...xs)).toBeCloseTo(100 + 29 + BODY_CLEARANCE);
+    expect(Math.min(...ys)).toBeCloseTo(50 - 10 - BODY_CLEARANCE);
+    expect(Math.max(...ys)).toBeCloseTo(50 + 10 + BODY_CLEARANCE);
+    const sorted = [...new Set(xs.map((x) => Math.round(x * 1000)))].sort((a, b) => a - b);
+    for (let i = 1; i < sorted.length; i++) expect((sorted[i]! - sorted[i - 1]!) / 1000).toBeLessThanOrEqual(BODY_SAMPLE_SPACING + 1e-6);
   });
 });

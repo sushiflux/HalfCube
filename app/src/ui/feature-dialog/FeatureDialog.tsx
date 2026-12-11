@@ -38,6 +38,11 @@ export interface FeatureDialogProps {
   message: DialogMessage;
   /** How many lines of room the message keeps from the start (the texts of messageReserve are to fit in them); default two. */
   messageLines?: 1 | 2;
+  /**
+   * Where the message stands: under the field it belongs to (default), or in the footer left of the buttons, which have the room anyway. The footer
+   * keeps no gap between the fields and what follows them, and is as tall as the longest text of messageReserve at its narrower width.
+   */
+  messagePlace?: "fields" | "footer";
   /** The id of the field the message sits under; absent: under the last field. */
   messageAfter?: string;
   /**
@@ -147,6 +152,7 @@ export function FeatureDialog({
   messageAfter,
   messageReserve,
   messageLines = 2,
+  messagePlace = "fields",
   focusKey,
   canConfirm,
   confirming,
@@ -178,6 +184,25 @@ export function FeatureDialog({
   const said = lost ?? message;
   // The same text twice takes the room once.
   const reserved = useMemo(() => [...new Set(messageReserve ?? [])], [messageReserve]);
+  const inFooter = messagePlace === "footer";
+  // The message and, invisible and in the same grid cell, every candidate, so the cell is as tall as the longest.
+  const messageText = (lines: 1 | 2) => (
+    <>
+      <p
+        id={hint}
+        data-testid={hint}
+        data-invalid={said.problem || undefined}
+        data-source={lost ? "lost" : undefined}
+        aria-live="polite"
+        className={cx("col-start-1 row-start-1 text-[12px] leading-[1.35]", inFooter ? "min-h-[17px]" : lines === 1 ? "min-h-[17px]" : "min-h-[34px]", said.problem ? "text-error" : "text-muted")}
+      >
+        {said.text}
+      </p>
+      {reserved.map((text) => (
+        <span key={text} aria-hidden="true" data-reserve={text} className="invisible col-start-1 row-start-1 text-[12px] leading-[1.35] after:content-[attr(data-reserve)]" />
+      ))}
+    </>
+  );
   return (
     <NotchFrame
       role="dialog"
@@ -222,30 +247,16 @@ export function FeatureDialog({
         {fields.map((field) => (
           <Fragment key={field.id}>
             <Row field={field} input={input} api={api} hint={hint} />
-            {field.id === messageAt ? (
-              // One grid cell: the message and, invisible and in the same cell, every candidate, so the cell is as tall as the longest.
-              <div className={cx("-mt-1 grid", messageLines === 1 ? "mb-0" : "mb-2.5")}>
-                <p
-                  id={hint}
-                  data-testid={hint}
-                  data-invalid={said.problem || undefined}
-                  data-source={lost ? "lost" : undefined}
-                  aria-live="polite"
-                  className={cx("col-start-1 row-start-1 text-[12px] leading-[1.35]", messageLines === 1 ? "min-h-[17px]" : "min-h-[34px]", said.problem ? "text-error" : "text-muted")}
-                >
-                  {said.text}
-                </p>
-                {reserved.map((text) => (
-                  <span key={text} aria-hidden="true" data-reserve={text} className="invisible col-start-1 row-start-1 text-[12px] leading-[1.35] after:content-[attr(data-reserve)]" />
-                ))}
-              </div>
+            {field.id === messageAt && !inFooter ? (
+              <div className={cx("-mt-1 grid", messageLines === 1 ? "mb-0" : "mb-2.5")}>{messageText(messageLines)}</div>
             ) : null}
           </Fragment>
         ))}
         {below}
         </ScrollArea>
 
-        <div className="mt-3 flex shrink-0 justify-end gap-2">
+        <div className={cx("mt-3 flex shrink-0 gap-2", inFooter ? "items-center justify-between" : "justify-end")}>
+          {inFooter ? <div className="grid min-w-0 flex-1 pr-1">{messageText(2)}</div> : null}
           <Button onClick={onCancel} data-testid={`${id}-cancel`}>
             {cancelLabel ?? t("featureDialog.cancel")}
           </Button>

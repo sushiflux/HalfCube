@@ -151,7 +151,7 @@ function AppearanceDialog({ model, selection, tree, onClearSelection, onPreview,
     },
   ];
 
-  // One line of room: the texts are short, and while all is well the line is empty (the model already shows the choice, OK keeps it).
+  // The message stands in the footer beside the buttons (no gap between search and list): the texts are short, and while all is well it is empty (the model already shows the choice, OK keeps it).
   const reserve = [
     t("steps.appearance.hintNothing"),
     t("steps.appearance.hintMixed"),
@@ -186,7 +186,7 @@ function AppearanceDialog({ model, selection, tree, onClearSelection, onPreview,
         fields={fields}
         message={message}
         messageReserve={reserve}
-        messageLines={1}
+        messagePlace="footer"
         focusKey="appearance"
         canConfirm={targetCount(target) > 0 && choiceOf(chosen) !== null}
         confirming={confirming}

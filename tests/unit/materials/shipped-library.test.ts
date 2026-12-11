@@ -45,17 +45,23 @@ describe("library.json", () => {
     expect(density("pc")).toBe(1.22);
     expect(density("al6061")).toBe(2.7);
     expect(density("al6082")).toBe(2.7);
-    expect(density("ss14301")).toBe(8);
+    expect(density("pmma")).toBe(1.19);
+    expect(density("pp")).toBe(0.905);
+    expect(density("ss14301")).toBe(7.9);
     expect(density("ss14404")).toBe(8);
+    expect(density("steel")).toBe(7.85);
     expect(density("cu")).toBe(8.92);
     expect(density("brass")).toBe(8.47);
+    expect(density("ti")).toBe(4.51);
+    expect(density("zinc")).toBe(7.2);
+    expect(density("glass")).toBe(2.5);
     expect(density("beech")).toBe(0.72);
   });
 
-  it("marks the values that come from a secondary source or were not checked against the standard", () => {
+  it("names no density that rests on a secondary source or on a standard that was not read", () => {
     const lib = shippedLibrary();
-    const unmarked = ["pmma", "pp", "ti", "zinc", "glass", "steel"].filter((key) => !/secondary|not checked/i.test(libraryMaterial(lib, key)!.source.note ?? ""));
-    expect(unmarked).toEqual([]);
+    expect(keysWhere(lib.materials, (m) => /secondary|not checked|could not be read/i.test(m.source.note ?? ""))).toEqual([]);
+    expect(keysWhere(lib.materials, (m) => /physicallybased|wikipedia/i.test(m.source.url))).toEqual([]);
   });
 
   it("draws plastics with a roughness of 0.4 to 0.6 and the metals as metal, in sRGB", () => {

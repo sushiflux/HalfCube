@@ -18,12 +18,12 @@ function engineFor(history: unknown) {
 }
 
 describe("opening a document of an older format version", () => {
-  it("gives it the current format; everything else stays as it was", async () => {
-    expect(DOCUMENT_FORMAT).toBe(2);
-    const old: HalfCubeDocument = { ...document(rectangle(3)), format: 1 };
+  it.each([1, 2])("gives a document of format %i the current format; everything else stays as it was", async (format) => {
+    expect(DOCUMENT_FORMAT).toBe(3);
+    const old: HalfCubeDocument = { ...document(rectangle(3)), format };
     const { doc } = await engineFor(old).unpack(new Uint8Array([1]));
     expect(doc.format).toBe(DOCUMENT_FORMAT);
-    expect({ ...doc, format: 1 }).toEqual(old);
+    expect({ ...doc, format }).toEqual(old);
   });
 
   it("leaves a document of the current format untouched", async () => {

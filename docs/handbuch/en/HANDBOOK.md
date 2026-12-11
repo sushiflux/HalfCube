@@ -4021,9 +4021,9 @@ Every function calculates with the geometry kernel. Sometimes there is no valid 
 
 These tools are in the tab **Body**, in the group **Modify**. Four tools have a button of their own: **Press/Pull**, **Fillet**, **Chamfer** and **Shell**. All others are in the **group menu**. That is the small arrow under the name of the group (see section 3.3). The group ends with four entries for material and appearance. They are at the bottom of the menu and are no timeline steps (see chapter 14).
 
-Figure 100<!--abb:aendern-menue--> shows the four buttons of the group and the opened group menu.
+Figure 100<!--abb:aendern-menue--> shows the four buttons of the group and the upper part of the opened group menu. The menu is longer than the window and continues downward: scroll in the menu with the mouse wheel. Its end, with the entries for material and appearance, is shown in Figure 158<!--abb:material-menue--> in chapter 14.
 
-![The group menu “Modify” with all tools](bilder/aendern-menue.png)
+![The upper part of the group menu “Modify”](bilder/aendern-menue.png)
 
 | Tool | What it does | Section |
 |---|---|---|
@@ -5295,7 +5295,7 @@ The **origin** is the point from which HalfCube measures everything. In the view
 - **three origin planes**: Top (XY), Front (XZ) and Right (YZ). They form a small open corner. Their size on the screen stays the same when you zoom.
 - **three axes**: X, Y and Z. The positive part is solid up to the edge of the planes. After that it is dashed and fades out. The negative part is dashed and paler.
 
-At the end of each axis there is a small label. By default they read “Right”, “Back” and “Top”. You can set X, Y and Z (see section 15.6). If you point at a plane or axis with the mouse, a hint appears such as “XY plane · Top” or “X axis · points right”.
+At the end of each axis there is a small label. It never lies on a body: if it would, it moves outward along the axis until it stands clear. If there is no free place left, the label of that axis is left out. By default they read “Right”, “Back” and “Top”. You can set X, Y and Z (see section 15.6). If you point at a plane or axis with the mouse, a hint appears such as “XY plane · Top” or “X axis · points right”.
 
 The origin also serves to create a sketch: You click a plane in the view (see section 4.1).
 
@@ -6325,11 +6325,11 @@ The library brings 20 materials. Each has a density and a statement of its sourc
 
 | Group | Materials (density in g/cm³) |
 |---|---|
-| Plastics for 3D printing | PLA (1.24), PETG (1.27), ABS (1.05), ASA (1.07), TPU 95A (1.25), PA11 (nylon) (1.02), PC (blend) (1.22), PMMA (acrylic) (1.18), PP (0.9) |
+| Plastics for 3D printing | PLA (1.24), PETG (1.27), ABS (1.05), ASA (1.07), TPU 95A (1.25), PA11 (nylon) (1.02), PC (blend) (1.22), PMMA (acrylic) (1.19), PP (homopolymer) (0.905) |
 | Aluminium | Aluminium 6061-T6 (2.7), Aluminium 6082-T6 (2.7) |
-| Steel | Stainless steel 1.4301 (304) (8), Stainless steel 1.4404 (316L) (8), Structural steel (S235/S355) (7.85) |
-| Other metals | Copper CW004A (8.92), Brass CW614N (8.47), Titanium (pure) (4.54), Zinc (7) |
-| Other | Glass (soda-lime) (2.5), Beech, 12 % moisture (0.72) |
+| Steel | Stainless steel 1.4301 (304) (7.9), Stainless steel 1.4404 (316L) (8), Structural steel S235JR (7.85) |
+| Other metals | Copper CW004A (8.92), Brass CW614N (8.47), Titanium grade 2 (4.51), Zinc (titanium zinc) (7.2) |
+| Other | Glass (soda-lime) (2.5), European beech, 12-15 % moisture (0.72) |
 
 The values are guide values for a solid material. The real density of your material can differ, for example with another manufacturer. In that case you create an **own material** (see section 14.5).
 
@@ -6356,6 +6356,7 @@ The **transparency** is not part of it. You set it as before (see section 9.13).
 3. Choose an appearance in the list. At the top the list has **No appearance of its own**, then the groups **In the document** and **Library**. Each row shows a small ball, the name, the values “Metallic … % · Roughness … %” and, for own entries, the tag **Own**.
 4. Look at the preview. It shows the appearance as a ball on a light and on a dark ground. Below it are **Base colour**, **Metallic** and **Roughness**. Figure 161<!--abb:darstellung-dialog--> shows the dialog.
 5. The view already shows your choice. The document changes only with **OK**.
+6. A short message stands at the bottom of the dialog, left of the buttons. It says, for example, “Pick a body or faces first.” When all is well, the line stays empty.
 
 ![The dialog “Appearance” for a plate: list, preview and the three values](bilder/darstellung-dialog.png)
 
@@ -6370,7 +6371,7 @@ The **transparency** is not part of it. You set it as before (see section 9.13).
 3. the appearance of its **material**,
 4. the colour of the **colour theme**.
 
-A body with an appearance looks the same in all colour themes, light and dark. **Selection**, **hover**, **analyses**, **transparency** and the pale display of **inactive components** lie over the appearance. Selection and hover draw their lines with a narrow black or white rim, depending on the colour of the body. This keeps them easy to see on every colour.
+A body with an appearance looks the same in all colour themes, light and dark. **Selection**, **hover**, **analyses**, **transparency** and the pale display of **inactive components** lie over the appearance. Selection and hover draw their lines with a narrow black or white rim, depending on the colour of the body. The tint of a chosen face adapts too: on a light or metallic body it is stronger, on a dark one it stays soft. This keeps selection and hover easy to see on every colour.
 
 > [!NOTE]
 > Metallic appearances mirror a fixed, artificially made environment that looks the same in every document. It does not depend on the environment you choose for reflections in the graphics options (see chapter 16). Bodies without an appearance are not affected by it.

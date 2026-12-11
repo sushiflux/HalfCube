@@ -239,6 +239,8 @@ if(HALFCUBE_BUILD_TESTS)
     target_compile_definitions(halfcube-engine-tests PRIVATE "HC_MESH_FIXTURES_DIR=\"${HC_REPO_DIR}/tests/fixtures/meshes\"")
     # Cases shared with the app tests (tests/fixtures/engine), e.g. the frame rule of sketches on body faces.
     target_compile_definitions(halfcube-engine-tests PRIVATE "HC_ENGINE_FIXTURES_DIR=\"${HC_REPO_DIR}/tests/fixtures/engine\"")
+    # Project files of every document format version, shared with the app tests (tests/fixtures/files), read by project_file_test.cpp.
+    target_compile_definitions(halfcube-engine-tests PRIVATE "HC_FILE_FIXTURES_DIR=\"${HC_REPO_DIR}/tests/fixtures/files\"")
     target_compile_options(halfcube-engine-tests PRIVATE ${HC_WARNING_FLAGS})
     if(WIN32)
         add_custom_command(TARGET halfcube-engine-tests POST_BUILD

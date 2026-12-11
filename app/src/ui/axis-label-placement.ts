@@ -50,3 +50,40 @@ export const boxesOverlap = (a: { x: number; y: number; w: number; h: number }, 
 
 /** Whether a tag lies completely inside a layer of this size. */
 export const insideLayer = (box: TagBox, width: number, height: number): boolean => box.cx - box.w / 2 >= 0 && box.cy - box.h / 2 >= 0 && box.cx + box.w / 2 <= width && box.cy + box.h / 2 <= height;
+
+/** A tag may move outward along its axis, from LABEL_REACH to this multiple of it (0.4 of the zoom distance: where axis-style.ts has faded the axis out). */
+export const LABEL_SEARCH_END = 2;
+/** The positions tried between the start and the end of the search (the start included). */
+export const LABEL_SEARCH_STEPS = 8;
+/** Pixels a tag keeps clear of a body, and the largest gap between two points where a body is looked for inside the tag's box. */
+export const BODY_CLEARANCE = 3;
+export const BODY_SAMPLE_SPACING = 18;
+
+/** The distance from the origin of step `step` (0 is LABEL_REACH, LABEL_SEARCH_STEPS is LABEL_SEARCH_END times it), as a share of the zoom distance. */
+export const reachAtStep = (step: number): number => LABEL_REACH * (1 + ((LABEL_SEARCH_END - 1) * step) / LABEL_SEARCH_STEPS);
+
+/** Points over a box grown by `pad` on every side, at most `spacing` apart, corners and edges included: where a body must not be for the tag to clear it. */
+export function boxSamples(box: TagBox, pad = BODY_CLEARANCE, spacing = BODY_SAMPLE_SPACING): ScreenPoint[] {
+  const left = box.cx - box.w / 2 - pad;
+  const top = box.cy - box.h / 2 - pad;
+  const width = box.w + pad * 2;
+  const height = box.h + pad * 2;
+  const columns = Math.max(1, Math.ceil(width / spacing));
+  const rows = Math.max(1, Math.ceil(height / spacing));
+  const points: ScreenPoint[] = [];
+  for (let r = 0; r <= rows; r++) for (let c = 0; c <= columns; c++) points.push({ x: left + (width * c) / columns, y: top + (height * r) / rows });
+  return points;
+}
+
+/**
+ * The tag of an axis moved outward, step by step, until it lies over no body: the first position (`candidate(step)`, a tag box or null when the
+ * axis cannot carry one there) for which `covered` says no. Null when every position is over a body, or a position has no tag at all.
+ */
+export function firstClearTag(candidate: (step: number) => TagBox | null, covered: (box: TagBox) => boolean): TagBox | null {
+  for (let step = 0; step <= LABEL_SEARCH_STEPS; step++) {
+    const box = candidate(step);
+    if (!box) return null;
+    if (!covered(box)) return box;
+  }
+  return null;
+}

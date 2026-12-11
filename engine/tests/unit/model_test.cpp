@@ -657,6 +657,27 @@ TEST_CASE("model.sync: malformed and newer documents") {
     CHECK(bad2.header["code"] == "bad_message");
 }
 
+TEST_CASE("model.sync: documents of format 1, 2 and 3 are built alike; format 4 is refused as newer") {
+    // A document of an older format is also one of the current one (every later field is optional or a new kind).
+    Client c;
+    Json reference;
+    for (const int format : {1, 2, 3}) {
+        CAPTURE(format);
+        Json doc = document(rectangle(3));
+        doc["format"] = format;
+        const Reply r = c.sync(doc);
+        REQUIRE(r.header["type"] == "modelResult");
+        CHECK(r.header["outcome"] == "ok");
+        if (format == 1) reference = r.header["bodies"];
+        else CHECK(r.header["bodies"] == reference);
+    }
+    Json newer = document(rectangle(3));
+    newer["format"] = 4;
+    const Reply r = c.sync(newer);
+    CHECK(r.header["code"] == "unsupported_document");
+    CHECK(r.header["message"].get<std::string>().find("reads up to version 3") != std::string::npos);
+}
+
 TEST_CASE("model.sync: saved camera views are part of the document, read and ignored; a malformed view is refused") {
     Client c;
     const Json vec = Json{{"x", 0.0}, {"y", 0.0}, {"z", 0.0}};

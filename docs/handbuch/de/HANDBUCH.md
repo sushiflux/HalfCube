@@ -4021,9 +4021,9 @@ Jede Funktion rechnet mit dem Geometriekern. Manchmal gibt es mit deinen Werten 
 
 Diese Werkzeuge stehen im Reiter **Körper** in der Gruppe **Ändern**. Vier Werkzeuge haben einen eigenen Knopf: **Drücken/Ziehen**, **Abrunden**, **Fase** und **Schale**. Alle anderen stehen im **Gruppenmenü**. Das ist der kleine Pfeil unter dem Namen der Gruppe (siehe Abschnitt 3.3). Die Gruppe schließt mit vier Einträgen für Material und Darstellung. Sie stehen unten im Menü und sind keine Schritte der Zeitleiste (siehe Kapitel 14).
 
-Abbildung 100<!--abb:aendern-menue--> zeigt die vier Knöpfe der Gruppe und das geöffnete Gruppenmenü.
+Abbildung 100<!--abb:aendern-menue--> zeigt die vier Knöpfe der Gruppe und den oberen Teil des geöffneten Gruppenmenüs. Das Menü ist länger als das Fenster und läuft nach unten weiter: Du scrollst im Menü mit dem Mausrad. Sein Ende mit den Einträgen für Material und Darstellung zeigt Abbildung 158<!--abb:material-menue--> in Kapitel 14.
 
-![Das Gruppenmenü „Ändern“ mit allen Werkzeugen](bilder/aendern-menue.png)
+![Der obere Teil des Gruppenmenüs „Ändern“](bilder/aendern-menue.png)
 
 | Werkzeug | Das macht es | Abschnitt |
 |---|---|---|
@@ -5295,7 +5295,7 @@ Der **Ursprung** ist der Punkt, von dem aus HalfCube alles misst. In der Ansicht
 - **drei Ursprungsebenen**: Oben (XY), Vorne (XZ) und Rechts (YZ). Sie bilden eine kleine offene Ecke. Ihre Größe auf dem Bildschirm bleibt beim Zoomen gleich.
 - **drei Achsen**: X, Y und Z. Der positive Teil ist bis zum Rand der Ebenen durchgezogen. Danach ist er gestrichelt und verblasst. Der negative Teil ist gestrichelt und blasser.
 
-Am Ende jeder Achse steht eine kleine Beschriftung. Voreingestellt lauten sie „Rechts“, „Hinten“ und „Oben“. Du kannst X, Y und Z einstellen (siehe Abschnitt 15.6). Zeigst du mit der Maus auf eine Ebene oder Achse, erscheint ein Hinweis wie „XY-Ebene · Oben“ oder „X-Achse · zeigt nach rechts“.
+Am Ende jeder Achse steht eine kleine Beschriftung. Sie liegt nie auf einem Körper: Läge sie dort, rückt sie an der Achse nach außen, bis sie frei steht. Ist dort kein freier Platz mehr, fehlt die Beschriftung dieser Achse. Voreingestellt lauten sie „Rechts“, „Hinten“ und „Oben“. Du kannst X, Y und Z einstellen (siehe Abschnitt 15.6). Zeigst du mit der Maus auf eine Ebene oder Achse, erscheint ein Hinweis wie „XY-Ebene · Oben“ oder „X-Achse · zeigt nach rechts“.
 
 Der Ursprung dient auch dazu, eine Skizze anzulegen: Du klickst eine Ebene in der Ansicht an (siehe Abschnitt 4.1).
 
@@ -6325,11 +6325,11 @@ Die Bibliothek bringt 20 Werkstoffe mit. Jeder hat eine Dichte und eine Quellena
 
 | Gruppe | Materialien (Dichte in g/cm³) |
 |---|---|
-| Kunststoffe für den 3D-Druck | PLA (1,24), PETG (1,27), ABS (1,05), ASA (1,07), TPU 95A (1,25), PA11 (Nylon) (1,02), PC (Blend) (1,22), PMMA (Acryl) (1,18), PP (0,9) |
+| Kunststoffe für den 3D-Druck | PLA (1,24), PETG (1,27), ABS (1,05), ASA (1,07), TPU 95A (1,25), PA11 (Nylon) (1,02), PC (Blend) (1,22), PMMA (Acryl) (1,19), PP (Homopolymer) (0,905) |
 | Aluminium | Aluminium 6061-T6 (2,7), Aluminium 6082-T6 (2,7) |
-| Stahl | Edelstahl 1.4301 (304) (8), Edelstahl 1.4404 (316L) (8), Baustahl (S235/S355) (7,85) |
-| Andere Metalle | Kupfer CW004A (8,92), Messing CW614N (8,47), Titan (rein) (4,54), Zink (7) |
-| Sonstige | Glas (Kalk-Natron) (2,5), Buche, 12 % Holzfeuchte (0,72) |
+| Stahl | Edelstahl 1.4301 (304) (7,9), Edelstahl 1.4404 (316L) (8), Baustahl S235JR (7,85) |
+| Andere Metalle | Kupfer CW004A (8,92), Messing CW614N (8,47), Titan Grade 2 (4,51), Titanzink (7,2) |
+| Sonstige | Glas (Kalk-Natron) (2,5), Rotbuche, 12-15 % Holzfeuchte (0,72) |
 
 Die Werte sind Richtwerte für einen vollen Werkstoff. Die echte Dichte deines Werkstoffs kann abweichen, zum Beispiel bei einem anderen Hersteller. In dem Fall legst du ein **eigenes Material** an (siehe Abschnitt 14.5).
 
@@ -6356,6 +6356,7 @@ Die **Durchsichtigkeit** gehört nicht dazu. Sie stellst du wie bisher ein (sieh
 3. Wähle in der Liste eine Darstellung. Die Liste hat oben **Keine eigene Darstellung**, dann die Gruppen **Im Dokument** und **Bibliothek**. Jede Zeile zeigt eine kleine Kugel, den Namen, die Werte „Metallisch … % · Rauheit … %“ und, bei eigenen Einträgen, die Marke **Eigene**.
 4. Sieh dir die Vorschau an. Sie zeigt die Darstellung als Kugel auf hellem und auf dunklem Grund. Darunter stehen **Grundfarbe**, **Metallisch** und **Rauheit**. Abbildung 161<!--abb:darstellung-dialog--> zeigt den Dialog.
 5. Die Ansicht zeigt deine Wahl schon jetzt. Das Dokument ändert sich erst mit **OK**.
+6. Eine kurze Meldung steht unten im Dialog, links neben den Knöpfen. Sie sagt zum Beispiel „Erst einen Körper oder Flächen wählen.“ Ist alles in Ordnung, bleibt die Zeile leer.
 
 ![Der Dialog „Darstellung“ für eine Platte: Liste, Vorschau und die drei Werte](bilder/darstellung-dialog.png)
 
@@ -6370,7 +6371,7 @@ Die **Durchsichtigkeit** gehört nicht dazu. Sie stellst du wie bisher ein (sieh
 3. die Darstellung seines **Materials**,
 4. die Farbe des **Farbthemas**.
 
-Ein Körper mit Darstellung sieht in allen Farbthemen gleich aus, hell und dunkel. **Auswahl**, **Überfahren**, **Analysen**, **Durchsichtigkeit** und die blasse Anzeige **inaktiver Komponenten** liegen über der Darstellung. Auswahl und Überfahren zeichnen ihre Linien mit einem schmalen schwarzen oder weißen Saum, je nach Farbe des Körpers. So bleiben sie auf jeder Farbe gut zu sehen.
+Ein Körper mit Darstellung sieht in allen Farbthemen gleich aus, hell und dunkel. **Auswahl**, **Überfahren**, **Analysen**, **Durchsichtigkeit** und die blasse Anzeige **inaktiver Komponenten** liegen über der Darstellung. Auswahl und Überfahren zeichnen ihre Linien mit einem schmalen schwarzen oder weißen Saum, je nach Farbe des Körpers. Auch die Tönung der gewählten Fläche passt sich an: Auf einem hellen oder metallischen Körper ist sie kräftiger, auf einem dunklen bleibt sie zart. So bleiben Auswahl und Überfahren auf jeder Farbe gut zu sehen.
 
 > [!HINWEIS]
 > Metallische Darstellungen spiegeln eine feste, künstlich erzeugte Umgebung, die in jedem Dokument gleich aussieht. Sie hängt nicht von der Umgebung ab, die du für Spiegelungen in den Grafikoptionen wählst (siehe Kapitel 16). Körper ohne Darstellung bleiben davon unberührt.

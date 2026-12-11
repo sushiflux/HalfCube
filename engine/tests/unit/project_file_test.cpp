@@ -328,16 +328,48 @@ TEST_CASE("a history that does not match its digest is damaged") {
           "damaged_project_file");
 }
 
-TEST_CASE("format 2 is written, a file of format 1 (the first Nightly) is still read") {
-    // Format 2 brought sketches on body faces and regions split where curves cross. A program that reads format 1 only refuses a
-    // file of format 2 as written by a newer version (it compares the manifest's formatVersion with its documentFormat).
-    CHECK(protocol::kDocumentFormat == 2u);
-    CHECK(file::unpackProject(file::packProject(bytes(historyText()), std::nullopt).file).formatVersion == 2);
-    const std::string old = historyText("doc-1", 1);
-    const auto project = file::unpackProject(buildZip({stored("manifest.json", bytes(manifestFor(old, std::string(protocol::kDocumentFormatId), 1))),
-                                                       deflated("history.json", bytes(old))}));
-    CHECK(project.formatVersion == 1);
-    CHECK(text(project.history) == old);
+TEST_CASE("format 3 is written, files of format 1 (the first Nightly) and 2 are still read") {
+    // Format 2 brought sketches on body faces, format 3 everything stored after it (formulas, suppressed steps, the rollback
+    // marker, the new curve, step and analysis kinds, materials and appearances). A program that reads an older format only
+    // refuses a newer file as written by a newer version (it compares the manifest's formatVersion with its documentFormat).
+    CHECK(protocol::kDocumentFormat == 3u);
+    CHECK(file::unpackProject(file::packProject(bytes(historyText()), std::nullopt).file).formatVersion == 3);
+    for (const int older : {1, 2}) {
+        CAPTURE(older);
+        const std::string old = historyText("doc-1", older);
+        const auto project = file::unpackProject(buildZip({stored("manifest.json", bytes(manifestFor(old, std::string(protocol::kDocumentFormatId), older))),
+                                                           deflated("history.json", bytes(old))}));
+        CHECK(project.formatVersion == older);
+        CHECK(text(project.history) == old);
+        // Files are written with the current version only: the program sets an opened document to it before it saves.
+        CHECK(failure([&] { file::packProject(bytes(old), std::nullopt); }).code() == "bad_document");
+    }
+}
+
+TEST_CASE("the kept project files of every format version: 1 and 2 open, 4 is refused as newer") {
+    // tests/fixtures/files (written by tests/fixtures/files/make-files.ts): format 1 as the first Nightly stored it, format 2
+    // packed by an engine that wrote format 2 (a sketch on a body face), format 4 from a version that does not exist yet.
+    const auto readFile = [](const std::string& name) {
+        std::ifstream in(std::string(HC_FILE_FIXTURES_DIR) + "/" + name, std::ios::binary);
+        REQUIRE(in.good());
+        return Bytes(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    const auto one = file::unpackProject(readFile("format-1-box.hcube"));
+    CHECK(one.formatVersion == 1);
+    CHECK(contains(text(one.history), "\"format\":1,"));
+    CHECK(contains(text(one.history), "fixture-format-1"));
+
+    const auto two = file::unpackProject(readFile("format-2-face-sketch.hcube"));
+    CHECK(two.formatVersion == 2);
+    CHECK(contains(text(two.history), "\"format\":2,"));
+    CHECK(contains(text(two.history), "\"kind\":\"bodyFace\""));
+
+    const EngineError newer = unpackFailure(readFile("format-4-newer.hcube"));
+    CHECK(newer.code() == "newer_format");
+    REQUIRE(newer.fileFormat());
+    CHECK(*newer.fileFormat() == 4);
+    CHECK(contains(newer.what(), "reads up to version 3"));
+    CHECK(contains(newer.what(), "v2099.1.1"));
 }
 
 TEST_CASE("a file of a newer format version is refused with that version (HC-FILE-005)") {

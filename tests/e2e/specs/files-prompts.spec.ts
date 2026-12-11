@@ -309,9 +309,9 @@ const words = {
     newer: (n: string) => `${n} comes from a newer HalfCube version`,
     notProjectText: "HalfCube recognises its files by their content, not by their extension. This file does not have the expected structure. Nothing was changed.",
     damagedText: "The file is a HalfCube project, but it was cut off or altered, or its content does not match its checksum or the document format.",
-    newerText: "The file has file format 3; this version of HalfCube reads file formats up to 2 (written by v2099.1.1). Update HalfCube to open the file. It was not opened and stays unchanged.",
-    formatLine: "File format of the file: 3",
-    supportedLine: "Highest readable file format: 2",
+    newerText: "The file has file format 4; this version of HalfCube reads file formats up to 3 (written by v2099.1.1). Update HalfCube to open the file. It was not opened and stays unchanged.",
+    formatLine: "File format of the file: 4",
+    supportedLine: "Highest readable file format: 3",
     writtenLine: "Written by: v2099.1.1",
     untitled: "Untitled",
   },
@@ -323,9 +323,9 @@ const words = {
     newer: (n: string) => `${n} stammt aus einer neueren HalfCube-Version`,
     notProjectText: "HalfCube erkennt seine Dateien am Inhalt, nicht an der Endung. Diese Datei hat den erwarteten Aufbau nicht. Es wurde nichts geändert.",
     damagedText: "Die Datei ist ein HalfCube-Projekt, aber sie ist abgeschnitten oder verändert worden",
-    newerText: "Die Datei hat das Dateiformat 3; diese Version von HalfCube liest Dateiformate bis 2 (geschrieben mit v2099.1.1). Aktualisiere HalfCube, um die Datei zu öffnen. Sie wurde nicht geöffnet und bleibt unverändert.",
-    formatLine: "Dateiformat der Datei: 3",
-    supportedLine: "Höchstes lesbares Dateiformat: 2",
+    newerText: "Die Datei hat das Dateiformat 4; diese Version von HalfCube liest Dateiformate bis 3 (geschrieben mit v2099.1.1). Aktualisiere HalfCube, um die Datei zu öffnen. Sie wurde nicht geöffnet und bleibt unverändert.",
+    formatLine: "Dateiformat der Datei: 4",
+    supportedLine: "Höchstes lesbares Dateiformat: 3",
     writtenLine: "Geschrieben mit: v2099.1.1",
     untitled: "Unbenannt",
   },
@@ -349,7 +349,7 @@ for (const lang of ["en", "de"] as const) {
       const { page } = app;
       await openMain(app, lang);
       const path = files.path("future.hcube");
-      writeFileSync(path, newerFormatFile(3, "v2099.1.1"));
+      writeFileSync(path, newerFormatFile(4, "v2099.1.1"));
       const notice = await openBad(app, files, path, "HC-FILE-005");
       await expect(notice).toContainText(`${w.newer("future.hcube")} (HC-FILE-005)`);
       // The details are open from the start (defaultOpen) and every line is there: the sentences, the file and the versions.

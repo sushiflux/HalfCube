@@ -8,12 +8,14 @@
 //
 // Shown only while the origin axes are drawn (the host passes `visible`: grid on, no sketch open). A tag that would sit on the
 // axis navigator, on another overlay of the work area (the layer sits under those in the stacking order already) or on a text card of the view is hidden,
-// and so is the tag of an axis that points almost straight at the camera (its end is then on the origin).
+// and so is the tag of an axis that points almost straight at the camera (its end is then on the origin). A tag never lies over a body: where
+// the end of the solid axis is on a body (or behind it, on the screen), the tag moves outward along the axis to the first place that is clear of every
+// body, as far as the axis is still drawn; with no such place the tag is left out. This looks at the bodies through viewport.surfaceAt, a few points per place.
 import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n/runtime.ts";
 import type { MessageKey } from "../i18n/types.ts";
 import { cx } from "../ui/cx.ts";
-import { axisNames, insideLayer, boxesOverlap, LABEL_REACH, placeTag, type AxisName, type OriginLabelMode, type TagBox } from "../ui/axis-label-placement.ts";
+import { axisNames, boxSamples, boxesOverlap, firstClearTag, insideLayer, placeTag, reachAtStep, type AxisName, type OriginLabelMode, type TagBox } from "../ui/axis-label-placement.ts";
 import type { Vec3 } from "./math.ts";
 import { watchOverlays } from "./overlay-watch.ts";
 import type { PaneViewport } from "./types.ts";
@@ -69,7 +71,7 @@ export function OriginAxisLabels({ viewport, labels, visible, axes }: OriginAxis
         setPlaced([]);
         return;
       }
-      const reach = viewport.getView().distance * LABEL_REACH;
+      const distance = viewport.getView().distance;
       // What the tags must stay clear of: the axis navigator and every overlay of the work area, in the layer's coordinates. In one
       // cell of the multi-view the work area is the whole view area (data-view-area), so the bars over the views count too.
       const scope = el.closest("[data-view-area]") ?? el.parentElement;
@@ -83,10 +85,16 @@ export function OriginAxisLabels({ viewport, labels, visible, axes }: OriginAxis
       for (const axis of axisNames) {
         if (axes && !axes[axis]) continue;
         const d = axisDirection[axis];
-        const tip = viewport.worldToClient([d[0] * reach, d[1] * reach, d[2] * reach]);
-        if (!tip) continue;
         const word = labels === "xyz" ? axis.toUpperCase() : t(wordKey[axis]);
-        const tag = placeTag({ x: origin.x - box.left, y: origin.y - box.top }, { x: tip.x - box.left, y: tip.y - box.top }, labels === "xyz" ? "ring" : "tag", word.length);
+        // The tag sits at the end of the solid part of its axis; where a body is there, it moves outward along the axis until it lies over no body.
+        const candidate = (step: number): TagBox | null => {
+          const reach = distance * reachAtStep(step);
+          const tip = viewport.worldToClient([d[0] * reach, d[1] * reach, d[2] * reach]);
+          if (!tip) return null;
+          return placeTag({ x: origin.x - box.left, y: origin.y - box.top }, { x: tip.x - box.left, y: tip.y - box.top }, labels === "xyz" ? "ring" : "tag", word.length);
+        };
+        const overBody = (tagBox: TagBox): boolean => boxSamples(tagBox).some((p) => viewport.surfaceAt(p.x + box.left, p.y + box.top) !== null);
+        const tag = firstClearTag(candidate, overBody);
         if (!tag || !insideLayer(tag, box.width, box.height)) continue;
         const rect = { x: tag.cx - tag.w / 2, y: tag.cy - tag.h / 2, w: tag.w, h: tag.h };
         if (blockers.some((b) => boxesOverlap(rect, b))) continue;

@@ -22,6 +22,16 @@ namespace hc::naming {
 using namespace hc::model;
 using namespace hc::model::detail;
 
+namespace {
+
+thread_local std::size_t byOrder = 0;
+
+} // namespace
+
+std::size_t decidedByOrder() { return byOrder; }
+void noteDecidedByOrder() { ++byOrder; }
+void forgetDecidedByOrder(std::size_t before) { byOrder = std::min(byOrder, before); }
+
 std::string baseName(const std::string& name) { return name.substr(0, name.find('#')); }
 
 // Carries the names of the inputs onto the parts of one kind of an operation's result, through that operation's own
@@ -31,8 +41,13 @@ std::string baseName(const std::string& name) { return name.substr(0, name.find(
 // combined (optional): set for the parts that received two or more pieces of one split name (same baseName).
 // sources (optional): the input part each name comes from, null where none reaches.
 std::vector<std::string> carryNames(const ShapeHistory& op, const ShapeMap& all, const std::vector<const std::vector<Named>*>& inputs,
-                                    OpHistory& history, std::vector<bool>* combined, std::vector<const Named*>* sources) {
+                                    OpHistory& history, std::vector<bool>* combined, std::vector<const Named*>* sources, std::vector<int>* open,
+                                    std::vector<std::vector<const Named*>>* lost) {
     std::vector<std::string> nameAt(static_cast<std::size_t>(all.Extent()));
+    // The input each name comes from, and the list it was in.
+    std::vector<std::pair<const Named*, const std::vector<Named>*>> from(nameAt.size());
+    if (open) open->assign(nameAt.size(), 0);
+    if (lost) lost->assign(nameAt.size(), {});
     if (combined) combined->assign(nameAt.size(), false);
     if (sources) sources->assign(nameAt.size(), nullptr);
     for (const std::vector<Named>* list : inputs) {
@@ -52,9 +67,7 @@ std::vector<std::string> carryNames(const ShapeHistory& op, const ShapeMap& all,
                 history.entries.push_back({n.name, "deleted", {}});
                 continue;
             }
-            if (images.size() > 1)
-                std::stable_sort(images.begin(), images.end(),
-                                 [](const TopoDS_Shape& a, const TopoDS_Shape& b) { return placedBefore(centreOf(a), centreOf(b)); });
+            sortByPlace(images, [](const TopoDS_Shape& s) { return centreOf(s); });
             std::vector<std::string> outputs;
             for (std::size_t k = 0; k < images.size(); ++k) {
                 const auto at = static_cast<std::size_t>(all.FindIndex(images[k]) - 1);
@@ -62,8 +75,14 @@ std::vector<std::string> carryNames(const ShapeHistory& op, const ShapeMap& all,
                 if (slot.empty()) {
                     slot = images.size() == 1 ? n.name : n.name + "#" + std::to_string(k + 1);
                     if (sources) (*sources)[at] = &n;
-                } else if (combined && baseName(slot) == baseName(n.name)) {
-                    (*combined)[at] = true;
+                    from[at] = {&n, list};
+                } else {
+                    const bool pieces = baseName(slot) == baseName(n.name);
+                    if (combined && pieces) (*combined)[at] = true;
+                    if (from[at].second == list && from[at].first->rank == n.rank) {
+                        if (open) (*open)[at] = std::max((*open)[at], pieces ? 1 : 2);
+                        if (lost) (*lost)[at].push_back(&n);
+                    }
                 }
                 outputs.push_back(slot);
             }
@@ -95,8 +114,7 @@ void nameTheRest(const TopoDS_Shape& result, TopAbs_ShapeEnum kind, TopAbs_Shape
         byText[text].push_back(i);
     }
     for (auto& [text, indices] : byText) {
-        if (indices.size() > 1)
-            std::stable_sort(indices.begin(), indices.end(), [&](int a, int b) { return placedBefore(centreOf(all(a)), centreOf(all(b))); });
+        sortByPlace(indices, [&](int i) { return centreOf(all(i)); });
         for (std::size_t k = 0; k < indices.size(); ++k) {
             const std::string name = indices.size() == 1 ? text : text + "#" + std::to_string(k + 1);
             nameAt[static_cast<std::size_t>(indices[k] - 1)] = name;
@@ -120,10 +138,12 @@ namespace {
 // 2 vertices), named role.name or role.name#k by position. faceRoles: the role each face got its name from, null for the others.
 void nameRoles(const std::vector<RolePart>& roles, const ShapeMap* const (&maps)[3], std::vector<std::string>* const (&names)[3],
                std::vector<const RolePart*>& faceRoles, OpHistory& history) {
+    std::set<int> byRole[3];  // the parts that have their name from a role
     for (const RolePart& role : roles) {
         std::vector<TopoDS_Shape> parts[3];
         const auto take = [&](const TopoDS_Shape& s, int kind) {
             const int at = maps[kind]->FindIndex(s);
+            if (at > 0 && byRole[kind].count(at) > 0) ++byOrder;  // two roles reach it: the first in the list has it
             if (at <= 0 || !(*names[kind])[static_cast<std::size_t>(at - 1)].empty()) return;
             std::vector<TopoDS_Shape>& list = parts[kind];
             if (std::none_of(list.begin(), list.end(), [&](const TopoDS_Shape& x) { return x.IsSame(s); })) list.push_back(s);
@@ -145,12 +165,12 @@ void nameRoles(const std::vector<RolePart>& roles, const ShapeMap* const (&maps)
         std::vector<std::string> outputs;
         for (int kind = 0; kind < 3; ++kind) {
             std::vector<TopoDS_Shape>& list = parts[kind];
-            if (list.size() > 1)
-                std::stable_sort(list.begin(), list.end(), [](const TopoDS_Shape& a, const TopoDS_Shape& b) { return placedBefore(centreOf(a), centreOf(b)); });
+            sortByPlace(list, [](const TopoDS_Shape& s) { return centreOf(s); });
             for (std::size_t k = 0; k < list.size(); ++k) {
                 const std::string name = list.size() == 1 ? role.name : role.name + "#" + std::to_string(k + 1);
                 const auto at = static_cast<std::size_t>(maps[kind]->FindIndex(list[k]) - 1);
                 (*names[kind])[at] = name;
+                byRole[kind].insert(static_cast<int>(at) + 1);
                 if (kind == 0) faceRoles[at] = &role;
                 outputs.push_back(name);
             }
@@ -197,14 +217,18 @@ BodyShape carryBody(const TopoDS_Shape& shape, const BodyShape& in, const ShapeH
     TopExp::MapShapes(shape, TopAbs_EDGE, edges);
     TopExp::MapShapes(shape, TopAbs_VERTEX, vertices);
     std::vector<bool> faceWhole, edgeWhole, vertexWhole;
-    std::vector<const Named*> faceSources, edgeSources;
+    std::vector<int> faceOpen, edgeOpen, vertexOpen;
+    std::vector<const Named*> faceSources, edgeSources, vertexSources;
+    std::vector<std::vector<const Named*>> faceLost, edgeLost, vertexLost;
     std::vector<const RolePart*> faceRoles(static_cast<std::size_t>(faces.Extent()), nullptr);
-    std::vector<std::string> faceNames = carryNames(op, faces, {&faceLists.first, &faceLists.second}, history, &faceWhole, &faceSources);
-    std::vector<std::string> edgeNames = carryNames(op, edges, {&edgeLists.first, &edgeLists.second}, history, &edgeWhole, &edgeSources);
-    std::vector<std::string> vertexNames = carryNames(op, vertices, {&vertexLists.first, &vertexLists.second}, history, &vertexWhole);
+    std::vector<std::string> faceNames = carryNames(op, faces, {&faceLists.first, &faceLists.second}, history, &faceWhole, &faceSources, &faceOpen, &faceLost);
+    std::vector<std::string> edgeNames = carryNames(op, edges, {&edgeLists.first, &edgeLists.second}, history, &edgeWhole, &edgeSources, &edgeOpen, &edgeLost);
+    std::vector<std::string> vertexNames = carryNames(op, vertices, {&vertexLists.first, &vertexLists.second}, history, &vertexWhole, &vertexSources, &vertexOpen, &vertexLost);
     // A part made whole again from all the pieces of one split name gets that name back (f2:end#1 and f2:end#2 merged into
     // one face is f2:end again), so a reference to the whole part keeps working. Only when no other piece of it is left.
-    for (const auto& [names, whole] : {std::pair{&faceNames, &faceWhole}, std::pair{&edgeNames, &edgeWhole}, std::pair{&vertexNames, &vertexWhole}}) {
+    // Whose name won does not matter then, when all of them were such pieces.
+    for (const auto& [names, whole, open] :
+         {std::tuple{&faceNames, &faceWhole, &faceOpen}, std::tuple{&edgeNames, &edgeWhole, &edgeOpen}, std::tuple{&vertexNames, &vertexWhole, &vertexOpen}}) {
         for (std::size_t i = 0; i < names->size(); ++i) {
             if (!(*whole)[i]) continue;
             const std::string base = baseName((*names)[i]);
@@ -215,7 +239,9 @@ BodyShape carryBody(const TopoDS_Shape& shape, const BodyShape& in, const ShapeH
             if (!alone) continue;
             history.entries.push_back({(*names)[i], "modified", {base}});
             (*names)[i] = base;
+            if ((*open)[i] == 1) (*open)[i] = 0;
         }
+        byOrder += static_cast<std::size_t>(std::count_if(open->begin(), open->end(), [](int o) { return o > 0; }));
     }
     if (!roles.empty()) nameRoles(roles, {&faces, &edges, &vertices}, {&faceNames, &edgeNames, &vertexNames}, faceRoles, history);
     if (newParts) {
@@ -249,6 +275,28 @@ BodyShape carryBody(const TopoDS_Shape& shape, const BodyShape& in, const ShapeH
         if (const Named* from = faceSources[i]) out.faces[i].against = op.transformed ? from->against : carriedAgainstAxis(*from, face);
         else if (faceRoles[i]) out.faces[i].against = roleAgainst(*faceRoles[i], in, face);
     }
+    // The names that went into other parts.
+    const auto keepAbsorbed = [&](std::vector<Named>& list, const std::vector<const Named*>& sources, const std::vector<std::vector<const Named*>>& lost, const auto& againstOn) {
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            if (!sources[i]) continue;
+            Named& part = list[i];
+            std::set<std::string> known{part.name};
+            const auto add = [&](const std::string& name) {
+                if (known.insert(name).second) part.absorbed.push_back(name);
+            };
+            // The piece a part made whole again has its name from.
+            if (!lost[i].empty() && baseName(sources[i]->name) == part.name) add(sources[i]->name);
+            for (const std::string& name : sources[i]->absorbed) add(name);
+            for (const Named* n : lost[i]) {
+                if ((op.transformed ? n->against : againstOn(*n, part)) != part.against) continue;
+                add(n->name);
+                for (const std::string& name : n->absorbed) add(name);
+            }
+        }
+    };
+    keepAbsorbed(out.faces, faceSources, faceLost, [](const Named& n, const Named& part) { return carriedAgainstAxis(n, TopoDS::Face(part.shape)); });
+    keepAbsorbed(out.edges, edgeSources, edgeLost, [](const Named& n, const Named& part) { return carriedAgainstCurve(n, TopoDS::Edge(part.shape)); });
+    keepAbsorbed(out.vertices, vertexSources, vertexLost, [](const Named&, const Named&) { return false; });
     return out;
 }
 

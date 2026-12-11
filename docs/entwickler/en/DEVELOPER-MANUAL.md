@@ -23,6 +23,8 @@ HalfCube is in early development. This manual is incomplete and grows with the c
 - the constraints of the sketch (block 3): the kinds `curvature` and `polygon`, `explain` and `proposals` with `explained`, `dropped` and `proposalsCut`, the check after solving (chapter 26), the engine with the curvature class, explanation, proposals and the rule for joints (27) and the app with the registry of constraint tools, the symbols, the automatic setting and the diagnosis (28),
 - the body steps (Block 4): the protocol with twenty new step kinds, the field group `BodyOperation`, `GeomRef` and the projections of the sketch (chapter 29), the ways in the geometry kernel (30) and the app with one folder per kind, the dialog frame, the toolbar, the construction display and the projection tools (31).
 - the construction of Block 6: twelve new methods for planes, axes and points, the coordinate system, crossings, the direction kept with the name and thickening from pieces (chapter 33),
+- Block 7 (inspecting): the Measure tool, eight new analysis kinds, mesh bodies from STL and OBJ files, held meshes, the zip reader fix, cutting along the shadow borders and the names with `combine_many` and `absorbed` (chapter 34),
+- Block 8 (material, appearance, bill of materials, export): the optional document fields for material and appearance, the mass with the parallel-axis theorem, the bill of materials with its CSV file, the export with its security rules, the preview sphere and the environment for metal and inheritance (chapter 35),
 - copy and paste with Ctrl + C and Ctrl + V: the commands `clipboard.copy` and `clipboard.paste` and their rules (chapter 32).
 
 The protocol version this manual is based on is 9.
@@ -1024,11 +1026,12 @@ Open observation: the names from `nameTheRest` contain the piece numbers of the 
 
 ## 8.3 Resolving (`naming/resolve.hpp`)
 
-At every rebuild the stored name is looked up on the body as the steps before left it. There are exactly three rules, in this order, and nothing else:
+At every rebuild the stored name is looked up on the body as the steps before left it. There are exactly four rules, in this order, and nothing else:
 
 1. **A part carries exactly this name:** it is the part.
 2. **No part carries the name, but there are pieces of it** (the name with `#1`, `#2` … appended, also pieces of pieces): a reference to a **set** (`RefUse::Set`, for example the edges of a fillet) takes all pieces, because together they are the whole former part. A reference to **exactly one part** (`RefUse::Single`, for example the plane of a sketch or the face of an extrusion) takes the piece only if there is exactly one. Otherwise it fails with `reference_ambiguous` and names the pieces.
-3. **Otherwise** the reference is lost (`reference_lost`).
+3. **Neither, but the part or pieces of it went into other parts** when parts of the body became one (`Named::absorbed`, see 34.5): those take its place, a set all of them, a single reference the one only if there is exactly one, otherwise `reference_ambiguous`.
+4. **Otherwise** the reference is lost (`reference_lost`).
 
 Nothing is guessed: no part is chosen by position, shape, size or similarity, and a reference never moves to another part by itself. A failed reference stays in the document as it is until the user chooses the part again.
 
@@ -2794,3 +2797,238 @@ The message is `thicken_failed` with the reason in the text; the app shows the b
 - The warning is shown by the box with `ErrorNotice` in the tone `warning`; the headline is `<warnedTitle>: <first sentence>`, the code `HC-CONSTRUCT-DATUM_POINT_BEYOND_CURVE`. It does not block OK. In the timeline a triangle sits at the corner of the step (`timeline-warning-mark`), in the tree one stands behind the row; both have the warning colour of the colour theme.
 - Long menus fade their edge and show an arrow (`ui/ScrollArea.tsx`).
 - Tests of the app: `tests/unit/steps/construction-*.test.ts`, `coordinate-system-*.test.ts`, `coordinateSystem.test.ts` and `datum-confirm.test.ts`; of the engine: `engine/tests/unit/features/datum_geometry_test.cpp`, `coordinate_system_*_test.cpp`, `thicken_*_test.cpp` and `curve_length_test.cpp`; the dialogs against the real engine: `tests/e2e/specs/construction-*.spec.ts`.
+
+# 34 Inspecting: Block 7 (measuring, analyses, mesh bodies)
+
+Block 7 brought the Measure tool, eight new analysis kinds and the insertion of mesh files. The protocol stays at version 9 and `documentFormat` at 2. An old engine does, however, refuse a document with the new field `showEach` (the engine does not read unknown members, see 34.2), and a document with meshes needs the entry `meshes` in the container (34.1). Everything here is in the code; where something was not checked, the text says so.
+
+## 34.1 Commands and answers
+
+The parts are in `protocol/parts/inspect/` (one file per command and per analysis kind) and `protocol/parts/solid/mesh-import.json`.
+
+| Command | Answer | Purpose |
+|---|---|---|
+| `inspect.measure` | `MeasureResult` | Values of one thing (`a`) or two (`a`, `b`): area, length, radius, volume, position and, for a pair, `MeasuredPair` with the shortest distance and both foot points (`from`, `to`), the angle (`angleDeg`) with `angleAt {apex, a, b}` (absent when there is no angle), `centerDistance` and `sharedEdgeLength`. |
+| `inspect.sectionProperties` | `SectionPropertiesResult` | Exact section area per body (the bodies cut with a large flat face). |
+| `inspect.interference` | `InterferenceResult` | Overlaps and touches per pair; at most `maxInterferencePairs` (2000) pairs after the bounding-box pre-filter, otherwise `limit_exceeded` (`interferencePairs`). |
+| `inspect.minRadius` | `MinRadiusResult` | Smallest radius per side, sampled and refined on free-form faces. |
+| `analysis.isocurves` | `IsocurvesResult` | Lines per face in the payload (see below). |
+| `analysis.accessibility` | `AccessibilityResult` | A mesh of its own with free and covered (see below). |
+| `analysis.meshFaceGroups` | `MeshFaceGroupsResult` | The groups of a mesh body with `areas`, `labelPoints` and `labelNormals`. There are no names such as “top”. |
+| `mesh.load` | `MeshLoadResult` | Reads a mesh file (STL binary or ASCII, OBJ) and keeps it in the `MeshStore` under its checksum (SHA-256). Checksum, format, `triangleCount`, `vertexCount`, bounding box. |
+
+**Errors and limits:** `unsuitable_body` (a mesh body where faces or a solid are needed, or the other way round for `analysis.meshFaceGroups`), `mesh_unreadable` with `reason` (`checksum`, `truncated`, `syntax`, `notFinite`, `badIndex`, `empty`), the problem `mesh_missing` (a `meshImport` step names a mesh the engine does not have; the application sends it again with `mesh.load`), `limit_exceeded` with `meshBytes` (`maxMeshBytes`, 256 MiB) and `meshTriangles` (`maxMeshTriangles`, 5,000,000). The engine no longer reports `unsupported_command` for any command; the entry in `protocol/engine-protocol.json` still describes the stubs of Block 7 (not checked whether it will be removed).
+
+**New analysis kinds in the document** (`Analysis` is a union over `kind`, `unionVariants` in the parts `analysis-<kind>.json`): `section`, `interference`, `centerOfMass`, `draft`, `minRadius`, `isocurves`, `environmentMap`, `accessibility`, `meshFaceGroups`. Their targets are in `analysis-targets.json`.
+
+**The step `meshImport`** (`MeshImportFeature`): `checksum`, `format` (`stl`, `obj`), `unit` (`mm`, `cm`, `m`, `in`, `ft`), `placement` (`MeshPlacement`, three `Quantity`) and `body`. The file lies unchanged as `meshes/<checksum>.bin` in the container; `document.pack` and `document.unpack` carry it in the optional field `meshes` (each checksum once, each file at most `maxMeshBytes`, all together at most `maxUnpackedBytes`; every checksum a step names must be there, otherwise `bad_document`).
+
+**`BodyResult`** has `kind` (`solid` or `mesh`) and `mass` (`BodyMass`: `center` and `inertia` with `xx`, `yy`, `zz`, `xy`, `xz`, `yz`, density 1, the products with the minus sign). A mesh body has exactly one face `<step>:mesh`, no edges and no corners; its volume is that of its closed surface, otherwise 0. `BodyResult.area` comes from the same exact computation as Measure.
+
+## 34.2 Changes after the first packages
+
+Five fields were added only during the review. All are optional; an old engine does not read what the application writes into the document with them:
+
+| Field | Meaning |
+|---|---|
+| `CenterOfMassAnalysis.showEach` | With several target bodies, show the centre of each body too. Default `true`; an entry without the field counts as `true`. New entries of the application carry the field; an engine without it refuses a document that contains it (unknown member). |
+| `model.sync.heldMeshes` | A list of `HeldMesh {meshKey, revision}`: the body meshes the application already has. A body whose mesh is among them comes without buffers, with `BodyMesh.held: true` and `BufferRef`s of length 0; everything else about the body (faces, edges) comes as always. The engine leaves buffers out only when the mesh it would send is exactly the same one: the key alone is no proof, because the same geometry can be cut into other triangles when it is meshed a second time (after a restart or with `noCache`). An entry that fits no body is no error: the body comes in full. So the application may name every mesh it holds and must name none it has dropped. |
+| `BodyMesh.held` | See above. The counts (`vertexCount` and so on) are those of the buffers held. |
+| `IsocurveFace.failedLines` | How many of the `2 · count` lines of the face are missing wholly or in part because the kernel could not compute them (a surface without finite points there, a damaged boundary); `2 · count` when nothing of the face could be computed. A line that only runs outside the boundary of the face is not missing. Absent: none. `IsocurveFace.uLineCount` says how many of the lines from `lineStart` run along u (u changes, v stays); the rest run along v. |
+| `BodyFace.absorbed` | Names of faces that went into this one when faces of the body became one and another name stayed (sorted, each once). See 34.5. |
+
+`AccessibilityResult` now carries a mesh of its own: `mesh` (`AccessibilityMesh`: `positions`, `normals`, `indices`, `free` in the payload; the triangles are cut where the answer changes, every triangle is wholly free or wholly covered, a border has its points twice), `freeArea`, `coveredArea` (mm²) and `borderTolerance` (mm). The earlier fields `vertexCount` and `free` are gone; the protocol version stayed 9 because Block 7 is not published yet.
+
+## 34.3 Engine: files
+
+| Place | Contents |
+|---|---|
+| `engine/src/inspect/` | One command per file: `measure.cpp`, `section.cpp`, `interference.cpp`, `min_radius.cpp`, `isocurves.cpp`, `accessibility.cpp`, `mesh_groups.cpp`; plus `mesh_store.cpp` (the store of loaded meshes), `sight.*` (34.4), `surface_integral.*` (integrals over faces for mass and inertia), `inspect_geometry.*` (`massOf`, `lengthOf`, `areaOf`, triangles, a bounding-volume tree `TriangleBvh`), `inspect_context.*`. The signatures are in `commands.hpp`. |
+| `engine/src/mesh/` | Our own readers for STL and OBJ (`stl_reader.cpp`, `obj_reader.cpp`, no OCCT reader), `mesh_builder.*` (triangles, points at the same place are joined, limits), `mesh_body.*`, `mesh_data.*`. |
+| `engine/src/features/mesh_import.cpp` | The step kind `meshImport`. The sum of all meshes of a document is limited to `2 · maxMeshTriangles` (10 million triangles); more is a `kernel_failed` with `meshTriangles` and `allowed`. |
+| `engine/src/file/project_file.cpp`, `zip_writer.*`, `zip_reader.*` | Meshes in the container (34.7). |
+
+`InspectContext` (`inspect_context.hpp`) is the commands' view of the bodies of the last `model.sync`: `find`, `body`, `solid`, `meshBody` (they throw `unknown_body` or `unsuitable_body`), `face`, `edge`, `vertex`, `faces`, `revision`, `accuracy`, `stopIfCancelled`. Commands only read: a command that needs another mesh works on a copy, and boolean operations run with `SetNonDestructive(true)`. Every answer carries `revision` and the `meshKey`s of its bodies, so that the application recognises an out-of-date answer.
+
+**Ways of computing (deliberate):** Mass, centre and inertia are computed by `massOf` with an integrator of our own (`surface_integral`), not with the adaptive rule of `shape_check.cpp`, which gives wrong centre and inertia without the switches `CGFlag` and `IFlag`. Lengths and areas come from `lengthOf` and `areaOf` with a tolerance, not from `GCPnts_AbscissaPoint::Length` without one. The section computes the area with `BRepAlgoAPI_Common` against a large flat face (not with `BRepAlgoAPI_Section`, which fills holes as faces of their own); the caps of the view are cut by the application from its display mesh. The isocurves are computed by `Geom2dHatch_Hatcher` on the boundary of the face; pieces at the seam of a closed face are joined. Mesh face groups grow over shared edges up to the crease angle.
+
+## 34.4 Accessibility: cutting along the shadow borders
+
+`inspect/sight.*` decides which part of a triangle can be seen from a direction. One ray per triangle gives only “free” or “covered” for the whole triangle at a border; the border would then run along triangle edges instead of where the straight line really ends. So:
+
+1. The covered part of a triangle is the **shadow** the covering surfaces throw on it against the direction. Within a triangle the answer can change only along the shadow of the rims of those surfaces (the edges where they end, seen along the direction) and along the lines where one of them passes through the triangle.
+2. The triangles are cut exactly along these lines. A point that cuts an edge belongs to the triangles on both sides, so the picture has no gaps.
+3. One ray decides for each piece.
+
+An obstacle that covers no corner of a triangle, or is smaller than any triangle, is found like every other. `SightSettings::maxCuts` (500,000) limits the cuts; beyond it everything is cut again with a larger tolerance. The answer carries its own mesh, `freeArea`, `coveredArea` and `borderTolerance`: the border of flat against flat is off by about 0.0002 mm, with a curved target by 0.02 or 0.005 mm more, with a curved obstacle by 0.05 mm more. The own triangles have the same accuracy as the analysis mesh; a ray starts about 1 µm inside its own face (otherwise the rim of an opening would be a false undercut). Measured: a plate with 400 holes needs 4.0 to 6.0 s for the first look in the program and about 0.25 s to reverse the direction. Not checked: grazing lines at curved walls and the peak memory.
+
+## 34.5 Names: order, `absorbed`, `combine_many`
+
+**Many tools.** A pattern or a hole with many points, and Combine with many tools, used to cut each copy from the growing body one by one; the time grew with the square of the number (100 holes 5 s, 600 holes 4 minutes). `features/combine_many.*` replaces that:
+
+- `combineInTurn(target, tools, op, misses, paramsOf, oneByOne)` joins or cuts the tools one after the other in the order given. Runs of tools that lie clear of each other it makes **together** in one boolean, in rounds when some of them overlap or nearly touch (bounding boxes). A tool that divides an edge, one that fails and the tools beside them it takes alone. `oneByOne` switches the runs off. It is used from 3 tools on (`hole.cpp`, `body_operation.cpp`).
+- `InTurn::together` says that the body comes from at least one common run.
+
+**The names must come out the same**, because documents refer to parts by them. A run is taken only if no part of a body is cut into pieces whose numbers depend on the order of the cuts (`f2:end#2#1`) and no parts of different bodies become one. Where the order of the lists of the body (the order of the parts in the kernel) stays decisive, it is counted: `naming::decidedByOrder()` (`naming/carry.hpp`) counts every decision a list made because no rule said whose name wins, or because pieces of the same name lie in one place (`sortByPlace`). A run with such a decision is not taken; one that comes after a run starts the whole again without runs.
+
+**Following steps.** If the order decided a name and steps before it combined their tools together, `Model::sync` builds those steps once more one tool after the other, `StepContext::inTurn()`, and everything that depends on them (`model/model.cpp`). So the names of a document are always those of the one-by-one way.
+
+**`putInOrder(body, target, tools)`** puts the parts of a body in an order that depends only on what went in and on the names. A face that the target or a tool brought along unchanged stays as it is. A face that the combining built keeps the order of the face it comes from (the one of its name or the one it is a piece of): a wire with the edges of that face keeps their order, any other wire runs from the first edge of that face still in it, else from the smallest name; the outer wire first, then those that go back to a wire of that face, then the new ones. The faces of a shell, and the shells and solids, go by the place of the face they come from (the target's first, then each tool's), then by name. Geometry, names and directions stay. Reason: One boolean for many tools and one for each give the same faces in other orders, and later kernel operations depend on it (a fillet that failed on one way crashed on the other). So `combineInTurn` puts every body from 3 tools on into this order. One-by-one and fast way are BRep-identical afterwards (200 of 200 cases), the time rises by 2 % at most.
+
+> [!WARNING]
+> For steps with 3 or more tools the order of the sub-shapes differs from the old kernel. A following step that depends on the order (a fillet or chamfer) can turn out differently in existing files than before. Not checked: how many real files it affects.
+
+**`absorbed`.** When several parts of a body become one, the part keeps the names that did **not** win (`Named::absorbed`), so that a reference to one of them still finds it. Not taken over are the names of the step's own parts and of a tool (no reference can know them) and names that ran the other way. The answer carries the list as `BodyFace.absorbed` (sorted, each once; absent when the face took up no name).
+
+**Resolving** (`naming/resolve.hpp`) has four rules in this order: (1) a part carries exactly this name; (2) no part carries it, but there are pieces of it (`#1`, `#2` …): a set takes all, a single reference only if there is exactly one piece, otherwise `reference_ambiguous`; (3) neither, but the part or pieces of it went into other parts (`absorbed`): those take its place, for a set all, for a single reference the one if there is exactly one, otherwise `reference_ambiguous` (`f2:end` finds a face that took up `f2:end#2`); (4) otherwise the reference is lost. Nothing is guessed. Compared with the state of Block 6 on 6339 references: 0 lost, 7 newly found.
+
+**App.** A face found through `absorbed` is highlighted by the application (Split face, Split along silhouette). For set and single reference `isNamedBy` in `app/src/model/reference-names.ts` applies.
+
+## 34.6 App: analysis kinds
+
+A kind lives in `app/src/analyses/<kind>/` with these files:
+
+| File | Contents |
+|---|---|
+| `ready.ts` | `READY`: whether the kind is offered in the menu (entries in the document are kept in any case). |
+| `rules.ts` | `defineAnalysisRules`: menu group (`faces`, `bodies`, `curves`) and rank, `shows` (`colours`, `cut` or `own`: what happens to others when it is shown), the target family, the defaults (`defaults()`), optionally `settingIssues` for limits between two fields. |
+| `index.ts` | `plan(ctx, entry)` returns requests `{channel, key, ask(service)}` (the key contains the `meshKey`s of the bodies); `build(ctx, entry)` returns `{status, range?, surfaces?, combs?, lines?, markers?, volumes?, sections?}` for the view. Answers come from `ctx.answer(want)`, costly things from `ctx.memo`, numbers for the properties in `status.facts`. Optional `entryName`, `noTarget`, `startSettings`, `onPreview` for live values while dragging without an engine request. |
+| `ui.tsx` | `defineAnalysisUi<"<kind>">({kind, Target, Settings, More?, Legend?, Active?})`; shared parts in `analyses/common/` (rows, number fields, targets, picks, surfaces). |
+| Texts | `app/src/i18n/{de,en}/main/analysis-<kind>.ts`. |
+
+The register (`registry.ts`, `ui-registry.ts`) collects the kinds; the document layer (`app/src/document/analyses.ts`, `analysis-rules.ts`) only asks the rules, never the name of a kind. **Import rule:** nothing behind the `index.ts` of a kind imports values from `model/index.ts`, `screens/main/analysis-model.ts` or the register (a test watches). Colours live only in `app/src/theme/` (one object per colour series), never in view files. The view (`app/src/viewport/`) has a drawing module each: `section-clip.ts`, `section-cap.ts`, `section-handle.ts`, `three-section.ts` (section), `analysis-interference.ts`, `analysis-marker.ts` (centre of mass and touching points), `analysis-lines.ts`, `analysis-envmap.ts`, `analysis-scalar.ts` (kinds with a value scale), `analysis-guides.ts` (arrows and rings), `analysis-groups.ts`, `analysis-mesh-lines.ts`. `analyses/requests.ts` runs the requests; `document/measured.ts` has the one number format of all inspect tools; `model/mass-combine.ts` (`combineMass(parts)` with `density?`) is the place where a material will put in its density (`densityOf(body)` in `analyses/centerOfMass/content.ts`).
+
+**The section in the view.** The section applies to the body and to the displays of the components of its target (zebra, maps, marks, threads, previews); a part the plane cuts off can be neither picked nor chosen by window or paint selection. Centre-of-mass marks and the arrows of the draft angle stay, touching marks and the ring of the minimum radius disappear with the removed side. With several views each one turns the section off for itself (`PaneHeader.tsx`, `view-group.ts` sends `view` also after a resize).
+
+## 34.7 Mesh bodies: files, held meshes, container
+
+**Entry in the container.** `meshes/<checksum>.bin` (34.1). Meshes are packed with deflate at the fastest level (1): a higher level takes about three times as long and hardly makes them smaller. Measured, packing costs about 1 s per 24 MB; whether “stored” (no compression) would be better is not decided. `document.unpack` checks every checksum the history names against the file and otherwise reports a damaged file.
+
+**Zip reader.** `ZipReader::extract` (`engine/src/file/zip_reader.cpp`) occasionally reported `HC-FILE-004` (“unpacks to more than its declared …”) when the output buffer was exactly full. About every 8th to 10th saved file could not be opened again, since `3f464e0`. Cause: Beast refills more bits in the state LEN than the last code has; if the stream ends with a code and padding bits shorter than the first table (up to 15 bits), it stops as if it wanted more. Fix: after the data the reader pushes **four zero bytes**, and whether the stream really ended inside the data it checks from the bits taken and not used (`data_type`) and `total_in` (the real input length). 30,000 random streams without an error; a doctest is red against the old state.
+
+**Held meshes.** `model.sync` used to send every mesh again with every answer (88 bytes per triangle: 2 million triangles 704 MB and 755 ms). `model/held-meshes.ts` holds the meshes of the last answer and those of the last answer for the document itself (those are shown again when a dialog is cancelled) and names them in `model.sync.heldMeshes`. If a body comes without buffers that the application does not hold, `MeshNotHeldError` is thrown and everything is asked for in full. Measured: a change beside a mesh of 1 million triangles 400.9 ms → 5.7 ms and 352 MB → 0.001 MB (Node, without the view).
+
+**App side.** `app/src/steps/meshImport/` has `index.ts`, `commands.ts`, `ui.tsx`, `Dialog.tsx`, `form.ts`, `spec.ts` (units and `guessUnit`: a mesh that is nowhere longer than 1 is guessed to be in metres), `messages.ts` and `pick-guard.ts`; texts in `i18n/{de,en}/meshImport.ts`. `steps/measure/` has `session.ts` (the running measurement, never a stale number), `pick.ts` (what a click means), `format.ts`, `draw.ts`, `Panel.tsx`, `Layer.tsx`, `card-place.ts`; “measure” is in `COMMANDS_WITHOUT_KIND` because it is no step kind. Files: `app/src/files/pack.ts` throws `MeshFileMissing` (then `HC-FILE-015` with `missingMeshes`); backups up to 8 MiB are packed by the page itself, and if a mesh file is missing the backup writes a placeholder with the checksum (normal saving still refuses). The automatic backup waits longer after a large backup: one second per 2.4 MiB, at most `maxWaitMs` (60 s).
+
+## 34.8 Tests and open points
+
+- Engine: `engine/tests/unit/inspect/*_test.cpp` (one file per command, `inspect_fixture.hpp` as a helper), `mesh/*`, `features/combine_many_test.cpp`, `naming_order_test.cpp`, `project_file_test.cpp`. State: doctest 1637 green on Windows; on Linux (GCC 13) 1634 of 1636, red only `registry_test` and `sketch_curves_test:66`, both red before Block 7.
+- App: `tests/unit/analyses/`, `tests/unit/steps/`; Vitest 10061 green.
+- E2E: `measure.spec.ts`, `section.spec.ts`, `inspect-more.spec.ts`, `mesh-import.spec.ts`, `inspect-section.spec.ts` (section with ten analysis kinds), `inspect-layout.spec.ts`. Full run: 1802 green, 2 red (`main-window-navigation:551`, `viewport-camera:213`), each green 3 of 3 on its own; cause timing, no program error proved.
+- **Open:** Patterns that share faces or edges, overlapping chains, intersections, holes over the cylinder seam and “Combine” with very many bodies are still slow. Picking on meshes is linear (`rayMesh`). A mesh inserted right before a reload can get lost. Undo above 512 MiB drops the oldest file. The `MeshStore` never frees (5 million triangles need about 440 MB).
+
+# 35 Material and appearance: Block 8 (material, appearance, bill of materials, export)
+
+Block 8 gives bodies a physical material and an appearance, works out masses from them, lists all bodies in a bill of materials and writes it as a CSV file. The protocol stayed at version 9, `documentFormat` at 2. All new document fields are optional: a document without them stays valid and does not change on loading. The engine **computes nothing** from material and appearance. It only checks the fields and, as before, returns volume and `BodyMass` at density 1 per body. Weighting is done in the app.
+
+## 35.1 Data model and protocol
+
+The parts are in `protocol/parts/document/materials.json`; the constants are in `engine-protocol.json`.
+
+| Type or field | Content |
+|---|---|
+| `PhysicalMaterial` | `id` (letter `x`), `name`, `density` (g/cm³, more than 0, at most `maxMaterialDensity` = 25), `source` (`library` or `custom`), `libraryId?`, `appearance?` (reference to an `Appearance`). |
+| `Appearance` | `id` (letter `y`), `name`, `baseColor` (`#rrggbb`), `metalness` (0 to 1), `roughness` (0 to 1), `source`, `libraryId?`. There is deliberately no opacity (transparency stays `Body.transparency`), no clear coat and no texture. |
+| `HalfCubeDocument.materials`, `.appearances` | Two optional lists with at most `maxMaterialEntries` (4096) entries each. |
+| `Body.material`, `Body.appearance` | Optional references to an `id`. |
+| `Body.faceAppearances` | Optional list `{face, appearance}`. `face` is the face name (see chapters 29 and 34). A name the body no longer has is never guessed: the entry stays and has no effect. |
+| `DocumentSettings.massUnit` | `g`, `kg` or `lb`. Default `g`. |
+
+**Names:** `maxMaterialNameChars` = 200. A name is unique per kind. **Ids:** an id names exactly one thing (`app/src/document/id-rules.ts`): the letters `x` and `y` are new, bodies, sketches and steps keep theirs.
+
+**Check in the engine:** `engine/src/model/document.cpp` (around line 719) checks the lists, the density, the names, the references and the limits and answers `bad_document` with a path. It computes nothing. The fields `materials`, `appearances` and `massUnit` are in `MODEL_FREE_FIELDS` (`app/src/model/model-sync.ts`): a change to them triggers **no rebuild**. `Body.material`, `Body.appearance` and `Body.faceAppearances` do not change the shape either, so they count as model-free.
+
+**Library:** `app/src/materials/library.json` (version 1) has 20 materials and 16 appearances. Each entry carries a name in `de` and `en` and a source line of its own. A library entry is copied into the document on assigning (`libraryId` keeps the origin). A copy that was already made and not changed is reused. The library stays read-only.
+
+## 35.2 Mass and the parallel-axis theorem
+
+**Units:** the engine returns the volume in mm³ and `BodyResult.mass` (`BodyMass`: `center` and `inertia` with `xx`, `yy`, `zz`, `xy`, `xz`, `yz`) at density 1. The products carry a minus sign, so they are entries of the tensor. The app computes in grams:
+
+- Mass of a body: `m = V[mm³] · ρ[g/cm³] · 1e-3` in grams (`massInGrams`, `app/src/materials/physical.ts`).
+- `fromGrams` converts to the mass unit: 1 lb = 453.59237 g. The inertia has the units g·mm², kg·m² and lb·in² (1 in = 25.4 mm).
+- Density in g/mm³ = g/cm³ · 1e-3. With it `combineMass` (`app/src/model/mass-combine.ts`) weights the tensor of each body.
+
+**Combining with the parallel-axis theorem (Steiner):** `combineMass` takes a list of `MassPart` (mass, centre, inertia about its own centre) and returns the total mass, the common centre `C = Σ mᵢ·cᵢ / M` and the inertia about `C`: to the weighted tensor `ρᵢ·Iᵢ` of each body the term `mᵢ·(|d|²·E − d·dᵀ)` with `d = cᵢ − C` is added (`E` is the identity matrix).
+
+**Display:** `summarizeMass` and `physicalTotal` (`materials/physical.ts`) build the numbers for the dialog, Measure and the bill of materials. A number has as many decimals as `lengthDecimals` (3, not settable), at least three significant digits and no trailing zeros.
+
+**Rules that are never broken:**
+
+- The mass is that of a **solid body**. Voids and infill do not count.
+- No material means “–”. A density is never guessed.
+- A sum is empty as soon as one body has no material or no volume. The display says how many bodies are missing. There is never a sum that looks complete when it is not, and never the number 0 for “nothing weighed”.
+
+**Centre-of-mass analysis:** if every body has a material, it is the **centre of mass** (mass in the card, inertia in mass units). If a body lacks a material, it is the **centre of volume** (density 1). The text says so and names the bodies without a material. The texts are in `app/src/i18n/{de,en}/main/analysis-centerOfMass.ts`.
+
+## 35.3 Bill of materials and CSV
+
+`materials/bom-model.ts` builds the table from the document and the model: one row per body that exists after the last rebuild (bodies without a volume in the model and preview bodies are missing), grouped by component. Hidden bodies are rows with a mark. The quantity is always 1 (`BOM_BODY_QUANTITY`): equal bodies are not merged, because that would need component occurrences, which do not exist yet. Sorting is a pure function (`BomSort`, default column `nr` ascending).
+
+`materials/bom-csv.ts` writes the file from the same model, so dialog and file have the same numbers and sums:
+
+- Line ends CRLF, quoting rules after RFC 4180.
+- Decimal sign after the interface language, units in the heads (`Mass [g]`).
+- **Formula guard:** if a text field (after spaces, tab or CR) starts with `=`, `+`, `-` or `@`, a `'` is put before it, so a spreadsheet does not read it as a formula.
+- Separator: semicolon, comma or tab (default `;` in the German, `,` in the English interface); the UTF-8 byte order mark is optional (default on).
+- At most `MAX_EXPORT_BYTES` (16 MiB) per file.
+
+## 35.4 Export: paths and security rules
+
+Export is a command of its own (`export.open`, `export.run`) with one dialog for all formats. The formats are in a fixed table (`EXPORT_FORMATS` in `app/src/files/export-types.ts`). Today there is `bom-csv` (extension `.csv`). A new format is a new entry and a function in `app/src/export/export-file.ts`, not a new dialog.
+
+**The page never sends a path.** The main process (`desktop/src/files/export-ipc.ts`, `export-main.ts`, reached from the page through the preload interface `exporter`) receives only:
+
+1. a format from the fixed table,
+2. a name suggestion without a folder part,
+3. the bytes.
+
+The main process opens the system save dialog, appends the extension of the format itself (`withExportExtension`) and writes **only** what the user chose there. Without his choice nothing is written.
+
+**Checking the request** (`parseExportRequest`):
+
+- Strict argument check, unknown keys are refused (`refuseUnknownKeys`). Only the trusted main frame may ask.
+- The bytes are a non-empty `Uint8Array` of at most 16 MiB. For CSV they must be valid UTF-8 without NUL characters.
+- In the name, `\ / : * ? " < > |`, bidi control characters, “.” and “..” are forbidden.
+- Windows device names, data streams and paths of the form `\\.\` or `\\?\` are refused (`isUnsafeTarget`).
+- Writing is atomic (`writeFileAtomically`): first a file beside the target, then replace.
+
+**Error codes:** `HC-EXPORT-001` no disk space, `-002` no permission to write, `-003` name or path not valid or too long or folder gone, `-004` file in use, `-005` the system refuses for another reason (system code in the message), `-006` the export could not be prepared (also too large), nothing written. `-001` to `-005` are the file errors of saving, `HC-FILE-010` to `-014`, under another name. The texts are in `app/src/i18n/{de,en}/export.ts`.
+
+## 35.5 Appearance in the picture: preview sphere and environment
+
+**Precedence:** face before body before material before colour of the theme. A body with an appearance looks the same in all seven colour themes, light and dark. Selection, hover, analyses, `transparency`, the AltGr see-through and the pale display of the inactive component lie over it.
+
+**View:** `viewport/three-appearance.ts` gives each body material slots and face groups (`faceGroups`) when faces have an appearance of their own. `viewport/three-body-material.ts` has `BodyMaterial` (a `MeshStandardNodeMaterial` with the project’s tone curve). There is no shader per colour.
+
+**Metal:** metallic appearances mirror a fixed, generated studio environment (`materials/look-environment.ts`: sky and soft light boxes). The view and the preview sphere use the same function, so both look the same. A body without an appearance is not affected by the graphics option for the environment.
+
+**Rim:** hover and selection draw their lines with a narrow black or white rim, chosen by body colour so the line stays visible at least 3:1 (`viewport/selection-rim.ts`).
+
+**Preview sphere:** `ui/appearance-preview/render-sphere.ts` computes the sphere in software, without WebGL. The result is in the cache `sphere-cache.ts`, separately for a light and a dark ground. So a list with many entries costs nothing, and the dialog and the management window show the same sphere as the view.
+
+## 35.6 Inheritance
+
+`document/kinds/reconcile.ts` (`inheritLook`) gives a new body the material and appearance of the body it is made from, but **not** the face appearances. This holds for pattern and mirror with `newBody` from bodies, for move and align with a copy and for `splitBody` (through `copySources`). Existing records keep their fields. The reconciliation takes existing bodies over unchanged (`before.find(...) ?? inheritLook(...)`).
+
+## 35.7 Commands, tools and dialogs
+
+| Command | Purpose |
+|---|---|
+| `body.setMaterial` | `{bodies?, components?, material?` or `library?, language?}`: assigns a document material or a library material (with its appearance). Without `material` and `library` it takes the material away. One step for undo. |
+| `body.setAppearance` | `{bodies/components` or `bodies + faces, appearance?` or `library?}`. |
+| `document.setMassUnit` | `{unit}`. |
+| `material.open`, `appearance.open`, `export.open`, `export.run` | Opening the two dialogs, opening the export and running the export. |
+
+The tools of the group “Modify” (Physical material, Appearance, Materials, Bill of materials) are in the group menu (ranks 910, 915, 920, 940; files `app/src/screens/main/toolbar/{material,appearance,materials,bom}.ts`); Materials and Bill of materials have no command of their own, only the tool entry. They change only the document, no timeline step. The dialogs are in `app/src/screens/main/` (`MaterialDialog`, `AppearanceDialog`, `AppearanceList`, `MaterialsDialog`, `BomDialog`, `ExportDialog`, `MassUnitChip`, `AppearanceDot`, `MaterialMenuEntries`).
+
+**Dialog host:** each host claims the work area with `claimDialog`. The toolbar then locks with the tip `main.toolbar.dialogOpen`, and undo waits. The Space bar repeats Physical material and Appearance, not Materials and Bill of materials.
+
+**Other places:** the measure card has a row “Mass”, the browser has a colour dot per body (`AppearanceDot`) and the row “Mass unit” under “Document settings” (`MassUnitChip`), the context menu of a body or component has two entries (`MaterialMenuEntries`).
+
+## 35.8 Tests and open points
+
+- App: `tests/unit/materials/` (`appearance`, `assign`, `bom-csv`, `bom-model`, `dialog-model`, `dialog-render`, `library`, `look-environment`, `mass-rows`, `mass-unit-chip`, `physical`, `shipped-library`) and the checks of the data shape under `tests/unit/document` and `tests/unit/commands`.
+- Desktop: `tests/unit/files/export-ipc.test.ts` (names, devices, size, UTF-8).
+- E2E: `materials.spec.ts`, `bom.spec.ts` and the picture specifications `manual-screenshots-material.spec.ts` (manual pictures) and `block8-review-shots.spec.ts`.
+- **Not checked:** how an older engine behaves with a document that has the new fields.
+- **Open:** the quantity in the bill of materials is 1 until there are component occurrences. Further export formats (geometry) are missing. Infill and voids do not enter the mass.

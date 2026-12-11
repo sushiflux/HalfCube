@@ -1,0 +1,16 @@
+{
+  "$comment": "What the analysis entries that work on whole bodies are about. Shared by several files of this folder. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "BodyListTarget": {
+      "doc": "Chosen bodies. A body the current model no longer has is kept in the list and shown as missing; it is never replaced by another one.",
+      "fields": {
+        "kind": { "type": "string", "const": "bodies" },
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies, each once; not empty." }
+      }
+    },
+    "BodiesTarget": {
+      "doc": "The bodies an analysis entry is about: every body of one component, every visible body, or chosen ones.",
+      "union": { "tag": "kind", "variants": ["ComponentSurfaceTarget", "AllBodiesSurfaceTarget", "BodyListTarget"] }
+    }
+  }
+}

@@ -107,6 +107,20 @@ async function shootCanvas(page: Page): Promise<HostShot> {
   return { image, scale: sx, box: { x: c.rect.left, y: c.rect.top, width: c.rect.width, height: c.rect.height }, at: (p) => ({ x: (p.x - c.rect.left) * sx, y: (p.y - c.rect.top) * sy }) };
 }
 
+/**
+ * The canvas once two pictures in a row are the same to the last level. With several programs on the graphics card the very first picture that is read back
+ * can differ from all later ones of the unchanged view by one level in a few hundred smoothed line pixels; a comparison to the last level must not start from it.
+ */
+async function steadyCanvas(page: Page): Promise<HostShot> {
+  let last = await shootCanvas(page);
+  for (let i = 0; i < 5; i++) {
+    const next = await shootCanvas(page);
+    if (Buffer.compare(Buffer.from(last.image.data), Buffer.from(next.image.data)) === 0) return next;
+    last = next;
+  }
+  throw new Error("The unchanged view gave a different picture six times in a row.");
+}
+
 /** Frames drawn while the view should stand still for `ms`. */
 async function drawsWhileStill(page: Page, ms = 400): Promise<number> {
   const before = await demo<number>(page, "viewport.renderCount");
@@ -334,13 +348,13 @@ for (const renderer of renderers) {
     await openPlain(app, renderer, { display: "shadedEdges" }, { grid: true });
     await setView(page, { target: [0, 0, 10], azimuth: 0.6, elevation: 0.5, distance: 220 });
     await setGraphics(page, ALL_OFF);
-    const direct = await shootCanvas(page);
+    const direct = await steadyCanvas(page);
     await setGraphics(page, { restSamples: 16, ambientOcclusion: true, reflections: true });
     await setGraphics(page, { restSamples: 16, ambientOcclusion: false, reflections: false });
     const rest = await shootCanvas(page);
     await setGraphics(page, ALL_OFF);
     expect((await restInfo(page)).pipeline, "the pipeline is gone").toBe(false);
-    const again = await shootCanvas(page);
+    const again = await steadyCanvas(page);
     let worst = 0, flatWorst = 0, flatPixels = 0;
     const img = direct.image;
     for (let y = 1; y < img.height - 1; y++) {

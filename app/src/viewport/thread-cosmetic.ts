@@ -16,6 +16,8 @@ import { add, cross, dot, length, normalize, scale, sub, type Vec3 } from "./mat
 export interface CosmeticThread {
   /** The id of the timeline step the thread belongs to (a thread step, later a hole). */
   stepId: string;
+  /** The body whose face has the thread: a section cuts the thread with it. */
+  bodyId?: string;
   /** The point on the axis of the face where the thread starts. */
   origin: Vec3;
   /** Unit vector along the axis from `origin` into the thread. */

@@ -87,6 +87,21 @@ export const DEPTH_SLOT_STEP = 2 ** -18;
  */
 export const DEPTH_SLOT_STEP_INTEGER = 2 ** -21;
 
+/**
+ * How far the depth of an outline ribbon (silhouette.ts, outlineRibbonDepth) may move on its inner side towards the eye and on its
+ * outer side away from it. Inside the outline a curved surface comes towards the eye, so its own faces beside the line would hide the
+ * inner half of it where they are seen at a slant; the ribbon is therefore tilted to follow the triangle that faces the eye. The pull is
+ * limited to what the surface gains over the half line width: sqrt(2 r x) for a surface of radius r over the distance x, plus a share of
+ * one triangle's height h, because the triangles seen almost edge-on gain up to h within a fraction of a pixel (worked out for a
+ * polygon inscribed in a circle, every position of the outline on it: the largest gain is sqrt(2 r x) + h / 2, and a triangle height
+ * of h = r * delta for the angle delta between two triangles). It is also limited to OUTLINE_PULL_SHARE of the distance, and the push to
+ * OUTLINE_PUSH_SHARE of it, so that a body just behind the outline hardly hides the outer half. A body that covers the outline by less
+ * than the pull lets the inner edge of the line (half its width at most) show through.
+ */
+export const OUTLINE_PULL_FACET = 0.75;
+export const OUTLINE_PULL_SHARE = 2 ** -3;
+export const OUTLINE_PUSH_SHARE = 2 ** -9;
+
 /** The depth slot of the body at this place in the list (0 = first): 1 .. BODY_DEPTH_SLOTS. */
 export function bodyDepthSlot(index: number): number {
   return (((Math.floor(index) % BODY_DEPTH_SLOTS) + BODY_DEPTH_SLOTS) % BODY_DEPTH_SLOTS) + 1;

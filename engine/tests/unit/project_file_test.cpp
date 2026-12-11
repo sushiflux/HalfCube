@@ -7,8 +7,10 @@
 #include "file/zip_writer.hpp"
 #include "halfcube/build_info.hpp"
 
+#include <boost/beast/zlib/inflate_stream.hpp>
 #include <doctest/doctest.h>
 
+#include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <functional>
@@ -391,6 +393,87 @@ TEST_CASE("a CRC mismatch, a truncated file and broken deflate data are damage")
     Bytes mismatch = packed.file;
     mismatch[14] ^= 0x01;  // CRC-32 in the first local header
     CHECK(unpackFailure(mismatch).code() == "damaged_project_file");
+}
+
+namespace {
+
+// Whether Beast, given the whole stream and exactly the unpacked size, stops before the end of the stream although nothing
+// is missing: it then reports that it needs more input or output space while it has taken all of the input.
+bool stopsShort(const Bytes& packed, std::size_t size) {
+    namespace zlib = boost::beast::zlib;
+    Bytes out(size);
+    std::uint8_t none = 0;
+    zlib::inflate_stream stream;
+    stream.reset(15);
+    zlib::z_params zs{};
+    zs.next_in = packed.data();
+    zs.avail_in = packed.size();
+    zs.next_out = out.empty() ? &none : out.data();
+    zs.avail_out = out.size();
+    for (int round = 0; round < 8; ++round) {
+        boost::beast::error_code ec;
+        stream.write(zs, zlib::Flush::sync, ec);
+        if (ec == zlib::error::end_of_stream) return false;
+        if (ec == zlib::error::need_buffers) return zs.avail_in == 0;
+        if (ec) return false;
+    }
+    return false;
+}
+
+// Text of the given length from a small alphabet; its own generator (xorshift), so the bytes do not depend on the
+// standard library.
+Bytes randomText(std::uint64_t& state, std::size_t length) {
+    const auto next = [&] {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        return state;
+    };
+    const std::uint64_t letters = 4 + next() % 40;
+    Bytes b(length);
+    for (std::uint8_t& c : b) c = static_cast<std::uint8_t>('a' + next() % letters);
+    return b;
+}
+
+Bytes extractOnly(const Bytes& zip) {
+    const file::ZipReader reader(zip);
+    const file::ZipEntry* entry = reader.find("history.json");
+    REQUIRE(entry != nullptr);
+    return reader.extract(*entry);
+}
+
+} // namespace
+
+TEST_CASE("a deflate stream whose last code ends in fewer bits than the decoder looks at is read whole") {
+    // Beast looks at up to 15 bits before it decodes a code; when the last code of a stream and its padding are shorter
+    // than that, it stops at the end of the data as if more were to come. About one stream in a few hundred ends so;
+    // the search collects such streams of several sizes and checks that each is read, and that a byte less or a byte
+    // more is still refused.
+    std::uint64_t state = 0x9E3779B97F4A7C15ull;
+    int found = 0;
+    int tried = 0;
+    for (; tried < 20000 && found < 6; ++tried) {
+        const std::size_t length = static_cast<std::size_t>(1 + (static_cast<std::uint64_t>(tried) * 7919u) % 4000u);
+        const Bytes data = randomText(state, length);
+        RawEntry entry = deflated("history.json", data);
+        if (!stopsShort(entry.data, data.size())) continue;
+        ++found;
+        CAPTURE(tried);
+        CAPTURE(length);
+        CHECK(extractOnly(buildZip({entry})) == data);
+
+        RawEntry shorter = entry;
+        shorter.data.pop_back();
+        CHECK(failure([&] { (void)extractOnly(buildZip({shorter})); }).code() == "damaged_project_file");
+
+        RawEntry longer = entry;
+        longer.data.push_back(0);
+        const EngineError after = failure([&] { (void)extractOnly(buildZip({longer})); });
+        CHECK(after.code() == "damaged_project_file");
+        CHECK(contains(after.what(), "continues after the end of its deflate stream"));
+    }
+    MESSAGE("streams that end short: " << found << " of " << tried);
+    CHECK(found == 6);
 }
 
 // ------------------------------------------------------------------ refused structures

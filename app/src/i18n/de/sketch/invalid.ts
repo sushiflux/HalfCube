@@ -96,6 +96,7 @@ const texts = {
       curvatureSelf: "Eine Kurve kann nicht mit sich selbst krümmungsstetig verbunden werden.",
       polygonChain: "Ein Polygon braucht mindestens drei Linien, die der Reihe nach eine geschlossene Kette bilden.",
       polygonCircle: "Das erste Element eines Polygons ist der Kreis, auf dem die Ecken liegen.",
+      projectMesh: "Ein Netzkörper lässt sich nicht projizieren: Er besteht aus Dreiecken und hat keine exakten Kanten und Flächen.",
       projectLate: "Dieser Körper entsteht erst nach der Skizze in der Zeitleiste. Projizieren lässt sich nur, was vor der Skizze schon da ist.",
       projectNothing: "Daraus entsteht in der Skizze nichts Neues: Es trifft die Skizzenebene nicht oder liegt schon in der Skizze.",
       unlinkNotLinked: "Nur projizierte Geometrie lässt sich lösen. Die Kanten der Fläche, auf der die Skizze liegt, gehören zur Skizzenebene.",

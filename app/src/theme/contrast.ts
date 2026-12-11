@@ -1,5 +1,5 @@
 // WCAG 2.x contrast maths and the list of text/background pairs that every theme has to meet in both modes.
-import type { ColourTokenName, Mode, Theme } from "./themes.ts";
+import { symbolColours, type ColourTokenName, type Mode, type SymbolColourName, type Theme } from "./themes.ts";
 
 function channel(v: number): number {
   const s = v / 255;
@@ -71,6 +71,9 @@ export const contrastTargets: Record<PairKind, { normal: number; high: number }>
   ui: { normal: 3, high: 4.5 },
   line: { normal: 3, high: 4.5 },
 };
+
+/** A fixed symbol colour (themes.ts, symbolColours) as the foreground of a pair. */
+const symbolColour = (name: SymbolColourName): PairColour => ({ fixed: { light: symbolColours.light[name], dark: symbolColours.dark[name] } });
 
 const view: readonly ColourTokenName[] = ["viewport", "viewport2"];
 const bodyFaces: readonly ColourTokenName[] = ["faceTop", "faceLeft", "faceRight"];
@@ -144,6 +147,13 @@ export const contrastPairs: readonly ContrastPair[] = [
   // The warning colour (a step built with a remark): the triangle and the accent line of the notice card, the mark in the tree and the timeline, and the
   // words that name it in a hint; in the view it is the border of a partly fixed constraint badge. Held to the text ratio (4.5, 7 in High contrast) on every surface they sit on, which also covers the 3:1 of the marks.
   { id: "t26", label: "Warning colour as text and mark on the surface, the background, the hover surface, the selected surface and in the view", kind: "text", fg: "warning", bgs: ["surface", "bg", "surface2", "primarySoft", ...view] },
+  // The symbols with fixed colours of their own, on the toolbar, its hover and selected surfaces and the background: the shared strip of the overlap symbol,
+  // and the rims that keep the paint dabs of the appearance symbol visible (the dab fills themselves are told apart by lightness, see the symbol test).
+  { id: "u18", label: "Overlap strip of the overlap symbol on the toolbar, its hover and selected surfaces and the background", kind: "ui", fg: symbolColour("overlap"), bgs: ["surface", "surface2", "bg", "primarySoft"] },
+  { id: "u19", label: "Rim of the red paint dab on the toolbar, its hover and selected surfaces and the background", kind: "ui", fg: symbolColour("palRedRim"), bgs: ["surface", "surface2", "bg", "primarySoft"] },
+  { id: "u20", label: "Rim of the yellow paint dab on the toolbar, its hover and selected surfaces and the background", kind: "ui", fg: symbolColour("palYellowRim"), bgs: ["surface", "surface2", "bg", "primarySoft"] },
+  { id: "u21", label: "Rim of the green paint dab on the toolbar, its hover and selected surfaces and the background", kind: "ui", fg: symbolColour("palGreenRim"), bgs: ["surface", "surface2", "bg", "primarySoft"] },
+  { id: "u22", label: "Rim of the blue paint dab on the toolbar, its hover and selected surfaces and the background", kind: "ui", fg: symbolColour("palBlueRim"), bgs: ["surface", "surface2", "bg", "primarySoft"] },
   { id: "u7", label: "Failed-step icon on the tree band and surface", kind: "ui", fg: "error", bgs: ["surface", "primarySoft", "surface2"] },
   { id: "l1", label: "Sketch line, under-constrained", kind: "line", fg: "sketchUnder", bgs: view },
   { id: "l2", label: "Sketch line, fully constrained", kind: "line", fg: "sketchFull", bgs: view },
@@ -159,6 +169,9 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "l9", label: "Body edges", kind: "line", fg: "bodyEdge", bgs: [...view, ...bodyFaces] },
   { id: "l10", label: "Silhouette edges", kind: "line", fg: "silhouette", bgs: [...view, ...bodyFaces] },
   { id: "l11", label: "Hidden edges", kind: "line", fg: "hiddenEdge", bgs: [...view, ...bodyFaces] },
+  // The isocurves lie on the faces of bodies, so they are held to the face colours as well as the view.
+  { id: "l29", label: "Isocurves along u", kind: "line", fg: "isocurveU", bgs: [...view, ...bodyFaces] },
+  { id: "l30", label: "Isocurves along v", kind: "line", fg: "isocurveV", bgs: [...view, ...bodyFaces] },
   { id: "l12", label: "Grid, major lines", kind: "line", fg: "gridMajor", bgs: view },
   { id: "l13", label: "Grid, minor lines", kind: "line", fg: "gridMinor", bgs: view },
   { id: "l14", label: "Axis X", kind: "line", fg: "axisX", bgs: view },

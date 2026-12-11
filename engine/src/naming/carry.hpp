@@ -7,6 +7,8 @@
 // - one it cuts into pieces gives each piece its name with #1, #2 ... appended, ordered by position (x, then y, then z);
 // - where parts of several inputs become one, the name of the input listed first wins (the body before the step's own
 //   parts, see carryBody);
+// - where several parts of the body become one, the part keeps the names that did not win (Named::absorbed), so a reference to one of them still
+//   finds it; not those of the step's own parts or of a tool, which no reference can have known, and not one that ran the other way;
 // - a part the operation removes loses its name (history entry "deleted");
 // - parts the operation makes from scratch are named after their neighbours (nameTheRest);
 // - a part made whole again from all pieces of one split name gets that name back;
@@ -25,6 +27,8 @@
 #include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS_Shape.hxx>
 
+#include <algorithm>
+#include <cstddef>
 #include <functional>
 #include <stdexcept>
 #include <string>
@@ -38,6 +42,28 @@ using model::BodyShape;
 using model::Named;
 using model::OpHistory;
 using model::detail::ShapeMap;
+
+// How often the names of this thread were decided by the order of a list: several parts of one body became one and no rule says whose name
+// wins, or pieces that share a name lie in one place. That order is the kernel's (where a part stands in the shape), so it is the same from run to
+// run, but not when the same body was made in another way. A step that makes a body in another way than before reads this count to see whether
+// the difference shows (features/combine_many.hpp, the rebuild in model/model.cpp).
+std::size_t decidedByOrder();
+
+void noteDecidedByOrder();
+
+// Takes back what was counted since `before` (a decidedByOrder() of earlier), for results that are thrown away.
+void forgetDecidedByOrder(std::size_t before);
+
+// Sorts pieces that share a name by where they lie (model::detail::placedBefore). centre(piece) gives the place of one. Two in one place stay in the
+// order they came in, which is counted.
+template <class List, class CentreOfPart>
+void sortByPlace(List& pieces, CentreOfPart&& centre) {
+    if (pieces.size() < 2) return;
+    using model::detail::placedBefore;
+    std::stable_sort(pieces.begin(), pieces.end(), [&](const auto& a, const auto& b) { return placedBefore(centre(a), centre(b)); });
+    for (std::size_t i = 0; i + 1 < pieces.size(); ++i)
+        if (!placedBefore(centre(pieces[i]), centre(pieces[i + 1]))) noteDecidedByOrder();
+}
 
 // The name a piece was cut from: a name without its #1, #2 ... suffixes.
 std::string baseName(const std::string& name);
@@ -56,8 +82,11 @@ struct ShapeHistory {
 // on the result in `all`). The lists are taken in order, so where parts become one the name of the first list wins.
 // Parts no input name reaches stay empty in the returned list. combined (optional): set for the parts that received two
 // or more pieces of one split name (same baseName). sources (optional): the input part each name comes from, null where none reaches.
+// open (optional): set for the parts where only the order of one list decided between names of one rank (Named::rank); 1: between pieces of
+// one split name, 2: between other names. lost (optional): for every part the inputs of the same list and rank that reach it besides its source.
 std::vector<std::string> carryNames(const ShapeHistory& op, const ShapeMap& all, const std::vector<const std::vector<Named>*>& inputs,
-                                    OpHistory& history, std::vector<bool>* combined = nullptr, std::vector<const Named*>* sources = nullptr);
+                                    OpHistory& history, std::vector<bool>* combined = nullptr, std::vector<const Named*>* sources = nullptr,
+                                    std::vector<int>* open = nullptr, std::vector<std::vector<const Named*>>* lost = nullptr);
 
 // Names for result parts that no input name reached: <prefix>:<sorted names of the neighbours joined by |>, with #1,
 // #2 ... by position when several parts get the same text. Neighbours: the faces at an edge, the edges at a vertex;

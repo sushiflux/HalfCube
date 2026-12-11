@@ -81,6 +81,8 @@
   --color-body-edge: var(--c-body-edge);
   --color-silhouette: var(--c-silhouette);
   --color-hidden-edge: var(--c-hidden-edge);
+  --color-isocurve-u: var(--c-isocurve-u);
+  --color-isocurve-v: var(--c-isocurve-v);
   --color-grid-major: var(--c-grid-major);
   --color-grid-minor: var(--c-grid-minor);
   --color-axis-x: var(--c-axis-x);

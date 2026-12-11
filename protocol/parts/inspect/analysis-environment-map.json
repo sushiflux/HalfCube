@@ -1,0 +1,19 @@
+{
+  "$comment": "The environment map entry of the document. It is drawn by the view from the mesh of analysis.surfaceCurvature. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "EnvironmentMapAnalysis": {
+      "doc": "Environment map: the target faces mirror a surrounding, so dents and breaks between faces show in the reflection. The picture follows the mirrored viewing direction alone. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "environmentMap" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time." },
+        "target": { "ref": "SurfaceTarget" },
+        "environment": { "type": "string", "enum": ["room"], "doc": "The surrounding that is mirrored. room: the generated room of the 3D view's environment light." },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"], "doc": "How finely the target faces are cut for the analysis; never coarser than fine." },
+        "showEdges": { "type": "boolean", "doc": "Draw the body edges over the reflection." }
+      }
+    }
+  },
+  "unionVariants": { "Analysis": ["EnvironmentMapAnalysis"] }
+}

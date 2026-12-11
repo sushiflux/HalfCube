@@ -1,21 +1,23 @@
 // The "Datei" menu as data, the keyboard shortcuts of its commands and the arrow-key movement inside it. Pure, so the
-// menu component only draws. Import and export entries are not here: they appear with the features (E87).
+// menu component only draws. One "Exportieren…" entry opens the export dialog, which holds the format choice; there is never one entry per format.
 import type { MessageKey } from "../i18n/types.ts";
 
-export type FileCommandKey = "new" | "open" | "save" | "saveAs";
+export type FileCommandKey = "new" | "open" | "save" | "saveAs" | "export";
 
 /** The command of the registry each entry runs. */
-export const FILE_COMMAND: Record<FileCommandKey, "document.new" | "document.open" | "document.save" | "document.saveAs"> = {
+export const FILE_COMMAND: Record<FileCommandKey, "document.new" | "document.open" | "document.save" | "document.saveAs" | "export.open"> = {
   new: "document.new",
   open: "document.open",
   save: "document.save",
   saveAs: "document.saveAs",
+  export: "export.open",
 };
 
 export interface MenuEntry {
   key: FileCommandKey;
   label: MessageKey;
-  shortcut: MessageKey;
+  /** The text of the shortcut at the right edge; null for an entry that has none. */
+  shortcut: MessageKey | null;
   /** A separator line is drawn above this entry. */
   separatorAbove: boolean;
 }
@@ -25,6 +27,7 @@ export const FILE_MENU: readonly MenuEntry[] = [
   { key: "open", label: "files.menu.open", shortcut: "files.menu.shortcutOpen", separatorAbove: false },
   { key: "save", label: "files.menu.save", shortcut: "files.menu.shortcutSave", separatorAbove: true },
   { key: "saveAs", label: "files.menu.saveAs", shortcut: "files.menu.shortcutSaveAs", separatorAbove: false },
+  { key: "export", label: "steps.export.menu", shortcut: null, separatorAbove: false },
 ];
 
 export interface MenuAvailability {

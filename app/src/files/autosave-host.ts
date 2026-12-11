@@ -4,6 +4,7 @@
 import type { DocumentStore } from "../document/store.ts";
 import type { Translate } from "../i18n/core.ts";
 import { EngineCrashedError, EngineNotRunningError } from "../engine/errors.ts";
+import { MeshFilesPending } from "./backup-pack.ts";
 import type { FileEngine } from "./file-engine.ts";
 import { AutosaveScheduler, type AutosaveOptions, type AutosaveOutcome, type AutosaveState } from "./autosave.ts";
 import { createRecoveryWriter } from "./autosave-writer.ts";
@@ -13,8 +14,8 @@ import type { RecoveryBridge } from "./types.ts";
 
 export const AUTOSAVE_NOTICE_KEY = "autosave";
 
-/** The system code that marks "the engine was not available for a moment": not a problem of the disk, so no notice. */
-export const ENGINE_BUSY_CODE = "ENGINE";
+/** The system code that marks "not possible for a moment" (no engine, mesh files still being fetched): not a problem of the disk, so no notice. */
+export const NOT_YET_CODE = "NOT_YET";
 
 export interface DocumentAutosaveOptions {
   store: DocumentStore;
@@ -113,13 +114,13 @@ export class DocumentAutosave implements AutosaveControl {
     this.running = null;
   }
 
-  /** The engine being away for a moment is not an autosave problem: the scheduler tries again later. */
+  /** The engine being away for a moment, or mesh files that are still being fetched, are no autosave problem: the scheduler tries again soon. */
   private async guardedWrite(write: Promise<AutosaveOutcome>): Promise<AutosaveOutcome> {
     try {
       return await write;
     } catch (error) {
-      if (error instanceof EngineNotRunningError || error instanceof EngineCrashedError) {
-        return { ok: false, error: { code: "HC-FILE-020", systemCode: ENGINE_BUSY_CODE, systemText: error.message, path: "" } };
+      if (error instanceof EngineNotRunningError || error instanceof EngineCrashedError || error instanceof MeshFilesPending) {
+        return { ok: false, soon: true, error: { code: "HC-FILE-020", systemCode: NOT_YET_CODE, systemText: error.message, path: "" } };
       }
       throw error;
     }
@@ -132,7 +133,7 @@ export class DocumentAutosave implements AutosaveControl {
       notices.clear(AUTOSAVE_NOTICE_KEY);
       return;
     }
-    if (error.systemCode === ENGINE_BUSY_CODE) return;
+    if (error.systemCode === NOT_YET_CODE) return;
     const { t } = text();
     notices.show({
       key: AUTOSAVE_NOTICE_KEY,

@@ -65,6 +65,14 @@ NameIndex::NameIndex(const std::vector<Named>& parts) : parts_(parts) {
     for (const Named& n : parts_) {
         exact_.emplace(n.name, &n);
         for (const std::size_t cut : pieceCuts(n.name)) piecesOf_[n.name.substr(0, cut)].push_back(&n);
+        for (const std::string& name : n.absorbed) {
+            absorbedBy_[name].push_back(&n);
+            for (const std::size_t cut : pieceCuts(name)) absorbedBy_[name.substr(0, cut)].push_back(&n);
+        }
+    }
+    for (auto& [name, by] : absorbedBy_) {
+        std::sort(by.begin(), by.end(), [](const Named* a, const Named* b) { return a->name < b->name; });
+        by.erase(std::unique(by.begin(), by.end()), by.end());
     }
     // Pieces by their numbers, so messages and sets do not depend on the order of the body's lists.
     for (auto& [base, pieces] : piecesOf_) {
@@ -82,10 +90,12 @@ Resolution NameIndex::resolve(const std::string& name, RefUse use) const {
         r.parts.push_back(it->second);
         return r;
     }
-    // Rule 3: nothing of it is left.
-    const auto it = piecesOf_.find(name);
-    if (it == piecesOf_.end() || it->second.empty()) return r;
-    // Rule 2: only pieces are left.
+    // Rule 2: only pieces are left. Rule 3: it went into other parts.
+    auto it = piecesOf_.find(name);
+    if (it == piecesOf_.end()) {
+        it = absorbedBy_.find(name);
+        if (it == absorbedBy_.end()) return r;  // rule 4
+    }
     const std::vector<const Named*>& pieces = it->second;
     for (const Named* p : pieces) r.pieces.push_back(p->name);
     if (use == RefUse::Set || pieces.size() == 1) {

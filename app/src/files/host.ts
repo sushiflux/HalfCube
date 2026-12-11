@@ -8,14 +8,19 @@ import { i18n } from "../i18n/runtime.ts";
 import type { CommandResult } from "../commands/registry.ts";
 import type { FileService } from "../commands/workspace.ts";
 import type { Translate } from "../i18n/core.ts";
+import type { MessageKey } from "../i18n/types.ts";
 import type { EngineSession } from "../engine/index.ts";
 import type { HalfCubeModelImpl } from "../model/index.ts";
+import { linkSession } from "../model/engine-link.ts";
 import { featureNames } from "../model/texts.ts";
 import { getDesktopBridge } from "../platform.ts";
+import { currentVersion } from "../version.ts";
 import { DocumentAutosave } from "./autosave-host.ts";
+import { createBackupPacker } from "./backup-pack.ts";
 import { createFileEngine } from "./file-engine.ts";
 import { FileFlow, noFile, type FileState, type IdentityStore, type StoredIdentity } from "./flow.ts";
 import { fileNotices, type NoticeStore } from "./notices.ts";
+import { packDocument } from "./pack.ts";
 import { filePrompts } from "./prompts.ts";
 
 export interface FileServices {
@@ -25,7 +30,7 @@ export interface FileServices {
   run(command: FileCommandId, source?: "ui" | "shortcut"): Promise<void>;
 }
 
-export type FileCommandId = "document.new" | "document.open" | "document.save" | "document.saveAs";
+export type FileCommandId = "document.new" | "document.open" | "document.save" | "document.saveAs" | "export.open";
 
 /** How often a file command is tried again while a gesture's undo group is open, and the pause between the tries. */
 export const FILE_COMMAND_ATTEMPTS = 8;
@@ -39,11 +44,12 @@ export const FILE_COMMAND_CODE = "HC-FILE-040";
 /** Key of the quiet notice for a file command that did not run. */
 export const FILE_COMMAND_NOTICE_KEY = "file-command";
 
-const COMMAND_LABEL: Record<FileCommandId, "files.menu.new" | "files.menu.open" | "files.menu.save" | "files.menu.saveAs"> = {
+const COMMAND_LABEL: Record<FileCommandId, MessageKey> = {
   "document.new": "files.menu.new",
   "document.open": "files.menu.open",
   "document.save": "files.menu.save",
   "document.saveAs": "files.menu.saveAs",
+  "export.open": "steps.export.menu",
 };
 
 export interface FileCommandDeps {
@@ -141,12 +147,24 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     const { t, language } = i18n.getState();
     return { t, language };
   };
-  const engine = createFileEngine(() => session.client);
+  const engine = createFileEngine(() => session.client, (checksum) => model.meshes.bytesOf(checksum));
   const holder: { flow?: FileFlow } = {};
+  // A reloaded page has the document but not the files of its meshes: they are fetched as soon as an engine can read them, and before a backup without them.
+  const bringBackMeshes = async () => {
+    if (await holder.flow?.bringBackMeshes()) void model.sync.refresh();
+  };
   const autosave = new DocumentAutosave({
     store: model.document,
     recovery: bridge.recovery,
-    engine,
+    engine: {
+      pack: createBackupPacker({
+        packLarge: (doc, meshFile) => packDocument(session.client, doc, undefined, meshFile),
+        meshFile: (checksum) => model.meshes.bytesOf(checksum),
+        findMeshes: bringBackMeshes,
+        isLost: (checksum) => holder.flow?.isMeshLost(checksum) ?? false,
+        version: currentVersion().id,
+      }),
+    },
     notices: fileNotices,
     getFile: () => ({ displayName: holder.flow?.name ?? "", token: holder.flow?.getState().token ?? null }),
     text,
@@ -163,12 +181,16 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     autosave,
     modelGuard: model.sync,
     identity: sessionIdentityStore(),
+    meshes: model.meshes,
     log: (line) => console.warn(line),
   });
   holder.flow = flow;
   // A just opened document whose computation was cancelled or refused is the flow's business (closed again, HC-FILE-007).
   const offModelTrouble = model.sync.onEngineEvent((event) => void flow.modelTrouble(event));
   autosave.start(flow.documentRecoveryId, flow.inheritedEntry);
+  const link = linkSession(session);
+  const offReady = link.onReady(() => void bringBackMeshes());
+  if (link.isReady()) void bringBackMeshes();
 
   const service: FileService = {
     newDocument: () => flow.newDocument(),
@@ -193,6 +215,7 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     off: () => {
       offClose();
       offModelTrouble();
+      offReady();
       model.commands.workspace.provideFiles(null);
       autosave.stop();
       flow.dispose();

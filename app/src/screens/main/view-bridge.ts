@@ -26,6 +26,7 @@ export function bodyData(body: BodyView): BodyData {
     normals: body.mesh.normals,
     indices: body.mesh.indices,
     faceIds: body.mesh.triangleFace,
+    ...(body.kind === "mesh" ? { mesh: true as const } : {}),
     ...(vertices ? { vertices } : {}),
     ...(hasEdges
       ? {

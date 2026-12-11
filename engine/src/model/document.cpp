@@ -7,6 +7,7 @@
 #include "sketch/sketch_solver.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -715,6 +716,75 @@ void checkParameterComment(const protocol::Parameter& p, const std::string& wher
         bad(where + " has " + std::to_string(chars) + " characters; a comment has at most " + std::to_string(protocol::kMaxParameterCommentChars) + ".");
 }
 
+// Checks the physical materials and appearances of the document and the ids the bodies name. Nothing is computed from them: the engine
+// only refuses what is wrong (a density outside 0 .. maxMaterialDensity, a colour that is not #rrggbb, a range outside 0 .. 1, an id that
+// names nothing). The ids are claimed like every other id of the document.
+bool isHexColour(const std::string& s) {
+    if (s.size() != 7 || s[0] != '#') return false;
+    return std::all_of(s.begin() + 1, s.end(), [](char ch) { return std::isxdigit(static_cast<unsigned char>(ch)) != 0; });
+}
+
+// The characters of a name in Unicode code points: every byte of the UTF-8 text that does not continue a character.
+std::size_t codePoints(const std::string& text) {
+    return static_cast<std::size_t>(std::count_if(text.begin(), text.end(), [](char ch) { return (static_cast<unsigned char>(ch) & 0xC0u) != 0x80u; }));
+}
+
+void checkMaterialName(const std::string& name, const std::string& id, const std::string& where) {
+    const std::size_t chars = codePoints(name);
+    if (chars > protocol::kMaxMaterialNameChars)
+        bad(where + ".name (" + id + ") has " + std::to_string(chars) + " characters; a name has at most " + std::to_string(protocol::kMaxMaterialNameChars) + ".");
+}
+
+void checkMaterials(const protocol::HalfCubeDocument& doc, features::DocumentScan& scan) {
+    // The lists first: everything below walks them, and a list of any length is refused before it is walked.
+    if (doc.appearances && doc.appearances->size() > protocol::kMaxMaterialEntries)
+        bad("document.appearances has " + std::to_string(doc.appearances->size()) + " entries; a document has at most " + std::to_string(protocol::kMaxMaterialEntries) + " appearances.");
+    if (doc.materials && doc.materials->size() > protocol::kMaxMaterialEntries)
+        bad("document.materials has " + std::to_string(doc.materials->size()) + " entries; a document has at most " + std::to_string(protocol::kMaxMaterialEntries) + " materials.");
+    std::set<std::string> appearances;
+    if (doc.appearances) {
+        for (std::size_t i = 0; i < doc.appearances->size(); ++i) {
+            const auto& a = (*doc.appearances)[i];
+            const std::string where = at("document.appearances", i);
+            scan.claim(a.id, where);
+            appearances.insert(a.id);
+            checkMaterialName(a.name, a.id, where);
+            if (!isHexColour(a.baseColor)) bad(where + ".baseColor (" + a.id + ") is \"" + a.baseColor + "\"; a colour is written #rrggbb.");
+            if (!(a.metalness >= 0.0 && a.metalness <= 1.0)) bad(where + ".metalness (" + a.id + ") is outside 0 to 1.");
+            if (!(a.roughness >= 0.0 && a.roughness <= 1.0)) bad(where + ".roughness (" + a.id + ") is outside 0 to 1.");
+        }
+    }
+    std::set<std::string> materials;
+    if (doc.materials) {
+        for (std::size_t i = 0; i < doc.materials->size(); ++i) {
+            const auto& m = (*doc.materials)[i];
+            const std::string where = at("document.materials", i);
+            scan.claim(m.id, where);
+            materials.insert(m.id);
+            checkMaterialName(m.name, m.id, where);
+            if (!(m.density > 0.0 && m.density <= static_cast<double>(protocol::kMaxMaterialDensity)))
+                bad(where + ".density (" + m.id + ") is outside the range above 0 and at most " + std::to_string(protocol::kMaxMaterialDensity) + " g/cm^3.");
+            if (m.appearance && !appearances.count(*m.appearance))
+                bad(where + ".appearance (" + m.id + ") names \"" + *m.appearance + "\", which is no appearance of document.appearances.");
+        }
+    }
+    for (std::size_t i = 0; i < doc.components.size(); ++i)
+        for (std::size_t j = 0; j < doc.components[i].bodies.size(); ++j) {
+            const auto& b = doc.components[i].bodies[j];
+            const std::string where = at(at("document.components", i) + ".bodies", j);
+            if (b.material && !materials.count(*b.material))
+                bad(where + ".material (" + b.id + ") names \"" + *b.material + "\", which is no material of document.materials.");
+            if (b.appearance && !appearances.count(*b.appearance))
+                bad(where + ".appearance (" + b.id + ") names \"" + *b.appearance + "\", which is no appearance of document.appearances.");
+            if (b.faceAppearances)
+                for (std::size_t k = 0; k < b.faceAppearances->size(); ++k) {
+                    const auto& f = (*b.faceAppearances)[k];
+                    if (!appearances.count(f.appearance))
+                        bad(at(where + ".faceAppearances", k) + ".appearance (" + b.id + ") names \"" + f.appearance + "\", which is no appearance of document.appearances.");
+                }
+        }
+}
+
 } // namespace
 
 sketch::Sketch toSketch(const protocol::SketchData& data, const std::string& path) { return readSketch(data, path, nullptr).sketch; }
@@ -1084,6 +1154,7 @@ void checkDocument(const protocol::HalfCubeDocument& doc, const features::Regist
         components.insert(c.id);
     }
     if (!components.count("root")) bad("document.components has no component \"root\"; every document has its top component root.");
+    checkMaterials(doc, scan);
 
     // body id -> creating step, from the component lists
     for (std::size_t i = 0; i < doc.components.size(); ++i)

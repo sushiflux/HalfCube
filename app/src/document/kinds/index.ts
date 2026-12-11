@@ -21,6 +21,7 @@ import { extrudeRules } from "./extrude.ts";
 import { filletRules } from "./fillet.ts";
 import { holeRules } from "./hole.ts";
 import { loftRules } from "./loft.ts";
+import { meshImportRules } from "./meshImport.ts";
 import { mirrorRules } from "./mirror.ts";
 import { moveRules } from "./move.ts";
 import { offsetFaceRules } from "./offsetFace.ts";
@@ -61,6 +62,7 @@ export const KIND_RULES = {
   fillet: filletRules,
   hole: holeRules,
   loft: loftRules,
+  meshImport: meshImportRules,
   mirror: mirrorRules,
   move: moveRules,
   offsetFace: offsetFaceRules,

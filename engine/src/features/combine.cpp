@@ -154,7 +154,7 @@ std::optional<Merged> mergeAcross(const model::BodyShape& in, const CarriedNames
     // The target's names first: where parts become one, the first name listed wins (naming/carry.hpp).
     model::BodyShape ordered = in;
     for (auto* list : {&ordered.faces, &ordered.edges, &ordered.vertices})
-        std::stable_partition(list->begin(), list->end(), [&](const model::Named& n) { return fromTarget(n.name); });
+        for (auto tool = std::stable_partition(list->begin(), list->end(), [&](const model::Named& n) { return fromTarget(n.name); }); tool != list->end(); ++tool) tool->rank = 1;
     try {
         model::OpHistory history = in.history;
         model::BodyShape merged = naming::unifyPass(ordered, false, true, keep, step, history);

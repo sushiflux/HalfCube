@@ -64,7 +64,7 @@ configure_file(src/core/build_info.hpp.in "${CMAKE_BINARY_DIR}/generated/halfcub
 # ------------------------------------------------------------------------------------------------ OCCT
 
 find_package(OpenCASCADE 8.0.2 EXACT CONFIG REQUIRED)
-# TKHLR (silhouettes of sketch projections) and TKHelix (coils) came with Block 4 (creating bodies).
+# TKHLR: silhouettes of sketch projections. TKHelix: coils.
 set(HC_OCCT_LIBS TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKShHealing TKBool
     TKFillet TKOffset TKMesh TKHLR TKHelix)
 
@@ -100,6 +100,7 @@ add_library(halfcube_engine_core STATIC
     src/core/frame.cpp
     src/file/zip_writer.cpp
     src/file/zip_reader.cpp
+    src/file/checksum.cpp
     src/file/project_file.cpp
     src/kernel/curve_length.cpp
     src/kernel/shape_check.cpp
@@ -154,6 +155,12 @@ target_sources(halfcube_engine_core PRIVATE ${HC_FEATURE_SOURCES} "${HC_FEATURE_
 file(GLOB HC_SKETCH_OPS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/sketch_ops/*.cpp")
 list(SORT HC_SKETCH_OPS_SOURCES)
 target_sources(halfcube_engine_core PRIVATE ${HC_SKETCH_OPS_SOURCES})
+
+# The commands that only look at built bodies (src/inspect/commands.hpp), one source for each, and mesh files (src/mesh): every source
+# of both modules is compiled in.
+file(GLOB HC_INSPECT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/inspect/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/mesh/*.cpp")
+list(SORT HC_INSPECT_SOURCES)
+target_sources(halfcube_engine_core PRIVATE ${HC_INSPECT_SOURCES})
 target_include_directories(halfcube_engine_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_BINARY_DIR}/generated")
@@ -218,8 +225,10 @@ if(HALFCUBE_BUILD_TESTS)
         tests/unit/timeline_state_test.cpp
         tests/unit/naming_regression_test.cpp
         tests/unit/kernel_cancel_test.cpp)
-    # The tests of the step kinds (Block 4 on), one file per kind and the shared seams, picked up without editing this list.
-    file(GLOB HC_FEATURE_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/features/*_test.cpp")
+    # The tests of the step kinds, one file per kind and the shared seams, and those of the inspections and of mesh files,
+    # picked up without editing this list.
+    file(GLOB HC_FEATURE_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/features/*_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/inspect/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/mesh/*_test.cpp")
     target_sources(halfcube-engine-tests PRIVATE ${HC_FEATURE_TESTS})
     target_include_directories(halfcube-engine-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit")
     # hc::planegcs: sketch_curvature_test.cpp checks the gradient of the curvature equation directly on its planegcs class.

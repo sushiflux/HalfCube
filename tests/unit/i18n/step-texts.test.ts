@@ -18,8 +18,8 @@ describe("the text modules of the step kinds", () => {
 
   it("stand at steps.<kind> of each catalogue, with the same keys in both languages", () => {
     for (const kind of deFiles) {
-      const de = (catalogues.de.steps as Record<string, Record<string, string>>)[kind];
-      const en = (catalogues.en.steps as Record<string, Record<string, string>>)[kind];
+      const de = (catalogues.de.steps as Record<string, Record<string, unknown>>)[kind];
+      const en = (catalogues.en.steps as Record<string, Record<string, unknown>>)[kind];
       expect(de, `de steps.${kind}`).toBeDefined();
       expect(Object.keys(en ?? {}).sort()).toEqual(Object.keys(de ?? {}).sort());
     }

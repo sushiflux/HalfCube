@@ -16,7 +16,7 @@ import { datumPick } from "../construction-common/pick.ts";
 import { entityOfGeom } from "../construction-common/use-datum-step.tsx";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { SplitCommand, type CommittedStep } from "../split-common/command.ts";
-import { shownFaceName, shownFacesOf, standsFor, toggledFaces } from "../split-common/faces.ts";
+import { shownFaceName, shownFacesOf, showsChosen, toggledFaces } from "../split-common/faces.ts";
 import { sameTool, shownToolEntities, surfaceToolOf, toggledCurves, type ToolRefusal } from "../split-common/tools.ts";
 import { SplitFacePanel } from "./Dialog.tsx";
 import { SPLIT_FACE_GLYPH } from "./spec.ts";
@@ -110,7 +110,7 @@ function useSplitFaceStep(ctx: StepUiContext): StepCommandUi {
           warn("steps.splitFace.faceUnknown");
           return;
         }
-        const toggle = toggledFaces(draft.faces, { body: ref.bodyId, face: name });
+        const toggle = toggledFaces(draft.faces, { body: ref.bodyId, face: name }, { bodies, faceId: ref.faceId });
         if ("refusal" in toggle) {
           warn("steps.splitFace.faceOtherBody");
           return;
@@ -143,7 +143,7 @@ function useSplitFaceStep(ctx: StepUiContext): StepCommandUi {
       // A face that is split cannot be the tool (in the preview a chosen face shows as its pieces).
       if (ref.kind === "face") {
         const name = shownFaceName(bodies, ref.bodyId, ref.faceId, current.timeline);
-        if (name !== null && draft.faces.some((f) => f.body === ref.bodyId && standsFor(name, f.face))) {
+        if (name !== null && showsChosen(bodies, ref.bodyId, ref.faceId, draft.faces, name)) {
           warn("steps.splitFace.toolIsTarget");
           return;
         }

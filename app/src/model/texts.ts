@@ -59,6 +59,8 @@ const LENGTH_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>
 /** Problem values that count things and are shown as whole numbers, per problem code (thread_too_long: the turns a modelled thread would have). */
 const COUNT_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>>> = {
   thread_too_long: ["turns"],
+  // kernel_failed of a mesh step: the triangles there would be and how many are allowed.
+  kernel_failed: ["meshTriangles", "allowed"],
   // chamfer_chain_shared: the numbers of the two sets, as the dialog counts them.
   chamfer_chain_shared: ["set", "otherSet"],
   // datum_degenerate: the crossings there are and the number that was asked for.
@@ -106,7 +108,7 @@ export function problemText(t: Translate, problem: Problem, describe: (id: strin
   const counts = COUNT_VALUES[problem.code] ?? [];
   const angles = ANGLE_VALUES[problem.code] ?? [];
   for (const [k, v] of Object.entries(problem.values ?? {})) {
-    if (counts.includes(k)) values[k] = String(Math.round(v));
+    if (counts.includes(k)) values[k] = new Intl.NumberFormat(format.decimalComma ? "de" : "en").format(Math.round(v));
     else if (angles.includes(k)) values[k] = format.settings ? angleNumberText(v, format.settings, format.decimalComma ?? false) : round(v);
     else if (!lengths.includes(k)) values[k] = round(v);
     // A limit is rounded down so the text never names more than is allowed; a found value is shown like every length.

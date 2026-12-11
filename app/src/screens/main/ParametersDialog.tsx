@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { commandErrorText } from "../../commands/common.ts";
 import { OPEN_PARAMETERS_EVENT, type OpenParametersRequest } from "../../commands/builtin-parameters.ts";
+import { answerReading } from "../../commands/dialog-request.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { useI18n } from "../../i18n/runtime.ts";
@@ -844,13 +845,8 @@ export function ParametersHost({ model }: { model: HalfCubeModelImpl }) {
   useEffect(() => {
     const onOpen = (event: Event) => {
       const request = (event as CustomEvent<OpenParametersRequest>).detail;
-      // A function (an extrusion) that holds the preview owns the document until it is confirmed or cancelled.
-      if (model.commands.workspace.dialog !== null) {
-        request.refused = "A function is open: confirm or cancel it first.";
-        return;
-      }
-      request.handled = true;
-      setOpen(true);
+      // A dialog or a function (an extrusion) that holds the preview owns the document until it is confirmed or cancelled.
+      if (answerReading(request, model.commands.workspace)) setOpen(true);
     };
     window.addEventListener(OPEN_PARAMETERS_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_PARAMETERS_EVENT, onOpen);

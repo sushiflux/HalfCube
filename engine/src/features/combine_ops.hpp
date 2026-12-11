@@ -8,6 +8,8 @@
 #include "generated/protocol.hpp"
 #include "model/geometry.hpp"
 
+#include <TopoDS_Shape.hxx>
+
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -45,6 +47,7 @@ struct CombineOutcome {
     double targetVolume = 0.0;
     double toolVolume = 0.0;
     double commonVolume = 0.0;  // join and cut: what target and tool share; intersect: the volume of the result
+    TopoDS_Shape common;        // join and cut: the solids target and tool share
     bool unchanged = false;     // cut: the tool does not reach into the target, the body keeps its volume
 };
 

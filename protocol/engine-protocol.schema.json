@@ -92,7 +92,7 @@
       }
     },
     "BodyFacePlaneRef": {
-      "description": "A planar face of a body as the plane of a sketch. The face is looked up by its persistent name at every rebuild, on the body as it is just before the sketch step, and never guessed: the exact name, or else the only piece left of it (the name with #1, #2 ... appended); a name of which nothing is left fails with reference_lost, one cut into several pieces with reference_ambiguous, a face that is not planar with face_not_planar, a body or face made by a step that failed with upstream_failed. The sketch frame (StepStatus.frame), with the outward normal n of the face and a point p of its plane: origin o = n (n . p), the model origin moved perpendicularly onto the plane; v = normalize(up - (up . n) n); u = v x n, so n = u x v (right-handed). When the unit up lies within 1 degree of n (|up - (up . n) n| < sin 1 degree) the axes are chosen by the rule for a new sketch (see up), with the step warning sketch_plane_turned. The edges of the face are part of the sketch as projected geometry (StepStatus.projected).",
+      "description": "A planar face of a body as the plane of a sketch. The face is looked up by its persistent name at every rebuild, on the body as it is just before the sketch step, and never guessed: the exact name, or else the only piece left of it (the name with #1, #2 ... appended), or else the face it became one with when faces of the body grew together and another name stayed; a name of which nothing is left fails with reference_lost, one cut into several pieces with reference_ambiguous, a face that is not planar with face_not_planar, a body or face made by a step that failed with upstream_failed. The sketch frame (StepStatus.frame), with the outward normal n of the face and a point p of its plane: origin o = n (n . p), the model origin moved perpendicularly onto the plane; v = normalize(up - (up . n) n); u = v x n, so n = u x v (right-handed). When the unit up lies within 1 degree of n (|up - (up . n) n| < sin 1 degree) the axes are chosen by the rule for a new sketch (see up), with the step warning sketch_plane_turned. The edges of the face are part of the sketch as projected geometry (StepStatus.projected).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1424,6 +1424,682 @@
           "const": true
         }
       }
+    },
+    "PhysicalMaterial": {
+      "description": "A physical material of the document: what a body is made of (its density, for the mass). The values are a copy, so the document gives the same mass without the library. The engine checks the density and the ids and computes nothing from them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "density",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter x plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "name": {
+          "description": "As the user sees it (not empty, at most maxMaterialNameChars characters; the engine refuses a longer one with bad_document naming the path).",
+          "type": "string"
+        },
+        "density": {
+          "description": "Density in g/cm^3: more than 0 and at most maxMaterialDensity (the engine refuses 0 and anything outside with bad_document naming the path). Mass = volume x density.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 25
+        },
+        "source": {
+          "description": "library: copied from the shipped library; custom: made by the user.",
+          "type": "string",
+          "enum": [
+            "library",
+            "custom"
+          ]
+        },
+        "libraryId": {
+          "description": "Key of the library entry the values were copied from (shown as 'from the library', and what a reset goes back to). Absent: not from the library.",
+          "type": "string"
+        },
+        "appearance": {
+          "description": "Id of the appearance (document.appearances) a body of this material is drawn with when it has none of its own. An id that names no appearance is bad_document. Absent: none.",
+          "type": "string"
+        }
+      }
+    },
+    "Appearance": {
+      "description": "How a body or a face is drawn in the 3D view: a base colour, how metallic and how rough the surface is. Nothing else (no opacity: that is Body.transparency; no clear coat, no texture). The same values in every theme. The engine checks the values and computes nothing from them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "baseColor",
+        "metalness",
+        "roughness",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter y plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "name": {
+          "description": "As the user sees it (not empty, at most maxMaterialNameChars characters; the engine refuses a longer one with bad_document naming the path).",
+          "type": "string"
+        },
+        "baseColor": {
+          "description": "sRGB colour as #rrggbb (lowercase or uppercase hex digits); anything else is bad_document naming the path.",
+          "type": "string"
+        },
+        "metalness": {
+          "description": "0 (not metallic) to 1 (metal).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "roughness": {
+          "description": "0 (mirror smooth) to 1 (fully rough).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "source": {
+          "description": "library: copied from the shipped library; custom: made by the user.",
+          "type": "string",
+          "enum": [
+            "library",
+            "custom"
+          ]
+        },
+        "libraryId": {
+          "description": "Key of the library entry the values were copied from. Absent: not from the library.",
+          "type": "string"
+        }
+      }
+    },
+    "FaceAppearance": {
+      "description": "One face of a body drawn with an own appearance (Body.faceAppearances).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "face",
+        "appearance"
+      ],
+      "properties": {
+        "face": {
+          "description": "Name of the face of the body (as the engine names faces, e.g. f3:side).",
+          "type": "string"
+        },
+        "appearance": {
+          "description": "Id of the appearance (document.appearances).",
+          "type": "string"
+        }
+      }
+    },
+    "AccessibilityAnalysis": {
+      "description": "Accessibility: the target faces are coloured by whether a point can be seen from a direction or is covered by a body. Only a picture of what is visible from there. Stored in the document; the engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visible",
+        "target",
+        "direction",
+        "flip",
+        "accuracy",
+        "showEdges"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter a plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "accessibility"
+        },
+        "name": {
+          "description": "As the user sees it (not empty).",
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time.",
+          "type": "boolean"
+        },
+        "target": {
+          "$ref": "#/$defs/SurfaceTarget"
+        },
+        "direction": {
+          "description": "Where the target is looked at from: an axis or straight edge (its direction) or a plane (its normal). +Z means from above.",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "flip": {
+          "description": "true: look from the opposite side of direction.",
+          "type": "boolean"
+        },
+        "accuracy": {
+          "description": "How finely the target faces are cut for the analysis; never coarser than fine.",
+          "type": "string",
+          "enum": [
+            "fine",
+            "veryFine"
+          ]
+        },
+        "showEdges": {
+          "description": "Draw the body edges over the colours.",
+          "type": "boolean"
+        }
+      }
+    },
+    "CenterOfMassAnalysis": {
+      "description": "The centre of mass of the target bodies, each and together, as marks in the view. Computed by the application from BodyResult.volume and BodyResult.mass. Stored in the document; the engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visible",
+        "target",
+        "showValues",
+        "showInertia"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter a plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "centerOfMass"
+        },
+        "name": {
+          "description": "As the user sees it (not empty).",
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree. Marks colour no body, so any number of them can be visible.",
+          "type": "boolean"
+        },
+        "target": {
+          "$ref": "#/$defs/BodiesTarget"
+        },
+        "showValues": {
+          "description": "Show the coordinates of the centre in the view.",
+          "type": "boolean"
+        },
+        "showInertia": {
+          "description": "Show the moments of inertia in the properties of the entry.",
+          "type": "boolean"
+        },
+        "showEach": {
+          "description": "With several target bodies: show the centre of each body too. false: only the centre of all of them together. Absent: true.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "DraftAnalysis": {
+      "description": "Draft angle: the target faces are coloured by the angle between the face and the pull direction at every mesh point, 90 degrees minus the angle between the outward normal and the direction (0: a wall along the direction, positive: the wall opens towards it). The colours follow the angle alone; faces are not sorted into kinds and no parting line is derived. Stored in the document; the engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visible",
+        "target",
+        "direction",
+        "flip",
+        "minAngle",
+        "accuracy",
+        "showEdges"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter a plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "draft"
+        },
+        "name": {
+          "description": "As the user sees it (not empty).",
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time.",
+          "type": "boolean"
+        },
+        "target": {
+          "$ref": "#/$defs/SurfaceTarget"
+        },
+        "direction": {
+          "description": "The pull direction: an axis or straight edge (its direction) or a plane (its normal).",
+          "$ref": "#/$defs/GeomRef"
+        },
+        "flip": {
+          "description": "true: pull against direction.",
+          "type": "boolean"
+        },
+        "minAngle": {
+          "description": "The smallest draft wanted, in degrees: the colour scale changes at -minAngle and +minAngle.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 89
+        },
+        "accuracy": {
+          "description": "How finely the target faces are cut for the analysis; never coarser than fine.",
+          "type": "string",
+          "enum": [
+            "fine",
+            "veryFine"
+          ]
+        },
+        "showEdges": {
+          "description": "Draw the body edges over the colours.",
+          "type": "boolean"
+        }
+      }
+    },
+    "EnvironmentMapAnalysis": {
+      "description": "Environment map: the target faces mirror a surrounding, so dents and breaks between faces show in the reflection. The picture follows the mirrored viewing direction alone. Stored in the document; the engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visible",
+        "target",
+        "environment",
+        "accuracy",
+        "showEdges"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter a plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "environmentMap"
+        },
+        "name": {
+          "description": "As the user sees it (not empty).",
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time.",
+          "type": "boolean"
+        },
+        "target": {
+          "$ref": "#/$defs/SurfaceTarget"
+        },
+        "environment": {
+          "description": "The surrounding that is mirrored. room: the generated room of the 3D view's environment light.",
+          "type": "string",
+          "enum": [
+            "room"
+          ]
+        },
+        "accuracy": {
+          "description": "How finely the target faces are cut for the analysis; never coarser than fine.",
+          "type": "string",
+          "enum": [
+            "fine",
+            "veryFine"
+          ]
+        },
+        "showEdges": {
+          "description": "Draw the body edges over the reflection.",
+          "type": "boolean"
+        }
+      }
+    },
+    "InterferenceTarget": {
+      "description": "The bodies that are checked against each other: every visible body or chosen ones.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/AllBodiesSurfaceTarget"
+        },
+        {
+          "$ref": "#/$defs/BodyListTarget"
+        }
+      ]
+    },
+    "InterferenceAnalysis": {
+      "description": "Which bodies of the target take up the same space: a list of pairs with the overlap shown as a body of its own in the view. Only a check: nothing is cut, moved or repaired. Stored in the document; the engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visible",
+        "target",
+        "showTouching"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter a plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "interference"
+        },
+        "name": {
+          "description": "As the user sees it (not empty).",
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree.",
+          "type": "boolean"
+        },
+        "target": {
+          "description": "With chosen bodies at least two.",
+          "$ref": "#/$defs/InterferenceTarget"
+        },
+        "showTouching": {
+          "description": "Also list the pairs that touch without overlapping.",
+          "type": "boolean"
+        }
+      }
+    },
+    "IsocurvesAnalysis": {
+      "description": "Isocurves: lines on the target faces along which one of the two surface parameters stays the same. Stored in the document; the engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visible",
+        "target",
+        "count"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter a plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "isocurves"
+        },
+        "name": {
+          "description": "As the user sees it (not empty).",
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree. Isocurves are lines, not colours, so any number of them can be visible.",
+          "type": "boolean"
+        },
+        "target": {
+          "$ref": "#/$defs/SurfaceTarget"
+        },
+        "count": {
+          "description": "Lines per direction and face.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "MeshFaceGroupsAnalysis": {
+      "description": "Face groups of mesh bodies: neighbouring triangles that meet at no more than creaseDeg form one group, each group with its own colour. Only a display: no faces are made of the groups. Bodies of the target that are no mesh bodies are left as they are. Stored in the document; the engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visible",
+        "target",
+        "creaseDeg"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter a plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "meshFaceGroups"
+        },
+        "name": {
+          "description": "As the user sees it (not empty).",
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time.",
+          "type": "boolean"
+        },
+        "target": {
+          "$ref": "#/$defs/BodiesTarget"
+        },
+        "creaseDeg": {
+          "description": "Largest angle in degrees between the normals of two neighbouring triangles of one group.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180
+        }
+      }
+    },
+    "MinRadiusAnalysis": {
+      "description": "Minimum radius: the target faces are coloured where their radius of curvature is smaller than limit. The colours come from the curvatures of analysis.surfaceCurvature, the number from inspect.minRadius. Stored in the document; the engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visible",
+        "target",
+        "limit",
+        "side",
+        "accuracy",
+        "showEdges"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter a plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "minRadius"
+        },
+        "name": {
+          "description": "As the user sees it (not empty).",
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time.",
+          "type": "boolean"
+        },
+        "target": {
+          "$ref": "#/$defs/SurfaceTarget"
+        },
+        "limit": {
+          "description": "Radii below this value (mm) are marked.",
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 500000
+        },
+        "side": {
+          "description": "Which curvature counts: convex (like a ball), concave (like a hole) or both.",
+          "type": "string",
+          "enum": [
+            "both",
+            "convex",
+            "concave"
+          ]
+        },
+        "accuracy": {
+          "description": "How finely the target faces are cut for the analysis; never coarser than fine.",
+          "type": "string",
+          "enum": [
+            "fine",
+            "veryFine"
+          ]
+        },
+        "showEdges": {
+          "description": "Draw the body edges over the colours.",
+          "type": "boolean"
+        }
+      }
+    },
+    "SectionTarget": {
+      "description": "What a section cuts: every body of one component or every visible body. There is no list of bodies: what belongs to the target is cut as a whole.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ComponentSurfaceTarget"
+        },
+        {
+          "$ref": "#/$defs/AllBodiesSurfaceTarget"
+        }
+      ]
+    },
+    "FreeSectionPlane": {
+      "description": "A section plane that is bound to no geometry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "point",
+        "normal"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "free"
+        },
+        "point": {
+          "description": "A point of the plane, mm.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "normal": {
+          "description": "Not the zero vector. Readers normalise it, so it need not be a unit vector.",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
+    "SectionPlane": {
+      "description": "The plane a section starts from: an origin plane (normals as OriginPlaneRef), the plane of a constructionPlane step, a plane of a coordinate system, a planar face of a body (its plane, the normal pointing out of the material), or a free plane. A reference the current model does not resolve (the step is gone, the face is no longer planar) is kept and shown as missing; no other plane takes its place.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/OriginPlaneRef"
+        },
+        {
+          "$ref": "#/$defs/ConstructionGeomRef"
+        },
+        {
+          "$ref": "#/$defs/CoordinateSystemPlaneRef"
+        },
+        {
+          "$ref": "#/$defs/BodyFaceGeomRef"
+        },
+        {
+          "$ref": "#/$defs/FreeSectionPlane"
+        }
+      ]
+    },
+    "SectionAnalysis": {
+      "description": "A section: the view cuts the target at a plane, hides one side and closes the cut with caps. Nothing of the model is changed. The plane lies offset mm along its normal from SectionPlane; the side the normal points to is hidden, with flip the other one. At most one section is visible at a time. Stored in the document; the engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "visible",
+        "target",
+        "plane",
+        "offset",
+        "flip",
+        "showCap"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter a plus a number from the document counter nextId.",
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "section"
+        },
+        "name": {
+          "description": "As the user sees it (not empty).",
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree. At most one section entry is visible.",
+          "type": "boolean"
+        },
+        "target": {
+          "$ref": "#/$defs/SectionTarget"
+        },
+        "plane": {
+          "$ref": "#/$defs/SectionPlane"
+        },
+        "offset": {
+          "description": "Distance of the cut from plane along its normal, mm.",
+          "type": "number",
+          "minimum": -500000,
+          "maximum": 500000
+        },
+        "flip": {
+          "description": "true: hide the side the normal points away from.",
+          "type": "boolean"
+        },
+        "showCap": {
+          "description": "Close the cut bodies with cap faces.",
+          "type": "boolean"
+        }
+      }
+    },
+    "BodyListTarget": {
+      "description": "Chosen bodies. A body the current model no longer has is kept in the list and shown as missing; it is never replaced by another one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "bodies"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "bodies"
+        },
+        "bodies": {
+          "description": "Ids of bodies, each once; not empty.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "BodiesTarget": {
+      "description": "The bodies an analysis entry is about: every body of one component, every visible body, or chosen ones.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ComponentSurfaceTarget"
+        },
+        {
+          "$ref": "#/$defs/AllBodiesSurfaceTarget"
+        },
+        {
+          "$ref": "#/$defs/BodyListTarget"
+        }
+      ]
     },
     "SketchArc": {
       "description": "A circular arc of the sketch, counter-clockwise seen from the sketch normal, from start to end around center; all three are points of the sketch. The radius is |start - center| and is not stored: the engine keeps end on the same circle. Start and end must differ (a full circle is a SketchCircle). A construction arc belongs to no profile.",
@@ -3177,6 +3853,96 @@
           "items": {
             "type": "string"
           }
+        }
+      }
+    },
+    "MeshPlacement": {
+      "description": "Where an inserted mesh lies: its own coordinates, scaled to mm by the step's unit, moved by this vector.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "description": "mm.",
+          "$ref": "#/$defs/Quantity"
+        },
+        "y": {
+          "description": "mm.",
+          "$ref": "#/$defs/Quantity"
+        },
+        "z": {
+          "description": "mm.",
+          "$ref": "#/$defs/Quantity"
+        }
+      }
+    },
+    "MeshImportFeature": {
+      "description": "Inserts a mesh file as a body made of triangles (BodyResult.kind mesh). The file itself is kept unchanged in the project file (meshes/<checksum>.bin); the step only names it. A mesh body is shown, its volume and area are measured and it is cut by a section; it is not checked for overlaps and has no distance to other things (inspect.interference, inspect.measure). It has one face and no edges or vertices, and no step that works on the faces, edges or the solid of a body takes it (reference_unsuitable).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "name",
+        "component",
+        "checksum",
+        "format",
+        "unit",
+        "placement",
+        "body"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "meshImport"
+        },
+        "name": {
+          "type": "string"
+        },
+        "component": {
+          "type": "string"
+        },
+        "checksum": {
+          "description": "SHA-256 of the mesh file, 64 lowercase hex characters (meshLoadResult.checksum).",
+          "type": "string"
+        },
+        "format": {
+          "description": "How the file is read (mesh.load.format).",
+          "type": "string",
+          "enum": [
+            "stl",
+            "obj"
+          ]
+        },
+        "unit": {
+          "description": "What one unit of the file's coordinates means; mesh files carry no unit of their own.",
+          "type": "string",
+          "enum": [
+            "mm",
+            "cm",
+            "m",
+            "in",
+            "ft"
+          ]
+        },
+        "placement": {
+          "$ref": "#/$defs/MeshPlacement"
+        },
+        "body": {
+          "description": "Id of the body this step creates.",
+          "type": "string"
+        },
+        "suppressed": {
+          "description": "The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.",
+          "type": "boolean",
+          "const": true
         }
       }
     },
@@ -5163,6 +5929,9 @@
           "$ref": "#/$defs/LoftFeature"
         },
         {
+          "$ref": "#/$defs/MeshImportFeature"
+        },
+        {
           "$ref": "#/$defs/MirrorFeature"
         },
         {
@@ -5262,6 +6031,21 @@
           "type": "integer",
           "minimum": 5,
           "maximum": 90
+        },
+        "material": {
+          "description": "Id of a physical material of document.materials the body is made of. Absent: no material (no mass is shown). An id that names no material is bad_document. The engine reads it only for that check; it never changes a mesh or a key.",
+          "type": "string"
+        },
+        "appearance": {
+          "description": "Id of an appearance of document.appearances the body is drawn with. Absent: the appearance of its material, else the colour of the theme. An id that names no appearance is bad_document. Display only.",
+          "type": "string"
+        },
+        "faceAppearances": {
+          "description": "Faces of the body drawn with an own appearance, by face name; a face that is not listed takes the appearance of the body. A name the body no longer has is kept and ignored (it is never guessed); the appearance id must exist (bad_document otherwise). Display only.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FaceAppearance"
+          }
         }
       }
     },
@@ -5355,6 +6139,15 @@
           "minimum": 0,
           "maximum": 6,
           "default": 3
+        },
+        "massUnit": {
+          "description": "Unit masses are shown in (grams, kilograms, pounds). Absent: g. Display only: a mass is always worked out in g from the volume in mm^3 and the density in g/cm^3.",
+          "type": "string",
+          "enum": [
+            "g",
+            "kg",
+            "lb"
+          ]
         }
       }
     },
@@ -5613,7 +6406,7 @@
       }
     },
     "SurfaceTarget": {
-      "description": "What a zebra or curvature map analysis colours.",
+      "description": "What an analysis entry that works on faces is about (zebra, curvature map, draft, minimum radius, environment map, isocurves, accessibility).",
       "oneOf": [
         {
           "$ref": "#/$defs/ComponentSurfaceTarget"
@@ -5938,6 +6731,33 @@
         },
         {
           "$ref": "#/$defs/CurvatureCombAnalysis"
+        },
+        {
+          "$ref": "#/$defs/AccessibilityAnalysis"
+        },
+        {
+          "$ref": "#/$defs/CenterOfMassAnalysis"
+        },
+        {
+          "$ref": "#/$defs/DraftAnalysis"
+        },
+        {
+          "$ref": "#/$defs/EnvironmentMapAnalysis"
+        },
+        {
+          "$ref": "#/$defs/InterferenceAnalysis"
+        },
+        {
+          "$ref": "#/$defs/IsocurvesAnalysis"
+        },
+        {
+          "$ref": "#/$defs/MeshFaceGroupsAnalysis"
+        },
+        {
+          "$ref": "#/$defs/MinRadiusAnalysis"
+        },
+        {
+          "$ref": "#/$defs/SectionAnalysis"
         }
       ]
     },
@@ -6006,10 +6826,24 @@
           }
         },
         "analyses": {
-          "description": "Analysis entries (zebra, curvature map, curvature comb) in the order they were made. Absent: none. The engine does not read them.",
+          "description": "Analysis entries (Analysis) in the order they were made. Absent: none. The engine does not read them.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/Analysis"
+          }
+        },
+        "materials": {
+          "description": "The physical materials of the document (PhysicalMaterial), in the order they were added; the bodies name them by id. Each is a copy of its values, so the document works without the library. At most maxMaterialEntries. Absent: none. The engine checks them (ids, density, the appearance they name) and computes nothing from them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhysicalMaterial"
+          }
+        },
+        "appearances": {
+          "description": "The appearances of the document (Appearance), in the order they were added; bodies, faces and materials name them by id. At most maxMaterialEntries. Absent: none. The engine checks them (ids, colour, ranges) and computes nothing from them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Appearance"
           }
         },
         "originHidden": {
@@ -6182,7 +7016,7 @@
       ],
       "properties": {
         "what": {
-          "description": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts).",
+          "description": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs).",
           "type": "string",
           "enum": [
             "fileBytes",
@@ -6201,7 +7035,10 @@
             "projectedGeometry",
             "patternInstances",
             "patternValues",
-            "curveCuts"
+            "curveCuts",
+            "meshBytes",
+            "meshTriangles",
+            "interferencePairs"
           ]
         },
         "actual": {
@@ -6788,6 +7625,7 @@
             "datum_degenerate",
             "loft_incompatible",
             "rail_off_section",
+            "mesh_missing",
             "mirror_overlap_none",
             "align_degenerate",
             "offset_face_failed",
@@ -7538,6 +8376,13 @@
         "refName": {
           "description": "The name a new reference to this face stores (BodyFaceRef.face), present only when it differs from name (absent: store name). A face that is a piece (its name with #1, #2 ... appended) and the only piece left of a shorter name gets that shorter name, the shortest one that names this face alone; the step finds the face through it as long as it stays the only piece. Piece numbers follow the position of the pieces and can change when a step before them changes, so a reference keeps them only when it cannot do without. Unique among the faces of the body as sent; when a later change cuts the face again, the step reports reference_ambiguous and never takes another face.",
           "type": "string"
+        },
+        "absorbed": {
+          "description": "Names of faces that went into this one when faces of the body became one and another name stayed (sorted, each once). A stored name that finds neither a face of that name nor pieces of it finds the faces whose absorbed list holds it or a piece of it (f2:end finds a face that absorbed f2:end#2). Absent when the face took up no other name; older engines leave it out.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -7642,6 +8487,30 @@
         },
         "edgePoints": {
           "$ref": "#/$defs/BufferRef"
+        },
+        "held": {
+          "description": "true: the application has these buffers already (model.sync.heldMeshes), so they are not in the payload and every BufferRef here is offset 0, byteLength 0. The counts are those of the buffers the application holds. Absent: the buffers are in the payload.",
+          "type": "boolean"
+        }
+      }
+    },
+    "HeldMesh": {
+      "description": "A body mesh the application holds from an earlier modelResult.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "meshKey",
+        "revision"
+      ],
+      "properties": {
+        "meshKey": {
+          "description": "BodyResult.meshKey the mesh came with.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "modelResult.revision of an answer that sent the held buffers or that named them with held.",
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -7670,7 +8539,7 @@
           "type": "string"
         },
         "meshKey": {
-          "description": "Changes only when the geometry changed; the UI can keep an unchanged mesh.",
+          "description": "Changes only when the geometry or the display accuracy changed; the UI can keep an unchanged mesh (and need not be sent it again: model.sync.heldMeshes).",
           "type": "string"
         },
         "preview": {
@@ -7681,6 +8550,7 @@
           "type": "number"
         },
         "area": {
+          "description": "The area of all faces together, mm^2.",
           "type": "number"
         },
         "bbox": {
@@ -7707,6 +8577,73 @@
           "items": {
             "$ref": "#/$defs/BodyVertex"
           }
+        },
+        "kind": {
+          "description": "What the body is made of. solid: exact faces and edges. mesh: the triangles of an inserted mesh file (MeshImportFeature); it has exactly one face, <step>:mesh (surface other, no plane), and no edges and vertices; its volume is that of its closed surface, 0 when the surface is not closed. Absent: solid (the engine names the kind of a mesh body only).",
+          "type": "string",
+          "enum": [
+            "solid",
+            "mesh"
+          ]
+        },
+        "mass": {
+          "description": "Centre of mass and moments of inertia at density 1. Absent for a mesh body whose surface is not closed and when the kernel finds no centre; older engines leave it out.",
+          "$ref": "#/$defs/BodyMass"
+        }
+      }
+    },
+    "BodyMass": {
+      "description": "Centre of mass and inertia of a body at density 1, so nothing of it changes with the material: the mass is BodyResult.volume times the density, the inertia of a material is inertia times the density. Exact within rounding for a body without free-form geometry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "center",
+        "inertia"
+      ],
+      "properties": {
+        "center": {
+          "description": "Centre of mass in model coordinates, mm.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "inertia": {
+          "description": "About the centre of mass, along the model axes, mm^5.",
+          "$ref": "#/$defs/InertiaTensor"
+        }
+      }
+    },
+    "InertiaTensor": {
+      "description": "The symmetric inertia tensor about a point, axes along X, Y and Z, density 1 (mm^5): xx is the integral of y^2 + z^2 over the volume, yy of x^2 + z^2, zz of x^2 + y^2; the products are the entries of the tensor, with the minus sign: xy is minus the integral of x y, xz minus that of x z, yz minus that of y z (coordinates from the point).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "xx",
+        "yy",
+        "zz",
+        "xy",
+        "xz",
+        "yz"
+      ],
+      "properties": {
+        "xx": {
+          "type": "number",
+          "minimum": 0
+        },
+        "yy": {
+          "type": "number",
+          "minimum": 0
+        },
+        "zz": {
+          "type": "number",
+          "minimum": 0
+        },
+        "xy": {
+          "type": "number"
+        },
+        "xz": {
+          "type": "number"
+        },
+        "yz": {
+          "type": "number"
         }
       }
     },
@@ -7959,6 +8896,664 @@
         }
       }
     },
+    "ProjectMesh": {
+      "description": "A mesh file inside a .hcube container, unchanged as it was inserted (entry meshes/<checksum>.bin).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checksum",
+        "data"
+      ],
+      "properties": {
+        "checksum": {
+          "description": "SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum).",
+          "type": "string"
+        },
+        "data": {
+          "description": "The bytes inside the payload.",
+          "$ref": "#/$defs/BufferRef"
+        }
+      }
+    },
+    "InspectPlane": {
+      "description": "An endless plane in model coordinates.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point",
+        "normal"
+      ],
+      "properties": {
+        "point": {
+          "description": "A point of the plane, mm; finite (bad_message).",
+          "$ref": "#/$defs/Vec3"
+        },
+        "normal": {
+          "description": "Finite and not the zero vector (bad_message). The engine normalises it.",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
+    "BodyStamp": {
+      "description": "A body an answer was computed from, as the last model.sync built it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "meshKey"
+      ],
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "meshKey": {
+          "description": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date.",
+          "type": "string"
+        }
+      }
+    },
+    "InspectMesh": {
+      "description": "Triangle mesh of a computed shape in the payload. positions, normals: Float32 x, y, z per vertex (unit normals pointing out of the material); indices: Uint32, three per triangle, counter-clockwise seen from outside. Vertices are not shared between faces (sharp edges).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vertexCount",
+        "triangleCount",
+        "positions",
+        "normals",
+        "indices"
+      ],
+      "properties": {
+        "vertexCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "triangleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "positions": {
+          "$ref": "#/$defs/BufferRef"
+        },
+        "normals": {
+          "$ref": "#/$defs/BufferRef"
+        },
+        "indices": {
+          "$ref": "#/$defs/BufferRef"
+        }
+      }
+    },
+    "MeasureBodyRef": {
+      "description": "A whole body, a mesh body included.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "body"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "body"
+        },
+        "body": {
+          "description": "Id of a body the last model.sync built; otherwise unknown_body.",
+          "type": "string"
+        }
+      }
+    },
+    "MeasurePointRef": {
+      "description": "A point the application knows itself: the origin, a construction point, a sketch point, a centre.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "point"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "point"
+        },
+        "point": {
+          "description": "mm; finite (bad_message).",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
+    "MeasureLineRef": {
+      "description": "An endless line the application knows itself: an origin axis, a construction axis.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "point",
+        "direction"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "line"
+        },
+        "point": {
+          "description": "A point of the line, mm; finite (bad_message).",
+          "$ref": "#/$defs/Vec3"
+        },
+        "direction": {
+          "description": "Finite and not the zero vector (bad_message). The engine normalises it.",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
+    "MeasureSegmentRef": {
+      "description": "A straight piece between two points the application knows itself: a line of a sketch.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "segment"
+        },
+        "start": {
+          "description": "mm; finite (bad_message).",
+          "$ref": "#/$defs/Vec3"
+        },
+        "end": {
+          "description": "mm; finite and at another place than start (bad_message).",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
+    "MeasurePlaneRef": {
+      "description": "An endless plane the application knows itself: an origin plane, a construction plane.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "plane"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "plane"
+        },
+        "plane": {
+          "$ref": "#/$defs/InspectPlane"
+        }
+      }
+    },
+    "MeasureRef": {
+      "description": "What is measured: a body, or a face, edge or vertex of one by its name as a step stores it (found like a single reference of a step), or geometry the application hands over in coordinates (origin, construction, sketch). A body the last model.sync did not build is unknown_body; a name that finds no single part is the problem of the item (MeasuredItem.problem).",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MeasureBodyRef"
+        },
+        {
+          "$ref": "#/$defs/BodyFaceGeomRef"
+        },
+        {
+          "$ref": "#/$defs/BodyEdgeGeomRef"
+        },
+        {
+          "$ref": "#/$defs/BodyVertexGeomRef"
+        },
+        {
+          "$ref": "#/$defs/MeasurePointRef"
+        },
+        {
+          "$ref": "#/$defs/MeasureLineRef"
+        },
+        {
+          "$ref": "#/$defs/MeasureSegmentRef"
+        },
+        {
+          "$ref": "#/$defs/MeasurePlaneRef"
+        }
+      ]
+    },
+    "MeasuredItem": {
+      "description": "The values of one measured item; a value the item does not have is absent. Lengths in mm, areas in mm^2, volumes in mm^3.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "body",
+            "face",
+            "edge",
+            "vertex",
+            "point",
+            "line",
+            "segment",
+            "plane"
+          ]
+        },
+        "meshKey": {
+          "description": "A body or a part of one: meshKey of the body; when it differs from the body the UI shows, the answer is out of date.",
+          "type": "string"
+        },
+        "problem": {
+          "description": "A face, edge or vertex whose name finds no single part of the body: reference_lost (nothing of that name is left) or reference_ambiguous (cut into several pieces); refs: the body, then the name. kernel_failed: the kernel could not measure the body or the part; refs: the body. Besides kind and meshKey nothing else of the item is present then, and there is no pair.",
+          "$ref": "#/$defs/Problem"
+        },
+        "surface": {
+          "description": "A face: the kind of its surface (BodyFace.surface).",
+          "type": "string",
+          "enum": [
+            "plane",
+            "cylinder",
+            "cone",
+            "sphere",
+            "torus",
+            "bspline",
+            "other"
+          ]
+        },
+        "curve": {
+          "description": "An edge: the kind of its curve (BodyEdge.curve).",
+          "type": "string",
+          "enum": [
+            "line",
+            "circle",
+            "ellipse",
+            "bspline",
+            "other"
+          ]
+        },
+        "length": {
+          "description": "An edge or a segment: its length. A face: the length of its whole boundary (absent for the face of a mesh body).",
+          "type": "number",
+          "minimum": 0
+        },
+        "area": {
+          "description": "A body (the value of BodyResult.area) or a face.",
+          "type": "number",
+          "minimum": 0
+        },
+        "volume": {
+          "description": "A body: the value of BodyResult.volume.",
+          "type": "number",
+          "minimum": 0
+        },
+        "radius": {
+          "description": "A circular edge, a cylindrical or spherical face: its radius. A toroidal face: the radius of its centre line. An elliptical edge: the larger radius.",
+          "type": "number",
+          "minimum": 0
+        },
+        "minorRadius": {
+          "description": "A toroidal face: the radius of its tube. An elliptical edge: the smaller radius.",
+          "type": "number",
+          "minimum": 0
+        },
+        "point": {
+          "description": "A vertex or a point: where it is.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "center": {
+          "description": "A circular or elliptical edge, a spherical or toroidal face: its centre. A cylindrical or conical face: the point of its axis next to the middle of the face.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "direction": {
+          "description": "The unit direction the item has: a straight edge, a line or a segment along it, a planar face its outward normal, a plane its normal, a circular or elliptical edge the normal of its plane, a cylindrical, conical or toroidal face its axis.",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
+    "MeasuredAngle": {
+      "description": "Where the angle of two measured items can be drawn: an arc around apex from a to b.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "apex",
+        "a",
+        "b"
+      ],
+      "properties": {
+        "apex": {
+          "description": "Two planes: a point of the line in which they cross, on an edge both faces share when there is one, otherwise next to the items. A direction and a plane: where they cross. Two directions: where they cross, or for two that pass each other the point of a next to b. mm.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "a": {
+          "description": "Unit direction from apex along a: a straight item along itself; a plane within itself, against another plane at right angles to the line in which they cross, against a direction along the projection of that direction (any direction of the plane when they are at right angles). It points to the side on which the item lies, when it lies on one side of apex.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "b": {
+          "description": "The same along b, with the sign that makes the angle between a and b equal to angleDeg.",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
+    "MeasuredPair": {
+      "description": "How two measured items lie to each other.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "distance": {
+          "description": "The shortest distance in mm; 0 when they touch or cross. Absent with a problem.",
+          "type": "number",
+          "minimum": 0
+        },
+        "from": {
+          "description": "Where the shortest distance starts on a. When there are several places (parallel faces), one of them. Present with distance.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "to": {
+          "description": "Where it ends on b. Present with distance.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "angleDeg": {
+          "description": "The angle between two items that are each straight or flat (a straight edge, a line, a segment, a planar face, a plane), 0 to 90 degrees: between two directions, between two planes, or between a direction and a plane. Absent when one of them is neither.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 90
+        },
+        "angleAt": {
+          "description": "Where to draw the angle. Present with angleDeg, except when the items are parallel (angleDeg 0).",
+          "$ref": "#/$defs/MeasuredAngle"
+        },
+        "sharedEdgeLength": {
+          "description": "Two faces of one body that meet in edges: the length of those edges together, mm. Absent otherwise.",
+          "type": "number",
+          "minimum": 0
+        },
+        "centerDistance": {
+          "description": "The distance of the centres (MeasuredItem.center) in mm, when both items have one; for two parallel axes of cylindrical or conical faces the distance of the axes.",
+          "type": "number",
+          "minimum": 0
+        },
+        "problem": {
+          "description": "kernel_failed: the kernel found no shortest distance; the other values are still there. reference_unsuitable: one of the two is a mesh body or its face, which has no exact shape to measure to; no other value is there.",
+          "$ref": "#/$defs/Problem"
+        }
+      }
+    },
+    "SectionBody": {
+      "description": "The section of one body with the plane.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "meshKey",
+        "pieces",
+        "area"
+      ],
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "meshKey": {
+          "description": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date.",
+          "type": "string"
+        },
+        "pieces": {
+          "description": "Number of separate areas of the section; 0 when the plane does not cut the body.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "area": {
+          "description": "mm^2, all pieces together, holes left out; 0 when the plane does not cut the body.",
+          "type": "number",
+          "minimum": 0
+        },
+        "center": {
+          "description": "Centre of the area in model coordinates. Absent when the area is 0.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "problem": {
+          "description": "kernel_failed: the kernel did not compute this section (pieces and area are then 0). The other bodies are not affected.",
+          "$ref": "#/$defs/Problem"
+        }
+      }
+    },
+    "InterferencePair": {
+      "description": "Two bodies that share a volume.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "a",
+        "b",
+        "volume",
+        "bbox",
+        "mesh"
+      ],
+      "properties": {
+        "a": {
+          "description": "Body id; a comes before b in the request.",
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "volume": {
+          "description": "The shared volume in mm^3, greater than 0.",
+          "type": "number",
+          "minimum": 0
+        },
+        "bbox": {
+          "description": "Of the shared volume.",
+          "$ref": "#/$defs/BoundingBox"
+        },
+        "mesh": {
+          "description": "Of the shared volume.",
+          "$ref": "#/$defs/InspectMesh"
+        }
+      }
+    },
+    "TouchingPair": {
+      "description": "Two bodies that touch without sharing a volume.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "a",
+        "b",
+        "point"
+      ],
+      "properties": {
+        "a": {
+          "description": "Body id; a comes before b in the request.",
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "point": {
+          "description": "A place where they touch.",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
+    "FailedPair": {
+      "description": "Two bodies the kernel could not compare. The other pairs are not affected.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "a",
+        "b",
+        "problem"
+      ],
+      "properties": {
+        "a": {
+          "description": "Body id; a comes before b in the request.",
+          "type": "string"
+        },
+        "b": {
+          "type": "string"
+        },
+        "problem": {
+          "description": "kernel_failed.",
+          "$ref": "#/$defs/Problem"
+        }
+      }
+    },
+    "RadiusAt": {
+      "description": "A radius of curvature and where it is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "radius",
+        "point"
+      ],
+      "properties": {
+        "radius": {
+          "description": "mm.",
+          "type": "number",
+          "minimum": 0
+        },
+        "point": {
+          "description": "A point of the face with that radius.",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
+    "MinRadiusFace": {
+      "description": "The smallest radii of one face. Convex and concave as seen from outside (the signs of CurvatureMesh.k1 and k2): a boss is convex, a hole concave.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "surface",
+        "exact"
+      ],
+      "properties": {
+        "name": {
+          "description": "Persistent face name (the face's own name, also when the request named it by its shorter one).",
+          "type": "string"
+        },
+        "surface": {
+          "type": "string",
+          "enum": [
+            "plane",
+            "cylinder",
+            "cone",
+            "sphere",
+            "torus",
+            "bspline",
+            "other"
+          ]
+        },
+        "convex": {
+          "description": "The smallest convex radius; absent when the face is nowhere convex (a plane, a hole).",
+          "$ref": "#/$defs/RadiusAt"
+        },
+        "concave": {
+          "description": "The smallest concave radius; absent when the face is nowhere concave.",
+          "$ref": "#/$defs/RadiusAt"
+        },
+        "exact": {
+          "description": "true: the surface is a plane, cylinder, cone, sphere or torus, whose radius varies so evenly over the face that the smallest one is found to within rounding (a cone and a torus are searched for its place like any other surface). false: any other surface, found by sampling and refining.",
+          "type": "boolean"
+        }
+      }
+    },
+    "IsocurveFace": {
+      "description": "The isocurves of one face: lineCount lines from lineStart, first the ones that run along u, then the ones that run along v (u and v are the first and second parameter of the face's surface).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "lineStart",
+        "lineCount",
+        "uLineCount"
+      ],
+      "properties": {
+        "name": {
+          "description": "Persistent face name (the face's own name, also when the request named it by its shorter one).",
+          "type": "string"
+        },
+        "lineStart": {
+          "description": "Index of the first line of the face in IsocurveLines.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "lineCount": {
+          "description": "Lines of both directions; every piece of an interrupted line counts.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "uLineCount": {
+          "description": "How many of them run along u (u changes, v stays the same): the lines from lineStart up to but not including lineStart + uLineCount. The other lineCount - uLineCount lines run along v (v changes, u stays the same). At most lineCount.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedLines": {
+          "description": "How many of the 2 count lines of the face are missing, wholly or in part, because the kernel could not compute them (a surface without finite points there, a damaged boundary); 2 count when nothing of the face could be computed. A line that only runs outside the face's boundary is not missing. Absent: none.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "IsocurveLines": {
+      "description": "Polylines in the payload. points: Float32 x, y, z in model coordinates; starts: Uint32, lineCount + 1 entries: line i has the points from starts[i] up to but not including starts[i + 1].",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lineCount",
+        "pointCount",
+        "points",
+        "starts"
+      ],
+      "properties": {
+        "lineCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pointCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "points": {
+          "$ref": "#/$defs/BufferRef"
+        },
+        "starts": {
+          "$ref": "#/$defs/BufferRef"
+        }
+      }
+    },
+    "AccessibilityMesh": {
+      "description": "The asked faces as triangles in the payload, in model coordinates, cut where the answer changes, so every triangle is free or covered as a whole. positions, normals: Float32 x, y, z per vertex; normals are unit vectors out of the material. indices: Uint32, three per triangle, counter-clockwise seen from outside. free: Uint8 per vertex, 1 = free, 0 = covered; the three vertices of a triangle carry the same value (a border has its points twice).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vertexCount",
+        "triangleCount",
+        "positions",
+        "normals",
+        "indices",
+        "free"
+      ],
+      "properties": {
+        "vertexCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "triangleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "positions": {
+          "$ref": "#/$defs/BufferRef"
+        },
+        "normals": {
+          "$ref": "#/$defs/BufferRef"
+        },
+        "indices": {
+          "$ref": "#/$defs/BufferRef"
+        },
+        "free": {
+          "$ref": "#/$defs/BufferRef"
+        }
+      }
+    },
     "HelloCommand": {
       "description": "First command of every connection. Compares the protocol version; every other command is refused before it.",
       "type": "object",
@@ -8202,11 +9797,18 @@
           "items": {
             "type": "string"
           }
+        },
+        "heldMeshes": {
+          "description": "The body meshes the application holds and wants to keep. A body whose mesh is among them comes without its buffers (BodyMesh.held); everything else of the body, its faces and edges included, comes as always. The engine does so only when the mesh it would send is the very one the application holds: the key is that of the body, and the mesh has not been made again after the named revision. The key alone is no proof, because the same geometry can be cut into other triangles when it is meshed a second time (after a restart of the engine, or with noCache). Solids and mesh bodies alike; the display accuracy is part of the key. An entry that fits no body (an unknown or old key, a revision of before the mesh was made or not below this one), or that comes twice, is no error: its body comes in full. The application may therefore name every mesh it holds and must name none that it has dropped. Absent: every body comes in full.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HeldMesh"
+          }
         }
       }
     },
     "DocumentPackCommand": {
-      "description": "Builds a .hcube container (ZIP with manifest.json, history.json and an optional thumbnail) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business.",
+      "description": "Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail and the mesh files of its meshImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -8228,11 +9830,18 @@
         "thumbnail": {
           "description": "A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none.",
           "$ref": "#/$defs/BufferRef"
+        },
+        "meshes": {
+          "description": "The mesh files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes, all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProjectMesh"
+          }
         }
       }
     },
     "DocumentUnpackCommand": {
-      "description": "Reads a .hcube container and returns what is in it: the manifest facts, the history.json text and the thumbnail. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.",
+      "description": "Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files its meshImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -8270,7 +9879,7 @@
           "$ref": "#/$defs/requestId"
         },
         "body": {
-          "description": "Id of a body the last model.sync built; otherwise unknown_body.",
+          "description": "Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body.",
           "type": "string"
         },
         "faces": {
@@ -8379,6 +9988,269 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 3600000
+        }
+      }
+    },
+    "AnalysisAccessibilityCommand": {
+      "description": "For the faces of one body of the last model.sync: from which points the straight way along a direction out of the model is free and from which it is covered. The answer is a mesh of its own, the triangles of the faces cut along the borders between the two, so an obstacle that covers no corner of a face counts like any other. A face turned away from the direction is covered by its own material; a wall along the direction that nothing stands over counts as free. The other bodies cover with their display meshes, the body itself, which always counts, with its own mesh of the asked accuracy. A gap beside a curved wall along the direction that is narrower than these meshes are off can count as closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "body",
+        "direction"
+      ],
+      "properties": {
+        "type": {
+          "const": "analysis.accessibility"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "body": {
+          "description": "Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body (it can be an obstacle).",
+          "type": "string"
+        },
+        "faces": {
+          "description": "Face names, found as for analysis.surfaceCurvature (missingFaces); absent = every face of the body.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "obstacles": {
+          "description": "Ids of the bodies that can cover the body, besides itself (the application sends the visible ones; the engine does not know what is shown); a body the last model.sync did not build is unknown_body. Absent: every built body.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "direction": {
+          "description": "From the body towards where it is looked at from; finite and not the zero vector (bad_message). The engine normalises it.",
+          "$ref": "#/$defs/Vec3"
+        },
+        "accuracy": {
+          "description": "How finely curved faces of the body are cut, as analysis.surfaceCurvature.accuracy.",
+          "type": "string",
+          "enum": [
+            "fine",
+            "veryFine"
+          ],
+          "default": "fine"
+        }
+      }
+    },
+    "InspectInterferenceCommand": {
+      "description": "Checks bodies of the last model.sync against each other, every pair once: the volume two bodies share, with the mesh of that overlap at the display accuracy of the last model.sync. Pairs whose bounding boxes lie apart are not compared further. Bodies that only touch (a common face, edge or point) share no volume and are no pair of the list.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "bodies"
+      ],
+      "properties": {
+        "type": {
+          "const": "inspect.interference"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "bodies": {
+          "description": "Ids of bodies the last model.sync built (otherwise unknown_body), each once and at least two (otherwise bad_message). A mesh body has no solid to compare and is refused with unsuitable_body. More than maxInterferencePairs pairs whose bounding boxes meet are refused with limit_exceeded (interferencePairs) before any pair is computed.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "touching": {
+          "description": "Also find the pairs that touch without sharing a volume (interferenceResult.touching); costs a distance query per pair whose bounding boxes meet.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "AnalysisIsocurvesCommand": {
+      "description": "Isocurves of faces of one body of the last model.sync, cut off at the boundary of each face: count lines in each of the two parameter directions, each in the middle of one of count equal steps of the face's parameter range. A line that a hole or a notch interrupts comes in several pieces; a line that crosses the seam of a closed surface stays in one piece. The curves are sampled with the chord deviation and angle of the display accuracy of the last model.sync.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "body",
+        "count"
+      ],
+      "properties": {
+        "type": {
+          "const": "analysis.isocurves"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "body": {
+          "description": "Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body.",
+          "type": "string"
+        },
+        "faces": {
+          "description": "Face names, found as for analysis.surfaceCurvature (missingFaces); absent = every face of the body.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "count": {
+          "description": "Lines per direction and face.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "AnalysisMeshFaceGroupsCommand": {
+      "description": "Groups the triangles of a mesh body of the last model.sync: two triangles belong together when they share an edge that no third triangle uses and the angle between their normals is at most creaseDeg, and so on from neighbour to neighbour. A triangle without an area has no normal and joins the group of a neighbour; two triangles on both sides of it, along the same line, are neighbours as if they shared that edge. Smooth transitions do not separate groups.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "body",
+        "creaseDeg"
+      ],
+      "properties": {
+        "type": {
+          "const": "analysis.meshFaceGroups"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "body": {
+          "description": "Id of a mesh body (BodyResult.kind mesh) the last model.sync built; otherwise unknown_body, for any other body unsuitable_body.",
+          "type": "string"
+        },
+        "creaseDeg": {
+          "description": "Largest angle in degrees between the normals of two neighbouring triangles of one group.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180
+        }
+      }
+    },
+    "InspectMinRadiusCommand": {
+      "description": "The smallest radius of curvature of faces of one body of the last model.sync and where it is, convex and concave apart. Taken from the surface itself, not from a mesh: for a cylinder and a sphere from one point of the face, for every other curved surface (cones and tori too) by sampling the face and its boundary and refining around the smallest value until the place no longer changes. Only the part of the surface inside the face's boundary counts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "body"
+      ],
+      "properties": {
+        "type": {
+          "const": "inspect.minRadius"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "body": {
+          "description": "Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body.",
+          "type": "string"
+        },
+        "faces": {
+          "description": "Face names, found as for analysis.surfaceCurvature (missingFaces); absent = every face of the body.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "InspectSectionPropertiesCommand": {
+      "description": "The exact area and centre of the section of bodies of the last model.sync with a plane, per body. Numbers only: the view draws the caps from its own mesh. A mesh body is measured on its triangles.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "bodies",
+        "plane"
+      ],
+      "properties": {
+        "type": {
+          "const": "inspect.sectionProperties"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "bodies": {
+          "description": "Ids of bodies the last model.sync built (otherwise unknown_body), each once and at least one (otherwise bad_message).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "plane": {
+          "$ref": "#/$defs/InspectPlane"
+        }
+      }
+    },
+    "InspectMeasureCommand": {
+      "description": "Measures one item, or two items and how they lie to each other, on the bodies of the last model.sync: lengths, areas, volumes, radii and places of each, and for two the shortest distance with its end points, the angle when both are straight or flat, and the distance of their centres when both have one. A distance of 0 means they touch or cross; it never says that bodies overlap (inspect.interference does). Nothing is kept.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "a"
+      ],
+      "properties": {
+        "type": {
+          "const": "inspect.measure"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "a": {
+          "$ref": "#/$defs/MeasureRef"
+        },
+        "b": {
+          "description": "Absent: only a is measured.",
+          "$ref": "#/$defs/MeasureRef"
+        }
+      }
+    },
+    "MeshLoadCommand": {
+      "description": "Reads a mesh file (STL binary or ASCII, OBJ) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "format",
+        "file"
+      ],
+      "properties": {
+        "type": {
+          "const": "mesh.load"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "format": {
+          "description": "stl: binary or ASCII, told apart by the content. obj: only the points (v) and faces (f) are read; faces with more than three corners are cut into triangles.",
+          "type": "string",
+          "enum": [
+            "stl",
+            "obj"
+          ]
+        },
+        "file": {
+          "description": "The file inside the payload; at most maxMeshBytes.",
+          "$ref": "#/$defs/BufferRef"
+        },
+        "checksum": {
+          "description": "SHA-256 of the file bytes the caller expects, 64 lowercase hex characters; other bytes are mesh_unreadable (reason checksum). Absent: the engine works it out (meshLoadResult.checksum).",
+          "type": "string"
         }
       }
     },
@@ -8975,7 +10847,7 @@
       }
     },
     "ModelResult": {
-      "description": "Answer to model.sync. Mesh buffers of all bodies are in the payload.",
+      "description": "Answer to model.sync. Mesh buffers of all bodies are in the payload, except those the application holds already (BodyMesh.held).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -9088,7 +10960,7 @@
       }
     },
     "DocumentUnpackResult": {
-      "description": "Answer to document.unpack. history.json and the thumbnail are in the payload.",
+      "description": "Answer to document.unpack. history.json, the thumbnail and the mesh files are in the payload.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -9136,6 +11008,13 @@
         "thumbnail": {
           "description": "The thumbnail PNG inside the payload; absent when the file has none.",
           "$ref": "#/$defs/BufferRef"
+        },
+        "meshes": {
+          "description": "The mesh files the meshImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ProjectMesh"
+          }
         }
       }
     },
@@ -9283,6 +11162,525 @@
         }
       }
     },
+    "MeasureResult": {
+      "description": "Answer to inspect.measure.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "revision",
+        "a",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "measureResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "description": "The model.sync revision whose bodies were measured; 0 before the first one (geometry in coordinates can be measured without a body).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "a": {
+          "$ref": "#/$defs/MeasuredItem"
+        },
+        "b": {
+          "description": "Present when the request had b.",
+          "$ref": "#/$defs/MeasuredItem"
+        },
+        "pair": {
+          "description": "Present when the request had b and both items were found.",
+          "$ref": "#/$defs/MeasuredPair"
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "SectionPropertiesResult": {
+      "description": "Answer to inspect.sectionProperties.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "revision",
+        "bodies",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "sectionPropertiesResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "description": "The model.sync revision whose bodies were cut.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "bodies": {
+          "description": "In the order of the request.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SectionBody"
+          }
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "InterferenceResult": {
+      "description": "Answer to inspect.interference. The meshes of the overlaps are in the payload. Pairs are in the order of the request (by a, then b).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "revision",
+        "bodies",
+        "candidates",
+        "pairs",
+        "touching",
+        "failed",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "interferenceResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "description": "The model.sync revision whose bodies were compared.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "bodies": {
+          "description": "In the order of the request.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BodyStamp"
+          }
+        },
+        "candidates": {
+          "description": "Pairs whose bounding boxes meet.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InterferencePair"
+          }
+        },
+        "touching": {
+          "description": "Empty when the request did not ask for them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TouchingPair"
+          }
+        },
+        "failed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FailedPair"
+          }
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "MinRadiusResult": {
+      "description": "Answer to inspect.minRadius.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "body",
+        "meshKey",
+        "revision",
+        "faces",
+        "missingFaces",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "minRadiusResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "meshKey": {
+          "description": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The model.sync revision whose body was read.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "faces": {
+          "description": "In the order of the request (absent faces: the order of the body's faces in modelResult).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MinRadiusFace"
+          }
+        },
+        "missingFaces": {
+          "description": "As surfaceCurvatureResult.missingFaces.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "IsocurvesResult": {
+      "description": "Answer to analysis.isocurves. The lines are in the payload.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "body",
+        "meshKey",
+        "revision",
+        "count",
+        "faces",
+        "missingFaces",
+        "lines",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "isocurvesResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "meshKey": {
+          "description": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The model.sync revision whose body was read.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "count": {
+          "description": "As requested.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "faces": {
+          "description": "In the order of the request (absent faces: the order of the body's faces in modelResult).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IsocurveFace"
+          }
+        },
+        "missingFaces": {
+          "description": "As surfaceCurvatureResult.missingFaces.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lines": {
+          "$ref": "#/$defs/IsocurveLines"
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "AccessibilityResult": {
+      "description": "Answer to analysis.accessibility. The triangles are in the payload.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "body",
+        "meshKey",
+        "revision",
+        "accuracy",
+        "obstacles",
+        "missingFaces",
+        "mesh",
+        "freeArea",
+        "coveredArea",
+        "borderTolerance",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "accessibilityResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "meshKey": {
+          "description": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The model.sync revision whose bodies were read.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "accuracy": {
+          "type": "string",
+          "enum": [
+            "fine",
+            "veryFine"
+          ]
+        },
+        "obstacles": {
+          "description": "The bodies that could cover it, besides itself.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BodyStamp"
+          }
+        },
+        "missingFaces": {
+          "description": "As surfaceCurvatureResult.missingFaces.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "mesh": {
+          "$ref": "#/$defs/AccessibilityMesh"
+        },
+        "freeArea": {
+          "description": "mm^2 of the free triangles.",
+          "type": "number",
+          "minimum": 0
+        },
+        "coveredArea": {
+          "description": "mm^2 of the covered triangles.",
+          "type": "number",
+          "minimum": 0
+        },
+        "borderTolerance": {
+          "description": "mm: how far a border between free and covered can lie from where the straight line really ends, seen along the direction (on a face that is tilted against the direction the same distance is longer along the face). The chord deviation of the curved faces of the body and of the obstacles, the rounding of the positions, and what the cutting adds (below 0.001 mm; more only for a picture with very many borders).",
+          "type": "number",
+          "minimum": 0
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "MeshLoadResult": {
+      "description": "Answer to mesh.load.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "checksum",
+        "format",
+        "triangleCount",
+        "vertexCount",
+        "bbox",
+        "closed",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "meshLoadResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checksum": {
+          "description": "SHA-256 of the file bytes, 64 lowercase hex characters: what a meshImport step stores.",
+          "type": "string"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "stl",
+            "obj"
+          ]
+        },
+        "triangleCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vertexCount": {
+          "description": "Points after the ones at the same place were joined.",
+          "type": "integer",
+          "minimum": 3
+        },
+        "bbox": {
+          "description": "In the units of the file.",
+          "$ref": "#/$defs/BoundingBox"
+        },
+        "closed": {
+          "description": "Every edge is shared by exactly two triangles that run along it in opposite directions, so the mesh encloses a volume.",
+          "type": "boolean"
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "MeshFaceGroupsResult": {
+      "description": "Answer to analysis.meshFaceGroups. The groups are in the payload.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "body",
+        "meshKey",
+        "revision",
+        "groupCount",
+        "triangleCount",
+        "groups",
+        "areas",
+        "labelPoints",
+        "labelNormals",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "meshFaceGroupsResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "body": {
+          "type": "string"
+        },
+        "meshKey": {
+          "description": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "The model.sync revision whose body was read.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "groupCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "triangleCount": {
+          "description": "BodyMesh.triangleCount of the body.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "groups": {
+          "description": "Uint32 per triangle, in the order of the body's triangles in modelResult: its group, 0 to groupCount - 1, numbered by their first triangle.",
+          "$ref": "#/$defs/BufferRef"
+        },
+        "areas": {
+          "description": "Float32 per group: the area of its triangles together, mm^2.",
+          "$ref": "#/$defs/BufferRef"
+        },
+        "labelPoints": {
+          "description": "Float32 x, y, z per group: a place on the group for its number, the centre of its largest triangle, in model coordinates.",
+          "$ref": "#/$defs/BufferRef"
+        },
+        "labelNormals": {
+          "description": "Float32 x, y, z per group: the unit normal of that triangle, pointing out of the body; the zero vector when no triangle of the group has an area.",
+          "$ref": "#/$defs/BufferRef"
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
     "HangResult": {
       "description": "Answer to diagnostics.hang in busy or ignoreCancel mode.",
       "type": "object",
@@ -9352,6 +11750,7 @@
             "not_initialized",
             "bad_message",
             "unknown_command",
+            "unsupported_command",
             "test_commands_disabled",
             "cancelled",
             "crash_not_triggered",
@@ -9364,6 +11763,8 @@
             "refused_structure",
             "limit_exceeded",
             "unknown_body",
+            "unsuitable_body",
+            "mesh_unreadable",
             "internal"
           ]
         },
@@ -9387,6 +11788,18 @@
           "description": "Only with newer_format: the format version the file names.",
           "type": "integer",
           "minimum": 1
+        },
+        "reason": {
+          "description": "Only with mesh_unreadable: checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles.",
+          "type": "string",
+          "enum": [
+            "checksum",
+            "truncated",
+            "syntax",
+            "notFinite",
+            "badIndex",
+            "empty"
+          ]
         }
       }
     },
@@ -9435,6 +11848,30 @@
           "$ref": "#/$defs/DiagnosticsHangCommand"
         },
         {
+          "$ref": "#/$defs/AnalysisAccessibilityCommand"
+        },
+        {
+          "$ref": "#/$defs/InspectInterferenceCommand"
+        },
+        {
+          "$ref": "#/$defs/AnalysisIsocurvesCommand"
+        },
+        {
+          "$ref": "#/$defs/AnalysisMeshFaceGroupsCommand"
+        },
+        {
+          "$ref": "#/$defs/InspectMinRadiusCommand"
+        },
+        {
+          "$ref": "#/$defs/InspectSectionPropertiesCommand"
+        },
+        {
+          "$ref": "#/$defs/InspectMeasureCommand"
+        },
+        {
+          "$ref": "#/$defs/MeshLoadCommand"
+        },
+        {
           "$ref": "#/$defs/SketchCurveOpsCommand"
         }
       ]
@@ -9479,6 +11916,30 @@
         },
         {
           "$ref": "#/$defs/EdgeCombResult"
+        },
+        {
+          "$ref": "#/$defs/MeasureResult"
+        },
+        {
+          "$ref": "#/$defs/SectionPropertiesResult"
+        },
+        {
+          "$ref": "#/$defs/InterferenceResult"
+        },
+        {
+          "$ref": "#/$defs/MinRadiusResult"
+        },
+        {
+          "$ref": "#/$defs/IsocurvesResult"
+        },
+        {
+          "$ref": "#/$defs/AccessibilityResult"
+        },
+        {
+          "$ref": "#/$defs/MeshLoadResult"
+        },
+        {
+          "$ref": "#/$defs/MeshFaceGroupsResult"
         },
         {
           "$ref": "#/$defs/HangResult"

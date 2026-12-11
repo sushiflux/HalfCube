@@ -1,0 +1,32 @@
+{
+  "$comment": "The mesh step of the timeline: a body made of the triangles of a mesh file. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "problems": [
+    { "code": "mesh_missing", "doc": "A meshImport step names a mesh the engine does not have: it was started again since the mesh was loaded, no step used the mesh for a while and the engine dropped it (mesh.load), or it never was loaded. The application sends it with mesh.load and the document again. refs: the step, then the checksum." }
+  ],
+  "documentTypes": {
+    "MeshPlacement": {
+      "doc": "Where an inserted mesh lies: its own coordinates, scaled to mm by the step's unit, moved by this vector.",
+      "fields": {
+        "x": { "ref": "Quantity", "doc": "mm." },
+        "y": { "ref": "Quantity", "doc": "mm." },
+        "z": { "ref": "Quantity", "doc": "mm." }
+      }
+    },
+    "MeshImportFeature": {
+      "include": ["TimelineStep"],
+      "doc": "Inserts a mesh file as a body made of triangles (BodyResult.kind mesh). The file itself is kept unchanged in the project file (meshes/<checksum>.bin); the step only names it. A mesh body is shown, its volume and area are measured and it is cut by a section; it is not checked for overlaps and has no distance to other things (inspect.interference, inspect.measure). It has one face and no edges or vertices, and no step that works on the faces, edges or the solid of a body takes it (reference_unsuitable).",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "meshImport" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "checksum": { "type": "string", "doc": "SHA-256 of the mesh file, 64 lowercase hex characters (meshLoadResult.checksum)." },
+        "format": { "type": "string", "enum": ["stl", "obj"], "doc": "How the file is read (mesh.load.format)." },
+        "unit": { "type": "string", "enum": ["mm", "cm", "m", "in", "ft"], "doc": "What one unit of the file's coordinates means; mesh files carry no unit of their own." },
+        "placement": { "ref": "MeshPlacement" },
+        "body": { "type": "string", "doc": "Id of the body this step creates." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["MeshImportFeature"] }
+}

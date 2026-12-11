@@ -11,7 +11,7 @@
 // - A document whose model stopped the engine twice (engine hang guard) is not put into the window; when that only shows after it
 //   was put there, or when the user cancels its first computation, it is closed again, unless it holds unsaved work (a restored
 //   backup), which stays open without bodies.
-import { isCommandError } from "../engine/errors.ts";
+import { EngineCommandError, EngineCrashedError, EngineNotRunningError, isCommandError } from "../engine/errors.ts";
 import { recalculateOpened } from "../document/expression-bindings.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
@@ -62,6 +62,12 @@ export interface AutosaveControl {
   replace(id: string, options?: { entryExists?: boolean }): Promise<void>;
 }
 
+/** The mesh files of the open document (model/meshes.ts). */
+export interface MeshFiles {
+  add(checksum: string, bytes: Uint8Array): void;
+  missingOf(doc: HalfCubeDocument): string[];
+}
+
 /** Where the page keeps the identity of the file across a reload (session storage). */
 export interface IdentityStore {
   read(): StoredIdentity | null;
@@ -88,10 +94,14 @@ export interface FileFlowDeps {
   /** Whether the engine client would refuse to compute a document (it stopped the engine twice); ModelSync.refusalFor. */
   modelGuard?: { refusalFor(document: HalfCubeDocument): Error | null };
   identity?: IdentityStore;
+  meshes?: MeshFiles;
   newRecoveryId?: () => string;
   now?: () => Date;
   log?: (line: string) => void;
 }
+
+/** After so many searches a source of mesh files that cannot be read counts as having none. */
+export const MESH_SEARCH_TRIES = 3;
 
 /** The longest side of the thumbnail in the file. */
 export const THUMBNAIL_MAX_SIDE = 512;
@@ -264,6 +274,7 @@ export class FileFlow {
         file: original ? { token: original.token, displayName: original.displayName, displayPath: original.displayPath, lastSavedAt: null } : noFile,
         dirty: true,
         recoveryId: id,
+        meshes: unpacked.meshes,
       });
       if (original?.lock === "unavailable") this.lockNotice(original.displayName);
       if (reply.originalError) this.deps.notices?.show(this.restoreOriginalNotice(reply.originalError.systemText));
@@ -295,6 +306,78 @@ export class FileFlow {
       }
       return "done";
     });
+  }
+
+  /** The search for mesh files that runs now: everyone who needs them waits for the same one. */
+  private meshSearch: Promise<boolean> | null = null;
+  /** Mesh files of this document that are neither in its backup nor in its project file. */
+  private readonly lostMeshes = new Set<string>();
+  /** How often a search ended without a clear answer (a source that could not be read). */
+  private unclearSearches = 0;
+
+  /** Whether the file was looked for in the backup and in the project file and is in neither, so writing a backup without it loses nothing. */
+  isMeshLost = (checksum: string): boolean => this.lostMeshes.has(checksum);
+
+  /**
+   * After a reload of the page the document comes back from the session, but not the files of its meshes; undo can also go back to a file that was dropped.
+   * They are in the last automatic backup of the document and in its project file: both are asked, in this order, until nothing is missing. Call it when the
+   * engine is running. True when a file came back, so the model has to be computed again. Never throws: a step whose file stays away says so itself, and its
+   * dialog can take the file again.
+   */
+  bringBackMeshes(): Promise<boolean> {
+    this.meshSearch ??= this.searchMeshes().finally(() => {
+      this.meshSearch = null;
+    });
+    return this.meshSearch;
+  }
+
+  private async searchMeshes(): Promise<boolean> {
+    const { meshes, store, bridge, engine } = this.deps;
+    if (!meshes) return false;
+    const id = this.recoveryId;
+    const missing = (): string[] => meshes.missingOf(store.getSnapshot()).filter((c) => !this.lostMeshes.has(c));
+    const before = missing();
+    if (before.length === 0) return false;
+    const { token } = this.state;
+    // A source is clear when there is none, or when it was read: what is not in it is not there. Anything else may work the next time.
+    let clear = true;
+    const sources: { name: string; read: () => Promise<Uint8Array | null> }[] = [
+      {
+        name: "Sicherung",
+        read: async () => {
+          const reply = await bridge.recovery.restore({ id, reread: true });
+          if (reply.kind !== "restored") clear = false;
+          return reply.kind === "restored" ? reply.bytes : null;
+        },
+      },
+      {
+        name: "Projektdatei",
+        read: async () => {
+          const reply = token !== null ? await bridge.open({ token }) : null;
+          if (reply !== null && reply.kind !== "opened") clear = false;
+          return reply?.kind === "opened" ? reply.bytes : null;
+        },
+      },
+    ];
+    for (const source of sources) {
+      try {
+        const bytes = await source.read();
+        if (bytes === null) continue;
+        const wanted = new Set(missing());
+        for (const mesh of (await engine.unpack(bytes)).meshes ?? []) if (wanted.has(mesh.checksum)) meshes.add(mesh.checksum, mesh.bytes);
+      } catch (error) {
+        // An engine that went away has read nothing: that is no answer, and not counted as a try either.
+        if (error instanceof EngineNotRunningError || error instanceof EngineCrashedError) return before.some((c) => !missing().includes(c));
+        if (!(error instanceof EngineCommandError)) clear = false;
+        this.log(`Netzdateien nicht aus der ${source.name} gelesen: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      if (missing().length === 0) break;
+    }
+    const left = missing();
+    // Another document was opened meanwhile: the answer is about the one before.
+    if (id !== this.recoveryId) return false;
+    if (left.length > 0 && (clear || ++this.unclearSearches >= MESH_SEARCH_TRIES)) for (const checksum of left) this.lostMeshes.add(checksum);
+    return left.length < before.length;
   }
 
   /** Deletes one recovery entry (the user chose "Verwerfen"). Shows a problem when the main process cannot. */
@@ -389,6 +472,7 @@ export class FileFlow {
     await this.replaceWith(unpacked.doc, {
       file: { token: result.token, displayName: result.displayName, displayPath: result.displayPath, lastSavedAt: validDate(unpacked.savedAt) ?? this.now() },
       dirty: false,
+      meshes: unpacked.meshes,
     });
     if (result.lock === "unavailable") this.lockNotice(result.displayName);
     return "done";
@@ -457,7 +541,7 @@ export class FileFlow {
   }
 
   /** Puts a document into the window: the old file is let go, the autosave entry of the old document goes, the new one starts. */
-  private async replaceWith(doc: HalfCubeDocument, next: { file: FileState; dirty: boolean; recoveryId?: string }): Promise<void> {
+  private async replaceWith(doc: HalfCubeDocument, next: { file: FileState; dirty: boolean; recoveryId?: string; meshes?: UnpackedDocument["meshes"] }): Promise<void> {
     const { store, bridge } = this.deps;
     const oldToken = this.state.token;
     if (oldToken !== null && oldToken !== next.file.token) {
@@ -471,10 +555,14 @@ export class FileFlow {
     // A stored value that differs from its formula is replaced by the formula's result (a file edited by hand, or written by another
     // version); the window says so quietly. The document counts as it was opened: nothing the user did.
     const opened = recalculateOpened(doc);
+    // Before the document: the model is sent to the engine as soon as it is loaded, and its meshes go first.
+    for (const mesh of next.meshes ?? []) this.deps.meshes?.add(mesh.checksum, mesh.bytes);
     store.load(opened.doc);
     if (opened.count > 0) this.host.recalculated?.(opened.count);
     if (next.dirty) store.markUnsaved();
     this.recoveryId = recoveryId;
+    this.lostMeshes.clear();
+    this.unclearSearches = 0;
     this.setState(next.file);
     this.persist();
     try {

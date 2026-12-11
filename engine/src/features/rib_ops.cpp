@@ -4,6 +4,7 @@
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/shape_tools.hpp"
+#include "naming/carry.hpp"
 
 #include <BRepAdaptor_Curve.hxx>
 #include <BRepAdaptor_Surface.hxx>
@@ -527,8 +528,7 @@ Builder::Attempt Builder::split(const Slab& slab) {
             const auto it = byName.find(nf.name);
             if (it == byName.end()) continue;
             std::vector<TopoDS_Shape> parts = it->second;
-            if (parts.size() > 1)
-                std::sort(parts.begin(), parts.end(), [](const TopoDS_Shape& x, const TopoDS_Shape& y) { return placedBefore(centreOf(x), centreOf(y)); });
+            naming::sortByPlace(parts, [](const TopoDS_Shape& s) { return centreOf(s); });
             for (std::size_t k = 0; k < parts.size(); ++k) {
                 tool.faces.push_back({nf.name + (parts.size() > 1 ? "#" + std::to_string(k + 1) : std::string()), parts[k]});
                 ++named;

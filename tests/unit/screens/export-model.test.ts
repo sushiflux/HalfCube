@@ -1,0 +1,206 @@
+// The model of the export dialog: the rows of bodies and components, the choice and its buttons, what is sent to export.run, the words of a failure;
+// and the drawn dialog as static markup (no browser in the unit tests): the two columns, the one format, the options, the checked boxes, the notice.
+import { createElement, type ComponentType } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeAll, describe, expect, it } from "vitest";
+import { createEmptyDocument } from "../../../app/src/document/create.ts";
+import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
+import { catalogues, formatMessage, lookup, type Translate } from "../../../app/src/i18n/core.ts";
+import { i18n } from "../../../app/src/i18n/runtime.ts";
+import type { ModelView } from "../../../app/src/model/editors.ts";
+import {
+  canExport,
+  chooseAll,
+  chooseNone,
+  componentState,
+  exportRows,
+  failureOf,
+  failureText,
+  fileNameOf,
+  initialDraft,
+  runParams,
+  toggleBody,
+  toggleComponent,
+  withoutMissing,
+} from "../../../app/src/screens/main/export-model.ts";
+
+const load = async <T>(path: string): Promise<T> => (await import(/* @vite-ignore */ path)) as T;
+const { ExportView } = await load<{ ExportView: ComponentType<Record<string, unknown>> }>("../../../app/src/screens/main/ExportDialog.tsx");
+
+beforeAll(() => i18n.setLanguage("de"));
+
+const de: Translate = (key, params) => formatMessage(lookup(catalogues.de, key), params);
+const en: Translate = (key, params) => formatMessage(lookup(catalogues.en, key), params);
+
+function document(): HalfCubeDocument {
+  const base = createEmptyDocument({ rootName: "Sensorgehäuse", documentId: "doc" });
+  return {
+    ...base,
+    components: [
+      { id: "root", name: "Sensorgehäuse", bodies: [{ id: "b1", name: "Deckel", createdBy: "f1", visible: true }, { id: "b2", name: "Boden", createdBy: "f2", visible: false }, { id: "b3", name: "Weg", createdBy: "f3", visible: true }] },
+      { id: "c2", name: "Antrieb", bodies: [{ id: "b4", name: "Welle", createdBy: "f4", visible: true }] },
+      { id: "c3", name: "Leer", bodies: [{ id: "b5", name: "Nie gebaut", createdBy: "f5", visible: true }] },
+    ],
+  };
+}
+const view = { bodies: ["b1", "b2", "b4"].map((id) => ({ id, preview: false })) } as unknown as ModelView;
+const rows = exportRows(document(), view);
+
+describe("the rows", () => {
+  it("are the components with the bodies the model has: a body the model lacks and a component left without one are not listed, a hidden body is, marked", () => {
+    expect(rows).toEqual([
+      { id: "root", name: "Sensorgehäuse", bodies: [{ id: "b1", name: "Deckel", hidden: false }, { id: "b2", name: "Boden", hidden: true }] },
+      { id: "c2", name: "Antrieb", bodies: [{ id: "b4", name: "Welle", hidden: false }] },
+    ]);
+  });
+});
+
+describe("the choice", () => {
+  it("starts with the first format, every body and the separator and the numbers of the language", () => {
+    expect(initialDraft(rows, "de")).toMatchObject({ format: "bom-csv", separator: "semicolon", bom: true });
+    expect([...initialDraft(rows, "de").selected]).toEqual(["b1", "b2", "b4"]);
+    expect(initialDraft(rows, "en").separator).toBe("comma");
+  });
+
+  it("takes a preselection of another dialog (format and bodies) and ignores what does not exist", () => {
+    const draft = initialDraft(rows, "de", { format: "bom-csv", bodies: ["b4", "b9"] });
+    expect([...draft.selected]).toEqual(["b4"]);
+    expect(initialDraft(rows, "de", { format: "obj" as never }).format).toBe("bom-csv");
+  });
+
+  it("a body toggles; a component toggles all its bodies (all chosen: none, otherwise all) and shows the state of its bodies", () => {
+    let draft = initialDraft(rows, "de");
+    const root = rows[0]!;
+    expect(componentState(root, draft.selected)).toBe("on");
+    draft = toggleBody(draft, "b1");
+    expect(componentState(root, draft.selected)).toBe("mixed");
+    draft = toggleComponent(draft, root);
+    expect(componentState(root, draft.selected)).toBe("on");
+    draft = toggleComponent(draft, root);
+    expect(componentState(root, draft.selected)).toBe("off");
+    expect([...draft.selected]).toEqual(["b4"]);
+    draft = toggleBody(draft, "b4");
+    expect(draft.selected.size).toBe(0);
+  });
+
+  it("All and None, and nothing chosen cannot be exported", () => {
+    const draft = chooseNone(initialDraft(rows, "de"));
+    expect(canExport(draft, rows)).toBe(false);
+    expect(canExport(toggleBody(draft, "b2"), rows)).toBe(true);
+    expect([...chooseAll(draft, rows).selected]).toEqual(["b1", "b2", "b4"]);
+    expect(canExport(initialDraft([], "de"), [])).toBe(false);
+  });
+
+  it("drops a body that went away while the dialog was open, and keeps the draft itself when nothing went", () => {
+    const draft = initialDraft(rows, "de");
+    expect(withoutMissing(draft, rows)).toBe(draft);
+    const fewer = exportRows(document(), { bodies: [{ id: "b1", preview: false }] } as unknown as ModelView);
+    expect([...withoutMissing(draft, fewer).selected]).toEqual(["b1"]);
+  });
+});
+
+describe("what export.run gets", () => {
+  it("the chosen bodies in the order of the rows, the file name, and the CSV options; a path never", () => {
+    const draft = { ...toggleBody(initialDraft(rows, "en"), "b2"), bom: false };
+    expect(runParams(draft, rows, "Teil-BOM.csv")).toEqual({ format: "bom-csv", bodies: ["b1", "b4"], fileName: "Teil-BOM.csv", separator: "comma", bom: false });
+    expect(Object.keys(runParams(draft, rows, "x.csv"))).not.toContain("path");
+  });
+});
+
+describe("failures", () => {
+  const written = { code: "HC-EXPORT-002", systemCode: "EACCES", systemText: "EACCES: permission denied, open 'D:\\Teile\\a.csv'", path: "D:\\Teile\\a.csv" };
+
+  it("a refused write becomes its code, path and system text; any other answer of the command becomes HC-EXPORT-006", () => {
+    expect(failureOf({ code: "refused", message: "m", details: { reason: "write_failed", exportError: written } })).toMatchObject({ code: "HC-EXPORT-002", path: "D:\\Teile\\a.csv", systemCode: "EACCES" });
+    expect(failureOf({ code: "refused", message: "big", details: { reason: "too_large", size: 20_000_000, maxSize: 16_777_216 } })).toMatchObject({ code: "HC-EXPORT-006", cause: "tooLarge", size: 20_000_000 });
+    expect(failureOf({ code: "internal", message: "boom" })).toMatchObject({ code: "HC-EXPORT-006", cause: "other", message: "boom" });
+    // A made-up error object of the page is not taken for a write error.
+    expect(failureOf({ code: "refused", message: "m", details: { reason: "write_failed", exportError: { code: "HC-FILE-001" } } })).toMatchObject({ code: "HC-EXPORT-006" });
+  });
+
+  it("the words name the file, say what it means and keep path and system text for the details; the same for German and English", () => {
+    const failure = failureOf({ code: "refused", message: "m", details: { reason: "write_failed", exportError: written } });
+    const text = failureText(de, "de", failure);
+    expect(text).toMatchObject({ code: "HC-EXPORT-002", headline: "a.csv konnte nicht exportiert werden: Keine Schreibrechte" });
+    expect(text.details.map((b) => b.text)).toEqual([expect.stringContaining("Du darfst an dieser Stelle nicht schreiben"), "Datei: D:\\Teile\\a.csv", `Systemmeldung: EACCES – ${written.systemText}`]);
+    expect(failureText(en, "en", failure).headline).toBe("a.csv could not be exported: No permission to write");
+    for (const code of ["HC-EXPORT-001", "HC-EXPORT-002", "HC-EXPORT-003", "HC-EXPORT-004", "HC-EXPORT-005", "HC-EXPORT-006"] as const) {
+      const words = failureText(de, "de", { code, path: "C:\\a\\b.csv", systemText: "x" });
+      expect(words.headline).not.toBe("");
+      expect(words.details.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("a failure before anything was written has no file name and says why", () => {
+    const text = failureText(de, "de", failureOf({ code: "refused", message: "m", details: { reason: "too_large", size: 20 * 1024 * 1024, maxSize: 16 * 1024 * 1024 } }));
+    expect(text.headline).toBe("Der Export konnte nicht vorbereitet werden");
+    expect(text.details[0]?.text).toContain("20 MiB");
+    expect(text.details[0]?.text).toContain("16 MiB");
+  });
+
+  it("the file name of a path in either style", () => {
+    expect(fileNameOf("D:\\Teile\\a.csv")).toBe("a.csv");
+    expect(fileNameOf("/home/a.csv")).toBe("a.csv");
+    expect(fileNameOf("a.csv")).toBe("a.csv");
+  });
+});
+
+describe("the drawn dialog", () => {
+  const actions = Object.fromEntries(["onFormat", "onBody", "onComponent", "onAll", "onNone", "onSeparator", "onBom", "onRetry"].map((k) => [k, () => undefined]));
+  const props = { rows, draft: initialDraft(rows, "de"), fileName: "Sensorgehäuse-Stueckliste.csv", busy: false, savedName: null, failure: null, actions };
+  const render = (extra: Record<string, unknown> = {}) => renderToStaticMarkup(createElement(ExportView, { ...props, ...extra }));
+
+  it("has two columns: the one format with its extension and description, and the components with their bodies and counts", () => {
+    const html = render();
+    expect(html).toContain("Stückliste (CSV)");
+    expect(html).toContain(".csv");
+    expect(html).toContain("Tabelle mit Material und Masse");
+    expect(html).toContain('role="radiogroup"');
+    expect(html).toContain('aria-checked="true"');
+    expect(html).toContain("Körper und Komponenten");
+    expect(html).toContain("Sensorgehäuse");
+    expect(html).toContain("Deckel");
+    expect(html).toContain("2 von 2");
+    expect(html).toContain("1 von 1");
+    expect(html).toContain("3 von 3 Körpern gewählt");
+  });
+
+  it("lists no geometry format, not even disabled, and no hint about further formats", () => {
+    const html = render();
+    for (const name of ["3MF", "STL", "OBJ", "STEP", "IGES"]) expect(html).not.toContain(name);
+    expect(html).not.toContain("Weitere Formate");
+  });
+
+  it("marks a hidden body, offers the separators with the chosen one, the byte order mark and the suggested file name", () => {
+    const html = render();
+    expect(html).toContain("ausgeblendet");
+    expect(html).toContain("Optionen für Stückliste (CSV)");
+    for (const word of ["Semikolon ;", "Komma ,", "Tabulator"]) expect(html).toContain(word);
+    expect(html).toMatch(/data-testid="export-separator-semicolon"[^>]*aria-checked="true"|aria-checked="true"[^>]*data-testid="export-separator-semicolon"/);
+    expect(html).toContain("UTF-8 mit Kennung");
+    expect(html).toContain("Sensorgehäuse-Stueckliste.csv");
+  });
+
+  it("shows the state of a component's box as mixed and the message when nothing is chosen", () => {
+    const some = render({ draft: toggleBody(initialDraft(rows, "de"), "b1") });
+    expect(some).toContain('aria-checked="mixed"');
+    expect(some).toContain("2 von 3 Körpern gewählt");
+    const none = render({ draft: chooseNone(initialDraft(rows, "de")) });
+    expect(none).toContain("Wähle mindestens einen Körper");
+    expect(none).toContain('role="alert"');
+  });
+
+  it("says that it waits for the save dialog, reports the saved file, and shows a failure as a notice with its code and a retry button", () => {
+    expect(render({ busy: true })).toContain("Der Speichern-Dialog des Systems ist offen");
+    expect(render({ savedName: "a.csv" })).toContain("Gespeichert: a.csv");
+    const failure = failureText(de, "de", failureOf({ code: "refused", message: "m", details: { reason: "write_failed", exportError: { code: "HC-EXPORT-004", systemCode: "EBUSY", systemText: "EBUSY", path: "D:\\a.csv" } } }));
+    const html = render({ failure });
+    expect(html).toContain("a.csv konnte nicht exportiert werden: Datei in Benutzung");
+    expect(html).toContain("HC-EXPORT-004");
+    expect(html).toContain("Erneut versuchen");
+  });
+
+  it("says that there are no bodies when the model has none", () => {
+    expect(render({ rows: [], draft: initialDraft([], "de") })).toContain("Es gibt noch keine Körper");
+  });
+});

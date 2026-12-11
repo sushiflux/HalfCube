@@ -14,6 +14,8 @@ export class EngineCommandError extends Error {
   readonly limit: LimitDetail | undefined;
   /** newer_format only: the format version the file names. */
   readonly fileFormat: number | undefined;
+  /** mesh_unreadable only: what is wrong with the file. */
+  readonly reason: ErrorMessage["reason"];
 
   constructor(message: ErrorMessage, requestId: number) {
     super(message.message);
@@ -24,6 +26,7 @@ export class EngineCommandError extends Error {
     this.requestId = requestId;
     this.limit = message.limit;
     this.fileFormat = message.fileFormat;
+    this.reason = message.reason;
   }
 }
 

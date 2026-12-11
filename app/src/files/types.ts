@@ -11,6 +11,8 @@
 import { branding } from "../branding.ts";
 
 export const IPC_FILES_OPEN = `${branding.slug}:files-open`;
+/** Choosing a mesh file to insert (STL, OBJ): reads it and nothing more; no token, no lock. */
+export const IPC_FILES_OPEN_MESH = `${branding.slug}:files-open-mesh`;
 export const IPC_FILES_SAVE = `${branding.slug}:files-save`;
 export const IPC_FILES_RELEASE = `${branding.slug}:files-release`;
 /** Main process to page: "may this window close?" (carries a request id). */
@@ -46,6 +48,8 @@ export type FileErrorCode =
    * is not computed again (engine hang guard). Not opened, closed again, or (a restored backup) kept open without bodies.
    */
   | "HC-FILE-007"
+  /** The chosen mesh file is neither an STL nor an OBJ file by its extension; nothing was read. */
+  | "HC-FILE-008"
   /** Saving failed: no space left on the target drive (or the quota is used up). */
   | "HC-FILE-010"
   /** Saving failed: no permission to write (also a read-only file, folder or drive). */
@@ -140,6 +144,22 @@ export type FileOpenResult =
   | { kind: "locked"; token: string; displayName: string; displayPath: string; holder: LockHolder }
   | { kind: "error"; error: FileError };
 
+/** File extensions of the mesh files that can be inserted, without the dot; each is also the name of its format. */
+export const MESH_FILE_FORMATS = ["stl", "obj"] as const;
+export type MeshFileFormat = (typeof MESH_FILE_FORMATS)[number];
+
+export interface MeshOpenRequest {
+  labels?: DialogLabels;
+}
+
+export type MeshOpenResult =
+  /** The bytes of the file the user chose. The format follows its extension; whether the content is that format is for the engine to find out. */
+  | { kind: "opened"; displayName: string; format: MeshFileFormat; bytes: Uint8Array }
+  /** The user closed the dialog without choosing a file. */
+  | { kind: "cancelled" }
+  /** The file could not be read (HC-FILE-001), is too large (HC-FILE-002), or has neither extension (HC-FILE-008). */
+  | { kind: "error"; error: FileError };
+
 export interface FileSaveRequest {
   /** The token of the file to save to; null for a document that was never saved (a dialog asks for the file). */
   token: string | null;
@@ -222,6 +242,11 @@ export interface RecoveryRestoreRequest {
   token?: string;
   /** Take over the lock of someone else on the original file. Needs the token of a "locked" answer. */
   force?: boolean;
+  /**
+   * Only the bytes of the entry this window wrote itself, after a reload of the page: the files of the document's meshes are in it and nowhere else. Nothing
+   * about the entry or the original file changes. Not together with the other fields; the entry of anyone else is refused.
+   */
+  reread?: boolean;
   /** Restore as "Unbenannt" without touching the original file (the user declined at the lock warning). */
   ignoreOriginal?: boolean;
 }
@@ -268,6 +293,8 @@ export interface RecoveryBridge {
 /** The file calls of the desktop bridge. */
 export interface FilesBridge {
   open(request?: FileOpenRequest): Promise<FileOpenResult>;
+  /** Asks for a mesh file to insert and reads it. The page gets its bytes and its name, never a path, and nothing keeps hold of the file. */
+  openMesh(request?: MeshOpenRequest): Promise<MeshOpenResult>;
   save(request: FileSaveRequest): Promise<FileSaveResult>;
   /** Lets go of a token and removes the lock file when no other token holds it. Unknown tokens are ignored. */
   release(token: string): Promise<void>;

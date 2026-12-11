@@ -30,6 +30,14 @@ export const fieldLooks = ["dimension", "tag"] as const;
  */
 export type FieldLook = (typeof fieldLooks)[number];
 
+export const measureLooks = ["ruler", "dimension", "leader"] as const;
+/**
+ * How the measure tool draws its result in the view: "ruler" (default; a neutral line with round foot points and the value
+ * on it, the numbers in a palette), "dimension" (a drawing-style dimension line, the result in a strip at the bottom) or
+ * "leader" (a thin accent line with ring foot points and a card on a leader line). Applies at once.
+ */
+export type MeasureLook = (typeof measureLooks)[number];
+
 export const wheelZoomModes = ["down-out", "down-in"] as const;
 /** Which way the mouse wheel zooms: "down-out" = wheel down zooms out (default), "down-in" = wheel down zooms in. */
 export type WheelZoomSetting = (typeof wheelZoomModes)[number];
@@ -59,6 +67,8 @@ export interface UiSettings extends GraphicsSettings {
   sketchFill: SketchFillMode;
   sketchColour: SketchColourMode;
   fieldLook: FieldLook;
+  /** The look of the measure tool's result in the view (settings dialog, tab "view"). */
+  measureLook: MeasureLook;
   /**
    * "on": finishing a sketch first sets the constraints its geometry says (the command "Abhängigkeiten automatisch setzen", as a step of its own
    * that can be undone). Default "off". A stored value that is neither is read as the default, so settings written before this one existed need no migration.
@@ -88,6 +98,7 @@ export const defaultSettings: UiSettings = {
   sketchFill: "band",
   sketchColour: "green",
   fieldLook: "dimension",
+  measureLook: "ruler",
   sketchAutoOnFinish: "off",
   updateCheck: "start",
   inputDevice: "mouse",
@@ -108,6 +119,7 @@ const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
   sketchFill: sketchFillModes,
   sketchColour: sketchColourModes,
   fieldLook: fieldLooks,
+  measureLook: measureLooks,
   sketchAutoOnFinish: onOffValues,
   updateCheck: updateCheckModes,
   inputDevice: inputDevices,

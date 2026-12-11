@@ -1,0 +1,15 @@
+{
+  "$comment": "The command that hands the engine a mesh file. The step that makes a body of it is meshImport (protocol/parts/solid/mesh-import.json). A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "commands": {
+    "mesh.load": {
+      "doc": "Reads a mesh file (STL binary or ASCII, OBJ) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles).",
+      "payloadIn": { "doc": "The bytes of the mesh file, as named by file." },
+      "fields": {
+        "format": { "type": "string", "enum": ["stl", "obj"], "doc": "stl: binary or ASCII, told apart by the content. obj: only the points (v) and faces (f) are read; faces with more than three corners are cut into triangles." },
+        "file": { "ref": "BufferRef", "doc": "The file inside the payload; at most maxMeshBytes." },
+        "checksum": { "type": "string", "optional": true, "doc": "SHA-256 of the file bytes the caller expects, 64 lowercase hex characters; other bytes are mesh_unreadable (reason checksum). Absent: the engine works it out (meshLoadResult.checksum)." }
+      },
+      "reply": "meshLoadResult"
+    }
+  }
+}

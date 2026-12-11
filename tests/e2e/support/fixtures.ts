@@ -17,6 +17,11 @@ export interface AppUnderTest {
   errors: string[];
   /** Opens the app. `search` is the query string with its "?", e.g. "?demo=gallery&lang=de". Starts with nothing stored. */
   open(search?: string): Promise<void>;
+  /**
+   * Ends the page that is open and everything it still computes, with the storage kept: afterwards nothing but the test writes to it. A test that
+   * puts something into the storage of the next page calls it first.
+   */
+  leave(): Promise<void>;
   /** The URL of a file of the build (the harness page), for page.goto. */
   url(path: string): string;
   /** Sets the width of the page (window) in CSS pixels; returns the width the page really has. */
@@ -92,14 +97,36 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
       emulation ??= await page.context().newCDPSession(page);
       await emulation.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 0, mobile: false });
     };
+    // A test (or helper) that opens its own DevTools session and sets a device-metrics override there (the inspect and screenshot specs: 1280 x 800 at scale 2)
+    // would otherwise leave that override behind for the next test of this worker: the page keeps reporting 1280 px however narrow the window is made, so a
+    // later "960 px" test sees innerWidth 1280. Every session the test opens is therefore ended with the test, which removes what it overrode.
+    const context = page.context();
+    const opened: CDPSession[] = [];
+    const originalNewSession = context.newCDPSession.bind(context);
+    context.newCDPSession = async (target) => {
+      const session = await originalNewSession(target);
+      opened.push(session);
+      return session;
+    };
+    // page.emulateMedia is a page-wide override that outlives the test (and every navigation): a test that asked for reduced motion would make the
+    // camera of every later test of this worker turn at once. It is cleared before a test starts and after it ended.
+    const clearMediaOverrides = () => page.emulateMedia({ reducedMotion: null }).catch(() => undefined);
+    await clearMediaOverrides();
     const origin = "app://halfcube";
     const handle: AppUnderTest = {
       page,
       electron,
       description,
       errors,
+      // A plain text file of the build: a page of the same origin (the same storage) that runs no code.
+      leave: async () => {
+        await page.goto(`${origin}/licenses/halfcube-license.txt`);
+      },
       open: async (search = "") => {
-        // The window is shared by the tests of this worker: every test starts with nothing stored and the default size.
+        // The window is shared by the tests of this worker: every test starts with nothing stored and the default size. The page of the test before
+        // is left first. It may still be computing an edit, and the program stores the working document with every edit: stored after the
+        // clearing, the document of that test would come back in this one, with another camera, so clicks would miss the view.
+        await handle.leave();
         await page.evaluate(() => {
           localStorage.clear();
           sessionStorage.clear();
@@ -121,7 +148,11 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
         await provide(handle);
         await attachScreenshot(page);
       } finally {
+        await clearMediaOverrides();
         await emulation?.detach().catch(() => undefined);
+        for (const session of opened) await session.detach().catch(() => undefined);
+        // Back to the context's own method for the next test of the worker (it patches again).
+        delete (context as { newCDPSession?: unknown }).newCDPSession;
       }
     });
   },

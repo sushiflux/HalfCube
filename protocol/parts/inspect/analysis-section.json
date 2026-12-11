@@ -1,0 +1,46 @@
+{
+  "$comment": "The section analysis entry of the document and the command that computes its exact values. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "SectionTarget": {
+      "doc": "What a section cuts: every body of one component or every visible body. There is no list of bodies: what belongs to the target is cut as a whole.",
+      "union": { "tag": "kind", "variants": ["ComponentSurfaceTarget", "AllBodiesSurfaceTarget"] }
+    },
+    "FreeSectionPlane": {
+      "doc": "A section plane that is bound to no geometry.",
+      "fields": {
+        "kind": { "type": "string", "const": "free" },
+        "point": { "ref": "Vec3", "doc": "A point of the plane, mm." },
+        "normal": { "ref": "Vec3", "doc": "Not the zero vector. Readers normalise it, so it need not be a unit vector." }
+      }
+    },
+    "SectionPlane": {
+      "doc": "The plane a section starts from: an origin plane (normals as OriginPlaneRef), the plane of a constructionPlane step, a plane of a coordinate system, a planar face of a body (its plane, the normal pointing out of the material), or a free plane. A reference the current model does not resolve (the step is gone, the face is no longer planar) is kept and shown as missing; no other plane takes its place.",
+      "union": { "tag": "kind", "variants": ["OriginPlaneRef", "ConstructionGeomRef", "CoordinateSystemPlaneRef", "BodyFaceGeomRef", "FreeSectionPlane"] }
+    },
+    "SectionAnalysis": {
+      "doc": "A section: the view cuts the target at a plane, hides one side and closes the cut with caps. Nothing of the model is changed. The plane lies offset mm along its normal from SectionPlane; the side the normal points to is hidden, with flip the other one. At most one section is visible at a time. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "section" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. At most one section entry is visible." },
+        "target": { "ref": "SectionTarget" },
+        "plane": { "ref": "SectionPlane" },
+        "offset": { "type": "number", "minimum": "-maxModelExtentMm", "maximum": "maxModelExtentMm", "doc": "Distance of the cut from plane along its normal, mm." },
+        "flip": { "type": "boolean", "doc": "true: hide the side the normal points away from." },
+        "showCap": { "type": "boolean", "doc": "Close the cut bodies with cap faces." }
+      }
+    }
+  },
+  "commands": {
+    "inspect.sectionProperties": {
+      "doc": "The exact area and centre of the section of bodies of the last model.sync with a plane, per body. Numbers only: the view draws the caps from its own mesh. A mesh body is measured on its triangles.",
+      "fields": {
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies the last model.sync built (otherwise unknown_body), each once and at least one (otherwise bad_message)." },
+        "plane": { "ref": "InspectPlane" }
+      },
+      "reply": "sectionPropertiesResult"
+    }
+  },
+  "unionVariants": { "Analysis": ["SectionAnalysis"] }
+}

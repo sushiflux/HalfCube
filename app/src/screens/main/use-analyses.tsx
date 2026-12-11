@@ -2,27 +2,28 @@
 // gives the 3D view what to draw, runs the commands of the menu, the node "Analysen" and the properties, and turns a failure into the
 // status line or our own dialog. The rules for what is asked and drawn are in analysis-content.ts (pure); this file wires them to React,
 // the engine link and the 3D view.
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
+import { analysisOf } from "../../analyses/registry.ts";
+import { AnalysisRequests } from "../../analyses/requests.ts";
+import { rulesOf } from "../../analyses/rules.ts";
+import type { AnalysisRowsProps } from "../../analyses/ui-types.ts";
+import { analysisUiOf } from "../../analyses/ui-registry.ts";
 import type { CommandError } from "../../commands/index.ts";
 import { analysesOf, nextAnalysisName, MAX_ANALYSES } from "../../document/index.ts";
-import { curveElements } from "../../document/sketch-elements.ts";
-import type { Analysis, CombTarget, HalfCubeDocument, SketchFeature, SurfaceTarget } from "../../document/types.ts";
-import type { AnalysisSettingsPatch } from "../../document/index.ts";
-import { EngineCommandError } from "../../engine/errors.ts";
+import type { Analysis, HalfCubeDocument } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
-import { isNamedBy, type ModelView } from "../../model/index.ts";
+import type { ModelView } from "../../model/index.ts";
 import { useConfirm } from "../../ui/Confirm.tsx";
 import { displayLook } from "../../viewport/display-style.ts";
 import type { DisplayStyle, EntityRef, Viewport } from "../../viewport/index.ts";
 import type { ValueRange } from "../../viewport/analysis-math.ts";
-import { AnalysisStore, BuildMemo, buildAnalysisContent, planRequests, sameContent, type BuiltAnalysis } from "./analysis-content.ts";
+import { AnalysisStore, BuildMemo, buildAnalysisContent, planRequests, sameContent, type BuiltAnalysis, type EntryStatus } from "./analysis-content.ts";
 import type { AnalysisContent } from "../../viewport/index.ts";
-import { combSketches, defaultTargetFor, firstCurveTarget, firstEdgeTarget, summarizeTarget, toggleInTarget, type PickMode } from "./analysis-model.ts";
+import { combSketches, defaultTargetFor, summarizeTarget, type PickMode } from "./analysis-model.ts";
 import type { AnalysesNodeProps, AnalysisMenuState, AnalysisOutcome, AnalysisPropertiesProps } from "./analyses-node-props.ts";
 import type { Failure } from "./report.tsx";
 import type { StatusMessage } from "./use-status-line.ts";
-import { entityNumber } from "./view-bridge.ts";
 
 export interface AnalysesOptions {
   model: HalfCubeModelImpl;
@@ -35,12 +36,18 @@ export interface AnalysesOptions {
   report: (failure: Failure) => Promise<void>;
   /** The timeline step of the sketch that is selected, or null: a new comb starts on it. */
   selectedSketchId: string | null;
+  /** What is selected in the 3D view: a kind may start on it. */
+  selectionRef?: RefObject<readonly EntityRef[]>;
+  /** Asked before something is chosen in the view for an entry: ends what takes the clicks now; false (said in the status line) when that cannot be ended. */
+  beginPick?: () => boolean;
 }
 
-/** What the legend shows: the colour bar of the curvature map that is selected, or else the first one that is shown. */
+/** What the legend shows: the colour bar of the entry that is selected, or else of the first one that is shown and has one. */
 export interface LegendModel {
-  entry: Extract<Analysis, { kind: "curvatureMap" }>;
+  entry: Analysis;
   range: ValueRange;
+  status: EntryStatus;
+  doc: HalfCubeDocument;
 }
 
 export interface AnalysesState {
@@ -48,10 +55,14 @@ export interface AnalysesState {
   /** The properties of the selected entry, or null while none is selected. */
   properties: AnalysisPropertiesProps | null;
   legend: LegendModel | null;
+  /** What the kind of the selected entry draws over the 3D view (an arrow to drag), or null. */
+  overlay: ReactNode;
   /** The "Analyse" menu: where it is open (null: closed), what each entry of it can do now. */
   menuAnchor: DOMRect | null;
   openMenu: (anchor: DOMRect) => void;
   closeMenu: () => void;
+  /** Ends choosing in the view for the selected entry: something else takes the clicks. */
+  endPick: () => void;
   create: (kind: Analysis["kind"]) => Promise<void>;
   /** Why a kind cannot be created now, or null. */
   unavailable: (kind: Analysis["kind"]) => string | null;
@@ -63,13 +74,7 @@ export interface AnalysesState {
 
 const EMPTY: BuiltAnalysis = { content: { surfaces: [], combs: [] }, statuses: new Map(), ranges: new Map() };
 
-/** The engine's error as the window words it: unknown_body gets its own text, everything else the generic one with the engine's message. */
-function engineFailure(error: unknown): { code: string; message: string } {
-  if (error instanceof EngineCommandError) return { code: error.code, message: error.message };
-  return { code: "internal", message: error instanceof Error ? error.message : String(error) };
-}
-
-export function useAnalyses({ model, doc, modelView, viewport, display, onDisplay, show, report, selectedSketchId }: AnalysesOptions): AnalysesState {
+export function useAnalyses({ model, doc, modelView, viewport, display, onDisplay, show, report, selectedSketchId, selectionRef, beginPick }: AnalysesOptions): AnalysesState {
   const { t, language } = useI18n();
   const confirm = useConfirm();
   const commands = model.commands;
@@ -82,58 +87,32 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
   const [menu, setMenu] = useState<AnalysisMenuState | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<DOMRect | null>(null);
   const [pickMode, setPickMode] = useState<PickMode | null>(null);
+  // Settings the view shows but the document does not have yet (a value that is being dragged). They belong to the entry as it was: any change of it ends them.
+  const [preview, setPreview] = useState<{ entry: Analysis; patch: object } | null>(null);
 
   // ---- the engine's answers ---------------------------------------------------------------------------------------------------
   // One store of the answers for the life of the window; `version` counts the answers that came in, so a render reads them again.
   const [store] = useState(() => new AnalysisStore());
   const [memo] = useState(() => new BuildMemo());
   const [version, bump] = useReducer((n: number) => n + 1, 0);
-  const lastRevision = useRef(-1);
+  const requests = useMemo(() => new AnalysisRequests(model.analysis, store, bump), [model, store]);
 
   useEffect(() => {
     // Nothing is asked while the engine is still building (its answer would be for the state before) or a dialog previews a step.
     if (modelView.purpose !== "commit" || modelView.pending) return;
-    // A new model gives a failed request another chance (an engine that restarted knows its bodies again).
-    if (modelView.revision !== lastRevision.current) {
-      lastRevision.current = modelView.revision;
-      store.forgetFailures();
-    }
-    const plan = planRequests(doc, modelView);
-    for (const want of plan.surfaces) {
-      if (store.surface(want.key)) continue;
-      store.setSurface(want.key, { state: "loading" });
-      model.analysis.surface(want.request).then(
-        (value) => {
-          store.setSurface(want.key, { state: "ready", value });
-          bump();
-        },
-        (error: unknown) => {
-          store.setSurface(want.key, { state: "failed", ...engineFailure(error) });
-          bump();
-        },
-      );
-    }
-    for (const want of plan.combs) {
-      if (store.comb(want.key)) continue;
-      store.setComb(want.key, { state: "loading" });
-      model.analysis.comb({ edges: want.edges, teeth: want.teeth }).then(
-        (value) => {
-          store.setComb(want.key, { state: "ready", value });
-          bump();
-        },
-        (error: unknown) => {
-          store.setComb(want.key, { state: "failed", ...engineFailure(error) });
-          bump();
-        },
-      );
-    }
-    store.keepOnly(new Set(plan.surfaces.map((w) => w.key)), new Set(plan.combs.map((w) => w.key)));
-  }, [doc, modelView, model, store]);
+    requests.update(planRequests(doc, modelView), modelView.revision);
+  }, [doc, modelView, requests]);
 
   // ---- what the 3D view draws -------------------------------------------------------------------------------------------------
   const shaded = displayLook(display).faces === "shaded";
+  const shownDoc = useMemo<HalfCubeDocument>(
+    () => (preview && analysesOf(doc).includes(preview.entry) ? { ...doc, analyses: analysesOf(doc).map((a) => (a === preview.entry ? { ...a, ...preview.patch } : a)) } : doc),
+    [doc, preview],
+  );
   // `version` is not read inside: it makes the memo run again when an answer has come in (the store is one object that changes inside).
-  const built = useMemo<BuiltAnalysis>(() => (version >= 0 ? buildAnalysisContent(doc, modelView, store, { shaded }, memo) : EMPTY), [doc, modelView, shaded, version, store, memo]);
+  // What a kind writes into what it draws (a card beside a mark) follows the language of the window.
+  const locale = useMemo(() => ({ t, decimalComma }), [t, decimalComma]);
+  const built = useMemo<BuiltAnalysis>(() => (version >= 0 ? buildAnalysisContent(shownDoc, modelView, store, { shaded, locale }, memo) : EMPTY), [shownDoc, modelView, shaded, locale, version, store, memo]);
   // While a dialog previews a step the bodies are the preview's: what is drawn of the analysis stays as it was.
   const previewing = modelView.purpose === "preview";
   // The view is told only when something it draws changed: a commit that touches something else leaves the same surfaces and lines.
@@ -179,18 +158,22 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
   const unavailable = useCallback(
     (kind: Analysis["kind"]): string | null => {
       if (analysesOf(doc).length >= MAX_ANALYSES) return t("main.analysis.full", { limit: MAX_ANALYSES });
-      if (kind === "curvatureComb" && defaultTargetFor(kind, doc, modelView, selectedSketchId) === null) return t("main.analysis.noCombTarget");
-      return null;
+      const { noTarget } = analysisOf(kind);
+      return noTarget && defaultTargetFor(kind, doc, modelView, selectedSketchId) === null ? t(noTarget) : null;
     },
     [doc, modelView, selectedSketchId, t],
   );
 
   const create = useCallback(
     async (kind: Analysis["kind"]) => {
-      const target = defaultTargetFor(kind, model.document.getSnapshot(), modelView, selectedSketchId);
+      const now = model.document.getSnapshot();
+      const selection = selectionRef?.current ?? [];
+      const target = defaultTargetFor(kind, now, modelView, selectedSketchId, selection);
       if (!target) return;
-      const name = nextAnalysisName(analysesOf(model.document.getSnapshot()), kind, t(`main.analysis.kind.${kind}`));
-      const answer = await commands.run("analysis.add", { kind, name, target }, { source: "ui" });
+      const descriptor = analysisOf(kind);
+      const name = nextAnalysisName(analysesOf(now), kind, t(descriptor.entryName ?? `main.analysis.kind.${kind}`));
+      const settings = descriptor.startSettings?.({ doc: now, view: modelView, selectedSketchId, selection });
+      const answer = await commands.run("analysis.add", { kind, name, target, ...(settings ? { settings } : {}) }, { source: "ui" });
       if (!answer.ok) {
         failed(answer.error, t("main.errors.analysisAddTitle"), "HC-MAIN-019");
         return;
@@ -198,9 +181,17 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       const { analysis, hidden } = answer.result as { analysis: Analysis; hidden: string[] };
       setExpanded(true);
       setSelectedId(analysis.id);
-      show({ text: hidden.length > 0 ? t("main.analysis.addedHiding", { name: analysis.name, hidden: hidden.map(nameOf).join(", ") }) : t("main.analysis.added", { name: analysis.name }), tone: "info" });
+      show({ text: hidden.length > 0 ? t(isCut(kind) ? "main.analysis.cutAddedHiding" : "main.analysis.addedHiding", { name: analysis.name, hidden: hidden.map(nameOf).join(", ") }) : t("main.analysis.added", { name: analysis.name }), tone: "info" });
     },
-    [commands, model, modelView, selectedSketchId, failed, show, t, nameOf, setExpanded, setSelectedId],
+    [commands, model, modelView, selectedSketchId, selectionRef, failed, show, t, nameOf, setExpanded, setSelectedId],
+  );
+
+  const tellHidden = useCallback(
+    (id: string, hidden: readonly string[]) => {
+      const entry = analysesOf(model.document.getSnapshot()).find((a) => a.id === id);
+      if (entry && hidden.length > 0) show({ text: t(isCut(entry.kind) ? "main.analysis.cutShownHiding" : "main.analysis.shownHiding", { name: entry.name, hidden: hidden.map(nameOf).join(", ") }), tone: "info" });
+    },
+    [model, nameOf, show, t],
   );
 
   const setVisible = useCallback(
@@ -211,10 +202,10 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
           return;
         }
         const { hidden } = answer.result as { hidden: string[] };
-        if (hidden.length > 0) show({ text: t("main.analysis.shownHiding", { name: nameOf(id), hidden: hidden.map(nameOf).join(", ") }), tone: "info" });
+        tellHidden(id, hidden);
       });
     },
-    [commands, failed, nameOf, show, t],
+    [commands, failed, nameOf, tellHidden, t],
   );
 
   const rename = useCallback(
@@ -259,43 +250,56 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
   // An entry that is gone (undo, a new document) takes its properties, its rename and its pick mode with it.
   const selected = selectedId ? (entries.find((a) => a.id === selectedId) ?? null) : null;
   const renaming = renamingId !== null && entries.some((a) => a.id === renamingId) ? renamingId : null;
-  const pick = selected ? pickMode : null;
+  const pick = selected && pickMode !== null ? pickMode : null;
+  const picking = selected && pick !== null ? (analysisOf(selected.kind).picks?.[pick] ?? null) : null;
 
-  // ---- picking faces, edges and curves for the target of the selected entry --------------------------------------------------
-  const selectedRef = useRef(selected);
-  const viewRef = useRef(modelView);
+  const setSettings = useCallback(
+    async (entry: Analysis, patch: object): Promise<AnalysisOutcome> => {
+      const answer = await commands.run("analysis.setSettings", { id: entry.id, settings: patch }, { source: "ui" });
+      return answer.ok ? "done" : failed(answer.error, t("main.errors.analysisSettingsTitle", { name: entry.name }), "HC-MAIN-019");
+    },
+    [commands, failed, t],
+  );
+
+  const setTarget = useCallback(
+    async (entry: Analysis, target: Analysis["target"]): Promise<AnalysisOutcome> => {
+      const answer = await commands.run("analysis.setTarget", { id: entry.id, target }, { source: "ui" });
+      if (!answer.ok) return failed(answer.error, t("main.errors.analysisTargetTitle", { name: entry.name }), "HC-MAIN-019");
+      tellHidden(entry.id, (answer.result as { hidden: string[] }).hidden);
+      return "done";
+    },
+    [commands, failed, t, tellHidden],
+  );
+
+  // One thing takes the clicks of the view at a time: what the window runs is ended first, and the window ends this when it starts something.
+  const endPick = useCallback(() => setPickMode(null), [setPickMode]);
+  const changePick = useCallback(
+    (mode: PickMode | null) => {
+      if (mode === null || (beginPick?.() ?? true)) setPickMode(mode);
+    },
+    [beginPick, setPickMode],
+  );
+
+  // ---- what is chosen with clicks in the 3D view for the selected entry: the picks of its kind ---------------------------------
+  const world = useRef({ selected, view: modelView, doc });
   useEffect(() => {
-    selectedRef.current = selected;
-    viewRef.current = modelView;
-  }, [selected, modelView]);
-  const docRef = useRef(doc);
-  useEffect(() => {
-    docRef.current = doc;
-  }, [doc]);
+    world.current = { selected, view: modelView, doc };
+  }, [selected, modelView, doc]);
 
   useEffect(() => {
-    if (!viewport || !pick) return;
-    viewport.setPickKinds(pick === "faces" ? ["face"] : pick === "edges" ? ["edge"] : ["sketch"]);
+    if (!viewport || !picking) return;
+    viewport.setPickKinds([...picking.kinds]);
     const off = viewport.on("pick", (hit) => {
-      const entry = selectedRef.current;
-      if (!entry || !hit) return;
-      const view = viewRef.current;
-      const ref = hit.ref;
-      let target: SurfaceTarget | CombTarget | null = null;
-      if (ref.kind === "face" && pick === "faces") {
-        const body = view.bodies.find((b) => b.id === ref.bodyId && !b.preview);
-        const face = body?.faces[ref.faceId];
-        if (face) target = toggleInTarget(entry, { faces: { body: ref.bodyId, face: face.name } });
-      } else if (ref.kind === "edge" && pick === "edges") {
-        const body = view.bodies.find((b) => b.id === ref.bodyId && !b.preview);
-        const edge = body?.edges[ref.edgeId];
-        if (edge) target = toggleInTarget(entry, { edges: { body: ref.bodyId, edge: edge.name } });
-      } else if (ref.kind === "sketch" && pick === "curves") {
-        const step = docRef.current.timeline.find((f): f is SketchFeature => f.type === "sketch" && f.id === ref.sketchId);
-        const curve = step && curveElements(step.sketch).find((c) => c.kind !== "text" && entityNumber(c.id) === ref.entityId);
-        if (curve) target = toggleInTarget(entry, { curve: { sketch: ref.sketchId, id: curve.id } });
+      const { selected: entry, ...ctx } = world.current;
+      const change = entry && hit ? picking.choose(ctx, entry, hit.ref) : null;
+      if (!entry || !change) return;
+      if ("refused" in change) {
+        show({ text: t(change.refused), tone: "warning" });
+        return;
       }
-      if (target) void commands.run("analysis.setTarget", { id: entry.id, target }, { source: "ui" });
+      if ("target" in change) void setTarget(entry, change.target);
+      else void setSettings(entry, change.settings);
+      if (picking.once) setPickMode(null);
     });
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -310,30 +314,12 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       viewport.setSelection([]);
       viewport.setHover(null);
     };
-  }, [viewport, pick, commands]);
+  }, [viewport, picking, setTarget, setSettings, show, t]);
 
   // The chosen elements are marked in the view while the pick mode is on.
   useEffect(() => {
-    if (!viewport || !pick || !selected) return;
-    const refs: EntityRef[] = [];
-    const t0 = selected.target;
-    if (t0.kind === "faces") {
-      for (const f of t0.faces) {
-        const body = modelView.bodies.find((b) => b.id === f.body && !b.preview);
-        const at = body ? body.faces.findIndex((x) => isNamedBy(x, f.face)) : -1;
-        if (at >= 0) refs.push({ kind: "face", bodyId: f.body, faceId: at });
-      }
-    } else if (t0.kind === "edges") {
-      for (const e of t0.edges) {
-        const body = modelView.bodies.find((b) => b.id === e.body && !b.preview);
-        const at = body ? body.edges.findIndex((x) => isNamedBy(x, e.edge)) : -1;
-        if (at >= 0) refs.push({ kind: "edge", bodyId: e.body, edgeId: at });
-      }
-    } else if (t0.kind === "sketchCurves") {
-      for (const id of t0.curves) refs.push({ kind: "sketch", sketchId: t0.sketch, entityId: entityNumber(id) });
-    }
-    viewport.setSelection(refs);
-  }, [viewport, pick, selected, modelView]);
+    if (viewport && picking && selected) viewport.setSelection(picking.marked({ doc, view: modelView }, selected));
+  }, [viewport, picking, selected, doc, modelView]);
 
   // ---- what the tree and the properties get -------------------------------------------------------------------------------------
   const detailOf = useCallback(
@@ -344,6 +330,8 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
           return s.name;
         case "allBodies":
           return t("main.analysis.detail.all");
+        case "bodies":
+          return t("main.analysis.detail.bodies", { count: s.count });
         case "faces":
           return t("main.analysis.detail.faces", { count: s.count });
         case "edges":
@@ -414,46 +402,51 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
       entry: selected,
       status: built.statuses.get(selected.id) ?? { state: "empty", missing: 0 },
       doc,
+      view: modelView,
       sketches: combSketches(doc),
       shaded,
       onShowShaded: () => onDisplay("shadedEdges"),
       decimalComma,
-      onSettings: async (patch: AnalysisSettingsPatch) => {
-        const answer = await commands.run("analysis.setSettings", { id: selected.id, settings: patch }, { source: "ui" });
-        return answer.ok ? "done" : failed(answer.error, t("main.errors.analysisSettingsTitle", { name: selected.name }), "HC-MAIN-019");
-      },
-      onTarget: async (target) => {
-        const answer = await commands.run("analysis.setTarget", { id: selected.id, target }, { source: "ui" });
-        if (!answer.ok) return failed(answer.error, t("main.errors.analysisTargetTitle", { name: selected.name }), "HC-MAIN-019");
-        const { hidden } = answer.result as { hidden: string[] };
-        if (hidden.length > 0) show({ text: t("main.analysis.shownHiding", { name: selected.name, hidden: hidden.map(nameOf).join(", ") }), tone: "info" });
-        return "done";
-      },
+      onSettings: (patch) => setSettings(selected, patch),
+      onTarget: (target) => setTarget(selected, target),
+      onPreview: (patch) => setPreview(patch && { entry: selected, patch }),
+      onRecompute: () => requests.recompute(),
       pickMode: pick,
-      onPickMode: setPickMode,
-      startTargets: { edges: firstEdgeTarget(modelView), curves: firstCurveTarget(doc) },
+      onPickMode: changePick,
     };
-  }, [selected, built.statuses, doc, modelView, shaded, decimalComma, commands, failed, t, show, nameOf, onDisplay, pick, setPickMode]);
+  }, [requests, selected, built.statuses, doc, modelView, shaded, decimalComma, setSettings, setTarget, onDisplay, pick, changePick, setPreview]);
 
-  // The legend belongs to a visible curvature map: the selected one, otherwise the first that is shown.
+  // The legend belongs to a visible entry whose kind has one: the selected one, otherwise the first that is shown. Its limits are those the colours are
+  // drawn with, also while a value is being typed.
   const legend = useMemo<LegendModel | null>(() => {
-    const visibleMaps = entries.filter((a): a is Extract<Analysis, { kind: "curvatureMap" }> => a.kind === "curvatureMap" && a.visible && built.ranges.has(a.id));
-    const entry = visibleMaps.find((a) => a.id === selected?.id) ?? visibleMaps[0];
-    return entry && shaded ? { entry, range: built.ranges.get(entry.id)! } : null;
-  }, [entries, built.ranges, selected, shaded]);
+    const withBar = analysesOf(shownDoc).filter((a) => a.visible && built.ranges.has(a.id) && analysisUiOf(a.kind)?.Legend);
+    const entry = withBar.find((a) => a.id === selected?.id) ?? withBar[0];
+    return entry && shaded ? { entry, range: built.ranges.get(entry.id)!, status: built.statuses.get(entry.id)!, doc: shownDoc } : null;
+  }, [shownDoc, built.ranges, built.statuses, selected, shaded]);
 
   return {
     node,
     properties,
     legend,
+    overlay: viewport && properties && selected?.visible && rulesOf(selected.kind).ready ? <ActiveOverlay key={selected.id} {...properties} viewport={viewport} /> : null,
     menuAnchor,
     openMenu: setMenuAnchor,
     closeMenu: () => setMenuAnchor(null),
+    endPick,
     create,
     unavailable,
     setVisible,
     built,
   };
+}
+
+/** Whether the kind cuts the view; the status line then says that one cut is shown at a time instead of speaking of colours. */
+const isCut = (kind: Analysis["kind"]): boolean => rulesOf(kind).shows === "cut";
+
+/** What the kind of the selected entry draws over the view while the entry is shown. */
+function ActiveOverlay(props: AnalysisRowsProps & { viewport: Viewport }) {
+  const Active = analysisUiOf(props.entry.kind)?.Active;
+  return Active ? <Active {...props} /> : null;
 }
 
 /** Gives the focus back to the row of an entry once the field in it is gone. */

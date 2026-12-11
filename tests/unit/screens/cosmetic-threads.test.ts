@@ -24,7 +24,7 @@ describe("cosmeticThreadsOf", () => {
   it("gives one item per thread of a cosmetic thread step, in the engine's units and order", () => {
     const items = cosmeticThreadsOf(doc(thread("t1", false)), [status("t1", { threads: [geometry(), geometry({ internal: true, length: 5 })] })]);
     expect(items).toHaveLength(2);
-    expect(items[0]).toEqual({ stepId: "t1", origin: [1, 2, 3], direction: [0, 0, 1], length: 12, majorDiameter: 8, minorDiameter: 6.4, internal: false });
+    expect(items[0]).toEqual({ stepId: "t1", origin: [1, 2, 3], direction: [0, 0, 1], length: 12, majorDiameter: 8, minorDiameter: 6.4, internal: false, bodyId: "b1" });
     expect(items[1]).toMatchObject({ internal: true, length: 5 });
   });
 

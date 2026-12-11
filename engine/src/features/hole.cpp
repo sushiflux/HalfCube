@@ -1,8 +1,9 @@
 // The hole step: simple, counterbored and countersunk holes at points of a sketch or at two distances
 // from the edges of a planar face, blind or through all, cut into one body. Each hole is a tool body turned from a profile
-// (features/hole_ops.hpp) and cut from the body with combine, one after the other; the step changes the body it names and ends
+// (features/hole_ops.hpp) and cut from the body, one after the other (features/combine_many.hpp); the step changes the body it names and ends
 // nothing. The standard a size was taken from and the cosmetic thread are stored with the step and change no geometry.
 #include "features/body_operation.hpp"
+#include "features/combine_many.hpp"
 #include "features/combine_ops.hpp"
 #include "features/feature.hpp"
 #include "features/geom_ref.hpp"
@@ -259,42 +260,54 @@ public:
         if (!target) throw EngineError(protocol::err::kInternal, what + ": body " + f.body + " vanished between resolving and building.");
 
         const hole::Spec spec = specOf(f);
-        model::BodyShape current = target->shape;
+        const auto labelOf = [&](std::size_t i) {
+            const hole::Site& site = sites.sites[i];
+            return what + (sites.sites.size() > 1 || site.name != "face" ? " (hole at " + site.name + ")" : std::string());
+        };
+        // The tools up to the first that cannot be made. What is wrong with it is said only when every hole before it could be cut: a problem
+        // belongs to the first hole that has one.
         std::vector<model::BodyShape> tools;
-        std::optional<protocol::StepCheck> check;
-        for (const hole::Site& site : sites.sites) {
-            const std::string label = what + (sites.sites.size() > 1 || site.name != "face" ? " (hole at " + site.name + ")" : std::string());
+        std::optional<StepOutcome> noTool;
+        for (std::size_t i = 0; i < sites.sites.size() && !noTool; ++i) {
+            const hole::Site& site = sites.sites[i];
+            const std::string label = labelOf(i);
             // A hole through all reaches past the far side of the body as it was before the step, so every hole is as long as the others.
             const double through = spec.throughAll ? hole::throughLength(target->shape.shape, site, spec) : 0.0;
             hole::ToolBuild built = hole::buildTool(spec, site, through, f.id, label, ctx.cancelled());
-            if (!built.body) return failed(built.problem ? *built.problem : makeProblem(protocol::problem::kKernelFailed, label + ": the tool of the hole could not be built."));
+            if (!built.body) {
+                noTool = failed(built.problem ? *built.problem : makeProblem(protocol::problem::kKernelFailed, label + ": the tool of the hole could not be built."));
+                break;
+            }
             const ToolCheck toolCheck = checkTool(*built.body, built.expect, label, ctx.cancelled());
-            if (toolCheck.problem) return failed(*toolCheck.problem, toolCheck.check);
-            if (const auto reach = model::extentBeyondLimit(built.body->shape)) return failed(extentProblem(label, f.id, *reach));
-
+            if (toolCheck.problem) noTool = failed(*toolCheck.problem, toolCheck.check);
+            else if (const auto reach = model::extentBeyondLimit(built.body->shape)) noTool = failed(extentProblem(label, f.id, *reach));
+            else tools.push_back(std::move(*built.body));
+        }
+        InTurn cut = combineInTurn(target->shape, tools, CombineOp::Cut, Misses::Stop, [&](std::size_t i) {
             CombineParams p;
             p.step = f.id;
             p.targetId = f.body;
-            p.label = label + " (cut from body " + f.body + ")";
+            p.label = labelOf(i) + " (cut from body " + f.body + ")";
             p.toolWhat = "the hole";
             p.cancelled = ctx.cancelled();
-            CombineOutcome cut = combine(current, *built.body, CombineOp::Cut, p);
-            if (cut.problem) return failed(std::move(*cut.problem), std::move(cut.check));
-            if (!cut.body) throw EngineError(protocol::err::kInternal, p.label + ": the combine gave neither a body nor a problem.");
-            if (cut.unchanged)
-                return failed(makeProblem(protocol::problem::kCutMisses,
-                                          label + ": the hole does not reach into body " + f.body + ", so it would remove nothing; move the hole onto the body or check which way it is drilled.",
-                                          {f.body}),
-                              std::move(cut.check));
-            check = std::move(cut.check);
-            current = std::move(*cut.body);
-            tools.push_back(std::move(*built.body));
-        }
+            return p;
+        }, ctx.inTurn());
+        if (cut.problem) return failed(std::move(*cut.problem), std::move(cut.check));
+        if (cut.stoppedAt)
+            return failed(makeProblem(protocol::problem::kCutMisses,
+                                      labelOf(*cut.stoppedAt) + ": the hole does not reach into body " + f.body +
+                                          ", so it would remove nothing; move the hole onto the body or check which way it is drilled.",
+                                      {f.body}),
+                          std::move(cut.check));
+        if (noTool) return std::move(*noTool);
+        if (!cut.body) throw EngineError(protocol::err::kInternal, what + ": no hole was cut and none failed.");
+        model::BodyShape current = std::move(*cut.body);
         if (const auto reach = model::extentBeyondLimit(current.shape)) return failed(extentProblem(what, f.body, *reach));
 
         StepOutcome out;
         out.status.state = "ok";
-        out.status.check = std::move(check);
+        out.status.check = std::move(cut.check);
+        out.together = cut.together;
         out.bodies.emplace_back(f.body, std::move(current));
         // The tools of the holes, for patterns and mirrors of this step.
         auto data = std::make_shared<ToolBodyData>();

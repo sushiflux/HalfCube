@@ -3,6 +3,7 @@
 // plus on the node). The decisions are in use-analyses.tsx and analysis-model.ts; this file only draws and forwards.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { analysisOf } from "../../analyses/registry.ts";
 import { analysisNameIssue, MAX_ANALYSIS_NAME_LENGTH } from "../../document/index.ts";
 import type { Analysis } from "../../document/types.ts";
 import { useT } from "../../i18n/runtime.ts";
@@ -17,8 +18,6 @@ import { usePopover } from "./ViewPopovers.tsx";
 
 type RowKeyDown = (event: KeyboardEvent<HTMLDivElement>) => void;
 const stop = (event: MouseEvent) => event.stopPropagation();
-
-export const kindGlyph: Record<Analysis["kind"], GlyphName> = { zebra: "fnZebra", curvatureMap: "fnCurvatureMap", curvatureComb: "fnComb" };
 
 // ---- the node ------------------------------------------------------------------------------------------------------------------
 
@@ -38,7 +37,7 @@ export function AnalysesNodeRow({ row, node, onKeyDown, onActivate }: { row: Tre
       onClick={onActivate}
       onKeyDown={onKeyDown}
       style={{ paddingLeft: 10 + row.depth * 18 }}
-      className="relative flex h-7 cursor-pointer items-center gap-1.5 bg-transparent pr-1.5 text-[13px] font-medium whitespace-nowrap hover:bg-surface-2"
+      className="relative flex h-7 cursor-pointer items-center gap-1.5 bg-transparent pr-2 text-[13px] font-medium whitespace-nowrap hover:bg-surface-2"
     >
       <button
         type="button"
@@ -137,20 +136,22 @@ export function AnalysisRow({ row, node, tabbable, onKeyDown, onToggleEye }: { r
       }}
       style={{ paddingLeft: 10 + row.depth * 18 }}
       className={cx(
-        "group relative flex h-7 cursor-pointer items-center gap-1.5 pr-1.5 text-[13px] font-medium whitespace-nowrap",
+        "group relative flex h-7 cursor-pointer items-center gap-1.5 pr-2 text-[13px] font-medium whitespace-nowrap",
         selected ? "bg-primary-soft before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[3px] before:bg-primary before:content-['']" : "hover:bg-surface-2",
       )}
     >
       <span aria-hidden="true" className="inline-block size-[18px]" />
       <span className={cx("text-[17px]", selected ? "text-fg" : "text-muted")}>
-        <Glyph name={kindGlyph[entry.kind]} />
+        <Glyph name={analysisOf(entry.kind).glyph} />
       </span>
       {renaming ? (
         <RenameField key={entry.id} node={node} id={entry.id} name={entry.name} />
       ) : (
-        <span className={cx("min-w-0 flex-1 overflow-hidden", !entry.visible && "text-muted")}>
-          {entry.name}
-          {row.detail ? <small className="ml-1.5 text-[11px] font-medium text-muted">{row.detail}</small> : null}
+        // The name and what it points at share the room the trailing controls leave: when they do not fit, the target is cut with an ellipsis first (its shrink factor
+        // is far the larger one), then the name; neither runs under the eye or the scrollbar.
+        <span className="flex min-w-0 flex-1 items-baseline gap-1.5" data-testid="analysis-row-label">
+          <span className={cx("min-w-0 shrink truncate", !entry.visible && "text-muted")}>{entry.name}</span>
+          {row.detail ? <small data-testid="analysis-row-detail" className="min-w-0 shrink-[1000] truncate text-[11px] font-medium text-muted">{row.detail}</small> : null}
         </span>
       )}
       {problem ? (

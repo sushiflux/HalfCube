@@ -3,8 +3,9 @@
 // schema check (types, enums, numeric limits, which target kinds an entry kind has) comes first and is done by validate.ts; these
 // run on a document that passed it. Also the numbering helper for new entries. The texts here are technical (English, like every
 // document check); the window words what the user sees itself.
-import { isStructuralGap, resolveCombTarget, resolveSurfaceTarget } from "./analysis-targets.ts";
-import type { TargetGap } from "./analysis-targets.ts";
+import { allAnalysisRules, rulesOf } from "../analyses/rules.ts";
+import type { AnalysisKind } from "../analyses/types.ts";
+import { isStructuralGap, type TargetGap } from "./analysis-resolve.ts";
 import type { Analysis, HalfCubeDocument } from "./types.ts";
 
 /** A sanity limit on the list, like the one on views: the list is read back into memory whole. */
@@ -16,8 +17,10 @@ export const MAX_ANALYSIS_NAME_LENGTH = 80;
 /** Ids of entries: the kind letter a and a number from the document counter. */
 export const ANALYSIS_ID_PATTERN = /^a\d+$/;
 
-/** The kinds in the order the "Analyse" menu lists them. */
-export const ANALYSIS_KINDS = ["zebra", "curvatureMap", "curvatureComb"] as const satisfies readonly Analysis["kind"][];
+/** The kinds the user can make, in the order the "Analyse" menu lists them (the kinds whose ready.ts says so). */
+export const ANALYSIS_KINDS: readonly AnalysisKind[] = allAnalysisRules()
+  .filter((r) => r.ready)
+  .map((r) => r.kind);
 
 /** The analyses of the document (an empty list for a document without any). */
 export const analysesOf = (doc: HalfCubeDocument): readonly Analysis[] => doc.analyses ?? [];
@@ -62,25 +65,12 @@ export function analysisIssues(doc: HalfCubeDocument, analysis: Analysis, path: 
   else if (nameIssue === "too_long") add("name", `${path}.name is ${analysis.name.length} characters long; a name has at most ${MAX_ANALYSIS_NAME_LENGTH}.`);
   if (!ANALYSIS_ID_PATTERN.test(analysis.id)) add("settings", `${path}.id "${analysis.id}" is not an analysis id (the letter a and a number).`);
 
-  if (analysis.kind === "curvatureMap" && !(analysis.range.min < analysis.range.max)) {
-    add("settings", `${path}.range.min (${analysis.range.min}) must be less than range.max (${analysis.range.max}).`);
-  }
-  // The maximum curvature is never negative, so its colour bar runs from 0 (or the stored minimum, when that is above 0) up to range.max.
-  if (analysis.kind === "curvatureMap" && analysis.curvature === "max" && !(analysis.range.max > 0)) {
-    add("settings", `${path}.range.max (${analysis.range.max}) must be greater than 0 for the maximum curvature, which is never negative.`);
-  }
-
+  const rules = rulesOf(analysis.kind);
+  for (const text of rules.settingIssues?.(analysis, path) ?? []) add("settings", text);
+  // The schema already ties each kind to its own target kinds (a zebra never has edges), so only empty lists and the references are left to check.
   const at = `${path}.target`;
-  const target = analysis.target;
-  if (target.kind === "faces" && target.faces.length === 0) add("target", `${at}.faces must name at least one face.`);
-  if (target.kind === "edges" && target.edges.length === 0) add("target", `${at}.edges must name at least one edge.`);
-  if (target.kind === "sketchCurves" && target.curves.length === 0) add("target", `${at}.curves must name at least one curve.`);
-  // The schema already ties each kind to its own target kinds (a zebra never has edges), so only the references are left to check.
-  if (analysis.kind === "curvatureComb") {
-    for (const gap of resolveCombTarget(doc, analysis.target).gaps) if (isStructuralGap(gap)) add("target", gapText(gap, at));
-  } else {
-    for (const gap of resolveSurfaceTarget(doc, analysis.target).gaps) add("target", gapText(gap, at));
-  }
+  for (const text of rules.targets.listIssues(analysis.target, at)) add("target", text);
+  for (const gap of rules.targets.gaps(doc, analysis.target)) if (isStructuralGap(gap)) add("target", gapText(gap, at));
   return out;
 }
 

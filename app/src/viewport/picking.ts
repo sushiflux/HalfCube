@@ -67,26 +67,34 @@ export interface MeshHit {
   t: number;
 }
 
-/** The nearest triangle of an indexed mesh the ray meets. Linear in the triangle count; callers test the box first. */
-export function rayMesh(ray: Ray, positions: Float32Array, indices: Uint32Array): MeshHit | null {
+/** The part of a ray that counts: the distances along it from `from` on and before `to`. */
+export interface RayRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+export const WHOLE_RAY: RayRange = { from: 0, to: Infinity };
+
+/** The nearest triangle of an indexed mesh the ray meets. Linear in the triangle count; callers test the box first, and a large mesh has a tree (mesh-tree.ts). */
+export function rayMesh(ray: Ray, positions: Float32Array, indices: Uint32Array, range: RayRange = WHOLE_RAY): MeshHit | null {
   let best: MeshHit | null = null;
   const triangles = indices.length / 3;
   for (let t = 0; t < triangles; t++) {
     const i0 = indices[t * 3]! * 3, i1 = indices[t * 3 + 1]! * 3, i2 = indices[t * 3 + 2]! * 3;
     const hit = rayTriangle(ray, positions[i0]!, positions[i0 + 1]!, positions[i0 + 2]!, positions[i1]!, positions[i1 + 1]!, positions[i1 + 2]!, positions[i2]!, positions[i2 + 1]!, positions[i2 + 2]!);
-    if (hit !== null && (best === null || hit < best.t)) best = { triangle: t, t: hit };
+    if (hit !== null && hit >= range.from && hit < range.to && (best === null || hit < best.t)) best = { triangle: t, t: hit };
   }
   return best;
 }
 
 /** Every triangle of an indexed mesh the ray meets, nearest first (the hits of "Durch auswählen"). Linear in the triangle count. */
-export function rayMeshAll(ray: Ray, positions: Float32Array, indices: Uint32Array): MeshHit[] {
+export function rayMeshAll(ray: Ray, positions: Float32Array, indices: Uint32Array, range: RayRange = WHOLE_RAY): MeshHit[] {
   const hits: MeshHit[] = [];
   const triangles = indices.length / 3;
   for (let t = 0; t < triangles; t++) {
     const i0 = indices[t * 3]! * 3, i1 = indices[t * 3 + 1]! * 3, i2 = indices[t * 3 + 2]! * 3;
     const hit = rayTriangle(ray, positions[i0]!, positions[i0 + 1]!, positions[i0 + 2]!, positions[i1]!, positions[i1 + 1]!, positions[i1 + 2]!, positions[i2]!, positions[i2 + 1]!, positions[i2 + 2]!);
-    if (hit !== null) hits.push({ triangle: t, t: hit });
+    if (hit !== null && hit >= range.from && hit < range.to) hits.push({ triangle: t, t: hit });
   }
   return hits.sort((a, b) => a.t - b.t);
 }

@@ -4,31 +4,59 @@
 import type { EngineClient } from "../engine/client.ts";
 import { MAX_HISTORY_BYTES, MAX_THUMBNAIL_BYTES, PAYLOAD_ALIGNMENT } from "../engine/generated/protocol.ts";
 import type { HalfCubeDocument } from "../document/types.ts";
+import { meshesNamedBy } from "../model/meshes.ts";
 import { withCurrentFormat } from "../document/create.ts";
 import { serializeDocument } from "../document/validate.ts";
 
 const alignUp = (n: number): number => Math.ceil(n / PAYLOAD_ALIGNMENT) * PAYLOAD_ALIGNMENT;
 
+/** Where the mesh files of a document are (model/meshes.ts), by their checksum. */
+export type MeshFileSource = (checksum: string) => Uint8Array | undefined;
+
+/** The document names mesh files that are not there: packed without them it would lose them for good, so it is not packed. */
+export class MeshFileMissing extends Error {
+  /** The names of the steps whose file is missing. */
+  readonly steps: readonly string[];
+  constructor(steps: readonly string[]) {
+    super(`The mesh files of these steps are not available: ${steps.join(", ")}.`);
+    this.name = "MeshFileMissing";
+    this.steps = steps;
+  }
+}
+
 /**
  * Packs the document as it is at the moment of the call (the history text is made before the first await). Throws with a
  * complete cause when the history or the thumbnail exceeds the protocol limits, when the engine refuses or is not running
- * (the engine's own error), or when its answer is not a container. The thumbnail may be left out (autosave). A document of an older format version is written with the current one.
+ * (the engine's own error), when a mesh file it names is not there (MeshFileMissing), or when its answer is not a container. The thumbnail may be left out (autosave). A document of an older format version is written with the current one.
  */
-export async function packDocument(client: Pick<EngineClient, "request">, doc: HalfCubeDocument, thumbnail?: Uint8Array): Promise<Uint8Array> {
+export async function packDocument(client: Pick<EngineClient, "request">, doc: HalfCubeDocument, thumbnail?: Uint8Array, meshFile: MeshFileSource = () => undefined): Promise<Uint8Array> {
   const history = new TextEncoder().encode(serializeDocument(withCurrentFormat(doc)));
   if (history.byteLength > MAX_HISTORY_BYTES) throw new Error(`The document history has ${history.byteLength} bytes; at most ${MAX_HISTORY_BYTES} bytes can be saved.`);
   if (thumbnail && thumbnail.byteLength > MAX_THUMBNAIL_BYTES) throw new Error(`The thumbnail has ${thumbnail.byteLength} bytes; at most ${MAX_THUMBNAIL_BYTES} bytes are allowed.`);
 
-  const thumbnailOffset = alignUp(history.byteLength);
-  const payload = new Uint8Array(thumbnail ? thumbnailOffset + thumbnail.byteLength : history.byteLength);
-  payload.set(history, 0);
-  if (thumbnail) payload.set(thumbnail, thumbnailOffset);
+  const parts: { offset: number; bytes: Uint8Array }[] = [];
+  let length = 0;
+  const place = (bytes: Uint8Array): { offset: number; byteLength: number } => {
+    const offset = alignUp(length);
+    parts.push({ offset, bytes });
+    length = offset + bytes.byteLength;
+    return { offset, byteLength: bytes.byteLength };
+  };
+  const historyRef = place(history);
+  const thumbnailRef = thumbnail ? place(thumbnail) : undefined;
+  const checksums = [...new Set(meshesNamedBy(doc).map((m) => m.checksum))];
+  const missing = checksums.filter((c) => meshFile(c) === undefined);
+  if (missing.length > 0) throw new MeshFileMissing(doc.timeline.flatMap((f) => (f.type === "meshImport" && missing.includes(f.checksum) ? [f.name] : [])));
+  const meshes = checksums.map((checksum) => ({ checksum, data: place(meshFile(checksum)!) }));
+  const payload = new Uint8Array(length);
+  for (const part of parts) payload.set(part.bytes, part.offset);
 
   const { message, payload: answer } = await client.request(
     {
       type: "document.pack",
-      history: { offset: 0, byteLength: history.byteLength },
-      ...(thumbnail ? { thumbnail: { offset: thumbnailOffset, byteLength: thumbnail.byteLength } } : {}),
+      history: historyRef,
+      ...(thumbnailRef ? { thumbnail: thumbnailRef } : {}),
+      ...(meshes.length > 0 ? { meshes } : {}),
     },
     { payload: payload.buffer },
   ).reply;

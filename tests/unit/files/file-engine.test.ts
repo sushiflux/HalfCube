@@ -33,6 +33,31 @@ describe("opening a document of an older format version", () => {
   });
 });
 
+describe("the mesh files of an opened document", () => {
+  const answer = (meshes: unknown) => {
+    const history = new TextEncoder().encode(JSON.stringify(document(rectangle(3))));
+    const payload = new Uint8Array(history.byteLength + 5);
+    payload.set(history);
+    payload.set([1, 2, 3, 4, 5], history.byteLength);
+    const client = {
+      hello: { documentFormat: DOCUMENT_FORMAT },
+      request: () => ({ id: 1, reply: Promise.resolve({ message: { history: { offset: 0, byteLength: history.byteLength }, meshes }, payload: payload.buffer }) }),
+    };
+    return { engine: createFileEngine(() => client as never), at: history.byteLength };
+  };
+
+  it("come as copies of their own, so the answer is not kept", async () => {
+    const { at } = answer([]);
+    const { meshes } = await answer([{ checksum: "a", data: { offset: at, byteLength: 2 } }, { checksum: "b", data: { offset: at + 2, byteLength: 3 } }]).engine.unpack(new Uint8Array([1]));
+    expect(meshes?.map((m) => [m.checksum, [...m.bytes], m.bytes.buffer.byteLength])).toEqual([["a", [1, 2], 2], ["b", [3, 4, 5], 3]]);
+  });
+
+  it("a place outside the answer is refused", async () => {
+    const { at } = answer([]);
+    await expect(answer([{ checksum: "a", data: { offset: at, byteLength: 6 } }]).engine.unpack(new Uint8Array([1]))).rejects.toThrow("outside");
+  });
+});
+
 describe("packing a document of an older format version", () => {
   it("sends the history with the current format, so the engine (which packs only the current version) accepts it", async () => {
     const sent: string[] = [];

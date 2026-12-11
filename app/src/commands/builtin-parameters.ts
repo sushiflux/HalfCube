@@ -6,6 +6,7 @@ import { setModelValue, type ModelValueResult } from "../document/model-values.t
 import { setParameterComment, setParameterFavorite, type ParameterNoteResult } from "../document/parameters.ts";
 import { branding } from "../branding.ts";
 import { refusedDetails } from "./common.ts";
+import { askForDialog, type DialogAnswer, type DialogRequest } from "./dialog-request.ts";
 import { fail, failParams, type AvailabilityContext, type CommandRegistry, type Unavailable } from "./registry.ts";
 import { boolean, object, quantityInput, quantityText, string } from "./params.ts";
 
@@ -13,17 +14,11 @@ import { boolean, object, quantityInput, quantityText, string } from "./params.t
 export const OPEN_PARAMETERS_EVENT = `${branding.slug}:open-parameters`;
 
 /** What travels with the event: the window sets handled when it opened the dialog, or refused when it cannot (and says why). */
-export interface OpenParametersRequest {
-  handled: boolean;
-  refused?: string;
-}
+export type OpenParametersRequest = DialogRequest;
 
-/** Asks the main window to open the parameter dialog. ok: false says why none opened (no window listens, or a function holds the preview). */
-export function requestParametersDialog(): { ok: true } | { ok: false; reason: string } {
-  if (typeof window === "undefined") return { ok: false, reason: "No main window is listening." };
-  const detail: OpenParametersRequest = { handled: false };
-  window.dispatchEvent(new CustomEvent<OpenParametersRequest>(OPEN_PARAMETERS_EVENT, { detail }));
-  return detail.handled ? { ok: true } : { ok: false, reason: detail.refused ?? "No main window is listening." };
+/** Asks the main window to open the parameter dialog. ok: false says why none opened (no window listens, or a dialog or a function holds the preview). */
+export function requestParametersDialog(): DialogAnswer {
+  return askForDialog<OpenParametersRequest>(OPEN_PARAMETERS_EVENT, { handled: false });
 }
 
 const needsParameters = (ctx: AvailabilityContext): true | Unavailable =>

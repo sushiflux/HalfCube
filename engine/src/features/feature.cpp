@@ -10,9 +10,10 @@ namespace hc::features {
 std::string StepContext::stateKey(const std::string& body) const {
     if (const auto s = this->body(body)) return shortHash(s->stepKey);
     // A body that is not there: "-", with the step that ended it when one did. A step that needs the body then fails with
-    // body_ended or upstream_failed (missingBodyProblem), and its key must change when that cause changes, so the cache
+    // body_ended, reference_unsuitable or upstream_failed (missingBodyProblem), and its key must change when that cause changes, so the cache
     // never answers with the other problem.
     if (const auto by = endedBy(body)) return "- ended " + *by;
+    if (isMeshBody(body)) return "- mesh";
     return "-";
 }
 
@@ -99,6 +100,10 @@ protocol::Problem missingBodyProblem(const StepContext& ctx, const std::string& 
                            what + " " + uses + " " + body + ", which was ended by step " + *by +
                                " before this step: it is no longer in the result. Choose another body, or change step " + *by + ".",
                            {body, *by});
+    if (ctx.isMeshBody(body))
+        return makeProblem(protocol::problem::kReferenceUnsuitable,
+                           what + " " + uses + " " + body + ", which is a mesh body: it is made of triangles and has no faces, edges or solid a step can work on. Choose another body.",
+                           {body});
     const std::string& creator = ctx.creatorOf(body);
     return makeProblem(protocol::problem::kUpstreamFailed, what + " " + uses + " " + body + ", which its step " + creator + " did not build.", {creator});
 }

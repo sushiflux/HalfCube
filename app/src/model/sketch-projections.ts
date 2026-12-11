@@ -2,6 +2,7 @@
 // source before it is projected, finding which projection a projected element came from (the engine tags every element with it,
 // protocol ProjectedOrigin), and undoing the link of one source ("Verknüpfung lösen"): its curves and points become own geometry of the
 // sketch, held where they are by fix constraints, and every constraint that named them names the copy. Pure functions, tested in Node.
+import { meshBodyIds } from "../document/analysis-resolve.ts";
 import { bodiesBefore } from "../document/extrude-input.ts";
 import type { HalfCubeDocument, ProjectionSource, SketchFeature, SketchProjection } from "../document/types.ts";
 import type { ProjectedGeometry, ProjectedPoint } from "../engine/generated/protocol.ts";
@@ -33,9 +34,11 @@ export function sameProjections(a: readonly SketchProjection[] | undefined, b: r
 
 /**
  * Why a source cannot be projected into the sketch featureId, or null: its body must be made by a step before the sketch (the engine
- * reads the bodies as the steps before the sketch left them; a later body would be a reference from the future).
+ * reads the bodies as the steps before the sketch left them; a later body would be a reference from the future), and it must have exact edges and
+ * faces, which a mesh body has not, wherever its step is.
  */
-export function projectionRefusal(doc: HalfCubeDocument, featureId: string, source: ProjectionSource): "projectLate" | null {
+export function projectionRefusal(doc: HalfCubeDocument, featureId: string, source: ProjectionSource): "projectLate" | "projectMesh" | null {
+  if (meshBodyIds(doc).has(sourceBody(source))) return "projectMesh";
   return bodiesBefore(doc, featureId).includes(sourceBody(source)) ? null : "projectLate";
 }
 

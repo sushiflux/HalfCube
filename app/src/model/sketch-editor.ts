@@ -618,7 +618,7 @@ export class SketchEditorImpl implements SketchEditor {
 
   /**
    * "Projizieren" and "Schnittmenge": brings the sources into the sketch as fixed geometry (model/sketch-projections.ts, addSources), as ONE
-   * undo step. The engine works out what they give before anything is committed: a body made at or after the sketch (projectLate), a source
+   * undo step. The engine works out what they give before anything is committed: a body made at or after the sketch (projectLate), a mesh body (projectMesh), a source
    * that gives nothing new (projectNothing), or a sketch the engine refuses with them (too much projected geometry) changes nothing. A source
    * projected already in the same way is left alone.
    */
@@ -628,7 +628,10 @@ export class SketchEditorImpl implements SketchEditor {
       if (!host) return engineError(new Error("This sketch editor cannot work out projections (no engine side)."));
       const feature = this.current();
       const doc = this.deps.store.getSnapshot();
-      for (const source of sources) if (projectionRefusal(doc, this.sketchId, source)) throw new Invalid(`The body "${sourceBody(source)}" is not made by a step before the sketch.`, "projectLate");
+      for (const source of sources) {
+        const refusal = projectionRefusal(doc, this.sketchId, source);
+        if (refusal) throw new Invalid(`The body "${sourceBody(source)}" ${refusal === "projectMesh" ? "is a mesh body without exact edges and faces" : "is not made by a step before the sketch"}.`, refusal);
+      }
       const before = projectionsOf(feature);
       const next = addSources(before, tool, sources);
       if (next === before) return { ok: true } as const;

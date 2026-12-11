@@ -172,6 +172,20 @@ export function SettingsDialog({ tab, onTab, onClose }: SettingsDialogProps) {
                   />
                 </div>
               </Row>
+              <Row label={t("main.settings.measureLook")} testId="setting-measure-look">
+                <Segmented
+                  orientation="vertical"
+                  label={t("main.settings.measureLook")}
+                  value={settings.measureLook}
+                  onChange={(v) => settingsStore.set("measureLook", v)}
+                  options={[
+                    { value: "ruler", label: t("main.settings.measureLookRuler"), testId: "measure-look-ruler" },
+                    { value: "dimension", label: t("main.settings.measureLookDimension"), testId: "measure-look-dimension" },
+                    { value: "leader", label: t("main.settings.measureLookLeader"), testId: "measure-look-leader" },
+                  ]}
+                />
+                <p className="mt-1.5 text-[12.5px] leading-[1.4] text-muted">{t("main.settings.measureLookHelp")}</p>
+              </Row>
               <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.viewNote")}</p>
             </>
           ) : shown === "graphics" ? (

@@ -1,13 +1,18 @@
 // Types of the stored HalfCube document. They are generated from the protocol source (documentTypes in
 // protocol/engine-protocol.json), so the document the UI holds and the one the engine reads are the same type.
 export type {
+  AccessibilityAnalysis,
   Analysis,
+  Appearance,
+  BodiesTarget,
   Body,
   BodyEdgeRef,
   BodyFacePlaneRef,
   BodyFaceRef,
   BodyVertexRef,
   BoxFeature,
+  BodyListTarget,
+  CenterOfMassAnalysis,
   CoilFeature,
   CombTarget,
   Component,
@@ -26,17 +31,29 @@ export type {
   ZebraAnalysis,
   Dimension,
   DocumentSettings,
+  DraftAnalysis,
   EmbossFeature,
+  EnvironmentMapAnalysis,
   ExtrudeFeature,
+  FaceAppearance,
   Feature,
+  FreeSectionPlane,
   GeomRef,
   GeometricConstraint,
   HoleFeature,
+  InterferenceAnalysis,
+  InterferenceTarget,
+  IsocurvesAnalysis,
   LoftFeature,
+  MeshFaceGroupsAnalysis,
+  MeshImportFeature,
+  MeshPlacement,
+  MinRadiusAnalysis,
   MirrorFeature,
   OriginPlaneRef,
   Parameter,
   PatternFeature,
+  PhysicalMaterial,
   PipeFeature,
   HalfCubeDocument,
   NamedView,
@@ -53,6 +70,9 @@ export type {
   RevolveFeature,
   RibFeature,
   Scalar,
+  SectionAnalysis,
+  SectionPlane,
+  SectionTarget,
   SketchArc,
   SketchCircle,
   SketchConic,
@@ -150,7 +170,7 @@ export const isPositiveDimension = (kind: DimensionKind): boolean => POSITIVE_DI
 export const isDimension = (c: SketchConstraint): c is Dimension => DIMENSION_KINDS.includes(c.kind);
 
 /**
- * Kind letters of document ids (one counter nextId for all of them; s = sketch step, q = parameter, v = saved view, a = analysis).
+ * Kind letters of document ids (one counter nextId for all of them; s = sketch step, q = parameter, v = saved view, a = analysis, x = physical material, y = appearance).
  * Sketch elements: p point, l line, c circle, r arc, e ellipse, u elliptical arc, n spline, o conic, t text, m pattern (Anordnung), k constraint, d dimension.
  */
-export type IdKind = "p" | "l" | "c" | "k" | "d" | "f" | "b" | "s" | "q" | "v" | "a" | "r" | "e" | "u" | "n" | "o" | "t" | "m";
+export type IdKind = "p" | "l" | "c" | "k" | "d" | "f" | "b" | "s" | "q" | "v" | "a" | "r" | "e" | "u" | "n" | "o" | "t" | "m" | "x" | "y";

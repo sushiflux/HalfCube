@@ -340,7 +340,8 @@ test.describe("the update window", () => {
 
   test("a failed download shows the complete error and 'Erneut versuchen' starts again", async ({ app }) => {
     const { page } = app;
-    await openMain(app, "updates-demo=faildl&about=info");
+    // No automatic check: the made-up updater answers the one at the start with "up to date" after 900 ms, which takes the failed download and its window away.
+    await openMain(app, "updates-demo=faildl&about=info", "de", true);
     await expect(page.getByTestId("update-slot-retry")).toHaveText("Erneut versuchen");
     await page.getByTestId("update-slot-details").click();
     const notice = page.getByTestId("update-window").getByRole("alert");

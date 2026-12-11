@@ -117,7 +117,7 @@ function useSplitSilhouetteStep(ctx: StepUiContext): StepCommandUi {
         warn("steps.splitSilhouette.faceUnknown");
         return;
       }
-      const toggle = toggledFaces(draft.faces, { body: ref.bodyId, face: name });
+      const toggle = toggledFaces(draft.faces, { body: ref.bodyId, face: name }, { bodies, faceId: ref.faceId });
       if ("refusal" in toggle) {
         warn("steps.splitSilhouette.faceOtherBody");
         return;

@@ -48,11 +48,13 @@ export function parseRecoveryWrite(raw: unknown, maxEntryBytes: number): Recover
 
 export function parseRecoveryRestore(raw: unknown): RecoveryRestoreRequest {
   if (!isPlainObject(raw)) throw new TypeError("recovery.restore: an object is expected.");
-  refuseUnknownKeys("recovery.restore", raw, ["id", "token", "force", "ignoreOriginal"]);
+  refuseUnknownKeys("recovery.restore", raw, ["id", "token", "force", "ignoreOriginal", "reread"]);
   const request: RecoveryRestoreRequest = { id: parseId("recovery.restore.id", raw.id) };
   if (raw.token !== undefined) request.token = parseToken("recovery.restore.token", raw.token);
   if (raw.force !== undefined) request.force = parseFlag("recovery.restore.force", raw.force);
   if (raw.ignoreOriginal !== undefined) request.ignoreOriginal = parseFlag("recovery.restore.ignoreOriginal", raw.ignoreOriginal);
+  if (raw.reread !== undefined) request.reread = parseFlag("recovery.restore.reread", raw.reread);
+  if (request.reread === true && Object.keys(raw).length > 2) throw new TypeError("recovery.restore.reread: cannot be combined with other fields.");
   if (request.force === true && request.token === undefined) throw new TypeError('recovery.restore.force: needs the token of a "locked" answer.');
   if (request.ignoreOriginal === true && (request.token !== undefined || request.force === true)) {
     throw new TypeError("recovery.restore.ignoreOriginal: cannot be combined with a token or force.");

@@ -6,9 +6,10 @@
 import type { Page } from "@playwright/test";
 import { getTheme } from "../../../app/src/theme/themes.ts";
 import type { ViewState } from "../../../app/src/viewport/camera.ts";
+import { keepDifference } from "../support/difference.ts";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import { inkAlong, lineKind } from "../support/line-kind.ts";
-import { colourDistance, hexToRgb, meanColour, pixelAt, type Image, type Rgb } from "../support/png.ts";
+import { colourDistance, differenceOf, hexToRgb, meanColour, pixelAt, type Image, type Rgb } from "../support/png.ts";
 import { demo, idle, shootHost, type HostShot } from "../support/viewport.ts";
 
 type Renderer = "auto" | "webgl2";
@@ -74,6 +75,28 @@ function differing(a: Image, b: Image): number {
   let n = 0;
   for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) if (colourDistance(pixelAt(a, x, y), pixelAt(b, x, y)) > 0) n++;
   return n;
+}
+
+/** The picture of the view once it stands still: taken until two in a row are the same, pixel for pixel. */
+async function steadyShot(page: Page, what: string): Promise<HostShot> {
+  let last = await shootHost(page);
+  let changed = 0;
+  for (let i = 0; i < 20; i++) {
+    const next = await shootHost(page);
+    changed = differing(last.image, next.image);
+    if (changed === 0) return next;
+    last = next;
+  }
+  throw new Error(`${what}: the view never gave the same picture twice in a row; the last two differ in ${changed} pixels.`);
+}
+
+/** Two pictures may differ in so many pixels; beyond that both, their difference and where it is largest are kept with the result. */
+async function expectSame(before: Image, after: Image, most: number, what: string): Promise<void> {
+  const d = differenceOf(before, after);
+  const said = `${d.pixels} pixels differ, by ${d.largest} of 255 at most${d.at ? ` (at ${d.at.x}, ${d.at.y})` : ""}${d.box ? `, all within x ${d.box.x0} to ${d.box.x1}, y ${d.box.y0} to ${d.box.y1}` : ""}`;
+  test.info().annotations.push({ type: "difference", description: said });
+  if (d.pixels > most) await keepDifference(before, after);
+  expect(d.pixels, `${what}; ${said}`).toBeLessThanOrEqual(most);
 }
 
 // The box A spans x -40..40, y -25..25, z 0..20; the small red box B lies behind it. Seen from the front and a little above, B is hidden by
@@ -294,7 +317,7 @@ for (const renderer of renderers) {
       }
       return n;
     };
-    const before = await shootHost(page);
+    const before = await steadyShot(page, "before");
     const shadowBefore = groundInk(before.image);
     expect(shadowBefore, "the ground shadow is drawn before").toBeGreaterThan(500);
     const renders = (await demo<{ shadowRenders: number }>(page, "graphicsInfo")).shadowRenders;
@@ -307,9 +330,9 @@ for (const renderer of renderers) {
     expect((await demo<{ shadowRenders: number }>(page, "graphicsInfo")).shadowRenders - renders).toBeLessThanOrEqual(0);
 
     await hold(page, false);
-    const after = await shootHost(page);
+    const after = await steadyShot(page, "after");
     // The rest image of this quality level is sampled with noise (shadow filter, occlusion): a handful of pixels may differ in the last digit.
-    expect(differing(before.image, after.image), "released: the picture with its shadow and occlusion is the one from before").toBeLessThanOrEqual(60);
+    await expectSame(before.image, after.image, 60, "released: the picture with its shadow and occlusion is the one from before");
     expect((await demo<{ shadowRenders: number }>(page, "graphicsInfo")).shadowRenders - renders, "the map is made once again at most").toBeLessThanOrEqual(1);
     noErrors(app);
   });

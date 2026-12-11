@@ -8,6 +8,7 @@
 // a token from one window means nothing in another.
 import { basename, dirname, extname, join } from "node:path";
 import {
+  MESH_FILE_FORMATS,
   PROJECT_FILE_EXTENSION,
   type DialogLabels,
   type FileError,
@@ -16,6 +17,8 @@ import {
   type FileSaveResult,
   type LockHolder,
   type LockState,
+  type MeshOpenRequest,
+  type MeshOpenResult,
 } from "../../../app/src/files/types.ts";
 
 /** What the service needs to know about a file. `readOnly` is the read-only attribute (no write bit in the mode). */
@@ -52,6 +55,8 @@ export interface FsPort {
 export interface DialogPort {
   /** Native open dialog filtered to project files; null when the user cancels. */
   open(ownerId: number, options: { labels?: DialogLabels; defaultDir?: string }): Promise<string | null>;
+  /** Native open dialog filtered to mesh files (MESH_FILE_FORMATS); null when the user cancels. */
+  openMesh(ownerId: number, options: { labels?: DialogLabels; defaultDir?: string }): Promise<string | null>;
   /** Native save dialog filtered to project files; null when the user cancels. */
   save(ownerId: number, options: { labels?: DialogLabels; defaultPath?: string }): Promise<string | null>;
 }
@@ -76,6 +81,8 @@ export interface FileServiceOptions {
   appName: string;
   /** Largest file the engine opens; bigger files are refused before they are read. */
   maxFileBytes: number;
+  /** Largest mesh file the engine reads; bigger files are refused before they are read. */
+  maxMeshBytes: number;
   log: (line: string) => void;
 }
 
@@ -212,6 +219,8 @@ export class FileService {
   private readonly lockQueues = new Map<string, Promise<void>>();
   /** The folder of the last file the user opened or saved, as the start folder of the next dialog. */
   private lastDir: string | undefined;
+  /** The same for mesh files: they usually lie elsewhere (downloads) than the projects. */
+  private lastMeshDir: string | undefined;
 
   private readonly options: FileServiceOptions;
 
@@ -469,22 +478,59 @@ export class FileService {
 
     let bytes: Uint8Array = new Uint8Array();
     if (readBytes) {
-      try {
-        // limit + 1 bytes at most: a file that grew since the size check is refused here, not after it filled the memory.
-        bytes = await fs.readFile(path, this.options.maxFileBytes + 1);
-      } catch (error) {
-        return fail(readError(error, path), lockedNow);
-      }
-      if (bytes.byteLength > this.options.maxFileBytes) {
-        // The file grew after the size check. The read stopped at limit + 1; the message names the size as it is now, if that can be read.
-        const now = await fs.stat(path).then((i) => i.size, () => bytes.byteLength);
-        return fail(sizeError(Math.max(now, bytes.byteLength), this.options.maxFileBytes, path), lockedNow);
-      }
+      const read = await this.readLimited(path, this.options.maxFileBytes);
+      if (!read.ok) return fail(read.error, lockedNow);
+      bytes = read.bytes;
       this.lastDir = dirname(path);
     }
 
     entry.bound = true;
     return { kind: "opened", token, displayName: basename(path), displayPath: path, bytes, lock: entry.lock ?? "unavailable" };
+  }
+
+  /** Reads a whole file whose size was checked before; one that grew beyond the limit since then is refused all the same. */
+  private async readLimited(path: string, maxBytes: number): Promise<{ ok: true; bytes: Uint8Array } | { ok: false; error: FileError }> {
+    const { fs } = this.options;
+    let bytes: Uint8Array;
+    try {
+      // limit + 1 bytes at most: a file that grew since the size check is refused here, not after it filled the memory.
+      bytes = await fs.readFile(path, maxBytes + 1);
+    } catch (error) {
+      return { ok: false, error: readError(error, path) };
+    }
+    if (bytes.byteLength <= maxBytes) return { ok: true, bytes };
+    // The read stopped at limit + 1; the message names the size as it is now, if that can be read.
+    const now = await fs.stat(path).then((i) => i.size, () => bytes.byteLength);
+    return { ok: false, error: sizeError(Math.max(now, bytes.byteLength), maxBytes, path) };
+  }
+
+  // ---- mesh files ---------------------------------------------------------------------------------------------
+
+  /**
+   * Asks for a mesh file and reads it: the same checks as for a project (a real file, its size before and after reading), but no token and no lock, because
+   * the program never writes to it and does not come back to it. Only the extensions of mesh files are read, whatever the dialog let the user type: the page
+   * cannot get at any other file through this. The page is never told where the file is, not even when it cannot be read: errors carry its name only.
+   */
+  async openMesh(ownerId: number, request: MeshOpenRequest): Promise<MeshOpenResult> {
+    const { fs, dialogs, maxMeshBytes } = this.options;
+    const path = await dialogs.openMesh(ownerId, { labels: request.labels, defaultDir: this.lastMeshDir ?? this.lastDir });
+    if (path === null) return { kind: "cancelled" };
+    const extension = extname(path).slice(1).toLowerCase();
+    const format = MESH_FILE_FORMATS.find((f) => f === extension);
+    if (!format) return { kind: "error", error: { code: "HC-FILE-008", systemCode: "", systemText: "", path: basename(path) } };
+    const failed = (error: FileError): MeshOpenResult => ({ kind: "error", error: withoutFolder(error, path) });
+    let info: FileInfo;
+    try {
+      info = await fs.stat(path);
+    } catch (error) {
+      return failed(readError(error, path));
+    }
+    if (!info.isFile) return failed(readError(systemError("EISDIR", "The chosen path is not a file."), path));
+    if (info.size > maxMeshBytes) return failed(sizeError(info.size, maxMeshBytes, path));
+    const read = await this.readLimited(path, maxMeshBytes);
+    if (!read.ok) return failed(read.error);
+    this.lastMeshDir = dirname(path);
+    return { kind: "opened", displayName: basename(path), format, bytes: read.bytes };
   }
 
   // ---- save ---------------------------------------------------------------------------------------------------
@@ -649,6 +695,11 @@ function readError(error: unknown, path: string): FileError {
 
 function sizeError(size: number, maxSize: number, path: string): FileError {
   return { code: "HC-FILE-002", systemCode: "", systemText: `The file has ${size} bytes; at most ${maxSize} bytes can be opened.`, path, size, maxSize };
+}
+
+/** The error with the name of the file in place of its path, also inside the system's own text ("ENOENT: no such file, open '...'"). */
+function withoutFolder(error: FileError, path: string): FileError {
+  return { ...error, path: basename(path), systemText: error.systemText.replaceAll(path, basename(path)) };
 }
 
 /** The save dialog adds the extension by itself on some systems and not on others; a project always ends in .hcube. */

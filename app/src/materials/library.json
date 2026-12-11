@@ -1,0 +1,554 @@
+{
+  "version": 1,
+  "materials": [
+    {
+      "key": "pla",
+      "name": {
+        "de": "PLA",
+        "en": "PLA"
+      },
+      "density": 1.24,
+      "appearance": "plasticlightgrey",
+      "source": {
+        "title": "Prusament PLA, safety data sheet of 2024-08-20",
+        "url": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2024/08/50ad5a54-24_08_20_sds_prusament-pla-by-prusa-polymers_en.pdf",
+        "accessed": "2026-12-10",
+        "note": "Density of the raw filament. The Bambu Lab PLA Basic data sheet gives the same value (ISO 1183)."
+      }
+    },
+    {
+      "key": "petg",
+      "name": {
+        "de": "PETG",
+        "en": "PETG"
+      },
+      "density": 1.27,
+      "appearance": "plasticblue",
+      "source": {
+        "title": "Prusament PETG, technical data sheet",
+        "url": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2023/10/9f8d2165-tds_prusament-petg_n_en.pdf",
+        "accessed": "2026-12-10",
+        "note": "Density of the raw filament, ISO 1183."
+      }
+    },
+    {
+      "key": "abs",
+      "name": {
+        "de": "ABS",
+        "en": "ABS"
+      },
+      "density": 1.05,
+      "appearance": "plasticivory",
+      "source": {
+        "title": "Bambu Lab ABS, technical data sheet V3",
+        "url": "https://store.bblcdn.com/s7/default/23b4cf2b83d5470bb96d19970b5f3ae8/Bambu_ABS_Technical_Data_Sheet_V3.pdf",
+        "accessed": "2026-12-10",
+        "note": "Density of the raw filament, ISO 1183."
+      }
+    },
+    {
+      "key": "asa",
+      "name": {
+        "de": "ASA",
+        "en": "ASA"
+      },
+      "density": 1.07,
+      "appearance": "plasticgrey",
+      "source": {
+        "title": "Prusament ASA, technical data sheet 2024",
+        "url": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2024/05/bc8551ef-tds_prusament-asa_2024_en.pdf",
+        "accessed": "2026-12-10",
+        "note": "Density of the raw filament, ISO 1183."
+      }
+    },
+    {
+      "key": "tpu95a",
+      "name": {
+        "de": "TPU 95A",
+        "en": "TPU 95A"
+      },
+      "density": 1.25,
+      "appearance": "rubberblack",
+      "source": {
+        "title": "Prusament TPU 95A, technical data sheet",
+        "url": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2025/05/80316f6d-tds-prusament_tpu_95a_en-1.pdf",
+        "accessed": "2026-12-10",
+        "note": "Density of the raw filament, ISO 1183."
+      }
+    },
+    {
+      "key": "pa11",
+      "name": {
+        "de": "PA11 (Nylon)",
+        "en": "PA11 (nylon)"
+      },
+      "density": 1.02,
+      "appearance": "plasticwhite",
+      "source": {
+        "title": "Prusament PA11, technical data sheet (version 1.0 of 22-07-2026)",
+        "url": "https://storage.googleapis.com/prusa3d-content-prod-14e8-wordpress-prusament-prod/2026/08/2d2145fc-pa11_tds_eng.pdf",
+        "accessed": "2026-12-10",
+        "note": "Polyamide 11 only, ISO 1183. Other polyamides (PA6, PA12) have other densities and are not in the library."
+      }
+    },
+    {
+      "key": "pc",
+      "name": {
+        "de": "PC (Blend)",
+        "en": "PC (blend)"
+      },
+      "density": 1.22,
+      "appearance": "plasticdarkgrey",
+      "source": {
+        "title": "Prusament PC Blend, technical data sheet 2022",
+        "url": "https://prusament.com/wp-content/uploads/2022/10/PCBlend_Prusament_TDS_2022_16_EN.pdf",
+        "accessed": "2026-12-10",
+        "note": "Density of the raw filament; measured by the maker's own method, not ISO 1183."
+      }
+    },
+    {
+      "key": "pmma",
+      "name": {
+        "de": "PMMA (Acryl)",
+        "en": "PMMA (acrylic)"
+      },
+      "density": 1.18,
+      "appearance": "plasticlightgrey",
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Plastic (Acrylic)', 1180 kg/m3."
+      }
+    },
+    {
+      "key": "pp",
+      "name": {
+        "de": "PP",
+        "en": "PP"
+      },
+      "density": 0.9,
+      "appearance": "plasticwhite",
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Plastic (PP)', 900 kg/m3."
+      }
+    },
+    {
+      "key": "al6061",
+      "name": {
+        "de": "Aluminium 6061-T6",
+        "en": "Aluminium 6061-T6"
+      },
+      "density": 2.7,
+      "appearance": "aluminium",
+      "source": {
+        "title": "Aalco data sheet, aluminium alloy 6061-T6 extrusions",
+        "url": "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6061-T6-Extrusions_145.ashx",
+        "accessed": "2026-12-10",
+        "note": "Dealer's data sheet."
+      }
+    },
+    {
+      "key": "al6082",
+      "name": {
+        "de": "Aluminium 6082-T6",
+        "en": "Aluminium 6082-T6"
+      },
+      "density": 2.7,
+      "appearance": "aluminium",
+      "source": {
+        "title": "Aalco data sheet, aluminium alloy 6082-T6 extrusions",
+        "url": "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6082-T6-Extrusions_338.ashx",
+        "accessed": "2026-12-10",
+        "note": "Dealer's data sheet."
+      }
+    },
+    {
+      "key": "ss14301",
+      "name": {
+        "de": "Edelstahl 1.4301 (304)",
+        "en": "Stainless steel 1.4301 (304)"
+      },
+      "density": 8,
+      "appearance": "stainless",
+      "source": {
+        "title": "Aalco data sheet, stainless steel 1.4301 (304) bar and section",
+        "url": "https://www.aalco.co.uk/datasheets/Stainless-Steel-14301-304-Bar-and-Section_34.ashx",
+        "accessed": "2026-12-10",
+        "note": "Dealer's data sheet."
+      }
+    },
+    {
+      "key": "ss14404",
+      "name": {
+        "de": "Edelstahl 1.4404 (316L)",
+        "en": "Stainless steel 1.4404 (316L)"
+      },
+      "density": 8,
+      "appearance": "stainless",
+      "source": {
+        "title": "Aalco data sheet, stainless steel 1.4404 (316L) bar and section",
+        "url": "https://www.aalco.co.uk/datasheets/Stainless-Steel-14404-316L-Bar-and-Section_39.ashx",
+        "accessed": "2026-12-10",
+        "note": "Dealer's data sheet."
+      }
+    },
+    {
+      "key": "steel",
+      "name": {
+        "de": "Baustahl (S235/S355)",
+        "en": "Structural steel (S235/S355)"
+      },
+      "density": 7.85,
+      "appearance": "steel",
+      "source": {
+        "title": "Wikipedia, Steel (range 7.75 to 8.05 g/cm3), and Physically Based, Iron (7.87 g/cm3)",
+        "url": "https://en.wikipedia.org/wiki/Steel",
+        "accessed": "2026-12-10",
+        "note": "Secondary sources. 7.85 is the usual design value for structural steel (EN 1993-1-1); the standard itself could not be read, so the value is not checked against it."
+      }
+    },
+    {
+      "key": "cu",
+      "name": {
+        "de": "Kupfer CW004A",
+        "en": "Copper CW004A"
+      },
+      "density": 8.92,
+      "appearance": "copper",
+      "source": {
+        "title": "Aalco data sheet, copper CW004A sheet, plate and bar",
+        "url": "https://www.aalco.co.uk/datasheets/Copper-and-Copper-Alloys-CW004A-Sheet-Plate-and-Bar_32.ashx",
+        "accessed": "2026-12-10",
+        "note": "Dealer's data sheet."
+      }
+    },
+    {
+      "key": "brass",
+      "name": {
+        "de": "Messing CW614N",
+        "en": "Brass CW614N"
+      },
+      "density": 8.47,
+      "appearance": "brass",
+      "source": {
+        "title": "Aalco data sheet, brass CW614N rod",
+        "url": "https://www.aalco.co.uk/datasheets/Copper-and-Copper-Alloys-CW614N-Brass-Rod_31.ashx",
+        "accessed": "2026-12-10",
+        "note": "Dealer's data sheet."
+      }
+    },
+    {
+      "key": "ti",
+      "name": {
+        "de": "Titan (rein)",
+        "en": "Titanium (pure)"
+      },
+      "density": 4.54,
+      "appearance": "titanium",
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Titanium', 4540 kg/m3; alloys such as Ti-6Al-4V differ and are not in the library."
+      }
+    },
+    {
+      "key": "zinc",
+      "name": {
+        "de": "Zink",
+        "en": "Zinc"
+      },
+      "density": 7,
+      "appearance": "zinc",
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Zinc', 7000 kg/m3."
+      }
+    },
+    {
+      "key": "glass",
+      "name": {
+        "de": "Glas (Kalk-Natron)",
+        "en": "Glass (soda-lime)"
+      },
+      "density": 2.5,
+      "appearance": "glass",
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Secondary source: the database takes this value from Wikipedia. Entry 'Glass', 2500 kg/m3; the glass standard itself was not read."
+      }
+    },
+    {
+      "key": "beech",
+      "name": {
+        "de": "Buche, 12 % Holzfeuchte",
+        "en": "Beech, 12 % moisture"
+      },
+      "density": 0.72,
+      "appearance": "beech",
+      "source": {
+        "title": "USDA Forest Products Laboratory, Wood Handbook FPL-GTR-282, table 5-3a (American beech)",
+        "url": "https://research.fs.usda.gov/treesearch/62200",
+        "accessed": "2026-12-05",
+        "note": "Density at 12 % moisture = specific gravity 0.64 x 1.12 = 0.717, rounded to 0.72 (a US government work). American beech; European species are not covered. The handbook was not re-read on the day the library was filled."
+      }
+    }
+  ],
+  "appearances": [
+    {
+      "key": "aluminium",
+      "name": {
+        "de": "Aluminium",
+        "en": "Aluminium"
+      },
+      "baseColor": "#f5f6f6",
+      "metalness": 1,
+      "roughness": 0.3,
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Base colour and metalness from the database; its colour is linear sRGB and is stored here converted to sRGB. Roughness is the project's own (the database lists 0, an ideal mirror)."
+      }
+    },
+    {
+      "key": "stainless",
+      "name": {
+        "de": "Edelstahl",
+        "en": "Stainless steel"
+      },
+      "baseColor": "#d6d1cb",
+      "metalness": 1,
+      "roughness": 0.3,
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Base colour and metalness from the database; its colour is linear sRGB and is stored here converted to sRGB. Roughness is the project's own (the database lists 0, an ideal mirror)."
+      }
+    },
+    {
+      "key": "steel",
+      "name": {
+        "de": "Stahl",
+        "en": "Steel"
+      },
+      "baseColor": "#c0bebb",
+      "metalness": 1,
+      "roughness": 0.3,
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Base colour and metalness from the database; its colour is linear sRGB and is stored here converted to sRGB. Roughness is the project's own (the database lists 0, an ideal mirror)."
+      }
+    },
+    {
+      "key": "copper",
+      "name": {
+        "de": "Kupfer",
+        "en": "Copper"
+      },
+      "baseColor": "#f7cfbf",
+      "metalness": 1,
+      "roughness": 0.3,
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Base colour and metalness from the database; its colour is linear sRGB and is stored here converted to sRGB. Roughness is the project's own (the database lists 0, an ideal mirror)."
+      }
+    },
+    {
+      "key": "brass",
+      "name": {
+        "de": "Messing",
+        "en": "Brass"
+      },
+      "baseColor": "#f5e4ae",
+      "metalness": 1,
+      "roughness": 0.3,
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Base colour and metalness from the database; its colour is linear sRGB and is stored here converted to sRGB. Roughness is the project's own (the database lists 0, an ideal mirror)."
+      }
+    },
+    {
+      "key": "titanium",
+      "name": {
+        "de": "Titan",
+        "en": "Titanium"
+      },
+      "baseColor": "#b1aaa2",
+      "metalness": 1,
+      "roughness": 0.3,
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Base colour and metalness from the database; its colour is linear sRGB and is stored here converted to sRGB. Roughness is the project's own (the database lists 0, an ideal mirror)."
+      }
+    },
+    {
+      "key": "zinc",
+      "name": {
+        "de": "Zink",
+        "en": "Zinc"
+      },
+      "baseColor": "#e8edef",
+      "metalness": 1,
+      "roughness": 0.3,
+      "source": {
+        "title": "Physically Based material database (CC0 1.0)",
+        "url": "https://api.physicallybased.info/materials",
+        "accessed": "2026-12-10",
+        "note": "Base colour and metalness from the database; its colour is linear sRGB and is stored here converted to sRGB. Roughness is the project's own (the database lists 0, an ideal mirror)."
+      }
+    },
+    {
+      "key": "plasticlightgrey",
+      "name": {
+        "de": "Kunststoff hellgrau",
+        "en": "Plastic light grey"
+      },
+      "baseColor": "#c8cbcf",
+      "metalness": 0,
+      "roughness": 0.5,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-10"
+      }
+    },
+    {
+      "key": "plasticgrey",
+      "name": {
+        "de": "Kunststoff grau",
+        "en": "Plastic grey"
+      },
+      "baseColor": "#8c9197",
+      "metalness": 0,
+      "roughness": 0.5,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-10"
+      }
+    },
+    {
+      "key": "plasticdarkgrey",
+      "name": {
+        "de": "Kunststoff dunkelgrau",
+        "en": "Plastic dark grey"
+      },
+      "baseColor": "#4a4e53",
+      "metalness": 0,
+      "roughness": 0.4,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-10"
+      }
+    },
+    {
+      "key": "plasticwhite",
+      "name": {
+        "de": "Kunststoff weiß",
+        "en": "Plastic white"
+      },
+      "baseColor": "#e8e8e4",
+      "metalness": 0,
+      "roughness": 0.5,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-10"
+      }
+    },
+    {
+      "key": "plasticivory",
+      "name": {
+        "de": "Kunststoff elfenbein",
+        "en": "Plastic ivory"
+      },
+      "baseColor": "#d9d4c4",
+      "metalness": 0,
+      "roughness": 0.5,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-10"
+      }
+    },
+    {
+      "key": "plasticblue",
+      "name": {
+        "de": "Kunststoff blau",
+        "en": "Plastic blue"
+      },
+      "baseColor": "#4a7fb5",
+      "metalness": 0,
+      "roughness": 0.4,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-10"
+      }
+    },
+    {
+      "key": "rubberblack",
+      "name": {
+        "de": "Gummi schwarz",
+        "en": "Rubber black"
+      },
+      "baseColor": "#2a2b2e",
+      "metalness": 0,
+      "roughness": 0.6,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-10"
+      }
+    },
+    {
+      "key": "glass",
+      "name": {
+        "de": "Glas",
+        "en": "Glass"
+      },
+      "baseColor": "#a9cfd0",
+      "metalness": 0,
+      "roughness": 0.15,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-10"
+      }
+    },
+    {
+      "key": "beech",
+      "name": {
+        "de": "Holz Buche",
+        "en": "Beech wood"
+      },
+      "baseColor": "#c8a272",
+      "metalness": 0,
+      "roughness": 0.7,
+      "source": {
+        "title": "Colour and roughness chosen by the HalfCube project (no outside source)",
+        "url": "https://github.com/sushiflux/HalfCube",
+        "accessed": "2026-12-10"
+      }
+    }
+  ]
+}

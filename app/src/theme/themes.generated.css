@@ -49,6 +49,8 @@
   --c-body-edge: #2b3a48;
   --c-silhouette: #2b3a48;
   --c-hidden-edge: #526170;
+  --c-isocurve-u: #0a56b5;
+  --c-isocurve-v: #8c3006;
   --c-grid-major: #49525b;
   --c-grid-minor: #55606a;
   --c-axis-x: #c8431f;
@@ -102,6 +104,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -117,6 +123,15 @@
   --o-datum-fill: 0.13;
   --wm-half: #16476e;
   --wm-cube: #1f75ae;
+  --c-pal-red: #d8281f;
+  --c-pal-yellow: #ffc400;
+  --c-pal-green: #1fab54;
+  --c-pal-blue: #1b4fbf;
+  --c-pal-red-rim: #a3150e;
+  --c-pal-yellow-rim: #7a5000;
+  --c-pal-green-rim: #0b6b31;
+  --c-pal-blue-rim: #123a94;
+  --c-overlap: #b3261e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -161,6 +176,8 @@
     --c-body-edge: #b9c9d6;
     --c-silhouette: #b9c9d6;
     --c-hidden-edge: #b2bec9;
+    --c-isocurve-u: #a9d2ff;
+    --c-isocurve-v: #ffbe8a;
     --c-grid-major: #6c7c8b;
     --c-grid-minor: #6c7c8b;
     --c-axis-x: #ff7a59;
@@ -214,6 +231,10 @@
     --d-hover: none;
     --w-error: 3;
     --d-error: none;
+    --w-isocurve-u: 1;
+    --d-isocurve-u: none;
+    --w-isocurve-v: 1;
+    --d-isocurve-v: none;
     --o-profile-fill: 0.2;
     --o-profile-hover: 0.34;
     --o-profile-selected: 0.5;
@@ -229,17 +250,44 @@
     --o-datum-fill: 0.13;
     --wm-half: #ffffff;
     --wm-cube: #4cd1e0;
+    --c-pal-red: #ff5a4e;
+    --c-pal-yellow: #ffd12e;
+    --c-pal-green: #34c46b;
+    --c-pal-blue: #3b78ea;
+    --c-pal-red-rim: #ff9a90;
+    --c-pal-yellow-rim: #ffe27a;
+    --c-pal-green-rim: #7fe0a3;
+    --c-pal-blue-rim: #8fbaff;
+    --c-overlap: #ff8c7e;
   }
 }
 
 :root[data-mode="light"] {
   --wm-half: #16476e;
   --wm-cube: #1f75ae;
+  --c-pal-red: #d8281f;
+  --c-pal-yellow: #ffc400;
+  --c-pal-green: #1fab54;
+  --c-pal-blue: #1b4fbf;
+  --c-pal-red-rim: #a3150e;
+  --c-pal-yellow-rim: #7a5000;
+  --c-pal-green-rim: #0b6b31;
+  --c-pal-blue-rim: #123a94;
+  --c-overlap: #b3261e;
 }
 
 :root[data-mode="dark"] {
   --wm-half: #ffffff;
   --wm-cube: #4cd1e0;
+  --c-pal-red: #ff5a4e;
+  --c-pal-yellow: #ffd12e;
+  --c-pal-green: #34c46b;
+  --c-pal-blue: #3b78ea;
+  --c-pal-red-rim: #ff9a90;
+  --c-pal-yellow-rim: #ffe27a;
+  --c-pal-green-rim: #7fe0a3;
+  --c-pal-blue-rim: #8fbaff;
+  --c-overlap: #ff8c7e;
 }
 
 :root[data-theme="praezision"][data-mode="light"] {
@@ -283,6 +331,8 @@
   --c-body-edge: #2b3a48;
   --c-silhouette: #2b3a48;
   --c-hidden-edge: #526170;
+  --c-isocurve-u: #0a56b5;
+  --c-isocurve-v: #8c3006;
   --c-grid-major: #49525b;
   --c-grid-minor: #55606a;
   --c-axis-x: #c8431f;
@@ -336,6 +386,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -392,6 +446,8 @@
   --c-body-edge: #b9c9d6;
   --c-silhouette: #b9c9d6;
   --c-hidden-edge: #b2bec9;
+  --c-isocurve-u: #a9d2ff;
+  --c-isocurve-v: #ffbe8a;
   --c-grid-major: #6c7c8b;
   --c-grid-minor: #6c7c8b;
   --c-axis-x: #ff7a59;
@@ -445,6 +501,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -501,6 +561,8 @@
   --c-body-edge: #0e3450;
   --c-silhouette: #0e3450;
   --c-hidden-edge: #3f6a80;
+  --c-isocurve-u: #0a56b5;
+  --c-isocurve-v: #a63b08;
   --c-grid-major: #465861;
   --c-grid-minor: #526671;
   --c-axis-x: #c4283a;
@@ -554,6 +616,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -610,6 +676,8 @@
   --c-body-edge: #c9f4fa;
   --c-silhouette: #c9f4fa;
   --c-hidden-edge: #9bb7c1;
+  --c-isocurve-u: #8cc2ff;
+  --c-isocurve-v: #ffac6b;
   --c-grid-major: #5f7f8c;
   --c-grid-minor: #5f7f8c;
   --c-axis-x: #ff7a85;
@@ -663,6 +731,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -719,6 +791,8 @@
   --c-body-edge: #232328;
   --c-silhouette: #232328;
   --c-hidden-edge: #51515a;
+  --c-isocurve-u: #084a9c;
+  --c-isocurve-v: #732805;
   --c-grid-major: #4a4a50;
   --c-grid-minor: #57575d;
   --c-axis-x: #c8402a;
@@ -772,6 +846,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -828,6 +906,8 @@
   --c-body-edge: #d4d4da;
   --c-silhouette: #d4d4da;
   --c-hidden-edge: #b1b1b7;
+  --c-isocurve-u: #8cc2ff;
+  --c-isocurve-v: #ffac6b;
   --c-grid-major: #6d6d77;
   --c-grid-minor: #6d6d77;
   --c-axis-x: #ff7b5c;
@@ -881,6 +961,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -937,6 +1021,8 @@
   --c-body-edge: #0c2340;
   --c-silhouette: #0c2340;
   --c-hidden-edge: #446185;
+  --c-isocurve-u: #0a56b5;
+  --c-isocurve-v: #8c3006;
   --c-grid-major: #3b536e;
   --c-grid-minor: #456180;
   --c-axis-x: #c2410c;
@@ -990,6 +1076,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -1046,6 +1136,8 @@
   --c-body-edge: #ffffff;
   --c-silhouette: #e6f1ff;
   --c-hidden-edge: #95bce2;
+  --c-isocurve-u: #a9d2ff;
+  --c-isocurve-v: #ffac6b;
   --c-grid-major: #4f86bd;
   --c-grid-minor: #4f86bd;
   --c-axis-x: #ff9a85;
@@ -1099,6 +1191,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -1155,6 +1251,8 @@
   --c-body-edge: #000000;
   --c-silhouette: #000000;
   --c-hidden-edge: #3c3c3c;
+  --c-isocurve-u: #052c60;
+  --c-isocurve-v: #5a1f04;
   --c-grid-major: #404040;
   --c-grid-minor: #4d4d4d;
   --c-axis-x: #b00000;
@@ -1208,6 +1306,10 @@
   --d-hover: none;
   --w-error: 4.5;
   --d-error: none;
+  --w-isocurve-u: 1.6;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1.6;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -1264,6 +1366,8 @@
   --c-body-edge: #ffffff;
   --c-silhouette: #ffffff;
   --c-hidden-edge: #d0d0d0;
+  --c-isocurve-u: #c4e0ff;
+  --c-isocurve-v: #ffd0a8;
   --c-grid-major: #8a8a8a;
   --c-grid-minor: #7a7a7a;
   --c-axis-x: #ff6b6b;
@@ -1317,6 +1421,10 @@
   --d-hover: none;
   --w-error: 4.5;
   --d-error: none;
+  --w-isocurve-u: 1.6;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1.6;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -1373,6 +1481,8 @@
   --c-body-edge: #1a1a1a;
   --c-silhouette: #1a1a1a;
   --c-hidden-edge: #555e6b;
+  --c-isocurve-u: #0a56b5;
+  --c-isocurve-v: #8c3006;
   --c-grid-major: #4c535c;
   --c-grid-minor: #59616c;
   --c-axis-x: #b37c00;
@@ -1426,6 +1536,10 @@
   --d-hover: 6 3;
   --w-error: 3.6;
   --d-error: 2 2;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -1482,6 +1596,8 @@
   --c-body-edge: #e6ebf0;
   --c-silhouette: #e6ebf0;
   --c-hidden-edge: #a3b0c0;
+  --c-isocurve-u: #6fb1ff;
+  --c-isocurve-v: #ff9a4d;
   --c-grid-major: #6b7888;
   --c-grid-minor: #6b7888;
   --c-axis-x: #ffb81a;
@@ -1535,6 +1651,10 @@
   --d-hover: 6 3;
   --w-error: 3.6;
   --d-error: 2 2;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -1591,6 +1711,8 @@
   --c-body-edge: #232b3a;
   --c-silhouette: #232b3a;
   --c-hidden-edge: #485367;
+  --c-isocurve-u: #084a9c;
+  --c-isocurve-v: #732805;
   --c-grid-major: #3f4754;
   --c-grid-minor: #4a5362;
   --c-axis-x: #a63a35;
@@ -1644,6 +1766,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;
@@ -1700,6 +1826,8 @@
   --c-body-edge: #aeb8c8;
   --c-silhouette: #aeb8c8;
   --c-hidden-edge: #838fa2;
+  --c-isocurve-u: #6fb1ff;
+  --c-isocurve-v: #ff9a4d;
   --c-grid-major: #5d6980;
   --c-grid-minor: #5d6980;
   --c-axis-x: #d9807a;
@@ -1753,6 +1881,10 @@
   --d-hover: none;
   --w-error: 3;
   --d-error: none;
+  --w-isocurve-u: 1;
+  --d-isocurve-u: none;
+  --w-isocurve-v: 1;
+  --d-isocurve-v: none;
   --o-profile-fill: 0.2;
   --o-profile-hover: 0.34;
   --o-profile-selected: 0.5;

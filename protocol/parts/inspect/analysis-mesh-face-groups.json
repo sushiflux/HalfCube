@@ -1,0 +1,27 @@
+{
+  "$comment": "The face group entry of the document (the triangles of a mesh body grouped at its creases) and the command that finds the groups. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "MeshFaceGroupsAnalysis": {
+      "doc": "Face groups of mesh bodies: neighbouring triangles that meet at no more than creaseDeg form one group, each group with its own colour. Only a display: no faces are made of the groups. Bodies of the target that are no mesh bodies are left as they are. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "meshFaceGroups" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time." },
+        "target": { "ref": "BodiesTarget" },
+        "creaseDeg": { "type": "number", "minimum": 0, "maximum": 180, "doc": "Largest angle in degrees between the normals of two neighbouring triangles of one group." }
+      }
+    }
+  },
+  "commands": {
+    "analysis.meshFaceGroups": {
+      "doc": "Groups the triangles of a mesh body of the last model.sync: two triangles belong together when they share an edge that no third triangle uses and the angle between their normals is at most creaseDeg, and so on from neighbour to neighbour. A triangle without an area has no normal and joins the group of a neighbour; two triangles on both sides of it, along the same line, are neighbours as if they shared that edge. Smooth transitions do not separate groups.",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of a mesh body (BodyResult.kind mesh) the last model.sync built; otherwise unknown_body, for any other body unsuitable_body." },
+        "creaseDeg": { "type": "number", "minimum": 0, "maximum": 180, "doc": "Largest angle in degrees between the normals of two neighbouring triangles of one group." }
+      },
+      "reply": "meshFaceGroupsResult"
+    }
+  },
+  "unionVariants": { "Analysis": ["MeshFaceGroupsAnalysis"] }
+}

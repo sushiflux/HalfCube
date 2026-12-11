@@ -10,6 +10,7 @@ import type { SegmentBuffers } from "./geometry.ts";
 import { DepthRaster } from "./depth-raster.ts";
 import type { Vec3 } from "./math.ts";
 import { isSelected, type Bounds2, type Region } from "./region-select.ts";
+import { CAP_FACE } from "./section-clip.ts";
 import { wantsSurfaces, type SelectFilter } from "./select-model.ts";
 import type { EntityRef } from "./types.ts";
 
@@ -20,7 +21,7 @@ export interface SceneBody {
   component: string | null;
   positions: Float32Array;
   indices: Uint32Array;
-  /** The triangles (indices into the triangle list) of each engine face id. */
+  /** The triangles (indices into the triangle list) of each engine face id. CAP_FACE: the closed cut of a section, which belongs to the body and hides what is behind it, but is no face. */
   faces: ReadonlyMap<number, Uint32Array>;
   edges: SegmentBuffers | null;
 }
@@ -229,7 +230,7 @@ export function selectInScene(scene: SelectScene, query: RegionQuery): EntityRef
         if (visible) visibleFaces++;
         if (selected) {
           selectedFaces++;
-          if (filter.face) faces.push({ kind: "face", bodyId: b.id, faceId });
+          if (filter.face && faceId !== CAP_FACE) faces.push({ kind: "face", bodyId: b.id, faceId });
         } else if (visible) visibleUnselected++;
       }
       const bodyOn = touching ? selectedFaces > 0 : visibleFaces > 0 && visibleUnselected === 0;

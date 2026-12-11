@@ -15,7 +15,10 @@ export const themeStore: ThemeStore = createThemeStore({
     if (chosen) return chosen === "dark";
     return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
   },
-  apply: (state) => applyThemeToDocument(state),
+  apply: (state) => {
+    // Without a page (the tests in Node) there is nothing to write to.
+    if (typeof document !== "undefined") applyThemeToDocument(state);
+  },
   override: { ...(params.theme ? { theme: params.theme } : {}), ...(params.mode ? { mode: params.mode } : {}) },
 });
 

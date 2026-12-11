@@ -1,5 +1,7 @@
 #include "file/zip_writer.hpp"
 
+#include "generated/protocol.hpp"
+
 #include <boost/beast/zlib/deflate_stream.hpp>
 #include <boost/crc.hpp>
 
@@ -33,6 +35,7 @@ std::uint32_t to32(std::size_t n, const char* what) {
 }
 
 struct Written {
+    ZipMethod method = ZipMethod::Stored;
     std::uint32_t crc = 0;
     std::uint32_t packedSize = 0;
     std::uint32_t size = 0;
@@ -41,9 +44,9 @@ struct Written {
 
 } // namespace
 
-std::vector<std::uint8_t> deflateRaw(std::span<const std::uint8_t> data) {
+std::vector<std::uint8_t> deflateRaw(std::span<const std::uint8_t> data, int level) {
     zlib::deflate_stream stream;
-    stream.reset(6, 15, 8, zlib::Strategy::normal);
+    stream.reset(level, 15, 8, zlib::Strategy::normal);
     std::vector<std::uint8_t> out(stream.upper_bound(data.size()) + 16);
     zlib::z_params zs{};
     zs.next_in = data.data();
@@ -74,13 +77,18 @@ std::vector<std::uint8_t> writeZip(const std::vector<ZipInput>& entries) {
     for (const ZipInput& e : entries) {
         if (e.name.empty() || e.name.size() > 0xFFFFu) throw std::length_error("ZIP container: entry name length out of range.");
         Written w;
+        w.method = e.method;
         w.crc = crc32(e.data);
         w.size = to32(e.data.size(), "an entry of 4 GiB or more");
         std::vector<std::uint8_t> packed;
         std::span<const std::uint8_t> body = e.data;
         if (e.method == ZipMethod::Deflate) {
-            packed = deflateRaw(e.data);
-            body = packed;
+            packed = deflateRaw(e.data, e.level);
+            // The reader takes an entry beyond the allowed ratio for a decompression bomb; such data (long runs of one byte) is stored as it is.
+            if (packed.size() >= e.data.size() || static_cast<std::uint64_t>(e.data.size()) > static_cast<std::uint64_t>(packed.size()) * protocol::kMaxCompressionRatio)
+                w.method = ZipMethod::Stored;
+            else
+                body = packed;
         }
         w.packedSize = to32(body.size(), "an entry of 4 GiB or more");
         w.localOffset = to32(out.size(), "a container of 4 GiB or more");
@@ -88,7 +96,7 @@ std::vector<std::uint8_t> writeZip(const std::vector<ZipInput>& entries) {
         put32(out, 0x04034B50u);
         put16(out, kVersion);
         put16(out, 0);  // flags: no encryption, sizes in the header, ASCII name
-        put16(out, static_cast<std::uint16_t>(e.method));
+        put16(out, static_cast<std::uint16_t>(w.method));
         put16(out, kZipFixedDosTime);
         put16(out, kZipFixedDosDate);
         put32(out, w.crc);
@@ -109,7 +117,7 @@ std::vector<std::uint8_t> writeZip(const std::vector<ZipInput>& entries) {
         put16(out, kVersion);  // made by: version 2.0, MS-DOS
         put16(out, kVersion);  // needed to extract
         put16(out, 0);
-        put16(out, static_cast<std::uint16_t>(e.method));
+        put16(out, static_cast<std::uint16_t>(w.method));
         put16(out, kZipFixedDosTime);
         put16(out, kZipFixedDosDate);
         put32(out, w.crc);

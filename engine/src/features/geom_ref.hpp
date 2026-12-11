@@ -8,7 +8,7 @@
 //                  to a sketch element that does not exist.
 //   geomNeeds      the earlier steps the reference cannot exist without (for needs()).
 //   resolveGeom    at every rebuild: the geometry as the steps before left it. Parts of bodies are found by their persistent
-//                  names with the three rules of naming/resolve.hpp (RefUse::Single): never guessed, reference_lost or
+//                  names with the rules of naming/resolve.hpp (RefUse::Single): never guessed, reference_lost or
 //                  reference_ambiguous otherwise; a part made by a step that failed gives upstream_failed. A part that exists
 //                  but cannot serve (a face that is not planar as a plane: face_not_planar; a face that is not a surface of
 //                  revolution as an axis, a face that is no sphere or torus as a point, an edge that is not straight as an axis,

@@ -3,7 +3,7 @@
 // place in its layout (the pattern index, "m" for a mirror), never its position in a list: leaving out a copy (a skipped
 // place of a pattern) does not rename the others, so references to them stay valid.
 //
-// Piece numbers of later cuts follow the copy word (f3:side:l2@4#1), so the three rules of naming/resolve.hpp work on
+// Piece numbers of later cuts follow the copy word (f3:side:l2@4#1), so the rules of naming/resolve.hpp work on
 // copied names unchanged.
 #pragma once
 

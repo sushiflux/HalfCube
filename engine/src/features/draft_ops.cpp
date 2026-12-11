@@ -279,10 +279,13 @@ KernelStep twoSided(const ModifyInput& in, const Params& p) {
     ShapeList tools;
     for (const TopoDS_Shape& f : closure) {
         BRepAlgoAPI_Section section(f, planeFace, false);
+        // The body must stay as it is: without this the kernel writes larger tolerances into the faces it is given.
+        section.SetNonDestructive(true);
         section.ComputePCurveOn1(true);
         section.Approximation(true);
         section.Build();
-        if (!section.IsDone()) continue;
+        if (!section.IsDone() || section.HasErrors())
+            return failed(p, chosenNames, "the faces could not be cut at the neutral plane for a draft on both sides.");
         for (TopExp_Explorer e(section.Shape(), TopAbs_EDGE); e.More(); e.Next()) tools.Append(e.Current());
     }
     const int solids = countOf(in.body.shape, TopAbs_SOLID);

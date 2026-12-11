@@ -10,6 +10,7 @@ import type {
   FreedomFact,
   LimitDetail,
   BodyFace,
+  BodyMass,
   BodyVertex,
   BoundingBox,
   EndedBody,
@@ -24,7 +25,9 @@ import type { BindingRefusal } from "../document/expression-bindings.ts";
 import type { DocumentStore, UndoGroup } from "../document/store.ts";
 import type { Form, Shape } from "../document/shape-names.ts";
 import type { BodyFaceRef, GeomRef, ConstraintKind, DimensionKind, OriginPlane, PlaneRef, ProjectionSource, Quantity, SketchArc, SketchConic, SketchEllipse, SketchEllipseArc, SketchFeature, SketchPattern, SketchSpline, SketchText, Vec2 } from "../document/types.ts";
+import type { ModelMeshes } from "./meshes.ts";
 import type { ModelEditorHost } from "./preview-host.ts";
+import type { AnalysisService } from "./analysis-service.ts";
 import type { SketchPlaneState } from "./sketch-frames.ts";
 import type { ProjectionTool } from "./sketch-projections.ts";
 import type { LineType } from "./sketch-linetype.ts";
@@ -323,7 +326,7 @@ export interface SketchEditor {
   /**
    * "Projizieren" (tool project) and "Schnittmenge" (tool intersect): body edges, faces or whole bodies made before the sketch become fixed
    * geometry of it, worked out by the engine at every rebuild (SketchFeature.projections), as ONE undo step. Refused (nothing changes): a
-   * body made at or after the sketch (projectLate), a source that gives nothing new (projectNothing), a sketch the engine refuses with them.
+   * body made at or after the sketch (projectLate), a mesh body (projectMesh), a source that gives nothing new (projectNothing), a sketch the engine refuses with them.
    * Absent on an editor without an engine side.
    */
   project?(tool: ProjectionTool, sources: readonly ProjectionSource[]): Promise<EditOutcome>;
@@ -493,6 +496,10 @@ export interface BodyView {
   edges: BodyEdge[];
   /** The corners of the body with their persistent names (the view's vertex id is the index here); absent for an older engine. */
   vertices?: BodyVertex[];
+  /** Present for a body made of the triangles of an inserted mesh file; it has one face, no edges and no corners. Absent: an exact solid. */
+  kind?: "mesh";
+  /** Centre of mass and moments of inertia at density 1; absent when the engine found none. */
+  mass?: BodyMass;
   mesh: BodyMeshView;
 }
 
@@ -532,6 +539,10 @@ export interface HalfCubeModel {
    * on a model without an engine side (a stand-in); the model of the window always has it.
    */
   editorHost?(): ModelEditorHost;
+  /** The mesh files of the document (model/meshes.ts). Absent on a model without an engine side. */
+  readonly meshes?: ModelMeshes;
+  /** The engine's read-only questions about the last model.sync (the measure tool, the analysis displays). Absent on a model without an engine side. */
+  readonly analysis?: AnalysisService;
   getModelView: () => ModelView;
   subscribeModel: (listener: () => void) => () => void;
   /**

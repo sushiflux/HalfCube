@@ -152,6 +152,7 @@ CombineOutcome combine(const BodyShape& target, const BodyShape& tool, CombineOp
         }
         const double secondVolume = volumeOf(second->Shape());
         stopHere();
+        if (op != CombineOp::Intersect) out.common = second->Shape();
         kernel::Expectation expect;
         switch (op) {
         case CombineOp::Join:
@@ -187,6 +188,8 @@ CombineOutcome combine(const BodyShape& target, const BodyShape& tool, CombineOp
         inputs.edges.insert(inputs.edges.end(), tool.edges.begin(), tool.edges.end());
         inputs.vertices = target.vertices;
         inputs.vertices.insert(inputs.vertices.end(), tool.vertices.begin(), tool.vertices.end());
+        for (const auto& [list, count] : {std::pair{&inputs.faces, target.faces.size()}, std::pair{&inputs.edges, target.edges.size()}, std::pair{&inputs.vertices, target.vertices.size()}})
+            for (std::size_t i = count; i < list->size(); ++i) (*list)[i].rank = 1;
         BRepAlgoAPI_BooleanOperation& b = *main;
         const naming::ShapeHistory opHistory{[&](const TopoDS_Shape& s) { return b.IsDeleted(s); },
                                              [&](const TopoDS_Shape& s) -> const NCollection_List<TopoDS_Shape>& { return b.Modified(s); }};

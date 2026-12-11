@@ -1,7 +1,7 @@
 // The header of a view of the multi-view: 30 px high, over the view's canvas. It holds the name of the view as a menu button ("Diese
 // Ansicht zeigt": the perspective view or one of the six standard views, and "Diese Ansicht allein zeigen"), the projection as muted
 // text, "gekoppelt" with a chain link while the direction is held, and on the right the button that shows this view alone or all views
-// again. The header of the active view carries a surface fill and a straight accent line on its bottom edge, like a tab. A double
+// again; while a section is shown a button before it switches the cut off for this view alone. The header of the active view carries a surface fill and a straight accent line on its bottom edge, like a tab. A double
 // click on the name shows the view alone. While a sketch is open the name and the button stay in place and do nothing (their tip says why).
 import { useRef, useState } from "react";
 import { useT } from "../i18n/runtime.ts";
@@ -26,11 +26,14 @@ export interface PaneHeaderProps {
   soloAction: "solo" | "all";
   /** Why the name and the button do nothing now (an open sketch); undefined = they work. */
   disabledReason: string | undefined;
+  /** Whether the section cuts this view; null: there is none, and no button for it. */
+  section: boolean | null;
   onContent: (content: ViewContent) => void;
+  onSection: (on: boolean) => void;
   onSolo: () => void;
 }
 
-export function PaneHeader({ slot, content, title, active, locked, soloAction, disabledReason, onContent, onSolo }: PaneHeaderProps) {
+export function PaneHeader({ slot, content, title, active, locked, soloAction, disabledReason, section, onContent, onSection, onSolo }: PaneHeaderProps) {
   const t = useT();
   // The button the open menu belongs to (null = closed); it is taken when the menu opens, never read while drawing.
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -98,6 +101,25 @@ export function PaneHeader({ slot, content, title, active, locked, soloAction, d
         </span>
       ) : null}
       <span className="flex-1" />
+      {section !== null ? (
+        <Tip label={t(section ? "main.analysis.section.viewOff" : "main.analysis.section.viewOn")} side="bottom" align="end">
+          <button
+            type="button"
+            aria-label={t("main.analysis.section.viewSwitch")}
+            aria-pressed={section}
+            data-testid={`view-section-${slot}`}
+            onClick={() => onSection(!section)}
+            className={cx(
+              "relative grid size-6 cursor-pointer place-items-center rounded-ctl text-[18px] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary",
+              section ? "bg-surface-2 text-fg" : "text-muted",
+            )}
+          >
+            <Glyph name="fnSection" />
+            {/* Off: the sign is crossed out, so the state does not hang on a shade alone. */}
+            {section ? null : <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 h-[2px] w-[22px] -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-fg ring-1 ring-surface" />}
+          </button>
+        </Tip>
+      ) : null}
       <Tip label={disabledReason ?? soloLabel} side="bottom" align="end">
         <button
           type="button"

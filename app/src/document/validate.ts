@@ -8,6 +8,8 @@ import { DOCUMENT_SCHEMA } from "./generated/document-schema.ts";
 import type { HalfCubeDocument } from "./types.ts";
 import { componentsTransparencyProblems } from "./body-transparency.ts";
 import { expressionProblems } from "./expression-bindings.ts";
+import { idProblems } from "./id-rules.ts";
+import { materialsProblems } from "./materials.ts";
 import { stepProblems } from "./step-problems.ts";
 import { modelLimitProblems } from "./model-limits.ts";
 import { originHiddenProblems } from "./origin-hidden.ts";
@@ -139,6 +141,8 @@ export function documentProblems(doc: unknown): string[] {
     out.push(...originHiddenProblems((doc as HalfCubeDocument).originHidden));
     out.push(...startViewProblems((doc as HalfCubeDocument).startView));
     out.push(...componentsTransparencyProblems((doc as HalfCubeDocument).components));
+    out.push(...idProblems(doc as HalfCubeDocument));
+    out.push(...materialsProblems(doc as HalfCubeDocument));
     out.push(...stepProblems(doc as HalfCubeDocument));
     out.push(...bundleProblems(doc as HalfCubeDocument));
     out.push(...rollbackProblems(doc as HalfCubeDocument));

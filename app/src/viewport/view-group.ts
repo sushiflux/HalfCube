@@ -14,6 +14,7 @@ import type { ConstructionPickable } from "./construction-pick.ts";
 import type { CrossingMarks } from "./crossing-marks.ts";
 import type { CosmeticThread } from "./thread-cosmetic.ts";
 import type { SketchLayer } from "./sketch/types.ts";
+import type { BodyViewLook } from "../materials/appearance.ts";
 import type {
   AnalysisContent,
   BackendInfo,
@@ -38,6 +39,7 @@ import type {
   PreviewData,
   ProfileData,
   ProfileOptions,
+  SectionHandle,
   SketchData,
   SurfaceHit,
   Viewport,
@@ -87,6 +89,8 @@ export interface PaneInfo {
   viewport: PaneViewport | null;
   /** The view of this cell could not start (the other panes keep working). */
   failed: boolean;
+  /** Whether this view is cut by the section; null while there is no section to show. */
+  section: boolean | null;
 }
 
 /** One view of a larger layout shown alone: the layout that comes back and the cell the view came from. */
@@ -123,6 +127,8 @@ interface SavedCamera {
   view: ViewState;
   /** The camera had not been moved by the user: it follows the content again. */
   follows: boolean;
+  /** The section was switched off in this view. */
+  sectionOff: boolean;
 }
 
 /** One view shown alone: the layout that comes back, the cell the view came from and the cameras of every cell. */
@@ -143,6 +149,8 @@ interface Instance {
   disposed: boolean;
   starting: boolean;
   failed: boolean;
+  /** The section is switched off in this view (its header); kept only as long as the view is there. */
+  sectionOff: boolean;
 }
 
 type Listeners = { [E in keyof ViewportEvents]: Set<ViewportEvents[E]> };
@@ -163,6 +171,7 @@ type ReplayKey =
   | "setOriginVisible"
   | "setOriginParts"
   | "setBodies"
+  | "setBodyLooks"
   | "setSketches"
   | "setPreview"
   | "setPreviewPickable"
@@ -171,6 +180,7 @@ type ReplayKey =
   | "setProfiles"
   | "setAnalysis"
   | "setExtrudeHandle"
+  | "setSectionHandle"
   | "setMoveHandles"
   | "setPasteTarget"
   | "setPlaneChoice"
@@ -197,6 +207,7 @@ const replayOrder: readonly ReplayKey[] = [
   "setOriginVisible",
   "setOriginParts",
   "setBodies",
+  "setBodyLooks",
   "setSketches",
   "setPreview",
   "setPreviewPickable",
@@ -205,6 +216,7 @@ const replayOrder: readonly ReplayKey[] = [
   "setProfiles",
   "setAnalysis",
   "setExtrudeHandle",
+  "setSectionHandle",
   "setMoveHandles",
   "setPasteTarget",
   "setPlaneChoice",
@@ -248,6 +260,7 @@ export class ViewGroup implements Viewport {
     view: new Set(),
     originHover: new Set(),
     extrudeHandle: new Set(),
+    sectionHandle: new Set(),
     moveHandles: new Set(),
     graphics: new Set(),
     regionDrag: new Set(),
@@ -255,12 +268,16 @@ export class ViewGroup implements Viewport {
   };
   private readonly replay = new Map<ReplayKey, unknown[]>();
   private readonly opacities = new Map<string, number>();
+  /** The section that is shown now (null: none), and the last one there was: another one is shown in every view again. */
+  private sectionKey: string | null = null;
+  private lastSectionKey: string | null = null;
   private graphicsPatch: Partial<GraphicsOptions> = {};
   /** Set while the group itself moves panes (coupling, broadcast): their view events are not passed on to the coupling again. */
   private propagating = false;
   private broadcasting = false;
   private hoverSlot: number | null = null;
   private regionSlot: number | null = null;
+  private pickGuard: ((pick: PickResult) => boolean) | null = null;
   private hitsSlot: number | null = null;
   private readonly storeListeners = new Set<() => void>();
   private snapshot: GroupSnapshot;
@@ -402,7 +419,10 @@ export class ViewGroup implements Viewport {
     // The view that is alone keeps the camera it had, whatever view the first one was before.
     const own = cameras[slot];
     const first = this.instances.get(0);
-    if (own && first) this.putCamera(first, own);
+    if (own && first) {
+      this.putCamera(first, own);
+      this.notify();
+    }
   }
 
   /** The views of the layout come back, each with the camera it had; the view that was alone keeps what it did while alone. */
@@ -426,8 +446,12 @@ export class ViewGroup implements Viewport {
     // A view that comes back from being taken off the screen gets its camera when it has started.
     if (options.cameras) ids.forEach((id, slot) => {
       const saved = options.cameras![slot];
-      if (saved && id !== 0) this.restore.set(id, saved);
+      if (!saved || id === 0) return;
+      this.restore.set(id, saved);
+      this.instances.get(id)!.sectionOff = saved.sectionOff;
     });
+    // A single view has no header, so nothing in it could switch the section on again: it always shows it.
+    if (ids.length === 1 && !this.solo) for (const instance of this.instances.values()) this.putSection(instance, false);
     const kept = activeId === undefined ? -1 : ids.indexOf(activeId);
     this.activeSlot = kept >= 0 ? kept : Math.max(0, ids.indexOf(0));
     ids.forEach((id, slot) => {
@@ -443,10 +467,11 @@ export class ViewGroup implements Viewport {
     this.options.onLayout?.(this.solo ? this.solo.layout : next);
   }
 
-  /** The camera of a running view (null while it starts), for putting it back later. */
+  /** The camera of a view for putting it back later; of one that is still starting the camera it is about to get (null for a new one). */
   private cameraOf(instance: Instance | undefined): SavedCamera | null {
     const vp = instance?.viewport;
-    return vp ? { view: vp.getTargetView(), follows: vp.followsContent() } : null;
+    if (instance && !vp) return this.restore.get(instance.id) ?? null;
+    return instance && vp ? { view: vp.getTargetView(), follows: vp.followsContent(), sectionOff: instance.sectionOff } : null;
   }
 
   /** Puts a camera into a view at once (a view that has not started yet gets it when it has). */
@@ -467,6 +492,7 @@ export class ViewGroup implements Viewport {
       this.propagating = was;
     }
     if (saved.follows) vp.followContent();
+    this.putSection(instance, saved.sectionOff);
     // The layout holds the direction again where it wants to (a coupled view).
     this.applyLocks();
   }
@@ -505,6 +531,8 @@ export class ViewGroup implements Viewport {
         }
         this.adopt(instance, viewport);
         this.replayInto(viewport);
+        // Its switch in the header works before it has started.
+        viewport.setSectionShown(!instance.sectionOff);
         const slot = this.ids.indexOf(instance.id);
         if (slot >= 0) this.turnToContent(instance, this.layout.contents[slot]!, true);
         // A view that was taken off the screen and comes back has its camera from before; a new one fits the content.
@@ -554,8 +582,46 @@ export class ViewGroup implements Viewport {
   setPreviewOutline(ids: readonly string[]): void { this.broadcast("setPreviewOutline", [ids]); }
   setHoverExpander(expand: ((ref: EntityRef) => readonly EntityRef[]) | null): void { this.broadcast("setHoverExpander", [expand]); }
   setProfiles(profiles: readonly ProfileData[] | null, options?: ProfileOptions): void { this.broadcast("setProfiles", [profiles, options]); }
-  setAnalysis(content: AnalysisContent | null): void { this.broadcast("setAnalysis", [content]); }
+  setAnalysis(content: AnalysisContent | null): void {
+    this.broadcast("setAnalysis", [content]);
+    const key = content?.sections?.[0]?.key ?? null;
+    if (key === this.sectionKey) return;
+    this.sectionKey = key;
+    if (key !== null && key !== this.lastSectionKey) {
+      this.lastSectionKey = key;
+      for (const instance of this.instances.values()) this.putSection(instance, false);
+      // The views that are off the screen now come back with this section too: they were switched off for another one.
+      if (this.solo) this.solo = { ...this.solo, cameras: this.solo.cameras.map((c) => c && { ...c, sectionOff: false }) };
+    }
+    this.notify();
+  }
+
+  /** Switches the section off or on in one view; the others and the document stay as they are. */
+  setSectionShownIn(slot: number, on: boolean): void {
+    const id = this.ids[slot];
+    const instance = id === undefined ? undefined : this.instances.get(id);
+    if (!instance || instance.sectionOff === !on) return;
+    this.putSection(instance, !on);
+    this.notify();
+    if (slot === this.activeSlot) this.emitActiveView();
+  }
+
+  /** Asked for every click on something before it is passed on: a click it answers with false reaches nobody. Null: every click is passed on. */
+  setPickGuard(guard: ((pick: PickResult) => boolean) | null): void {
+    this.pickGuard = guard;
+  }
+
+  private putSection(instance: Instance, off: boolean): void {
+    instance.sectionOff = off;
+    // A view that is still starting takes this with the camera it gets then.
+    const saved = this.restore.get(instance.id);
+    if (saved) this.restore.set(instance.id, { ...saved, sectionOff: off });
+    instance.viewport?.setSectionShown(!off);
+  }
+
   setExtrudeHandle(handle: ExtrudeHandle | null): void { this.broadcast("setExtrudeHandle", [handle]); }
+  setSectionHandle(handle: SectionHandle | null): void { this.broadcast("setSectionHandle", [handle]); }
+  sectionBox(): DOMRect | null { return this.active().sectionBox(); }
   setMoveHandles(data: MoveHandlesData | null): void { this.broadcast("setMoveHandles", [data]); }
   setPasteTarget(data: PasteTargetData | null): void { this.broadcast("setPasteTarget", [data]); }
   setGridVisible(visible: boolean): void { this.broadcast("setGridVisible", [visible]); }
@@ -586,6 +652,8 @@ export class ViewGroup implements Viewport {
     this.forEachPane((vp) => vp.setGraphics(options));
   }
 
+  setBodyLooks(looks: ReadonlyMap<string, BodyViewLook>): void { this.broadcast("setBodyLooks", [looks]); }
+
   setBodyOpacity(bodyId: string, opacity: number): void {
     this.opacities.set(bodyId, opacity);
     this.forEachPane((vp) => vp.setBodyOpacity(bodyId, opacity));
@@ -615,6 +683,7 @@ export class ViewGroup implements Viewport {
   getOrbitAroundPointer(): boolean { return this.main().getOrbitAroundPointer(); }
   getOrbitMode(): OrbitMode { return this.main().getOrbitMode(); }
   getBodyOpacity(bodyId: string): number | null { return this.main().getBodyOpacity(bodyId); }
+  getBodyLook(bodyId: string): BodyViewLook | null { return this.main().getBodyLook(bodyId); }
   getSelection(): readonly EntityRef[] { return this.main().getSelection(); }
   getHover(): EntityRef | null { return (this.hoverSlot !== null ? this.paneViewport(this.hoverSlot) : null)?.getHover() ?? this.main().getHover(); }
   contentBounds(): Bounds { return this.main().contentBounds(); }
@@ -822,7 +891,7 @@ export class ViewGroup implements Viewport {
   // --- internals ----------------------------------------------------------------------------------------------------------
 
   private newInstance(id: number): Instance {
-    return { id, host: null, viewport: null, content: null, title: "perspective", offs: [], disposed: false, starting: false, failed: false };
+    return { id, host: null, viewport: null, content: null, title: "perspective", offs: [], disposed: false, starting: false, failed: false, sectionOff: false };
   }
 
   private adopt(instance: Instance, viewport: PaneViewport): void {
@@ -852,6 +921,7 @@ export class ViewGroup implements Viewport {
       viewport.on("pick", (pick, modifiers) => {
         const s = slot();
         if (s >= 0) this.activate(s);
+        if (pick && this.pickGuard && !this.pickGuard(pick)) return;
         emit("pick", pick, modifiers);
       }),
       viewport.on("contextMenu", (pick, at) => {
@@ -861,6 +931,7 @@ export class ViewGroup implements Viewport {
       }),
       viewport.on("originHover", (hover) => emit("originHover", hover)),
       viewport.on("extrudeHandle", (distance, phase) => emit("extrudeHandle", distance, phase)),
+      viewport.on("sectionHandle", (offset, phase) => emit("sectionHandle", offset, phase)),
       viewport.on("moveHandles", (event) => emit("moveHandles", event)),
       viewport.on("graphics", (event) => emit("graphics", event)),
       viewport.on("regionDrag", (event) => {
@@ -1105,6 +1176,8 @@ export class ViewGroup implements Viewport {
     this.resyncRaf = requestAnimationFrame(() => {
       this.resyncRaf = 0;
       this.settleCoupling(this.activeLocked() ? this.activeSlot : -1);
+      // The camera is the same, its picture on the page is not: whoever places something over the view follows.
+      this.emitActiveView();
     });
   }
 
@@ -1175,6 +1248,7 @@ export class ViewGroup implements Viewport {
           area: grid.areas[slot] ?? "auto",
           viewport: instance?.viewport ?? null,
           failed: instance?.failed ?? false,
+          section: this.sectionKey === null ? null : !(instance?.sectionOff ?? false),
         };
       }),
     };

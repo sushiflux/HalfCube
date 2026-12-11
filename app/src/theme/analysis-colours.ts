@@ -41,3 +41,17 @@ export const COMB_CANDIDATES: Readonly<Record<"light" | "dark", readonly string[
   light: ["#b3157d", "#9c0f6b", "#850c5a", "#6d0a49", "#4f0735", "#2a031c", "#000000"],
   dark: ["#ff7ac8", "#ff94d3", "#ffadde", "#ffc7ea", "#ffe0f4", "#ffffff"],
 };
+
+/**
+ * The two colours of the accessibility display, the same in every theme: what a straight tool can reach is a light blue, what is covered a dark brown-orange.
+ * They differ in lightness (at least 3:1, so also in greyscale and for every kind of colour blindness) as well as in hue (blue against orange, the pair that
+ * stays apart for red-green colour blindness), and each keeps at least 1.5:1 against the surface, the view and the background of all seven themes in light
+ * and dark (no pair of fixed colours does more: a colour that is 3:1 clear of a white background is not clear of a black one).
+ */
+export const ACCESSIBILITY_COLOURS = { free: "#52b1e0", covered: "#8f3008" } as const;
+
+/**
+ * The look of a section as shares: how much of the tint of a body is at most in the colour of its closed cut (the rest is the colour of a face), how far the two tints are apart at least (distance of their sRGB values), how strongly the
+ * edge colour of the theme shows in the hatching on it, and the light fill of the plane in its frame.
+ */
+export const SECTION_SHARES = { capTint: 0.5, apart: 30, hatch: 0.38, plane: 0.07 } as const;

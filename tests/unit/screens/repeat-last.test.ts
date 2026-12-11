@@ -184,6 +184,7 @@ describe("what is repeatable is declared with the tools", () => {
         .sort(),
     ).toEqual([
       "align",
+      "appearance",
       "box",
       "chamfer",
       "coil",
@@ -216,6 +217,9 @@ describe("what is repeatable is declared with the tools", () => {
       "fillet",
       "hole",
       "loft",
+      "material",
+      "measure",
+      "meshImport",
       "mirror",
       "move",
       "offsetFace",

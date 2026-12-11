@@ -29,6 +29,7 @@ model::BodyShape transformedCopy(const model::BodyShape& source, const gp_Trsf& 
                     throw EngineError(protocol::err::kInternal, "Step " + step + ": " + n.name + " has no image in copy " + copy + ".");
                 // The curve of an edge and the axis of a round face are transformed with it, so the copy runs along them as the part does.
                 to.push_back({copyName(n.name, copy), image, n.against});
+                for (const std::string& name : n.absorbed) to.back().absorbed.push_back(copyName(name, copy));
                 out.history.entries.push_back({n.name, "generated", {to.back().name}});
             }
         };

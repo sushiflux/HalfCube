@@ -17,6 +17,7 @@ import { messageReserve as embossReserve } from "../../../app/src/steps/emboss/m
 import { messageReserve as extrudeReserve } from "../../../app/src/steps/extrude/extrude-messages.ts";
 import { messageReserve as filletReserve } from "../../../app/src/steps/fillet/messages.ts";
 import { messageReserve as loftReserve } from "../../../app/src/steps/loft/loft-messages.ts";
+import { messageReserve as meshImportReserve } from "../../../app/src/steps/meshImport/messages.ts";
 import { messageReserve as mirrorReserve } from "../../../app/src/steps/mirror/mirror-messages.ts";
 import { messageReserve as motionReserve } from "../../../app/src/steps/move/messages.ts";
 import { messageReserve as offsetFaceReserve } from "../../../app/src/steps/offsetFace/messages.ts";
@@ -67,6 +68,7 @@ const CASES: readonly KindCase[] = [
   { namespace: "fillet", reserve: filletReserve, notInTheLine: PICK_ONLY },
   { namespace: "hole", reserve: holeReserve, notInTheLine: ["faceNotPlanar"] },
   { namespace: "loft", reserve: loftReserve, notInTheLine: ["invalidFewSections", "invalidNoRail", "invalidNoCentreLine", "railLost", "centreLineLost", "startLost"] },
+  { namespace: "meshImport", reserve: meshImportReserve, notInTheLine: [] },
   { namespace: "mirror", reserve: (t) => mirrorReserve(t), notInTheLine: ["invalidNoObject", "invalidNoPlane", "pickHint", "pickHintKey"] },
   { namespace: "move", reserve: (t, c) => motionReserve(t, "move", c), notInTheLine: PICK_ONLY },
   // The dialog of "Drücken/Ziehen" is this dialog (the command starts it with the tool "pressPull"): its message line says these texts.
@@ -200,6 +202,7 @@ describe("every dialog hands the frame its reserve", () => {
         "fillet/Dialog.tsx",
         "hole/HoleDialog.tsx",
         "loft/LoftPanel.tsx",
+        "meshImport/Dialog.tsx",
         "mirror/MirrorPanel.tsx",
         "move/Dialog.tsx",
         "offsetFace/Dialog.tsx",

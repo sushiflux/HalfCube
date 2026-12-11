@@ -1,0 +1,21 @@
+{
+  "$comment": "The draft angle entry of the document. Its colours come from the normals of analysis.surfaceCurvature. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "DraftAnalysis": {
+      "doc": "Draft angle: the target faces are coloured by the angle between the face and the pull direction at every mesh point, 90 degrees minus the angle between the outward normal and the direction (0: a wall along the direction, positive: the wall opens towards it). The colours follow the angle alone; faces are not sorted into kinds and no parting line is derived. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "draft" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time." },
+        "target": { "ref": "SurfaceTarget" },
+        "direction": { "ref": "GeomRef", "doc": "The pull direction: an axis or straight edge (its direction) or a plane (its normal)." },
+        "flip": { "type": "boolean", "doc": "true: pull against direction." },
+        "minAngle": { "type": "number", "minimum": 0, "maximum": 89, "doc": "The smallest draft wanted, in degrees: the colour scale changes at -minAngle and +minAngle." },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"], "doc": "How finely the target faces are cut for the analysis; never coarser than fine." },
+        "showEdges": { "type": "boolean", "doc": "Draw the body edges over the colours." }
+      }
+    }
+  },
+  "unionVariants": { "Analysis": ["DraftAnalysis"] }
+}

@@ -1,0 +1,28 @@
+{
+  "$comment": "The isocurve entry of the document and the command that computes the curves. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "IsocurvesAnalysis": {
+      "doc": "Isocurves: lines on the target faces along which one of the two surface parameters stays the same. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "isocurves" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Isocurves are lines, not colours, so any number of them can be visible." },
+        "target": { "ref": "SurfaceTarget" },
+        "count": { "type": "integer", "minimum": 1, "maximum": 100, "doc": "Lines per direction and face." }
+      }
+    }
+  },
+  "commands": {
+    "analysis.isocurves": {
+      "doc": "Isocurves of faces of one body of the last model.sync, cut off at the boundary of each face: count lines in each of the two parameter directions, each in the middle of one of count equal steps of the face's parameter range. A line that a hole or a notch interrupts comes in several pieces; a line that crosses the seam of a closed surface stays in one piece. The curves are sampled with the chord deviation and angle of the display accuracy of the last model.sync.",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body." },
+        "faces": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Face names, found as for analysis.surfaceCurvature (missingFaces); absent = every face of the body." },
+        "count": { "type": "integer", "minimum": 1, "maximum": 100, "doc": "Lines per direction and face." }
+      },
+      "reply": "isocurvesResult"
+    }
+  },
+  "unionVariants": { "Analysis": ["IsocurvesAnalysis"] }
+}

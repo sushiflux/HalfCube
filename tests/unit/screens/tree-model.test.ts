@@ -142,7 +142,7 @@ describe("fitTargetOfRow: what 'Zoom auf Auswahl' frames for the item selected i
     const empty = docWith([]);
     expect(fitTargetOfRow(row(empty, "component:root"), empty)).toBeNull();
     for (const id of ["origin", "plane:xy", "axis:z", "folder:sketches", "folder:bodies"]) expect(fitTargetOfRow(row(withBody, id), withBody)).toBeNull();
-    expect(fitTargetOfRow(settingsRows(true, { documentSettings: "Dokument", units: "Einheiten" })[0], withBody)).toBeNull();
+    expect(fitTargetOfRow(settingsRows(true, { documentSettings: "Dokument", units: "Einheiten", massUnit: "Masseneinheit" })[0], withBody)).toBeNull();
     expect(fitTargetOfRow(undefined, withBody)).toBeNull();
   });
 });

@@ -16,6 +16,7 @@ import {
   type UnlinkDraft,
 } from "../../../app/src/model/sketch-projections.ts";
 import { Invalid } from "../../../app/src/model/sketch-shape.ts";
+import { meshStep, sum } from "../model/mesh-fixture.ts";
 import { faceDisc, faceSketchDocument, topFaceFrame, topFaceProjected } from "../../fixtures/engine/cases.ts";
 
 const edge = (body: string, name: string): ProjectionSource => ({ kind: "bodyEdge", edge: { body, edge: name } });
@@ -65,6 +66,9 @@ describe("the projections in the document", () => {
     expect(projectionRefusal(doc, "f5", { kind: "body", body: "b7" })).toBe("projectLate");
     // The box's own sketch comes before the box.
     expect(projectionRefusal(doc, "f1", { kind: "body", body: "b1" })).toBe("projectLate");
+    // A mesh body is refused for what it is, not for its place in the timeline.
+    const mesh = meshStep("f0", sum("a"), { body: "m1" });
+    expect(projectionRefusal({ ...doc, timeline: [mesh, ...doc.timeline] }, "f5", { kind: "body", body: "m1" })).toBe("projectMesh");
   });
 });
 

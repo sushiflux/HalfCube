@@ -1,57 +1,46 @@
-// The colour bar of a curvature map, floating at the bottom left of the 3D view. It only shows (no control, no pointer events: the work
-// area is for working, E33). It is made from the theme's surface colours and the scale of analysis-math.ts, the same colours the surface is
-// drawn with. The bar always has five ticks and a row of words or radii under them, so its size never changes with the values.
-import { useT } from "../../i18n/runtime.ts";
-import { curvatureUnit, formatValue, isSequential, legendTickText, legendValues, scaleGradientCss, scaleOf } from "../../viewport/analysis-math.ts";
+// The colour bar over the 3D view for the entry that has the word (use-analyses.tsx): the legend of its kind (analyses/<kind>/ui.tsx).
+//
+// Every legend stands in one layer that ends above the navigation bar (which is centred at the bottom edge and opens its menus upwards), so no legend of any
+// kind, present or future, can lie on a button of the bar, at any width of the window. A legend places itself at the bottom left of that layer.
+import { useEffect, useRef } from "react";
+import { analysisUiOf } from "../../analyses/ui-registry.ts";
 import type { LegendModel } from "./use-analyses.tsx";
 
+/** What the navigation bar takes at the bottom of the view: its 12 px margin, its 42 px and a gap of 8 px with the legends' own 12 px: the layer ends 50 px above the edge. */
+export const NAVBAR_ZONE_PX = 50;
+/** The custom property on the view area that tells what the legend takes above the navigation bar (its height and a gap; absent without a legend). */
+export const LEGEND_LIFT_PROPERTY = "--legend-lift";
+/** The distance of the strip of the measure dimension look from the bottom edge: above the navigation bar. */
+export const STRIP_BOTTOM_PX = 60;
+/** The gap between the legend and what stands on it: the legend's own 12 px to the layer's bottom edge and 8 px of air. */
+const LEGEND_BOTTOM_GAP_PX = 20;
+
 export function AnalysisLegend({ legend, decimalComma }: { legend: LegendModel; decimalComma: boolean }) {
-  const t = useT();
-  const { entry, range } = legend;
-  const kind = entry.curvature;
-  const sequential = isSequential(kind);
-  const values = legendValues(range);
-  const unit = curvatureUnit(kind);
-  const signedKind = kind === "gaussian" ? "gaussian" : "mean";
-  const ticks = values.map((v, i) => legendTickText(i, v, sequential, decimalComma));
-  // Under the bar: words for the signed kinds (concave, flat, convex), radii for the maximum curvature.
-  const words = sequential
-    ? values.map((v, i) => (i === 0 || v === 0 ? "R ∞" : `R ${formatValue(1 / v, decimalComma)}`))
-    : [t(`main.analysis.legend.${signedKind}.low`), "", t(`main.analysis.legend.${signedKind}.mid`), "", t(`main.analysis.legend.${signedKind}.high`)];
-  const title = t(`main.analysis.map.${kind}Name`);
+  const Legend = analysisUiOf(legend.entry.kind)?.Legend;
+  const layer = useRef<HTMLDivElement>(null);
+  // What stands above the navigation bar as well (the strip of the measure tool) lifts itself by the legend's height, so the two never lie on each other.
+  useEffect(() => {
+    const el = layer.current;
+    const area = el?.closest<HTMLElement>("[data-view-area]");
+    if (!el || !area) return;
+    const lift = () => {
+      const card = el.firstElementChild;
+      if (card) area.style.setProperty(LEGEND_LIFT_PROPERTY, `${Math.ceil(card.getBoundingClientRect().height) + LEGEND_BOTTOM_GAP_PX + NAVBAR_ZONE_PX - STRIP_BOTTOM_PX}px`);
+      else area.style.removeProperty(LEGEND_LIFT_PROPERTY);
+    };
+    lift();
+    const observer = new ResizeObserver(lift);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => {
+      observer.disconnect();
+      area.style.removeProperty(LEGEND_LIFT_PROPERTY);
+    };
+  }, [legend.entry.kind, Legend]);
+  if (!Legend) return null;
   return (
-    <div
-      role="img"
-      aria-label={t("main.analysis.legend.label", { name: title, unit, from: ticks[0]!, to: ticks[4]! })}
-      data-overlay=""
-      data-testid="analysis-legend"
-      data-kind={kind}
-      className="pointer-events-none absolute bottom-3 left-3 z-[5] w-[300px] overflow-hidden rounded-card border border-line-strong bg-surface py-[9px] pr-3 pl-[15px]"
-    >
-      <span aria-hidden="true" className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" />
-      <div className="mb-1.5 text-[12.5px] font-semibold">
-        {title} <span className="font-medium text-muted">{t("main.analysis.legend.in", { unit })}</span>
-      </div>
-      <div className="relative h-3.5 rounded-[2px] border border-line-strong" style={{ background: scaleGradientCss(scaleOf(kind)) }} data-testid="analysis-legend-bar">
-        {[0, 25, 50, 75, 100].map((p) => (
-          <i key={p} aria-hidden="true" className="absolute -top-[3px] -bottom-[3px] w-px bg-fg opacity-55" style={{ left: p === 100 ? "calc(100% - 1px)" : `${p}%` }} />
-        ))}
-      </div>
-      <div className="mono mt-[5px] grid grid-cols-5 text-[11px] leading-[15px] font-semibold" data-testid="analysis-legend-ticks">
-        {ticks.map((text, i) => (
-          <span key={i} className={i === 0 ? "text-left" : i === 4 ? "text-right" : "text-center"}>
-            {text}
-          </span>
-        ))}
-      </div>
-      <div className={`grid grid-cols-5 text-[11px] leading-[15px] whitespace-nowrap text-muted ${sequential ? "mono" : ""}`}>
-        {words.map((text, i) => (
-          <span key={i} className={i === 0 ? "text-left" : i === 4 ? "text-right" : "text-center"}>
-            {text}
-          </span>
-        ))}
-      </div>
-      <div className="mt-1.5 min-h-[32px] text-[11.5px] leading-[1.35] text-muted">{entry.range.mode === "auto" ? t("main.analysis.legend.auto") : t("main.analysis.legend.manual")}</div>
+    <div ref={layer} className="pointer-events-none absolute inset-x-0 top-0" style={{ bottom: NAVBAR_ZONE_PX }} data-testid="analysis-legend-layer">
+      <Legend {...legend} decimalComma={decimalComma} />
     </div>
   );
 }

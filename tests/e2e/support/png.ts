@@ -1,6 +1,6 @@
-// A small PNG reader for the suite's pixel checks (screenshots from Playwright: 8 bits per channel, RGB or RGBA, not
+// A small PNG reader (and writer) for the suite's pixel checks (screenshots from Playwright: 8 bits per channel, RGB or RGBA, not
 // interlaced), so a test can look at what the 3D view really drew without an image library.
-import { inflateSync } from "node:zlib";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
 
 export interface Image {
   width: number;
@@ -69,6 +69,70 @@ export function decodePng(png: Buffer): Image {
     prev = line;
   }
   return { width, height, data: out };
+}
+
+/** The picture as a PNG file (8 bits per channel, RGBA), for what a failed test leaves behind. */
+export function encodePng({ width, height, data }: Image): Buffer {
+  const chunk = (type: string, body: Buffer): Buffer => {
+    const named = Buffer.concat([Buffer.from(type, "latin1"), body]);
+    const out = Buffer.alloc(named.length + 8);
+    out.writeUInt32BE(body.length, 0);
+    named.copy(out, 4);
+    out.writeUInt32BE(crc32(named), named.length + 4);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+  const rows = Buffer.alloc(height * (width * 4 + 1));
+  for (let y = 0; y < height; y++) rows.set(data.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+export interface Difference {
+  /** Pixels that are not the same. */
+  pixels: number;
+  /** The largest difference of a channel, and where it is. */
+  largest: number;
+  at: { x: number; y: number } | null;
+  /** The box around everything that differs. */
+  box: { x0: number; y0: number; x1: number; y1: number } | null;
+}
+
+/** How two pictures of the same size differ. */
+export function differenceOf(a: Image, b: Image): Difference {
+  if (a.width !== b.width || a.height !== b.height) throw new Error("The two screenshots differ in size.");
+  const found: Difference = { pixels: 0, largest: 0, at: null, box: null };
+  for (let y = 0; y < a.height; y++) {
+    for (let x = 0; x < a.width; x++) {
+      const d = colourDistance(pixelAt(a, x, y), pixelAt(b, x, y));
+      if (d === 0) continue;
+      found.pixels++;
+      const box = found.box ?? { x0: x, y0: y, x1: x, y1: y };
+      found.box = { x0: Math.min(box.x0, x), y0: box.y0, x1: Math.max(box.x1, x), y1: y };
+      if (d > found.largest) {
+        found.largest = d;
+        found.at = { x, y };
+      }
+    }
+  }
+  return found;
+}
+
+/** A picture of the difference: white where the two are the same, and from light red to black the more they differ (one step is seen as well as a hundred). */
+export function differenceImage(a: Image, b: Image): Image {
+  const data = new Uint8Array(a.width * a.height * 4).fill(255);
+  for (let y = 0; y < a.height; y++) {
+    for (let x = 0; x < a.width; x++) {
+      const d = colourDistance(pixelAt(a, x, y), pixelAt(b, x, y));
+      if (d === 0) continue;
+      const o = (y * a.width + x) * 4;
+      data[o] = Math.max(0, 255 - Math.max(0, d - 60) * 2);
+      data[o + 1] = data[o + 2] = Math.max(0, 150 - d * 3);
+    }
+  }
+  return { width: a.width, height: a.height, data };
 }
 
 export function pixelAt(img: Image, x: number, y: number): Rgb {

@@ -262,8 +262,9 @@ for (const lang of ["en", "de"] as const) {
     test("search: hit counts per area, areas without a hit are greyed out, hits are marked, clearing returns", async ({ app }) => {
       const { page } = app;
       await openDialog(app, lang, "body");
-      // A word that only the area "Sketch" holds ("dimension" is also in the entry of the timeline steps, which is in "Bodies" since the sketch tools).
-      await page.getByTestId("features-search").fill("tangent");
+      // A word that only the area "Sketch" holds (words such as "tangent" are also in the construction tools of "Bodies").
+      const word = lang === "de" ? "konzentr" : "concentric";
+      await page.getByTestId("features-search").fill(word);
       const total = await page.getByTestId("features-hits").textContent();
       const totalN = Number(/\d+/.exec(total ?? "")?.[0]);
       expect(totalN).toBeGreaterThan(0);
@@ -283,7 +284,7 @@ for (const lang of ["en", "de"] as const) {
       expect(shown).not.toBe("body");
       const marks = page.getByTestId("features-scroll").getByTestId("feature-hit");
       expect(await marks.count()).toBeGreaterThan(0);
-      for (const text of await marks.allTextContents()) expect(text.toLowerCase()).toBe("tangent");
+      for (const text of await marks.allTextContents()) expect(text.toLowerCase()).toBe(word);
       // The area header counts hits, not entries.
       const shownArea = catalogue.areas.find((a) => a.id === shown);
       expect(shownArea).toBeDefined();

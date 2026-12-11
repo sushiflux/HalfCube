@@ -7,6 +7,8 @@ import {
   lineTypeNames,
   modes,
   opacityNames,
+  symbolColourNames,
+  symbolColours,
   themes,
   wordmarkColours,
   type Mode,
@@ -42,6 +44,13 @@ function wordmarkLines(mode: Mode): string[] {
   return [`--wm-half: ${wordmarkColours[mode].half};`, `--wm-cube: ${wordmarkColours[mode].cube};`];
 }
 
+/** The fixed colours of the symbols (palette dabs and the overlap strip): one set per mode, the same in every theme. */
+function symbolLines(mode: Mode): string[] {
+  return symbolColourNames.map((name) => `${colourVar(name)}: ${symbolColours[mode][name]};`);
+}
+
+const fixedLines = (mode: Mode): string[] => [...wordmarkLines(mode), ...symbolLines(mode)];
+
 /** The complete stylesheet: brand constants, the fallback before the script runs and all 14 theme blocks. */
 export function buildThemeCss(): string {
   const fallback = getTheme(defaultThemeKey);
@@ -54,14 +63,14 @@ export function buildThemeCss(): string {
       "--brand-cyan: #4cd1e0;",
     ]),
     "/* Before the script has chosen a theme: the default theme, light or dark as the system says. */\n" +
-      block(":root:not([data-theme])", [...declarations(fallback, "light"), ...wordmarkLines("light")]),
+      block(":root:not([data-theme])", [...declarations(fallback, "light"), ...fixedLines("light")]),
     `@media (prefers-color-scheme: dark) {\n${block(
       ":root:not([data-theme])",
-      [...declarations(fallback, "dark"), ...wordmarkLines("dark")],
+      [...declarations(fallback, "dark"), ...fixedLines("dark")],
       "  ",
     )}}\n`,
   ];
-  for (const mode of modes) out.push(block(`:root[data-mode="${mode}"]`, wordmarkLines(mode)));
+  for (const mode of modes) out.push(block(`:root[data-mode="${mode}"]`, fixedLines(mode)));
   for (const theme of themes) {
     for (const mode of modes) {
       out.push(block(`:root[data-theme="${theme.key}"][data-mode="${mode}"]`, declarations(theme, mode)));

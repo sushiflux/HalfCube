@@ -1,0 +1,35 @@
+{
+  "$comment": "Physical materials and appearances of the document (the fields that name them are Body.material, Body.appearance, Body.faceAppearances, HalfCubeDocument.materials and appearances in protocol/engine-protocol.json). A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "PhysicalMaterial": {
+      "doc": "A physical material of the document: what a body is made of (its density, for the mass). The values are a copy, so the document gives the same mass without the library. The engine checks the density and the ids and computes nothing from them.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter x plus a number from the document counter nextId." },
+        "name": { "type": "string", "doc": "As the user sees it (not empty, at most maxMaterialNameChars characters; the engine refuses a longer one with bad_document naming the path)." },
+        "density": { "type": "number", "minimum": 0, "maximum": "maxMaterialDensity", "doc": "Density in g/cm^3: more than 0 and at most maxMaterialDensity (the engine refuses 0 and anything outside with bad_document naming the path). Mass = volume x density." },
+        "source": { "type": "string", "enum": ["library", "custom"], "doc": "library: copied from the shipped library; custom: made by the user." },
+        "libraryId": { "type": "string", "optional": true, "doc": "Key of the library entry the values were copied from (shown as 'from the library', and what a reset goes back to). Absent: not from the library." },
+        "appearance": { "type": "string", "optional": true, "doc": "Id of the appearance (document.appearances) a body of this material is drawn with when it has none of its own. An id that names no appearance is bad_document. Absent: none." }
+      }
+    },
+    "Appearance": {
+      "doc": "How a body or a face is drawn in the 3D view: a base colour, how metallic and how rough the surface is. Nothing else (no opacity: that is Body.transparency; no clear coat, no texture). The same values in every theme. The engine checks the values and computes nothing from them.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter y plus a number from the document counter nextId." },
+        "name": { "type": "string", "doc": "As the user sees it (not empty, at most maxMaterialNameChars characters; the engine refuses a longer one with bad_document naming the path)." },
+        "baseColor": { "type": "string", "doc": "sRGB colour as #rrggbb (lowercase or uppercase hex digits); anything else is bad_document naming the path." },
+        "metalness": { "type": "number", "minimum": 0, "maximum": 1, "doc": "0 (not metallic) to 1 (metal)." },
+        "roughness": { "type": "number", "minimum": 0, "maximum": 1, "doc": "0 (mirror smooth) to 1 (fully rough)." },
+        "source": { "type": "string", "enum": ["library", "custom"], "doc": "library: copied from the shipped library; custom: made by the user." },
+        "libraryId": { "type": "string", "optional": true, "doc": "Key of the library entry the values were copied from. Absent: not from the library." }
+      }
+    },
+    "FaceAppearance": {
+      "doc": "One face of a body drawn with an own appearance (Body.faceAppearances).",
+      "fields": {
+        "face": { "type": "string", "doc": "Name of the face of the body (as the engine names faces, e.g. f3:side)." },
+        "appearance": { "type": "string", "doc": "Id of the appearance (document.appearances)." }
+      }
+    }
+  }
+}

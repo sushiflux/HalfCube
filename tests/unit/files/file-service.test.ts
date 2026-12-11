@@ -14,13 +14,14 @@ import type { FileError } from "../../../app/src/files/types.ts";
 import { bytesOf, dir, FakeDialogs, FakeFs, FakeSystem, lockJson, lockPath, projectPath, sysError } from "./helpers.ts";
 
 const MAX = 1000;
+const MAX_MESH = 50;
 
 function setup() {
   const fs = new FakeFs();
   const dialogs = new FakeDialogs();
   const system = new FakeSystem();
   const logs: string[] = [];
-  const service = new FileService({ fs, dialogs, system, appName: "HalfCube", maxFileBytes: MAX, log: (line) => logs.push(line) });
+  const service = new FileService({ fs, dialogs, system, appName: "HalfCube", maxFileBytes: MAX, maxMeshBytes: MAX_MESH, log: (line) => logs.push(line) });
   return { fs, dialogs, system, service, logs };
 }
 
@@ -782,5 +783,91 @@ describe("attach and pathOf (crash recovery binds the original file without read
 
   it("an attach token of an unknown window throws like open does", async () => {
     await expect(ctx.service.attach(1, { token: "f".repeat(32) }, false)).rejects.toThrow("unknown");
+  });
+});
+
+describe("choosing a mesh file", () => {
+  const mesh = join("downloads", "Bracket.STL");
+  let ctx: Ctx;
+  beforeEach(() => {
+    ctx = setup();
+  });
+
+  const chosen = async (path: string) => {
+    ctx.dialogs.meshPicks.push(path);
+    return ctx.service.openMesh(1, {});
+  };
+
+  it("gives the bytes, the name and the format, and keeps nothing: no token, no lock file", async () => {
+    ctx.fs.put(mesh, "solid");
+    expect(await chosen(mesh)).toEqual({ kind: "opened", displayName: "Bracket.STL", format: "stl", bytes: bytesOf("solid") });
+    expect(ctx.service.tokenCount(1)).toBe(0);
+    expect([...ctx.fs.files.keys()]).toEqual([mesh]);
+    ctx.fs.put("a.obj", "v 0 0 0");
+    expect(await chosen("a.obj")).toMatchObject({ kind: "opened", format: "obj" });
+  });
+
+  it("a closed dialog is cancelled; nothing is read", async () => {
+    ctx.dialogs.meshPicks.push(null);
+    expect(await ctx.service.openMesh(1, {})).toEqual({ kind: "cancelled" });
+    expect(ctx.fs.ops).toEqual([]);
+  });
+
+  it("the dialog starts in the folder of the last mesh file, before that in the one of the last project, and leaves the project's folder alone", async () => {
+    await openProject(ctx);
+    ctx.fs.put(mesh, "solid");
+    await chosen(mesh);
+    await chosen(mesh);
+    expect(ctx.dialogs.meshCalls.map((c) => c.defaultDir)).toEqual([dir, "downloads"]);
+    ctx.dialogs.openPicks.push(null);
+    await ctx.service.open(1, {});
+    expect(ctx.dialogs.openCalls.at(-1)?.defaultDir).toBe(dir);
+  });
+
+  it.each(["secret.txt", "id_rsa", "part.hcube", "mesh.stl.exe", "stl"])("a file with another extension is refused before it is touched: %s", async (path) => {
+    ctx.fs.put(path, "x");
+    const result = await chosen(path);
+    expect(result).toMatchObject({ kind: "error", error: { code: "HC-FILE-008", path } });
+    expect(ctx.fs.ops).toEqual([]);
+  });
+
+  it("an error never tells the page where the file is, not in its path and not in the text of the system", async () => {
+    const folder = join("home", "somebody", "private");
+    const path = join(folder, "part.stl");
+    ctx.fs.put(path, "solid");
+    ctx.fs.fail("readFile", path, Object.assign(new Error(`EACCES: permission denied, open '${path}'`), { code: "EACCES" }));
+    const refused = [await chosen(path), await chosen(join(folder, "gone.stl")), await chosen(join(folder, "letter.txt"))];
+    ctx.fs.put(join(folder, "large.stl"), new Uint8Array(MAX_MESH + 1));
+    refused.push(await chosen(join(folder, "large.stl")));
+    expect(refused.map((r) => r.kind === "error" && r.error.path)).toEqual(["part.stl", "gone.stl", "letter.txt", "large.stl"]);
+    expect(JSON.stringify(refused)).not.toContain("somebody");
+    expect(refused[0]).toMatchObject({ error: { systemCode: "EACCES", systemText: "EACCES: permission denied, open 'part.stl'" } });
+  });
+
+  it("a file over the limit is refused by its size before it is read; exactly the limit is read", async () => {
+    ctx.fs.put(mesh, new Uint8Array(MAX_MESH + 1));
+    expect(await chosen(mesh)).toMatchObject({ kind: "error", error: { code: "HC-FILE-002", size: MAX_MESH + 1, maxSize: MAX_MESH } });
+    expect(ctx.fs.count("readFile")).toBe(0);
+    ctx.fs.put(mesh, new Uint8Array(MAX_MESH));
+    expect(await chosen(mesh)).toMatchObject({ kind: "opened" });
+  });
+
+  it("a file that grew after its size was looked at is cut off and refused", async () => {
+    ctx.fs.put(mesh, new Uint8Array(MAX_MESH));
+    const open = ctx.fs.gate("readFile", mesh);
+    const result = chosen(mesh);
+    await vi.waitFor(() => expect(ctx.fs.waiting).toEqual([`readFile ${mesh}`]));
+    ctx.fs.put(mesh, new Uint8Array(5000));
+    open();
+    expect(await result).toMatchObject({ kind: "error", error: { code: "HC-FILE-002", size: 5000 } });
+  });
+
+  it("a file that is gone, a folder and a file that cannot be read name the system's reason", async () => {
+    expect(await chosen(mesh)).toMatchObject({ kind: "error", error: { code: "HC-FILE-001", systemCode: "ENOENT" } });
+    ctx.fs.put(mesh, "x");
+    ctx.fs.fail("readFile", mesh, sysError("EACCES"), 1);
+    expect(await chosen(mesh)).toMatchObject({ kind: "error", error: { code: "HC-FILE-001", systemCode: "EACCES" } });
+    ctx.fs.stat = async () => ({ size: 0, isFile: false, readOnly: false });
+    expect(await chosen(mesh)).toMatchObject({ kind: "error", error: { code: "HC-FILE-001", systemCode: "EISDIR" } });
   });
 });

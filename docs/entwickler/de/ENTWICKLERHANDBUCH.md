@@ -23,6 +23,8 @@ HalfCube befindet sich in früher Entwicklung. Dieses Handbuch ist noch unvollst
 - die Abhängigkeiten der Skizze (Block 3): die Arten `curvature` und `polygon`, `explain` und `proposals` mit `explained`, `dropped` und `proposalsCut`, die Nachprüfung nach dem Lösen (Kapitel 26), die Engine mit Krümmungsklasse, Erklärung, Vorschlägen und der Regel für Verbindungsstellen (27) und die App mit dem Register der Abhängigkeits-Werkzeuge, den Symbolen, der Automatik und der Diagnose (28),
 - die Körperschritte (Block 4): das Protokoll mit zwanzig neuen Schrittarten, der Feldgruppe `BodyOperation`, `GeomRef` und den Projektionen der Skizze (Kapitel 29), die Wege im Geometriekern (30) und die App mit einem Ordner je Art, dem Dialograhmen, der Werkzeugleiste, der Konstruktionsanzeige und den Projektionswerkzeugen (31).
 - die Konstruktion von Block 6: zwölf neue Methoden für Ebenen, Achsen und Punkte, das Koordinatensystem, Schnittpunkte, die Richtung beim Namen und das Verdicken aus Stücken (Kapitel 33),
+- Block 7 (Prüfen): das Werkzeug Messen, acht neue Analysearten, Netzkörper aus STL- und OBJ-Dateien, gehaltene Netze, die Korrektur des Zip-Lesers, der Schnitt an den Schattenrändern und die Namen mit `combine_many` und `absorbed` (Kapitel 34),
+- Block 8 (Material, Darstellung, Stückliste, Export): die optionalen Dokumentfelder für Material und Darstellung, die Masse mit dem Steiner-Satz, die Stückliste mit CSV-Datei, der Export mit seinen Sicherheitsregeln, die Vorschaukugel und die Umgebung für Metall und die Vererbung (Kapitel 35),
 - Kopieren und Einfügen mit Strg + C und Strg + V: die Befehle `clipboard.copy` und `clipboard.paste` und ihre Regeln (Kapitel 32).
 
 Die Protokollversion, von der dieses Handbuch ausgeht, ist 9.
@@ -1024,11 +1026,12 @@ Offene Beobachtung: Die Namen aus `nameTheRest` enthalten die Stücknummern der 
 
 ## 8.3 Auflösen (`naming/resolve.hpp`)
 
-Bei jedem Neuaufbau wird der gespeicherte Name am Körper gesucht, wie ihn die Schritte davor hinterlassen haben. Es gibt genau drei Regeln, in dieser Reihenfolge, sonst nichts:
+Bei jedem Neuaufbau wird der gespeicherte Name am Körper gesucht, wie ihn die Schritte davor hinterlassen haben. Es gibt genau vier Regeln, in dieser Reihenfolge, sonst nichts:
 
 1. **Ein Teil trägt genau diesen Namen:** Es ist das Teil.
 2. **Kein Teil trägt den Namen, aber es gibt Stücke von ihm** (der Name mit `#1`, `#2` … angehängt, auch Stücke von Stücken): Ein Bezug auf **eine Menge** (`RefUse::Set`, zum Beispiel die Kanten einer Abrundung) nimmt alle Stücke, denn zusammen sind sie das ganze frühere Teil. Ein Bezug auf **genau ein Teil** (`RefUse::Single`, zum Beispiel die Ebene einer Skizze oder die Fläche einer Extrusion) nimmt das Stück nur, wenn es genau eines gibt. Sonst scheitert er mit `reference_ambiguous` und nennt die Stücke.
-3. **Sonst** ist der Bezug verloren (`reference_lost`).
+3. **Weder noch, aber das Teil oder Stücke von ihm gingen in andere Teile ein**, als Teile des Körpers eins wurden (`Named::absorbed`, siehe 34.5): diese treten an seine Stelle, bei einer Menge alle, bei einem einzelnen Bezug das eine nur, wenn es genau eines gibt, sonst `reference_ambiguous`.
+4. **Sonst** ist der Bezug verloren (`reference_lost`).
 
 Nichts wird geraten: Kein Teil wird nach Lage, Form, Größe oder Ähnlichkeit gewählt, und ein Bezug wandert nie von selbst zu einem anderen Teil. Ein gescheiterter Bezug bleibt im Dokument, wie er ist, bis der Nutzer das Teil neu wählt.
 
@@ -2794,3 +2797,238 @@ Die Meldung ist `thicken_failed` mit dem Grund im Text; die App zeigt den Kasten
 - Die Warnung zeigt der Kasten mit `ErrorNotice` im Ton `warning`; die Überschrift ist `<warnedTitle>: <erster Satz>`, der Code `HC-CONSTRUCT-DATUM_POINT_BEYOND_CURVE`. Er sperrt OK nicht. In der Zeitleiste sitzt ein Dreieck an der Ecke des Schritts (`timeline-warning-mark`), im Baum steht eins hinter der Zeile; beide haben die Warnfarbe des Farbthemas.
 - Lange Menüs blenden ihren Rand aus und zeigen einen Pfeil (`ui/ScrollArea.tsx`).
 - Tests der App: `tests/unit/steps/construction-*.test.ts`, `coordinate-system-*.test.ts`, `coordinateSystem.test.ts` und `datum-confirm.test.ts`; der Engine: `engine/tests/unit/features/datum_geometry_test.cpp`, `coordinate_system_*_test.cpp`, `thicken_*_test.cpp` und `curve_length_test.cpp`; die Dialoge gegen die echte Engine: `tests/e2e/specs/construction-*.spec.ts`.
+
+# 34 Prüfen: Block 7 (Messen, Analysen, Netzkörper)
+
+Block 7 brachte das Werkzeug Messen, acht neue Analysearten und das Einfügen von Netzdateien. Das Protokoll blieb bei Version 9, `documentFormat` bei 2. Eine alte Engine lehnt allerdings ein Dokument mit dem neuen Feld `showEach` ab (die Engine liest unbekannte Felder nicht, siehe 34.2), und ein Dokument mit Netzen braucht den Eintrag `meshes` im Container (34.1). Alles hier steht im Code; wo etwas nicht geprüft ist, sagt es der Text.
+
+## 34.1 Befehle und Antworten
+
+Die Teile liegen in `protocol/parts/inspect/` (je Befehl und je Analyseart eine Datei) und `protocol/parts/solid/mesh-import.json`.
+
+| Befehl | Antwort | Zweck |
+|---|---|---|
+| `inspect.measure` | `MeasureResult` | Werte eines Dings (`a`) oder zweier (`a`, `b`): Fläche, Länge, Radius, Volumen, Lage und beim Paar `MeasuredPair` mit kürzestem Abstand samt beiden Fußpunkten (`from`, `to`), Winkel (`angleDeg`) mit `angleAt {apex, a, b}` (fehlt, wenn es keinen Winkel gibt), `centerDistance` und `sharedEdgeLength`. |
+| `inspect.sectionProperties` | `SectionPropertiesResult` | Exakte Schnittfläche je Körper (Schnitt der Körper mit einer großen ebenen Fläche). |
+| `inspect.interference` | `InterferenceResult` | Überlappungen und Berührungen je Paar; höchstens `maxInterferencePairs` (2000) Paare nach dem Hüllquader-Vorfilter, sonst `limit_exceeded` (`interferencePairs`). |
+| `inspect.minRadius` | `MinRadiusResult` | Kleinster Radius je Seite, auf Freiformflächen abgetastet und verfeinert. |
+| `analysis.isocurves` | `IsocurvesResult` | Linien je Fläche in der Nutzlast (siehe unten). |
+| `analysis.accessibility` | `AccessibilityResult` | Eigenes Netz mit frei und verdeckt (siehe unten). |
+| `analysis.meshFaceGroups` | `MeshFaceGroupsResult` | Gruppen eines Netzkörpers mit `areas`, `labelPoints` und `labelNormals`. Namen wie „Oberseite“ gibt es nicht. |
+| `mesh.load` | `MeshLoadResult` | Liest eine Netzdatei (STL binär oder ASCII, OBJ) und hält sie im `MeshStore` unter ihrer Prüfsumme (SHA-256). Prüfsumme, Format, `triangleCount`, `vertexCount`, Hüllquader. |
+
+**Fehler und Grenzen:** `unsuitable_body` (ein Netzkörper, wo Flächen oder ein Volumenkörper nötig sind, oder umgekehrt bei `analysis.meshFaceGroups`), `mesh_unreadable` mit `reason` (`checksum`, `truncated`, `syntax`, `notFinite`, `badIndex`, `empty`), das Problem `mesh_missing` (ein `meshImport`-Schritt nennt ein Netz, das die Engine nicht hat; die App schickt es mit `mesh.load` nach), `limit_exceeded` mit `meshBytes` (`maxMeshBytes`, 256 MiB) und `meshTriangles` (`maxMeshTriangles`, 5 000 000). `unsupported_command` meldet die Engine für keinen Befehl mehr; der Eintrag in `protocol/engine-protocol.json` beschreibt noch die Stummel von Block 7 (nicht geprüft, ob er gestrichen wird).
+
+**Neue Analysearten im Dokument** (`Analysis` ist eine Union über `kind`, `unionVariants` in den Teilen `analysis-<art>.json`): `section`, `interference`, `centerOfMass`, `draft`, `minRadius`, `isocurves`, `environmentMap`, `accessibility`, `meshFaceGroups`. Ihre Ziele stehen in `analysis-targets.json`.
+
+**Schritt `meshImport`** (`MeshImportFeature`): `checksum`, `format` (`stl`, `obj`), `unit` (`mm`, `cm`, `m`, `in`, `ft`), `placement` (`MeshPlacement`, drei `Quantity`) und `body`. Die Datei steht unverändert als `meshes/<Prüfsumme>.bin` im Container; `document.pack` und `document.unpack` tragen sie im optionalen Feld `meshes` (Prüfsumme je Datei einmal, jede höchstens `maxMeshBytes`, alle zusammen höchstens `maxUnpackedBytes`; jede Prüfsumme, die ein Schritt nennt, muss dabei sein, sonst `bad_document`).
+
+**`BodyResult`** hat `kind` (`solid` oder `mesh`) und `mass` (`BodyMass`: `center` und `inertia` mit `xx`, `yy`, `zz`, `xy`, `xz`, `yz`, Dichte 1, die Produkte mit Minuszeichen). Ein Netzkörper hat genau eine Fläche `<Schritt>:mesh`, keine Kanten und keine Ecken; sein Volumen ist das seiner geschlossenen Oberfläche, sonst 0. `BodyResult.area` kommt aus derselben genauen Rechnung wie Messen.
+
+## 34.2 Änderungen nach den ersten Paketen
+
+Fünf Felder kamen erst bei der Durchsicht dazu. Alle sind optional und für eine neuere App auf einer alten Engine nicht abwärtskompatibel, soweit sie ins Dokument geschrieben werden:
+
+| Feld | Bedeutung |
+|---|---|
+| `CenterOfMassAnalysis.showEach` | Bei mehreren Zielkörpern auch den Schwerpunkt jedes Körpers zeigen. Vorgabe `true`, fehlt das Feld, gilt `true`. Neue Einträge der App tragen das Feld (Vorgabe `true`), ein Eintrag ohne es gilt als `true`; eine Engine ohne das Feld lehnt ein Dokument ab, das es enthält (unbekanntes Mitglied). |
+| `model.sync.heldMeshes` | Liste von `HeldMesh {meshKey, revision}`: die Körpernetze, die die App schon hat. Ein Körper, dessen Netz darunter ist, kommt ohne Puffer, mit `BodyMesh.held: true` und `BufferRef`s mit Länge 0; alles andere am Körper (Flächen, Kanten) kommt wie immer. Die Engine lässt Puffer nur weg, wenn das Netz, das sie schicken würde, genau dasselbe ist: der Schlüssel allein genügt nicht, weil dieselbe Geometrie beim zweiten Vernetzen (nach einem Neustart oder mit `noCache`) in andere Dreiecke geschnitten sein kann. Ein Eintrag, der zu keinem Körper passt, ist kein Fehler: der Körper kommt voll. Die App darf also jedes Netz nennen, das sie hält, und keines, das sie verworfen hat. |
+| `BodyMesh.held` | Siehe oben. Die Anzahlen (`vertexCount` usw.) sind die der gehaltenen Puffer. |
+| `IsocurveFace.failedLines` | Wie viele der `2 · count` Linien der Fläche ganz oder zum Teil fehlen, weil der Kern sie nicht rechnen konnte (Fläche ohne endliche Punkte dort, beschädigter Rand); `2 · count`, wenn von der Fläche nichts berechnet werden konnte. Eine Linie, die nur außerhalb des Randes der Fläche läuft, fehlt nicht. Fehlt das Feld, fehlt nichts. `IsocurveFace.uLineCount` sagt, wie viele der Linien ab `lineStart` entlang u laufen (u ändert sich, v bleibt); der Rest läuft entlang v. |
+| `BodyFace.absorbed` | Namen von Flächen, die in diese aufgegangen sind, als andere Flächen des Körpers eins wurden und ein anderer Name blieb (sortiert, je einmal). Siehe 34.5. |
+
+`AccessibilityResult` trägt jetzt ein eigenes Netz: `mesh` (`AccessibilityMesh`: `positions`, `normals`, `indices`, `free` in der Nutzlast; die Dreiecke sind dort geschnitten, wo sich die Antwort ändert, jedes Dreieck ist ganz frei oder ganz verdeckt, ein Rand hat seine Punkte doppelt), `freeArea`, `coveredArea` (mm²) und `borderTolerance` (mm). Die früheren Felder `vertexCount` und `free` sind weg; die Protokollversion blieb 9, weil Block 7 noch nicht veröffentlicht ist.
+
+## 34.3 Engine: Dateien
+
+| Ort | Inhalt |
+|---|---|
+| `engine/src/inspect/` | Ein Befehl je Datei: `measure.cpp`, `section.cpp`, `interference.cpp`, `min_radius.cpp`, `isocurves.cpp`, `accessibility.cpp`, `mesh_groups.cpp`; dazu `mesh_store.cpp` (der Speicher der geladenen Netze), `sight.*` (34.4), `surface_integral.*` (Integrale über Flächen für Masse und Trägheit), `inspect_geometry.*` (`massOf`, `lengthOf`, `areaOf`, Dreiecke, ein Hüllkörperverzeichnis `TriangleBvh`), `inspect_context.*`. Die Signaturen stehen in `commands.hpp`. |
+| `engine/src/mesh/` | Die eigenen Leser für STL und OBJ (`stl_reader.cpp`, `obj_reader.cpp`, kein OCCT-Leser), `mesh_builder.*` (Dreiecke, Punkte am selben Ort werden vereint, Grenzen), `mesh_body.*`, `mesh_data.*`. |
+| `engine/src/features/mesh_import.cpp` | Die Schrittart `meshImport`. Die Summe aller Netze eines Dokuments ist auf `2 · maxMeshTriangles` (10 Millionen Dreiecke) begrenzt; mehr ist ein `kernel_failed` mit `meshTriangles` und `allowed`. |
+| `engine/src/file/project_file.cpp`, `zip_writer.*`, `zip_reader.*` | Netze im Container (34.7). |
+
+`InspectContext` (`inspect_context.hpp`) ist die Sicht der Befehle auf die Körper des letzten `model.sync`: `find`, `body`, `solid`, `meshBody` (werfen `unknown_body` oder `unsuitable_body`), `face`, `edge`, `vertex`, `faces`, `revision`, `accuracy`, `stopIfCancelled`. Befehle lesen nur: ein Befehl, der ein anderes Netz braucht, arbeitet an einer Kopie, und Boolesche Operationen laufen mit `SetNonDestructive(true)`. Jede Antwort trägt `revision` und die `meshKey`s ihrer Körper, damit die App eine veraltete Antwort erkennt.
+
+**Rechenwege (bewusst):** Masse, Schwerpunkt und Trägheit rechnet `massOf` mit einem eigenen Integrator (`surface_integral`), nicht mit der adaptiven Regel von `shape_check.cpp`, die ohne die Schalter `CGFlag` und `IFlag` Schwerpunkt und Trägheit falsch liefert. Längen und Flächen kommen aus `lengthOf` und `areaOf` mit Toleranz, nicht aus `GCPnts_AbscissaPoint::Length` ohne sie. Der Schnitt rechnet die Fläche mit `BRepAlgoAPI_Common` gegen eine große ebene Fläche (nicht mit `BRepAlgoAPI_Section`, das Löcher als eigene Flächen füllt); die Deckel der Ansicht schneidet die App aus ihrem Anzeigenetz. Die Isokurven rechnet `Geom2dHatch_Hatcher` auf dem Rand der Fläche; Stücke an der Naht einer geschlossenen Fläche werden zusammengefügt. Netzflächengruppen wachsen über gemeinsame Kanten bis zum Knickwinkel.
+
+## 34.4 Zugänglichkeit: Schnitt an den Schattenrändern
+
+`inspect/sight.*` entscheidet, welcher Teil eines Dreiecks aus einer Richtung zu sehen ist. Ein Strahl je Dreieck liefert an einem Rand nur „frei“ oder „verdeckt“ für das ganze Dreieck; der Rand liefe dann an den Dreiecksgrenzen statt dort, wo die gerade Linie wirklich endet. Darum:
+
+1. Der verdeckte Teil eines Dreiecks ist der **Schatten**, den die verdeckenden Flächen entgegen der Richtung auf es werfen. Innerhalb eines Dreiecks ändert sich die Antwort nur entlang des Schattens der Ränder dieser Flächen (der Kanten, wo sie enden, in Blickrichtung gesehen) und entlang der Linien, wo eine von ihnen das Dreieck durchstößt.
+2. Die Dreiecke werden genau an diesen Linien geteilt. Ein Punkt, der eine Kante teilt, gehört zu den Dreiecken auf beiden Seiten, so hat das Bild keine Lücken.
+3. Je Stück entscheidet ein Strahl.
+
+Ein Hindernis, das keine Ecke eines Dreiecks verdeckt oder kleiner als jedes Dreieck ist, wird so wie jedes andere gefunden. `SightSettings::maxCuts` (500 000) begrenzt die Schnitte; darüber wird alles mit größerer Toleranz neu geschnitten. Die Antwort trägt ihr eigenes Netz, `freeArea`, `coveredArea` und `borderTolerance`: die Grenze von eben gegen eben liegt um etwa 0,0002 mm daneben, bei gekrümmtem Ziel um 0,02 oder 0,005 mm, bei gekrümmtem Hindernis um 0,05 mm mehr. Die eigenen Dreiecke haben dieselbe Genauigkeit wie das Analysenetz; ein Strahl startet etwa 1 µm in der eigenen Fläche (sonst wäre der Rand einer Öffnung ein falscher Hinterschnitt). Gemessen: eine Platte mit 400 Löchern braucht im Programm für den ersten Blick 4,0 bis 6,0 s, das Umkehren der Richtung rund 0,25 s. Nicht geprüft sind streifende Linien an gekrümmten Wänden und der Spitzenspeicher.
+
+## 34.5 Namen: Reihenfolge, `absorbed`, `combine_many`
+
+**Viele Werkzeuge.** Ein Muster oder eine Bohrung mit vielen Punkten, und `Kombinieren` mit vielen Werkzeugen, schnitt früher jede Kopie einzeln aus dem wachsenden Körper; die Zeit wuchs mit dem Quadrat der Zahl (100 Löcher 5 s, 600 Löcher 4 Minuten). `features/combine_many.*` ersetzt das:
+
+- `combineInTurn(target, tools, op, misses, paramsOf, oneByOne)` verbindet oder schneidet die Werkzeuge nacheinander in der gegebenen Reihenfolge. Läufe aus Werkzeugen, die frei voneinander liegen, macht es **gemeinsam** in einer Booleschen Operation, in Runden, falls sich einige überlappen oder fast berühren (Hüllquader). Ein Werkzeug, das eine Kante teilt, eines, das scheitert, und die Werkzeuge daneben nimmt es einzeln. `oneByOne` schaltet die Läufe ganz ab. Es braucht ab 3 Werkzeugen (`hole.cpp`, `body_operation.cpp`).
+- `InTurn::together` sagt, dass der Körper aus mindestens einem gemeinsamen Lauf stammt.
+
+**Die Namen müssen gleich ausfallen**, weil Dokumente sich über sie auf Teile beziehen. Ein Lauf wird nur übernommen, wenn kein Teil eines Körpers in Stücke zerschnitten wird, deren Nummern von der Reihenfolge der Schnitte abhängen (`f2:end#2#1`) und keine Teile verschiedener Körper eins werden. Bleibt die Reihenfolge der Listen des Körpers (die Reihenfolge der Teile im Kern) entscheidend, wird das gezählt: `naming::decidedByOrder()` (`naming/carry.hpp`) zählt jede Entscheidung, die eine Liste fällte, weil keine Regel sagte, wessen Name gewinnt, oder weil Stücke desselben Namens am selben Ort liegen (`sortByPlace`). Ein Lauf mit einer solchen Entscheidung wird nicht übernommen; kommt eine nach einem Lauf, beginnt alles ohne Läufe.
+
+**Folgeschritte.** Hat die Reihenfolge einen Namen entschieden und haben Schritte davor ihre Werkzeuge gemeinsam kombiniert, baut `Model::sync` diese Schritte noch einmal einzeln, `StepContext::inTurn()`, und alles, was von ihnen abhängt (`model/model.cpp`). Die Namen eines Dokuments sind so immer die des Einzelwegs.
+
+**`putInOrder(body, target, tools)`** bringt die Teile eines Körpers in eine Ordnung, die nur von dem abhängt, was hineinging, und von den Namen. Eine Fläche, die Ziel oder Werkzeug unverändert mitbrachten, bleibt, wie sie ist. Eine Fläche, die das Kombinieren baute, behält die Ordnung der Fläche, von der sie stammt (die ihres Namens oder die, von der sie ein Stück ist): ein Draht mit den Kanten dieser Fläche behält ihre Reihenfolge, jeder andere Draht läuft von der ersten Kante dieser Fläche an, die noch in ihm liegt, sonst von dem kleinsten Namen; der äußere Draht zuerst, dann die, die auf einen Draht dieser Fläche zurückgehen, dann die neuen. Die Flächen einer Schale und die Schalen und Körper gehen nach dem Ort der Fläche, von der sie stammen (erst die des Ziels, dann die jedes Werkzeugs), dann nach dem Namen. Geometrie, Namen und Richtungen bleiben. Grund: Eine Boolesche Operation für viele Werkzeuge und eine je Werkzeug geben dieselben Flächen in anderer Ordnung, und spätere Kernoperationen hängen von ihr ab (eine Rundung, die auf dem einen Weg scheiterte, stürzte auf dem anderen ab). `combineInTurn` bringt darum jeden Körper ab 3 Werkzeugen auf diesem Weg in diese Ordnung. Einzel- und Schnellweg sind danach BRep-gleich (200 von 200 Fällen), die Zeit steigt um höchstens 2 %.
+
+> [!WARNUNG]
+> Bei Schritten mit 3 oder mehr Werkzeugen weicht die Ordnung der Teilformen vom alten Kern ab. Ein Folgeschritt, der von der Ordnung abhängt (eine Rundung oder Fase), kann in bestehenden Dateien anders ausfallen als vorher. Nicht geprüft: wie viele echte Dateien es trifft.
+
+**`absorbed`.** Werden mehrere Teile eines Körpers eins, behält das Teil die Namen, die **nicht** gewannen (`Named::absorbed`), damit ein Bezug auf einen von ihnen es noch findet. Nicht aufgenommen werden die Namen der eigenen Teile des Schritts und eines Werkzeugs (kein Bezug kann sie kennen) und Namen, die den anderen Weg liefen. In der Antwort steht die Liste als `BodyFace.absorbed` (sortiert, je einmal; fehlt, wenn die Fläche keinen Namen aufnahm).
+
+**Auflösen** (`naming/resolve.hpp`) hat vier Regeln in dieser Reihenfolge: (1) ein Teil trägt genau den Namen; (2) kein Teil trägt ihn, aber es gibt Stücke von ihm (`#1`, `#2` …): eine Menge nimmt alle, ein einzelner Bezug nur, wenn es genau ein Stück gibt, sonst `reference_ambiguous`; (3) weder noch, aber das Teil oder Stücke von ihm gingen in andere Teile ein (`absorbed`): diese treten an seine Stelle, bei einer Menge alle, bei einem einzelnen Bezug das eine, wenn es genau eines gibt, sonst `reference_ambiguous` (`f2:end` findet eine Fläche, die `f2:end#2` aufnahm); (4) sonst ist der Bezug verloren. Geraten wird nichts. Vergleich gegen den Stand von Block 6 an 6339 Bezügen: 0 verloren, 7 neu gefunden.
+
+**App.** Eine über `absorbed` gefundene Fläche hebt die App hervor (Fläche teilen, Silhouette teilen). Für Menge und Einzelbezug gilt `isNamedBy` in `app/src/model/reference-names.ts`.
+
+## 34.6 App: Analysearten
+
+Eine Art liegt in `app/src/analyses/<art>/` mit diesen Dateien:
+
+| Datei | Inhalt |
+|---|---|
+| `ready.ts` | `READY`: ob die Art im Menü angeboten wird (die Einträge im Dokument bleiben in jedem Fall erhalten). |
+| `rules.ts` | `defineAnalysisRules`: Menügruppe (`faces`, `bodies`, `curves`) und Rang, `shows` (`colours`, `cut` oder `own`: was beim Einblenden mit anderen passiert), die Zielfamilie, die Vorgaben (`defaults()`), optional `settingIssues` für Grenzen zwischen zwei Feldern. |
+| `index.ts` | `plan(ctx, entry)` liefert Anfragen `{channel, key, ask(service)}` (der Schlüssel enthält die `meshKey`s der Körper); `build(ctx, entry)` liefert `{status, range?, surfaces?, combs?, lines?, markers?, volumes?, sections?}` für die Ansicht. Antworten holt `ctx.answer(want)`, Teures `ctx.memo`, Zahlen für die Eigenschaften `status.facts`. Optional `entryName`, `noTarget`, `startSettings`, `onPreview` für Live-Werte beim Ziehen ohne Engine-Anfrage. |
+| `ui.tsx` | `defineAnalysisUi<"<art>">({kind, Target, Settings, More?, Legend?, Active?})`; Gemeinsames in `analyses/common/` (Zeilen, Zahlenfelder, Ziele, Auswahl, Flächen). |
+| Texte | `app/src/i18n/{de,en}/main/analysis-<art>.ts`. |
+
+Das Register (`registry.ts`, `ui-registry.ts`) sammelt die Arten; die Dokumentebene (`app/src/document/analyses.ts`, `analysis-rules.ts`) fragt nur die Regeln, nie den Namen einer Art. **Importregel:** Hinter der `index.ts` einer Art importiert nichts Werte aus `model/index.ts`, `screens/main/analysis-model.ts` oder dem Register (ein Test wacht). Farben stehen nur in `app/src/theme/` (ein Objekt je Farbreihe), nie in Dateien der Ansicht. Die Ansicht (`app/src/viewport/`) hat je ein Zeichenmodul: `section-clip.ts`, `section-cap.ts`, `section-handle.ts`, `three-section.ts` (Schnitt), `analysis-interference.ts`, `analysis-marker.ts` (Schwerpunkt und Berührpunkte), `analysis-lines.ts`, `analysis-envmap.ts`, `analysis-scalar.ts` (Arten mit Wertskala), `analysis-guides.ts` (Pfeile und Ringe), `analysis-groups.ts`, `analysis-mesh-lines.ts`. `analyses/requests.ts` führt die Anfragen aus; `document/measured.ts` hat das eine Zahlenformat aller Prüfwerkzeuge; `model/mass-combine.ts` (`combineMass(parts)` mit `density?`) ist die Stelle, an der ein Material seine Dichte einsetzen wird (`densityOf(body)` in `analyses/centerOfMass/content.ts`).
+
+**Schnitt in der Ansicht.** Der Schnitt gilt für den Körper und die Anzeigen der Komponenten seines Ziels (Zebra, Karten, Marken, Gewinde, Vorschauen); ein Teil, das die Ebene abschneidet, lässt sich weder picken noch mit Fenster oder Malen wählen. Schwerpunktmarken und die Pfeile der Formschräge bleiben, Berührmarken und der Ring des Mindestradius verschwinden mit der entfernten Seite. Mit mehreren Ansichten schaltet jede den Schnitt für sich ab (`PaneHeader.tsx`, `view-group.ts` sendet `view` auch nach einer Größenänderung).
+
+## 34.7 Netzkörper: Dateien, gehaltene Netze, Container
+
+**Eintrag im Container.** `meshes/<Prüfsumme>.bin` (34.1). Netze werden mit Deflate auf der schnellsten Stufe (1) gepackt: Eine höhere Stufe braucht etwa dreimal so lange und macht sie kaum kleiner. Gemessen kostet das Packen rund 1 s je 24 MB; ob „gespeichert“ (ohne Kompression) besser wäre, ist nicht entschieden. `document.unpack` prüft jede Prüfsumme, die der Verlauf nennt, gegen die Datei und meldet sonst eine beschädigte Datei.
+
+**Zip-Leser.** `ZipReader::extract` (`engine/src/file/zip_reader.cpp`) meldete bei einem Ausgabepuffer, der genau voll ist, gelegentlich `HC-FILE-004` („unpacks to more than its declared …“). Etwa jede 8. bis 10. gespeicherte Datei ließ sich nicht wieder öffnen, schon seit `3f464e0`. Ursache: Beast füllt im Zustand LEN mehr Bits nach, als der letzte Code hat; endet der Strom mit einem Code und Füllbits, die kürzer sind als die erste Tabelle (bis 15 Bits), hält er an, als wolle er mehr. Lösung: Nach den Daten schiebt der Leser **vier Nullbytes** nach, und ob der Strom wirklich in den Daten endete, prüft er aus den eingelesenen und nicht benutzten Bits (`data_type`) und `total_in` (die echte Eingabelänge). 30 000 Zufallsströme ohne Fehler; ein Doctest ist gegen den alten Stand rot.
+
+**Gehaltene Netze.** `model.sync` schickte früher jedes Netz in jeder Antwort neu (88 Byte je Dreieck: 2 Millionen Dreiecke 704 MB und 755 ms). `model/held-meshes.ts` hält die Netze der letzten Antwort und die der letzten Antwort für das Dokument selbst (die zeigt die App wieder, wenn ein Dialog abgebrochen wird) und nennt sie in `model.sync.heldMeshes`. Kommt ein Körper ohne Puffer, den die App nicht hält, wirft `MeshNotHeldError`, und alles wird voll nachgefragt. Gemessen: eine Änderung neben einem Netz mit 1 Million Dreiecken 400,9 ms → 5,7 ms und 352 MB → 0,001 MB (Node, ohne Ansicht).
+
+**App-Seite.** `app/src/steps/meshImport/` hat `index.ts`, `commands.ts`, `ui.tsx`, `Dialog.tsx`, `form.ts`, `spec.ts` (Einheiten und `guessUnit`: ein Netz, das nirgends länger als 1 ist, wird als Meter geschätzt), `messages.ts` und `pick-guard.ts`; Texte in `i18n/{de,en}/meshImport.ts`. `steps/measure/` hat `session.ts` (die laufende Messung, nie eine veraltete Zahl), `pick.ts` (was ein Klick bedeutet), `format.ts`, `draw.ts`, `Panel.tsx`, `Layer.tsx`, `card-place.ts`; „measure“ steht in `COMMANDS_WITHOUT_KIND`, weil es keine Schrittart ist. Dateien: `app/src/files/pack.ts` wirft `MeshFileMissing` (dann `HC-FILE-015` mit `missingMeshes`); Sicherungen bis 8 MiB packt die Seite selbst, fehlt eine Netzdatei, schreibt die Sicherung einen Platzhalter mit Prüfsumme (normales Speichern lehnt weiter ab). Die automatische Sicherung wartet nach einer großen Sicherung länger: eine Sekunde je 2,4 MiB, höchstens `maxWaitMs` (60 s).
+
+## 34.8 Tests und offene Punkte
+
+- Engine: `engine/tests/unit/inspect/*_test.cpp` (je Befehl eine Datei, `inspect_fixture.hpp` als Hilfe), `mesh/*`, `features/combine_many_test.cpp`, `naming_order_test.cpp`, `project_file_test.cpp`. Stand: doctest 1637 grün unter Windows; unter Linux (GCC 13) 1634 von 1636, rot nur `registry_test` und `sketch_curves_test:66`, beide schon vor Block 7.
+- App: `tests/unit/analyses/`, `tests/unit/steps/`; Vitest 10061 grün.
+- E2E: `measure.spec.ts`, `section.spec.ts`, `inspect-more.spec.ts`, `mesh-import.spec.ts`, `inspect-section.spec.ts` (Schnitt mit zehn Analysearten), `inspect-layout.spec.ts`. Voller Lauf: 1802 grün, 2 rot (`main-window-navigation:551`, `viewport-camera:213`), beide einzeln je 3 von 3 grün; Ursache Zeitverhalten, kein Programmfehler belegt.
+- **Offen:** Muster, die Flächen oder Kanten teilen, überlappende Ketten, Schnittmengen, Löcher über der Zylindernaht und „Kombinieren“ mit sehr vielen Körpern sind weiter langsam. Picken auf Netzen ist linear (`rayMesh`). Ein direkt vor dem Neuladen eingefügtes Netz kann verloren gehen. Rückgängig über 512 MiB verwirft die älteste Datei. Die `MeshStore` gibt nie frei (5 Millionen Dreiecke brauchen rund 440 MB).
+
+# 35 Material und Darstellung: Block 8 (Material, Darstellung, Stückliste, Export)
+
+Block 8 gibt Körpern ein physisches Material und eine Darstellung, rechnet daraus Massen, listet alle Körper in einer Stückliste und schreibt sie als CSV-Datei. Das Protokoll blieb bei Version 9, `documentFormat` bei 2. Alle neuen Dokumentfelder sind optional: Ein Dokument ohne sie bleibt gültig und ändert sich beim Laden nicht. Die Engine **rechnet nichts** aus Material und Darstellung. Sie prüft die Felder nur und liefert wie bisher pro Körper Volumen und `BodyMass` bei Dichte 1. Gewichtet wird in der App.
+
+## 35.1 Datenmodell und Protokoll
+
+Die Teile liegen in `protocol/parts/document/materials.json`; die Konstanten stehen in `engine-protocol.json`.
+
+| Typ oder Feld | Inhalt |
+|---|---|
+| `PhysicalMaterial` | `id` (Buchstabe `x`), `name`, `density` (g/cm³, größer als 0, höchstens `maxMaterialDensity` = 25), `source` (`library` oder `custom`), `libraryId?`, `appearance?` (Verweis auf eine `Appearance`). |
+| `Appearance` | `id` (Buchstabe `y`), `name`, `baseColor` (`#rrggbb`), `metalness` (0 bis 1), `roughness` (0 bis 1), `source`, `libraryId?`. Es gibt bewusst keine Deckkraft (die Durchsichtigkeit bleibt `Body.transparency`), keinen Klarlack und keine Textur. |
+| `HalfCubeDocument.materials`, `.appearances` | Zwei optionale Listen mit höchstens `maxMaterialEntries` (4096) Einträgen je Liste. |
+| `Body.material`, `Body.appearance` | Optionale Verweise auf eine `id`. |
+| `Body.faceAppearances` | Optionale Liste `{face, appearance}`. `face` ist der Flächenname (siehe Kapitel 29 und 34). Ein Name, den der Körper nicht mehr hat, wird nie geraten: Der Eintrag bleibt stehen und wirkt nicht. |
+| `DocumentSettings.massUnit` | `g`, `kg` oder `lb`. Standard `g`. |
+
+**Namen:** `maxMaterialNameChars` = 200. Ein Name ist je Art eindeutig. **Ids:** Eine Id bezeichnet genau eine Sache (`app/src/document/id-rules.ts`): Die Buchstaben `x` und `y` sind neu, Körper, Skizzen und Schritte behalten ihre.
+
+**Prüfung in der Engine:** `engine/src/model/document.cpp` (um Zeile 719) prüft die Listen, die Dichte, die Namen, die Verweise und die Grenzen und antwortet mit `bad_document` samt Pfad. Sie rechnet nichts. Die Felder `materials`, `appearances` und `massUnit` liegen in `MODEL_FREE_FIELDS` (`app/src/model/model-sync.ts`): Eine Änderung an ihnen löst **keinen Neuaufbau** aus. Auch `Body.material`, `Body.appearance` und `Body.faceAppearances` ändern die Form nicht. Sie gelten darum als modellfrei.
+
+**Bibliothek:** `app/src/materials/library.json` (Version 1) hat 20 Materialien und 16 Darstellungen. Jeder Eintrag trägt einen Namen in `de` und `en` und eine eigene Quellenzeile. Ein Bibliothekseintrag wird beim Zuweisen ins Dokument kopiert (`libraryId` hält die Herkunft). Eine schon gemachte und nicht geänderte Kopie wird wiederverwendet. Die Bibliothek bleibt schreibgeschützt.
+
+## 35.2 Masse und Steiner-Satz
+
+**Einheiten:** Die Engine liefert Volumen in mm³ und `BodyResult.mass` (`BodyMass`: `center` und `inertia` mit `xx`, `yy`, `zz`, `xy`, `xz`, `yz`) bei Dichte 1. Die Produkte stehen mit Minuszeichen, sind also Einträge des Tensors. Die App rechnet in Gramm:
+
+- Masse eines Körpers: `m = V[mm³] · ρ[g/cm³] · 1e-3` in Gramm (`massInGrams`, `app/src/materials/physical.ts`).
+- `fromGrams` rechnet in die Masseneinheit um: 1 lb = 453,59237 g. Die Trägheit hat die Einheiten g·mm², kg·m² und lb·in² (1 in = 25,4 mm).
+- Dichte in g/mm³ = g/cm³ · 1e-3. Mit ihr gewichtet `combineMass` (`app/src/model/mass-combine.ts`) den Tensor jedes Körpers.
+
+**Zusammenfassen mit dem Steiner-Satz (Satz der parallelen Achsen):** `combineMass` bekommt eine Liste von `MassPart` (Masse, Schwerpunkt, Trägheit um den eigenen Schwerpunkt) und liefert Gesamtmasse, gemeinsamen Schwerpunkt `C = Σ mᵢ·cᵢ / M` und die Trägheit um `C`: Für jeden Körper wird zum gewichteten Tensor `ρᵢ·Iᵢ` der Beitrag `mᵢ·(|d|²·E − d·dᵀ)` mit `d = cᵢ − C` addiert (`E` ist die Einheitsmatrix).
+
+**Anzeige:** `summarizeMass` und `physicalTotal` (`materials/physical.ts`) bauen daraus die Zahlen für Dialog, Messen und Stückliste. Die Zahl hat so viele Nachkommastellen wie `lengthDecimals` (3, nicht einstellbar), mindestens drei gültige Stellen und keine Nullen am Ende.
+
+**Regeln, die nie verletzt werden:**
+
+- Die Masse ist die eines **vollen Körpers**. Hohlräume und Füllgrad zählen nicht.
+- Kein Material heißt „–“. Es wird nie eine Dichte geraten.
+- Eine Summe ist leer, sobald ein Körper kein Material oder kein Volumen hat. Die Anzeige sagt, wie viele Körper fehlen. Es gibt nie eine Summe, die unvollständig wie vollständig aussieht, und nie die Zahl 0 für „nichts gewogen“.
+
+**Schwerpunktanalyse:** Hat jeder Körper ein Material, ist sie der **Massenschwerpunkt** (Masse in der Karte, Trägheit in Masseneinheiten). Fehlt einem Körper das Material, ist sie der **Volumenschwerpunkt** (Dichte 1). Der Text sagt es und nennt die Körper ohne Material. Die Texte stehen in `app/src/i18n/{de,en}/main/analysis-centerOfMass.ts`.
+
+## 35.3 Stückliste und CSV
+
+`materials/bom-model.ts` baut die Tabelle aus Dokument und Modell: eine Zeile je Körper, der nach dem letzten Neuaufbau besteht (Körper ohne Volumen im Modell und Vorschaukörper fehlen), gruppiert nach Komponente. Ausgeblendete Körper sind Zeilen mit einer Marke. Die Anzahl ist immer 1 (`BOM_BODY_QUANTITY`): Gleiche Körper werden nicht zusammengefasst, weil dafür Komponentenvorkommen nötig wären, die es noch nicht gibt. Die Sortierung ist eine reine Funktion (`BomSort`, Standard Spalte `nr` aufsteigend).
+
+`materials/bom-csv.ts` schreibt die Datei aus demselben Modell, damit Dialog und Datei dieselben Zahlen und Summen haben:
+
+- Zeilenenden CRLF, Zitierregeln nach RFC 4180.
+- Dezimalzeichen nach der Oberflächensprache, Einheiten in den Überschriften (`Masse [g]`).
+- **Formelschutz:** Beginnt ein Textfeld (nach Leerzeichen, Tabulator oder CR) mit `=`, `+`, `-` oder `@`, steht ein `'` davor, damit ein Tabellenprogramm es nicht als Formel liest.
+- Trennzeichen: Semikolon, Komma oder Tabulator (Standard `;` in der deutschen, `,` in der englischen Oberfläche); die UTF-8-Kennung ist wählbar (Standard an).
+- Höchstens `MAX_EXPORT_BYTES` (16 MiB) je Datei.
+
+## 35.4 Export: Wege und Sicherheitsregeln
+
+Der Export ist ein eigener Befehl (`export.open`, `export.run`) mit einem Dialog für alle Formate. Die Formate stehen in einer festen Tabelle (`EXPORT_FORMATS` in `app/src/files/export-types.ts`). Heute gibt es `bom-csv` (Endung `.csv`). Ein neues Format ist ein neuer Eintrag und eine Funktion in `app/src/export/export-file.ts`, kein neuer Dialog.
+
+**Die Seite sendet nie einen Pfad.** Der Hauptprozess (`desktop/src/files/export-ipc.ts`, `export-main.ts`, in der Seite über die Preload-Schnittstelle `exporter`) bekommt nur:
+
+1. ein Format aus der festen Tabelle,
+2. einen Namensvorschlag ohne Ordneranteil,
+3. die Bytes.
+
+Der Hauptprozess öffnet das Speichern-Fenster des Systems, hängt die Endung des Formats selbst an (`withExportExtension`) und schreibt **nur**, was der Nutzer dort gewählt hat. Ohne seine Wahl wird nichts geschrieben.
+
+**Prüfung der Anfrage** (`parseExportRequest`):
+
+- Strenge Argumentprüfung, unbekannte Schlüssel werden abgelehnt (`refuseUnknownKeys`). Nur der vertrauenswürdige Hauptframe darf anfragen.
+- Die Bytes sind ein nicht leeres `Uint8Array` von höchstens 16 MiB. Für CSV müssen sie gültiges UTF-8 ohne NUL-Zeichen sein.
+- Im Namen sind `\ / : * ? " < > |`, Bidi-Steuerzeichen, „.“ und „..“ verboten.
+- Windows-Gerätenamen, Datenströme und Pfade der Form `\\.\` oder `\\?\` werden abgelehnt (`isUnsafeTarget`).
+- Das Schreiben ist atomar (`writeFileAtomically`): erst eine Datei neben dem Ziel, dann ersetzen.
+
+**Fehlercodes:** `HC-EXPORT-001` kein Speicherplatz, `-002` keine Schreibrechte, `-003` Name oder Pfad ungültig oder zu lang oder Ordner weg, `-004` Datei in Benutzung, `-005` das System lehnt aus anderem Grund ab (Systemcode in der Meldung), `-006` der Export ließ sich nicht vorbereiten (auch zu groß), nichts geschrieben. `-001` bis `-005` sind die Dateifehler des Speicherns `HC-FILE-010` bis `-014` unter anderem Namen. Die Texte stehen in `app/src/i18n/{de,en}/export.ts`.
+
+## 35.5 Darstellung im Bild: Vorschaukugel und Umgebung
+
+**Vorrang:** Fläche vor Körper vor Material vor Farbe des Themas. Ein Körper mit Darstellung sieht in allen sieben Farbthemen, hell und dunkel, gleich aus. Auswahl, Überfahren, Analysen, `transparency`, die AltGr-Durchsicht und die blasse Anzeige der inaktiven Komponente liegen darüber.
+
+**Ansicht:** `viewport/three-appearance.ts` ordnet jedem Körper Materialplätze und Flächengruppen (`faceGroups`) zu, wenn Flächen eine eigene Darstellung haben. `viewport/three-body-material.ts` hat `BodyMaterial` (ein `MeshStandardNodeMaterial` mit der Tonkurve des Projekts). Es gibt keinen Shader je Farbe.
+
+**Metall:** Metallische Darstellungen spiegeln eine feste, erzeugte Studio-Umgebung (`materials/look-environment.ts`: Himmel und weiche Leuchtkästen). Dieselbe Funktion nutzen Ansicht und Vorschaukugel, damit beide gleich aussehen. Ein Körper ohne Darstellung ist von der Grafikoption für die Umgebung nicht betroffen.
+
+**Saum:** Hover und Auswahl zeichnen ihre Linien mit einem schmalen schwarzen oder weißen Saum, je nach Körperfarbe gewählt, damit die Linie mindestens 3:1 sichtbar bleibt (`viewport/selection-rim.ts`).
+
+**Vorschaukugel:** `ui/appearance-preview/render-sphere.ts` rechnet die Kugel in Software, ohne WebGL. Das Ergebnis liegt im Zwischenspeicher `sphere-cache.ts`, getrennt für hellen und dunklen Grund. So kostet eine Liste mit vielen Einträgen nichts, und Dialog und Verwaltung zeigen dieselbe Kugel wie die Ansicht.
+
+## 35.6 Vererbung
+
+`document/kinds/reconcile.ts` (`inheritLook`) gibt einem neuen Körper Material und Darstellung des Körpers, aus dem er entsteht, aber **nicht** die Flächendarstellungen. Das gilt für Anordnung und Spiegeln mit `newBody` aus Körpern, für Verschieben und Ausrichten mit Kopie und für `splitBody` (über `copySources`). Bestehende Datensätze behalten ihre Felder. Die Rückführung (`reconcile`) übernimmt vorhandene Körper unverändert (`before.find(...) ?? inheritLook(...)`).
+
+## 35.7 Befehle, Werkzeuge und Dialoge
+
+| Befehl | Zweck |
+|---|---|
+| `body.setMaterial` | `{bodies?, components?, material?` oder `library?, language?}`: weist ein Dokumentmaterial oder ein Bibliotheksmaterial (samt Darstellung) zu. Ohne `material` und `library` nimmt er es weg. Ein Schritt für Rückgängig. |
+| `body.setAppearance` | `{bodies/components` oder `bodies + faces, appearance?` oder `library?}`. |
+| `document.setMassUnit` | `{unit}`. |
+| `material.open`, `appearance.open`, `export.open`, `export.run` | Öffnen der beiden Dialoge, Öffnen des Exports und Ausführen des Exports. |
+
+Die Werkzeuge der Gruppe „Ändern“ (Physisches Material, Darstellung, Materialien, Stückliste) stehen im Gruppenmenü (Rangfolge 910, 915, 920, 940; Dateien `app/src/screens/main/toolbar/{material,appearance,materials,bom}.ts`; Materialien und Stückliste haben keinen eigenen Befehl, nur den Werkzeugeintrag). Sie ändern nur das Dokument, kein Zeitleistenschritt. Die Dialoge liegen in `app/src/screens/main/` (`MaterialDialog`, `AppearanceDialog`, `AppearanceList`, `MaterialsDialog`, `BomDialog`, `ExportDialog`, `MassUnitChip`, `AppearanceDot`, `MaterialMenuEntries`).
+
+**Dialogwirt:** Jeder Wirt belegt den Arbeitsbereich mit `claimDialog`. Die Werkzeugleiste sperrt dann mit dem Hinweis `main.toolbar.dialogOpen`, und Rückgängig wartet. Physisches Material und Darstellung wiederholt die Leertaste, Materialien und Stückliste nicht.
+
+**Weitere Stellen:** die Messkarte hat eine Zeile „Masse“, der Browser einen Farbpunkt je Körper (`AppearanceDot`) und die Zeile „Masseneinheit“ unter „Dokumenteinstellungen“ (`MassUnitChip`), das Kontextmenü eines Körpers oder einer Komponente zwei Einträge (`MaterialMenuEntries`).
+
+## 35.8 Tests und offene Punkte
+
+- App: `tests/unit/materials/` (`appearance`, `assign`, `bom-csv`, `bom-model`, `dialog-model`, `dialog-render`, `library`, `look-environment`, `mass-rows`, `mass-unit-chip`, `physical`, `shipped-library`) und die Prüfungen der Datenform unter `tests/unit/document` und `tests/unit/commands`.
+- Desktop: `tests/unit/files/export-ipc.test.ts` (Namen, Geräte, Größe, UTF-8).
+- E2E: `materials.spec.ts`, `bom.spec.ts` und die Bildspezifikationen `manual-screenshots-material.spec.ts` (Handbuchbilder) und `block8-review-shots.spec.ts`.
+- **Nicht geprüft:** das Verhalten einer älteren Engine bei einem Dokument mit den neuen Feldern.
+- **Offen:** Die Anzahl in der Stückliste ist 1, bis es Komponentenvorkommen gibt. Weitere Exportformate (Geometrie) fehlen. Füllgrad und Hohlräume gehen nicht in die Masse ein.

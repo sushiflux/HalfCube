@@ -32,8 +32,8 @@
 // documents it serves. The set is small and bounded. A state the engine client refuses (it stopped the engine twice) is reported
 // once per content (onEngineEvent) and not sent again on its own.
 import type { CommandInput, Reply } from "../engine/client.ts";
-import { isCrashed, isRefused, isUserCancelled, type EngineRefusedError } from "../engine/errors.ts";
-import type { ModelResult, StepStatus } from "../engine/generated/protocol.ts";
+import { isCommandError, isCrashed, isRefused, isUserCancelled, type EngineRefusedError } from "../engine/errors.ts";
+import type { HeldMesh, ModelResult, StepStatus } from "../engine/generated/protocol.ts";
 import type { WatchdogClock } from "../engine/watchdog.ts";
 import { sameModelComponents } from "../document/body-transparency.ts";
 import { fingerprint } from "../engine/hang-guard.ts";
@@ -45,7 +45,8 @@ import { defaultDisplayAccuracy, type DisplayAccuracy, type DisplayAccuracySourc
 import type { ModelView } from "./editors.ts";
 import { MODEL_SYNC_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
 import { LatestOnly, type LatestResult } from "./latest-only.ts";
-import { bodyView } from "./payload.ts";
+import type { ModelMeshes } from "./meshes.ts";
+import { HeldMeshes, MeshNotHeldError } from "./held-meshes.ts";
 
 export interface ModelPreview {
   /** The previewed document, built on the committed one at the moment it is sent. */
@@ -88,12 +89,32 @@ export interface ModelSyncOptions {
    * again at once, because the engine meshes a step again when the level differs from its cached mesh. Default "normal".
    */
   displayAccuracy?: DisplayAccuracySource;
+  /** The mesh files of the document: the engine gets each before the first state that names it, and again when it has lost it. */
+  meshes?: Pick<ModelMeshes, "sendFor" | "needsAgain">;
 }
 
 /** Top-level document fields the engine's model never reads: a commit that changes only these needs no model.sync. */
-const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "analyses", "originHidden", "startView", "nextId"]);
+const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "analyses", "originHidden", "startView", "nextId", "materials", "appearances"]);
 
-/** True when both documents give the engine the same input (snapshots share every unchanged subtree). The display-only `transparency` of the bodies does not count. */
+/** The document settings without the display-only mass unit (the engine reads no setting, but a change of the other ones still goes to it). */
+function modelSettings(settings: HalfCubeDocument["settings"]): HalfCubeDocument["settings"] {
+  if (settings.massUnit === undefined) return settings;
+  const { massUnit: _massUnit, ...rest } = settings;
+  return rest;
+}
+
+function sameModelSettings(a: HalfCubeDocument["settings"], b: HalfCubeDocument["settings"]): boolean {
+  if (a === b) return true;
+  const x = modelSettings(a) as unknown as Record<string, unknown>;
+  const y = modelSettings(b) as unknown as Record<string, unknown>;
+  const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
+  return [...keys].every((k) => x[k] === y[k]);
+}
+
+/**
+ * True when both documents give the engine the same input (snapshots share every unchanged subtree). The display-only fields of the bodies
+ * (`transparency`, `material`, `appearance`, `faceAppearances`), the lists of materials and appearances and the mass unit do not count.
+ */
 function sameModelInput(a: HalfCubeDocument, b: HalfCubeDocument): boolean {
   if (a === b) return true;
   const x = a as unknown as Record<string, unknown>;
@@ -101,6 +122,7 @@ function sameModelInput(a: HalfCubeDocument, b: HalfCubeDocument): boolean {
   for (const key of new Set([...Object.keys(x), ...Object.keys(y)])) {
     if (MODEL_FREE_FIELDS.has(key) || x[key] === y[key]) continue;
     if (key === "components" && sameModelComponents(a.components, b.components)) continue;
+    if (key === "settings" && sameModelSettings(a.settings, b.settings)) continue;
     return false;
   }
   return true;
@@ -114,14 +136,16 @@ function modelKey(document: HalfCubeDocument): string {
   const input: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(document)) {
     if (MODEL_FREE_FIELDS.has(key)) continue;
-    input[key] =
-      key === "components"
-        ? document.components.map((c) => ({
-            id: c.id,
-            name: c.name,
-            bodies: c.bodies.map((b) => ({ id: b.id, name: b.name, createdBy: b.createdBy, visible: b.visible })),
-          }))
-        : value;
+    if (key === "settings") input[key] = modelSettings(document.settings);
+    else
+      input[key] =
+        key === "components"
+          ? document.components.map((c) => ({
+              id: c.id,
+              name: c.name,
+              bodies: c.bodies.map((b) => ({ id: b.id, name: b.name, createdBy: b.createdBy, visible: b.visible })),
+            }))
+          : value;
   }
   return fingerprint({ model: input });
 }
@@ -187,6 +211,7 @@ export class ModelSync {
   /** Id of the last request sent, to cancel it when its answer is no longer wanted. */
   private lastRequestId = 0;
   private readonly accuracySource: DisplayAccuracySource | undefined;
+  private readonly meshes: ModelSyncOptions["meshes"];
   private readonly lane: LatestOnly<SyncRequest, Reply<"model.sync">>;
   private readonly unsubscribe: (() => void)[] = [];
   private readonly link: EngineLink;
@@ -202,21 +227,44 @@ export class ModelSync {
   private readonly refusalsTold = new Set<string>();
   /** Steps that ended the engine in this program run: listed in model.sync crashedSteps as long as they are unchanged. */
   private readonly crashed = new CrashedSteps();
+  /** The meshes of the shown bodies, which the engine need not send again. */
+  private readonly held = new HeldMeshes();
+  /** The running engine takes the list of held meshes. */
+  private namesHeld = true;
 
   constructor(link: EngineLink, store: DocumentStore, options: ModelSyncOptions = {}) {
     this.link = link;
     this.store = store;
     this.loaded = store.getSnapshot();
     this.accuracySource = options.displayAccuracy;
+    this.meshes = options.meshes;
     this.lane = new LatestOnly<SyncRequest, Reply<"model.sync">>({
       clock: options.clock,
       send: (r) => {
-        const handle = link.request(syncCommand(r, ++this.revision, this.crashed.listFor(r.document)), {
-          timeoutMs: MODEL_SYNC_TIMEOUT_MS,
-          // Only committed states can be cancelled through the notice; a preview belongs to its dialog.
-          ...(r.purpose === "commit" ? { busy: { kind: r.context } } : {}),
-        });
-        this.lastRequestId = handle.id;
+        this.meshes?.sendFor(r.document);
+        const ask = (held: readonly HeldMesh[]) => {
+          const asked = link.request(syncCommand(r, ++this.revision, this.crashed.listFor(r.document), held), {
+            timeoutMs: MODEL_SYNC_TIMEOUT_MS,
+            // Only committed states can be cancelled through the notice; a preview belongs to its dialog.
+            ...(r.purpose === "commit" ? { busy: { kind: r.context } } : {}),
+          });
+          this.lastRequestId = asked.id;
+          return asked;
+        };
+        const held = this.namesHeld ? this.held.list() : [];
+        const first = ask(held);
+        // An engine of another build may not know the list yet and refuses the command for it: it is asked again without one, and not given one any more.
+        const handle =
+          held.length === 0
+            ? first
+            : {
+                ...first,
+                reply: first.reply.catch((error: unknown) => {
+                  if (!isCommandError(error) || error.code !== "bad_message" || !this.namesHeld) throw error;
+                  this.namesHeld = false;
+                  return ask([]).reply;
+                }),
+              };
         // The engine ended on a step: it goes on the list before the lane settles this request, so the state that is sent next (the one the
         // lane holds back, or the same one after the restart) already leaves it out. Looked at for every request, also one whose answer the
         // lane drops because a newer state replaced it.
@@ -255,6 +303,7 @@ export class ModelSync {
     this.unsubscribe.push(
       link.onReady(() => {
         this.last = null; // a new engine knows nothing: send the current state again
+        this.namesHeld = true;
         void this.sync();
       }),
     );
@@ -576,8 +625,15 @@ export class ModelSync {
     if (m.revision < this.view.revision) return; // never show an older state
     let bodies: ModelView["bodies"];
     try {
-      bodies = m.bodies.map((b) => bodyView(b, r.value.payload));
+      bodies = this.held.take(m, r.value.payload);
     } catch (e) {
+      if (e instanceof MeshNotHeldError) {
+        // The state is asked for once more, in full: with nothing named the engine leaves nothing out.
+        this.held.clear();
+        this.last = null;
+        void this.sync();
+        return;
+      }
       this.update({ pending: this.lane.busy, error: e as Error });
       return;
     }
@@ -594,6 +650,8 @@ export class ModelSync {
     this.view = next;
     this.shownInput = document;
     this.emit();
+    // The engine had dropped a mesh: it is sent with the same state once more. A state that is shown no longer is not sent for it.
+    if (this.meshes?.needsAgain(document, m.steps) && !this.lane.busy) void this.sync(true);
   }
 
   private update(patch: Partial<ModelView>): void {
@@ -607,7 +665,7 @@ export class ModelSync {
 }
 
 /** The model.sync command of a request; refusalFor builds the same one, so its fingerprint matches the one that was sent. */
-function syncCommand(r: SyncRequest, revision: number, crashedSteps: readonly string[] = []) {
+function syncCommand(r: SyncRequest, revision: number, crashedSteps: readonly string[] = [], heldMeshes: readonly HeldMesh[] = []) {
   return {
     type: "model.sync",
     revision,
@@ -620,5 +678,7 @@ function syncCommand(r: SyncRequest, revision: number, crashedSteps: readonly st
     ...(crashedSteps.length > 0 ? { crashedSteps: [...crashedSteps] } : {}),
     // Only "Alle berechnen" asks for it; left out otherwise, so every other request is byte-identical to one of an older client.
     ...(r.noCache === true ? { noCache: true } : {}),
+    // Only saves sending meshes again: it is no part of the work, so it does not count for the fingerprint (hang-guard.ts).
+    ...(heldMeshes.length > 0 ? { heldMeshes: [...heldMeshes] } : {}),
   } satisfies CommandInput;
 }

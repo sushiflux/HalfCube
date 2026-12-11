@@ -16,7 +16,7 @@ vi.mock("electron", () => ({
   },
 }));
 
-const { installFilesIpc, parseOpenRequest, parseSaveRequest } = await import("../../../desktop/src/files/files-ipc.ts");
+const { installFilesIpc, parseMeshOpenRequest, parseOpenRequest, parseSaveRequest } = await import("../../../desktop/src/files/files-ipc.ts");
 const types = await import("../../../app/src/files/types.ts");
 
 const own: Frame = { url: "app://halfcube/index.html", parent: null };
@@ -31,6 +31,7 @@ function setup() {
   const cancelled = { kind: "cancelled" } as const;
   const service = {
     open: vi.fn<(owner: number, request: unknown) => Promise<typeof cancelled>>(async () => cancelled),
+    openMesh: vi.fn<(owner: number, request: unknown) => Promise<typeof cancelled>>(async () => cancelled),
     save: vi.fn<(owner: number, request: unknown) => Promise<typeof cancelled>>(async () => cancelled),
     release: vi.fn<(owner: number, token: string) => Promise<void>>(async () => undefined),
     releaseOwner: vi.fn<(owner: number) => Promise<void>>(async () => undefined),
@@ -67,6 +68,7 @@ describe("files IPC", () => {
 
   const channels = [
     [types.IPC_FILES_OPEN, [{}]],
+    [types.IPC_FILES_OPEN_MESH, [{}]],
     [types.IPC_FILES_SAVE, [{ token: null, saveAs: false, bytes }]],
     [types.IPC_FILES_RELEASE, [token]],
   ] as const;
@@ -76,9 +78,22 @@ describe("files IPC", () => {
       await expect(call(channel, frame, ...args)).rejects.toThrow("Only the program's own page may use the files.");
     }
     expect(ctx.service.open).not.toHaveBeenCalled();
+    expect(ctx.service.openMesh).not.toHaveBeenCalled();
     expect(ctx.service.save).not.toHaveBeenCalled();
     expect(ctx.service.release).not.toHaveBeenCalled();
     expect(ctx.log).toHaveBeenCalled();
+  });
+
+  it("choosing a mesh file takes the texts of the dialog and nothing else: no path, no token, no folder", async () => {
+    await call(types.IPC_FILES_OPEN_MESH, own, { labels: { title: "Netz einfügen", filterName: "STL, OBJ" } });
+    await call(types.IPC_FILES_OPEN_MESH, own);
+    expect(ctx.service.openMesh).toHaveBeenNthCalledWith(1, 7, { labels: { title: "Netz einfügen", filterName: "STL, OBJ" } });
+    expect(ctx.service.openMesh).toHaveBeenNthCalledWith(2, 7, {});
+    for (const bad of [{ path: "C:\\a.stl" }, { token }, { defaultDir: "C:\\" }, { labels: { title: "a\u0000" } }, { labels: { extensions: "*" } }, [], "x", 5]) {
+      expect(() => parseMeshOpenRequest(bad)).toThrow(TypeError);
+      await expect(call(types.IPC_FILES_OPEN_MESH, own, bad)).rejects.toThrow(TypeError);
+    }
+    expect(ctx.service.openMesh).toHaveBeenCalledTimes(2);
   });
 
   it("the own page reaches the service, with its web contents id as the owner", async () => {

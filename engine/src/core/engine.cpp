@@ -4,6 +4,7 @@
 #include "diagnostics/test_commands.hpp"
 #include "file/project_file.hpp"
 #include "generated/branding.hpp"
+#include "inspect/commands.hpp"
 #include "kernel/kernel_selftest.hpp"
 #include "model/model.hpp"
 #include "model/payload.hpp"
@@ -145,6 +146,7 @@ void Engine::sendEngineError(std::optional<std::int64_t> replyTo, const EngineEr
         m.limit = l;
     }
     if (e.fileFormat()) m.fileFormat = *e.fileFormat();
+    if (e.reason()) m.reason = *e.reason();
     sendJson(protocol::messageJson(m, replyTo));
 }
 
@@ -433,13 +435,80 @@ void Engine::execute(const Pending& p) {
         replyWithPayload(id, answer.message, answer.payload);
         return;
     }
+    if (p.type == cmd::kInspectMeasure) {
+        protocol::InspectMeasureCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = inspect::measure(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kInspectSectionProperties) {
+        protocol::InspectSectionPropertiesCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = inspect::sectionProperties(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kInspectInterference) {
+        protocol::InspectInterferenceCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = inspect::interference(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kInspectMinRadius) {
+        protocol::InspectMinRadiusCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = inspect::minRadius(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kAnalysisIsocurves) {
+        protocol::AnalysisIsocurvesCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = inspect::isocurves(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kAnalysisAccessibility) {
+        protocol::AnalysisAccessibilityCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = inspect::accessibility(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kAnalysisMeshFaceGroups) {
+        protocol::AnalysisMeshFaceGroupsCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = inspect::meshFaceGroups(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kMeshLoad) {
+        protocol::MeshLoadCommand c;
+        protocol::parse(p.msg, c);
+        // The size limit comes before anything of the file is looked at.
+        if (c.file.byteLength > static_cast<std::int64_t>(protocol::kMaxMeshBytes))
+            throw EngineError(err::kLimitExceeded, "The mesh file is " + std::to_string(c.file.byteLength) + " bytes long; mesh files may have at most " +
+                                                       std::to_string(protocol::kMaxMeshBytes) + " bytes.")
+                .withLimit(LimitInfo{"meshBytes", static_cast<double>(c.file.byteLength), static_cast<double>(protocol::kMaxMeshBytes)});
+        reply(id, inspect::loadMesh(c, payloadPart(p.payload, c.file, p.type, "file"), model_.meshes(), cancelled));
+        return;
+    }
     if (p.type == cmd::kDocumentPack) {
         protocol::DocumentPackCommand c;
         protocol::parse(p.msg, c);
         const auto history = payloadPart(p.payload, c.history, p.type, "history");
         std::optional<std::span<const std::uint8_t>> thumbnail;
         if (c.thumbnail) thumbnail = payloadPart(p.payload, *c.thumbnail, p.type, "thumbnail");
-        const file::PackedProject packed = file::packProject(history, thumbnail);
+        std::vector<file::MeshFile> meshes;
+        if (c.meshes)
+            for (std::size_t i = 0; i < c.meshes->size(); ++i) {
+                const protocol::ProjectMesh& m = (*c.meshes)[i];
+                const std::string field = "meshes[" + std::to_string(i) + "].data";
+                meshes.push_back(file::MeshFile{m.checksum, payloadPart(p.payload, m.data, p.type, field.c_str())});
+            }
+        const file::PackedProject packed = file::packProject(history, thumbnail, meshes);
         model::PayloadWriter payload;
         protocol::DocumentPackResult r;
         r.file = payload.add(packed.file);
@@ -465,6 +534,16 @@ void Engine::execute(const Pending& p) {
         r.historyDigest = project.historyDigest;
         r.history = payload.add(project.history);
         if (project.thumbnail) r.thumbnail = payload.add(*project.thumbnail);
+        if (!project.meshes.empty()) {
+            std::vector<protocol::ProjectMesh> meshes;
+            for (const auto& [checksum, data] : project.meshes) {
+                protocol::ProjectMesh m;
+                m.checksum = checksum;
+                m.data = payload.add(data);
+                meshes.push_back(std::move(m));
+            }
+            r.meshes = std::move(meshes);
+        }
         replyWithPayload(id, r, payload.bytes());
         return;
     }

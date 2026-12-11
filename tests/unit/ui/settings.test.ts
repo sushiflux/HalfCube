@@ -23,6 +23,8 @@ describe("settings store", () => {
       sketchFill: "band",
       sketchColour: "green",
       fieldLook: "dimension",
+      // The measure tool shows its result as the ruler look unless the user picks another one.
+      measureLook: "ruler",
       // Finishing a sketch sets no constraints by itself unless the user switches it on.
       sketchAutoOnFinish: "off",
       updateCheck: "start",
@@ -79,6 +81,23 @@ describe("settings store", () => {
     store.set("fieldLook", "box" as "tag");
     expect(store.getState().fieldLook).toBe("tag");
     expect(createSettingsStore(memoryPreferences({ "settings.fieldLook": "box" }).prefs).getState().fieldLook).toBe("dimension");
+  });
+
+  it("the look of the measure tool is stored, read back, falls back to the ruler for an unknown value and is reset with the rest", () => {
+    const { prefs, data } = memoryPreferences();
+    const store = createSettingsStore(prefs);
+    expect(store.getState().measureLook).toBe("ruler");
+    store.set("measureLook", "leader");
+    expect(data.get("halfcube.settings.measureLook")).toBe("leader");
+    expect(createSettingsStore(prefs).getState().measureLook).toBe("leader");
+    store.set("measureLook", "dimension");
+    expect(createSettingsStore(prefs).getState().measureLook).toBe("dimension");
+    store.set("measureLook", "hologram" as "leader");
+    expect(store.getState().measureLook).toBe("dimension");
+    expect(createSettingsStore(memoryPreferences({ "settings.measureLook": "hologram" }).prefs).getState().measureLook).toBe("ruler");
+    store.reset();
+    expect(store.getState().measureLook).toBe("ruler");
+    expect(data.has("halfcube.settings.measureLook")).toBe(false);
   });
 
   it("falls back to the default for a stored value that does not exist (any more)", () => {

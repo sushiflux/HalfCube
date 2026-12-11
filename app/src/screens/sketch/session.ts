@@ -3,7 +3,7 @@
 // reports refused edits. Plain TypeScript with the editor and the layer injected, so the whole flow runs in unit tests.
 import { angleNumberText, isPlainValueText, lengthNumberText, parseValueInput, type NameScope, type QuantityKind, type QuantityParse } from "../../document/index.ts";
 import { curveElements } from "../../document/sketch-elements.ts";
-import type { DimensionKind, DocumentSettings, Quantity } from "../../document/types.ts";
+import { isProjectedId, type DimensionKind, type DocumentSettings, type Quantity } from "../../document/types.ts";
 import { isUserCancelled } from "../../engine/errors.ts";
 import type { EditOutcome, SketchEditor, SketchView } from "../../model/index.ts";
 import type { LiveDimension, LiveDimensionItem, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "../../viewport/sketch/types.ts";
@@ -133,6 +133,24 @@ const dimQuantity = (kind: DimensionKind): QuantityKind => (kind === "angle" ? "
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "AltGraph", "Meta", "OS", "CapsLock", "NumLock", "ScrollLock", "Fn", "FnLock"]);
 const dimSign =(kind: DimensionKind): "positive" | "any" => (kind === "distanceX" || kind === "distanceY" || kind === "angle" ? "any" : "positive");
 
+/** What the active tool is doing. Choosing another tool starts fresh ones: the new tool never waits for an edit of the old one. */
+interface Turns {
+  /** How many steps run now (a step that sends an edit runs until the engine has answered). */
+  running: number;
+  /** Presses and releases made while a step ran, oldest first; each is carried out once the one before it is done. */
+  waiting: { work: () => Promise<void>; done: () => void }[];
+}
+
+/** The ids of everything a selection can hold. */
+const elementIds = (view: SketchView): Set<string> =>
+  new Set<string>([
+    ...view.points.map((p) => p.id),
+    ...curveElements(view).map((c) => c.id),
+    ...view.patterns.map((p) => p.id),
+    ...view.dimensions.map((d) => d.id),
+    ...view.constraints.map((c) => c.id),
+  ]);
+
 export class SketchSession {
   private tool: Tool;
   private selected: readonly string[] = [];
@@ -150,6 +168,7 @@ export class SketchSession {
   private lastPointer: Pointer | null = null;
   /** Elements the palette's "what is still missing" entry under the pointer lights up. */
   private factHighlight: readonly string[] = [];
+  private turns: Turns = { running: 0, waiting: [] };
 
   private readonly context: ToolContext;
 
@@ -167,7 +186,7 @@ export class SketchSession {
       notify: (notice) => {
         this.notice = notice;
       },
-      done: () => this.setTool("select"),
+      done: () => this.changeTool("select"),
       selection: () => this.selected,
       setSelection: (ids) => this.select(ids),
       pxPerMm: () => deps.layer.pxPerMm(),
@@ -346,13 +365,7 @@ export class SketchSession {
     if (this.disposed) return;
     const view = this.deps.editor.getView();
     this.deps.layer.setSketch(view, this.options);
-    const exists = new Set<string>([
-      ...view.points.map((p) => p.id),
-      ...curveElements(view).map((c) => c.id),
-      ...view.patterns.map((p) => p.id),
-      ...view.dimensions.map((d) => d.id),
-      ...view.constraints.map((c) => c.id),
-    ]);
+    const exists = elementIds(view);
     const kept = this.selected.filter((id) => exists.has(id));
     if (kept.length !== this.selected.length) this.selected = kept;
     this.blocked = view.drag?.points.some((p) => !p.moved && p.error > 0) ?? false;
@@ -363,6 +376,7 @@ export class SketchSession {
   dispose(): void {
     if (this.disposed) return;
     this.edit?.group?.close();
+    this.dropWaiting();
     this.tool.reset();
     this.disposed = true;
     this.off();
@@ -382,6 +396,8 @@ export class SketchSession {
       this.publish();
       return outcome;
     }
+    // What waited was clicked for a sketch with this edit in it.
+    this.dropWaiting();
     if (outcome.reason === "rejected" && opts?.silent) return outcome;
     // The user cancelled the solve through the "still computing" notice: the edit is not made, and that is all he asked for.
     if (outcome.reason === "engine" && isUserCancelled(outcome.error)) return outcome;
@@ -408,11 +424,20 @@ export class SketchSession {
    * the sketch, as ONE undo step; a refusal opens the message like any edit.
    */
   async unlinkSelected(): Promise<void> {
-    const outcome = await this.run({ kind: "project" }, () => unlinkSelection(this.deps.editor, this.selected));
-    if (outcome.ok) this.select([]);
+    await this.inTurn(async () => {
+      const outcome = await this.run({ kind: "project" }, () => unlinkSelection(this.deps.editor, this.selected));
+      if (outcome.ok) this.select([]);
+    });
   }
 
+  /** The user chooses a tool: clicks that still wait were meant for the one before and are given up. */
   setTool(id: ToolId): void {
+    this.dropWaiting();
+    this.turns = { running: 0, waiting: [] };
+    this.changeTool(id);
+  }
+
+  private changeTool(id: ToolId): void {
     this.deps.onTool?.(id);
     this.notice = null;
     this.cancelDimEdit();
@@ -425,7 +450,11 @@ export class SketchSession {
       if (made) {
         this.tool = createTool("select", this.context);
         this.publish();
-        void this.run({ kind: "constraint", constraint: made }, () => applyConstraint(this.deps.editor, made, (notice) => this.context.notify(notice))).then(() => this.select([]));
+        // A step of the select tool: a click made before the answer selects after it, so the clearing never takes that selection away.
+        void this.step(async () => {
+          await this.run({ kind: "constraint", constraint: made }, () => applyConstraint(this.deps.editor, made, (notice) => this.context.notify(notice)));
+          this.select([]);
+        });
         return;
       }
     }
@@ -437,7 +466,8 @@ export class SketchSession {
     }
     this.select([]);
     // A tool that is a command (Tool.launch) does its work now and ends itself.
-    void this.tool.launch?.();
+    const launched = this.tool.launch?.();
+    if (launched) void this.step(() => launched);
   }
 
   /** A switch of the active tool was clicked in the options card under the hint line (the tool's own rules decide what it changes). */
@@ -495,9 +525,66 @@ export class SketchSession {
     return shown && this.tool.canTake && !this.tool.canTake(shown) ? null : shown;
   }
 
+  // Presses and releases are carried out one after the other. The engine may still be computing the edit of the last click when the next one
+  // comes: that click waits for the answer and then does what it would have done had the answer been there at once. What it is on is
+  // looked up when it is made, so it counts for what the user saw.
+
+  /** Runs a step of the tool, then what waited for it. */
+  private async step(work: () => Promise<void>): Promise<void> {
+    const turns = this.turns;
+    turns.running += 1;
+    try {
+      await work();
+    } finally {
+      turns.running -= 1;
+      const next = turns.running === 0 ? turns.waiting.shift() : undefined;
+      if (next) void this.step(next.work).finally(next.done);
+    }
+  }
+
+  /** Carries out a press or release now, or after the steps that run; `late` tells it that it had to wait. Resolves when it is done or given up. */
+  private inTurn(work: (late: boolean) => Promise<void>): Promise<void> {
+    const { turns } = this;
+    if (turns.running === 0) return this.step(() => work(false));
+    return new Promise((done) => {
+      turns.waiting.push({
+        done,
+        work: async () => {
+          await work(true);
+          if (turns.waiting.length === 0) this.catchUp();
+        },
+      });
+    });
+  }
+
+  private dropWaiting(): void {
+    for (const w of this.turns.waiting.splice(0)) w.done();
+  }
+
+  /** After clicks that waited: the pointer has moved on meanwhile, so the hover and the rubber band go to where it is now. */
+  private catchUp(): void {
+    const last = this.lastPointer;
+    if (this.disposed || !this.hovering || !last) return;
+    this.pointerMove(last.x, last.y, last.shift);
+  }
+
+  /**
+   * A pointer that waited: the element it is on stays, also when the edit before it moved that element away from the place. Looked up again at the
+   * same place of the sketch is what the edit took away, and everything for a tool that acts on the place (Tool.picksPlaces).
+   */
+  private stillThere(p: Pointer): Pointer {
+    const kept = !p.hit || !("id" in p.hit) || isProjectedId(p.hit.id) || elementIds(this.deps.editor.getView()).has(p.hit.id);
+    if (kept && !this.tool.picksPlaces) return p;
+    const at = this.deps.layer.toScreen(p.at[0], p.at[1]);
+    return this.pointer(at.x, at.y, p.shift) ?? { ...p, hit: null, fraction: null };
+  }
+
   async pointerDown(x: number, y: number, shift = false): Promise<void> {
     const p = this.pointer(x, y, shift);
-    if (!p) return;
+    if (p) await this.inTurn((late) => this.press(late ? this.stillThere(p) : p));
+  }
+
+  private async press(p: Pointer): Promise<void> {
     this.notice = null;
     if (this.edit) this.cancelDimEdit();
     this.blocked = false;
@@ -528,8 +615,13 @@ export class SketchSession {
   async pointerUp(x: number, y: number, shift = false): Promise<void> {
     const p = this.pointer(x, y, shift);
     if (!p) return;
-    await this.tool.up(p);
-    this.publish();
+    await this.inTurn(async (late) => {
+      const at = late ? this.stillThere(p) : p;
+      // The moves between a press and a release that both waited did not reach the tool: a drag gets its way here.
+      if (late) this.tool.hover(at);
+      await this.tool.up(at);
+      this.publish();
+    });
   }
 
   // ------------------------------------------------------------------------------------------------ typed values
@@ -575,7 +667,7 @@ export class SketchSession {
     const typed = this.tool.typed;
     if (!typed || !typed.isOpen) return;
     if (typed.hasError() || !typed.hasValues || this.hasNote()) return;
-    await this.tool.commitTyped();
+    await this.step(() => this.tool.commitTyped());
     this.publish();
   }
 
@@ -689,6 +781,7 @@ export class SketchSession {
    * and then goes on to the tool and the selection.
    */
   cancelOpen(): boolean {
+    this.dropWaiting();
     if (this.edit) {
       this.cancelDimEdit();
       return true;
@@ -721,11 +814,14 @@ export class SketchSession {
     return false;
   }
 
+  /** Deletes what is selected. It takes its turn behind clicks that still wait, so it deletes what they select. */
   async removeSelection(): Promise<void> {
-    const ids = [...this.selected];
-    if (ids.length === 0) return;
-    const outcome = await this.run({ kind: "delete" }, () => this.deps.editor.remove(ids));
-    if (outcome.ok) this.select([]);
+    await this.inTurn(async () => {
+      const ids = [...this.selected];
+      if (ids.length === 0) return;
+      const outcome = await this.run({ kind: "delete" }, () => this.deps.editor.remove(ids));
+      if (outcome.ok) this.select([]);
+    });
   }
 
   /** Keys that reach the session from the page. Returns true when the key was used. */
@@ -740,7 +836,9 @@ export class SketchSession {
     if (event.key === "Escape") return this.escape();
     if (event.ctrl || event.meta || event.alt) return false;
     if (event.key === "Delete" || event.key === "Backspace") {
-      if (this.edit || this.tool.typed?.isOpen || this.selected.length === 0) return false;
+      if (this.edit || this.tool.typed?.isOpen) return false;
+      // Nothing is selected, but a click that still waits may select something.
+      if (this.selected.length === 0 && this.turns.waiting.length === 0) return false;
       void this.removeSelection();
       return true;
     }
@@ -766,7 +864,7 @@ export class SketchSession {
     if (!tool.finish || this.edit || tool.typed?.isOpen || !tool.inProgress()) return false;
     // A value that is red on the screen is not made: the key is used up and nothing happens.
     if (this.hasNote()) return true;
-    void tool.finish().finally(() => {
+    void this.step(() => tool.finish!()).finally(() => {
       // The tool may have been replaced while it worked (the editor change switches to select); the state is the session's either way.
       this.publish();
     });
@@ -775,6 +873,7 @@ export class SketchSession {
 
   /** Back to a calm state after undo or redo changed the sketch under the tools. */
   resetTool(): void {
+    this.dropWaiting();
     this.tool.reset();
     this.cancelDimEdit();
     this.tool.typed?.close();

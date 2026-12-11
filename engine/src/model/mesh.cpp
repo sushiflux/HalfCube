@@ -2,6 +2,7 @@
 
 #include "core/errors.hpp"
 #include "features/edge_chains.hpp"
+#include "inspect/inspect_geometry.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/payload.hpp"
@@ -9,7 +10,6 @@
 #include "naming/resolve.hpp"
 
 #include <BRepBndLib.hxx>
-#include <BRepGProp.hxx>
 #include <BRepLib_ToolTriangulatedShape.hxx>
 #include <BRepMesh_IncrementalMesh.hxx>
 #include <BRep_CurveRepresentation.hxx>
@@ -17,7 +17,6 @@
 #include <BRep_TFace.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
-#include <GProp_GProps.hxx>
 #include <Poly_Polygon3D.hxx>
 #include <Poly_PolygonOnTriangulation.hxx>
 #include <Poly_Triangulation.hxx>
@@ -25,6 +24,7 @@
 #include <TopoDS.hxx>
 #include <gp_Trsf.hxx>
 
+#include <algorithm>
 #include <chrono>
 #include <numbers>
 #include <utility>
@@ -197,6 +197,13 @@ void encodeMesh(const BodyShape& body, const kernel::Interrupt& interrupt, const
         protocol::BodyFace bf;
         bf.name = n.name;
         if (std::string shortest = faceNames.shortestName(n); shortest != n.name) bf.refName = std::move(shortest);
+        // The names that went into this face (BodyFace.absorbed), so the app can show the face a reference finds through them.
+        if (!n.absorbed.empty()) {
+            std::vector<std::string> absorbed = n.absorbed;
+            std::sort(absorbed.begin(), absorbed.end());
+            absorbed.erase(std::unique(absorbed.begin(), absorbed.end()), absorbed.end());
+            bf.absorbed = std::move(absorbed);
+        }
         bf.surface = surfaceKind(face);
         bf.triangleStart = static_cast<std::int64_t>(triFace.size());
         TopLoc_Location loc;
@@ -251,10 +258,15 @@ void encodeMesh(const BodyShape& body, const kernel::Interrupt& interrupt, const
         if (k <= 0 || edgeFaces(k).IsEmpty()) continue;
         const TopoDS_Face face = TopoDS::Face(edgeFaces(k).First());
         if (BRep_Tool::IsClosed(edge, face)) continue;
+        // On the first of its faces that has triangles: a face the mesher could not cut must not take its edges with it.
         TopLoc_Location loc;
-        const occ::handle<Poly_Triangulation>& tri = BRep_Tool::Triangulation(face, loc);
-        if (tri.IsNull()) continue;
-        const occ::handle<Poly_PolygonOnTriangulation>& poly = BRep_Tool::PolygonOnTriangulation(edge, tri, loc);
+        occ::handle<Poly_Triangulation> tri;
+        occ::handle<Poly_PolygonOnTriangulation> poly;
+        for (const TopoDS_Shape& f : edgeFaces(k)) {
+            tri = BRep_Tool::Triangulation(TopoDS::Face(f), loc);
+            if (!tri.IsNull()) poly = BRep_Tool::PolygonOnTriangulation(edge, tri, loc);
+            if (!poly.IsNull()) break;
+        }
         if (poly.IsNull()) continue;
         const gp_Trsf tr = loc.Transformation();
         protocol::BodyEdge be;
@@ -318,16 +330,29 @@ void encodeMesh(const BodyShape& body, const kernel::Interrupt& interrupt, const
     // The volume as every check of a step measures it (kernel::measureVolume): the adaptive rule for a body with free-form geometry,
     // so a wall that is a B-spline (a cylinder scaled by a different factor per axis) is not up to one percent off as with the fixed
     // Gauss rule; a body without free-form geometry gets exactly the value of before. The check of the step that made the body measured
-    // the same shape the same way, so the cost is of that order (tests/unit/features/mesh_volume_test.cpp measures both). The area
-    // keeps the fixed rule.
-    GProp_GProps sp;
-    BRepGProp::SurfaceProperties(body.shape, sp);
+    // the same shape the same way, so the cost is of that order (tests/unit/features/mesh_volume_test.cpp measures both). Centre and
+    // inertia come with it (inspect::massOf). The area follows the same rule (inspect::areaOf), and inspect.measure gives this very number.
     Bnd_Box bb;
     BRepBndLib::AddOptimal(body.shape, bb, false, false);
     double x0 = 0, y0 = 0, z0 = 0, x1 = 0, y1 = 0, z1 = 0;
     bb.Get(x0, y0, z0, x1, y1, z1);
-    info.volume = kernel::measureVolume(body.shape);
-    info.area = sp.Mass();
+    const inspect::MassOfShape mass = inspect::massOf(body.shape);
+    info.volume = mass.volume;
+    if (mass.moments) {
+        const gp_Mat& i = mass.moments->inertia;
+        protocol::BodyMass m;
+        m.center.x = mass.moments->center.X();
+        m.center.y = mass.moments->center.Y();
+        m.center.z = mass.moments->center.Z();
+        m.inertia.xx = i(1, 1);
+        m.inertia.yy = i(2, 2);
+        m.inertia.zz = i(3, 3);
+        m.inertia.xy = i(1, 2);
+        m.inertia.xz = i(1, 3);
+        m.inertia.yz = i(2, 3);
+        info.mass = m;
+    }
+    info.area = inspect::areaOf(body.shape).area;
     info.bbox.min.x = x0;
     info.bbox.min.y = y0;
     info.bbox.min.z = z0;

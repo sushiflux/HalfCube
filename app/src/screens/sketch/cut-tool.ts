@@ -107,6 +107,7 @@ export abstract class CutTool extends BaseTool {
   /** What a click on the target does, or null when there is nothing to cut there. */
   protected abstract plan(view: SketchView, entry: CurveCuts | null, target: CutTarget, at: P): CutPlan | null;
 
+  readonly picksPlaces = true;
   private readonly cache = new CurveCutsCache();
   private cursor: Pointer | null = null;
   private hovered: Hovered | null = null;

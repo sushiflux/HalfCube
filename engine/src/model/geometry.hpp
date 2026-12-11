@@ -8,6 +8,7 @@
 #include "core/errors.hpp"
 #include "generated/protocol.hpp"
 #include "kernel/shape_check.hpp"
+#include "mesh/mesh_data.hpp"
 #include "model/document.hpp"
 #include "model/profiles.hpp"
 #include "sketch/sketch.hpp"
@@ -18,6 +19,7 @@
 #include <TopoDS_Vertex.hxx>
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -86,6 +88,12 @@ struct Named {
     // (naming/edge_direction.hpp), for a round face that of the axis of its surface (naming/face_direction.hpp). Never read from the orientation
     // of `shape`, which is the one of the face or builder the shape was taken from. False for every other part.
     bool against = false;
+    // Among the inputs of one operation: where parts become one, the name of the lower rank wins, whatever the order of the list (0 the body, 1 the
+    // tool). The results of an operation all have 0.
+    int rank = 0;
+    // Names of parts of the body that went into this one when parts became one and another name stayed (naming/carry.hpp). A part cut into pieces hands
+    // them to every piece. A reference looks at them when nothing has its name any more (naming/resolve.hpp). Each runs the way this part does.
+    std::vector<std::string> absorbed{};
 };
 
 // Which step made which named parts, and how. Extrusions generate their parts from the sketch or from the named edges
@@ -105,6 +113,9 @@ struct BodyShape {
     TopoDS_Shape shape;
     std::vector<Named> faces, edges, vertices;
     OpHistory history;
+    // Set for a mesh body, a body made of the triangles of a mesh file, in model coordinates (mm). It has no kernel shape and no named
+    // parts: shape is null and the lists are empty. Steps never see such a body (features::StepContext::body).
+    std::shared_ptr<const mesh::TriangleMesh> mesh;
 };
 
 struct ExtrudeParams {

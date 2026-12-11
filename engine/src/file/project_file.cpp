@@ -1,16 +1,16 @@
 #include "file/project_file.hpp"
 
 #include "core/errors.hpp"
+#include "file/checksum.hpp"
 #include "file/file_errors.hpp"
 #include "file/zip_reader.hpp"
 #include "file/zip_writer.hpp"
 #include "generated/branding.hpp"
 #include "halfcube/build_info.hpp"
 
-#include <boost/hash2/sha2.hpp>
-
 #include <algorithm>
 #include <limits>
+#include <set>
 #include <unordered_set>
 
 namespace hc::file {
@@ -82,10 +82,6 @@ private:
     std::vector<Frame> frames_;
 };
 
-bool isDigest(const std::string& s) {
-    return s.size() == 64 && std::all_of(s.begin(), s.end(), [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
-}
-
 const Json* member(const Json& object, const char* name) {
     const auto it = object.find(name);
     return it == object.end() ? nullptr : &*it;
@@ -93,6 +89,51 @@ const Json* member(const Json& object, const char* name) {
 
 std::span<const std::uint8_t> bytesOf(const std::string& s) {
     return {reinterpret_cast<const std::uint8_t*>(s.data()), s.size()};
+}
+
+// The checksums the meshImport steps of a history name, each once, in the order of the timeline. Only these two fields of the steps are
+// read; everything else of the history is checked when it is computed. invalidCode: the error of a step without a usable checksum.
+std::vector<std::string> namedMeshes(const Json& history, const char* invalidCode) {
+    std::vector<std::string> out;
+    const Json* timeline = member(history, "timeline");
+    if (!timeline || !timeline->is_array()) return out;
+    std::set<std::string> seen;
+    for (std::size_t i = 0; i < timeline->size(); ++i) {
+        const Json& step = (*timeline)[i];
+        if (!step.is_object()) continue;
+        const Json* type = member(step, "type");
+        if (!type || *type != protocol::MeshImportFeature{}.type) continue;
+        const Json* checksum = member(step, "checksum");
+        if (!checksum || !checksum->is_string() || !isSha256Hex(checksum->get_ref<const std::string&>()))
+            throw EngineError(invalidCode, "history.json: timeline[" + std::to_string(i) + "].checksum is no checksum of a mesh file (64 lowercase hex characters).");
+        if (seen.insert(checksum->get<std::string>()).second) out.push_back(checksum->get<std::string>());
+    }
+    return out;
+}
+
+[[noreturn]] void throwMeshTooLong(const std::string& checksum, std::uint64_t bytes) {
+    throwLimit("meshBytes", static_cast<double>(bytes), protocol::kMaxMeshBytes,
+               "The mesh file " + checksum + " is " + std::to_string(bytes) + " bytes long; at most " + std::to_string(protocol::kMaxMeshBytes) + " are allowed.");
+}
+
+// The meshes of the history out of the ones that were handed over, checked; in the order of the history.
+std::vector<MeshFile> meshesToPack(const Json& history, const std::vector<MeshFile>& given) {
+    std::set<std::string> checksums;
+    for (const MeshFile& m : given) {
+        if (!isSha256Hex(m.checksum)) throw EngineError(err::kBadMessage, "document.pack: \"" + m.checksum + "\" is no checksum of a mesh file (64 lowercase hex characters).");
+        if (!checksums.insert(m.checksum).second) throw EngineError(err::kBadMessage, "document.pack: the mesh file " + m.checksum + " was sent twice.");
+    }
+    std::vector<MeshFile> out;
+    for (const std::string& checksum : namedMeshes(history, err::kBadDocument)) {
+        const auto it = std::find_if(given.begin(), given.end(), [&](const MeshFile& m) { return m.checksum == checksum; });
+        if (it == given.end())
+            throw EngineError(err::kBadDocument, "The document has a mesh step for the mesh file " + checksum + ", which was not sent with it; the project file would lose the mesh.");
+        if (it->data.size() > protocol::kMaxMeshBytes) throwMeshTooLong(checksum, it->data.size());
+        if (sha256Hex(it->data) != checksum)
+            throw EngineError(err::kBadMessage, "document.pack: the bytes of the mesh file " + checksum + " do not match that checksum.");
+        out.push_back(*it);
+    }
+    return out;
 }
 
 std::string manifestText(const std::string& documentId, const std::string& digest, bool withThumbnail) {
@@ -112,22 +153,9 @@ std::string manifestText(const std::string& documentId, const std::string& diges
 
 } // namespace
 
-std::string historyDigest(std::span<const std::uint8_t> history) {
-    boost::hash2::sha2_256 h;
-    h.update(protocol::kHistoryDigestContext.data(), protocol::kHistoryDigestContext.size());
-    const std::uint8_t zero = 0;
-    h.update(&zero, 1);
-    h.update(history.data(), history.size());
-    const auto digest = h.result();
-    static constexpr char kHex[] = "0123456789abcdef";
-    std::string out;
-    out.reserve(64);
-    for (const auto b : digest) {
-        out += kHex[(b >> 4) & 0x0F];
-        out += kHex[b & 0x0F];
-    }
-    return out;
-}
+std::string historyDigest(std::span<const std::uint8_t> history) { return sha256Hex(protocol::kHistoryDigestContext, history); }
+
+std::string meshEntry(const std::string& checksum) { return "meshes/" + checksum + ".bin"; }
 
 protocol::Json parseStrictJson(std::span<const std::uint8_t> text, const std::string& fileName, const char* invalidCode) {
     StrictJsonCheck check;
@@ -154,7 +182,8 @@ std::optional<PngSize> pngSize(std::span<const std::uint8_t> png) {
     return PngSize{be32(16), be32(20)};
 }
 
-PackedProject packProject(std::span<const std::uint8_t> history, std::optional<std::span<const std::uint8_t>> thumbnail) {
+PackedProject packProject(std::span<const std::uint8_t> history, std::optional<std::span<const std::uint8_t>> thumbnail,
+                          const std::vector<MeshFile>& meshes) {
     if (history.size() > protocol::kMaxHistoryBytes)
         throwLimit("historyBytes", static_cast<double>(history.size()), protocol::kMaxHistoryBytes,
                    "The history is " + std::to_string(history.size()) + " bytes long; a project file holds at most " +
@@ -190,6 +219,8 @@ PackedProject packProject(std::span<const std::uint8_t> history, std::optional<s
     if (!documentId || !documentId->is_string() || documentId->get_ref<const std::string&>().empty())
         throw EngineError(err::kBadDocument, "history.json has no non-empty string field \"documentId\".");
 
+    const std::vector<MeshFile> packedMeshes = meshesToPack(doc, meshes);
+
     PackedProject packed;
     packed.historyDigest = historyDigest(history);
     const std::string manifest = manifestText(documentId->get<std::string>(), packed.historyDigest, thumbnail.has_value());
@@ -199,9 +230,21 @@ PackedProject packProject(std::span<const std::uint8_t> history, std::optional<s
                        std::to_string(protocol::kMaxManifestBytes) + " are allowed.");
 
     std::vector<ZipInput> entries;
-    entries.push_back(ZipInput{kManifestEntry, bytesOf(manifest), ZipMethod::Stored});
-    entries.push_back(ZipInput{kHistoryEntry, history, ZipMethod::Deflate});
-    if (thumbnail) entries.push_back(ZipInput{kThumbnailEntry, *thumbnail, ZipMethod::Stored});
+    entries.push_back(ZipInput{kManifestEntry, bytesOf(manifest), ZipMethod::Stored, 0});
+    entries.push_back(ZipInput{kHistoryEntry, history, ZipMethod::Deflate, 6});
+    if (thumbnail) entries.push_back(ZipInput{kThumbnailEntry, *thumbnail, ZipMethod::Stored, 0});
+    // The fastest level: mesh files are large, and a higher level takes about three times as long to make them hardly any smaller.
+    for (const MeshFile& m : packedMeshes) entries.push_back(ZipInput{meshEntry(m.checksum), m.data, ZipMethod::Deflate, 1});
+    // What the reader refuses is never written.
+    if (entries.size() > protocol::kMaxProjectEntries)
+        throwLimit("entries", static_cast<double>(entries.size()), protocol::kMaxProjectEntries,
+                   "The project file would have " + std::to_string(entries.size()) + " entries; at most " + std::to_string(protocol::kMaxProjectEntries) + " are allowed.");
+    std::uint64_t unpacked = 0;
+    for (const ZipInput& e : entries) unpacked += e.data.size();
+    if (unpacked > protocol::kMaxUnpackedBytes)
+        throwLimit("unpackedBytes", static_cast<double>(unpacked), protocol::kMaxUnpackedBytes,
+                   "The entries of the project file are " + std::to_string(unpacked) + " bytes long together; at most " + std::to_string(protocol::kMaxUnpackedBytes) +
+                       " are allowed.");
     packed.file = writeZip(entries);
     if (packed.file.size() > protocol::kMaxProjectFileBytes)
         throwLimit("fileBytes", static_cast<double>(packed.file.size()), protocol::kMaxProjectFileBytes,
@@ -252,7 +295,7 @@ UnpackedProject unpackProject(std::span<const std::uint8_t> file) {
     if (out.formatVersion < 1) throwDamaged("manifest.json names the format version " + std::to_string(out.formatVersion) + ", which does not exist.");
 
     const Json* digest = member(manifest, "historyDigest");
-    if (!digest || !digest->is_string() || !isDigest(digest->get_ref<const std::string&>()))
+    if (!digest || !digest->is_string() || !isSha256Hex(digest->get_ref<const std::string&>()))
         throwDamaged("manifest.json has no valid \"historyDigest\" (64 lowercase hex characters).");
     out.historyDigest = digest->get<std::string>();
     const Json* documentId = member(manifest, "documentId");
@@ -295,6 +338,18 @@ UnpackedProject unpackProject(std::span<const std::uint8_t> file) {
                        "The thumbnail is " + std::to_string(size->width) + " x " + std::to_string(size->height) + " pixels; at most " +
                            std::to_string(protocol::kMaxThumbnailPixels) + " pixels wide and high are allowed.");
         out.thumbnail = std::move(png);
+    }
+
+    // 4. The mesh files the history names. Others that may lie in the container are not looked at.
+    for (const std::string& checksum : namedMeshes(doc, err::kDamagedProjectFile)) {
+        const ZipEntry* entry = zip.find(meshEntry(checksum));
+        if (!entry || entry->directory) throwDamaged("The project file does not have the mesh file " + checksum + ", which its history names.");
+        if (entry->size > protocol::kMaxMeshBytes) throwMeshTooLong(checksum, entry->size);
+        std::vector<std::uint8_t> data = zip.extract(*entry);
+        if (sha256Hex(data) != checksum)
+            throwDamaged("The mesh file " + checksum + " of the project file does not match its checksum: it is damaged or was changed outside " +
+                         std::string(branding::kName) + ".");
+        out.meshes.emplace_back(checksum, std::move(data));
     }
     return out;
 }

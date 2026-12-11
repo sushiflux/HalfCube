@@ -5,9 +5,11 @@
 //                            and the thumbnail
 //   history.json             deflated; the document text exactly as the program handed it over
 //   thumbnails/preview.png   stored (PNG is already compressed); only when the program sent a thumbnail
+//   meshes/<checksum>.bin    the mesh files the meshImport steps of the history name, unchanged, each once, named by the SHA-256 of
+//                            its bytes; deflated
 //
 // cache/ (computed geometry) stays empty in this version: its format is not decided yet, and the history alone
-// always suffices. Packing is deterministic: the same history and thumbnail always give the same bytes.
+// always suffices (with the mesh files it names). Packing is deterministic: the same input always gives the same bytes.
 #pragma once
 
 #include "generated/protocol.hpp"
@@ -16,6 +18,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace hc::file {
@@ -23,6 +26,15 @@ namespace hc::file {
 inline constexpr const char* kManifestEntry = "manifest.json";
 inline constexpr const char* kHistoryEntry = "history.json";
 inline constexpr const char* kThumbnailEntry = "thumbnails/preview.png";
+
+// The entry of a mesh file.
+std::string meshEntry(const std::string& checksum);
+
+// A mesh file to be packed. The bytes must stay alive as long as packProject runs.
+struct MeshFile {
+    std::string checksum;  // SHA-256 of the bytes, 64 lowercase hex characters
+    std::span<const std::uint8_t> data;
+};
 
 struct PackedProject {
     std::vector<std::uint8_t> file;
@@ -36,16 +48,20 @@ struct UnpackedProject {
     std::string historyDigest;
     std::vector<std::uint8_t> history;
     std::optional<std::vector<std::uint8_t>> thumbnail;
+    // checksum and bytes of every mesh file the history names, in the order the timeline first names them
+    std::vector<std::pair<std::string, std::vector<std::uint8_t>>> meshes;
 };
 
 // SHA-256 over historyDigestContext, one zero byte and the exact history.json bytes, as 64 lowercase hex characters.
 std::string historyDigest(std::span<const std::uint8_t> history);
 
 // Builds the container. The history must be a JSON object of the current document format with a documentId; the
-// thumbnail must be a PNG within the limits. Errors: limit_exceeded, bad_document, unsupported_document, bad_message.
-PackedProject packProject(std::span<const std::uint8_t> history, std::optional<std::span<const std::uint8_t>> thumbnail);
+// thumbnail must be a PNG within the limits. Of the meshes those go into the container that a meshImport step of the history names; one
+// that is missing is bad_document, so no file is ever written that has lost its mesh. Errors: limit_exceeded, bad_document,
+// unsupported_document, bad_message.
+PackedProject packProject(std::span<const std::uint8_t> history, std::optional<std::span<const std::uint8_t>> thumbnail, const std::vector<MeshFile>& meshes = {});
 
-// Reads and checks a container (structure and limits first, then manifest, history digest and thumbnail).
+// Reads and checks a container (structure and limits first, then manifest, history digest, thumbnail and mesh files).
 // Errors: limit_exceeded, not_a_project_file, damaged_project_file, refused_structure, newer_format.
 UnpackedProject unpackProject(std::span<const std::uint8_t> file);
 

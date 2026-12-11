@@ -7,12 +7,14 @@
 //
 // A silhouette layer carries, per segment, the normals of the two triangles beside it (silhouette.ts) and decides in the vertex
 // shader whether the segment is on the outline from where the camera is now: segments that are not collapse to a point and
-// draw nothing. So the outline follows the camera without any upload.
+// draw nothing. So the outline follows the camera without any upload. The vertex shader also gives the line's ribbon the depth of
+// the triangle that faces the eye, so the body's own faces beside the outline do not hide half of it (silhouetteClip).
 import * as THREE from "three/webgpu";
-import { attribute, cameraProjectionMatrix, float, modelViewMatrix, positionLocal, select, step, vec3, vec4 } from "three/tsl";
+import { attribute, cameraProjectionMatrix, cameraProjectionMatrixInverse, clamp, float, min, modelViewMatrix, modelViewProjection, normalize, positionGeometry, positionLocal, select, step, vec3, vec4 } from "three/tsl";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
 import { rebase } from "./render-origin.ts";
+import { OUTLINE_PULL_FACET, OUTLINE_PULL_SHARE, OUTLINE_PUSH_SHARE } from "./depth.ts";
 import { setDepthSlot } from "./three-depth-bias.ts";
 import { dashPasses, type LineStyle } from "./style.ts";
 
@@ -24,9 +26,11 @@ export interface LayerGeometry {
   distanceEnd?: Float32Array;
   /** r g b r g b per segment (linear colour at both ends); the material colour is then white. */
   colors?: Float32Array;
-  /** Silhouette candidates: the unit normals of the two triangles beside each segment, xyz per segment each. */
+  /** Silhouette candidates: the unit normals of the two triangles beside each segment, xyz per segment each, the height of the triangles over it and the radius of curvature across it. */
   normalsA?: Float32Array;
   normalsB?: Float32Array;
+  heights?: Float32Array;
+  radii?: Float32Array;
   /**
    * The opacity (0..1) of each segment, multiplied with the layer's opacity: a line that fades out along its length is one layer
    * of short segments, each with its own opacity, drawn in one call. Such a layer is always blended.
@@ -44,27 +48,82 @@ export interface LayerOptions {
   polygonOffset?: boolean;
   /** Drawn over everything, whatever is in front (a manipulator: the extrude arrow). Goes into the transparent pass so it also lies over translucent bodies. */
   onTop?: boolean;
-  /** The segments are silhouette candidates (LayerGeometry.normalsA/B): only those on the outline for the current camera are drawn. */
+  /**
+   * The segments are silhouette candidates (LayerGeometry.normalsA/B, heights, radii): only those on the outline for the current camera
+   * are drawn. Such a layer sets the depth of its vertices itself (silhouetteClip), so it takes no depthSlot.
+   */
   silhouette?: boolean;
   /** Drawn in this depth slot (depth.ts), behind the bodies: a face or an edge of a body lying on these lines covers them. */
   depthSlot?: number;
 }
 
 /**
- * The vertex position of a silhouette candidate: where the fat-line material put it when the segment is on the outline, otherwise its
- * start point (every vertex of the segment's quad lands there, so it covers no pixel). The test is the one of isSilhouetteEdge in
- * silhouette.ts, in view space: the eye is the origin there (perspective) or the view looks along -z (orthographic).
+ * What the vertex shader knows about a silhouette candidate, in view space (the eye is the origin there in perspective, the view looks
+ * along -z in orthographic): its first point, where the segment is on the outline from this viewpoint (the test of isSilhouetteEdge in
+ * silhouette.ts: one of its two triangles faces the eye and the other faces away), and the normal of the triangle that faces the eye.
  */
-function silhouettePosition(): THREE.Node<"vec3"> {
+function silhouetteTest(): { start: THREE.Node<"vec3">; startView: THREE.Node<"vec3">; outline: THREE.Node<"bool">; front: THREE.Node<"vec3"> } {
   const start = attribute<"vec3">("instanceStart", "vec3");
   const startView = modelViewMatrix.mul(vec4(start, 1)).xyz;
   // The projection is perspective when its third column has -1 in the w row (the check three.js's own line material makes).
   const projection = cameraProjectionMatrix as unknown as { element(i: number): { element(j: number): THREE.Node<"float"> } };
   const perspective = projection.element(2).element(3).equal(-1);
   const toEye = select(perspective, startView.negate(), vec3(0, 0, 1));
-  const facing = (name: string) => step(float(0), modelViewMatrix.mul(vec4(attribute<"vec3">(name, "vec3"), 0)).xyz.dot(toEye));
-  const outline = facing("instanceNormalA").notEqual(facing("instanceNormalB"));
+  const normalA = modelViewMatrix.mul(vec4(attribute<"vec3">("instanceNormalA", "vec3"), 0)).xyz;
+  const normalB = modelViewMatrix.mul(vec4(attribute<"vec3">("instanceNormalB", "vec3"), 0)).xyz;
+  const facingA = step(float(0), normalA.dot(toEye));
+  const facingB = step(float(0), normalB.dot(toEye));
+  return { start, startView, outline: facingA.notEqual(facingB), front: select(facingA.greaterThan(0.5), normalA, normalB) };
+}
+
+/**
+ * The vertex position of a silhouette candidate: where the fat-line material put it when the segment is on the outline, otherwise its
+ * start point (every vertex of the segment's quad lands there, so it covers no pixel).
+ */
+function silhouettePosition(): THREE.Node<"vec3"> {
+  const { start, outline } = silhouetteTest();
   return select(outline, positionLocal, start);
+}
+
+/**
+ * The clip position of a vertex of a silhouette candidate, with the depth of the plane of the triangle that faces the eye (see
+ * outlineRibbonDepth in silhouette.ts for the reasoning and the limits). The line is a flat ribbon of constant depth, but the surface it
+ * outlines comes towards the eye on its inner side, so the body's own faces, seen at a slant, would hide the inner half of the line.
+ * The ribbon's depth follows that triangle's plane instead (a plane is linear in screen space, so the corners' depths are enough):
+ * nearer on the inner side, farther on the outer side, by the limits of depth.ts.
+ * Everything is in view space; the pixel of the vertex is unprojected at two depths to get the ray through it.
+ */
+function silhouetteClip(): THREE.Node<"vec4"> {
+  const clip = modelViewProjection as unknown as THREE.Node<"vec4">;
+  const { startView, front } = silhouetteTest();
+  const endView = modelViewMatrix.mul(vec4(attribute<"vec3">("instanceEnd", "vec3"), 1)).xyz;
+  // The end point this vertex belongs to (the quad's two ends are told apart by the y of the vertex, as in the fat-line material).
+  const limb = positionGeometry.y.lessThan(0.5).select(startView, endView);
+  const ndc = clip.xy.div(clip.w);
+  const unproject = (z: number) => {
+    const h = cameraProjectionMatrixInverse.mul(vec4(ndc, z, 1));
+    return h.xyz.div(h.w);
+  };
+  const p0 = unproject(0.25);
+  const ray = normalize(unproject(0.75).sub(p0));
+  // The ray runs away from the eye and the triangle faces the eye, so their dot product is negative; the limit keeps a plane seen
+  // exactly edge-on from dividing by zero (the clamp below then decides how far the depth moves).
+  const slope = min(front.dot(ray), float(-1e-6));
+  const hit = p0.add(ray.mul(front.dot(limb.sub(p0)).div(slope)));
+  const distance = limb.z.negate();
+  // How far the corner lies from the segment across the view (not along it), at the segment's depth: over that the surface gains
+  // about sqrt(2 r x), which limits the pull.
+  const away = p0.add(ray.mul(limb.z.sub(p0.z).div(ray.z))).xy.sub(limb.xy);
+  const direction = endView.xy.sub(startView.xy);
+  const length = direction.length();
+  const across = select(length.greaterThan(1e-9), away.x.mul(direction.y).sub(away.y.mul(direction.x)).abs().div(length), away.length());
+  const radius = attribute<"float">("instanceRadius", "float"), height = attribute<"float">("instanceHeight", "float");
+  const pull = min(radius.mul(across).mul(2).sqrt().add(height.mul(OUTLINE_PULL_FACET)), distance.mul(OUTLINE_PULL_SHARE));
+  const z = clamp(hit.z, limb.z.sub(distance.mul(OUTLINE_PUSH_SHARE)), limb.z.add(pull));
+  const along = z.sub(p0.z).div(ray.z);
+  const moved = cameraProjectionMatrix.mul(vec4(p0.add(ray.mul(along)), 1));
+  const valid = clip.w.greaterThan(1e-6).and(limb.z.lessThan(-1e-6)).and(moved.w.abs().greaterThan(1e-9));
+  return select(valid, vec4(clip.x, clip.y, moved.z.div(moved.w).mul(clip.w), clip.w), clip);
 }
 
 /** Builds the segment geometry of a layer; `positions` replaces g.positions (the segments relative to the layer's anchor). */
@@ -87,16 +146,20 @@ export function buildLineGeometry(g: LayerGeometry, positions: Float32Array = g.
     // One value per segment, the same at both ends (the fragment shader reads it as a flat varying).
     geometry.setAttribute("instanceOpacity", new THREE.InstancedBufferAttribute(g.opacities, 1));
   }
-  if (g.normalsA && g.normalsB) {
+  if (g.normalsA && g.normalsB && g.radii && g.heights) {
     const n = g.positions.length / 6;
-    const interleaved = new Float32Array(n * 6);
+    const interleaved = new Float32Array(n * 8);
     for (let i = 0; i < n; i++) {
-      interleaved.set(g.normalsA.subarray(i * 3, i * 3 + 3), i * 6);
-      interleaved.set(g.normalsB.subarray(i * 3, i * 3 + 3), i * 6 + 3);
+      interleaved.set(g.normalsA.subarray(i * 3, i * 3 + 3), i * 8);
+      interleaved.set(g.normalsB.subarray(i * 3, i * 3 + 3), i * 8 + 3);
+      interleaved[i * 8 + 6] = g.radii[i]!;
+      interleaved[i * 8 + 7] = g.heights[i]!;
     }
-    const buffer = new THREE.InstancedInterleavedBuffer(interleaved, 6, 1);
+    const buffer = new THREE.InstancedInterleavedBuffer(interleaved, 8, 1);
     geometry.setAttribute("instanceNormalA", new THREE.InterleavedBufferAttribute(buffer, 3, 0));
     geometry.setAttribute("instanceNormalB", new THREE.InterleavedBufferAttribute(buffer, 3, 3));
+    geometry.setAttribute("instanceRadius", new THREE.InterleavedBufferAttribute(buffer, 1, 6));
+    geometry.setAttribute("instanceHeight", new THREE.InterleavedBufferAttribute(buffer, 1, 7));
   }
   return geometry;
 }
@@ -234,7 +297,10 @@ export class LineLayer {
           material.depthTest = false;
           material.transparent = true;
         }
-        if (this.options.silhouette) material.positionNode = silhouettePosition();
+        if (this.options.silhouette) {
+          material.positionNode = silhouettePosition();
+          material.vertexNode = silhouetteClip();
+        }
         if (this.hasOpacities) material.opacityNode = attribute<"float">("instanceOpacity", "float");
         if (this.options.depthSlot !== undefined) setDepthSlot(material, this.options.depthSlot, this.reversedDepth);
         entry = { material, dashed: dashedNow };

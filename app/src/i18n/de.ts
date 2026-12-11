@@ -267,7 +267,7 @@ export const de = {
       undo: "Rückgängig",
       redo: "Wiederholen",
       undoAtSketchStart: "Skizze beenden, um weiter rückgängig zu machen.",
-      undoInCommand: "Erst die Extrusion mit OK bestätigen oder abbrechen.",
+      undoInCommand: "Erst die laufende Funktion mit OK bestätigen oder mit Esc abbrechen.",
       settings: "Einstellungen",
       about: "Über {product}",
     },
@@ -293,6 +293,9 @@ export const de = {
       finishFirst: "Beende zuerst die Skizze.",
       noProfile: "Zum Extrudieren braucht es eine fertige Skizze mit mindestens einer geschlossenen Fläche oder einen Körper mit einer ebenen Fläche.",
       commandRunning: "Bestätige oder beende zuerst die offene Funktion.",
+      dialogOpen: "Ein Dialog ist offen. Bestätige oder schließe ihn zuerst.",
+      changeRunning: "Eine Änderung läuft gerade. Versuche es gleich noch einmal.",
+      dialogNotOpened: "Der Dialog konnte nicht geöffnet werden.",
     },
     tree: {
       label: "Browser",
@@ -614,6 +617,11 @@ export const de = {
       fieldLook: "Eingabefelder",
       fieldLookDimension: "Maßlinie (Standard)",
       fieldLookTag: "Etikett",
+      measureLook: "Messen: Darstellung",
+      measureLookRuler: "Maßband (Standard)",
+      measureLookDimension: "Maßlinie",
+      measureLookLeader: "Karte mit Leitlinie",
+      measureLookHelp: "Wie das Werkzeug Messen sein Ergebnis in der 3D-Ansicht zeigt. Gilt sofort.",
       sketchNote: "Gilt für das Skizzieren, sobald eine Skizze offen ist.",
       graphics: {
         note: "Änderungen an Qualität und Genauigkeit wirken sofort auf die offene 3D-Ansicht. Anders als die Startwerte in „3D-Ansicht“ warten sie nicht auf ein neues Fenster.",
@@ -675,7 +683,7 @@ export const de = {
     },
     analysis: {
       menuButton: "Analyse",
-      menuTip: "Analysen anlegen: Zebra, Krümmungskarte und Krümmungskamm",
+      menuTip: "Analyse anlegen: Flächen, Körper und Kurven prüfen",
       add: "Analyse anlegen",
       nodeLabel: "Analysen, {count}",
       kind: {
@@ -811,6 +819,7 @@ export const de = {
       legend: {
         label: "Farbleiste {name} in {unit}, von {from} bis {to}",
         in: "in {unit}",
+        cutFace: "Schnittfläche",
         auto: "Bereich automatisch: reicht, bis 90 % der Fläche darin liegen. Größere Werte zeigen die Endfarbe.",
         manual: "Fester Bereich: Werte außerhalb zeigen die Endfarbe.",
         gaussian: {
@@ -1033,7 +1042,14 @@ export const de = {
         headline: "{name} konnte nicht gespeichert werden",
         text: "Das System hat das Schreiben abgelehnt. Die bisherige Datei ist unverändert, deine Änderungen sind noch im Programm. Versuche es erneut oder wähle „Speichern unter…“ für einen anderen Ort.",
       },
+      e008: {
+        headline: "{name} ist keine Netzdatei",
+        text: "Eingefügt werden können Dateien mit der Endung .stl oder .obj. Die Datei wurde nicht gelesen, es wurde nichts geändert.",
+      },
       e015: {
+        headlineMesh: "{name} konnte nicht gespeichert werden: Eine Netzdatei fehlt",
+        textMesh:
+          "Die Netzdatei von {steps} ist nicht mehr im Programm; ohne sie wäre das Netz in der gespeicherten Datei verloren. Es wurde nichts geschrieben. Öffne den Schritt und wähle die Datei noch einmal, oder lösche den Schritt, und speichere dann erneut.",
         headline: "{name} konnte nicht gespeichert werden: Die Engine konnte das Dokument nicht verpacken",
         text: "Es wurde nichts geschrieben, die bisherige Datei ist unverändert und deine Änderungen sind noch im Programm. Versuche es noch einmal; hilft das nicht, starte {product} neu und melde den Fehler.",
       },
@@ -1072,6 +1088,9 @@ export const de = {
       patternInstances: "Anzahl der Plätze einer Anordnung in einer Skizze",
       patternValues: "Anzahl der Werte, die die Anordnungen einer Skizze für den Löser kopieren",
       curveCuts: "Anzahl der Stellen, an denen sich die Kurven einer Skizze schneiden oder verlängert treffen würden",
+      meshBytes: "Größe einer Netzdatei",
+      meshTriangles: "Anzahl der Dreiecke einer Netzdatei",
+      interferencePairs: "Anzahl der Körperpaare, die sich überlappen könnten",
       patternValuesNone: "Mit dieser Quelle ist in der Skizze kein Platz für eine Kopie mehr (jeder Platz kopiert {perPlace} Werte, höchstens {max} je Skizze).",
       patternValuesPlaces:
         "Die Anordnungen dieser Skizze sind zu groß für den Löser: Mit dieser Quelle gehen höchstens {places} Plätze (jeder Platz kopiert {perPlace} Werte, höchstens {max} je Skizze). Verkleinere die Anordnung oder verteile sie auf mehrere Skizzen.",

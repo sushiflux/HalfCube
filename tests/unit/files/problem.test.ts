@@ -6,6 +6,7 @@ import type { Language } from "../../../app/src/i18n/types.ts";
 import { buildErrorText } from "../../../app/src/ui/errorText.ts";
 import { limitValue, problemFromBridge, problemFromPack, problemFromUnpack, problemText, type FileProblem } from "../../../app/src/files/problem.ts";
 import { formatAgo, formatBytes, formatSince, formatWhen } from "../../../app/src/files/when.ts";
+import { MeshFileMissing } from "../../../app/src/files/pack.ts";
 import type { FileErrorCode } from "../../../app/src/files/types.ts";
 import { engineError } from "./flow-helpers.ts";
 
@@ -21,6 +22,7 @@ const ALL: FileErrorCode[] = [
   "HC-FILE-004",
   "HC-FILE-005",
   "HC-FILE-006",
+  "HC-FILE-008",
   "HC-FILE-010",
   "HC-FILE-011",
   "HC-FILE-012",
@@ -149,6 +151,16 @@ describe("what the engine's errors become", () => {
     expect(of(engineError("limit_exceeded", "m", { limit: { what: "entries", actual: 1001, allowed: 1000 } }))).toMatchObject({ code: "HC-FILE-006", limit: { what: "entries" } });
     expect(of(engineError("internal", "boom")).code).toBe("HC-FILE-016");
     expect(of(new Error("not running")).code).toBe("HC-FILE-016");
+  });
+
+  it("packing without a mesh file names the steps and what to do", () => {
+    const problem = problemFromPack(new MeshFileMissing(["Netz 1", "Netz 4"]), "x.hcube");
+    expect(problem).toEqual({ code: "HC-FILE-015", name: "x.hcube", missingMeshes: ["Netz 1", "Netz 4"] });
+    for (const language of ["de", "en"] as const) {
+      const out = text(language, problem);
+      expect(out.text).toContain("Netz 1, Netz 4");
+      expect(`${out.headline} ${out.text}`).not.toMatch(/[{}]/);
+    }
   });
 
   it("packing: any failure is HC-FILE-015 with the engine's message", () => {

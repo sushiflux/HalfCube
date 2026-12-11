@@ -251,6 +251,22 @@ describe("four views", () => {
     expect([0, 2, 3].map((slot) => paneAt(s, slot).getView())).toEqual(others);
   });
 
+  it("a guard keeps clicks on things it does not let through from everybody; clicks on nothing and a guard that was taken away change nothing", async () => {
+    const s = await setup(four);
+    const picks: unknown[] = [];
+    s.group.on("pick", (pick) => picks.push(pick));
+    const click = (pick: unknown) => paneAt(s, 2).emit("pick", pick, { shift: false, ctrl: false, alt: false, meta: false });
+    const on = (bodyId: string) => ({ ref: { kind: "body", bodyId } });
+    s.group.setPickGuard((pick) => pick.ref.kind === "body" && pick.ref.bodyId !== "b2");
+    click(on("b1"));
+    click(on("b2"));
+    click(null);
+    expect(picks).toEqual([on("b1"), null]);
+    s.group.setPickGuard(null);
+    click(on("b2"));
+    expect(picks).toHaveLength(3);
+  });
+
   it("the view event comes from the active view, and once more when another view becomes active", async () => {
     const s = await setup(four);
     const seen: ViewState[] = [];
@@ -685,5 +701,113 @@ describe("a group that was disposed still answers", () => {
     expect(() => s.group.setLayoutKind("one")).not.toThrow();
     expect(() => s.group.showAlone(1)).not.toThrow();
     expect(s.group.getSolo()).toBeNull();
+  });
+});
+
+describe("the section", () => {
+  const content = (key: string) => ({ surfaces: [], combs: [], sections: [{ key, bodies: ["b1"], point: [0, 0, 0] as const, normal: [0, 0, 1] as const, showCap: true }] });
+  const shown = (s: Setup) => s.group.getSnapshot().panes.map((p) => p.section);
+  /** What a view was told last; a view that was told nothing shows it. */
+  const told = (s: Setup, slot: number) => paneAt(s, slot).calls.filter((c) => c[0] === "setSectionShown").at(-1)?.[1][0] ?? true;
+
+  it("is shown in every view, can be switched off in one, and no view has a switch while there is none", async () => {
+    const s = await setup(four);
+    expect(shown(s)).toEqual([null, null, null, null]);
+    s.group.setAnalysis(content("a1"));
+    expect(shown(s)).toEqual([true, true, true, true]);
+    s.group.setSectionShownIn(2, false);
+    expect(shown(s)).toEqual([true, true, false, true]);
+    expect([0, 1, 2, 3].map((slot) => told(s, slot))).toEqual([true, true, false, true]);
+    // The plane moves: the view stays without it. The eye off and on again: the same.
+    s.group.setAnalysis(content("a1"));
+    s.group.setAnalysis({ surfaces: [], combs: [] });
+    expect(shown(s)).toEqual([null, null, null, null]);
+    s.group.setAnalysis(content("a1"));
+    expect(shown(s)).toEqual([true, true, false, true]);
+    s.group.setSectionShownIn(2, true);
+    expect(shown(s)).toEqual([true, true, true, true]);
+    expect(told(s, 2)).toBe(true);
+  });
+
+  it("another one is shown in every view again", async () => {
+    const s = await setup(four);
+    s.group.setAnalysis(content("a1"));
+    s.group.setSectionShownIn(0, false);
+    s.group.setAnalysis(content("a2"));
+    expect(shown(s)).toEqual([true, true, true, true]);
+    expect(told(s, 0)).toBe(true);
+  });
+
+  it("a view shown alone keeps its switch, and the others have theirs when they come back; a single view always shows it", async () => {
+    const s = await setup(four);
+    s.group.setAnalysis(content("a1"));
+    s.group.setSectionShownIn(0, false);
+    s.group.setSectionShownIn(3, false);
+    s.group.showAlone(0);
+    await s.attach();
+    expect(shown(s)).toEqual([false]);
+    s.group.showAll();
+    await s.attach();
+    expect(shown(s)).toEqual([false, true, true, false]);
+    s.group.setLayout(SINGLE_LAYOUT);
+    await s.attach();
+    expect(shown(s)).toEqual([true]);
+    expect(told(s, 0)).toBe(true);
+  });
+
+  it("another one that comes while a view is alone is shown in all of them again, also in the ones that come back", async () => {
+    const s = await setup(four);
+    s.group.setAnalysis(content("a1"));
+    s.group.setSectionShownIn(0, false);
+    s.group.setSectionShownIn(3, false);
+    s.group.showAlone(0);
+    await s.attach();
+    s.group.setAnalysis(content("a2"));
+    s.group.showAll();
+    await s.attach();
+    expect(shown(s)).toEqual([true, true, true, true]);
+    expect([0, 1, 2, 3].map((slot) => told(s, slot))).toEqual([true, true, true, true]);
+  });
+
+  it("switched off in a view that is still starting stays off in it", async () => {
+    const s = await setup(four);
+    s.group.setAnalysis(content("a1"));
+    s.group.showAlone(0);
+    await s.attach();
+    s.group.showAll();
+    // The other views are on their way and have no camera and no drawing yet.
+    s.group.setSectionShownIn(2, false);
+    expect(shown(s)).toEqual([true, true, false, true]);
+    await s.attach();
+    expect(shown(s)).toEqual([true, true, false, true]);
+    expect(told(s, 2)).toBe(false);
+  });
+
+  it("switched off in a view that is put away again before it has started is still off when it comes back", async () => {
+    const s = await setup(four);
+    s.group.setAnalysis(content("a1"));
+    s.group.setSectionShownIn(3, false);
+    s.group.showAlone(0);
+    await s.attach();
+    s.group.showAll();
+    s.group.showAlone(0);
+    s.group.showAll();
+    await s.attach();
+    expect(shown(s)).toEqual([true, true, true, false]);
+    expect(told(s, 3)).toBe(false);
+  });
+
+  it("its handle goes to every view and into one that starts later, and a drag in any view is passed on", async () => {
+    const s = await setup(SINGLE_LAYOUT);
+    const handle = { point: [0, 0, 0] as const, normal: [0, 0, 1] as const, offset: 4, half: [10, 10] as const };
+    s.group.setSectionHandle(handle);
+    s.group.setLayout(four);
+    await s.attach();
+    for (const slot of [0, 2, 3]) expect(paneAt(s, slot).calls.filter((c) => c[0] === "setSectionHandle").at(-1)?.[1]).toEqual([handle]);
+    const seen: unknown[] = [];
+    s.group.on("sectionHandle", (offset, phase) => seen.push([offset, phase]));
+    paneAt(s, 2).emit("sectionHandle", 7, "move");
+    paneAt(s, 2).emit("sectionHandle", 4, "cancel");
+    expect(seen).toEqual([[7, "move"], [4, "cancel"]]);
   });
 });

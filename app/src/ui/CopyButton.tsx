@@ -14,6 +14,7 @@ export function CopyButton({
   className,
   label,
   size,
+  disabled,
 }: {
   getText: () => string;
   /** The idle label, when "Copy" is not specific enough ("Copy version"). */
@@ -21,6 +22,8 @@ export function CopyButton({
   size?: "sm" | "md" | "lg";
   variant?: ButtonVariant;
   className?: string;
+  /** There is nothing to copy yet. */
+  disabled?: boolean;
 }) {
   const t = useT();
   const { state, copy } = useCopy(getText);
@@ -31,7 +34,7 @@ export function CopyButton({
   ] as const;
   return (
     <>
-      <Button variant={variant} size={size} onClick={copy} className={className} data-copy-state={state}>
+      <Button variant={variant} size={size} onClick={copy} disabled={disabled} className={className} data-copy-state={state}>
         <span className="inline-grid">
           {labels.map((label) => (
             <span

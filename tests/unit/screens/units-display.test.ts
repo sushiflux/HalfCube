@@ -8,7 +8,7 @@ import { TypedFields } from "../../../app/src/screens/sketch/typed-fields.ts";
 import { checkDistance, distanceText, formFromHandle, formFromParams } from "../../../app/src/steps/extrude/extrude-form.ts";
 import { ExtrudeCommand } from "../../../app/src/steps/extrude/extrude-command.ts";
 import { moveIndex, typeAhead } from "../../../app/src/screens/main/select-model.ts";
-import { settingsRows, SETTINGS_ROW_ID, UNITS_ROW_ID } from "../../../app/src/screens/main/tree-model.ts";
+import { MASS_UNITS_ROW_ID, settingsRows, SETTINGS_ROW_ID, UNITS_ROW_ID } from "../../../app/src/screens/main/tree-model.ts";
 import { unitName, unitShort, unitSymbol } from "../../../app/src/screens/main/unit-labels.ts";
 import { makeState } from "../../../app/src/i18n/core.ts";
 
@@ -127,11 +127,12 @@ describe("the extrude field", () => {
 });
 
 describe("the rows of the tree and the select list", () => {
-  it("the node is first; open it has the row Einheiten under it", () => {
-    const text = { documentSettings: "Dokumenteinstellungen", units: "Einheiten" };
+  it("the node is first; open it has the rows Einheiten and Masseneinheit under it", () => {
+    const text = { documentSettings: "Dokumenteinstellungen", units: "Einheiten", massUnit: "Masseneinheit" };
     expect(settingsRows(true, text)).toEqual([
       { id: SETTINGS_ROW_ID, kind: "settings", label: "Dokumenteinstellungen", depth: 0, hasChildren: true, expanded: true },
       { id: UNITS_ROW_ID, kind: "units", label: "Einheiten", depth: 1, hasChildren: false, expanded: false },
+      { id: MASS_UNITS_ROW_ID, kind: "massUnits", label: "Masseneinheit", depth: 1, hasChildren: false, expanded: false },
     ]);
     expect(settingsRows(false, text).map((r) => r.id)).toEqual([SETTINGS_ROW_ID]);
   });

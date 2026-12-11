@@ -6,6 +6,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iterator>
@@ -35,8 +36,8 @@ std::vector<std::uint8_t> readBytes(const std::string& path) {
 }
 
 // Differences between an answer and a recorded one, by the rule of the app's contract tests (tests/fixtures/engine/
-// recording.ts): timings, revision, replyTo and cached are left out; volume, area and expectedVolume relative 1e-9, other
-// numbers 1e-6; every other value and every key exactly (a key only one side has is a difference).
+// recording.ts): timings, revision, replyTo and cached are left out; volume, area and expectedVolume relative 1e-9, the entries of an
+// inertia tensor 1e-9 of its largest one, other numbers 1e-6; every other value and every key exactly (a key only one side has is a difference).
 void differences(const Json& actual, const Json& expected, const std::string& path, std::vector<std::string>& out) {
     static const std::set<std::string> timing{"timeMs", "profilesMs", "ms", "timings", "replyTo", "cached", "revision"};
     if (expected.is_number() && actual.is_number()) {
@@ -58,6 +59,13 @@ void differences(const Json& actual, const Json& expected, const std::string& pa
     if (expected.is_object()) {
         if (!actual.is_object()) {
             out.push_back(path + ": not an object");
+            return;
+        }
+        if (path.ends_with(".inertia") && actual.size() == expected.size()) {
+            double size = 1.0;
+            for (const Json& e : expected) size = std::max(size, std::abs(e.get<double>()));
+            for (auto it = expected.begin(); it != expected.end(); ++it)
+                if (!actual.contains(it.key()) || !(std::abs(actual[it.key()].get<double>() - it->get<double>()) <= 1e-9 * size)) out.push_back(path + "." + it.key() + " differs");
             return;
         }
         std::set<std::string> keys;
@@ -100,7 +108,7 @@ TEST_CASE("registry: every step type of the protocol has exactly one kind, and e
     }
     // The kinds of today. The sketch, the construction steps, the coordinate system and the remove step (it only ends bodies) have no bodies.
     CHECK(types == std::set<std::string>{"align",  "box",        "chamfer",     "coil",   "combine",         "constructionAxis", "constructionPlane",
-                                         "constructionPoint", "coordinateSystem", "cylinder", "draft", "emboss", "extrude",  "fillet",   "hole",   "loft",
+                                         "constructionPoint", "coordinateSystem", "cylinder", "draft", "emboss", "extrude",  "fillet",   "hole",   "loft",   "meshImport",
                                          "mirror", "move",       "offsetFace",  "pattern", "pipe",           "remove",           "replaceFace",
                                          "revolve", "rib",       "scale",       "shell",  "sketch",          "sphere",           "splitBody",
                                          "splitFace", "splitSilhouette", "sweep", "thicken", "thread",      "torus",            "web"});

@@ -7,7 +7,7 @@
 // host element, so the axis hover of the view keeps working under a tag.
 //
 // Shown only while the origin axes are drawn (the host passes `visible`: grid on, no sketch open). A tag that would sit on the
-// axis navigator or on another overlay of the work area (the layer sits under those in the stacking order already) is hidden,
+// axis navigator, on another overlay of the work area (the layer sits under those in the stacking order already) or on a text card of the view is hidden,
 // and so is the tag of an axis that points almost straight at the camera (its end is then on the origin).
 import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n/runtime.ts";
@@ -16,7 +16,7 @@ import { cx } from "../ui/cx.ts";
 import { axisNames, insideLayer, boxesOverlap, LABEL_REACH, placeTag, type AxisName, type OriginLabelMode, type TagBox } from "../ui/axis-label-placement.ts";
 import type { Vec3 } from "./math.ts";
 import { watchOverlays } from "./overlay-watch.ts";
-import type { Viewport } from "./types.ts";
+import type { PaneViewport } from "./types.ts";
 
 const axisDirection: Record<AxisName, Vec3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 
@@ -33,7 +33,7 @@ function sameTags(a: readonly PlacedTag[], b: readonly PlacedTag[]): boolean {
 }
 
 export interface OriginAxisLabelsProps {
-  viewport: Viewport;
+  viewport: PaneViewport;
   /** Direction words or X, Y, Z (the settings dialog's "Beschriftung der Achsen"). */
   labels: OriginLabelMode;
   /** False while the axes are not drawn (grid off, a sketch plane, the origin hidden): then the layer shows nothing. */
@@ -77,6 +77,8 @@ export function OriginAxisLabels({ viewport, labels, visible, axes }: OriginAxis
         const r = node.getBoundingClientRect();
         return { left: r.left - box.left, top: r.top - box.top, right: r.right - box.left, bottom: r.bottom - box.top };
       });
+      // The text cards the view draws itself (a centre of mass) lie on its canvas, which is as large as this layer.
+      blockers.push(...viewport.overlayMarks().cards);
       const next: PlacedTag[] = [];
       for (const axis of axisNames) {
         if (axes && !axes[axis]) continue;
@@ -95,6 +97,7 @@ export function OriginAxisLabels({ viewport, labels, visible, axes }: OriginAxis
     };
     update();
     const off = viewport.on("view", update);
+    const offCards = viewport.onOverlayMarks(update);
     const observer = new ResizeObserver(update);
     observer.observe(el);
     // An overlay that comes, goes, moves or changes size changes where a tag may stand, with no camera event; place the tags again then.
@@ -102,6 +105,7 @@ export function OriginAxisLabels({ viewport, labels, visible, axes }: OriginAxis
     const stopWatch = scope ? watchOverlays({ scope, selector: "[data-testid='axis-navigator'],[data-overlay]", ignore: el, onChange: update }) : () => {};
     return () => {
       off();
+      offCards();
       observer.disconnect();
       stopWatch();
     };

@@ -38,7 +38,7 @@ const TIMING_KEYS = new Set(["timeMs", "profilesMs", "ms", "timings", "replyTo",
 
 /**
  * Differences between two answers: numbers within tolerance (absolute 1e-6 for coordinates, relative 1e-9 for
- * volume and area, as the test plan asks), everything else equal. Timings, cache flags and ids are left out.
+ * volume and area, as the test plan asks, and 1e-9 of its largest entry for an inertia tensor), everything else equal. Timings, cache flags and ids are left out.
  */
 export function answerDifferences(actual: unknown, expected: unknown, path = "$"): string[] {
   if (typeof expected === "number" && typeof actual === "number") {
@@ -56,6 +56,12 @@ export function answerDifferences(actual: unknown, expected: unknown, path = "$"
     if (actual === null || typeof actual !== "object" || Array.isArray(actual)) return [`${path}: not an object`];
     const a = actual as Record<string, unknown>;
     const e = expected as Record<string, unknown>;
+    if (path.endsWith(".inertia")) {
+      const size = Math.max(1, ...Object.values(e).map((v) => Math.abs(Number(v))));
+      return [...new Set([...Object.keys(a), ...Object.keys(e)])]
+        .filter((k) => !(Math.abs(Number(a[k]) - Number(e[k])) <= 1e-9 * size))
+        .map((k) => `${path}.${k}: ${JSON.stringify(a[k])} instead of ${JSON.stringify(e[k])}`);
+    }
     const keys = new Set([...Object.keys(a), ...Object.keys(e)].filter((k) => !TIMING_KEYS.has(k)));
     return [...keys].flatMap((k) => answerDifferences(a[k], e[k], `${path}.${k}`));
   }

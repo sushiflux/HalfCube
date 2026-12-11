@@ -27,7 +27,7 @@ struct LimitInfo {
 };
 
 // A failure with a stable protocol error code (protocol::err::*) and a complete message written by the engine.
-// detail carries raw technical text (exception type and text) when there is one. limit and fileFormat fill the
+// detail carries raw technical text (exception type and text) when there is one. limit, fileFormat and reason fill the
 // optional error fields of the same names.
 class EngineError : public std::runtime_error {
 public:
@@ -37,6 +37,7 @@ public:
     const std::string& detail() const noexcept { return detail_; }
     const std::optional<LimitInfo>& limit() const noexcept { return limit_; }
     const std::optional<std::int64_t>& fileFormat() const noexcept { return fileFormat_; }
+    const std::optional<std::string>& reason() const noexcept { return reason_; }
 
     EngineError& withLimit(LimitInfo limit) {
         limit_ = std::move(limit);
@@ -46,12 +47,17 @@ public:
         fileFormat_ = format;
         return *this;
     }
+    EngineError& withReason(std::string reason) {
+        reason_ = std::move(reason);
+        return *this;
+    }
 
 private:
     std::string code_;
     std::string detail_;
     std::optional<LimitInfo> limit_;
     std::optional<std::int64_t> fileFormat_;
+    std::optional<std::string> reason_;
 };
 
 // "Type: text" of the exception currently being handled (OCCT Standard_Failure, std::exception or unknown).

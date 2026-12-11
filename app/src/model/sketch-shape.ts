@@ -124,6 +124,7 @@ export const INVALID_CODES = {
   // Projections (model/sketch-projections.ts): a body made at or after the sketch, a pick that brings nothing new, an element
   // that came from no projection (the face's own edges), a rational spline that has no own form.
   projectLate: [],
+  projectMesh: [],
   projectNothing: [],
   unlinkNotLinked: [],
   unlinkRational: [],

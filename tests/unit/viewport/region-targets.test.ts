@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { boxBody } from "../../../app/src/dev/viewport-sample.ts";
 import { DEFAULT_FOV_Y, worldToScreen, type Lens, type ViewState } from "../../../app/src/viewport/camera.ts";
 import { bodyEdgeSegments, buildFaceIndex, buildSegments } from "../../../app/src/viewport/geometry.ts";
-import type { Vec3 } from "../../../app/src/viewport/math.ts";
+import { boundsOfPositions, type Vec3 } from "../../../app/src/viewport/math.ts";
 import { lassoRegion, paintRegion, rectRegion, type Region } from "../../../app/src/viewport/region-select.ts";
 import { selectInScene, type SceneBody, type SelectScene } from "../../../app/src/viewport/region-targets.ts";
+import { cutBody, cutSegments, cutTolerance, outlineOf, type CutPlane } from "../../../app/src/viewport/section-clip.ts";
 import { ALL_SELECT_FILTERS, type SelectFilter } from "../../../app/src/viewport/select-model.ts";
 import { refKey, type BodyData, type EntityRef, type Vec2 } from "../../../app/src/viewport/types.ts";
 
@@ -250,5 +251,52 @@ describe("the same selection in an orthographic view", () => {
     const region = rectRegion([p.x + 3, p.y + 3], [p.x - 3, p.y - 3])!;
     expect(keys(selectInScene(scene, { region, filter: only("body"), through: false }))).toEqual(["body:front"]);
     expect(keys(selectInScene(scene, { region, filter: only("body"), through: true }))).toEqual(["body:back", "body:front"]);
+  });
+});
+
+describe("a body that a section cuts", () => {
+  // The plane in the middle of the body at the front: the half towards the eye is hidden.
+  const plane: CutPlane = { point: [0, -65, 0], normal: [0, -1, 0] };
+  const cut = (data: BodyData, closed = true): SceneBody => {
+    const bounds = boundsOfPositions(data.positions);
+    const left = cutBody(data, bounds, plane, closed ? outlineOf(data, bounds, plane, true) : null);
+    return { id: data.id, component: null, positions: left.positions, indices: left.indices, faces: buildFaceIndex(left.faceIds), edges: data.edges ? cutSegments(bodyEdgeSegments(data.edges), plane, cutTolerance(bounds)) : null };
+  };
+  const everything = (scene: SelectScene, region: Region, through = false) => selectInScene(scene, { region, filter: only("body", "face", "edge"), through });
+
+  it("has nothing to select on the hidden side, with a frame, freehand or the brush, also through everything", () => {
+    const scene = sceneOf([cut(front)]);
+    // A spot on the top face near the front edge: the half that is gone. Behind it lies nothing.
+    const s = worldToScreen(view, lens, [0, -79, 0])!;
+    const regions: Region[] = [
+      rectRegion([s.x + 5, s.y - 3], [s.x - 5, s.y + 3])!,
+      lassoRegion([[s.x - 5, s.y - 3], [s.x - 5, s.y + 3], [s.x + 5, s.y + 3], [s.x + 5, s.y - 3]])!,
+      paintRegion([[s.x - 4, s.y], [s.x + 4, s.y]], 2)!,
+    ];
+    for (const region of regions) {
+      expect(everything(sceneOf([bodyOf(front, null)]), region).length).toBeGreaterThan(0);
+      expect(everything(scene, region)).toEqual([]);
+      expect(everything(scene, region, true)).toEqual([]);
+    }
+  });
+
+  it("is selected as a whole by a frame that holds what is left of it, and its closed cut is no face", () => {
+    const scene = sceneOf([cut(front)]);
+    const left = screenBox(view, [-20, -65, 0], FRONT_MAX);
+    const hits = everything(scene, frame(left, 1));
+    expect(keys(hits)).toContain("body:front");
+    expect(hits.flatMap((ref) => (ref.kind === "face" ? [ref.faceId] : [])).filter((id) => id < 0)).toEqual([]);
+    // The front face of the box lies on the hidden side: it is not among them.
+    const whole = everything(sceneOf([bodyOf(front, null)]), frame(screenBox(view, FRONT_MIN, FRONT_MAX), 1));
+    expect(hits.filter((r) => r.kind === "face").length).toBeLessThan(whole.filter((r) => r.kind === "face").length);
+  });
+
+  it("hides what is behind its closed cut, and an open cut lets it be seen", () => {
+    const middle = worldToScreen(view, lens, [0, -65, 10])!;
+    const region = rectRegion([middle.x + 4, middle.y - 4], [middle.x - 4, middle.y + 4])!;
+    const behind = (closed: boolean) => keys(everything(sceneOf([cut(front, closed), bodyOf(back, null)]), region)).filter((k) => k.startsWith("body:"));
+    expect(behind(true)).toEqual(["body:front"]);
+    // Through an open cut the eye meets the inside of the box: the walls still belong to it and hide the body behind.
+    expect(behind(false)).toContain("body:front");
   });
 });

@@ -7,7 +7,7 @@ import type { Feature, HalfCubeDocument, SplitFaceFeature, SplitTool } from "../
 import type { BodyView } from "../../../app/src/model/editors.ts";
 import { descriptorOf } from "../../../app/src/steps/registry.ts";
 import { SplitCommand, type CommittedStep } from "../../../app/src/steps/split-common/command.ts";
-import { isPieceName, shownFaceName, shownFacesOf, standsFor, toggledFaces } from "../../../app/src/steps/split-common/faces.ts";
+import { facesFor, isPieceName, shownFaceName, shownFacesOf, showsChosen, standsFor, toggledFaces } from "../../../app/src/steps/split-common/faces.ts";
 import { lostField } from "../../../app/src/steps/split-common/messages.ts";
 import { bodyToolOf, sketchCurveOf, surfaceToolOf, toggledCurves, toggledTools, toolRefs, viewDirectionOf } from "../../../app/src/steps/split-common/tools.ts";
 import { splitFaceFeature, toolOf, withSplitFace } from "../../../app/src/steps/splitFace/feature.ts";
@@ -25,7 +25,7 @@ const twoBodies = (): HalfCubeDocument => KIND_SAMPLES.box();
 const splits = (doc: HalfCubeDocument) => doc.timeline.filter((f): f is SplitFaceFeature => f.type === "splitFace");
 
 /** A body of the view with faces of these names (plane: flat), as the picks read it. */
-function body(id: string, faces: { name: string; refName?: string; plane?: boolean }[], preview = false): BodyView {
+function body(id: string, faces: { name: string; refName?: string; plane?: boolean; absorbed?: string[] }[], preview = false): BodyView {
   return {
     id,
     featureId: "f2",
@@ -40,6 +40,7 @@ function body(id: string, faces: { name: string; refName?: string; plane?: boole
       triangleStart: 0,
       triangleCount: 0,
       ...(f.refName ? { refName: f.refName } : {}),
+      ...(f.absorbed ? { absorbed: f.absorbed } : {}),
       ...(f.plane ? { plane: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: 1 } } } : {}),
     })),
     edges: [],
@@ -82,6 +83,56 @@ describe("the faces of a split in the view", () => {
       { kind: "face", bodyId: "b1", faceId: 0 },
       { kind: "face", bodyId: "b1", faceId: 1 },
     ]);
+  });
+});
+
+describe("faces a chosen name went into (BodyFace.absorbed)", () => {
+  // f2:end went into f2:side:l1 when both grew together; pieces of f2:start and f2:top went into f5:cap (f2:start#1 is still there);
+  // f2:side:l2 took up the name of f2:side:l1, which is still a face of its own.
+  const grown = () => [
+    body("b1", [
+      { name: "f2:side:l1", absorbed: ["f2:end"] },
+      { name: "f5:cap", absorbed: ["f2:start#2", "f2:top#1"] },
+      { name: "f2:start#1" },
+      { name: "f2:side:l2", absorbed: ["f2:side:l1"] },
+    ]),
+  ];
+
+  it("finds faces by the rule of a reference: the name itself, else its pieces, else the faces that took it or a piece of it up", () => {
+    const b1 = grown()[0]!;
+    expect(facesFor(b1, "f2:end")).toEqual([0]);
+    // A face of the name wins over one that took the name up.
+    expect(facesFor(b1, "f2:side:l1")).toEqual([0]);
+    // A piece of the name wins over a face that took up another piece of it.
+    expect(facesFor(b1, "f2:start")).toEqual([2]);
+    // Only pieces of it went into another face.
+    expect(facesFor(b1, "f2:top")).toEqual([1]);
+    expect(facesFor(b1, "f2:start#2")).toEqual([1]);
+    expect(facesFor(b1, "f2:bottom")).toEqual([]);
+  });
+
+  it("marks the face a chosen name went into, and only in the body of the choice", () => {
+    expect(shownFacesOf(grown(), [end])).toEqual([{ kind: "face", bodyId: "b1", faceId: 0 }]);
+    expect(shownFacesOf(grown(), [{ body: "b2", face: "f2:end" }])).toEqual([]);
+    expect(shownFacesOf(grown(), [{ body: "b1", face: "f2:top" }])).toEqual([{ kind: "face", bodyId: "b1", faceId: 1 }]);
+  });
+
+  it("takes the chosen name out by a click on the face it went into, and tells it from a face of its own", () => {
+    const bodies = grown();
+    expect(toggledFaces([end], { body: "b1", face: "f2:side:l1" }, { bodies, faceId: 0 })).toEqual({ faces: [], change: "removed" });
+    // Without the shown bodies the click names another face, which joins the choice.
+    expect(toggledFaces([end], { body: "b1", face: "f2:side:l1" })).toEqual({ faces: [end, { body: "b1", face: "f2:side:l1" }], change: "added" });
+    // f2:side:l2 took the name f2:side:l1 up, but a face of that name is there: a click on f2:side:l2 adds it.
+    expect(toggledFaces([side], { body: "b1", face: "f2:side:l2" }, { bodies, faceId: 3 })).toEqual({ faces: [side, { body: "b1", face: "f2:side:l2" }], change: "added" });
+    expect(showsChosen(bodies, "b1", 0, [end])).toBe(true);
+    expect(showsChosen(bodies, "b1", 3, [side])).toBe(false);
+    expect(showsChosen(bodies, "b1", 3, [side], "f2:side:l1")).toBe(true);
+  });
+
+  it("finds nothing through absorbed names where an older engine leaves them out", () => {
+    const old = [body("b1", [{ name: "f2:side:l1" }, { name: "f5:cap" }])];
+    expect(shownFacesOf(old, [end])).toEqual([]);
+    expect(toggledFaces([end], { body: "b1", face: "f2:side:l1" }, { bodies: old, faceId: 0 })).toEqual({ faces: [end, { body: "b1", face: "f2:side:l1" }], change: "added" });
   });
 });
 

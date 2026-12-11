@@ -40,6 +40,9 @@ export interface CameraService {
 /** The interactive dialog of the UI that owns the model preview while it is open: the type of the step kind it makes ("extrude"; see steps/). */
 export type DialogKind = string;
 
+/** Why a dialog cannot take the model preview now: another dialog holds it, a sketch is open, or an undo group is open (a command waits for the engine, or a gesture is in progress). */
+export type ClaimBlock = { kind: "dialog"; dialog: DialogKind } | { kind: "sketch" } | { kind: "gesture" };
+
 /** What an interactive dialog uses to tell the commands that it is open (CommandWorkspace implements it). */
 export interface DialogOwner {
   /**
@@ -195,8 +198,16 @@ export class CommandWorkspace implements DialogOwner {
     }
   }
 
+  /** What keeps a dialog from taking the model preview now (the first of: a dialog, a sketch, an undo group), or null when nothing does. */
+  get claimBlock(): ClaimBlock | null {
+    if (this.dialogClaim) return { kind: "dialog", dialog: this.dialogClaim.kind };
+    if (this.open) return { kind: "sketch" };
+    if (this.store.grouping) return { kind: "gesture" };
+    return null;
+  }
+
   claimDialog(kind: DialogKind): (() => void) | null {
-    if (this.dialogClaim || this.open || this.store.grouping) return null;
+    if (this.claimBlock !== null) return null;
     const claim = { kind };
     this.dialogClaim = claim;
     this.refresh();

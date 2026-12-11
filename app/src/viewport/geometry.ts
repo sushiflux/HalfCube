@@ -219,7 +219,7 @@ export function segmentBounds(buffers: SegmentBuffers): Bounds {
 // --- bodies -----------------------------------------------------------------------------------------------------
 
 /** Triangle numbers of every face, built once per body from the per-triangle face ids (counting sort). */
-export function buildFaceIndex(faceIds: Uint32Array): Map<number, Uint32Array> {
+export function buildFaceIndex(faceIds: ArrayLike<number>): Map<number, Uint32Array> {
   const counts = new Map<number, number>();
   for (let t = 0; t < faceIds.length; t++) counts.set(faceIds[t]!, (counts.get(faceIds[t]!) ?? 0) + 1);
   const lists = new Map<number, Uint32Array>();
@@ -270,6 +270,36 @@ export function bodyBounds(body: Pick<BodyData, "positions">): Bounds {
 }
 
 /** Checks the sizes of a body's arrays; returns a message for the first problem or null. */
+const sameNumbers = (a: ArrayLike<number>, b: ArrayLike<number>): boolean => {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+};
+
+/**
+ * Whether two records of a body are drawn with the same buffers: the very same arrays for the triangles (a body that did not change comes with the arrays it had),
+ * the same edges, and the same colour. What else a record says (its opacity, its component, its corners) can change without anything being made again.
+ */
+export function sameBodyShape(a: BodyData, b: BodyData): boolean {
+  if (a.id !== b.id || a.positions !== b.positions || a.normals !== b.normals || a.indices !== b.indices || a.faceIds !== b.faceIds) return false;
+  if (a.mesh !== b.mesh || a.color !== b.color) return false;
+  if (!a.edges || !b.edges) return a.edges === b.edges;
+  // The points come with the mesh; which of them belong to which edge is put together anew for every record.
+  return a.edges.positions === b.edges.positions && sameNumbers(a.edges.offsets, b.edges.offsets) && sameNumbers(a.edges.ids, b.edges.ids);
+}
+
+/** For every body of a new list the one of the old list that can stay as it is drawn, or null. No old one is named twice. */
+export function keptBodies<T extends { readonly data: BodyData }>(old: readonly T[], next: readonly BodyData[]): (T | null)[] {
+  const free = new Map(old.map((b) => [b.data.id, b]));
+  return next.map((data) => {
+    const known = free.get(data.id);
+    if (!known || !sameBodyShape(known.data, data)) return null;
+    free.delete(data.id);
+    return known;
+  });
+}
+
 export function validateBody(b: BodyData): string | null {
   if (b.positions.length % 3 !== 0) return `Body ${b.id}: positions has ${b.positions.length} values, not a multiple of 3.`;
   if (b.normals.length !== b.positions.length) return `Body ${b.id}: normals has ${b.normals.length} values, positions ${b.positions.length}.`;

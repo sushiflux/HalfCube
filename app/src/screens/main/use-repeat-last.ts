@@ -70,7 +70,8 @@ function repeatInPart(o: RepeatLastOptions): boolean {
     .map((view): RepeatTarget => ({ id: view.id, label: view.label, unavailable: view.state.unavailable ?? (view.state.run ? null : o.t("main.toolbar.notYet")) }));
   const decision = decideRepeat(o.memory.recall("part"), o.partBusy, targets);
   if (decision.kind !== "start") return false;
-  // Said first: a command that starts and then refuses (a face that is not flat) has its own line, which must not be covered by this one.
+  // Said first: a command that starts and then refuses (a face that is not flat) has its own line, which must not be covered by this one. A tool that
+  // is refused (a dialog that could not open) answers false and says why itself, in the same turn, so its line replaces this one before it is drawn.
   said(o, decision.target.label);
   views.find((view) => view.id === decision.target.id)?.state.run?.(new DOMRect());
   return true;

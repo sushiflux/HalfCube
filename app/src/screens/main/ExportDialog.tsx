@@ -1,0 +1,413 @@
+// The export dialog "Exportieren": one dialog for every format. Two columns: on the left the list of formats (today only the bill of materials as
+// CSV), on the right the choice of bodies and components (a component's box chooses all its bodies); under them the options of the chosen format
+// and the file name the system's save dialog starts with. "Exportieren…" builds the file through the command export.run, which hands it to the
+// desktop program; the program shows the save dialog and writes. The dialog never knows a path. A failure stays in the dialog as an error notice
+// with its code, details and "Erneut versuchen". ExportView is the drawn part (props only, tested by static markup); ExportDialog holds the
+// state; ExportHost is what the main window mounts once: it opens the dialog on the window event of materials/dialog-events.ts.
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { answerReading } from "../../commands/dialog-request.ts";
+import { OPEN_EXPORT_EVENT, type OpenExportRequest } from "../../materials/dialog-events.ts";
+import { CSV_SEPARATORS, type CsvSeparator } from "../../export/csv-text.ts";
+import { suggestedFileName } from "../../export/export-file.ts";
+import { EXPORT_FORMAT_IDS, type ExportFormatId } from "../../files/export-types.ts";
+import { useI18n } from "../../i18n/runtime.ts";
+import type { MessageKey } from "../../i18n/types.ts";
+import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
+import { Button, IconButton } from "../../ui/Button.tsx";
+import { Checkbox } from "../../ui/Checkbox.tsx";
+import { cx } from "../../ui/cx.ts";
+import { Dialog } from "../../ui/Dialog.tsx";
+import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
+import { IconCheck, IconClose, IconCube } from "../../ui/icons.tsx";
+import { ScrollArea } from "../../ui/ScrollArea.tsx";
+import { Segmented } from "../../ui/Segmented.tsx";
+import {
+  canExport,
+  chooseAll,
+  chooseNone,
+  componentState,
+  exportRows,
+  extensionOf,
+  failureOf,
+  failureText,
+  initialDraft,
+  runParams,
+  toggleBody,
+  toggleComponent,
+  withoutMissing,
+  type CheckState,
+  type ExportComponentRow,
+  type ExportDraft,
+  type ExportFailure,
+  type ExportFailureText,
+  type ExportPreset,
+} from "./export-model.ts";
+import { useDocument, useModelView } from "./hooks.ts";
+
+export interface ExportActions {
+  onFormat: (format: ExportFormatId) => void;
+  onBody: (id: string) => void;
+  onComponent: (row: ExportComponentRow) => void;
+  onAll: () => void;
+  onNone: () => void;
+  onSeparator: (separator: CsvSeparator) => void;
+  onBom: (on: boolean) => void;
+  onRetry: () => void;
+  /** Takes the failure notice away. */
+  onDismiss: () => void;
+}
+
+export interface ExportViewProps {
+  rows: readonly ExportComponentRow[];
+  draft: ExportDraft;
+  /** The file name the save dialog starts with. */
+  fileName: string;
+  /** The save dialog is open: nothing can be changed. */
+  busy: boolean;
+  /** The name of the file written last, or null. */
+  savedName: string | null;
+  failure: ExportFailureText | null;
+  actions: ExportActions;
+}
+
+/** A section heading in the style of the dialog: a thin line above, a tinted bar with the accent line on its left edge, an optional action at the right. */
+function SectionHead({ children, right, className }: { children: ReactNode; right?: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cx(
+        "relative flex min-h-[26px] items-center justify-between border-t border-line bg-surface-2 py-0.5 pr-2 pl-3.5 text-xs font-semibold text-fg",
+        "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary before:content-['']",
+        className,
+      )}
+    >
+      {children}
+      {right}
+    </div>
+  );
+}
+
+/** A checkbox that can also stand for "some": the box shows a dash and a screen reader hears "mixed". */
+function StateCheckbox({ state, label, onChange, testId }: { state: CheckState; label: ReactNode; onChange: () => void; testId: string }) {
+  return (
+    <label className="relative inline-flex min-w-0 cursor-pointer items-center gap-2.5 text-[13px] font-semibold text-fg select-none">
+      <input
+        type="checkbox"
+        data-testid={testId}
+        checked={state === "on"}
+        aria-checked={state === "mixed" ? "mixed" : state === "on"}
+        onChange={onChange}
+        className="peer absolute top-1/2 left-0 m-0 size-[18px] -translate-y-1/2 cursor-pointer appearance-none opacity-0"
+      />
+      <span
+        className={cx(
+          "grid size-[18px] flex-none place-items-center rounded-ctl border peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary",
+          state === "off" ? "border-line-strong bg-surface" : "border-primary bg-primary",
+        )}
+      >
+        {state === "on" ? <IconCheck size={14} className="text-on-primary" /> : state === "mixed" ? <span className="h-[2px] w-2 bg-on-primary" /> : null}
+      </span>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+    </label>
+  );
+}
+
+export function ExportView({ rows, draft, fileName, busy, savedName, failure, actions }: ExportViewProps) {
+  const { t } = useI18n();
+  const total = rows.reduce((n, c) => n + c.bodies.length, 0);
+  const chosen = rows.reduce((n, c) => n + c.bodies.filter((b) => draft.selected.has(b.id)).length, 0);
+  const none = chosen === 0;
+  const formatName = t(`steps.export.formats.${draft.format}.name` as MessageKey);
+
+  const onFormatKey = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      actions.onFormat(EXPORT_FORMAT_IDS[index]!);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = EXPORT_FORMAT_IDS[(index + (event.key === "ArrowDown" ? 1 : -1) + EXPORT_FORMAT_IDS.length) % EXPORT_FORMAT_IDS.length]!;
+      actions.onFormat(next);
+      (event.currentTarget.parentElement?.querySelector<HTMLElement>(`[data-testid="export-format-${next}"]`))?.focus();
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="export-dialog">
+      <div className="flex gap-[18px]">
+        <div className="flex w-[300px] flex-none flex-col">
+          <SectionHead>{t("steps.export.formatHeading")}</SectionHead>
+          <div role="radiogroup" aria-label={t("steps.export.formatHeading")} className="mt-1.5">
+            {EXPORT_FORMAT_IDS.map((id, index) => {
+              const active = draft.format === id;
+              return (
+                <div
+                  key={id}
+                  role="radio"
+                  tabIndex={active ? 0 : -1}
+                  aria-checked={active}
+                  data-testid={`export-format-${id}`}
+                  onClick={() => !busy && actions.onFormat(id)}
+                  onKeyDown={(event) => !busy && onFormatKey(event, index)}
+                  className={cx(
+                    "relative flex cursor-pointer items-start gap-2.5 py-2 pr-2.5 pl-3.5 text-[13px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                    "before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary before:content-['']",
+                    active ? "bg-primary-soft font-semibold before:block" : "font-medium before:hidden hover:bg-surface-2",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cx("mt-0.5 grid size-4 flex-none place-items-center rounded-full border-[1.5px]", active ? "border-primary" : "border-line-strong")}
+                  >
+                    {active ? <span className="size-2 rounded-full bg-primary" /> : null}
+                  </span>
+                  <span className="min-w-0">
+                    <span>
+                      {t(`steps.export.formats.${id}.name` as MessageKey)}{" "}
+                      <span className="mono ml-1 inline-flex h-[18px] items-center rounded-ctl border border-line bg-bg px-1.5 text-[11px] font-semibold">{extensionOf(id)}</span>
+                    </span>
+                    <span className="mt-0.5 block text-[11px] font-medium text-muted">{t(`steps.export.formats.${id}.description` as MessageKey)}</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <SectionHead
+            right={
+              <span className="flex gap-2">
+                <Button variant="quiet" size="sm" className="h-5 px-1 text-[12px] font-semibold text-primary" disabled={busy} onClick={actions.onAll} data-testid="export-all">
+                  {t("steps.export.all")}
+                </Button>
+                <Button variant="quiet" size="sm" className="h-5 px-1 text-[12px] font-semibold text-primary" disabled={busy} onClick={actions.onNone} data-testid="export-none">
+                  {t("steps.export.none")}
+                </Button>
+              </span>
+            }
+          >
+            {t("steps.export.bodiesHeading")}
+          </SectionHead>
+          <ScrollArea className="mt-1.5" viewportClassName="max-h-[300px] min-h-[160px]">
+            {rows.map((component) => {
+              const n = component.bodies.filter((b) => draft.selected.has(b.id)).length;
+              return (
+                <div key={component.id} className="mb-1.5" data-testid={`export-component-row-${component.id}`}>
+                  <div className="flex min-h-[30px] items-center gap-1.5 px-1">
+                    <span aria-hidden="true" className="flex text-[15px] text-muted">
+                      <IconCube />
+                    </span>
+                    <StateCheckbox
+                      state={componentState(component, draft.selected)}
+                      label={component.name}
+                      onChange={() => !busy && actions.onComponent(component)}
+                      testId={`export-component-${component.id}`}
+                    />
+                    <span className="ml-auto flex-none text-xs font-medium text-muted">{t("steps.export.componentCount", { selected: n, total: component.bodies.length })}</span>
+                  </div>
+                  {component.bodies.map((body) => (
+                    <div key={body.id} className="flex min-h-[30px] items-center py-1 pr-1 pl-[34px]">
+                      <Checkbox
+                        tone="text"
+                        checked={draft.selected.has(body.id)}
+                        disabled={busy}
+                        data-testid={`export-body-${body.id}`}
+                        onChange={() => actions.onBody(body.id)}
+                        label={
+                          <>
+                            {body.name}
+                            {body.hidden ? <span className="ml-2 rounded-[3px] border border-line-strong px-1.5 text-[11px] leading-4 font-semibold text-muted">{t("steps.export.hidden")}</span> : null}
+                          </>
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
+          </ScrollArea>
+          <p
+            data-testid="export-count"
+            role={none ? "alert" : undefined}
+            className={cx("mt-1.5 min-h-5 text-xs", none ? "text-destructive" : "text-muted")}
+          >
+            {total === 0 ? t("steps.export.noBodies") : none ? t("steps.export.noneSelected") : t("steps.export.selected", { selected: chosen, total })}
+          </p>
+        </div>
+      </div>
+
+      <SectionHead>{t("steps.export.optionsHeading", { format: formatName })}</SectionHead>
+      <div className="flex min-h-[64px] flex-col gap-2.5" data-testid="export-options">
+        {draft.format === "bom-csv" ? (
+          <>
+            <div className="flex items-center gap-3">
+              <span className="w-[100px] flex-none text-xs font-medium text-muted">{t("steps.export.csv.separator")}</span>
+              <Segmented<CsvSeparator>
+                size="sm"
+                label={t("steps.export.csv.separatorAria")}
+                value={draft.separator}
+                onChange={actions.onSeparator}
+                options={CSV_SEPARATORS.map((value) => ({ value, label: t(`steps.export.csv.${value}` as MessageKey), testId: `export-separator-${value}`, disabled: busy }))}
+              />
+            </div>
+            <Checkbox checked={draft.bom} disabled={busy} onChange={actions.onBom} label={t("steps.export.csv.bom")} data-testid="export-bom" />
+          </>
+        ) : null}
+      </div>
+
+      <div className="flex items-center gap-2 text-xs text-muted">
+        <span>{t("steps.export.suggestedName")}</span>
+        <span className="mono text-xs text-fg" data-testid="export-name">
+          {fileName}
+        </span>
+      </div>
+      {/* The line for "waiting" and "saved" keeps its room from the start (every text it can show takes room as an invisible copy), so the buttons under the dialog never
+          move; a failure is rare and lies over the lower part of the dialog, growing upwards from this line, like the notice of the management dialog. */}
+      <div className="relative" data-testid="export-status">
+        <div className="grid text-xs">
+          <p aria-hidden="true" className="invisible col-start-1 row-start-1">
+            {t("steps.export.waiting")}
+          </p>
+          <p aria-hidden="true" className="invisible col-start-1 row-start-1">
+            {t("steps.export.saved", { name: fileName })}
+          </p>
+          {busy ? (
+            <p role="status" data-testid="export-waiting" className="col-start-1 row-start-1 text-muted">
+              {t("steps.export.waiting")}
+            </p>
+          ) : savedName !== null ? (
+            <p role="status" data-testid="export-saved" className="col-start-1 row-start-1 font-medium text-fg">
+              {t("steps.export.saved", { name: savedName })}
+            </p>
+          ) : null}
+        </div>
+        {failure ? (
+          <div className="absolute inset-x-0 bottom-0 z-20 flex items-start gap-2 rounded-card border border-line bg-surface p-2 shadow-card" data-testid="export-failure">
+            <ErrorNotice
+              className="min-w-0 flex-1"
+              headline={failure.headline}
+              code={failure.code}
+              details={failure.details}
+              actions={
+                <Button variant="neutral" onClick={actions.onRetry} data-testid="export-retry">
+                  {t("common.retry")}
+                </Button>
+              }
+            />
+            <IconButton label={t("common.close")} onClick={actions.onDismiss} className="flex-none" data-testid="export-failure-close">
+              <IconClose />
+            </IconButton>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+interface ExportDialogProps {
+  open: boolean;
+  onClose: () => void;
+  model: HalfCubeModelImpl;
+  preset: ExportPreset;
+}
+
+export function ExportDialog({ open, onClose, model, preset }: ExportDialogProps) {
+  const { t, language } = useI18n();
+  const doc = useDocument(model);
+  const view = useModelView(model);
+  const rows = useMemo(() => exportRows(doc, view), [doc, view]);
+  const [state, setState] = useState<ExportDraft>(() => initialDraft(rows, language, preset));
+  // A body that went away while the dialog is open is not exported any more.
+  const draft = useMemo(() => withoutMissing(state, rows), [state, rows]);
+  const [busy, setBusy] = useState(false);
+  const [savedName, setSavedName] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ExportFailure | null>(null);
+
+  const fileName = useMemo(
+    () => suggestedFileName(doc, t(`steps.export.formats.${draft.format}.fileKind` as MessageKey), extensionOf(draft.format)),
+    [doc, draft.format, t],
+  );
+  const failureView = useMemo(() => (failure ? failureText(t, language, failure) : null), [failure, t, language]);
+
+  const change = useCallback((next: (d: ExportDraft) => ExportDraft) => {
+    setState((d) => next(d));
+    setSavedName(null);
+    setFailure(null);
+  }, []);
+
+  const run = useCallback(async () => {
+    if (busy || !canExport(draft, rows)) return;
+    setBusy(true);
+    setFailure(null);
+    setSavedName(null);
+    try {
+      const answer = await model.commands.run("export.run", runParams(draft, rows, fileName));
+      if (answer.ok) {
+        const result = answer.result as { saved?: boolean; name?: string };
+        if (result.saved === true && typeof result.name === "string") setSavedName(result.name);
+      } else {
+        setFailure(failureOf(answer.error));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, draft, rows, fileName, model]);
+
+  const actions: ExportActions = {
+    onFormat: (format) => change((d) => ({ ...d, format })),
+    onBody: (id) => change((d) => toggleBody(d, id)),
+    onComponent: (row) => change((d) => toggleComponent(d, row)),
+    onAll: () => change((d) => chooseAll(d, rows)),
+    onNone: () => change((d) => chooseNone(d)),
+    onSeparator: (separator) => change((d) => ({ ...d, separator })),
+    onBom: (bom) => change((d) => ({ ...d, bom })),
+    onRetry: () => void run(),
+    onDismiss: () => setFailure(null),
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      title={t("steps.export.title")}
+      showClose
+      size="xl"
+      footer={
+        <>
+          <Button variant="neutral" onClick={onClose} disabled={busy} data-testid="export-cancel">
+            {savedName !== null ? t("common.close") : t("common.cancel")}
+          </Button>
+          <Button variant="primary" onClick={() => void run()} disabled={!canExport(draft, rows)} loading={busy} data-testid="export-run">
+            {t("steps.export.run")}
+          </Button>
+        </>
+      }
+    >
+      <ExportView rows={rows} draft={draft} fileName={fileName} busy={busy} savedName={savedName} failure={failureView} actions={actions} />
+    </Dialog>
+  );
+}
+
+/** The dialog as the main window hosts it: opened by the window event of materials/dialog-events.ts (the File menu entry and the command export.open). */
+export function ExportHost({ model }: { model: HalfCubeModelImpl }) {
+  const [open, setOpen] = useState(false);
+  // Every opening starts a fresh dialog (the key), so nothing of an earlier choice stays.
+  const [session, setSession] = useState(0);
+  const [preset, setPreset] = useState<ExportPreset>({});
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const request = (event as CustomEvent<OpenExportRequest>).detail;
+      // A dialog or a function (an extrusion) that holds the preview owns the document until it is confirmed or cancelled.
+      if (!answerReading(request, model.commands.workspace)) return;
+      setPreset({ format: request.format, bodies: request.bodies });
+      setSession((n) => n + 1);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_EXPORT_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_EXPORT_EVENT, onOpen);
+  }, [model]);
+  const close = useCallback(() => setOpen(false), []);
+  // Nothing is mounted (and the dialog follows no document changes) until the first opening.
+  return session === 0 ? null : <ExportDialog key={session} open={open} onClose={close} model={model} preset={preset} />;
+}

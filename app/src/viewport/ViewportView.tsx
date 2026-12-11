@@ -94,7 +94,7 @@ function startSnapshot(layout: ViewLayout): GroupSnapshot {
     sketchSlot: null,
     columns: grid.columns,
     rows: grid.rows,
-    panes: [{ slot, instance: 0, content: layout.contents[slot] ?? "perspective", locked: false, title: "perspective", area: grid.areas[slot] ?? "auto", viewport: null, failed: false }],
+    panes: [{ slot, instance: 0, content: layout.contents[slot] ?? "perspective", locked: false, title: "perspective", area: grid.areas[slot] ?? "auto", viewport: null, failed: false, section: null }],
   };
 }
 
@@ -350,6 +350,8 @@ function Pane({ pane, group, hostRef, active, sketch, sketchOpen, multi, solo, a
           soloAction={chrome.soloAction ?? "solo"}
           disabledReason={chrome.headerDisabled ? t("viewport.multi.headerSketchOpen") : undefined}
           onContent={(content) => group?.setContent(pane.slot, content)}
+          section={pane.section}
+          onSection={(on) => group?.setSectionShownIn(pane.slot, on)}
           onSolo={() => (solo ? group?.showAll() : group?.showAlone(pane.slot))}
         />
       ) : null}

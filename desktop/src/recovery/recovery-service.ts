@@ -461,7 +461,7 @@ export class RecoveryService {
    * "locked" asks the page). The entry then becomes ours, so it is not offered again, and it stays until the document is
    * saved or discarded.
    */
-  async restore(ownerId: number, request: { id: string; token?: string; force?: boolean; ignoreOriginal?: boolean }): Promise<RecoveryRestoreResult> {
+  async restore(ownerId: number, request: { id: string; token?: string; force?: boolean; ignoreOriginal?: boolean; reread?: boolean }): Promise<RecoveryRestoreResult> {
     try {
       return await this.serialize(request.id, () => this.restoreNow(ownerId, request));
     } catch (error) {
@@ -471,7 +471,7 @@ export class RecoveryService {
     }
   }
 
-  private async restoreNow(ownerId: number, request: { id: string; token?: string; force?: boolean; ignoreOriginal?: boolean }): Promise<RecoveryRestoreResult> {
+  private async restoreNow(ownerId: number, request: { id: string; token?: string; force?: boolean; ignoreOriginal?: boolean; reread?: boolean }): Promise<RecoveryRestoreResult> {
     const { fs, files, maxEntryBytes } = this.options;
     const { id } = request;
     await this.start();
@@ -479,6 +479,12 @@ export class RecoveryService {
     if (read.kind === "missing") throw new Error("There is no recovery entry with this id (it was restored or discarded already).");
     if (read.kind === "invalid") throw new Error(`The recovery entry is damaged: ${read.reason}.`);
     const record = read.record;
+    if (request.reread === true) {
+      if (this.own.get(id)?.ownerId !== ownerId) throw new Error("The recovery entry was not written by this window.");
+      const bytes = await fs.readFile(join(this.folder, record.file), maxEntryBytes + 1);
+      if (bytes.byteLength !== record.size || bytes.byteLength > maxEntryBytes) throw new Error("The container does not have the recorded size.");
+      return { kind: "restored", id, displayName: record.displayName, bytes, original: null, originalGone: false };
+    }
     if (await this.ownerAlive(record.owner)) throw new Error(`The recovery entry belongs to a ${branding.name} instance that is still running.`);
 
     let original: { token: string; displayName: string; displayPath: string; lock: "held" | "unavailable" } | null = null;

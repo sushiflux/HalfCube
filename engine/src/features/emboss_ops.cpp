@@ -49,7 +49,6 @@ namespace hc::features::emboss {
 using model::BodyShape;
 using model::detail::centreOf;
 using model::detail::exactText;
-using model::detail::placedBefore;
 using model::detail::ShapeMap;
 
 namespace {
@@ -434,8 +433,7 @@ private:
             byName[p_.step + ":" + role].push_back(i);
         }
         for (auto& [name, indices] : byName) {
-            if (indices.size() > 1)
-                std::stable_sort(indices.begin(), indices.end(), [&](int a, int b) { return placedBefore(centreOf(faces(a)), centreOf(faces(b))); });
+            naming::sortByPlace(indices, [&](int i) { return centreOf(faces(i)); });
             for (std::size_t k = 0; k < indices.size(); ++k) {
                 const std::string n = indices.size() == 1 ? name : name + "#" + std::to_string(k + 1);
                 faceNames[static_cast<std::size_t>(indices[k] - 1)] = n;

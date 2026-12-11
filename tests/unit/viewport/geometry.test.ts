@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { boxBody, cylinderBody, demoLineKinds, demoScene } from "../../../app/src/dev/viewport-sample.ts";
 import {
-  bodyBounds, bodyEdgeSegments, buildFaceIndex, buildSegments, copyTriangles, entityPolyline, originPlaneFrame,
-  planeNormal, planeToWorld, segmentsOfOwner, sketchSegments, tessellateArc, trianglesBounds, validateBody,
+  bodyBounds, bodyEdgeSegments, buildFaceIndex, buildSegments, copyTriangles, entityPolyline, keptBodies, originPlaneFrame,
+  planeNormal, planeToWorld, sameBodyShape, segmentsOfOwner, sketchSegments, tessellateArc, trianglesBounds, validateBody,
 } from "../../../app/src/viewport/geometry.ts";
 import type { BodyData } from "../../../app/src/viewport/types.ts";
 
@@ -165,5 +165,35 @@ describe("bodies", () => {
     for (let i = 2; i < copy.positions.length; i += 3) expect(copy.positions[i]).toBe(30);
     expect(trianglesBounds(box, top)).toEqual({ min: [0, 0, 30], max: [10, 20, 30] });
     expect(bodyBounds(box)).toEqual({ min: [0, 0, 0], max: [10, 20, 30] });
+  });
+});
+
+describe("the bodies that stay as they are drawn when the model changes", () => {
+  const box = boxBody("a", [0, 0, 0], [10, 20, 30]);
+  /** The record of the next answer: the arrays of the mesh are the same, the lists of the edges are put together anew. */
+  const again = (over: Partial<BodyData> = {}): BodyData => ({ ...box, edges: { ...box.edges!, offsets: box.edges!.offsets.slice(), ids: box.edges!.ids.slice() }, ...over });
+
+  it("are the ones that come with the arrays they had, whatever their opacity, component and corners are now", () => {
+    expect(sameBodyShape(box, again())).toBe(true);
+    expect(sameBodyShape(box, again({ opacity: 0.4, component: "c2", vertices: new Float32Array(3) }))).toBe(true);
+  });
+
+  it("are not the ones with another array, other edges, another colour or another id, even when the numbers are equal", () => {
+    for (const key of ["positions", "normals", "indices", "faceIds"] as const) expect(sameBodyShape(box, again({ [key]: box[key].slice() })), `${key}`).toBe(false);
+    expect(sameBodyShape(box, again({ edges: { ...box.edges!, ids: box.edges!.ids.map((id) => id + 1) } }))).toBe(false);
+    expect(sameBodyShape(box, again({ edges: { ...box.edges!, positions: box.edges!.positions.slice() } }))).toBe(false);
+    const { edges: _edges, ...bare } = box;
+    expect(sameBodyShape(box, bare)).toBe(false);
+    expect(sameBodyShape(bare, { ...bare })).toBe(true);
+    for (const over of [{ color: "#112233" }, { id: "b" }, { mesh: true as const }]) expect(sameBodyShape(box, again(over))).toBe(false);
+  });
+
+  it("are found by their id in any order, each once; a changed and a new one have none", () => {
+    const other = boxBody("b", [0, 0, 0], [1, 1, 1]);
+    const old = [{ data: box, n: 1 }, { data: other, n: 2 }];
+    expect(keptBodies(old, [{ ...other }, boxBody("c", [0, 0, 0], [1, 1, 1]), again()]).map((b) => b?.n ?? null)).toEqual([2, null, 1]);
+    expect(keptBodies(old, [again(), again()]).map((b) => b?.n ?? null)).toEqual([1, null]);
+    expect(keptBodies(old, [boxBody("a", [0, 0, 0], [10, 20, 31]), other]).map((b) => b?.n ?? null)).toEqual([null, 2]);
+    expect(keptBodies([], [box])).toEqual([null]);
   });
 });

@@ -117,9 +117,19 @@ describe("the register", () => {
       "constructionPoint-curvePlane": "body/construct/64",
       "constructionPoint-alongPath": "body/construct/65",
       coordinateSystem: "body/construct/70",
+      measure: "body/inspect/10",
       analysis: "body/inspect/20",
+      meshImport: "body/insert/10",
       // The parameter dialog: one entry in the Ändern group of each tab, at the end of its menu.
       parameters: "body/modify/900",
+      // The material dialog: an entry of the Ändern menu after the parameter dialog.
+      material: "body/modify/910",
+      // The appearance dialog: the entry after the physical material.
+      appearance: "body/modify/915",
+      // The dialog "Materialien verwalten": the entry after the appearance dialog.
+      materials: "body/modify/920",
+      // The bill of materials: the last entry of the Ändern menu.
+      bom: "body/modify/940",
       "sketch-parameters": "sketch/modify/900",
     });
   });
@@ -234,7 +244,7 @@ describe("the body tab", () => {
 
   it("shows the same tools in the same groups as the fixed toolbar did, empty groups left out", () => {
     const built = groups();
-    expect(built.map((g) => g.id)).toEqual(["create", "modify", "construct", "inspect"]);
+    expect(built.map((g) => g.id)).toEqual(["create", "modify", "construct", "inspect", "insert"]);
     // Erstellen: the four most used are the buttons, every other kind is in the menu in the order of its rank.
     expect(ids(built[0]!.buttons)).toEqual(["sketch", "extrude", "revolve", "hole"]);
     expect(ids(built[0]!.menu)).toEqual(["sweep", "loft", "box", "cylinder", "sphere", "torus", "coil", "pipe", "pattern", "mirror", "rib", "web", "emboss", "thread", "thicken"]);
@@ -264,7 +274,7 @@ describe("the body tab", () => {
       "constructionPoint-alongPath",
       "coordinateSystem",
     ]);
-    expect(ids(built[3]!.buttons)).toEqual(["analysis"]);
+    expect(ids(built[3]!.buttons)).toEqual(["measure", "analysis"]);
     expect(ids(built[1]!.menu)).toEqual([
       "draft",
       "scale",
@@ -280,9 +290,14 @@ describe("the body tab", () => {
       "delete",
       "recompute",
       "parameters",
+      "material",
+      "appearance",
+      "materials",
+      "bom",
     ]);
     // Prüfen has no menu.
     expect(built[3]!.menu).toEqual([]);
+    expect([ids(built[4]!.buttons), ids(built[4]!.menu)]).toEqual([["meshImport"], []]);
   });
 
   it("keeps the test ids the tests and the manual use", () => {
@@ -294,6 +309,8 @@ describe("the body tab", () => {
       [
         "tool-align",
         "tool-analysis",
+        "tool-appearance",
+        "tool-bom",
         "tool-box",
         "tool-chamfer",
         "tool-coil",
@@ -327,6 +344,10 @@ describe("the body tab", () => {
         "tool-fillet",
         "tool-hole",
         "tool-loft",
+        "tool-material",
+        "tool-materials",
+        "tool-measure",
+        "tool-meshImport",
         "tool-mirror",
         "tool-move",
         "tool-offsetFace",

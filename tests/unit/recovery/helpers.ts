@@ -86,7 +86,7 @@ export function instance(fs: FakeRecoveryFs, running: Set<number>, tag: string, 
   const system = new NamedSystem(tag, pid, running);
   const dialogs = new FakeDialogs();
   const logs: string[] = [];
-  const files = new FileService({ fs, dialogs, system, appName: "HalfCube", maxFileBytes: MAX_ENTRY, log: (line) => logs.push(line) });
+  const files = new FileService({ fs, dialogs, system, appName: "HalfCube", maxFileBytes: MAX_ENTRY, maxMeshBytes: MAX_ENTRY, log: (line) => logs.push(line) });
   const recovery = new RecoveryService({
     fs,
     system,

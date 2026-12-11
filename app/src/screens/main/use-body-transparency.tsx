@@ -5,11 +5,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { allBodies, opacityOfTransparency, transparencyOf } from "../../document/body-transparency.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
+import { requestAppearanceDialog } from "../../commands/builtin-appearance.ts";
+import { requestMaterialDialog } from "../../commands/builtin-material.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
 import type { EntityRef, Viewport } from "../../viewport/index.ts";
 import type { Failure } from "./report.tsx";
+import { MaterialMenuEntries, type MaterialDialogKind } from "./MaterialMenuEntries.tsx";
 import { TransparencyMenu } from "./TransparencyMenu.tsx";
+import { refusalLine } from "./toolbar-dialog.ts";
 import { bodiesOfRef, bodiesOfSelection, chooseTargets, namedValues, summaryOfBodies, type TransparencyRequest } from "./transparency-model.ts";
 import type { TreeRow } from "./tree-model.ts";
 import type { StatusMessage } from "./use-status-line.ts";
@@ -178,7 +182,37 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
     apply();
   }, [apply, commit]);
 
-  const extra = request?.source.kind === "tree" && request.component === null && extraEntries ? (done: () => void) => extraEntries((request.source as { rowId: string }).rowId, done) : undefined;
+  /**
+   * "Physisches Material…" and "Darstellung…" of the menu: the menu's target becomes the selection (a click in the view has selected it already; a row of the
+   * tree selects its body or component), then the dialog is asked for a moment after the menu has gone, so the focus it takes is not taken away again.
+   */
+  const openDialog = useCallback(
+    (kind: MaterialDialogKind, closing: TransparencyRequest) => {
+      if (closing.source.kind === "tree") {
+        select(closing.component ? [{ kind: "component", componentId: closing.component.id }] : closing.bodies.map((bodyId) => ({ kind: "body" as const, bodyId })));
+      }
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const answer = kind === "material" ? requestMaterialDialog() : requestAppearanceDialog();
+          if (!answer.ok) show({ text: refusalLine(t, answer), tone: "warning" });
+        }),
+      );
+    },
+    [select, show, t],
+  );
+  const extra = request
+    ? (done: () => void) => (
+        <>
+          {request.source.kind === "tree" && request.component === null && extraEntries ? extraEntries(request.source.rowId, done) : null}
+          <MaterialMenuEntries
+            onChoose={(kind) => {
+              done();
+              openDialog(kind, request);
+            }}
+          />
+        </>
+      )
+    : undefined;
   const menu = request ? <TransparencyMenuHost request={request} doc={doc} onPreview={onPreview} onClose={(v) => void onClose(v)} extra={extra} /> : null;
   return { menu, openForRow, anyTransparent: allBodies(doc).some((b) => transparencyOf(b) > 0), makeAllOpaque };
 }

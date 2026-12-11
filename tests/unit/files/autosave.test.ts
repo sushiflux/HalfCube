@@ -320,6 +320,57 @@ describe("autosave scheduler", () => {
     expect(t.writes).toHaveLength(0);
   });
 
+  it("after a large backup the next one waits in proportion to its size, at most a minute; a small one changes nothing", async () => {
+    const t = setup();
+    const MB = 1024 * 1024;
+    t.script({ ok: true, bytes: 48 * MB }, { ok: true, bytes: 240 * MB }, { ok: true, bytes: MB });
+    t.change();
+    await vi.advanceTimersByTimeAsync(3 * SEC);
+    expect(t.writes).toHaveLength(1);
+    t.change();
+    await vi.advanceTimersByTimeAsync(19 * SEC);
+    expect(t.writes).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1 * SEC);
+    expect(t.writes).toHaveLength(2);
+    t.change();
+    await vi.advanceTimersByTimeAsync(59 * SEC);
+    expect(t.writes).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1 * SEC);
+    expect(t.writes).toHaveLength(3);
+    // That one was small: three seconds after the next change it goes on as usual.
+    t.change();
+    await vi.advanceTimersByTimeAsync(3 * SEC);
+    expect(t.writes).toHaveLength(4);
+  });
+
+  it("a small document whose write had to wait six seconds is written again three seconds after the next change, not a minute later", async () => {
+    const t = setup();
+    t.script("gate");
+    t.change();
+    await vi.advanceTimersByTimeAsync(3 * SEC);
+    await vi.advanceTimersByTimeAsync(6 * SEC);
+    t.gates[0]!({ ok: true, bytes: 4000 });
+    await vi.advanceTimersByTimeAsync(0);
+    t.change();
+    await vi.advanceTimersByTimeAsync(3 * SEC);
+    expect(t.writes).toHaveLength(2);
+  });
+
+  it("a write that was not possible yet is tried again after the quiet time, a failed one after the retry time", async () => {
+    const t = setup();
+    const error = { code: "HC-FILE-020" as const, systemCode: "", systemText: "", path: "" };
+    t.script({ ok: false, error, soon: true }, { ok: false, error });
+    t.change();
+    await vi.advanceTimersByTimeAsync(3 * SEC);
+    expect(t.writes).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(3 * SEC);
+    expect(t.writes).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(59 * SEC);
+    expect(t.writes).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1 * SEC);
+    expect(t.writes).toHaveLength(3);
+  });
+
   it("uses the intervals it is given", async () => {
     const t = setup({ quietMs: 100, maxWaitMs: 1000, retryMs: 500 });
     t.change();

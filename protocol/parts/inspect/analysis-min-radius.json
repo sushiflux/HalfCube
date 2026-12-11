@@ -1,0 +1,30 @@
+{
+  "$comment": "The minimum radius entry of the document and the command that computes the smallest radius of faces. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "MinRadiusAnalysis": {
+      "doc": "Minimum radius: the target faces are coloured where their radius of curvature is smaller than limit. The colours come from the curvatures of analysis.surfaceCurvature, the number from inspect.minRadius. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "minRadius" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time." },
+        "target": { "ref": "SurfaceTarget" },
+        "limit": { "type": "number", "minimum": 0.001, "maximum": "maxModelExtentMm", "doc": "Radii below this value (mm) are marked." },
+        "side": { "type": "string", "enum": ["both", "convex", "concave"], "doc": "Which curvature counts: convex (like a ball), concave (like a hole) or both." },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"], "doc": "How finely the target faces are cut for the analysis; never coarser than fine." },
+        "showEdges": { "type": "boolean", "doc": "Draw the body edges over the colours." }
+      }
+    }
+  },
+  "commands": {
+    "inspect.minRadius": {
+      "doc": "The smallest radius of curvature of faces of one body of the last model.sync and where it is, convex and concave apart. Taken from the surface itself, not from a mesh: for a cylinder and a sphere from one point of the face, for every other curved surface (cones and tori too) by sampling the face and its boundary and refining around the smallest value until the place no longer changes. Only the part of the surface inside the face's boundary counts.",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body." },
+        "faces": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Face names, found as for analysis.surfaceCurvature (missingFaces); absent = every face of the body." }
+      },
+      "reply": "minRadiusResult"
+    }
+  },
+  "unionVariants": { "Analysis": ["MinRadiusAnalysis"] }
+}

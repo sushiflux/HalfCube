@@ -111,6 +111,7 @@ std::vector<std::string> createdBodies(const BodyOperationFields& op, const Step
 //     before left it (join_disjoint otherwise) and add material (join_adds_nothing).
 //   - cut: every tool is removed from every target, one after the other. A tool that misses a target is skipped for it; a
 //     target no tool reaches stays as it is; when no tool reaches any target the step fails with cut_misses.
+//   Join and cut make tools that lie clear of each other in one boolean where the result is the same (features/combine_many.hpp).
 //   - intersect: of every target only what lies inside at least one of the tools is left (the union of the tools, not their
 //     common part). A target that no tool reaches fails the step with intersect_empty; a target that lies wholly inside the
 //     tools stays as it is.

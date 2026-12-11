@@ -3,10 +3,13 @@
 import type { HalfCubeModel } from "../model/editors.ts";
 import { settingsStore } from "../prefs/settings-runtime.ts";
 import { defineAnalysisCommands } from "./builtin-analysis.ts";
+import { defineAppearanceCommands } from "./builtin-appearance.ts";
 import { defineBodyCommands } from "./builtin-body.ts";
 import { defineClipboardCommands } from "./builtin-clipboard.ts";
 import { defineConstructionCommands } from "./builtin-construction.ts";
 import { defineDocumentCommands } from "./builtin-document.ts";
+import { defineExportCommands } from "./builtin-export.ts";
+import { defineMaterialCommands } from "./builtin-material.ts";
 import { defineOriginCommands } from "./builtin-origin.ts";
 import { defineParameterCommands } from "./builtin-parameters.ts";
 import { defineTimelineCommands } from "./builtin-timeline.ts";
@@ -23,6 +26,7 @@ export function createCommands(model: HalfCubeModel): CommandRegistry {
   const registry = new CommandRegistry({ model, store: model.document, workspace });
   defineDocumentCommands(registry);
   defineParameterCommands(registry);
+  defineExportCommands(registry);
   // The commands of every step kind (steps/<kind>/), found through the step register.
   for (const step of allSteps()) step.defineCommands?.(registry);
   defineViewCommands(registry);
@@ -30,6 +34,8 @@ export function createCommands(model: HalfCubeModel): CommandRegistry {
   defineOriginCommands(registry);
   defineConstructionCommands(registry);
   defineBodyCommands(registry);
+  defineMaterialCommands(registry);
+  defineAppearanceCommands(registry);
   defineClipboardCommands(registry);
   defineTimelineCommands(registry);
   return registry;

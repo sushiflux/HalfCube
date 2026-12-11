@@ -8,6 +8,7 @@ import type { DisplayStyle } from "../../../app/src/viewport/types.ts";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
 import { colourDistance, hexToRgb, meanColour, pixelAt, type Rgb } from "../support/png.ts";
 import { inkAlong, lineKind } from "../support/line-kind.ts";
+import { inkWidthAt } from "../support/outline-ink.ts";
 import { demo, idle, openDemo, shootHost, type HostShot, type Measurement } from "../support/viewport.ts";
 
 const light = getTheme("praezision").tokens.light;
@@ -19,6 +20,7 @@ const label = (r: Renderer) => (r === "auto" ? "WebGPU when available" : "WebGL2
 
 interface DisplayDemoOptions {
   renderer: Renderer;
+  mode?: "light" | "dark";
   /** Keep only the body with this id. */
   only?: string;
   heavy?: boolean;
@@ -33,7 +35,7 @@ async function openBodies(app: AppUnderTest, o: DisplayDemoOptions): Promise<voi
     await app.open(`?${q.toString()}`);
     await page.waitForFunction(() => (window as unknown as { __viewportDemo?: unknown }).__viewportDemo !== undefined, undefined, { timeout: 60_000 });
   } else {
-    await openDemo(app, { renderer: o.renderer, panel: false });
+    await openDemo(app, { renderer: o.renderer, panel: false, ...(o.mode ? { mode: o.mode } : {}) });
   }
   await page.evaluate((only) => {
     const d = (window as unknown as { __viewportDemo: { viewport: { setGridVisible(v: boolean): void; setOriginVisible(v: boolean): void; setSketches(s: unknown[]): void; setPreview(p: null): void; setBodies(b: unknown[]): void }; scene: { bodies: { id: string }[] } } }).__viewportDemo;
@@ -192,6 +194,57 @@ for (const renderer of renderers) {
         }
       }
       expect(changed, "the outline is drawn over the shaded faces").toBeGreaterThan(20);
+      noErrors(app);
+    });
+  }
+}
+
+// The outline is a line of the style's width wherever it is seen from. It is drawn at the depth of the outline, where the body's own faces
+// beside it come towards the eye, and from some sides they used to hide the inner half of the line (0.5 to 0.8 of the width). Measured as
+// ink: how far the pixels moved from what the view shows without the line towards the line's colour, added up across the line.
+const widthAzimuths = [0, 0.3, 0.6, 0.9, 1.2, 2.4, -0.6, -0.9, -1.3];
+for (const renderer of renderers) {
+  for (const mode of ["light", "dark"] as const) {
+    test(`the outline of a curved face is as wide as its line style from every side, ${mode} (${label(renderer)})`, async ({ app }) => {
+      test.setTimeout(120_000);
+      const { page } = app;
+      await openBodies(app, { renderer, only: "cylinder", mode });
+      const theme = getTheme("praezision");
+      const want = theme.weights.silhouette;
+      const colour = hexToRgb(theme.tokens[mode].silhouette);
+      const worst: string[] = [];
+      for (const projection of ["perspective", "orthographic"] as const) {
+        for (const azimuth of widthAzimuths) {
+          const view: ViewState = { target: [75, 0, 15], azimuth, elevation: 0.2, distance: 150, ...(projection === "orthographic" ? { projection } : {}) };
+          await setView(page, view);
+          // The line alone over faces that only hide (the wireframe that shows visible edges), and over shaded faces against the same view without lines.
+          await setDisplay(page, "wireframeVisible");
+          const alone = await shootHost(page);
+          await setDisplay(page, "shaded");
+          const without = await shootHost(page);
+          await setDisplay(page, "shadedEdges");
+          const shaded = await shootHost(page);
+          const low = await Promise.all(tangentPoints(view, 6).map((p) => toClient(page, p)));
+          const high = await Promise.all(tangentPoints(view, 24).map((p) => toClient(page, p)));
+          for (let side = 0; side < 2; side++) {
+            const direction = { x: high[side]!.x - low[side]!.x, y: high[side]!.y - low[side]!.y };
+            const rows = Array.from({ length: 7 }, (_, k) => {
+              const t = k / 6;
+              return { x: low[side]!.x + direction.x * t, y: low[side]!.y + direction.y * t };
+            });
+            const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+            const aloneWidth = mean(rows.map((at) => inkWidthAt(alone, at, direction, colour)));
+            const shadedWidth = mean(rows.map((at) => inkWidthAt(shaded, at, direction, colour, { without })));
+            worst.push(`${projection} ${azimuth} side ${side}: alone ${aloneWidth.toFixed(2)}, shaded ${shadedWidth.toFixed(2)}`);
+            // Line width 1.1 reads 1.06 to 1.17 here; a line that lost its inner half reads 0.5 to 0.8.
+            for (const [what, width] of [["over depth-only faces", aloneWidth], ["over shaded faces", shadedWidth]] as const) {
+              expect(width, `${projection}, azimuth ${azimuth}, outline ${side}, ${what}: ink width, nominal ${want} px`).toBeGreaterThan(want * 0.85);
+              expect(width, `${projection}, azimuth ${azimuth}, outline ${side}, ${what}: ink width, nominal ${want} px`).toBeLessThan(want * 1.2);
+            }
+          }
+        }
+      }
+      test.info().annotations.push({ type: `outline width (${renderer}, ${mode})`, description: worst.join("; ") });
       noErrors(app);
     });
   }

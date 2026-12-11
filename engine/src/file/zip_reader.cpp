@@ -6,6 +6,7 @@
 #include <boost/beast/zlib/inflate_stream.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -324,6 +325,13 @@ std::vector<std::uint8_t> ZipReader::extract(const ZipEntry& entry) const {
         zs.avail_in = packed.size();
         zs.next_out = out.empty() ? &none : out.data();
         zs.avail_out = out.size();
+        // Beast decodes a literal or length code only once it holds as many bits as its first table looks at (up to 15),
+        // where the code itself can be shorter. If the last code of the stream (the end of its last block) and the
+        // padding after it are shorter than that, the stream stops at the end of complete data as if it wanted more.
+        // It then gets a few zero bytes after the data; whether it really ended inside the data is checked below from
+        // the bits it took but left unused.
+        static constexpr std::array<std::uint8_t, 4> kAfterData{};
+        bool padded = false;
         bool finished = false;
         // With all input and all output space given at once every call either finishes or stops because one side
         // ran out; a few rounds are always enough.
@@ -333,6 +341,12 @@ std::vector<std::uint8_t> ZipReader::extract(const ZipEntry& entry) const {
             if (ec == zlib::error::end_of_stream) {
                 finished = true;
             } else if (ec == zlib::error::need_buffers) {
+                if (zs.avail_in == 0 && !padded) {
+                    zs.next_in = kAfterData.data();
+                    zs.avail_in = kAfterData.size();
+                    padded = true;
+                    continue;
+                }
                 if (zs.avail_out == 0) throwDamaged("Entry " + label + " unpacks to more than its declared " + std::to_string(entry.size) + " bytes.");
                 throwDamaged("The packed data of entry " + label + " ends before the deflate stream does.");
             } else if (ec) {
@@ -342,7 +356,11 @@ std::vector<std::uint8_t> ZipReader::extract(const ZipEntry& entry) const {
         if (!finished) throwDamaged("The packed data of entry " + label + " could not be unpacked.");
         if (zs.total_out != entry.size)
             throwDamaged("Entry " + label + " unpacks to " + std::to_string(zs.total_out) + " bytes instead of its declared " + std::to_string(entry.size) + ".");
-        if (zs.avail_in != 0) throwDamaged("The packed data of entry " + label + " continues after the end of its deflate stream.");
+        // At the end of the stream `data_type` holds the number of bits taken from the input but not used (whole bytes,
+        // fewer than 64) plus 64 for the last block: the stream used exactly the bytes taken minus those.
+        const std::size_t used = zs.total_in - static_cast<std::size_t>(zs.data_type % 64) / 8;
+        if (used > packed.size()) throwDamaged("The packed data of entry " + label + " ends before the deflate stream does.");
+        if (used < packed.size()) throwDamaged("The packed data of entry " + label + " continues after the end of its deflate stream.");
     }
     if (crc32(out) != entry.crc) throwDamaged("The checksum (CRC-32) of entry " + label + " does not match: its data is damaged.");
     return out;

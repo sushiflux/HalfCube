@@ -601,6 +601,8 @@ SourcedCurves sectionOf(const model::BodyShape& body, const TopoDS_Shape& part, 
     const gp_Pln plane(gp_Ax3(pnt(frame.origin), dir(frame.normal), dir(frame.u)));
     try {
         BRepAlgoAPI_Section section(part, plane, false);
+        // The body must stay as it is: without this the kernel writes larger tolerances into the faces it is given.
+        section.SetNonDestructive(true);
         section.ComputePCurveOn1(false);
         section.Approximation(false);
         section.SetRunParallel(false);
@@ -821,6 +823,8 @@ ProjectionResult projectIntoSketch(const protocol::SketchFeature& f, const StepC
                                      what + ": " + at + " takes body " + s.body + ", which step " + *ended +
                                          " ended before the sketch: it is no longer in the result. Choose what to project again.",
                                      {s.body}));
+                else if (ctx.isMeshBody(s.body))
+                    note(missingBodyProblem(ctx, s.body, what + ": " + at, "takes body"));
                 else
                     note(makeProblem(protocol::problem::kUpstreamFailed, what + ": " + at + " takes body " + s.body + ", which its step " + by + " did not build.", {by}));
                 continue;

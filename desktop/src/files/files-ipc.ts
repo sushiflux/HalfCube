@@ -6,11 +6,14 @@ import {
   IPC_FILES_CLOSE_ACK,
   IPC_FILES_CLOSE_ANSWER,
   IPC_FILES_OPEN,
+  IPC_FILES_OPEN_MESH,
   IPC_FILES_RELEASE,
   IPC_FILES_SAVE,
   type DialogLabels,
   type FileOpenResult,
   type FileSaveResult,
+  type MeshOpenRequest,
+  type MeshOpenResult,
 } from "../../../app/src/files/types.ts";
 import type { CloseGuard } from "./close-guard.ts";
 import type { FileService, OpenRequest, SaveRequest } from "./file-service.ts";
@@ -94,6 +97,14 @@ export function parseOpenRequest(raw: unknown): OpenRequest {
   return request;
 }
 
+export function parseMeshOpenRequest(raw: unknown): MeshOpenRequest {
+  if (raw === undefined || raw === null) return {};
+  if (!isPlainObject(raw)) throw new TypeError("openMesh: an object is expected.");
+  refuseUnknownKeys("openMesh", raw, ["labels"]);
+  const labels = parseLabels(raw.labels);
+  return labels ? { labels } : {};
+}
+
 export function parseSaveRequest(raw: unknown, maxFileBytes: number): SaveRequest {
   if (!isPlainObject(raw)) throw new TypeError("save: an object is expected.");
   refuseUnknownKeys("save", raw, ["token", "saveAs", "bytes", "suggestedName", "force", "labels"]);
@@ -132,6 +143,11 @@ export function installFilesIpc(opts: FilesIpcOptions): FilesIpcHandle {
     requireOwnPage(IPC_FILES_OPEN, event.senderFrame);
     const request = validated(IPC_FILES_OPEN, () => parseOpenRequest(raw));
     return service.open(event.sender.id, request);
+  });
+  ipcMain.handle(IPC_FILES_OPEN_MESH, async (event: IpcMainInvokeEvent, raw: unknown): Promise<MeshOpenResult> => {
+    requireOwnPage(IPC_FILES_OPEN_MESH, event.senderFrame);
+    const request = validated(IPC_FILES_OPEN_MESH, () => parseMeshOpenRequest(raw));
+    return service.openMesh(event.sender.id, request);
   });
   ipcMain.handle(IPC_FILES_SAVE, async (event: IpcMainInvokeEvent, raw: unknown): Promise<FileSaveResult> => {
     requireOwnPage(IPC_FILES_SAVE, event.senderFrame);

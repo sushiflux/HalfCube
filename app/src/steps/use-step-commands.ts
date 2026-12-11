@@ -14,6 +14,12 @@ export interface StepCommands {
   require: (type: string) => StepCommandUi;
   /** Whether a command is running, read now. */
   isRunning: () => boolean;
+  /** A command is running that has to be confirmed or cancelled first (as of the last render); a command that only reads is none. */
+  readonly holds: boolean;
+  /** The same, read now. */
+  isHolding: () => boolean;
+  /** The clicks in the view are needed for something else: ends a command that only reads. False: a command is running that has to be confirmed or cancelled first. */
+  giveWay: () => boolean;
   /** Ends the running command without a change. */
   cancelActive: () => void;
   /** Opens an existing step in the dialog of its kind; a step of a kind without a command is left alone. */
@@ -39,6 +45,18 @@ export function creatingKindOf(list: readonly Pick<StepCommandUi, "type" | "crea
   return list.find((c) => c.creating && c.handedOver !== true)?.type ?? null;
 }
 
+type Running = Pick<StepCommandUi, "isActive" | "readsOnly" | "cancel">;
+
+/** Whether a command is running that has to be confirmed or cancelled first. */
+export const holdsWindow = (list: readonly Pick<Running, "isActive" | "readsOnly">[]): boolean => list.some((c) => c.isActive() && c.readsOnly !== true);
+
+/** Two things must never take the same click: ends a running command that only reads; false (and nothing ended) when one runs that has input to lose. */
+export function makeWay(list: readonly Running[]): boolean {
+  if (holdsWindow(list)) return false;
+  for (const c of list) if (c.isActive()) c.cancel();
+  return true;
+}
+
 export function useStepCommands(context: StepUiContext): StepCommands {
   const list: StepCommandUi[] = [];
   for (const ui of stepUis()) {
@@ -50,6 +68,8 @@ export function useStepCommands(context: StepUiContext): StepCommands {
     latest.current = list;
   });
   const isRunning = useCallback(() => latest.current.some((c) => c.isActive()), []);
+  const isHolding = useCallback(() => holdsWindow(latest.current), []);
+  const giveWay = useCallback(() => makeWay(latest.current), []);
   const cancelActive = useCallback(() => {
     for (const c of latest.current) c.cancel();
   }, []);
@@ -68,6 +88,9 @@ export function useStepCommands(context: StepUiContext): StepCommands {
       return found;
     },
     isRunning,
+    holds: list.some((c) => c.active && c.readsOnly !== true),
+    isHolding,
+    giveWay,
     cancelActive,
     edit,
     canRepick: (type) => list.some((c) => c.type === type && c.repick !== undefined),

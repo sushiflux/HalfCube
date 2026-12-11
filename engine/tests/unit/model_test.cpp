@@ -747,6 +747,201 @@ TEST_CASE("model.sync: the see-through value of a body is part of the document, 
     CHECK(c.sync(zero).header["code"] == "bad_document");
 }
 
+namespace {
+
+// A document with one material and two appearances, the body using them (ids x1, y2, y3; the body's material, appearance and one face).
+Json materialDocument() {
+    Json doc = document(rectangle(3));
+    doc["settings"]["massUnit"] = "kg";
+    doc["materials"] = Json::array({Json{{"id", "x1"}, {"name", "Messing"}, {"density", 8.47}, {"source", "library"}, {"libraryId", "brass"}, {"appearance", "y2"}}});
+    doc["appearances"] = Json::array({Json{{"id", "y2"}, {"name", "Messing poliert"}, {"baseColor", "#e8c76b"}, {"metalness", 1.0}, {"roughness", 0.2}, {"source", "library"}},
+                                      Json{{"id", "y3"}, {"name", "Rot"}, {"baseColor", "#C03020"}, {"metalness", 0}, {"roughness", 0.5}, {"source", "custom"}}});
+    Json& body = doc["components"][0]["bodies"][0];
+    body["material"] = "x1";
+    body["appearance"] = "y3";
+    body["faceAppearances"] = Json::array({Json{{"face", "f2:end"}, {"appearance", "y2"}}});
+    return doc;
+}
+
+// The message of a refused document: it names the path.
+std::string refusal(Client& c, const Json& doc) {
+    const Reply r = c.sync(doc);
+    CHECK(r.header["code"] == "bad_document");
+    return r.header.value("message", std::string());
+}
+
+}  // namespace
+
+TEST_CASE("model.sync: materials, appearances and what bodies name are read and ignored; the meshes and their keys stay the same") {
+    Client c;
+    const Reply plain = c.sync(document(rectangle(3)));
+    REQUIRE(plain.header["type"] == "modelResult");
+
+    const Reply withMaterials = c.sync(materialDocument());
+    INFO(withMaterials.header.dump().substr(0, 600));
+    REQUIRE(withMaterials.header["type"] == "modelResult");
+    CHECK(withMaterials.header["outcome"] == "ok");
+    CHECK(withMaterials.header["bodies"][0]["meshKey"] == plain.header["bodies"][0]["meshKey"]);
+    CHECK(withMaterials.payload == plain.payload);
+    // The steps come from the cache: nothing was rebuilt.
+    CHECK(withMaterials.header["steps"][0]["cached"] == true);
+    CHECK(withMaterials.header["steps"][1]["cached"] == true);
+
+    // Another material and appearance on the body: still the same mesh, still cached.
+    Json other = materialDocument();
+    other["materials"][0]["density"] = 1.24;
+    other["components"][0]["bodies"][0].erase("faceAppearances");
+    other["components"][0]["bodies"][0]["appearance"] = "y2";
+    const Reply changed = c.sync(other);
+    REQUIRE(changed.header["type"] == "modelResult");
+    CHECK(changed.header["bodies"][0]["meshKey"] == plain.header["bodies"][0]["meshKey"]);
+    CHECK(changed.header["steps"][1]["cached"] == true);
+    CHECK(changed.payload == plain.payload);
+
+    // A material list that is there and empty is fine as well, and so is a material nothing uses.
+    Json empty = document(rectangle(3));
+    empty["materials"] = Json::array();
+    empty["appearances"] = Json::array();
+    CHECK(c.sync(empty).header["type"] == "modelResult");
+}
+
+TEST_CASE("model.sync: a body naming an unknown material or appearance is bad_document naming the path") {
+    Client c;
+    Json doc = materialDocument();
+    doc["components"][0]["bodies"][0]["material"] = "x9";
+    const std::string material = refusal(c, doc);
+    CHECK(material.find("document.components[0].bodies[0].material") != std::string::npos);
+    CHECK(material.find("x9") != std::string::npos);
+
+    doc = materialDocument();
+    doc["components"][0]["bodies"][0]["appearance"] = "y9";
+    CHECK(refusal(c, doc).find("document.components[0].bodies[0].appearance") != std::string::npos);
+
+    doc = materialDocument();
+    doc["components"][0]["bodies"][0]["faceAppearances"][0]["appearance"] = "y9";
+    CHECK(refusal(c, doc).find("document.components[0].bodies[0].faceAppearances[0].appearance") != std::string::npos);
+
+    // A material naming an appearance that does not exist; an id of another kind is no appearance either.
+    doc = materialDocument();
+    doc["materials"][0]["appearance"] = "y9";
+    CHECK(refusal(c, doc).find("document.materials[0].appearance") != std::string::npos);
+    doc = materialDocument();
+    doc["components"][0]["bodies"][0]["appearance"] = "x1";
+    CHECK(refusal(c, doc).find("document.components[0].bodies[0].appearance") != std::string::npos);
+
+    // A face name is never checked: a body that lost the face keeps the entry.
+    doc = materialDocument();
+    doc["components"][0]["bodies"][0]["faceAppearances"][0]["face"] = "f2:gone";
+    CHECK(c.sync(doc).header["type"] == "modelResult");
+}
+
+TEST_CASE("model.sync: the density, the colour and the ranges of materials and appearances are checked") {
+    Client c;
+    Json doc = materialDocument();
+    for (const double density : {0.0, -1.0, 25.5, 1000.0}) {
+        doc = materialDocument();
+        doc["materials"][0]["density"] = density;
+        INFO("density " << density);
+        CHECK(refusal(c, doc).find("document.materials[0].density") != std::string::npos);
+    }
+    doc = materialDocument();
+    doc["materials"][0]["density"] = 25;
+    CHECK(c.sync(doc).header["type"] == "modelResult");
+
+    for (const char* colour : {"e8c76b", "#e8c76", "#e8c76b0", "#gggggg", "red", "", "#e8c76bff"}) {
+        doc = materialDocument();
+        doc["appearances"][0]["baseColor"] = colour;
+        INFO("colour " << colour);
+        CHECK(refusal(c, doc).find("document.appearances[0].baseColor") != std::string::npos);
+    }
+    for (const char* field : {"metalness", "roughness"}) {
+        for (const double value : {-0.01, 1.01}) {
+            doc = materialDocument();
+            doc["appearances"][1][field] = value;
+            INFO(field << " " << value);
+            CHECK(refusal(c, doc).find(std::string("document.appearances[1].") + field) != std::string::npos);
+        }
+    }
+    doc = materialDocument();
+    doc["appearances"][0]["metalness"] = 0;
+    doc["appearances"][0]["roughness"] = 1;
+    CHECK(c.sync(doc).header["type"] == "modelResult");
+
+    // The ids are unique in the whole document, like every other id.
+    doc = materialDocument();
+    doc["appearances"][1]["id"] = "x1";
+    CHECK(refusal(c, doc).find("document.materials[0]") != std::string::npos);  // the appearances claim their ids first
+}
+
+TEST_CASE("model.sync: a name of a material or an appearance has at most 200 characters (code points), and a list at most 4096 entries") {
+    Client c;
+    Json doc = materialDocument();
+    // 200 characters pass, also when each takes two bytes; 201 are refused with the path of the entry.
+    // The second letter is a two-byte character (UTF-8 for a with a diaeresis).
+    for (const char* letter : {"a", "\xC3\xA4"}) {
+        std::string name;
+        for (int i = 0; i < 200; ++i) name += letter;
+        doc = materialDocument();
+        doc["materials"][0]["name"] = name;
+        doc["appearances"][1]["name"] = name;
+        CHECK(c.sync(doc).header["type"] == "modelResult");
+        doc["materials"][0]["name"] = name + letter;
+        CHECK(refusal(c, doc).find("document.materials[0].name (x1) has 201 characters") != std::string::npos);
+        doc["materials"][0]["name"] = name;
+        doc["appearances"][1]["name"] = name + letter;
+        CHECK(refusal(c, doc).find("document.appearances[1].name (y3) has 201 characters") != std::string::npos);
+    }
+
+    // The lists: 4096 entries each are fine, one more is refused before the entries are looked at.
+    const auto many = [&](const char* list, const char* kind, int count) {
+        doc = materialDocument();
+        Json entries = Json::array();
+        for (int i = 0; i < count; ++i) {
+            const std::string id = std::string(kind) + std::to_string(100 + i);
+            if (std::string(list) == "materials") entries.push_back(Json{{"id", id}, {"name", "M"}, {"density", 1.0}, {"source", "custom"}});
+            else entries.push_back(Json{{"id", id}, {"name", "A"}, {"baseColor", "#336699"}, {"metalness", 0}, {"roughness", 0.5}, {"source", "custom"}});
+        }
+        doc[list] = entries;
+        doc["components"][0]["bodies"][0].erase("material");
+        doc["components"][0]["bodies"][0].erase("appearance");
+        doc["components"][0]["bodies"][0].erase("faceAppearances");
+        if (std::string(list) == "appearances") doc.erase("materials");
+        return doc;
+    };
+    CHECK(c.sync(many("materials", "x", 4096)).header["type"] == "modelResult");
+    CHECK(refusal(c, many("materials", "x", 4097)).find("document.materials has 4097 entries") != std::string::npos);
+    CHECK(c.sync(many("appearances", "y", 4096)).header["type"] == "modelResult");
+    CHECK(refusal(c, many("appearances", "y", 4097)).find("document.appearances has 4097 entries") != std::string::npos);
+}
+
+TEST_CASE("model.sync: the strict schema refuses unknown members and wrong values of the new fields") {
+    Client c;
+    Json doc = materialDocument();
+    doc["materials"][0]["colour"] = "#ffffff";
+    CHECK(c.sync(doc).header["code"] == "bad_document");
+    doc = materialDocument();
+    doc["appearances"][0]["opacity"] = 0.5;
+    CHECK(c.sync(doc).header["code"] == "bad_document");
+    doc = materialDocument();
+    doc["materials"][0]["source"] = "shop";
+    CHECK(c.sync(doc).header["code"] == "bad_document");
+    doc = materialDocument();
+    doc["materials"][0].erase("density");
+    CHECK(c.sync(doc).header["code"] == "bad_document");
+    doc = materialDocument();
+    doc["components"][0]["bodies"][0]["faceAppearances"][0]["colour"] = "#ffffff";
+    CHECK(c.sync(doc).header["code"] == "bad_document");
+    doc = materialDocument();
+    doc["settings"]["massUnit"] = "oz";
+    CHECK(c.sync(doc).header["code"] == "bad_document");
+    for (const char* unit : {"g", "kg", "lb"}) {
+        doc = materialDocument();
+        doc["settings"]["massUnit"] = unit;
+        INFO("massUnit " << unit);
+        CHECK(c.sync(doc).header["type"] == "modelResult");
+    }
+}
+
 TEST_CASE("naturalLess sorts curve ids by number") {
     CHECK(model::naturalLess("l6", "l10"));
     CHECK_FALSE(model::naturalLess("l10", "l6"));

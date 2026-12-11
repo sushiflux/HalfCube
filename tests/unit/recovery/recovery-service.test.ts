@@ -409,6 +409,22 @@ describe("restoring", () => {
     expect(recordOf(fs, ID1)).toBeDefined();
   });
 
+  it("gives a window the bytes of its own entry again and changes nothing; another window or instance gets nothing", async () => {
+    const token = await openProject(a);
+    await a.recovery.write(1, { id: ID1, displayName: "part.hcube", token, bytes: bytes(5, 6, 7) });
+    const before = fs.text(recordPath(ID1));
+    const tokens = a.files.tokenCount(1);
+    expect(await a.recovery.restore(1, { id: ID1, reread: true })).toEqual({ kind: "restored", id: ID1, displayName: "part.hcube", bytes: bytes(5, 6, 7), original: null, originalGone: false });
+    expect(fs.text(recordPath(ID1))).toBe(before);
+    expect(a.files.tokenCount(1)).toBe(tokens);
+    // It is still the entry of the running document: a later write replaces it, closing the window deletes it.
+    expect((await a.recovery.write(1, { id: ID1, displayName: "part.hcube", token, bytes: bytes(8) })).kind).toBe("written");
+    expect(await a.recovery.restore(2, { id: ID1, reread: true })).toMatchObject({ kind: "error", error: { code: "HC-FILE-021" } });
+    expect(await b.recovery.restore(1, { id: ID1, reread: true })).toMatchObject({ kind: "error", error: { code: "HC-FILE-021" } });
+    a.system.crash();
+    expect(await b.recovery.restore(1, { id: ID1, reread: true })).toMatchObject({ kind: "error", error: { code: "HC-FILE-021" } });
+  });
+
   it("an unknown id and a damaged record are HC-FILE-021 with a cause", async () => {
     const unknown = await b.recovery.restore(1, { id: ID1 });
     expect(unknown).toMatchObject({ kind: "error", error: { code: "HC-FILE-021" } });

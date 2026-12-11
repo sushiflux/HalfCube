@@ -124,10 +124,7 @@ std::vector<std::string> nameParts(const std::vector<TopoDS_Shape>& parts, const
             std::none_of(fresh.begin(), fresh.end(), [&](const TopoDS_Shape& f) { return f.IsSame(s); }))
             fresh.push_back(s);
     }
-    if (fresh.size() > 1)
-        std::stable_sort(fresh.begin(), fresh.end(), [](const TopoDS_Shape& a, const TopoDS_Shape& b) {
-            return model::detail::placedBefore(model::detail::centreOf(a), model::detail::centreOf(b));
-        });
+    naming::sortByPlace(fresh, [](const TopoDS_Shape& s) { return model::detail::centreOf(s); });
     std::vector<std::string> given;
     for (std::size_t i = 0; i < fresh.size(); ++i) {
         const std::string text = fresh.size() == 1 ? name : name + "#" + std::to_string(i + 1);

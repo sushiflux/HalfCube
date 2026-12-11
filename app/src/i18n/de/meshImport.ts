@@ -1,0 +1,67 @@
+// German texts of the step kind "meshImport" (steps.meshImport.*). English has to match this shape exactly (en/meshImport.ts is typed against it).
+
+const meshImport = {
+  title: "Netz einfügen",
+  defaultName: "Netz{n}",
+  toolTip: "Fügt eine STL- oder OBJ-Datei als Netzkörper ein",
+  close: "Fenster „Netz einfügen“ schließen",
+  desktopOnly: "Dateien lassen sich nur im installierten Programm einfügen.",
+  filterName: "Netzdateien",
+  choosing: "Wähle eine STL- oder OBJ-Datei. Große Dateien brauchen danach ein paar Sekunden.",
+  file: "Datei",
+  fileTip: "{name}. Die Datei wird im Projekt mitgespeichert; das Original wird danach nicht mehr gebraucht.",
+  fileOfStep: "{format}-Netz",
+  fileOfStepTip: "Die Datei dieses Schritts ist im Projekt gespeichert. Ihr früherer Name und Ort werden nicht gespeichert.",
+  otherFile: "Andere …",
+  fileLostShort: "Datei fehlt",
+  fileLost: "Die Netzdatei dieses Schritts ist nicht mehr da. Wähle sie neu; Einheit und Lage bleiben erhalten.",
+  content: "Inhalt",
+  contentClosed: "{n} Dreiecke, geschlossen",
+  contentOpen: "{n} Dreiecke, offen",
+  contentTip: "Ein geschlossenes Netz umschließt einen Raum und hat ein Volumen. Ein offenes Netz hat Lücken oder Ränder; sein Volumen ist nicht bestimmbar.",
+  unknown: "Nicht bekannt",
+  unit: "Einheit",
+  unitGuess: "{unit} (geschätzt)",
+  unitTip: "STL- und OBJ-Dateien enthalten nur Zahlen ohne Einheit. Hier legst du fest, was eine Einheit der Datei bedeutet.",
+  unitGuessed: "Die Datei nennt keine Einheit. {unit} ist geschätzt: Prüfe, ob die Größe stimmt, und wähle sonst die richtige Einheit.",
+  size: "Größe",
+  sizeTip: "Die Ausdehnung des Netzes in X, Y und Z mit der gewählten Einheit.",
+  placeX: "Versatz X",
+  placeY: "Versatz Y",
+  placeZ: "Versatz Z",
+  placeTip: "Verschiebt das Netz gegenüber den Koordinaten in der Datei. 0 lässt es dort, wo die Datei es hinlegt. Auch eine Formel mit Parametern ist möglich.",
+  hint: "Ein Netzkörper lässt sich ansehen, messen und im Schnitt zeigen. Bearbeiten wie Abrunden oder Kombinieren ist mit ihm nicht möglich.",
+  hintOpen: "Das Netz ist offen: Es hat Lücken oder Ränder und deshalb kein Volumen. Ansehen und messen lässt es sich trotzdem.",
+  reading: "Wähle eine andere Datei. Bis sie gelesen ist, bleibt die bisherige.",
+  atLine: "Stelle: Zeile {n}.",
+  atTriangle: "Stelle: Dreieck {n}.",
+  aFile: "Die Datei",
+  fileFailedTitle: "Die Datei wurde nicht eingefügt",
+  fileKept: "Der Schritt behält die Datei, die er hatte.",
+  unreadable_checksum: "{name} hat sich beim Lesen verändert oder ist beschädigt. Versuche es noch einmal.",
+  unreadable_truncated: "{name} ist unvollständig oder beschädigt: Ihre Länge passt nicht zu dem, was sie selbst angibt, oder ihr Ende fehlt. Exportiere sie neu.",
+  unreadable_syntax: "{name} ist keine lesbare STL- oder OBJ-Datei: An einer Stelle steht etwas, das es in diesem Format nicht gibt. Prüfe, ob die Endung zum Inhalt passt.",
+  unreadable_notFinite: "{name} enthält eine Koordinate, die keine endliche Zahl ist. Exportiere das Netz neu.",
+  unreadable_badIndex: "{name} enthält eine Fläche mit einem Punkt, den es in der Datei nicht gibt. Exportiere das Netz neu.",
+  unreadable_empty: "{name} enthält kein Dreieck mit einer Fläche, also nichts, was sich anzeigen lässt.",
+  tooManyTriangles: "{name} hat zu viele Dreiecke. Erlaubt sind {allowed}. Vereinfache das Netz in dem Programm, aus dem es kommt.",
+  tooLarge: "{name} ist zu groß. Erlaubt sind {allowed}. Vereinfache das Netz oder exportiere es als binäres STL.",
+  tooMuch: "{name} passt nicht mehr in dieses Projekt: Alle Netzdateien zusammen hätten {bytes}, erlaubt sind {allowed}. Entferne ein anderes Netz oder vereinfache dieses.",
+  fileEngine: "{name} konnte nicht gelesen werden, weil die Engine nicht geantwortet hat. Versuche es noch einmal, sobald sie wieder läuft.",
+  previewFailedTitle: "Vorschau nicht möglich",
+  commitFailedTitle: "Netz nicht übernommen",
+  commitFailedLead: "Das Netz wurde nicht übernommen, das Dokument bleibt unverändert.",
+  engineTitle: "Die Engine hat die Vorschau nicht berechnet",
+  engineText: "Die Engine ist abgestürzt oder hat nicht geantwortet. Sie wird neu gestartet, die Vorschau kommt danach von selbst zurück. Deine Eingaben bleiben erhalten.",
+  invalidTitle: "Mit diesen Werten geht es nicht",
+  bodyTag: "Netzkörper",
+  bodyRefused: "„{name}“ ist ein Netzkörper. Er besteht aus Dreiecken und hat keine Flächen, Kanten oder Ecken, mit denen diese Funktion arbeiten kann.",
+} as const;
+
+export default meshImport;
+
+declare module "../types.ts" {
+  interface StepMessages {
+    meshImport: typeof meshImport;
+  }
+}

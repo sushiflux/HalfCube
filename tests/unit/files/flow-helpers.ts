@@ -144,6 +144,8 @@ export interface Rig {
   autosave: { ids: string[]; entryExists: boolean[] };
   stored: { value: unknown };
   logs: string[];
+  /** The mesh files the flow handed over, and whether the document that names them was already there. */
+  meshes: { files: Map<string, Uint8Array>; afterDocument: boolean };
 }
 
 /** A flow on real stores with fake bridge, engine and asker. The language is German, the clock fixed. */
@@ -157,6 +159,8 @@ export function rig(options: { identity?: unknown; language?: "de" | "en"; model
   const autosave = { ids: [] as string[], entryExists: [] as boolean[] };
   const stored = { value: options.identity ?? null };
   const logs: string[] = [];
+  const meshes: Rig["meshes"] = { files: new Map(), afterDocument: false };
+  const meshNames = (doc: HalfCubeDocument) => doc.timeline.flatMap((f) => (f.type === "meshImport" ? [f.checksum] : []));
   let n = 0;
   const deps: FileFlowDeps = {
     store,
@@ -179,6 +183,13 @@ export function rig(options: { identity?: unknown; language?: "de" | "en"; model
         stored.value = value;
       },
     },
+    meshes: {
+      add: (checksum, bytes) => {
+        meshes.files.set(checksum, bytes);
+        meshes.afterDocument ||= meshNames(store.getSnapshot()).includes(checksum);
+      },
+      missingOf: (doc) => [...new Set(meshNames(doc))].filter((c) => !meshes.files.has(c)),
+    },
     newRecoveryId: () => `rec-${++n}`,
     ...(options.modelGuard ? { modelGuard: options.modelGuard } : {}),
     now: () => new Date("2026-11-27T12:00:00.000Z"),
@@ -196,7 +207,7 @@ export function rig(options: { identity?: unknown; language?: "de" | "en"; model
       host.prepared += 1;
     },
   });
-  return { store, bridge, engine, asker, notices, flow, host, autosave, stored, logs };
+  return { store, bridge, engine, asker, notices, flow, host, autosave, stored, logs, meshes };
 }
 
 export const saved = (token = "tok-1", name = "part.hcube", lock: "held" | "unavailable" = "held"): FileSaveResult => ({ kind: "saved", token, displayName: name, displayPath: `C:\\work\\${name}`, lock });

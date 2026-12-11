@@ -74,7 +74,8 @@ void push3(std::vector<float>& v, double x, double y, double z) {
 
 } // namespace
 
-SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::string>* names, DisplayAccuracy accuracy, const CancelCheck& cancelled) {
+SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::string>* names, DisplayAccuracy accuracy, const CancelCheck& cancelled,
+                               const std::string& what) {
     SurfaceAnalysis out;
     std::vector<const Named*> picked;
     if (names) {
@@ -113,7 +114,7 @@ SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::str
         faces.push_back(TopoDS::Face(copiedFaces.FindKey(index)));
         builder.Add(compound, faces.back());
     }
-    throwIfCancelled(cancelled, "Command \"analysis.surfaceCurvature\"");
+    throwIfCancelled(cancelled, what);
     // Only the chord deviation and the angle go to the mesher, as for the display mesh.
     const MeshQuality quality = meshQuality(accuracy);
     // Stoppable inside the mesher. The copy is this call's own, so a mesh stopped half-way leaves nothing on the body.
@@ -125,13 +126,13 @@ SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::str
     mesher.ChangeParameters().Relative = false;
     mesher.ChangeParameters().InParallel = false;
     mesher.Perform(interrupt.range());
-    interrupt.throwIfStopped("Command \"analysis.surfaceCurvature\"");
+    interrupt.throwIfStopped(what);
     out.meshMs = msSince(t0);
 
     std::vector<float> pos, nrm, k1, k2;
     std::vector<std::uint32_t> idx, triFace;
     for (std::size_t i = 0; i < faces.size(); ++i) {
-        throwIfCancelled(cancelled, "Command \"analysis.surfaceCurvature\"");
+        throwIfCancelled(cancelled, what);
         const TopoDS_Face& face = faces[i];
         protocol::CurvatureFace cf;
         cf.name = picked[i]->name;

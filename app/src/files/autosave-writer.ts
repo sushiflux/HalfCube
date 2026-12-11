@@ -14,7 +14,7 @@ export interface RecoveryWriterOptions {
   getDisplayName: () => string;
   /** The token of the file the document was saved to or opened from; null while it was never saved. */
   getToken: () => string | null;
-  /** Packs the document through the engine (packDocument), without a thumbnail. */
+  /** Packs the document without a thumbnail (backup-pack.ts). */
   pack: (doc: HalfCubeDocument) => Promise<Uint8Array>;
 }
 
@@ -30,8 +30,9 @@ export function createRecoveryWriter(options: RecoveryWriterOptions): Pick<Autos
       const doc = options.getDocument();
       const displayName = options.getDisplayName();
       const bytes = await options.pack(doc);
+      const size = bytes.byteLength;
       const result = await options.recovery.write({ id: options.id, displayName, token: options.getToken(), bytes });
-      return result.kind === "written" ? { ok: true } : { ok: false, error: result.error };
+      return result.kind === "written" ? { ok: true, bytes: size } : { ok: false, error: result.error };
     },
     async discard() {
       const result = await options.recovery.discard(options.id);

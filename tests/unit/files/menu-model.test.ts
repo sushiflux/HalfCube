@@ -6,14 +6,22 @@ import { makeState } from "../../../app/src/i18n/core.ts";
 const key = (k: string, extra: Partial<{ ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }> = {}) => ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...extra });
 
 describe("the entries", () => {
-  it("are Neu, Öffnen…, Speichern, Speichern unter… with their shortcuts, and no import or export", () => {
+  it("are Neu, Öffnen…, Speichern, Speichern unter… with their shortcuts, and one Exportieren… without a shortcut, never one entry per format", () => {
     const t = makeState("de").t;
-    expect(FILE_MENU.map((e) => t(e.label))).toEqual(["Neu", "Öffnen…", "Speichern", "Speichern unter…"]);
-    expect(FILE_MENU.map((e) => t(e.shortcut))).toEqual(["Strg+N", "Strg+O", "Strg+S", "Strg+Umschalt+S"]);
+    expect(FILE_MENU.map((e) => t(e.label))).toEqual(["Neu", "Öffnen…", "Speichern", "Speichern unter…", "Exportieren…"]);
+    expect(FILE_MENU.map((e) => (e.shortcut === null ? null : t(e.shortcut)))).toEqual(["Strg+N", "Strg+O", "Strg+S", "Strg+Umschalt+S", null]);
     const en = makeState("en").t;
-    expect(FILE_MENU.map((e) => en(e.shortcut))).toEqual(["Ctrl+N", "Ctrl+O", "Ctrl+S", "Ctrl+Shift+S"]);
-    expect(FILE_MENU.map((e) => FILE_COMMAND[e.key])).toEqual(["document.new", "document.open", "document.save", "document.saveAs"]);
+    expect(FILE_MENU.map((e) => en(e.label))).toEqual(["New", "Open…", "Save", "Save as…", "Export…"]);
+    expect(FILE_MENU.map((e) => (e.shortcut === null ? null : en(e.shortcut)))).toEqual(["Ctrl+N", "Ctrl+O", "Ctrl+S", "Ctrl+Shift+S", null]);
+    expect(FILE_MENU.map((e) => FILE_COMMAND[e.key])).toEqual(["document.new", "document.open", "document.save", "document.saveAs", "export.open"]);
     expect(FILE_MENU.filter((e) => e.separatorAbove).map((e) => e.key)).toEqual(["save"]);
+  });
+
+  it("Exportieren… is usable whenever the file service is, even with nothing to save, and has no keyboard shortcut", () => {
+    expect(entryEnabled("export", { available: true, canSave: false })).toBe(true);
+    expect(entryEnabled("export", { available: false, canSave: true })).toBe(false);
+    expect(worksInTextFields("export")).toBe(false);
+    expect(fileShortcut(key("e", { ctrlKey: true }))).toBeNull();
   });
 
   it("Speichern waits for something to save; nothing works without the file service", () => {

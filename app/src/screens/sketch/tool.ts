@@ -258,6 +258,11 @@ export interface Tool {
    * thing that does not fit stays quiet. Absent: every hit is shown.
    */
   canTake?(hit: SketchHit): boolean;
+  /**
+   * The tool acts on the place of a curve that is clicked, not on the curve (trim, extend, break). A click that had to wait for the edit before it
+   * is then looked up again: the piece it was on may be gone while the curve is still there, and the click must not hit another piece of it.
+   */
+  readonly picksPlaces?: boolean;
   /** Rubber band and hints the layer draws. */
   preview(): SketchPreview | null;
   /** Ids the layer shows as selected while the tool collects its references. */

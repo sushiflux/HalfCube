@@ -105,6 +105,8 @@ export const KIND_SAMPLES = {
       [NEW_BODY, "b3"],
     ),
   mirror: () => withStep({ ...common("mirror"), type: "mirror", source: "bodies", objects: [BASE_BODY], plane: { kind: "originPlane", plane: "yz" }, ...newBody }, [NEW_BODY]),
+  // The file itself is not part of the document: the step names it by its checksum.
+  meshImport: () => withStep({ ...common("meshImport"), type: "meshImport", checksum: "0".repeat(64), format: "stl", unit: "mm", placement: { x: q(0), y: q(0), z: q(0) }, body: NEW_BODY }, [NEW_BODY]),
   thicken: () => withStep({ ...common("thicken"), type: "thicken", faces: [{ body: BASE_BODY, face: "f2:end" }], thickness: q(1), side: "outside", ...newBody }, [NEW_BODY]),
   constructionPlane: () => withStep({ ...common("constructionPlane"), type: "constructionPlane", visible: true, definition: { kind: "offset", plane: originPlane, distance: q(5) } }),
   constructionAxis: () => withStep({ ...common("constructionAxis"), type: "constructionAxis", visible: true, definition: { kind: "edge", edge: { body: BASE_BODY, edge: "f2:end:l1" } } }),

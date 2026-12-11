@@ -1,20 +1,23 @@
 // The browser tree docked on the left. The active component's whole subtree is one band; with one component that is
 // every row, and the structure is ready for more. Keyboard: arrows move, Right/Left open and close, Enter activates.
-import { useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { LengthUnit } from "../../document/types.ts";
+import type { MassUnit } from "../../document/settings.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
+import { MassUnitBadge, MassUnitChip } from "./MassUnitChip.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import type { OriginPlane } from "../../document/types.ts";
-import { analysisRows, rowMenuOf, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
+import { analysisRowId, analysisRows, rowMenuOf, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
 import type { AnalysesNodeProps, AnalysisPropertiesProps } from "./analyses-node-props.ts";
 import { AnalysesNodeRow, AnalysisContextMenu, AnalysisRow } from "./AnalysisTree.tsx";
 import { AnalysisProperties } from "./AnalysisProperties.tsx";
 import { RowEyeButton } from "./RowEye.tsx";
 import { NameField, StateMark } from "./StepEdit.tsx";
 import type { TreeEditProps } from "./step-edit-props.ts";
+import { AppearanceDot } from "./AppearanceDot.tsx";
 import { TransparencyMark } from "./TransparencyMark.tsx";
 import { UnitSelect } from "./UnitSelect.tsx";
 import { unitName, unitShort } from "./unit-labels.ts";
@@ -39,18 +42,21 @@ const rowGlyph: Record<TreeRowKind, GlyphName> = {
   body: "body",
   settings: "document",
   units: "ruler",
+  massUnits: "fnMaterial",
   views: "folder",
   view: "camera",
   analyses: "fnAnalysis",
   analysis: "fnZebra",
 };
 
-/** The node "Dokumenteinstellungen" above the component: the document unit is chosen in its row "Einheiten" (E86). */
+/** The node "Dokumenteinstellungen" above the component: the document units are chosen in its rows "Einheiten" and "Masseneinheit" (E86). */
 export interface DocumentSettingsNode {
   unit: LengthUnit;
+  massUnit: MassUnit;
   expanded: boolean;
   onToggle: () => void;
   onChangeUnit: (unit: LengthUnit) => void;
+  onChangeMassUnit: (unit: MassUnit) => void;
   /** Why the unit cannot be changed right now (a running command), or absent. */
   unitDisabledReason?: string | undefined;
 }
@@ -94,7 +100,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   // The settings rows stand above the document's own rows; keys and focus treat them as rows of the same list.
-  const settings = documentSettings ? settingsRows(documentSettings.expanded, { documentSettings: t("main.tree.documentSettings"), units: t("main.tree.units") }) : [];
+  const settings = documentSettings ? settingsRows(documentSettings.expanded, { documentSettings: t("main.tree.documentSettings"), units: t("main.tree.units"), massUnit: t("steps.material.unit.label") }) : [];
   // The saved views belong to the document, not to a component: their node stands below the component rows, outside its band.
   const viewList = views ? viewRows(views.views, views.expanded, { views: t("main.tree.views") }) : [];
   const analysisList = analyses ? analysisRows(analyses.entries, analyses.expanded, { analyses: t("main.tree.analyses") }, analyses.detailOf) : [];
@@ -106,6 +112,30 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
     else if (menu === "transparency") onTransparencyMenu?.(row, at);
   };
   const toggleRow = (row: TreeRow) => (row.kind === "views" ? views?.onToggle() : row.kind === "analyses" ? analyses?.onToggle() : onToggle(row.id));
+
+  // The entry that was made or chosen shows in the tree whatever the properties under it left of the height: its row, with its eye, is scrolled into view
+  // (the tree shrinks when the properties appear, so it is done again whenever its height changes).
+  const analysisId = analyses?.selectedId ?? null;
+  const analysisCount = analyses?.entries.length ?? 0;
+  useEffect(() => {
+    if (analysisId === null) return;
+    const reveal = () => {
+      const list = container.current;
+      const row = list?.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(analysisRowId(analysisId))}"]`);
+      const view = list?.parentElement;
+      if (!row || !view) return;
+      const a = row.getBoundingClientRect();
+      const b = view.getBoundingClientRect();
+      if (a.top < b.top) view.scrollTop -= b.top - a.top;
+      else if (a.bottom > b.bottom) view.scrollTop += a.bottom - b.bottom;
+    };
+    reveal();
+    // The properties under the tree change its height when they appear and when their content settles: the row is kept in view through that.
+    const view = container.current?.parentElement;
+    const observer = view ? new ResizeObserver(reveal) : null;
+    if (view) observer?.observe(view);
+    return () => observer?.disconnect();
+  }, [analysisId, analysisCount]);
 
   const focusRow = (id: string | undefined) => {
     if (!id) return;
@@ -133,9 +163,9 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
       if (row.analysisId) analyses?.onSelect(row.analysisId);
       return;
     }
-    if (row.kind === "units") {
+    if (row.kind === "units" || row.kind === "massUnits") {
       // The select field of the row opens (it is an own component; the tree reaches it through the page).
-      const field = container.current?.querySelector<HTMLButtonElement>("[data-testid='units-select']");
+      const field = container.current?.querySelector<HTMLButtonElement>(row.kind === "units" ? "[data-testid='units-select']" : "[data-testid='mass-unit-select']");
       field?.focus();
       field?.click();
       return;
@@ -212,10 +242,11 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
   return (
     <aside aria-label={t("main.tree.label")} className="flex min-h-0 w-[252px] flex-none flex-col border-r border-line bg-surface min-[1100px]:w-[280px]" data-testid="browser-tree">
       <div className="flex h-[38px] flex-none items-center border-b border-line px-3.5 text-[13px] font-semibold">{t("main.tree.label")}</div>
-      <ScrollArea className="min-h-[96px] flex-1" viewportClassName="py-1">
+      {/* The tree gives way first (a huge shrink factor against the properties'), but never below a few rows: 96 px, and in a low window (the smallest is 561 px high) 120 px, which is four rows with the padding; then the properties shrink and scroll inside themselves. */}
+      <ScrollArea className="min-h-[96px] [@media(max-height:700px)]:min-h-[120px] flex-[1_100000_auto]" viewportClassName="py-1">
         <div ref={container} role="tree" aria-label={t("main.tree.label")}>
           {rows.map((row, index) => {
-            if (row.kind === "settings" || row.kind === "units") {
+            if (row.kind === "settings" || row.kind === "units" || row.kind === "massUnits") {
               return (
                 <SettingsRow
                   key={row.id}
@@ -322,8 +353,9 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                   />
                 ) : null}
                 <span className={cx("text-[16px]", editing ? "text-primary" : "text-muted")}>
-                  <Glyph name={row.datum ?? rowGlyph[row.kind]} />
+                  <Glyph name={row.datum ?? (row.mesh ? "bodyMesh" : rowGlyph[row.kind])} />
                 </span>
+                {row.kind === "body" ? <AppearanceDot row={row} /> : null}
                 {edit && edit.renamingRowId === row.id ? (
                   <NameField
                     key={row.id}
@@ -345,6 +377,11 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                     ) : null}
                   </span>
                 )}
+                {row.mesh && edit?.renamingRowId !== row.id ? (
+                  <span data-testid="mesh-body-tag" className="flex-none text-[11px] font-medium text-muted">
+                    {t("steps.meshImport.bodyTag")}
+                  </span>
+                ) : null}
                 {row.look && edit ? (
                   <Tip label={`${row.label}, ${edit.lookText(row.look)}`} align="start" fixed>
                     <span role="img" aria-label={edit.lookText(row.look)} data-testid="step-look-mark" data-look={row.look.kind} className="text-[15px] text-fg">
@@ -380,8 +417,8 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
 }
 
 /**
- * The two rows above the component. They are plain rows (no band): the node opens and closes (when closed it shows the unit as a
- * small chip), the row "Einheiten" carries the select field. A thin line separates them from the component below.
+ * The rows above the component. They are plain rows (no band): the node opens and closes (when closed it shows the units as small
+ * chips), the rows "Einheiten" and "Masseneinheit" carry the select fields. A thin line separates them from the component below.
  */
 function SettingsRow({
   row,
@@ -454,7 +491,9 @@ function SettingsRow({
             {unitShort(t, node.unit)}
           </span>
         ) : null}
-        {!isNode ? <UnitSelect value={node.unit} onChange={node.onChangeUnit} disabledReason={node.unitDisabledReason} /> : null}
+        {isNode && !row.expanded ? <MassUnitBadge value={node.massUnit} /> : null}
+        {row.kind === "units" ? <UnitSelect value={node.unit} onChange={node.onChangeUnit} disabledReason={node.unitDisabledReason} /> : null}
+        {row.kind === "massUnits" ? <MassUnitChip value={node.massUnit} onChange={node.onChangeMassUnit} disabledReason={node.unitDisabledReason} /> : null}
       </div>
       {separatorBelow ? <div aria-hidden="true" className="my-1 h-px bg-line" /> : null}
     </>

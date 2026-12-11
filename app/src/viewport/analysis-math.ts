@@ -106,8 +106,10 @@ export const scaleOf = (kind: CurvatureKind): "diverging" | "sequential" => (isS
 const hexChannels = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
 
 /** The colour of a scale at t (0..1, clamped) as sRGB bytes, blended in sRGB between the stops. */
-export function scaleColour(scale: "diverging" | "sequential", t: number): [number, number, number] {
-  const stops = COLOUR_SCALES[scale];
+export const scaleColour = (scale: "diverging" | "sequential", t: number): [number, number, number] => stopsColour(COLOUR_SCALES[scale], t);
+
+/** The colour at t (0..1, clamped) of any list of at least two stops in rising order, as sRGB bytes, blended in sRGB between the stops. */
+export function stopsColour(stops: readonly ColourStop[], t: number): [number, number, number] {
   const x = Math.max(0, Math.min(1, t));
   let k = 0;
   while (k < stops.length - 2 && x > stops[k + 1]!.at) k++;

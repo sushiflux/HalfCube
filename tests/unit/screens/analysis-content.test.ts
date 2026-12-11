@@ -196,6 +196,7 @@ describe("the comb", () => {
     expect(built.statuses.get("a3")).toEqual({ state: "ready", missing: 0 });
     const c = built.content.combs[0]!;
     expect(c.key).toBe("a3");
+    expect(c.bodyId).toBeUndefined();
     expect(c.teeth.length / 6).toBeGreaterThanOrEqual(20);
     expect(c.envelope!.length).toBeGreaterThan(0);
     // Every tooth of a circle of radius 10 is 20 * 0.1 = 2 mm long, on the outside (radius 12), in the plane z = 0.
@@ -231,6 +232,7 @@ describe("the comb", () => {
     // Three teeth of 2 mm pointing away from the centre (-y), and an envelope through the tips.
     expect([...built.content.combs[0]!.teeth.slice(0, 6)]).toEqual([0, 0, 0, 0, -2, 0]);
     expect(built.content.combs[0]!.envelope!.length / 6).toBe(2);
+    expect(built.content.combs.map((c) => [c.key, c.bodyId])).toEqual([["a3:b1", "b1"]]);
     // The same answer for another version of the body is out of date.
     store.setComb(want.key, { state: "ready", value: { ...sample, curves: [{ ...sample.curves[0]!, meshKey: "OLD" }] } });
     expect(buildAnalysisContent(doc, viewOf(body("b1", "k1")), store, { shaded: true }).statuses.get("a3")).toMatchObject({ state: "loading" });

@@ -1,5 +1,6 @@
 // Public types of the 3D view: the scene content the document side hands in, what picking returns, and the Viewport
 // interface the rest of the app talks to. The implementation (three.js) stays behind it.
+import type { SectionHandle } from "./section-handle.ts";
 import type { Bounds, Vec3 } from "./math.ts";
 import type { AxisKey, OrbitMode, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
 import type { Modifiers, NavigationPreset, WheelZoomDirection } from "./navigation.ts";
@@ -14,6 +15,7 @@ import type { SystemMark } from "./coordinate-system-view.ts";
 import type { CosmeticThread } from "./thread-cosmetic.ts";
 import type { MoveHandleEvent, MoveHandlesData } from "./move-handles.ts";
 import type { PasteTargetData } from "./paste-target.ts";
+import type { BodyViewLook } from "../materials/appearance.ts";
 
 export type { AxisIndex, MoveHandleChange, MoveHandleEvent, MoveHandleGrip, MoveHandlePart, MoveHandlesData } from "./move-handles.ts";
 export type { PasteTargetData } from "./paste-target.ts";
@@ -114,6 +116,8 @@ export interface BodyData {
   opacity?: number;
   /** The component the body belongs to (the filter "Komponente" selects by it); a body without one cannot be picked as a component. */
   component?: string;
+  /** The body is made of the triangles of a mesh file: they are drawn with fine lines (analysis-mesh-lines.ts), and a large one has no outline. */
+  mesh?: true;
 }
 
 /** A plane in 3D: a point and two unit axes; the normal is xAxis x yAxis. */
@@ -209,7 +213,24 @@ export type AnalysisLook =
       range: { lo: number; hi: number };
       /** A sequential scale (the maximum curvature) instead of the diverging one (Gaussian and mean). */
       sequential: boolean;
-    };
+    }
+  | {
+      /** Any value per vertex on a colour scale of its own (an angle, a radius, free or covered, the number of a group); analysis-scalar.ts. */
+      kind: "scalar";
+      values: Float32Array;
+      /** The two ends of the scale: values outside show the colour of the end. */
+      range: { lo: number; hi: number };
+      scale: AnalysisScale;
+    }
+  | { /** The faces mirror a surrounding (analysis-envmap.ts). */ kind: "environment"; environment: "room" }
+  | { /** The place in the series of group colours of the theme (analysis-groups.ts) per vertex, a whole number from 0. */ kind: "groups"; values: Float32Array };
+
+/**
+ * The colours of a scalar look. smooth: stops from 0 (the low end) to 1 (the high end), blended between them. bands: equal bands without a blend, from the
+ * low end up; n bands with the range -0.5 to n - 0.5 give every whole value 0 to n - 1 its own colour. Keep one object per scale (a constant): its
+ * colours are uploaded once per object.
+ */
+export type AnalysisScale = { kind: "smooth"; stops: readonly { at: number; colour: string }[] } | { kind: "bands"; colours: readonly string[] };
 
 /**
  * The faces of one body that an analysis colours: the engine's analysis mesh (finer than the display mesh), drawn with the colours of
@@ -233,13 +254,113 @@ export interface AnalysisSurface {
 /** The lines of one curvature comb: the teeth and (when asked for) the line through their tips, x0 y0 z0 x1 y1 z1 per segment, world mm. */
 export interface AnalysisComb {
   key: string;
+  /** The body whose edges the comb stands on: a section cuts it with that body. Absent for a comb on a sketch, which no section cuts. */
+  bodyId?: string;
   teeth: Float32Array;
   envelope: Float32Array | null;
 }
 
+/** Lines on the faces of a body in one of the looks of their kind (analysis-lines.ts), x0 y0 z0 x1 y1 z1 per segment, world mm. */
+export interface AnalysisLines {
+  key: string;
+  bodyId: string;
+  /** The two families of isocurves have a colour each. */
+  look: "isocurveU" | "isocurveV";
+  segments: Float32Array;
+}
+
+/** A mark at a point that keeps its size on the screen (analysis-marker.ts). */
+export interface AnalysisMarker {
+  key: string;
+  /** centerOfMass: of one body; centerOfMassTotal: of all bodies of the entry together; touching: a place where two bodies touch. */
+  look: "centerOfMass" | "centerOfMassTotal" | "touching";
+  point: Vec3;
+  /** The bodies the mark lies on: it goes with them where a section hides its place. Absent: a section leaves the mark alone (a centre of mass is no place on a body). */
+  bodies?: readonly string[];
+  /** The lines of text beside the mark, in the language of the window; empty: none. */
+  text: readonly string[];
+  /** Drawn larger and over the others: the mark the text belongs to when it is the only one (the centre of one body) or the one that stands out. Absent: no. */
+  prominent?: boolean;
+}
+
+/** A number on a face, in a disc of the colour of its group (analysis-groups.ts). It keeps its size on the screen and is hidden while the face looks away. */
+export interface AnalysisNumber {
+  key: string;
+  number: number;
+  /** The place in the series of group colours of the theme. */
+  colour: number;
+  point: Vec3;
+  /** Unit vector out of the face. */
+  normal: Vec3;
+  /** The body the face belongs to: the number goes with it where a section hides its place. */
+  bodyId?: string;
+  /** Other places on the same group of faces, for a camera that does not see the first one (a ball has a side for every camera). */
+  others?: readonly NumberPlace[];
+  /**
+   * Triangles of the group: where a section hides every place, the number stands on what the plane leaves of them. Asked for only then, in every frame, so the
+   * answer is to be kept.
+   */
+  triangles?: () => readonly Triangle[];
+}
+
+/** The corners of a triangle (world mm). */
+export type Triangle = readonly [Vec3, Vec3, Vec3];
+
+/** A place on a face a number can stand at. */
+export interface NumberPlace {
+  readonly point: Vec3;
+  /** Unit vector out of the face. */
+  readonly normal: Vec3;
+}
+
+/** The space two bodies share, drawn as a body of its own that shows through them (analysis-interference.ts). */
+export interface AnalysisVolume {
+  key: string;
+  /** The ids of the two bodies. */
+  bodies: readonly [string, string];
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+  /** The pair that is chosen in the list stands out. */
+  emphasized: boolean;
+}
+
+export type { SectionHandle } from "./section-handle.ts";
+
+/** The plane the view is cut at (section-clip.ts) and the closed cut (section-cap.ts). The side the normal points to is hidden. */
+export interface AnalysisSection {
+  key: string;
+  /** The ids of the bodies that are cut, the ones a dialog shows a preview of included. */
+  bodies: readonly string[];
+  /** Given when a body the document does not have yet (a dialog is about to add it) is cut too: the ids of the bodies of the document that are left alone. */
+  leaves?: readonly string[];
+  point: Vec3;
+  /** Unit vector. */
+  normal: Vec3;
+  showCap: boolean;
+}
+
+/**
+ * A guide that keeps its size on the screen and is drawn over everything (analysis-guides.ts): an arrow along a direction (the pull direction of a draft
+ * analysis), or a ring round a point (the place of the smallest radius).
+ */
+export type AnalysisGuide = { key: string; look: "arrow"; point: GuideVec; direction: GuideVec } | { key: string; look: "ring"; point: GuideVec; /** The body the ring marks a place on: it goes with it where a section hides that place. */ bodyId?: string };
+
+/** A point or direction of a guide, as the viewport's triple or as the x, y, z of the document and model (both are read). */
+export type GuideVec = Vec3 | { readonly x: number; readonly y: number; readonly z: number };
+
+/** What the analysis entries draw. A list that is absent is empty. */
 export interface AnalysisContent {
   surfaces: readonly AnalysisSurface[];
   combs: readonly AnalysisComb[];
+  lines?: readonly AnalysisLines[];
+  markers?: readonly AnalysisMarker[];
+  volumes?: readonly AnalysisVolume[];
+  /** At most one: the document shows one cut at a time. */
+  sections?: readonly AnalysisSection[];
+  guides?: readonly AnalysisGuide[];
+  /** The ones named first are kept where several would cover each other. */
+  numbers?: readonly AnalysisNumber[];
 }
 
 // --- picking ----------------------------------------------------------------------------------------------------
@@ -438,6 +559,11 @@ export interface ViewportEvents {
    */
   extrudeHandle: (distance: number, phase: "start" | "move" | "end") => void;
   /**
+   * The user drags the arrow of the section (setSectionHandle): `offset` is the new distance from the plane's own place along its normal, mm. The phases are those
+   * of `extrudeHandle`; "cancel" (Esc or the right button during the drag) means the host puts the value back, it carries the value from before.
+   */
+  sectionHandle: (offset: number, phase: "start" | "move" | "end" | "cancel") => void;
+  /**
    * The arrows and rings of the move command (setMoveHandles): what the pointer is on ("hover"), and a drag of an arrow or a ring ("start", "move" at most
    * once per frame and only when the value changed, "end"). A change carries total values (the offset of the pivot, the angle since the drag started). While
    * the drag runs the handles already show it; the host stays the truth: whatever it passes to setMoveHandles afterwards replaces it. "cancel" (Esc or the
@@ -516,6 +642,10 @@ export interface Viewport {
   setAnalysis(content: AnalysisContent | null): void;
   /** The drag arrow of the extrude command (null = none). Emits the `extrudeHandle` event while the user drags it. */
   setExtrudeHandle(handle: ExtrudeHandle | null): void;
+  /** The frame of the section's plane and the arrow that moves it (null = none). Emits the `sectionHandle` event while the user drags it. */
+  setSectionHandle(handle: SectionHandle | null): void;
+  /** Where the view with the frame and the arrow lies on the page (client px; of several views the active one). Null: the section is turned off in it. */
+  sectionBox(): DOMRect | null;
   /**
    * The arrows and rings of the move command (null = none): three arrows with open heads along the world axes at the pivot `start + offset`, the three rings
    * once the pivot is touched, a ghost of the start and a dimension line while the bodies are moved (see move-handles.ts). Emits the `moveHandles` event.
@@ -549,6 +679,15 @@ export interface Viewport {
   setBodyOpacity(bodyId: string, opacity: number): void;
   /** The opacity of a body (null for an unknown id). */
   getBodyOpacity(bodyId: string): number | null;
+  /**
+   * The appearance of the bodies by body id: a body in the map is drawn with its look (colour, metalness, roughness; its own on every face and other
+   * looks on single faces), a body that is not in the map follows the theme's colour. The map replaces the one before and is kept, so a body that is
+   * made later starts with its look. Display only: nothing is uploaded again, and what lies over a look (a preview, an analysis colour, hovering and
+   * selecting, translucency) keeps lying over it.
+   */
+  setBodyLooks(looks: ReadonlyMap<string, BodyViewLook>): void;
+  /** The look a body is drawn with now (null: the theme's colour, or an unknown id). */
+  getBodyLook(bodyId: string): BodyViewLook | null;
   /**
    * Graphics options (E91): tone curve of lit bodies, environment light, ground shadow, shadow map size, render resolution. Missing
    * values keep their current setting. Meant for the "Grafik" tab of the settings dialog only (E33), never for controls in the view.
@@ -732,6 +871,9 @@ export interface PaneViewport extends Viewport {
    */
   setDirectionLock(lock: DirectionLock | null): void;
   getDirectionLock(): DirectionLock | null;
+  /** Whether this view is cut by the section of the analysis content (at the start it is). Without it the view shows and picks whole bodies. */
+  setSectionShown(on: boolean): void;
+  getSectionShown(): boolean;
   /** New content fits the view again by itself until the user or the host moves the camera (as at the start). */
   followContent(): void;
   followsContent(): boolean;
@@ -748,4 +890,14 @@ export interface PaneViewport extends Viewport {
 export interface OverlayMarks {
   systems: readonly SystemMark[];
   crossings: readonly CrossingScreenMark[];
+  /** The text cards the view itself draws beside marks at points: tags over the canvas keep off them. */
+  cards: readonly ScreenBox[];
+}
+
+/** A box on the canvas, CSS px from its top left. */
+export interface ScreenBox {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
 }

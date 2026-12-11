@@ -29,6 +29,7 @@ import type { EngineLink } from "./engine-link.ts";
 import type { ModelEditorHost } from "./preview-host.ts";
 import { EXTRUDE_DEFAULT_LENGTH } from "../steps/extrude/defaults.ts";
 import { editExtrudeEditor, startExtrudeEditor, startFaceExtrudeEditor, type ExtrudeStartContext } from "../steps/extrude/start.ts";
+import { ModelMeshes } from "./meshes.ts";
 import { ModelSync } from "./model-sync.ts";
 import { isNamedBy } from "./reference-names.ts";
 import { SketchEditorImpl, type ProjectionHost } from "./sketch-editor.ts";
@@ -56,6 +57,8 @@ export interface HalfCubeModelOptions {
 export class HalfCubeModelImpl implements HalfCubeModel {
   readonly document: DocumentStore;
   readonly sync: ModelSync;
+  /** The mesh files of the document. */
+  readonly meshes: ModelMeshes;
   /** Asks the engine for the meshes and comb samples of the analysis displays. */
   readonly analysis: AnalysisService;
   private readonly link: EngineLink;
@@ -69,7 +72,10 @@ export class HalfCubeModelImpl implements HalfCubeModel {
     this.opts = options;
     this.analysis = new AnalysisService(link);
     this.document = document instanceof DocumentStore ? document : new DocumentStore(document);
+    // Before ModelSync: after a restart of the engine it must forget what the old one had before the state is sent again.
+    this.meshes = new ModelMeshes(link, this.document, { log: (line) => console.warn(line) });
     this.sync = new ModelSync(link, this.document, {
+      meshes: this.meshes,
       ...(options.clock ? { clock: options.clock } : {}),
       ...(options.displayAccuracy ? { displayAccuracy: options.displayAccuracy } : {}),
     });
@@ -185,6 +191,7 @@ export class HalfCubeModelImpl implements HalfCubeModel {
   dispose(): void {
     this.commandRegistry?.dispose();
     this.sync.dispose();
+    this.meshes.dispose();
   }
 
   /**

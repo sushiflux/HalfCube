@@ -43,8 +43,10 @@ export interface StepUiContext {
   viewBeforeSketch: RefObject<{ editor: unknown; view: ViewState } | null>;
   /** The step selected in the tree or the timeline. */
   selectedStepId: string | null;
-  /** What is selected in the 3D view, read at the moment an action runs. */
+  /** What is selected in the 3D view, read at the moment an action runs; without what lies on mesh bodies, which no function can work on. */
   viewSelectionRef: RefObject<readonly EntityRef[]>;
+  /** The same with the mesh bodies, for what only needs the body and not its faces (deleting it). */
+  fullSelectionRef: RefObject<readonly EntityRef[]>;
   faceLookup: FaceLookup;
   /** Says something in the status line. */
   showStatus: (message: StatusMessage) => void;
@@ -55,7 +57,7 @@ export interface StepUiContext {
    * (a gesture or a dialog is in progress) is ignored. Never throws; true when the command ran.
    */
   runCommand: (id: string, params: Record<string, unknown>, failure: (error: Error, details?: Record<string, unknown>) => Failure) => Promise<boolean>;
-  /** Ends what a new command must not start under: the navigation mode of the bar and the choice of a sketch plane. */
+  /** Ends what a new command must not start under: the navigation mode of the bar, the choice of a sketch plane and what is chosen in the view for an analysis. */
   endModes: () => void;
   /** Selects a step (and a row of the tree) after a command made it. */
   selectStep: (stepId: string, treeRowId: string | null) => void;
@@ -79,6 +81,13 @@ export interface StepCommandUi {
   readonly active: boolean;
   /** The same, read now (for what runs between two renders). */
   isActive: () => boolean;
+  /**
+   * The command only reads the model and holds nothing that could be lost (measuring): undo and the unit of the document stay usable while it runs, and it
+   * ends by itself when the clicks are needed for something else.
+   */
+  readonly readsOnly?: boolean;
+  /** What is picked for the command, for the status line; null or absent: the window says what is selected. */
+  readonly picked?: string | null;
   /** Why the toolbar button cannot start the command right now (null: it can). */
   readonly unavailable: string | null;
   /** Starts the command like its toolbar button does, from what is selected; pressing it again while it asks for an input ends it. */

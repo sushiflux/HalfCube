@@ -16,6 +16,7 @@ let running: Set<number>;
 
 const dialogs: DialogPort = {
   open: async () => picks.shift() ?? null,
+  openMesh: async () => null,
   save: async () => picks.shift() ?? null,
 };
 
@@ -23,7 +24,7 @@ const dialogs: DialogPort = {
 function start(pid: number) {
   running.add(pid);
   const system: SystemPort = { ...nodeSystem, pid: () => pid, isProcessRunning: (other) => running.has(other) };
-  const files = new FileService({ fs: nodeFs, dialogs, system, appName: "HalfCube", maxFileBytes: 1_000_000, log: () => undefined });
+  const files = new FileService({ fs: nodeFs, dialogs, system, appName: "HalfCube", maxFileBytes: 1_000_000, maxMeshBytes: 1_000_000, log: () => undefined });
   const logs: string[] = [];
   const recovery = new RecoveryService({
     fs: nodeRecoveryFs,

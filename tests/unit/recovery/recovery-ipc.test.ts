@@ -119,5 +119,8 @@ describe("parsing", () => {
     expect(parseRecoveryRestore({ id })).toEqual({ id });
     expect(parseRecoveryRestore({ id, token, force: true })).toEqual({ id, token, force: true });
     expect(parseRecoveryRestore({ id, ignoreOriginal: true })).toEqual({ id, ignoreOriginal: true });
+    expect(parseRecoveryRestore({ id, reread: true })).toEqual({ id, reread: true });
+    for (const extra of [{ token }, { token, force: true }, { ignoreOriginal: true }]) expect(() => parseRecoveryRestore({ id, reread: true, ...extra })).toThrow("cannot be combined");
+    expect(() => parseRecoveryRestore({ id, reread: "yes" })).toThrow(TypeError);
   });
 });

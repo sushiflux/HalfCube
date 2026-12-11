@@ -27,8 +27,9 @@ struct SurfaceAnalysis {
 // naming/resolve.hpp: the face of exactly that name or the one piece of it left, otherwise the name is in missingFaces) on a copy of the body without its triangulation,
 // with only the chord deviation and angle of `accuracy`, and evaluates normals and principal curvatures at every mesh
 // vertex. Sign convention of k1 >= k2: positive where the face is convex seen from outside (centre of curvature inside
-// the material), so a boss is positive and a hole negative.
-SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::string>* names, DisplayAccuracy accuracy, const CancelCheck& cancelled);
+// the material), so a boss is positive and a hole negative. Stops with EngineError(cancelled) "<what> was cancelled.".
+SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::string>* names, DisplayAccuracy accuracy, const CancelCheck& cancelled,
+                               const std::string& what);
 
 // One edge to sample: the body it belongs to (for the answer) and the edge itself.
 struct CombEdge {

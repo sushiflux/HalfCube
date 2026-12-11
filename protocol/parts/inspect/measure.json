@@ -1,0 +1,13 @@
+{
+  "$comment": "The measure command. What is measured is never stored, so it has no document types; its request and answer types (MeasureRef ...) live in engine-protocol.json, because a part cannot add types or messages. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "commands": {
+    "inspect.measure": {
+      "doc": "Measures one item, or two items and how they lie to each other, on the bodies of the last model.sync: lengths, areas, volumes, radii and places of each, and for two the shortest distance with its end points, the angle when both are straight or flat, and the distance of their centres when both have one. A distance of 0 means they touch or cross; it never says that bodies overlap (inspect.interference does). Nothing is kept.",
+      "fields": {
+        "a": { "ref": "MeasureRef" },
+        "b": { "ref": "MeasureRef", "optional": true, "doc": "Absent: only a is measured." }
+      },
+      "reply": "measureResult"
+    }
+  }
+}

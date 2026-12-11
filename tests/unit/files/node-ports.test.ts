@@ -12,10 +12,11 @@ let picks: string[];
 
 const dialogs: DialogPort = {
   open: async () => picks.shift() ?? null,
+  openMesh: async () => picks.shift() ?? null,
   save: async () => picks.shift() ?? null,
 };
 
-const make = () => new FileService({ fs: nodeFs, dialogs, system: nodeSystem, appName: "HalfCube", maxFileBytes: 1_000_000, log: () => undefined });
+const make = () => new FileService({ fs: nodeFs, dialogs, system: nodeSystem, appName: "HalfCube", maxFileBytes: 1_000_000, maxMeshBytes: 1_000_000, log: () => undefined });
 
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), "hc-files-"));

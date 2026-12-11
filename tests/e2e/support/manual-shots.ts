@@ -96,6 +96,7 @@ export async function openMain(app: AppUnderTest, cdp: CDPSession, lang: Lang, s
     await app.open(url);
   } else {
     // The same start as app.open, with the document placed in the session storage before the page loads.
+    await app.leave();
     await page.evaluate(
       ([key, text]) => {
         localStorage.clear();

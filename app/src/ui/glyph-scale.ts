@@ -69,6 +69,18 @@ export const accRing = (cx: number, cy: number, r: number, dash?: string): Glyph
   s: { stroke: CA },
 });
 
+// ---- Symbols with fixed colours of their own ----
+// Two symbols leave the single function colour on purpose, each through tokens that are the same in every theme (theme/themes.ts, symbolColours):
+// the overlap symbol paints the strip both bodies share in --c-overlap, and the appearance symbol shows four real paint colours (--c-pal-*), each dab
+// with a thin rim in a darker (in dark mode lighter) tone of its colour (--c-pal-*-rim), so the yellow stays visible on a light surface.
+export const OV = "var(--c-overlap,currentColor)";
+export const PALETTE_COLOURS = ["red", "yellow", "green", "blue"] as const;
+export type PaletteColour = (typeof PALETTE_COLOURS)[number];
+/** The fill of a paint dab. */
+export const palFill = (colour: PaletteColour): string => `var(--c-pal-${colour},currentColor)`;
+/** The thin rim of a paint dab. */
+export const palRim = (colour: PaletteColour): string => `var(--c-pal-${colour}-rim,currentColor)`;
+
 export type CircleRole = "made" | "given" | "help";
 const ROLE_COLOR: Record<CircleRole, string> = { made: FN, given: "currentColor", help: "currentColor" };
 /** An outlined circle in one of the three roles. */

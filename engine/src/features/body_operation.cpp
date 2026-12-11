@@ -1,5 +1,6 @@
 #include "features/body_operation.hpp"
 
+#include "features/combine_many.hpp"
 #include "model/shape_tools.hpp"
 
 #include <set>
@@ -176,6 +177,7 @@ struct TargetResult {
     std::optional<protocol::Problem> problem;
     std::optional<protocol::StepCheck> check;
     bool missed = false;  // cut and intersect: no tool reaches the target
+    bool together = false;  // InTurn::together
 };
 
 CombineParams paramsFor(const BodyOperationParams& p, CombineOp op, const std::string& target, const std::string& toolWhat, const StepContext& ctx) {
@@ -194,33 +196,15 @@ std::string toolWhatOf(const BodyOperationParams& p, std::size_t i, std::size_t 
 }
 
 // Join and cut: the tools one after the other on the running state of the target.
-TargetResult combineInTurn(const model::BodyShape& start, const std::vector<model::BodyShape>& tools, CombineOp op, const std::string& target,
-                           const StepContext& ctx, const BodyOperationParams& p) {
+TargetResult joinOrCut(const model::BodyShape& start, const std::vector<model::BodyShape>& tools, CombineOp op, const std::string& target, const StepContext& ctx,
+                       const BodyOperationParams& p) {
+    InTurn made = combineInTurn(start, tools, op, Misses::Skip, [&](std::size_t i) { return paramsFor(p, op, target, toolWhatOf(p, i, tools.size()), ctx); }, ctx.inTurn());
     TargetResult r;
-    std::optional<model::BodyShape> state;
-    std::optional<protocol::StepCheck> missedCheck;
-    for (std::size_t i = 0; i < tools.size(); ++i) {
-        const CombineParams cp = paramsFor(p, op, target, toolWhatOf(p, i, tools.size()), ctx);
-        CombineOutcome combined = combine(state ? *state : start, tools[i], op, cp);
-        if (combined.problem) {
-            r.problem = std::move(combined.problem);
-            r.check = std::move(combined.check);
-            return r;
-        }
-        if (!combined.body) throw EngineError(protocol::err::kInternal, cp.label + ": the combine gave neither a body nor a problem.");
-        if (op == CombineOp::Cut && combined.unchanged) {
-            missedCheck = std::move(combined.check);
-            continue;
-        }
-        r.check = std::move(combined.check);
-        state = std::move(*combined.body);
-    }
-    if (!state) {
-        r.missed = true;
-        r.check = std::move(missedCheck);
-        return r;
-    }
-    r.body = std::move(state);
+    r.together = made.together;
+    r.missed = !made.body && !made.problem;
+    r.body = std::move(made.body);
+    r.problem = std::move(made.problem);
+    r.check = std::move(made.check);
     return r;
 }
 
@@ -316,7 +300,7 @@ StepOutcome applyBodyOperations(std::vector<model::BodyShape> tools, const BodyO
         const auto state = ctx.body(target);
         if (!state) return failed(missingBodyProblem(ctx, target, p.what));
         TargetResult r = *combineOp == CombineOp::Intersect ? intersectWithAny(state->shape, tools, target, ctx, p)
-                                                             : combineInTurn(state->shape, tools, *combineOp, target, ctx, p);
+                                                             : joinOrCut(state->shape, tools, *combineOp, target, ctx, p);
         if (r.problem) return failed(std::move(*r.problem), std::move(r.check));
         if (r.missed) {
             missed.push_back(target);
@@ -326,6 +310,7 @@ StepOutcome applyBodyOperations(std::vector<model::BodyShape> tools, const BodyO
         if (!r.body) continue;  // intersect: the target lies wholly inside the tools
         if (const auto reach = model::extentBeyondLimit(r.body->shape)) return failed(extentProblem(p.what, target, *reach));
         lastCheck = std::move(r.check);
+        out.together = out.together || r.together;
         changed.emplace_back(target, std::move(*r.body));
     }
     if (changed.empty() && !missed.empty()) {

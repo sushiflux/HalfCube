@@ -1,0 +1,31 @@
+{
+  "$comment": "The interference entry of the document (bodies that overlap) and the command that finds the overlaps. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "InterferenceTarget": {
+      "doc": "The bodies that are checked against each other: every visible body or chosen ones.",
+      "union": { "tag": "kind", "variants": ["AllBodiesSurfaceTarget", "BodyListTarget"] }
+    },
+    "InterferenceAnalysis": {
+      "doc": "Which bodies of the target take up the same space: a list of pairs with the overlap shown as a body of its own in the view. Only a check: nothing is cut, moved or repaired. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "interference" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree." },
+        "target": { "ref": "InterferenceTarget", "doc": "With chosen bodies at least two." },
+        "showTouching": { "type": "boolean", "doc": "Also list the pairs that touch without overlapping." }
+      }
+    }
+  },
+  "commands": {
+    "inspect.interference": {
+      "doc": "Checks bodies of the last model.sync against each other, every pair once: the volume two bodies share, with the mesh of that overlap at the display accuracy of the last model.sync. Pairs whose bounding boxes lie apart are not compared further. Bodies that only touch (a common face, edge or point) share no volume and are no pair of the list.",
+      "fields": {
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of bodies the last model.sync built (otherwise unknown_body), each once and at least two (otherwise bad_message). A mesh body has no solid to compare and is refused with unsuitable_body. More than maxInterferencePairs pairs whose bounding boxes meet are refused with limit_exceeded (interferencePairs) before any pair is computed." },
+        "touching": { "type": "boolean", "default": false, "doc": "Also find the pairs that touch without sharing a volume (interferenceResult.touching); costs a distance query per pair whose bounding boxes meet." }
+      },
+      "reply": "interferenceResult"
+    }
+  },
+  "unionVariants": { "Analysis": ["InterferenceAnalysis"] }
+}

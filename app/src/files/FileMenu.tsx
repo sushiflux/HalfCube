@@ -137,7 +137,7 @@ export function FileMenu({ availability, onRun }: FileMenuProps) {
                 )}
               >
                 {t(entry.label)}
-                <span className="mono ml-auto pl-7 text-xs font-medium text-muted">{t(entry.shortcut)}</span>
+                {entry.shortcut === null ? null : <span className="mono ml-auto pl-7 text-xs font-medium text-muted">{t(entry.shortcut)}</span>}
               </button>
             </div>
           ))}

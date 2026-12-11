@@ -1,87 +1,43 @@
-// The analysis entries of the document (zebra, curvature map, curvature comb): their defaults and every edit of them (create, rename,
-// change settings or target, show and hide, delete), each one undo step through the store, like the saved views. The engine never
-// reads the entries; model.sync ignores a commit that changes only them.
+// The analysis entries of the document: every edit of them (create, rename, change settings or target, show and hide, delete), each one undo
+// step through the store, like the saved views. What differs between the kinds (defaults, setting names, targets) comes from their rules
+// (analyses/<kind>/rules.ts). The engine never reads the entries; model.sync ignores a commit that changes only them.
 //
 // An edit that cannot be made is refused and nothing is committed (a result with ok false and the reason, never a throw), so a
 // window can show the reason at the right field. The target of an entry is checked against the document: a component, body or
-// sketch step it names must exist (see analysis-targets.ts for what happens when one is deleted later). The rule "per body only one
-// zebra or curvature map shows its colours" is applied in the same undo step as the edit that causes the conflict: the entry that is
+// sketch step it names must exist (see analysis-targets.ts for what happens when one is deleted later). The rules "per body only
+// one entry shows its colours" and "one cut at a time" are applied in the same undo step as the edit that causes the conflict: the entry that is
 // shown, created or retargeted last keeps its eye, the entries it displaces lose theirs (listed in `hidden` of the result).
+import { rulesOf } from "../analyses/rules.ts";
+import type { AnalysisKind, AnalysisOf, AnalysisTarget, SettingsOf } from "../analyses/types.ts";
 import { analysesOf, analysisIssues, analysisNameIssue, MAX_ANALYSES, MAX_ANALYSIS_NAME_LENGTH } from "./analysis-rules.ts";
-import { entriesToHideWhenShowing, isSurfaceTarget } from "./analysis-targets.ts";
+import { entriesToHideWhenShowing } from "./analysis-targets.ts";
 import type { DocumentStore } from "./store.ts";
-import type { Analysis, CombTarget, CurvatureCombAnalysis, CurvatureMapAnalysis, CurvatureRange, HalfCubeDocument, SurfaceTarget, ZebraAnalysis } from "./types.ts";
+import type { Analysis, HalfCubeDocument, SurfaceTarget } from "./types.ts";
 import { analysisSchemaProblems } from "./validate.ts";
 
-type Settings<A extends Analysis> = Omit<A, "id" | "kind" | "name" | "visible" | "target">;
-export type ZebraSettings = Settings<ZebraAnalysis>;
-export type CurvatureMapSettings = Settings<CurvatureMapAnalysis>;
-export type CombSettings = Settings<CurvatureCombAnalysis>;
-type SettingsOf<K extends Analysis["kind"]> = Settings<Extract<Analysis, { kind: K }>>;
-
-/** Zebra: horizontal stripes 14 degrees apart, fixed to the environment, cut at least "fine", body edges drawn over them. */
-export const ZEBRA_DEFAULTS: Readonly<ZebraSettings> = { direction: "horizontal", spacing: 14, fixedTo: "environment", accuracy: "fine", showEdges: true };
-
-/** The manual range a new curvature map starts with (and keeps while the mode is auto): symmetric around 0, in 1/mm. */
-export const DEFAULT_CURVATURE_RANGE: Readonly<CurvatureRange> = { mode: "auto", min: -0.1, max: 0.1 };
-
-/**
- * The manual range a kind starts with: ±0.1 1/mm for the mean and the maximum curvature, ±0.01 1/mm^2 for the Gaussian one (a product
- * of two curvatures is much smaller than they are). The sequential maximum curvature uses only the part above 0 of it.
- */
-export const DEFAULT_MANUAL_BOUND: Readonly<Record<CurvatureMapAnalysis["curvature"], number>> = { gaussian: 0.01, mean: 0.1, max: 0.1 };
-
-/** The range of the defaults of a kind, with the mode kept as given. */
-export const defaultRangeFor = (curvature: CurvatureMapAnalysis["curvature"], mode: CurvatureRange["mode"] = "auto"): CurvatureRange => ({
-  mode,
-  min: -DEFAULT_MANUAL_BOUND[curvature],
-  max: DEFAULT_MANUAL_BOUND[curvature],
-});
-
-/**
- * The settings patch for choosing another curvature kind on a map. A range that still is the default of the current kind was never
- * touched by the user: it gets the default of the new kind (the Gaussian curvature is in 1/mm^2, the others in 1/mm, so ±0.1 and ±0.01),
- * the mode is kept. A range the user changed stays as typed, whatever the kind. The same kind gives an empty patch.
- */
-export function curvatureKindPatch(entry: CurvatureMapAnalysis, next: CurvatureMapAnalysis["curvature"]): Partial<CurvatureMapSettings> {
-  if (next === entry.curvature) return {};
-  const current = defaultRangeFor(entry.curvature, entry.range.mode);
-  const untouched = entry.range.min === current.min && entry.range.max === current.max;
-  return untouched ? { curvature: next, range: defaultRangeFor(next, entry.range.mode) } : { curvature: next };
-}
-
-/** Curvature map: mean curvature (the Gaussian one is 0 on every plane and cylinder), automatic range, fine, edges drawn. */
-export const CURVATURE_MAP_DEFAULTS: Readonly<CurvatureMapSettings> = { curvature: "mean", range: DEFAULT_CURVATURE_RANGE, accuracy: "fine", showEdges: true };
-
-/** Curvature comb: 100 teeth, tooth length 20 mm per 1/mm, the envelope drawn, teeth outside. */
-export const COMB_DEFAULTS: Readonly<CombSettings> = { teeth: 100, lengthScale: 20, envelope: true, side: "outside" };
+// The start values of the settings live with the kinds; the names stay importable from here.
+export { COMB_DEFAULTS, type CombSettings } from "../analyses/curvatureComb/rules.ts";
+export { CURVATURE_MAP_DEFAULTS, curvatureKindPatch, DEFAULT_CURVATURE_RANGE, DEFAULT_MANUAL_BOUND, defaultRangeFor, type CurvatureMapSettings } from "../analyses/curvatureMap/rules.ts";
+export { ZEBRA_DEFAULTS, type ZebraSettings } from "../analyses/zebra/rules.ts";
 
 /** A fresh copy of the default settings of a kind (nothing is shared with the constants, so an edit can never change them). */
-export function defaultSettings<K extends Analysis["kind"]>(kind: K): SettingsOf<K>;
-export function defaultSettings(kind: Analysis["kind"]): ZebraSettings | CurvatureMapSettings | CombSettings {
-  if (kind === "zebra") return { ...ZEBRA_DEFAULTS };
-  if (kind === "curvatureMap") return { ...CURVATURE_MAP_DEFAULTS, range: { ...CURVATURE_MAP_DEFAULTS.range } };
-  return { ...COMB_DEFAULTS };
+export function defaultSettings<K extends AnalysisKind>(kind: K): SettingsOf<K> {
+  return rulesOf(kind).defaults() as SettingsOf<K>;
 }
 
-/** The target a new zebra or curvature map starts with: the component the user works in (the entry then keeps it, see E93). */
+/** The target a new zebra or curvature map starts with: the component the user works in (the entry then keeps it). */
 export const defaultSurfaceTarget = (activeComponent: string): SurfaceTarget => ({ kind: "component", component: activeComponent });
 
-/** The setting names of each kind, which the settings patch is checked against. */
-const SETTING_KEYS: Readonly<Record<Analysis["kind"], readonly string[]>> = {
-  zebra: Object.keys(ZEBRA_DEFAULTS),
-  curvatureMap: Object.keys(CURVATURE_MAP_DEFAULTS),
-  curvatureComb: Object.keys(COMB_DEFAULTS),
-};
+/** The setting names of a kind, which the settings patch is checked against. */
+const settingKeys = (kind: AnalysisKind): readonly string[] => Object.keys(rulesOf(kind).defaults());
 
 /** What a new entry is made of. name is what the user sees (the window builds it with nextAnalysisName); settings fill in over the defaults. */
-export type NewAnalysis =
-  | { kind: "zebra"; name: string; target: SurfaceTarget; settings?: Partial<ZebraSettings>; visible?: boolean }
-  | { kind: "curvatureMap"; name: string; target: SurfaceTarget; settings?: Partial<CurvatureMapSettings>; visible?: boolean }
-  | { kind: "curvatureComb"; name: string; target: CombTarget; settings?: Partial<CombSettings>; visible?: boolean };
+export type NewAnalysis = {
+  [K in AnalysisKind]: { kind: K; name: string; target: AnalysisOf<K>["target"]; settings?: Partial<SettingsOf<K>>; visible?: boolean };
+}[AnalysisKind];
 
 /** A change of settings: only the fields named change; a range is replaced as a whole. The names must belong to the entry's kind. */
-export type AnalysisSettingsPatch = Partial<ZebraSettings> | Partial<CurvatureMapSettings> | Partial<CombSettings>;
+export type AnalysisSettingsPatch = { [K in AnalysisKind]: Partial<SettingsOf<K>> }[AnalysisKind];
 
 /**
  * Why an edit was refused (nothing was committed): the name is not allowed, the target is wrong or does not exist, a setting is out of
@@ -102,7 +58,7 @@ export interface AnalysisEdited {
   ok: true;
   analysis: Analysis;
   changed: boolean;
-  /** Ids of the zebra and curvature map entries that were hidden in the same undo step because they covered a body this entry colours. */
+  /** Ids of the entries that were hidden in the same undo step because this one displaces them (they colour a body it colours, or they are the other cut). */
   hidden: string[];
 }
 
@@ -170,16 +126,20 @@ export function createAnalysis(store: DocumentStore, input: NewAnalysis): { ok: 
 }
 
 function entryOf(id: string, input: NewAnalysis): Analysis {
-  const base = { id, name: input.name.trim(), visible: input.visible ?? true };
-  if (input.kind === "zebra") return { ...base, kind: "zebra", target: input.target, ...defaultSettings("zebra"), ...input.settings };
-  if (input.kind === "curvatureMap") return { ...base, kind: "curvatureMap", target: input.target, ...defaultSettings("curvatureMap"), ...input.settings };
-  return { ...base, kind: "curvatureComb", target: input.target, ...defaultSettings("curvatureComb"), ...input.settings };
+  const base = { id, kind: input.kind, name: input.name.trim(), visible: input.visible ?? true, target: input.target };
+  // The parts belong together by the type of the input; invalidEntry checks the whole against the schema.
+  return { ...base, ...defaultSettings(input.kind), ...input.settings } as Analysis;
 }
 
-const unknownSettings = (kind: Analysis["kind"], settings: object | undefined): string[] =>
-  Object.keys(settings ?? {})
-    .filter((k) => !SETTING_KEYS[kind].includes(k))
-    .map((k) => `analysis.${k} is not a setting of a ${kind} entry (it has ${SETTING_KEYS[kind].join(", ")}).`);
+function unknownSettings(kind: AnalysisKind, settings: object | undefined): string[] {
+  const known = settingKeys(kind);
+  return Object.keys(settings ?? {})
+    .filter((k) => !known.includes(k))
+    .map((k) => `analysis.${k} is not a setting of a ${kind} entry (it has ${known.join(", ")}).`);
+}
+
+/** "component, allBodies or faces": the target kinds of an entry as a message lists them. */
+const orList = (words: readonly string[]): string => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]!}`);
 
 /** Gives an entry another name (trimmed). The same name changes nothing: no undo step. */
 export function renameAnalysis(store: DocumentStore, id: string, name: string): AnalysisEdited | Failure<"invalid_name" | "not_found"> {
@@ -218,18 +178,17 @@ export function updateAnalysisSettings(store: DocumentStore, id: string, patch: 
 }
 
 /**
- * Points an entry at another target (one undo step). The target must be of the entry's kind (faces and component for a zebra or a
- * map, edges and sketch curves for a comb) and exist in the document. A visible zebra or map that now covers bodies another visible
+ * Points an entry at another target (one undo step). The target must be one the entry's kind can have (faces and component for a zebra
+ * or a map, edges and sketch curves for a comb) and exist in the document. A visible zebra or map that now covers bodies another visible
  * one colours takes them over (the other loses its eye, see `hidden`).
  */
-export function setAnalysisTarget(store: DocumentStore, id: string, target: SurfaceTarget | CombTarget): AnalysisEdited | Failure<"invalid_target" | "not_found"> {
+export function setAnalysisTarget(store: DocumentStore, id: string, target: AnalysisTarget): AnalysisEdited | Failure<"invalid_target" | "not_found"> {
   const doc = store.getSnapshot();
   const entry = findIn(doc, id);
   if (!entry) return { ok: false, reason: "not_found", id };
-  const wantsSurface = entry.kind !== "curvatureComb";
-  if (isSurfaceTarget(target) !== wantsSurface) {
-    const allowed = wantsSurface ? "component, allBodies or faces" : "edges, sketchCurves or sketch";
-    return { ok: false, reason: "invalid_target", problems: [`analysis.target of a ${entry.kind} entry must be ${allowed}, got "${target.kind}".`] };
+  const allowed = rulesOf(entry.kind).targets.kinds;
+  if (!allowed.includes(target.kind)) {
+    return { ok: false, reason: "invalid_target", problems: [`analysis.target of a ${entry.kind} entry must be ${orList(allowed)}, got "${target.kind}".`] };
   }
   if (sameValue(entry.target, target)) return { ok: true, analysis: entry, changed: false, hidden: [] };
   const next = { ...entry, target } as Analysis;

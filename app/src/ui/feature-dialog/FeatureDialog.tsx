@@ -36,6 +36,8 @@ export interface FeatureDialogProps {
   fields: readonly FieldSpec[];
   /** The message under the fields: its hint while all is well, the problem otherwise. */
   message: DialogMessage;
+  /** How many lines of room the message keeps from the start (the texts of messageReserve are to fit in them); default two. */
+  messageLines?: 1 | 2;
   /** The id of the field the message sits under; absent: under the last field. */
   messageAfter?: string;
   /**
@@ -58,6 +60,8 @@ export interface FeatureDialogProps {
   /** Words of the kind where they differ from the frame's ("OK" and "Abbrechen"). */
   cancelLabel?: string;
   confirmLabel?: string;
+  /** Something under the rows of the fields, inside the same scrolling area (a list with a preview of the chosen entry); it brings its own keyboard and test ids. */
+  below?: ReactNode;
 }
 
 /** The control of a field with a name on its left. */
@@ -142,6 +146,7 @@ export function FeatureDialog({
   message,
   messageAfter,
   messageReserve,
+  messageLines = 2,
   focusKey,
   canConfirm,
   confirming,
@@ -151,6 +156,7 @@ export function FeatureDialog({
   mode,
   cancelLabel,
   confirmLabel,
+  below,
 }: FeatureDialogProps) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
@@ -211,20 +217,21 @@ export function FeatureDialog({
 
         {/* The overlay scroll area spans the window's width (negative margin, equal padding), so its thumb sits at the window's edge, not on the fields. */}
         {/* 3 px of room above the first row (taken back by the negative margin): the ring of an active pick field is an outline outside the field and would be cut by the scroll area. */}
-        <ScrollArea className="-mx-3.5 -mt-[3px] flex min-h-0 flex-col" viewportClassName="px-3.5 pt-[3px]">
+        {/* The area is a flex column and its viewport takes the height the window leaves (a percentage height does not resolve here, the window's own height is not fixed), so a window that is too short scrolls instead of clipping. */}
+        <ScrollArea className="-mx-3.5 -mt-[3px] flex min-h-0 flex-col" viewportClassName="min-h-0 flex-1 px-3.5 pt-[3px]">
         {fields.map((field) => (
           <Fragment key={field.id}>
             <Row field={field} input={input} api={api} hint={hint} />
             {field.id === messageAt ? (
               // One grid cell: the message and, invisible and in the same cell, every candidate, so the cell is as tall as the longest.
-              <div className="mb-2.5 -mt-1 grid">
+              <div className={cx("-mt-1 grid", messageLines === 1 ? "mb-0" : "mb-2.5")}>
                 <p
                   id={hint}
                   data-testid={hint}
                   data-invalid={said.problem || undefined}
                   data-source={lost ? "lost" : undefined}
                   aria-live="polite"
-                  className={cx("col-start-1 row-start-1 min-h-[34px] text-[12px] leading-[1.35]", said.problem ? "text-error" : "text-muted")}
+                  className={cx("col-start-1 row-start-1 text-[12px] leading-[1.35]", messageLines === 1 ? "min-h-[17px]" : "min-h-[34px]", said.problem ? "text-error" : "text-muted")}
                 >
                   {said.text}
                 </p>
@@ -235,6 +242,7 @@ export function FeatureDialog({
             ) : null}
           </Fragment>
         ))}
+        {below}
         </ScrollArea>
 
         <div className="mt-3 flex shrink-0 justify-end gap-2">

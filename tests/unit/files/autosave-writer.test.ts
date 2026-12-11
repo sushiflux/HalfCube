@@ -5,8 +5,9 @@ import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
 import { MAX_HISTORY_BYTES, MAX_THUMBNAIL_BYTES, PAYLOAD_ALIGNMENT } from "../../../app/src/engine/generated/protocol.ts";
 import { createRecoveryWriter, newRecoveryId } from "../../../app/src/files/autosave-writer.ts";
-import { packDocument } from "../../../app/src/files/pack.ts";
+import { MeshFileMissing, packDocument } from "../../../app/src/files/pack.ts";
 import type { FileError, RecoveryBridge } from "../../../app/src/files/types.ts";
+import { meshDocument, meshStep, sum } from "../model/mesh-fixture.ts";
 
 const doc = createEmptyDocument({ rootName: "Root", documentId: "00000000-0000-4000-8000-000000000001" });
 
@@ -55,6 +56,26 @@ describe("packDocument", () => {
     expect(thumbnail.offset).toBeGreaterThanOrEqual(history.byteLength);
     expect(thumbnail.offset - history.byteLength).toBeLessThan(PAYLOAD_ALIGNMENT);
     expect([...new Uint8Array(sent[0]?.payload ?? new ArrayBuffer(0)).slice(thumbnail.offset)]).toEqual([...png]);
+  });
+
+  it("sends the mesh files the document names along, each once, at aligned places", async () => {
+    const { client, sent } = fakeClient(new Uint8Array([1]));
+    const files = new Map([[sum("a"), new Uint8Array([1, 2, 3])], [sum("b"), new Uint8Array([4, 5])], [sum("c"), new Uint8Array([6])]]);
+    await packDocument(client, meshDocument([meshStep("f1", sum("b")), meshStep("f2", sum("a")), meshStep("f3", sum("b"), { format: "obj" })]), new Uint8Array([9]), (c) => files.get(c));
+    const meshes = sent[0]?.command.meshes as { checksum: string; data: { offset: number; byteLength: number } }[];
+    expect(meshes.map((m) => m.checksum)).toEqual([sum("b"), sum("a")]);
+    for (const m of meshes) {
+      expect(m.data.offset % PAYLOAD_ALIGNMENT).toBe(0);
+      expect([...new Uint8Array(sent[0]!.payload!, m.data.offset, m.data.byteLength)]).toEqual([...files.get(m.checksum)!]);
+    }
+  });
+
+  it("a document whose mesh file is not there is not packed, and the steps are named", async () => {
+    const { client, sent } = fakeClient(new Uint8Array([1]));
+    const error = await packDocument(client, meshDocument([meshStep("f1", sum("a")), meshStep("f2", sum("b")), meshStep("f3", sum("a"))]), undefined, (c) => (c === sum("b") ? new Uint8Array([1]) : undefined)).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(MeshFileMissing);
+    expect((error as MeshFileMissing).steps).toEqual(["Netz f1", "Netz f3"]);
+    expect(sent).toHaveLength(0);
   });
 
   it("reads the container at the offset the engine names", async () => {
@@ -108,7 +129,7 @@ describe("createRecoveryWriter", () => {
   it("packs the document and writes it under the document id with the current token", async () => {
     const t = setup();
     t.setToken("a".repeat(32));
-    expect(await t.writer.write()).toEqual({ ok: true });
+    expect(await t.writer.write()).toEqual({ ok: true, bytes: doc.documentId.length });
     expect(t.recovery.write).toHaveBeenCalledWith({ id: "doc-writer-0001", displayName: "Unbenannt", token: "a".repeat(32), bytes: new TextEncoder().encode(doc.documentId) });
   });
 
@@ -132,7 +153,7 @@ describe("createRecoveryWriter", () => {
     const pending = slow.write();
     current = later; // an edit while the engine packs
     finishPack();
-    expect(await pending).toEqual({ ok: true });
+    expect(await pending).toEqual({ ok: true, bytes: 1 });
     expect(packed).toEqual([doc]);
   });
 

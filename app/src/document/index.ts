@@ -77,8 +77,35 @@ export {
 export type { LengthUnitInfo } from "./units.ts";
 export { MAX_PARAMETER_NAME_LENGTH, addParameter, parameterNameError, removeParameter, renameParameter, setParameterValue } from "./parameters.ts";
 export type { ParameterNameError, ParameterResult, RemoveResult } from "./parameters.ts";
-export { changeDocumentSettings } from "./settings.ts";
-export type { SettingsPatch, SettingsResult } from "./settings.ts";
+export { DEFAULT_MASS_UNIT, MASS_UNITS, changeDocumentSettings, isMassUnit, massUnitOf } from "./settings.ts";
+export type { MassUnit, SettingsPatch, SettingsResult } from "./settings.ts";
+export {
+  MAX_MATERIAL_DENSITY,
+  addAppearance,
+  addMaterial,
+  appearanceUsage,
+  appearancesOf,
+  deleteAppearance,
+  deleteMaterial,
+  findAppearance,
+  findMaterial,
+  isDensity,
+  isHexColour,
+  materialUsage,
+  materialsOf,
+  materialsProblems,
+  setBodyAppearance,
+  setBodyMaterial,
+  setFaceAppearances,
+  updateAppearance,
+  updateMaterial,
+  withBodyAppearance,
+  withBodyMaterial,
+  withFaceAppearances,
+  withoutAppearance,
+  withoutMaterial,
+} from "./materials.ts";
+export type { AppearanceInput, AppearancePatch, AssignResult, DeleteResult, EditField, EntryResult, MaterialInput, MaterialPatch, MaterialTargets } from "./materials.ts";
 export { MAX_NAMED_VIEWS, VIEW_KEYS, nextFreeKey, nextViewName, VIEW_KEY_ORDER, isViewKey, poseProblems, samePose, saveViewOnKey, viewOnKey, viewProblems, viewsOf } from "./views.ts";
 export type { SaveViewOptions, SaveViewResult, ViewKey } from "./views.ts";
 export { cameraLooksAlong, sameStartView, setStartView, startViewOf, startViewOfCamera, startViewProblems } from "./start-view.ts";
@@ -132,13 +159,15 @@ export {
   isColouring,
   isStructuralGap,
   isSurfaceTarget,
+  meshBodyIds,
   pruneAnalyses,
+  resolveBodiesTarget,
   resolveCombTarget,
   resolveSurfaceTarget,
   sketchStepOf,
   targetGaps,
 } from "./analysis-targets.ts";
-export type { PruneResult, ResolveOptions, ResolvedCombTarget, ResolvedSurfaceTarget, SketchCurveRef, TargetGap } from "./analysis-targets.ts";
+export type { PruneResult, ResolveOptions, ResolvedBodiesTarget, ResolvedCombTarget, ResolvedSurfaceTarget, SketchCurveRef, TargetGap } from "./analysis-targets.ts";
 export {
   COMB_DEFAULTS,
   CURVATURE_MAP_DEFAULTS,

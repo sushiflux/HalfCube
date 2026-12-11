@@ -3,12 +3,12 @@
 // carry their own colours.
 
 /** Colour tokens of one theme in one mode. */
-export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","constraintAccent","projected","profileFill","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error","warning"] as const;
+export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","constraintAccent","projected","profileFill","bodyEdge","silhouette","hiddenEdge","isocurveU","isocurveV","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error","warning"] as const;
 export type ColourTokenName = (typeof colourTokenNames)[number];
 export type ColourTokens = Record<ColourTokenName, string>;
 
 /** Line types that carry a weight (px at the 1600 x 900 design size) and a dash pattern ("" = solid). */
-export const lineTypeNames = ["sketchUnder","sketchFull","sketchOver","construction","centre","dimLine","constraint","projected","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error"] as const;
+export const lineTypeNames = ["sketchUnder","sketchFull","sketchOver","construction","centre","dimLine","constraint","projected","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error","isocurveU","isocurveV"] as const;
 export type LineTypeName = (typeof lineTypeNames)[number];
 
 /**
@@ -271,6 +271,41 @@ export const wordmarkColours: Record<Mode, { half: string; cube: string }> = {
   dark: { half: "#ffffff", cube: "#4cd1e0" },
 };
 
+/**
+ * Fixed colours of the symbols that need colours of their own. They are the same in every theme and only follow light or dark (like the
+ * wordmark), reach the UI as custom properties (css.ts) and are used by the symbols in ui/glyphs/ only:
+ * - pal*: the four paint dabs of the appearance symbol (red, yellow, green, blue) and, per dab, the thin rim that keeps it visible on
+ *   every surface (the yellow alone would vanish on a light one);
+ * - overlap: the shared strip of the overlap symbol, a red that stays 3:1 clear of the toolbar, its hover and selected surfaces and the
+ *   background in every theme (a dark red in light mode, a light one in dark mode, so it also differs by lightness for colour-blind users).
+ */
+export const symbolColourNames = ["palRed", "palYellow", "palGreen", "palBlue", "palRedRim", "palYellowRim", "palGreenRim", "palBlueRim", "overlap"] as const;
+export type SymbolColourName = (typeof symbolColourNames)[number];
+export const symbolColours: Record<Mode, Record<SymbolColourName, string>> = {
+  light: {
+    palRed: "#d8281f",
+    palYellow: "#ffc400",
+    palGreen: "#1fab54",
+    palBlue: "#1b4fbf",
+    palRedRim: "#a3150e",
+    palYellowRim: "#7a5000",
+    palGreenRim: "#0b6b31",
+    palBlueRim: "#123a94",
+    overlap: "#b3261e",
+  },
+  dark: {
+    palRed: "#ff5a4e",
+    palYellow: "#ffd12e",
+    palGreen: "#34c46b",
+    palBlue: "#3b78ea",
+    palRedRim: "#ff9a90",
+    palYellowRim: "#ffe27a",
+    palGreenRim: "#7fe0a3",
+    palBlueRim: "#8fbaff",
+    overlap: "#ff8c7e",
+  },
+};
+
 export const defaultThemeKey: ThemeKey = "praezision";
 
 export const themes: readonly Theme[] = [
@@ -280,7 +315,7 @@ export const themes: readonly Theme[] = [
     isDefault: true,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -293,6 +328,8 @@ export const themes: readonly Theme[] = [
       bodyEdge: "",
       silhouette: "",
       hiddenEdge: "5 4",
+      isocurveU: "",
+      isocurveV: "",
       gridMajor: "",
       gridMinor: "",
       axisX: "",
@@ -347,6 +384,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#2b3a48",
         silhouette: "#2b3a48",
         hiddenEdge: "#526170",
+        isocurveU: "#0a56b5",
+        isocurveV: "#8c3006",
         gridMajor: "#49525b",
         gridMinor: "#55606a",
         axisX: "#c8431f",
@@ -399,6 +438,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#b9c9d6",
         silhouette: "#b9c9d6",
         hiddenEdge: "#b2bec9",
+        isocurveU: "#a9d2ff",
+        isocurveV: "#ffbe8a",
         gridMajor: "#6c7c8b",
         gridMinor: "#6c7c8b",
         axisX: "#ff7a59",
@@ -419,7 +460,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -432,6 +473,8 @@ export const themes: readonly Theme[] = [
       bodyEdge: "",
       silhouette: "",
       hiddenEdge: "5 4",
+      isocurveU: "",
+      isocurveV: "",
       gridMajor: "",
       gridMinor: "",
       axisX: "",
@@ -486,6 +529,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#0e3450",
         silhouette: "#0e3450",
         hiddenEdge: "#3f6a80",
+        isocurveU: "#0a56b5",
+        isocurveV: "#a63b08",
         gridMajor: "#465861",
         gridMinor: "#526671",
         axisX: "#c4283a",
@@ -538,6 +583,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#c9f4fa",
         silhouette: "#c9f4fa",
         hiddenEdge: "#9bb7c1",
+        isocurveU: "#8cc2ff",
+        isocurveV: "#ffac6b",
         gridMajor: "#5f7f8c",
         gridMinor: "#5f7f8c",
         axisX: "#ff7a85",
@@ -558,7 +605,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -571,6 +618,8 @@ export const themes: readonly Theme[] = [
       bodyEdge: "",
       silhouette: "",
       hiddenEdge: "5 4",
+      isocurveU: "",
+      isocurveV: "",
       gridMajor: "",
       gridMinor: "",
       axisX: "",
@@ -625,6 +674,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#232328",
         silhouette: "#232328",
         hiddenEdge: "#51515a",
+        isocurveU: "#084a9c",
+        isocurveV: "#732805",
         gridMajor: "#4a4a50",
         gridMinor: "#57575d",
         axisX: "#c8402a",
@@ -677,6 +728,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#d4d4da",
         silhouette: "#d4d4da",
         hiddenEdge: "#b1b1b7",
+        isocurveU: "#8cc2ff",
+        isocurveV: "#ffac6b",
         gridMajor: "#6d6d77",
         gridMinor: "#6d6d77",
         axisX: "#ff7b5c",
@@ -697,7 +750,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.2, hiddenEdge: 1.1, gridMajor: 0.9, gridMinor: 0.5, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.2, hiddenEdge: 1.1, gridMajor: 0.9, gridMinor: 0.5, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -710,6 +763,8 @@ export const themes: readonly Theme[] = [
       bodyEdge: "",
       silhouette: "",
       hiddenEdge: "5 4",
+      isocurveU: "",
+      isocurveV: "",
       gridMajor: "",
       gridMinor: "",
       axisX: "",
@@ -764,6 +819,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#0c2340",
         silhouette: "#0c2340",
         hiddenEdge: "#446185",
+        isocurveU: "#0a56b5",
+        isocurveV: "#8c3006",
         gridMajor: "#3b536e",
         gridMinor: "#456180",
         axisX: "#c2410c",
@@ -816,6 +873,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#ffffff",
         silhouette: "#e6f1ff",
         hiddenEdge: "#95bce2",
+        isocurveU: "#a9d2ff",
+        isocurveV: "#ffac6b",
         gridMajor: "#4f86bd",
         gridMinor: "#4f86bd",
         axisX: "#ff9a85",
@@ -836,7 +895,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: true,
     colourSafe: false,
-    weights: { sketchUnder: 2.4, sketchFull: 2.4, sketchOver: 3.2, construction: 2, centre: 2, dimLine: 1.8, constraint: 2, projected: 2.2, bodyEdge: 2.4, silhouette: 1.8, hiddenEdge: 1.8, gridMajor: 1.4, gridMinor: 1, axisX: 2.4, axisY: 2.4, axisZ: 2.4, plane: 1.5, datum: 2.2, selection: 4.5, hover: 3.4, error: 4.5 },
+    weights: { sketchUnder: 2.4, sketchFull: 2.4, sketchOver: 3.2, construction: 2, centre: 2, dimLine: 1.8, constraint: 2, projected: 2.2, bodyEdge: 2.4, silhouette: 1.8, hiddenEdge: 1.8, gridMajor: 1.4, gridMinor: 1, axisX: 2.4, axisY: 2.4, axisZ: 2.4, plane: 1.5, datum: 2.2, selection: 4.5, hover: 3.4, error: 4.5, isocurveU: 1.6, isocurveV: 1.6 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -849,6 +908,8 @@ export const themes: readonly Theme[] = [
       bodyEdge: "",
       silhouette: "",
       hiddenEdge: "5 4",
+      isocurveU: "",
+      isocurveV: "",
       gridMajor: "",
       gridMinor: "",
       axisX: "",
@@ -903,6 +964,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#000000",
         silhouette: "#000000",
         hiddenEdge: "#3c3c3c",
+        isocurveU: "#052c60",
+        isocurveV: "#5a1f04",
         gridMajor: "#404040",
         gridMinor: "#4d4d4d",
         axisX: "#b00000",
@@ -955,6 +1018,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#ffffff",
         silhouette: "#ffffff",
         hiddenEdge: "#d0d0d0",
+        isocurveU: "#c4e0ff",
+        isocurveV: "#ffd0a8",
         gridMajor: "#8a8a8a",
         gridMinor: "#7a7a7a",
         axisX: "#ff6b6b",
@@ -975,7 +1040,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: true,
-    weights: { sketchUnder: 2, sketchFull: 2, sketchOver: 3.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3.6, hover: 2.6, error: 3.6 },
+    weights: { sketchUnder: 2, sketchFull: 2, sketchOver: 3.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3.6, hover: 2.6, error: 3.6, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -988,6 +1053,8 @@ export const themes: readonly Theme[] = [
       bodyEdge: "",
       silhouette: "",
       hiddenEdge: "5 4",
+      isocurveU: "",
+      isocurveV: "",
       gridMajor: "",
       gridMinor: "",
       axisX: "",
@@ -1042,6 +1109,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#1a1a1a",
         silhouette: "#1a1a1a",
         hiddenEdge: "#555e6b",
+        isocurveU: "#0a56b5",
+        isocurveV: "#8c3006",
         gridMajor: "#4c535c",
         gridMinor: "#59616c",
         axisX: "#b37c00",
@@ -1094,6 +1163,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#e6ebf0",
         silhouette: "#e6ebf0",
         hiddenEdge: "#a3b0c0",
+        isocurveU: "#6fb1ff",
+        isocurveV: "#ff9a4d",
         gridMajor: "#6b7888",
         gridMinor: "#6b7888",
         axisX: "#ffb81a",
@@ -1114,7 +1185,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 2.8, hover: 2.2, error: 3 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 2.8, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -1127,6 +1198,8 @@ export const themes: readonly Theme[] = [
       bodyEdge: "",
       silhouette: "",
       hiddenEdge: "5 4",
+      isocurveU: "",
+      isocurveV: "",
       gridMajor: "",
       gridMinor: "",
       axisX: "",
@@ -1181,6 +1254,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#232b3a",
         silhouette: "#232b3a",
         hiddenEdge: "#485367",
+        isocurveU: "#084a9c",
+        isocurveV: "#732805",
         gridMajor: "#3f4754",
         gridMinor: "#4a5362",
         axisX: "#a63a35",
@@ -1233,6 +1308,8 @@ export const themes: readonly Theme[] = [
         bodyEdge: "#aeb8c8",
         silhouette: "#aeb8c8",
         hiddenEdge: "#838fa2",
+        isocurveU: "#6fb1ff",
+        isocurveV: "#ff9a4d",
         gridMajor: "#5d6980",
         gridMinor: "#5d6980",
         axisX: "#d9807a",

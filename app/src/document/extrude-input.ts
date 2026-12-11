@@ -73,12 +73,13 @@ function stepsBefore(doc: PlaceDoc, featureId: string | null): { step: Feature; 
 
 /**
  * The bodies a step at this place may use as its face body, join target or tool body: those created by the steps before it, in timeline
- * order, without those a step before it ended (a combine's tools, the bodies of a remove) while that step is built (see stepsBefore).
+ * order, without those a step before it ended (a combine's tools, the bodies of a remove) while that step is built (see stepsBefore), and
+ * without mesh bodies: they are triangles without exact faces, and no step can work on them.
  */
 export function bodiesBefore(doc: PlaceDoc, featureId: string | null): string[] {
   let out: string[] = [];
-  for (const { made, ended } of stepsBefore(doc, featureId)) {
-    out.push(...made);
+  for (const { step, made, ended } of stepsBefore(doc, featureId)) {
+    if (step.type !== "meshImport") out.push(...made);
     if (ended.length > 0) out = out.filter((body) => !ended.includes(body));
   }
   return out;

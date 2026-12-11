@@ -93,6 +93,7 @@ const texts: SketchTexts<"invalid"> = {
       curvatureSelf: "A curve cannot be joined to itself with curvature continuity.",
       polygonChain: "A polygon needs at least three lines that form a closed chain in order.",
       polygonCircle: "The first element of a polygon is the circle its corners lie on.",
+      projectMesh: "A mesh body cannot be projected: it is made of triangles and has no exact edges and faces.",
       projectLate: "This body is only made after the sketch in the timeline. Only what is there before the sketch can be projected.",
       projectNothing: "This brings nothing new into the sketch: it does not meet the sketch plane or is in the sketch already.",
       unlinkNotLinked: "Only projected geometry can be unlinked. The edges of the face the sketch lies on belong to the sketch plane.",

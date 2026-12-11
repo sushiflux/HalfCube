@@ -6,10 +6,38 @@
 // Pure functions of the document, run in Node like the rest of the document layer: nothing here imports steps/ or the model layer. Nor does it
 // import kinds/derive.ts: the register of the kinds (kinds/index.ts) imports the kinds, which import this file, and derive.ts imports the register.
 import { pruneAnalyses } from "../analysis-targets.ts";
-import type { Body, HalfCubeDocument } from "../types.ts";
+import type { Body, Feature, HalfCubeDocument } from "../types.ts";
 
 /** Where the ids of new bodies come from: the store's counter (so an id is never handed out twice, not even to an open dialog). */
 export type BodyIdSource = (kind: "b") => string;
+
+/**
+ * The id of the body each record a step makes is a copy (or a piece) of, in the order of the records, or undefined where the source is unknown.
+ * The k-th record of a pattern is the copy of object k mod n (place by place, object by object), of a mirror or a copying move and align the
+ * image of object k; the further pieces of a split are pieces of the split body. Objects that are steps, not bodies, name no source.
+ */
+function copySources(feature: Feature | undefined, count: number): (string | undefined)[] {
+  const none = (): (string | undefined)[] => Array.from({ length: count }, () => undefined);
+  if (feature?.type === "pattern" || feature?.type === "mirror") {
+    if (feature.operation !== "newBody" || feature.source !== "bodies" || feature.objects.length === 0) return none();
+    return Array.from({ length: count }, (_, k) => feature.objects[k % feature.objects.length]);
+  }
+  if (feature?.type === "move" || feature?.type === "align") return feature.copy ? Array.from({ length: count }, (_, k) => feature.objects[k]) : none();
+  if (feature?.type === "splitBody") return Array.from({ length: count }, () => feature.body);
+  return none();
+}
+
+/**
+ * The record with the material and the appearance of `source` where it has none of its own. The faces the source colours are not handed on:
+ * a face name of one body says nothing about the faces of another, and a name is never guessed.
+ */
+export function inheritLook(record: Body, source: Body | undefined): Body {
+  if (!source) return record;
+  const material = record.material === undefined ? source.material : undefined;
+  const appearance = record.appearance === undefined ? source.appearance : undefined;
+  if (material === undefined && appearance === undefined) return record;
+  return { ...record, ...(material === undefined ? {} : { material }), ...(appearance === undefined ? {} : { appearance }) };
+}
 
 /** The number a name ends with ("Körper3" gives 3), or 0 for a name that ends with none. */
 const trailingNumber = (name: string): number => {
@@ -36,14 +64,17 @@ export function documentIdSource(doc: Pick<HalfCubeDocument, "nextId" | "compone
 
 /**
  * The document with the bodies a step makes replaced by `made`, in that order. Records the document lists already keep everything they carry
- * (name, visibility, transparency): only their place in the list follows `made`. The run of the step's records stands where its first record
+ * (name, visibility, transparency, material, appearance): only their place in the list follows `made`. The records the step makes anew take the
+ * material and the appearance of the body they copy (inheritLook; the step's copies and pieces, copySources). The run of the step's records stands where its first record
  * stood (all of them in that component); a step without records gets its run at the end of the component `home`. Records of the step that
  * `made` no longer has leave the document, with the analyses that named them. Returns the same document object when nothing changes.
  */
 export function replaceStepBodies(doc: HalfCubeDocument, stepId: string, made: readonly Body[], home: string): HalfCubeDocument {
   const before = doc.components.flatMap((c) => c.bodies).filter((b) => b.createdBy === stepId);
   if (before.length === made.length && before.every((b, i) => b.id === made[i]!.id)) return doc;
-  const kept = made.map((m) => before.find((b) => b.id === m.id) ?? m);
+  const sources = copySources(doc.timeline.find((f) => f.id === stepId), made.length);
+  const bodyById = new Map(doc.components.flatMap((c) => c.bodies).map((b) => [b.id, b] as const));
+  const kept = made.map((m, k) => before.find((b) => b.id === m.id) ?? inheritLook(m, bodyById.get(sources[k] ?? "")));
   const anchor = doc.components.findIndex((c) => c.bodies.some((b) => b.createdBy === stepId));
   const target = anchor >= 0 ? anchor : doc.components.findIndex((c) => c.id === home);
   const components = doc.components.map((c, ci) => {

@@ -9,6 +9,7 @@ import { EngineCommandError, EngineCrashedError, EngineNotRunningError, isComman
 import type { LimitDetail } from "../engine/generated/protocol.ts";
 import { formatLengthLimit, formatQuantity } from "../document/quantity.ts";
 import type { LengthUnit } from "../document/types.ts";
+import { MeshFileMissing } from "./pack.ts";
 import type { FileError, FileErrorCode } from "./types.ts";
 import { formatBytes } from "./when.ts";
 
@@ -41,6 +42,8 @@ export interface FileProblem {
    * again; kept: a restored backup with unsaved work, kept open without bodies.
    */
   refusal?: "notOpened" | "closed" | "kept" | undefined;
+  /** HC-FILE-015: the steps whose mesh file is not there, so that the document cannot be packed. */
+  missingMeshes?: readonly string[] | undefined;
 }
 
 /** HC-FILE-007: the engine client refused to compute the document (it stopped the engine twice); `error` is its complete text. */
@@ -94,6 +97,7 @@ export function problemFromPack(error: unknown, name: string): FileProblem {
     const engineMessage = [error.message, error.detail].filter((x): x is string => typeof x === "string" && x !== "").join("\n");
     return { code: "HC-FILE-015", name, engineMessage, limit: error.code === "limit_exceeded" ? error.limit : undefined };
   }
+  if (error instanceof MeshFileMissing) return { code: "HC-FILE-015", name, missingMeshes: error.steps };
   return { code: "HC-FILE-015", name, engineMessage: engineErrorText(error) };
 }
 
@@ -122,13 +126,14 @@ function writtenByOf(message: string): string | undefined {
   return m?.[1];
 }
 
-const KEY: Record<Exclude<FileErrorCode, "HC-FILE-007">, "e001" | "e002" | "e003" | "e004" | "e005" | "e006" | "e010" | "e011" | "e012" | "e013" | "e014" | "e015" | "e016" | "e020" | "e021" | "e030"> = {
+const KEY: Record<Exclude<FileErrorCode, "HC-FILE-007">, "e001" | "e002" | "e003" | "e004" | "e005" | "e006" | "e008" | "e010" | "e011" | "e012" | "e013" | "e014" | "e015" | "e016" | "e020" | "e021" | "e030"> = {
   "HC-FILE-001": "e001",
   "HC-FILE-002": "e002",
   "HC-FILE-003": "e003",
   "HC-FILE-004": "e004",
   "HC-FILE-005": "e005",
   "HC-FILE-006": "e006",
+  "HC-FILE-008": "e008",
   "HC-FILE-010": "e010",
   "HC-FILE-011": "e011",
   "HC-FILE-012": "e012",
@@ -159,6 +164,9 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
   patternInstances: "files.limit.patternInstances",
   patternValues: "files.limit.patternValues",
   curveCuts: "files.limit.curveCuts",
+  meshBytes: "files.limit.meshBytes",
+  meshTriangles: "files.limit.meshTriangles",
+  interferencePairs: "files.limit.interferencePairs",
 };
 
 /**
@@ -177,6 +185,7 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "historyBytes":
     case "thumbnailBytes":
     case "unpackedBytes":
+    case "meshBytes":
       return formatBytes(value, language);
     case "thumbnailPixels":
       return `${number} px`;
@@ -192,6 +201,8 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "patternInstances":
     case "patternValues":
     case "curveCuts":
+    case "meshTriangles":
+    case "interferencePairs":
       return number;
   }
 }
@@ -203,6 +214,7 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
   const k = (suffix: string) => `files.problem.${key}.${suffix}` as MessageKey;
   const params: Record<string, string | number> = { name: problem.name };
   let textKey = k("text");
+  let headlineKey = k("headline");
 
   if (problem.code === "HC-FILE-002") {
     params.size = formatBytes(problem.size ?? 0, language);
@@ -211,6 +223,10 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
     params.fileFormat = problem.fileFormat ?? "?";
     params.supported = problem.supportedFormat ?? "?";
     params.writtenBy = problem.writtenBy !== undefined ? t("files.problem.e005.writtenBy", { version: problem.writtenBy }) : "";
+  } else if (problem.code === "HC-FILE-015" && problem.missingMeshes) {
+    headlineKey = k("headlineMesh");
+    textKey = k("textMesh");
+    params.steps = problem.missingMeshes.join(", ");
   } else if (problem.code === "HC-FILE-006") {
     if (problem.limit) {
       textKey = k("textLimit");
@@ -241,7 +257,7 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
   if (limit?.what === "patternValues" && limit.perPlace !== undefined && limit.maxPlaces !== undefined) {
     text = `${text} ${t(limit.maxPlaces < 2 ? "files.limit.patternValuesNone" : "files.limit.patternValuesPlaces", { places: limit.maxPlaces, perPlace: limit.perPlace, max: limit.allowed })}`;
   }
-  return { code: problem.code, headline: t(k("headline"), params), text, details: [{ kind: "text", text }, ...blocks] };
+  return { code: problem.code, headline: t(headlineKey, params), text, details: [{ kind: "text", text }, ...blocks] };
 }
 
 /** HC-FILE-007 (engine hang guard): the words live in the engineWatch block of the catalogue. */

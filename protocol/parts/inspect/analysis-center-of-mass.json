@@ -1,0 +1,19 @@
+{
+  "$comment": "The centre of mass entry of the document. It needs no command: every body comes with its centre and inertia (BodyResult.mass). A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "CenterOfMassAnalysis": {
+      "doc": "The centre of mass of the target bodies, each and together, as marks in the view. Computed by the application from BodyResult.volume and BodyResult.mass. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "centerOfMass" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Marks colour no body, so any number of them can be visible." },
+        "target": { "ref": "BodiesTarget" },
+        "showValues": { "type": "boolean", "doc": "Show the coordinates of the centre in the view." },
+        "showInertia": { "type": "boolean", "doc": "Show the moments of inertia in the properties of the entry." },
+        "showEach": { "type": "boolean", "default": true, "doc": "With several target bodies: show the centre of each body too. false: only the centre of all of them together. Absent: true." }
+      }
+    }
+  },
+  "unionVariants": { "Analysis": ["CenterOfMassAnalysis"] }
+}

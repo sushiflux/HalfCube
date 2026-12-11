@@ -1,0 +1,53 @@
+// English texts of the dialog "Darstellung" (steps.appearance.*), typed against de/appearance.ts.
+import type { StepTexts } from "../types.ts";
+
+const appearance: StepTexts<"appearance"> = {
+  title: "Appearance",
+  ariaLabel: "Appearance dialog",
+  close: "Close appearance",
+  toolTip: "Set colour, metallic look and roughness of bodies, components or single faces",
+  field: { target: "Body", targetFaces: "Faces", search: "Search" },
+  pick: { empty: "Nothing chosen" },
+  facesOne: "1 face · {name}",
+  facesMany: "{count} faces · {name}",
+  list: { rows: "Appearances" },
+  previewHead: "Preview",
+  previewFrom: { nothing: "Choose an appearance from the list", document: "In document", own: "In document · own", library: "Library · copied when assigned", none: "No appearance of its own" },
+  searchPlaceholder: "Search appearances",
+  searchAria: "Search appearances",
+  none: "No appearance of its own",
+  noneNoteBody: "The body is drawn with the appearance of its material, otherwise in the theme's colour.",
+  noneNoteFaces: "The face follows the body again.",
+  emptyDocument: "The document has no appearance yet.",
+  emptyMatches: "No matches.",
+  emptyAll: "Nothing found for “{query}”. Check the spelling or search for the material.",
+  preview: {
+    empty: "Nothing chosen",
+    none: "Preview without an appearance",
+    of: "Preview of {name}",
+    onLight: "{name} on a light ground",
+    onDark: "{name} on a dark ground",
+    light: "Light",
+    dark: "Dark",
+  },
+  value: { color: "Base colour", metalness: "Metallic", roughness: "Roughness" },
+  hintNothing: "Pick a body or faces first.",
+  hintMixed: "The bodies have different appearances.",
+  hintFaces: "Only the chosen faces get it.",
+  failedTarget: "This is no longer there: {name}. Choose again.",
+  failedAppearance: "This appearance is no longer there. Choose again.",
+  menu: { material: "Physical material…", appearance: "Appearance…" },
+  dot: {
+    label: "Appearance: {name}",
+    unnamed: "Appearance",
+    fromMaterial: "from the appearance of the material",
+    theme: "Colour of the theme",
+    facesOne: "1 face with an appearance of its own",
+    facesMany: "{count} faces with an appearance of their own",
+    material: "Material: {name}",
+    density: "Density {value}",
+    transparency: "Transparency {value} %",
+  },
+};
+
+export default appearance;

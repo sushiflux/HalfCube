@@ -33,12 +33,12 @@ function NameList({ names, testId, label }: { names: readonly string[]; testId: 
 }
 
 export function useDeleteBodies(ctx: StepUiContext): () => Promise<void> {
-  const { model, t, showStatus, report, runCommand, viewSelectionRef } = ctx;
+  const { model, t, showStatus, report, runCommand, fullSelectionRef } = ctx;
   const confirm = useConfirm();
 
   return useCallback(async () => {
     const now: HalfCubeDocument = model.document.getSnapshot();
-    const plan = planBodyDelete(now, wholeBodiesOfSelection(viewSelectionRef.current));
+    const plan = planBodyDelete(now, wholeBodiesOfSelection(fullSelectionRef.current));
     if (plan.kind === "none" || plan.kind === "unknown") {
       showStatus({ text: t("steps.remove.deleteNothing"), tone: "warning" });
       return;
@@ -90,5 +90,5 @@ export function useDeleteBodies(ctx: StepUiContext): () => Promise<void> {
     if (!confirmed) return;
     const done = await runCommand("body.delete", { bodies: plan.bodies }, (error) => ({ title: t("steps.remove.deleteFailedTitle"), code: "HC-MAIN-027", text: t("steps.remove.deleteFailedText"), error }));
     if (done) showStatus({ text: dependentsText(t, "deleteDone", chosen[0] ?? "", count), tone: "info" });
-  }, [model, t, showStatus, report, runCommand, viewSelectionRef, confirm]);
+  }, [model, t, showStatus, report, runCommand, fullSelectionRef, confirm]);
 }

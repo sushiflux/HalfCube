@@ -80,6 +80,9 @@ struct StepOutcome {
     std::vector<std::string> ended;
     // Data for later steps; kept with the cache entry.
     std::shared_ptr<const StepData> data;
+    // Some tools were combined together instead of one after the other (features/combine_many.hpp): every part has the name it would have had, but
+    // the lists of a body can have another order. See StepContext::inTurn.
+    bool together = false;
 };
 // With state error, bodies and ended must be empty: a failed step leaves every body as it was, so later steps compute on
 // the last good state. The rebuild treats anything else as a bug of the kind (EngineError internal).
@@ -110,6 +113,9 @@ public:
     virtual const std::string& path() const = 0;
     virtual model::DisplayAccuracy accuracy() const = 0;
     virtual const CancelCheck& cancelled() const = 0;
+    // The step combines its tools strictly one after the other. The rebuild asks for it when the order of a body's lists decided a name later
+    // (naming::decidedByOrder), so that the names are those this way gives.
+    virtual bool inTurn() const { return false; }
 
     // An earlier step of this rebuild; nothing for a step that is not before this one, suppressed or rolled back.
     virtual std::optional<StepRecord> step(const std::string& id) const = 0;
@@ -117,8 +123,14 @@ public:
     virtual bool failed(const std::string& id) const = 0;
 
     // A body as the steps before this one left it; nothing when it does not exist at this point (its creating step is
-    // later, failed or suppressed, or a step ended it).
+    // later, failed or suppressed, or a step ended it), and nothing for a mesh body (isMeshBody): it has no faces, edges or
+    // solid a step could work on. Every kind reads bodies here and answers "nothing" with missingBodyProblem, which names
+    // the cause, so no kind has to think of mesh bodies.
     virtual std::optional<BodyState> body(const std::string& id) const = 0;
+    // Whether the body exists at this point and is made of triangles (model::BodyShape::mesh).
+    virtual bool isMeshBody(const std::string& /*id*/) const { return false; }
+    // A mesh file the engine was given with mesh.load; null when it does not have it.
+    virtual std::shared_ptr<const mesh::TriangleMesh> loadedMesh(const std::string& /*checksum*/, const std::string& /*format*/) const { return nullptr; }
     // The step that creates a body, as the document's component lists say (Body.createdBy); checkDocument made sure that
     // every listed body has one. Throws EngineError(internal) for a body no component lists.
     virtual const std::string& creatorOf(const std::string& body) const = 0;
@@ -132,7 +144,7 @@ public:
         return s ? dynamic_cast<const T*>(s->data) : nullptr;
     }
     // The short hash of a body's state, for keys: changes whenever the body changes; "-" when the body does not exist, followed by
-    // " ended <step>" when an earlier step ended it.
+    // " ended <step>" when an earlier step ended it; "- mesh" for a mesh body.
     std::string stateKey(const std::string& body) const;
 };
 
@@ -243,7 +255,8 @@ protocol::Problem makeProblem(const char* code, const std::string& message, std:
 // The problem of a step that reads or changes a body that does not exist at this point of the rebuild (ctx.body gives nothing),
 // the same for every kind. An earlier step took the body out of the result (a remove step, or a combine that used it up as a
 // tool): body_ended, refs the body and the step that ended it; no other body takes its place. Otherwise the step that creates
-// the body failed or was not built: upstream_failed naming that step. what: the step for messages ("Fillet f7"); uses: how the
+// the body failed or was not built: upstream_failed naming that step. A mesh body is there, but no step can work on it:
+// reference_unsuitable, refs the body. what: the step for messages ("Fillet f7"); uses: how the
 // step takes the body, the words before its id ("needs body", "copies body", "stands on a face of body").
 protocol::Problem missingBodyProblem(const StepContext& ctx, const std::string& body, const std::string& what, const std::string& uses = "needs body");
 // The problem of geometry that reaches beyond the model extent although every value of the document is within it.

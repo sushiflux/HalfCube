@@ -23,8 +23,20 @@ export const floats = (payload: ArrayBuffer | null, ref: BufferRef, what: string
 export const uints = (payload: ArrayBuffer | null, ref: BufferRef, what: string): Uint32Array =>
   new Uint32Array(check(payload, ref, 4, what), ref.offset, ref.byteLength / 4);
 
-export function bodyView(b: BodyResult, payload: ArrayBuffer | null): BodyView {
+/** The triangles and edge lines of a body that come with the answer. */
+export function meshView(b: BodyResult, payload: ArrayBuffer | null): BodyView["mesh"] {
   const what = (name: string) => `${name} of body ${b.bodyId}`;
+  return {
+    positions: floats(payload, b.mesh.positions, what("positions")),
+    normals: floats(payload, b.mesh.normals, what("normals")),
+    indices: uints(payload, b.mesh.indices, what("indices")),
+    triangleFace: uints(payload, b.mesh.triangleFace, what("triangleFace")),
+    edgePoints: floats(payload, b.mesh.edgePoints, what("edgePoints")),
+  };
+}
+
+/** A body of an answer; `mesh` when its triangles are here already (held-meshes.ts). */
+export function bodyView(b: BodyResult, payload: ArrayBuffer | null, mesh = meshView(b, payload)): BodyView {
   return {
     id: b.bodyId,
     featureId: b.featureId,
@@ -36,13 +48,9 @@ export function bodyView(b: BodyResult, payload: ArrayBuffer | null): BodyView {
     faces: b.faces,
     edges: b.edges,
     ...(b.vertices ? { vertices: b.vertices } : {}),
-    mesh: {
-      positions: floats(payload, b.mesh.positions, what("positions")),
-      normals: floats(payload, b.mesh.normals, what("normals")),
-      indices: uints(payload, b.mesh.indices, what("indices")),
-      triangleFace: uints(payload, b.mesh.triangleFace, what("triangleFace")),
-      edgePoints: floats(payload, b.mesh.edgePoints, what("edgePoints")),
-    },
+    ...(b.kind === "mesh" ? { kind: b.kind } : {}),
+    ...(b.mass ? { mass: b.mass } : {}),
+    mesh,
   };
 }
 

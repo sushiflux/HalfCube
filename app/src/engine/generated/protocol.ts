@@ -15,7 +15,7 @@ export const MAX_HEADER_BYTES = 16777216;
 export const MAX_PAYLOAD_BYTES = 1073741824;
 /** Every buffer inside a payload starts at a multiple of this many bytes from the payload start. */
 export const PAYLOAD_ALIGNMENT = 16;
-/** Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3 (planned, not written yet: the value stays 2 until the first Nightly that carries them): also arcs, ellipses, splines, conics, texts, patterns, centre lines and the new constraint and dimension kinds (tangent, midpoint, concentric, collinear, symmetric; arcLength, majorRadius, minorRadius); ellipse arcs, the dimension kind offset, the step kinds of the modify tools (trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the comment and favorite of a parameter; the constraint kinds curvature and polygon and the fields explain and proposals of sketch.solve (with explained, dropped and proposalsCut in its answer), which are messages only and never stored; the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation, the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove), sketches on construction planes (ConstructionPlaneRef) and the projections of a sketch (SketchFeature.projections); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre). manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads only 1 does not call a file of 2 damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one. */
+/** Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3 (planned, not written yet: the value stays 2 until the first Nightly that carries them): also arcs, ellipses, splines, conics, texts, patterns, centre lines and the new constraint and dimension kinds (tangent, midpoint, concentric, collinear, symmetric; arcLength, majorRadius, minorRadius); ellipse arcs, the dimension kind offset, the step kinds of the modify tools (trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the comment and favorite of a parameter; the constraint kinds curvature and polygon and the fields explain and proposals of sketch.solve (with explained, dropped and proposalsCut in its answer), which are messages only and never stored; the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation, the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove), sketches on construction planes (ConstructionPlaneRef) and the projections of a sketch (SketchFeature.projections); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups, the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin). manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads only 1 does not call a file of 2 damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one. */
 export const DOCUMENT_FORMAT = 2;
 /** When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then " (", what it was doing, ")". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step. */
 export const CRASH_NOTE_PREFIX = "halfcube-engine: crashed in step ";
@@ -89,8 +89,20 @@ export const COPIED_VALUES_SPLINE = 0;
 export const COPIED_VALUES_CONIC = 0;
 /** Copied values of a text source besides its anchor and direction point (copiedValuesPoint): none; its advance and outlines are constants. */
 export const COPIED_VALUES_TEXT = 0;
+/** Largest density of a physical material (PhysicalMaterial.density) in g/cm^3; a material is denser than 0 and at most this (osmium, the densest element, is 22.6). A value outside is bad_document naming the path. The limit only catches typing errors. */
+export const MAX_MATERIAL_DENSITY = 25;
+/** Longest name of a physical material or an appearance (PhysicalMaterial.name, Appearance.name), in characters (Unicode code points); a longer one is bad_document naming the path. */
+export const MAX_MATERIAL_NAME_CHARS = 200;
+/** Most physical materials, and most appearances, a document holds (HalfCubeDocument.materials, HalfCubeDocument.appearances; each list for itself); a longer list is bad_document naming the path. */
+export const MAX_MATERIAL_ENTRIES = 4096;
 /** Longest comment of a parameter (Parameter.comment), in characters (Unicode code points); a longer one is bad_document naming the path. */
 export const MAX_PARAMETER_COMMENT_CHARS = 500;
+/** Largest mesh file mesh.load reads and a project file keeps (256 MiB, as maxProjectFileBytes). More is refused with limit_exceeded (meshBytes). */
+export const MAX_MESH_BYTES = 268435456;
+/** Largest number of triangles of one mesh file, counted after faces with more corners are cut into triangles; a binary STL of that size has 250 MB. More is refused with limit_exceeded (meshTriangles), before the triangles are read where the file says how many it has. */
+export const MAX_MESH_TRIANGLES = 5000000;
+/** Largest number of pairs of bodies whose bounding boxes meet that one inspect.interference compares (each costs a boolean operation, some ms for simple bodies). More is refused with limit_exceeded (interferencePairs) before any pair is computed. */
+export const MAX_INTERFERENCE_PAIRS = 2000;
 /** File name of the native engine without extension (.exe on Windows). */
 export const NATIVE_EXECUTABLE = "halfcube-engine";
 
@@ -100,6 +112,7 @@ export const ERROR_CODES = [
   "not_initialized",
   "bad_message",
   "unknown_command",
+  "unsupported_command",
   "test_commands_disabled",
   "cancelled",
   "crash_not_triggered",
@@ -112,6 +125,8 @@ export const ERROR_CODES = [
   "refused_structure",
   "limit_exceeded",
   "unknown_body",
+  "unsuitable_body",
+  "mesh_unreadable",
   "internal",
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -166,6 +181,7 @@ export const STEP_PROBLEM_CODES = [
   "datum_degenerate",
   "loft_incompatible",
   "rail_off_section",
+  "mesh_missing",
   "mirror_overlap_none",
   "align_degenerate",
   "offset_face_failed",
@@ -225,7 +241,7 @@ export interface OriginPlaneRef {
   plane: "xy" | "xz" | "yz";
 }
 
-/** A planar face of a body as the plane of a sketch. The face is looked up by its persistent name at every rebuild, on the body as it is just before the sketch step, and never guessed: the exact name, or else the only piece left of it (the name with #1, #2 ... appended); a name of which nothing is left fails with reference_lost, one cut into several pieces with reference_ambiguous, a face that is not planar with face_not_planar, a body or face made by a step that failed with upstream_failed. The sketch frame (StepStatus.frame), with the outward normal n of the face and a point p of its plane: origin o = n (n . p), the model origin moved perpendicularly onto the plane; v = normalize(up - (up . n) n); u = v x n, so n = u x v (right-handed). When the unit up lies within 1 degree of n (|up - (up . n) n| < sin 1 degree) the axes are chosen by the rule for a new sketch (see up), with the step warning sketch_plane_turned. The edges of the face are part of the sketch as projected geometry (StepStatus.projected). */
+/** A planar face of a body as the plane of a sketch. The face is looked up by its persistent name at every rebuild, on the body as it is just before the sketch step, and never guessed: the exact name, or else the only piece left of it (the name with #1, #2 ... appended), or else the face it became one with when faces of the body grew together and another name stayed; a name of which nothing is left fails with reference_lost, one cut into several pieces with reference_ambiguous, a face that is not planar with face_not_planar, a body or face made by a step that failed with upstream_failed. The sketch frame (StepStatus.frame), with the outward normal n of the face and a point p of its plane: origin o = n (n . p), the model origin moved perpendicularly onto the plane; v = normalize(up - (up . n) n); u = v x n, so n = u x v (right-handed). When the unit up lies within 1 degree of n (|up - (up . n) n| < sin 1 degree) the axes are chosen by the rule for a new sketch (see up), with the step warning sketch_plane_turned. The edges of the face are part of the sketch as projected geometry (StepStatus.projected). */
 export interface BodyFacePlaneRef {
   kind: "bodyFace";
   /** The body, created by an earlier step of the timeline, and the persistent name of the face. */
@@ -626,6 +642,236 @@ export interface ConstructionPointFeature {
   /** The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts. */
   suppressed?: true;
 }
+
+/** A physical material of the document: what a body is made of (its density, for the mass). The values are a copy, so the document gives the same mass without the library. The engine checks the density and the ids and computes nothing from them. */
+export interface PhysicalMaterial {
+  /** Kind letter x plus a number from the document counter nextId. */
+  id: string;
+  /** As the user sees it (not empty, at most maxMaterialNameChars characters; the engine refuses a longer one with bad_document naming the path). */
+  name: string;
+  /** Density in g/cm^3: more than 0 and at most maxMaterialDensity (the engine refuses 0 and anything outside with bad_document naming the path). Mass = volume x density. */
+  density: number;
+  /** library: copied from the shipped library; custom: made by the user. */
+  source: "library" | "custom";
+  /** Key of the library entry the values were copied from (shown as 'from the library', and what a reset goes back to). Absent: not from the library. */
+  libraryId?: string;
+  /** Id of the appearance (document.appearances) a body of this material is drawn with when it has none of its own. An id that names no appearance is bad_document. Absent: none. */
+  appearance?: string;
+}
+
+/** How a body or a face is drawn in the 3D view: a base colour, how metallic and how rough the surface is. Nothing else (no opacity: that is Body.transparency; no clear coat, no texture). The same values in every theme. The engine checks the values and computes nothing from them. */
+export interface Appearance {
+  /** Kind letter y plus a number from the document counter nextId. */
+  id: string;
+  /** As the user sees it (not empty, at most maxMaterialNameChars characters; the engine refuses a longer one with bad_document naming the path). */
+  name: string;
+  /** sRGB colour as #rrggbb (lowercase or uppercase hex digits); anything else is bad_document naming the path. */
+  baseColor: string;
+  /** 0 (not metallic) to 1 (metal). */
+  metalness: number;
+  /** 0 (mirror smooth) to 1 (fully rough). */
+  roughness: number;
+  /** library: copied from the shipped library; custom: made by the user. */
+  source: "library" | "custom";
+  /** Key of the library entry the values were copied from. Absent: not from the library. */
+  libraryId?: string;
+}
+
+/** One face of a body drawn with an own appearance (Body.faceAppearances). */
+export interface FaceAppearance {
+  /** Name of the face of the body (as the engine names faces, e.g. f3:side). */
+  face: string;
+  /** Id of the appearance (document.appearances). */
+  appearance: string;
+}
+
+/** Accessibility: the target faces are coloured by whether a point can be seen from a direction or is covered by a body. Only a picture of what is visible from there. Stored in the document; the engine does not read it. */
+export interface AccessibilityAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "accessibility";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time. */
+  visible: boolean;
+  target: SurfaceTarget;
+  /** Where the target is looked at from: an axis or straight edge (its direction) or a plane (its normal). +Z means from above. */
+  direction: GeomRef;
+  /** true: look from the opposite side of direction. */
+  flip: boolean;
+  /** How finely the target faces are cut for the analysis; never coarser than fine. */
+  accuracy: "fine" | "veryFine";
+  /** Draw the body edges over the colours. */
+  showEdges: boolean;
+}
+
+/** The centre of mass of the target bodies, each and together, as marks in the view. Computed by the application from BodyResult.volume and BodyResult.mass. Stored in the document; the engine does not read it. */
+export interface CenterOfMassAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "centerOfMass";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. Marks colour no body, so any number of them can be visible. */
+  visible: boolean;
+  target: BodiesTarget;
+  /** Show the coordinates of the centre in the view. */
+  showValues: boolean;
+  /** Show the moments of inertia in the properties of the entry. */
+  showInertia: boolean;
+  /** With several target bodies: show the centre of each body too. false: only the centre of all of them together. Absent: true. Default true. */
+  showEach?: boolean;
+}
+
+/** Draft angle: the target faces are coloured by the angle between the face and the pull direction at every mesh point, 90 degrees minus the angle between the outward normal and the direction (0: a wall along the direction, positive: the wall opens towards it). The colours follow the angle alone; faces are not sorted into kinds and no parting line is derived. Stored in the document; the engine does not read it. */
+export interface DraftAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "draft";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time. */
+  visible: boolean;
+  target: SurfaceTarget;
+  /** The pull direction: an axis or straight edge (its direction) or a plane (its normal). */
+  direction: GeomRef;
+  /** true: pull against direction. */
+  flip: boolean;
+  /** The smallest draft wanted, in degrees: the colour scale changes at -minAngle and +minAngle. */
+  minAngle: number;
+  /** How finely the target faces are cut for the analysis; never coarser than fine. */
+  accuracy: "fine" | "veryFine";
+  /** Draw the body edges over the colours. */
+  showEdges: boolean;
+}
+
+/** Environment map: the target faces mirror a surrounding, so dents and breaks between faces show in the reflection. The picture follows the mirrored viewing direction alone. Stored in the document; the engine does not read it. */
+export interface EnvironmentMapAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "environmentMap";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time. */
+  visible: boolean;
+  target: SurfaceTarget;
+  /** The surrounding that is mirrored. room: the generated room of the 3D view's environment light. */
+  environment: "room";
+  /** How finely the target faces are cut for the analysis; never coarser than fine. */
+  accuracy: "fine" | "veryFine";
+  /** Draw the body edges over the reflection. */
+  showEdges: boolean;
+}
+
+/** The bodies that are checked against each other: every visible body or chosen ones. */
+export type InterferenceTarget = AllBodiesSurfaceTarget | BodyListTarget;
+
+/** Which bodies of the target take up the same space: a list of pairs with the overlap shown as a body of its own in the view. Only a check: nothing is cut, moved or repaired. Stored in the document; the engine does not read it. */
+export interface InterferenceAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "interference";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. */
+  visible: boolean;
+  /** With chosen bodies at least two. */
+  target: InterferenceTarget;
+  /** Also list the pairs that touch without overlapping. */
+  showTouching: boolean;
+}
+
+/** Isocurves: lines on the target faces along which one of the two surface parameters stays the same. Stored in the document; the engine does not read it. */
+export interface IsocurvesAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "isocurves";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. Isocurves are lines, not colours, so any number of them can be visible. */
+  visible: boolean;
+  target: SurfaceTarget;
+  /** Lines per direction and face. */
+  count: number;
+}
+
+/** Face groups of mesh bodies: neighbouring triangles that meet at no more than creaseDeg form one group, each group with its own colour. Only a display: no faces are made of the groups. Bodies of the target that are no mesh bodies are left as they are. Stored in the document; the engine does not read it. */
+export interface MeshFaceGroupsAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "meshFaceGroups";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time. */
+  visible: boolean;
+  target: BodiesTarget;
+  /** Largest angle in degrees between the normals of two neighbouring triangles of one group. */
+  creaseDeg: number;
+}
+
+/** Minimum radius: the target faces are coloured where their radius of curvature is smaller than limit. The colours come from the curvatures of analysis.surfaceCurvature, the number from inspect.minRadius. Stored in the document; the engine does not read it. */
+export interface MinRadiusAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "minRadius";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time. */
+  visible: boolean;
+  target: SurfaceTarget;
+  /** Radii below this value (mm) are marked. */
+  limit: number;
+  /** Which curvature counts: convex (like a ball), concave (like a hole) or both. */
+  side: "both" | "convex" | "concave";
+  /** How finely the target faces are cut for the analysis; never coarser than fine. */
+  accuracy: "fine" | "veryFine";
+  /** Draw the body edges over the colours. */
+  showEdges: boolean;
+}
+
+/** What a section cuts: every body of one component or every visible body. There is no list of bodies: what belongs to the target is cut as a whole. */
+export type SectionTarget = ComponentSurfaceTarget | AllBodiesSurfaceTarget;
+
+/** A section plane that is bound to no geometry. */
+export interface FreeSectionPlane {
+  kind: "free";
+  /** A point of the plane, mm. */
+  point: Vec3;
+  /** Not the zero vector. Readers normalise it, so it need not be a unit vector. */
+  normal: Vec3;
+}
+
+/** The plane a section starts from: an origin plane (normals as OriginPlaneRef), the plane of a constructionPlane step, a plane of a coordinate system, a planar face of a body (its plane, the normal pointing out of the material), or a free plane. A reference the current model does not resolve (the step is gone, the face is no longer planar) is kept and shown as missing; no other plane takes its place. */
+export type SectionPlane = OriginPlaneRef | ConstructionGeomRef | CoordinateSystemPlaneRef | BodyFaceGeomRef | FreeSectionPlane;
+
+/** A section: the view cuts the target at a plane, hides one side and closes the cut with caps. Nothing of the model is changed. The plane lies offset mm along its normal from SectionPlane; the side the normal points to is hidden, with flip the other one. At most one section is visible at a time. Stored in the document; the engine does not read it. */
+export interface SectionAnalysis {
+  /** Kind letter a plus a number from the document counter nextId. */
+  id: string;
+  kind: "section";
+  /** As the user sees it (not empty). */
+  name: string;
+  /** The eye in the browser tree. At most one section entry is visible. */
+  visible: boolean;
+  target: SectionTarget;
+  plane: SectionPlane;
+  /** Distance of the cut from plane along its normal, mm. */
+  offset: number;
+  /** true: hide the side the normal points away from. */
+  flip: boolean;
+  /** Close the cut bodies with cap faces. */
+  showCap: boolean;
+}
+
+/** Chosen bodies. A body the current model no longer has is kept in the list and shown as missing; it is never replaced by another one. */
+export interface BodyListTarget {
+  kind: "bodies";
+  /** Ids of bodies, each once; not empty. */
+  bodies: string[];
+}
+
+/** The bodies an analysis entry is about: every body of one component, every visible body, or chosen ones. */
+export type BodiesTarget = ComponentSurfaceTarget | AllBodiesSurfaceTarget | BodyListTarget;
 
 /** A circular arc of the sketch, counter-clockwise seen from the sketch normal, from start to end around center; all three are points of the sketch. The radius is |start - center| and is not stored: the engine keeps end on the same circle. Start and end must differ (a full circle is a SketchCircle). A construction arc belongs to no profile. */
 export interface SketchArc {
@@ -1194,6 +1440,35 @@ export interface LoftFeature {
   body: string;
   /** cut and intersect only: further target bodies (ids of bodies earlier steps create, each once and not body). Absent: only body. Not allowed with newBody and join (bad_document): a join of one tool into several bodies would either repeat its material in each of them or merge them, which only the combine step does. */
   moreTargets?: string[];
+}
+
+/** Where an inserted mesh lies: its own coordinates, scaled to mm by the step's unit, moved by this vector. */
+export interface MeshPlacement {
+  /** mm. */
+  x: Quantity;
+  /** mm. */
+  y: Quantity;
+  /** mm. */
+  z: Quantity;
+}
+
+/** Inserts a mesh file as a body made of triangles (BodyResult.kind mesh). The file itself is kept unchanged in the project file (meshes/<checksum>.bin); the step only names it. A mesh body is shown, its volume and area are measured and it is cut by a section; it is not checked for overlaps and has no distance to other things (inspect.interference, inspect.measure). It has one face and no edges or vertices, and no step that works on the faces, edges or the solid of a body takes it (reference_unsuitable). */
+export interface MeshImportFeature {
+  id: string;
+  type: "meshImport";
+  name: string;
+  component: string;
+  /** SHA-256 of the mesh file, 64 lowercase hex characters (meshLoadResult.checksum). */
+  checksum: string;
+  /** How the file is read (mesh.load.format). */
+  format: "stl" | "obj";
+  /** What one unit of the file's coordinates means; mesh files carry no unit of their own. */
+  unit: "mm" | "cm" | "m" | "in" | "ft";
+  placement: MeshPlacement;
+  /** Id of the body this step creates. */
+  body: string;
+  /** The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts. */
+  suppressed?: true;
 }
 
 /** Mirror images of bodies or of the tool bodies of earlier steps about a plane, combined by the operation (BodyOperation; newBody makes one body per mirrored object: body names the first, the others are the bodies the components list as created by this step). A mirror whose objects hold more than 1000 solids together fails with pattern_too_many, as a pattern does. */
@@ -1816,7 +2091,7 @@ export interface ThreadGeometry {
 }
 
 /** A step of the timeline, told apart by type. */
-export type Feature = ConstructionAxisFeature | CoordinateSystemFeature | ConstructionPlaneFeature | ConstructionPointFeature | SketchFeature | ChamferFeature | CoilFeature | CombineFeature | DraftFeature | EmbossFeature | ExtrudeFeature | FilletFeature | HoleFeature | LoftFeature | MirrorFeature | MoveFeature | AlignFeature | OffsetFaceFeature | PatternFeature | PipeFeature | BoxFeature | CylinderFeature | SphereFeature | TorusFeature | RemoveFeature | ReplaceFaceFeature | RevolveFeature | RibFeature | WebFeature | ScaleFeature | ShellFeature | SplitBodyFeature | SplitFaceFeature | SplitSilhouetteFeature | SweepFeature | ThickenFeature | ThreadFeature;
+export type Feature = ConstructionAxisFeature | CoordinateSystemFeature | ConstructionPlaneFeature | ConstructionPointFeature | SketchFeature | ChamferFeature | CoilFeature | CombineFeature | DraftFeature | EmbossFeature | ExtrudeFeature | FilletFeature | HoleFeature | LoftFeature | MeshImportFeature | MirrorFeature | MoveFeature | AlignFeature | OffsetFaceFeature | PatternFeature | PipeFeature | BoxFeature | CylinderFeature | SphereFeature | TorusFeature | RemoveFeature | ReplaceFaceFeature | RevolveFeature | RibFeature | WebFeature | ScaleFeature | ShellFeature | SplitBodyFeature | SplitFaceFeature | SplitSilhouetteFeature | SweepFeature | ThickenFeature | ThreadFeature;
 
 /** A body of a component. Its geometry is computed, never stored. */
 export interface Body {
@@ -1827,6 +2102,12 @@ export interface Body {
   visible: boolean;
   /** How see-through the body is drawn, in percent: a whole number from 5 to 90 in steps of 5 (the view's opacity is 1 - transparency / 100). Absent: 0, opaque; the field is only written while it is above 0, so a body has exactly one stored form per value. Display only: the engine does not read it, and it never decides what can be picked. */
   transparency?: number;
+  /** Id of a physical material of document.materials the body is made of. Absent: no material (no mass is shown). An id that names no material is bad_document. The engine reads it only for that check; it never changes a mesh or a key. */
+  material?: string;
+  /** Id of an appearance of document.appearances the body is drawn with. Absent: the appearance of its material, else the colour of the theme. An id that names no appearance is bad_document. Display only. */
+  appearance?: string;
+  /** Faces of the body drawn with an own appearance, by face name; a face that is not listed takes the appearance of the body. A name the body no longer has is kept and ignored (it is never guessed); the appearance id must exist (bad_document otherwise). Display only. */
+  faceAppearances?: FaceAppearance[];
 }
 
 /** A component with its bodies. Only the top component root so far. */
@@ -1857,6 +2138,8 @@ export interface DocumentSettings {
   lengthDecimals?: number;
   /** Decimals shown for angles (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed. Default 3. */
   angleDecimals?: number;
+  /** Unit masses are shown in (grams, kilograms, pounds). Absent: g. Display only: a mass is always worked out in g from the volume in mm^3 and the density in g/cm^3. */
+  massUnit?: "g" | "kg" | "lb";
 }
 
 /** A point or direction in model coordinates (mm), right-handed, Z up. */
@@ -1943,7 +2226,7 @@ export interface FacesSurfaceTarget {
   faces: BodyFaceRef[];
 }
 
-/** What a zebra or curvature map analysis colours. */
+/** What an analysis entry that works on faces is about (zebra, curvature map, draft, minimum radius, environment map, isocurves, accessibility). */
 export type SurfaceTarget = ComponentSurfaceTarget | AllBodiesSurfaceTarget | FacesSurfaceTarget;
 
 /** Chosen edges of bodies, by body and persistent edge name. A name the current geometry no longer has is kept and shown as missing. */
@@ -2040,7 +2323,7 @@ export interface CurvatureCombAnalysis {
 }
 
 /** An analysis entry of the browser node Analyses, told apart by kind. */
-export type Analysis = ZebraAnalysis | CurvatureMapAnalysis | CurvatureCombAnalysis;
+export type Analysis = ZebraAnalysis | CurvatureMapAnalysis | CurvatureCombAnalysis | AccessibilityAnalysis | CenterOfMassAnalysis | DraftAnalysis | EnvironmentMapAnalysis | InterferenceAnalysis | IsocurvesAnalysis | MeshFaceGroupsAnalysis | MinRadiusAnalysis | SectionAnalysis;
 
 /** A HalfCube document: the timeline with its sketches and extrusions plus the components with their bodies. */
 export interface HalfCubeDocument {
@@ -2059,8 +2342,12 @@ export interface HalfCubeDocument {
   rollbackBefore?: string;
   /** Saved camera views (the digit keys and, later, named views), in the order they were first saved. Absent: none. The engine does not read them. */
   views?: NamedView[];
-  /** Analysis entries (zebra, curvature map, curvature comb) in the order they were made. Absent: none. The engine does not read them. */
+  /** Analysis entries (Analysis) in the order they were made. Absent: none. The engine does not read them. */
   analyses?: Analysis[];
+  /** The physical materials of the document (PhysicalMaterial), in the order they were added; the bodies name them by id. Each is a copy of its values, so the document works without the library. At most maxMaterialEntries. Absent: none. The engine checks them (ids, density, the appearance they name) and computes nothing from them. */
+  materials?: PhysicalMaterial[];
+  /** The appearances of the document (Appearance), in the order they were added; bodies, faces and materials name them by id. At most maxMaterialEntries. Absent: none. The engine checks them (ids, colour, ranges) and computes nothing from them. */
+  appearances?: Appearance[];
   /** The parts of the origin the user has hidden with the eyes of the browser node Ursprung (OriginHidden). Absent: the whole origin is shown. The engine does not read it. */
   originHidden?: OriginHidden;
   /** The start view of the 3D view (StartView): the direction the Home button returns to. Absent: the standard isometric direction. The engine does not read it. */
@@ -2124,8 +2411,8 @@ export interface Limits {
 
 /** Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values. */
 export interface LimitDetail {
-  /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts). */
-  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "curveCuts";
+  /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs). */
+  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "curveCuts" | "meshBytes" | "meshTriangles" | "interferencePairs";
   /** What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it. */
   actual: number;
   /** The limit (the matching constant). */
@@ -2524,6 +2811,8 @@ export interface BodyFace {
   plane?: FacePlane;
   /** The name a new reference to this face stores (BodyFaceRef.face), present only when it differs from name (absent: store name). A face that is a piece (its name with #1, #2 ... appended) and the only piece left of a shorter name gets that shorter name, the shortest one that names this face alone; the step finds the face through it as long as it stays the only piece. Piece numbers follow the position of the pieces and can change when a step before them changes, so a reference keeps them only when it cannot do without. Unique among the faces of the body as sent; when a later change cuts the face again, the step reports reference_ambiguous and never takes another face. */
   refName?: string;
+  /** Names of faces that went into this one when faces of the body became one and another name stayed (sorted, each once). A stored name that finds neither a face of that name nor pieces of it finds the faces whose absorbed list holds it or a piece of it (f2:end finds a face that absorbed f2:end#2). Absent when the face took up no other name; older engines leave it out. */
+  absorbed?: string[];
 }
 
 /** The plane of a planar body face. point lies on the face itself (inside its boundary, never in a hole or beyond a notch): the centre of the face area when that lies on the face, otherwise the point inside the face nearest to that centre on a 32 x 32 grid over the face's parameter range. normal is the outward unit normal, pointing out of the material; an extrusion of the face with a positive distance grows along it. */
@@ -2555,6 +2844,16 @@ export interface BodyMesh {
   indices: BufferRef;
   triangleFace: BufferRef;
   edgePoints: BufferRef;
+  /** true: the application has these buffers already (model.sync.heldMeshes), so they are not in the payload and every BufferRef here is offset 0, byteLength 0. The counts are those of the buffers the application holds. Absent: the buffers are in the payload. */
+  held?: boolean;
+}
+
+/** A body mesh the application holds from an earlier modelResult. */
+export interface HeldMesh {
+  /** BodyResult.meshKey the mesh came with. */
+  meshKey: string;
+  /** modelResult.revision of an answer that sent the held buffers or that named them with held. */
+  revision: number;
 }
 
 /** Geometry of one body after the rebuild: its state after the last step that built or changed it successfully. Each body comes once, also when several steps change it. */
@@ -2562,11 +2861,12 @@ export interface BodyResult {
   bodyId: string;
   /** Last step that changed this body successfully. */
   featureId: string;
-  /** Changes only when the geometry changed; the UI can keep an unchanged mesh. */
+  /** Changes only when the geometry or the display accuracy changed; the UI can keep an unchanged mesh (and need not be sent it again: model.sync.heldMeshes). */
   meshKey: string;
   /** Built or changed by a step listed in model.sync previewFeatures (any of the steps that make its state). */
   preview: boolean;
   volume: number;
+  /** The area of all faces together, mm^2. */
   area: number;
   bbox: BoundingBox;
   faces: BodyFace[];
@@ -2574,6 +2874,28 @@ export interface BodyResult {
   mesh: BodyMesh;
   /** The corners of the body with their persistent names (BodyVertex), for picking a vertex. Older engines leave it out; this engine always sends it. */
   vertices?: BodyVertex[];
+  /** What the body is made of. solid: exact faces and edges. mesh: the triangles of an inserted mesh file (MeshImportFeature); it has exactly one face, <step>:mesh (surface other, no plane), and no edges and vertices; its volume is that of its closed surface, 0 when the surface is not closed. Absent: solid (the engine names the kind of a mesh body only). */
+  kind?: "solid" | "mesh";
+  /** Centre of mass and moments of inertia at density 1. Absent for a mesh body whose surface is not closed and when the kernel finds no centre; older engines leave it out. */
+  mass?: BodyMass;
+}
+
+/** Centre of mass and inertia of a body at density 1, so nothing of it changes with the material: the mass is BodyResult.volume times the density, the inertia of a material is inertia times the density. Exact within rounding for a body without free-form geometry. */
+export interface BodyMass {
+  /** Centre of mass in model coordinates, mm. */
+  center: Vec3;
+  /** About the centre of mass, along the model axes, mm^5. */
+  inertia: InertiaTensor;
+}
+
+/** The symmetric inertia tensor about a point, axes along X, Y and Z, density 1 (mm^5): xx is the integral of y^2 + z^2 over the volume, yy of x^2 + z^2, zz of x^2 + y^2; the products are the entries of the tensor, with the minus sign: xy is minus the integral of x y, xz minus that of x z, yz minus that of y z (coordinates from the point). */
+export interface InertiaTensor {
+  xx: number;
+  yy: number;
+  zz: number;
+  xy: number;
+  xz: number;
+  yz: number;
 }
 
 /** A corner of a body with its persistent name (e.g. f12:start:p3) and its place in model coordinates (mm). Listed are the vertices where at least one edge ends that is neither degenerated nor closed in itself (so the vertex of a full circle or of a cylinder's seam is no corner), in the order of the body's names. */
@@ -2650,6 +2972,237 @@ export interface CombSamples {
   points: BufferRef;
   directions: BufferRef;
   curvature: BufferRef;
+}
+
+/** A mesh file inside a .hcube container, unchanged as it was inserted (entry meshes/<checksum>.bin). */
+export interface ProjectMesh {
+  /** SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum). */
+  checksum: string;
+  /** The bytes inside the payload. */
+  data: BufferRef;
+}
+
+/** An endless plane in model coordinates. */
+export interface InspectPlane {
+  /** A point of the plane, mm; finite (bad_message). */
+  point: Vec3;
+  /** Finite and not the zero vector (bad_message). The engine normalises it. */
+  normal: Vec3;
+}
+
+/** A body an answer was computed from, as the last model.sync built it. */
+export interface BodyStamp {
+  body: string;
+  /** meshKey of the body; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey: string;
+}
+
+/** Triangle mesh of a computed shape in the payload. positions, normals: Float32 x, y, z per vertex (unit normals pointing out of the material); indices: Uint32, three per triangle, counter-clockwise seen from outside. Vertices are not shared between faces (sharp edges). */
+export interface InspectMesh {
+  vertexCount: number;
+  triangleCount: number;
+  positions: BufferRef;
+  normals: BufferRef;
+  indices: BufferRef;
+}
+
+/** A whole body, a mesh body included. */
+export interface MeasureBodyRef {
+  kind: "body";
+  /** Id of a body the last model.sync built; otherwise unknown_body. */
+  body: string;
+}
+
+/** A point the application knows itself: the origin, a construction point, a sketch point, a centre. */
+export interface MeasurePointRef {
+  kind: "point";
+  /** mm; finite (bad_message). */
+  point: Vec3;
+}
+
+/** An endless line the application knows itself: an origin axis, a construction axis. */
+export interface MeasureLineRef {
+  kind: "line";
+  /** A point of the line, mm; finite (bad_message). */
+  point: Vec3;
+  /** Finite and not the zero vector (bad_message). The engine normalises it. */
+  direction: Vec3;
+}
+
+/** A straight piece between two points the application knows itself: a line of a sketch. */
+export interface MeasureSegmentRef {
+  kind: "segment";
+  /** mm; finite (bad_message). */
+  start: Vec3;
+  /** mm; finite and at another place than start (bad_message). */
+  end: Vec3;
+}
+
+/** An endless plane the application knows itself: an origin plane, a construction plane. */
+export interface MeasurePlaneRef {
+  kind: "plane";
+  plane: InspectPlane;
+}
+
+/** What is measured: a body, or a face, edge or vertex of one by its name as a step stores it (found like a single reference of a step), or geometry the application hands over in coordinates (origin, construction, sketch). A body the last model.sync did not build is unknown_body; a name that finds no single part is the problem of the item (MeasuredItem.problem). */
+export type MeasureRef = MeasureBodyRef | BodyFaceGeomRef | BodyEdgeGeomRef | BodyVertexGeomRef | MeasurePointRef | MeasureLineRef | MeasureSegmentRef | MeasurePlaneRef;
+
+/** The values of one measured item; a value the item does not have is absent. Lengths in mm, areas in mm^2, volumes in mm^3. */
+export interface MeasuredItem {
+  kind: "body" | "face" | "edge" | "vertex" | "point" | "line" | "segment" | "plane";
+  /** A body or a part of one: meshKey of the body; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey?: string;
+  /** A face, edge or vertex whose name finds no single part of the body: reference_lost (nothing of that name is left) or reference_ambiguous (cut into several pieces); refs: the body, then the name. kernel_failed: the kernel could not measure the body or the part; refs: the body. Besides kind and meshKey nothing else of the item is present then, and there is no pair. */
+  problem?: Problem;
+  /** A face: the kind of its surface (BodyFace.surface). */
+  surface?: "plane" | "cylinder" | "cone" | "sphere" | "torus" | "bspline" | "other";
+  /** An edge: the kind of its curve (BodyEdge.curve). */
+  curve?: "line" | "circle" | "ellipse" | "bspline" | "other";
+  /** An edge or a segment: its length. A face: the length of its whole boundary (absent for the face of a mesh body). */
+  length?: number;
+  /** A body (the value of BodyResult.area) or a face. */
+  area?: number;
+  /** A body: the value of BodyResult.volume. */
+  volume?: number;
+  /** A circular edge, a cylindrical or spherical face: its radius. A toroidal face: the radius of its centre line. An elliptical edge: the larger radius. */
+  radius?: number;
+  /** A toroidal face: the radius of its tube. An elliptical edge: the smaller radius. */
+  minorRadius?: number;
+  /** A vertex or a point: where it is. */
+  point?: Vec3;
+  /** A circular or elliptical edge, a spherical or toroidal face: its centre. A cylindrical or conical face: the point of its axis next to the middle of the face. */
+  center?: Vec3;
+  /** The unit direction the item has: a straight edge, a line or a segment along it, a planar face its outward normal, a plane its normal, a circular or elliptical edge the normal of its plane, a cylindrical, conical or toroidal face its axis. */
+  direction?: Vec3;
+}
+
+/** Where the angle of two measured items can be drawn: an arc around apex from a to b. */
+export interface MeasuredAngle {
+  /** Two planes: a point of the line in which they cross, on an edge both faces share when there is one, otherwise next to the items. A direction and a plane: where they cross. Two directions: where they cross, or for two that pass each other the point of a next to b. mm. */
+  apex: Vec3;
+  /** Unit direction from apex along a: a straight item along itself; a plane within itself, against another plane at right angles to the line in which they cross, against a direction along the projection of that direction (any direction of the plane when they are at right angles). It points to the side on which the item lies, when it lies on one side of apex. */
+  a: Vec3;
+  /** The same along b, with the sign that makes the angle between a and b equal to angleDeg. */
+  b: Vec3;
+}
+
+/** How two measured items lie to each other. */
+export interface MeasuredPair {
+  /** The shortest distance in mm; 0 when they touch or cross. Absent with a problem. */
+  distance?: number;
+  /** Where the shortest distance starts on a. When there are several places (parallel faces), one of them. Present with distance. */
+  from?: Vec3;
+  /** Where it ends on b. Present with distance. */
+  to?: Vec3;
+  /** The angle between two items that are each straight or flat (a straight edge, a line, a segment, a planar face, a plane), 0 to 90 degrees: between two directions, between two planes, or between a direction and a plane. Absent when one of them is neither. */
+  angleDeg?: number;
+  /** Where to draw the angle. Present with angleDeg, except when the items are parallel (angleDeg 0). */
+  angleAt?: MeasuredAngle;
+  /** Two faces of one body that meet in edges: the length of those edges together, mm. Absent otherwise. */
+  sharedEdgeLength?: number;
+  /** The distance of the centres (MeasuredItem.center) in mm, when both items have one; for two parallel axes of cylindrical or conical faces the distance of the axes. */
+  centerDistance?: number;
+  /** kernel_failed: the kernel found no shortest distance; the other values are still there. reference_unsuitable: one of the two is a mesh body or its face, which has no exact shape to measure to; no other value is there. */
+  problem?: Problem;
+}
+
+/** The section of one body with the plane. */
+export interface SectionBody {
+  body: string;
+  /** meshKey of the body; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey: string;
+  /** Number of separate areas of the section; 0 when the plane does not cut the body. */
+  pieces: number;
+  /** mm^2, all pieces together, holes left out; 0 when the plane does not cut the body. */
+  area: number;
+  /** Centre of the area in model coordinates. Absent when the area is 0. */
+  center?: Vec3;
+  /** kernel_failed: the kernel did not compute this section (pieces and area are then 0). The other bodies are not affected. */
+  problem?: Problem;
+}
+
+/** Two bodies that share a volume. */
+export interface InterferencePair {
+  /** Body id; a comes before b in the request. */
+  a: string;
+  b: string;
+  /** The shared volume in mm^3, greater than 0. */
+  volume: number;
+  /** Of the shared volume. */
+  bbox: BoundingBox;
+  /** Of the shared volume. */
+  mesh: InspectMesh;
+}
+
+/** Two bodies that touch without sharing a volume. */
+export interface TouchingPair {
+  /** Body id; a comes before b in the request. */
+  a: string;
+  b: string;
+  /** A place where they touch. */
+  point: Vec3;
+}
+
+/** Two bodies the kernel could not compare. The other pairs are not affected. */
+export interface FailedPair {
+  /** Body id; a comes before b in the request. */
+  a: string;
+  b: string;
+  /** kernel_failed. */
+  problem: Problem;
+}
+
+/** A radius of curvature and where it is. */
+export interface RadiusAt {
+  /** mm. */
+  radius: number;
+  /** A point of the face with that radius. */
+  point: Vec3;
+}
+
+/** The smallest radii of one face. Convex and concave as seen from outside (the signs of CurvatureMesh.k1 and k2): a boss is convex, a hole concave. */
+export interface MinRadiusFace {
+  /** Persistent face name (the face's own name, also when the request named it by its shorter one). */
+  name: string;
+  surface: "plane" | "cylinder" | "cone" | "sphere" | "torus" | "bspline" | "other";
+  /** The smallest convex radius; absent when the face is nowhere convex (a plane, a hole). */
+  convex?: RadiusAt;
+  /** The smallest concave radius; absent when the face is nowhere concave. */
+  concave?: RadiusAt;
+  /** true: the surface is a plane, cylinder, cone, sphere or torus, whose radius varies so evenly over the face that the smallest one is found to within rounding (a cone and a torus are searched for its place like any other surface). false: any other surface, found by sampling and refining. */
+  exact: boolean;
+}
+
+/** The isocurves of one face: lineCount lines from lineStart, first the ones that run along u, then the ones that run along v (u and v are the first and second parameter of the face's surface). */
+export interface IsocurveFace {
+  /** Persistent face name (the face's own name, also when the request named it by its shorter one). */
+  name: string;
+  /** Index of the first line of the face in IsocurveLines. */
+  lineStart: number;
+  /** Lines of both directions; every piece of an interrupted line counts. */
+  lineCount: number;
+  /** How many of them run along u (u changes, v stays the same): the lines from lineStart up to but not including lineStart + uLineCount. The other lineCount - uLineCount lines run along v (v changes, u stays the same). At most lineCount. */
+  uLineCount: number;
+  /** How many of the 2 count lines of the face are missing, wholly or in part, because the kernel could not compute them (a surface without finite points there, a damaged boundary); 2 count when nothing of the face could be computed. A line that only runs outside the face's boundary is not missing. Absent: none. */
+  failedLines?: number;
+}
+
+/** Polylines in the payload. points: Float32 x, y, z in model coordinates; starts: Uint32, lineCount + 1 entries: line i has the points from starts[i] up to but not including starts[i + 1]. */
+export interface IsocurveLines {
+  lineCount: number;
+  pointCount: number;
+  points: BufferRef;
+  starts: BufferRef;
+}
+
+/** The asked faces as triangles in the payload, in model coordinates, cut where the answer changes, so every triangle is free or covered as a whole. positions, normals: Float32 x, y, z per vertex; normals are unit vectors out of the material. indices: Uint32, three per triangle, counter-clockwise seen from outside. free: Uint8 per vertex, 1 = free, 0 = covered; the three vertices of a triangle carry the same value (a border has its points twice). */
+export interface AccessibilityMesh {
+  vertexCount: number;
+  triangleCount: number;
+  positions: BufferRef;
+  normals: BufferRef;
+  indices: BufferRef;
+  free: BufferRef;
 }
 
 // ---------------------------------------------------------------- client -> engine
@@ -2745,9 +3298,11 @@ export interface ModelSyncCommand {
   noCache?: boolean;
   /** Ids of steps that ended the engine while it built them (or meshed a body they left) in this program run, as the crash note on stderr named them (crashNotePrefix). They are not built: each fails with step_crashed, and the rebuild goes on as after any failed step, so a document with a step that crashes the kernel at every rebuild still opens and the step can be changed or suppressed. Ids that are no step of the timeline are ignored. Absent: every step is built. Never stored. */
   crashedSteps?: string[];
+  /** The body meshes the application holds and wants to keep. A body whose mesh is among them comes without its buffers (BodyMesh.held); everything else of the body, its faces and edges included, comes as always. The engine does so only when the mesh it would send is the very one the application holds: the key is that of the body, and the mesh has not been made again after the named revision. The key alone is no proof, because the same geometry can be cut into other triangles when it is meshed a second time (after a restart of the engine, or with noCache). Solids and mesh bodies alike; the display accuracy is part of the key. An entry that fits no body (an unknown or old key, a revision of before the mesh was made or not below this one), or that comes twice, is no error: its body comes in full. The application may therefore name every mesh it holds and must name none that it has dropped. Absent: every body comes in full. */
+  heldMeshes?: HeldMesh[];
 }
 
-/** Builds a .hcube container (ZIP with manifest.json, history.json and an optional thumbnail) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business. Carries a binary payload (send it with the request): The parts named by history and thumbnail, each starting at a multiple of payloadAlignment: the UTF-8 text of history.json and, optionally, the PNG of the thumbnail. history.json is hashed exactly as given, so the caller must send the canonical text. */
+/** Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail and the mesh files of its meshImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business. Carries a binary payload (send it with the request): The parts named by history, thumbnail and meshes, each starting at a multiple of payloadAlignment: the UTF-8 text of history.json and, optionally, the PNG of the thumbnail and the mesh files. history.json is hashed exactly as given, so the caller must send the canonical text. */
 export interface DocumentPackCommand {
   type: "document.pack";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
@@ -2756,9 +3311,11 @@ export interface DocumentPackCommand {
   history: BufferRef;
   /** A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none. */
   thumbnail?: BufferRef;
+  /** The mesh files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes, all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none. */
+  meshes?: ProjectMesh[];
 }
 
-/** Reads a .hcube container and returns what is in it: the manifest facts, the history.json text and the thumbnail. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business. Carries a binary payload (send it with the request): The .hcube file bytes, as named by file. */
+/** Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files its meshImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business. Carries a binary payload (send it with the request): The .hcube file bytes, as named by file. */
 export interface DocumentUnpackCommand {
   type: "document.unpack";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
@@ -2772,7 +3329,7 @@ export interface AnalysisSurfaceCurvatureCommand {
   type: "analysis.surfaceCurvature";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
   id: number;
-  /** Id of a body the last model.sync built; otherwise unknown_body. */
+  /** Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body. */
   body: string;
   /** Face names as a step stores them (a persistent name or the shorter BodyFace.refName); absent = every face of the body. A name is a single reference: it finds the face of exactly that name, else the one piece of it that is left. A name that finds no single face (the face is gone, or an earlier step cut it into several pieces) is listed in missingFaces and skipped; no other face is taken instead. */
   faces?: string[];
@@ -2810,6 +3367,102 @@ export interface DiagnosticsHangCommand {
   ms?: number;
 }
 
+/** For the faces of one body of the last model.sync: from which points the straight way along a direction out of the model is free and from which it is covered. The answer is a mesh of its own, the triangles of the faces cut along the borders between the two, so an obstacle that covers no corner of a face counts like any other. A face turned away from the direction is covered by its own material; a wall along the direction that nothing stands over counts as free. The other bodies cover with their display meshes, the body itself, which always counts, with its own mesh of the asked accuracy. A gap beside a curved wall along the direction that is narrower than these meshes are off can count as closed. */
+export interface AnalysisAccessibilityCommand {
+  type: "analysis.accessibility";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body (it can be an obstacle). */
+  body: string;
+  /** Face names, found as for analysis.surfaceCurvature (missingFaces); absent = every face of the body. */
+  faces?: string[];
+  /** Ids of the bodies that can cover the body, besides itself (the application sends the visible ones; the engine does not know what is shown); a body the last model.sync did not build is unknown_body. Absent: every built body. */
+  obstacles?: string[];
+  /** From the body towards where it is looked at from; finite and not the zero vector (bad_message). The engine normalises it. */
+  direction: Vec3;
+  /** How finely curved faces of the body are cut, as analysis.surfaceCurvature.accuracy. Default "fine". */
+  accuracy?: "fine" | "veryFine";
+}
+
+/** Checks bodies of the last model.sync against each other, every pair once: the volume two bodies share, with the mesh of that overlap at the display accuracy of the last model.sync. Pairs whose bounding boxes lie apart are not compared further. Bodies that only touch (a common face, edge or point) share no volume and are no pair of the list. */
+export interface InspectInterferenceCommand {
+  type: "inspect.interference";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Ids of bodies the last model.sync built (otherwise unknown_body), each once and at least two (otherwise bad_message). A mesh body has no solid to compare and is refused with unsuitable_body. More than maxInterferencePairs pairs whose bounding boxes meet are refused with limit_exceeded (interferencePairs) before any pair is computed. */
+  bodies: string[];
+  /** Also find the pairs that touch without sharing a volume (interferenceResult.touching); costs a distance query per pair whose bounding boxes meet. Default false. */
+  touching?: boolean;
+}
+
+/** Isocurves of faces of one body of the last model.sync, cut off at the boundary of each face: count lines in each of the two parameter directions, each in the middle of one of count equal steps of the face's parameter range. A line that a hole or a notch interrupts comes in several pieces; a line that crosses the seam of a closed surface stays in one piece. The curves are sampled with the chord deviation and angle of the display accuracy of the last model.sync. */
+export interface AnalysisIsocurvesCommand {
+  type: "analysis.isocurves";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body. */
+  body: string;
+  /** Face names, found as for analysis.surfaceCurvature (missingFaces); absent = every face of the body. */
+  faces?: string[];
+  /** Lines per direction and face. */
+  count: number;
+}
+
+/** Groups the triangles of a mesh body of the last model.sync: two triangles belong together when they share an edge that no third triangle uses and the angle between their normals is at most creaseDeg, and so on from neighbour to neighbour. A triangle without an area has no normal and joins the group of a neighbour; two triangles on both sides of it, along the same line, are neighbours as if they shared that edge. Smooth transitions do not separate groups. */
+export interface AnalysisMeshFaceGroupsCommand {
+  type: "analysis.meshFaceGroups";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Id of a mesh body (BodyResult.kind mesh) the last model.sync built; otherwise unknown_body, for any other body unsuitable_body. */
+  body: string;
+  /** Largest angle in degrees between the normals of two neighbouring triangles of one group. */
+  creaseDeg: number;
+}
+
+/** The smallest radius of curvature of faces of one body of the last model.sync and where it is, convex and concave apart. Taken from the surface itself, not from a mesh: for a cylinder and a sphere from one point of the face, for every other curved surface (cones and tori too) by sampling the face and its boundary and refining around the smallest value until the place no longer changes. Only the part of the surface inside the face's boundary counts. */
+export interface InspectMinRadiusCommand {
+  type: "inspect.minRadius";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body. */
+  body: string;
+  /** Face names, found as for analysis.surfaceCurvature (missingFaces); absent = every face of the body. */
+  faces?: string[];
+}
+
+/** The exact area and centre of the section of bodies of the last model.sync with a plane, per body. Numbers only: the view draws the caps from its own mesh. A mesh body is measured on its triangles. */
+export interface InspectSectionPropertiesCommand {
+  type: "inspect.sectionProperties";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** Ids of bodies the last model.sync built (otherwise unknown_body), each once and at least one (otherwise bad_message). */
+  bodies: string[];
+  plane: InspectPlane;
+}
+
+/** Measures one item, or two items and how they lie to each other, on the bodies of the last model.sync: lengths, areas, volumes, radii and places of each, and for two the shortest distance with its end points, the angle when both are straight or flat, and the distance of their centres when both have one. A distance of 0 means they touch or cross; it never says that bodies overlap (inspect.interference does). Nothing is kept. */
+export interface InspectMeasureCommand {
+  type: "inspect.measure";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  a: MeasureRef;
+  /** Absent: only a is measured. */
+  b?: MeasureRef;
+}
+
+/** Reads a mesh file (STL binary or ASCII, OBJ) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles). Carries a binary payload (send it with the request): The bytes of the mesh file, as named by file. */
+export interface MeshLoadCommand {
+  type: "mesh.load";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** stl: binary or ASCII, told apart by the content. obj: only the points (v) and faces (f) are read; faces with more than three corners are cut into triangles. */
+  format: "stl" | "obj";
+  /** The file inside the payload; at most maxMeshBytes. */
+  file: BufferRef;
+  /** SHA-256 of the file bytes the caller expects, 64 lowercase hex characters; other bytes are mesh_unreadable (reason checksum). Absent: the engine works it out (meshLoadResult.checksum). */
+  checksum?: string;
+}
+
 /** Geometry for the sketch tools that the application cannot work out exactly or cheaply itself, for one sketch, keeping nothing (like sketch.solve): where curves cut each other and where lines and arcs would meet other curves when extended (op cuts), or one B-spline that approximates the offset of one curve (op offsetApprox). The sketch is taken as sent and is not solved (send the geometry of the last sketch.solve). It is read and checked like the sketch of sketch.solve: bad_document and limit_exceeded name the path below sketch. The answer only describes geometry; it changes nothing and proposes no constraint (the application decides what to keep). */
 export interface SketchCurveOpsCommand {
   type: "sketch.curveOps";
@@ -2836,6 +3489,14 @@ export type Command =
   | AnalysisEdgeCombCommand
   | DiagnosticsCrashCommand
   | DiagnosticsHangCommand
+  | AnalysisAccessibilityCommand
+  | InspectInterferenceCommand
+  | AnalysisIsocurvesCommand
+  | AnalysisMeshFaceGroupsCommand
+  | InspectMinRadiusCommand
+  | InspectSectionPropertiesCommand
+  | InspectMeasureCommand
+  | MeshLoadCommand
   | SketchCurveOpsCommand;
 export type CommandType = Command["type"];
 
@@ -2854,6 +3515,14 @@ export const COMMAND_TYPES = [
   "analysis.edgeComb",
   "diagnostics.crash",
   "diagnostics.hang",
+  "analysis.accessibility",
+  "inspect.interference",
+  "analysis.isocurves",
+  "analysis.meshFaceGroups",
+  "inspect.minRadius",
+  "inspect.sectionProperties",
+  "inspect.measure",
+  "mesh.load",
   "sketch.curveOps",
 ] as const;
 /** Answered at once by the reader, even while another command runs (native engine). */
@@ -2866,6 +3535,7 @@ export const IMMEDIATE_COMMAND_TYPES = [
 export const PAYLOAD_COMMAND_TYPES = [
   "document.pack",
   "document.unpack",
+  "mesh.load",
 ] as const;
 /** Only accepted by engines built with test commands. */
 export const TEST_COMMAND_TYPES = [
@@ -3029,7 +3699,7 @@ export interface SketchCurveOpsResult {
   timeMs: number;
 }
 
-/** Answer to model.sync. Mesh buffers of all bodies are in the payload. */
+/** Answer to model.sync. Mesh buffers of all bodies are in the payload, except those the application holds already (BodyMesh.held). */
 export interface ModelResult {
   type: "modelResult";
   /** Id of the command this answers; null only for errors about unreadable messages. */
@@ -3059,7 +3729,7 @@ export interface DocumentPackResult {
   historyDigest: string;
 }
 
-/** Answer to document.unpack. history.json and the thumbnail are in the payload. */
+/** Answer to document.unpack. history.json, the thumbnail and the mesh files are in the payload. */
 export interface DocumentUnpackResult {
   type: "documentUnpackResult";
   /** Id of the command this answers; null only for errors about unreadable messages. */
@@ -3076,6 +3746,8 @@ export interface DocumentUnpackResult {
   history: BufferRef;
   /** The thumbnail PNG inside the payload; absent when the file has none. */
   thumbnail?: BufferRef;
+  /** The mesh files the meshImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load. */
+  meshes?: ProjectMesh[];
 }
 
 /** Answer to analysis.surfaceCurvature. The mesh buffers are in the payload. */
@@ -3117,6 +3789,155 @@ export interface EdgeCombResult {
   timeMs: number;
 }
 
+/** Answer to inspect.measure. */
+export interface MeasureResult {
+  type: "measureResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were measured; 0 before the first one (geometry in coordinates can be measured without a body). */
+  revision: number;
+  a: MeasuredItem;
+  /** Present when the request had b. */
+  b?: MeasuredItem;
+  /** Present when the request had b and both items were found. */
+  pair?: MeasuredPair;
+  timeMs: number;
+}
+
+/** Answer to inspect.sectionProperties. */
+export interface SectionPropertiesResult {
+  type: "sectionPropertiesResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were cut. */
+  revision: number;
+  /** In the order of the request. */
+  bodies: SectionBody[];
+  timeMs: number;
+}
+
+/** Answer to inspect.interference. The meshes of the overlaps are in the payload. Pairs are in the order of the request (by a, then b). */
+export interface InterferenceResult {
+  type: "interferenceResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** The model.sync revision whose bodies were compared. */
+  revision: number;
+  /** In the order of the request. */
+  bodies: BodyStamp[];
+  /** Pairs whose bounding boxes meet. */
+  candidates: number;
+  pairs: InterferencePair[];
+  /** Empty when the request did not ask for them. */
+  touching: TouchingPair[];
+  failed: FailedPair[];
+  timeMs: number;
+}
+
+/** Answer to inspect.minRadius. */
+export interface MinRadiusResult {
+  type: "minRadiusResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  body: string;
+  /** meshKey of the body; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey: string;
+  /** The model.sync revision whose body was read. */
+  revision: number;
+  /** In the order of the request (absent faces: the order of the body's faces in modelResult). */
+  faces: MinRadiusFace[];
+  /** As surfaceCurvatureResult.missingFaces. */
+  missingFaces: string[];
+  timeMs: number;
+}
+
+/** Answer to analysis.isocurves. The lines are in the payload. */
+export interface IsocurvesResult {
+  type: "isocurvesResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  body: string;
+  /** meshKey of the body; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey: string;
+  /** The model.sync revision whose body was read. */
+  revision: number;
+  /** As requested. */
+  count: number;
+  /** In the order of the request (absent faces: the order of the body's faces in modelResult). */
+  faces: IsocurveFace[];
+  /** As surfaceCurvatureResult.missingFaces. */
+  missingFaces: string[];
+  lines: IsocurveLines;
+  timeMs: number;
+}
+
+/** Answer to analysis.accessibility. The triangles are in the payload. */
+export interface AccessibilityResult {
+  type: "accessibilityResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  body: string;
+  /** meshKey of the body; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey: string;
+  /** The model.sync revision whose bodies were read. */
+  revision: number;
+  accuracy: "fine" | "veryFine";
+  /** The bodies that could cover it, besides itself. */
+  obstacles: BodyStamp[];
+  /** As surfaceCurvatureResult.missingFaces. */
+  missingFaces: string[];
+  mesh: AccessibilityMesh;
+  /** mm^2 of the free triangles. */
+  freeArea: number;
+  /** mm^2 of the covered triangles. */
+  coveredArea: number;
+  /** mm: how far a border between free and covered can lie from where the straight line really ends, seen along the direction (on a face that is tilted against the direction the same distance is longer along the face). The chord deviation of the curved faces of the body and of the obstacles, the rounding of the positions, and what the cutting adds (below 0.001 mm; more only for a picture with very many borders). */
+  borderTolerance: number;
+  timeMs: number;
+}
+
+/** Answer to mesh.load. */
+export interface MeshLoadResult {
+  type: "meshLoadResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** SHA-256 of the file bytes, 64 lowercase hex characters: what a meshImport step stores. */
+  checksum: string;
+  format: "stl" | "obj";
+  triangleCount: number;
+  /** Points after the ones at the same place were joined. */
+  vertexCount: number;
+  /** In the units of the file. */
+  bbox: BoundingBox;
+  /** Every edge is shared by exactly two triangles that run along it in opposite directions, so the mesh encloses a volume. */
+  closed: boolean;
+  timeMs: number;
+}
+
+/** Answer to analysis.meshFaceGroups. The groups are in the payload. */
+export interface MeshFaceGroupsResult {
+  type: "meshFaceGroupsResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  body: string;
+  /** meshKey of the body; when it differs from the body the UI shows, the answer is out of date. */
+  meshKey: string;
+  /** The model.sync revision whose body was read. */
+  revision: number;
+  groupCount: number;
+  /** BodyMesh.triangleCount of the body. */
+  triangleCount: number;
+  /** Uint32 per triangle, in the order of the body's triangles in modelResult: its group, 0 to groupCount - 1, numbered by their first triangle. */
+  groups: BufferRef;
+  /** Float32 per group: the area of its triangles together, mm^2. */
+  areas: BufferRef;
+  /** Float32 x, y, z per group: a place on the group for its number, the centre of its largest triangle, in model coordinates. */
+  labelPoints: BufferRef;
+  /** Float32 x, y, z per group: the unit normal of that triangle, pointing out of the body; the zero vector when no triangle of the group has an area. */
+  labelNormals: BufferRef;
+  timeMs: number;
+}
+
 /** Answer to diagnostics.hang in busy or ignoreCancel mode. */
 export interface HangResult {
   type: "hangResult";
@@ -3143,6 +3964,8 @@ export interface ErrorMessage {
   limit?: LimitDetail;
   /** Only with newer_format: the format version the file names. */
   fileFormat?: number;
+  /** Only with mesh_unreadable: checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles. */
+  reason?: "checksum" | "truncated" | "syntax" | "notFinite" | "badIndex" | "empty";
 }
 
 export type EngineMessage =
@@ -3159,6 +3982,14 @@ export type EngineMessage =
   | DocumentUnpackResult
   | SurfaceCurvatureResult
   | EdgeCombResult
+  | MeasureResult
+  | SectionPropertiesResult
+  | InterferenceResult
+  | MinRadiusResult
+  | IsocurvesResult
+  | AccessibilityResult
+  | MeshLoadResult
+  | MeshFaceGroupsResult
   | HangResult
   | ErrorMessage;
 export type EngineMessageType = EngineMessage["type"];
@@ -3179,6 +4010,14 @@ export interface CommandReplies {
   "analysis.edgeComb": EdgeCombResult;
   "diagnostics.crash": never;
   "diagnostics.hang": HangResult;
+  "analysis.accessibility": AccessibilityResult;
+  "inspect.interference": InterferenceResult;
+  "analysis.isocurves": IsocurvesResult;
+  "analysis.meshFaceGroups": MeshFaceGroupsResult;
+  "inspect.minRadius": MinRadiusResult;
+  "inspect.sectionProperties": SectionPropertiesResult;
+  "inspect.measure": MeasureResult;
+  "mesh.load": MeshLoadResult;
   "sketch.curveOps": SketchCurveOpsResult;
 }
 
@@ -3198,5 +4037,13 @@ export const REPLY_TYPES = {
   "analysis.edgeComb": "edgeCombResult",
   "diagnostics.crash": null,
   "diagnostics.hang": "hangResult",
+  "analysis.accessibility": "accessibilityResult",
+  "inspect.interference": "interferenceResult",
+  "analysis.isocurves": "isocurvesResult",
+  "analysis.meshFaceGroups": "meshFaceGroupsResult",
+  "inspect.minRadius": "minRadiusResult",
+  "inspect.sectionProperties": "sectionPropertiesResult",
+  "inspect.measure": "measureResult",
+  "mesh.load": "meshLoadResult",
   "sketch.curveOps": "sketchCurveOpsResult",
 } as const satisfies Record<CommandType, EngineMessageType | null>;

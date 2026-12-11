@@ -8,7 +8,8 @@ import { withCurrentFormat } from "../document/create.ts";
 import { lengthUnitOfDocument, modelLimitFindings } from "../document/model-limits.ts";
 import { documentProblems } from "../document/validate.ts";
 import type { HalfCubeDocument, LengthUnit } from "../document/types.ts";
-import { packDocument } from "./pack.ts";
+import { withoutPlaceholders } from "./mesh-placeholder.ts";
+import { packDocument, type MeshFileSource } from "./pack.ts";
 
 export interface UnpackedDocument {
   doc: HalfCubeDocument;
@@ -16,6 +17,8 @@ export interface UnpackedDocument {
   savedAt?: string | undefined;
   /** The program version that wrote the file; absent when unknown. */
   writtenBy?: string | undefined;
+  /** The mesh files the document names, checked by the engine against their checksums but not read yet. */
+  meshes?: readonly { checksum: string; bytes: Uint8Array }[];
 }
 
 /** The container was fine but its history is not a valid document. */
@@ -44,11 +47,14 @@ type ClientLike = Pick<EngineClient, "request"> & { hello: { documentFormat: num
 
 const alignUp = (n: number): number => Math.ceil(n / PAYLOAD_ALIGNMENT) * PAYLOAD_ALIGNMENT;
 
-/** The file engine on the running engine client; `getClient` returns null while there is no engine (demo scenes). */
-export function createFileEngine(getClient: () => ClientLike | null): FileEngine {
+/**
+ * The file engine on the running engine client; `getClient` returns null while there is no engine (demo scenes). `meshFile` gives the mesh files a
+ * document is packed with.
+ */
+export function createFileEngine(getClient: () => ClientLike | null, meshFile?: MeshFileSource): FileEngine {
   const client = (): ClientLike => getClient() ?? fail();
   return {
-    pack: (doc, thumbnail) => packDocument(client(), doc, thumbnail),
+    pack: (doc, thumbnail) => packDocument(client(), doc, thumbnail, meshFile),
     async unpack(bytes) {
       const c = client();
       // The buffer is handed over to the transport, so it gets its own copy and the caller's bytes stay usable.
@@ -72,7 +78,14 @@ export function createFileEngine(getClient: () => ClientLike | null): FileEngine
         const limit = finding ? { detail: { what: finding.what, actual: finding.actual, allowed: finding.allowed }, lengthUnit: lengthUnitOfDocument(parsed) } : undefined;
         throw new DocumentCheckFailure(problems, limit);
       }
-      return { doc: withCurrentFormat(parsed as HalfCubeDocument), savedAt: message.savedAt, writtenBy: message.writtenBy };
+      // Copies: the answer also holds the history and every other part, and would be kept with the first mesh.
+      const meshes = (message.meshes ?? []).map(({ checksum, data }) => {
+        if (data.offset < 0 || data.offset + data.byteLength > answer.byteLength) throw new Error("The engine's answer to document.unpack names a mesh file outside its bytes.");
+        return { checksum, bytes: new Uint8Array(answer.slice(data.offset, data.offset + data.byteLength)) };
+      });
+      // A backup that had to be written without a mesh file names the file it stands for: the document names that one again, and the file is missing.
+      const read = withoutPlaceholders(parsed as HalfCubeDocument, meshes);
+      return { doc: withCurrentFormat(read.doc), savedAt: message.savedAt, writtenBy: message.writtenBy, ...(read.meshes.length > 0 ? { meshes: read.meshes } : {}) };
     },
     supportedFormat: () => getClient()?.hello?.documentFormat,
   };

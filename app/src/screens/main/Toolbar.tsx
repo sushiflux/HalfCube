@@ -38,7 +38,7 @@ const TOOL_BUTTON = "relative flex min-w-14 flex-col items-center justify-center
 export function Tool({ glyph, label, testId, onClick, unavailable, active, tip }: ToolProps) {
   const disabled = unavailable !== undefined;
   return (
-    <Tip label={unavailable ?? tip ?? label} align="start" className="self-stretch">
+    <Tip label={unavailable ?? tip ?? label} align="start" className="self-stretch" fixed>
       <button
         type="button"
         disabled={disabled}
@@ -63,7 +63,7 @@ export function Tool({ glyph, label, testId, onClick, unavailable, active, tip }
 export function MenuTool({ glyph, label, testId, tip, open, onOpen, unavailable }: { glyph: GlyphName; label: string; testId: string; tip?: string; open: boolean; onOpen: (anchor: DOMRect) => void; unavailable?: string }) {
   const disabled = unavailable !== undefined;
   return (
-    <Tip label={unavailable ?? tip ?? label} align="start" className="self-stretch">
+    <Tip label={unavailable ?? tip ?? label} align="start" className="self-stretch" fixed>
       <button
         type="button"
         disabled={disabled}
@@ -91,7 +91,7 @@ export function MenuTool({ glyph, label, testId, tip, open, onOpen, unavailable 
 export function CompactTool({ glyph, label, testId, onClick, unavailable, active }: Pick<ToolProps, "glyph" | "label" | "testId" | "onClick" | "unavailable" | "active">) {
   const off = unavailable !== undefined;
   return (
-    <Tip label={unavailable ?? label} align="start">
+    <Tip label={unavailable ?? label} align="start" fixed>
       <button
         type="button"
         disabled={off}
@@ -150,7 +150,7 @@ function GroupMenu({ layout, name }: { layout: GroupLayout; name: string }) {
     : [];
   return (
     <>
-      <Tip label={label} align="start" className="w-full">
+      <Tip label={label} align="start" className="w-full" fixed>
         <button
           type="button"
           aria-label={label}
@@ -263,7 +263,7 @@ export function Toolbar({ tab, wiring, onFinishSketch, finishing, sketchTools }:
           const active = tab === id;
           const blocked = id === "body" && sketching;
           return (
-            <Tip key={id} label={blocked ? t("main.toolbar.finishFirst") : ""}>
+            <Tip key={id} label={blocked ? t("main.toolbar.finishFirst") : ""} align="start" fixed>
               <button
                 type="button"
                 role="tab"
@@ -285,7 +285,8 @@ export function Toolbar({ tab, wiring, onFinishSketch, finishing, sketchTools }:
           );
         })}
       </div>
-      <div className="flex h-[64px] items-stretch border-y border-line px-3 py-[3px]" data-testid="tool-row">
+      {/* overflow-x: clip keeps a tooltip that is not shown out of the width of the page, whatever sits at the right edge (the tooltips are fixed, so one that is shown is not clipped). */}
+      <div className="flex h-[64px] items-stretch overflow-x-clip border-y border-line px-3 py-[3px]" data-testid="tool-row">
         {sketching ? (
           <>
             {sketchTools}

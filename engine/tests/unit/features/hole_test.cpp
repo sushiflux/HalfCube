@@ -225,6 +225,43 @@ TEST_CASE("hole: a hole that reaches no material fails with cut_misses") {
     CHECK(volumeOf(r, "b1") == doctest::Approx(kBox));
 }
 
+TEST_CASE("hole: many points in one step, each hole with its names, and a hole that misses is named whichever it is") {
+    Client c;
+    std::vector<std::pair<double, double>> centres;
+    std::vector<Json> points;
+    for (int i = 0; i < 12; ++i) {
+        centres.emplace_back(5.0 + 10.0 * (i % 6), i < 6 ? 10.0 : 30.0);
+        points.push_back(sketchPoint("f3", "pc" + std::to_string(i + 1)));
+    }
+    Json step = counterbore(through(holeStep("f4", atPoints(points), "counterbore", 4)), 7, 3);
+    step["thread"] = {{"standard", "ISO metric"}, {"size", "M5"}, {"pitch", mm(0.8)}, {"fit", "6H"}};
+    const Reply r = built(c, topDocument(centres, Json::array({step})));
+    REQUIRE_MESSAGE(stateOf(r, "f4") == "ok", stepResult(r, "f4").dump());
+    CHECK(volumeOf(r, "b1") == doctest::Approx(kBox - 12.0 * (cylinder(3.5, 3) + cylinder(2, 7))).epsilon(1e-9));
+    const auto faces = faceNames(r, "b1");
+    CHECK(faces.size() == 6 + 3 * 12);
+    const Json threads = stepResult(r, "f4")["threads"];
+    REQUIRE(threads.size() == 12);
+    for (int i = 0; i < 12; ++i) {
+        const std::string hole = "f4:hole:pc" + std::to_string(i + 1);
+        for (const char* role : {":cbore", ":cboreFloor", ":wall"}) CHECK_MESSAGE(faces.count(hole + role) == 1, hole << role);
+        CHECK(threads[static_cast<std::size_t>(i)].dump().find(hole + ":wall") != std::string::npos);
+    }
+
+    for (const std::size_t misses : {std::size_t{0}, std::size_t{7}, std::size_t{11}}) {
+        CAPTURE(misses);
+        auto moved = centres;
+        moved[misses] = {100, 100};
+        moved[11] = {100, 120};
+        const Reply bad = c.sync(topDocument(moved, Json::array({step})));
+        REQUIRE(bad.header["type"] == "modelResult");
+        CHECK(stateOf(bad, "f4") == "error");
+        CHECK(problemOf(bad, "f4") == "cut_misses");
+        CHECK(stepResult(bad, "f4")["problem"]["message"].get<std::string>().find("Hole f4 (hole at pc" + std::to_string(misses + 1) + "): the hole does not reach into body b1") == 0);
+        CHECK(volumeOf(bad, "b1") == doctest::Approx(kBox));
+    }
+}
+
 TEST_CASE("hole: a hole on a face placed by two distances from edges") {
     Client c;
     Json placement{{"kind", "face"},

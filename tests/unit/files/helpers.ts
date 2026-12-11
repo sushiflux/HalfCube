@@ -138,6 +138,15 @@ export class FakeDialogs implements DialogPort {
     return this.openPicks.shift() ?? null;
   }
 
+  readonly meshPicks: Array<string | null> = [];
+  readonly meshCalls: Array<{ ownerId: number; labels?: unknown; defaultDir?: string }> = [];
+
+  async openMesh(ownerId: number, options: { labels?: unknown; defaultDir?: string }): Promise<string | null> {
+    this.meshCalls.push({ ownerId, ...options });
+    if (this.meshPicks.length === 0) throw new Error("The test did not script an answer for the mesh file dialog.");
+    return this.meshPicks.shift() ?? null;
+  }
+
   async save(ownerId: number, options: { labels?: unknown; defaultPath?: string }): Promise<string | null> {
     this.saveCalls.push({ ownerId, ...options });
     if (this.savePicks.length === 0) throw new Error("The test did not script a save dialog answer.");

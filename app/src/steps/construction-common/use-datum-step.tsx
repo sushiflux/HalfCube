@@ -5,19 +5,15 @@ import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "r
 import { unitLabelOf } from "../../document/display.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import { lengthUnitOf } from "../../document/units.ts";
-import type { GeomRef } from "../../document/types.ts";
 import type { MessageKey } from "../../i18n/types.ts";
-import type { BodyView } from "../../model/editors.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
 import { FeatureDialog, FeatureDialogPanel, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
-import { coordinateSystemPartId } from "../../viewport/construction-pick.ts";
-import { ORIGIN_POINT_STEP_ID, originAxisStepId } from "../../viewport/construction.ts";
-import type { EntityRef } from "../../viewport/types.ts";
 import { chainClick, chainOf, entitiesOfChain, type ChainRefusal } from "../common/chain-pick.ts";
 import type { StepCommandUi, StepUiContext } from "../ui-types.ts";
 import { applyCrossingMarks, crossingMarksOf } from "./crossing-model.ts";
 import { DatumCommand, type DatumType } from "./datum-command.ts";
 import { canConfirm, datumFields, datumWarningNotice, datumFailureReserve, datumMessage, datumWords, failureText, messageReserve, methodTitle } from "./datum-dialog.ts";
+import { entityOfGeom } from "./entity-of-geom.ts";
 import { DATUM_GLYPH } from "./glyphs.ts";
 import { entitiesOf, hasPath, isBlock6Method, needsBody, pointKeys, slotForPick, slotsOf, valueOf, type DatumMethod, type PathMode, type RefKey } from "./methods.ts";
 import { datumPick, type DatumPickRefusal } from "./pick.ts";
@@ -36,43 +32,7 @@ export interface DatumStepUi extends StepCommandUi {
 /** Whether a step command is the one of a construction kind (the toolbar tools find it in the window's list by its type). */
 export const isDatumStepUi = (command: StepCommandUi | undefined): command is DatumStepUi => typeof (command as Partial<DatumStepUi> | undefined)?.startAs === "function";
 
-/** The thing of the view a stored reference stands for in the shown model, to mark it as chosen; null when the view has none. */
-export function entityOfGeom(geom: GeomRef, bodies: readonly BodyView[]): EntityRef | null {
-  switch (geom.kind) {
-    case "originPlane":
-      return { kind: "plane", plane: geom.plane };
-    case "construction":
-      return { kind: "construction", stepId: geom.step };
-    case "coordinateSystem":
-      return { kind: "construction", stepId: coordinateSystemPartId(geom.step, geom.part) };
-    case "bodyFace": {
-      const body = bodies.find((b) => b.id === geom.face.body && !b.preview);
-      const faceId = body?.faces.findIndex((f) => (f.refName ?? f.name) === geom.face.face || f.name === geom.face.face) ?? -1;
-      return faceId >= 0 ? { kind: "face", bodyId: geom.face.body, faceId } : null;
-    }
-    case "bodyEdge": {
-      const body = bodies.find((b) => b.id === geom.edge.body && !b.preview);
-      const edgeId = body?.edges.findIndex((e) => (e.refName ?? e.name) === geom.edge.edge || e.name === geom.edge.edge) ?? -1;
-      return edgeId >= 0 ? { kind: "edge", bodyId: geom.edge.body, edgeId } : null;
-    }
-    case "sketchCurve": {
-      const n = Number(geom.curve.slice(1));
-      return Number.isInteger(n) ? { kind: "sketch", sketchId: geom.sketch, entityId: n } : null;
-    }
-    case "bodyVertex": {
-      const body = bodies.find((b) => b.id === geom.vertex.body && !b.preview);
-      const vertexId = body?.vertices?.findIndex((v) => (v.refName ?? v.name) === geom.vertex.vertex || v.name === geom.vertex.vertex) ?? -1;
-      return vertexId >= 0 ? { kind: "vertex", bodyId: geom.vertex.body, vertexId } : null;
-    }
-    // The origin axes and the origin point are construction pick targets of the view with reserved ids (viewport/construction.ts).
-    case "originAxis":
-      return { kind: "construction", stepId: originAxisStepId(geom.axis) };
-    case "originPoint":
-      return { kind: "construction", stepId: ORIGIN_POINT_STEP_ID };
-    case "sketchPoint":
-      return { kind: "sketchPoint", sketchId: geom.sketch, pointId: geom.point };
-  }
-}
+export { entityOfGeom } from "./entity-of-geom.ts";
 
 const REFUSAL_KEY: Readonly<Record<DatumType, Readonly<Record<DatumPickRefusal, MessageKey>>>> = {
   constructionPlane: {

@@ -387,6 +387,24 @@ export const THIRD_PARTY: readonly ThirdPartyEntry[] = [
     }
   },
   {
+    "id": "physically-based",
+    "group": "ui",
+    "name": "Physically Based",
+    "version": "2026-12-10",
+    "license": "CC0-1.0",
+    "copyright": [],
+    "source": "https://github.com/AntonPalmqvist/physically-based-api",
+    "purpose": {
+      "de": "Datenquelle der Metallfarben und einiger Dichten in der Materialbibliothek",
+      "en": "Data source of the metal colours and some densities in the material library"
+    },
+    "textFile": null,
+    "note": {
+      "de": "Werte aus der Materialdatenbank Physically Based (api.physicallybased.info), Stand vom 2026-12-10. Die Daten stehen unter CC0 1.0 (Public Domain Dedication); der Hinweis ist freiwillig. Die Quelle jedes Eintrags steht in der Bibliotheksdatei.",
+      "en": "Values from the Physically Based material database (api.physicallybased.info), as of 2026-12-10. The data is under CC0 1.0 (public domain dedication); the notice is voluntary. The source of every entry is in the library file."
+    }
+  },
+  {
     "id": "electron",
     "group": "shell",
     "name": "Electron",

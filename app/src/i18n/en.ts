@@ -262,7 +262,7 @@ export const en: CoreMessages = {
       undo: "Undo",
       redo: "Redo",
       undoAtSketchStart: "Finish the sketch to undo further.",
-      undoInCommand: "Confirm the extrusion with OK or cancel it first.",
+      undoInCommand: "Confirm the running function with OK or cancel it with Esc first.",
       settings: "Settings",
       about: "About {product}",
     },
@@ -288,6 +288,9 @@ export const en: CoreMessages = {
       finishFirst: "Finish the sketch first.",
       noProfile: "Extruding needs a finished sketch with at least one closed area, or a body with a flat face.",
       commandRunning: "Confirm or cancel the open function first.",
+      dialogOpen: "A dialog is open. Confirm or close it first.",
+      changeRunning: "A change is in progress. Try again in a moment.",
+      dialogNotOpened: "The dialog could not be opened.",
     },
     tree: {
       label: "Browser",
@@ -609,6 +612,11 @@ export const en: CoreMessages = {
       fieldLook: "Input fields",
       fieldLookDimension: "Dimension line (default)",
       fieldLookTag: "Label",
+      measureLook: "Measure: look",
+      measureLookRuler: "Ruler (default)",
+      measureLookDimension: "Dimension line",
+      measureLookLeader: "Card on a leader line",
+      measureLookHelp: "How the Measure tool shows its result in the 3D view. Applies at once.",
       sketchNote: "Applies to sketching as soon as a sketch is open.",
       graphics: {
         note: "Changes to quality and accuracy apply to the open 3D view at once. Unlike the start values in “3D view”, they do not wait for a new window.",
@@ -670,7 +678,7 @@ export const en: CoreMessages = {
     },
     analysis: {
       menuButton: "Analysis",
-      menuTip: "Add an analysis: zebra, curvature map and curvature comb",
+      menuTip: "Add an analysis: inspect faces, bodies and curves",
       add: "Add an analysis",
       nodeLabel: "Analyses, {count}",
       kind: {
@@ -805,6 +813,7 @@ export const en: CoreMessages = {
       legend: {
         label: "Colour bar {name} in {unit}, from {from} to {to}",
         in: "in {unit}",
+        cutFace: "Cut face",
         auto: "Automatic range: reaches until 90 % of the area lies inside it. Larger values show the end colour.",
         manual: "Fixed range: values outside it show the end colour.",
         gaussian: {
@@ -1027,7 +1036,14 @@ export const en: CoreMessages = {
         headline: "{name} could not be saved",
         text: "The system refused to write. The previous file is unchanged and your changes are still in the program. Try again or choose “Save as…” for another location.",
       },
+      e008: {
+        headline: "{name} is no mesh file",
+        text: "Files ending in .stl or .obj can be inserted. The file was not read and nothing was changed.",
+      },
       e015: {
+        headlineMesh: "{name} could not be saved: a mesh file is missing",
+        textMesh:
+          "The mesh file of {steps} is no longer in the program; without it the mesh would be lost in the saved file. Nothing was written. Open the step and choose the file again, or delete the step, and then save again.",
         headline: "{name} could not be saved: the engine could not pack the document",
         text: "Nothing was written, the previous file is unchanged and your changes are still in the program. Try again; if that does not help, restart {product} and report the error.",
       },
@@ -1066,6 +1082,9 @@ export const en: CoreMessages = {
       patternInstances: "number of places of a pattern in a sketch",
       patternValues: "number of values the patterns of a sketch copy into the solver",
       curveCuts: "number of places where the curves of a sketch cut each other or would meet when extended",
+      meshBytes: "size of a mesh file",
+      meshTriangles: "number of triangles of a mesh file",
+      interferencePairs: "number of pairs of bodies that could overlap",
       patternValuesNone: "With this source the sketch has no room left for a copy (each place copies {perPlace} values, at most {max} per sketch).",
       patternValuesPlaces:
         "The patterns of this sketch are too large for the solver: with this source, at most {places} places fit (each place copies {perPlace} values, at most {max} per sketch). Make the pattern smaller or spread it over several sketches.",

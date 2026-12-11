@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DocumentStore } from "../../../app/src/document/store.ts";
 import { EngineNotRunningError } from "../../../app/src/engine/errors.ts";
 import { AUTOSAVE_NOTICE_KEY, DocumentAutosave } from "../../../app/src/files/autosave-host.ts";
+import { MeshFilesPending } from "../../../app/src/files/backup-pack.ts";
 import { NoticeStore } from "../../../app/src/files/notices.ts";
 import { sessionIdentityStore } from "../../../app/src/files/host.ts";
 import { makeState } from "../../../app/src/i18n/core.ts";
@@ -106,6 +107,23 @@ describe("DocumentAutosave", () => {
     edit(store);
     await time.advance(3000);
     expect(notices.getNotices()).toHaveLength(0);
+  });
+
+  it("a backup that has to wait for the engine or for mesh files is tried again after three seconds, without a notice", async () => {
+    const reasons = [new EngineNotRunningError(), new MeshFilesPending()];
+    const { store, bridge, notices, time, autosave } = setup(async () => {
+      const reason = reasons.shift();
+      if (reason) throw reason;
+      return new Uint8Array([1]);
+    });
+    autosave.start("doc-1");
+    edit(store);
+    for (let i = 0; i < 3; i++) {
+      expect(bridge.recovery.write).not.toHaveBeenCalled();
+      await time.advance(3000);
+      expect(notices.getNotices()).toHaveLength(0);
+    }
+    expect(bridge.recovery.write).toHaveBeenCalledTimes(1);
   });
 
   it("replacing the document deletes the old entry and starts one for the new id", async () => {

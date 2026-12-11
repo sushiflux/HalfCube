@@ -134,6 +134,17 @@ describe("silhouette candidates", () => {
     for (const a of anglesOf(far)) expect(Math.abs(a - Math.PI / 2)).toBeLessThanOrEqual((2 * Math.PI) / segments);
   });
 
+  it("two triangles folded onto each other, with normals that point away from each other, give a radius that is a number", () => {
+    for (let i = 0; i < 200; i++) {
+      // A fold along a slanted edge: rounding makes the product of the two unit normals a trace less than -1 for some of them.
+      const s = Math.sin(i * 1.7), c = Math.cos(i * 0.9), e = Math.sin(i * 2.3);
+      const positions = Float32Array.from([0, 0, 0, s + 2, c, e, c - 3, e * 2, s + 1]);
+      const found = silhouetteCandidates({ positions, indices: Uint32Array.from([0, 1, 2, 1, 0, 2]), faceIds: Uint32Array.from([0, 0]) });
+      for (const r of found.radii) expect(Number.isFinite(r), `fold ${i}`).toBe(true);
+      expect(found.count).toBeGreaterThan(0);
+    }
+  });
+
   it("the CPU test agrees with itself edge by edge (one triangle towards the eye, one away)", () => {
     const viewer: SilhouetteViewer = { kind: "orthographic", forward: [0, 1, 0] };
     for (let i = 0; i < c.count; i++) {

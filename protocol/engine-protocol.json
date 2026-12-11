@@ -5,14 +5,14 @@
     "version": 9,
     "doc": "A message is a UTF-8 JSON header plus an optional binary payload. Commands go from the client to the engine and carry a client-chosen request id; every engine message that answers a command carries that id as replyTo. Desktop: the engine is a child process, both directions use length-prefixed frames on stdin/stdout."
   },
-  "$commentDocument": "documentTypes describe the stored HalfCube document (history.json in a .hcube file, and the document of model.sync); generate.mjs also writes protocol/document.schema.json from them. Lengths are stored in mm and angles in degrees, as the user means them. Ids are a kind letter plus a number from the document counter nextId (p point, l line, c circle, r arc, e ellipse, u ellipse arc, n spline, o conic, t text, m pattern, k constraint, d dimension, f timeline step, b body, s sketch step, v saved view, a analysis), unique in the whole document and never reused. The ids of the points, curves, texts and patterns of a sketch never contain one of the characters . [ ] ~ * # + , | (the engine builds the names of region pieces, crossings and text outlines from them: <curve>[<from>~<to>], <a>*<b>#k, <text>.<k>) and never start with @; a sketch with such an id is refused (bad_document naming the path). Ids starting with @ are fixed references of a sketch and never elements of its lists: @origin (the origin point), @axisU and @axisV (the sketch axes as fixed lines) in every sketch, and in a sketch on a body face its projected geometry (ProjectedGeometry: @edge:<edge name>, @vertex:<vertex name>, @center:<edge name>), which the engine works out at every rebuild. Constraints refer to them like to any element; the curves of the sketch (lines, circles, arcs, ellipses, ellipse arcs, splines, conics, texts) use only its own points. Lists are only appended to or shortened, never reordered: the solver creates its parameters in list order.",
+  "$commentDocument": "documentTypes describe the stored HalfCube document (history.json in a .hcube file, and the document of model.sync); generate.mjs also writes protocol/document.schema.json from them. Lengths are stored in mm and angles in degrees, as the user means them. Ids are a kind letter plus a number from the document counter nextId (p point, l line, c circle, r arc, e ellipse, u ellipse arc, n spline, o conic, t text, m pattern, k constraint, d dimension, f timeline step, b body, s sketch step, v saved view, a analysis, x physical material, y appearance), unique in the whole document and never reused. The ids of the points, curves, texts and patterns of a sketch never contain one of the characters . [ ] ~ * # + , | (the engine builds the names of region pieces, crossings and text outlines from them: <curve>[<from>~<to>], <a>*<b>#k, <text>.<k>) and never start with @; a sketch with such an id is refused (bad_document naming the path). Ids starting with @ are fixed references of a sketch and never elements of its lists: @origin (the origin point), @axisU and @axisV (the sketch axes as fixed lines) in every sketch, and in a sketch on a body face its projected geometry (ProjectedGeometry: @edge:<edge name>, @vertex:<vertex name>, @center:<edge name>), which the engine works out at every rebuild. Constraints refer to them like to any element; the curves of the sketch (lines, circles, arcs, ellipses, ellipse arcs, splines, conics, texts) use only its own points. Lists are only appended to or shortened, never reordered: the solver creates its parameters in list order.",
   "constants": [
     { "name": "frameMagic", "type": "u32", "value": "0x31454348", "doc": "First four bytes of every stdio frame: 'H' 'C' 'E' '1' (frame format 1), read as a little-endian u32." },
     { "name": "framePrefixBytes", "type": "u32", "value": 16, "doc": "Frame prefix: u32 magic, u32 header bytes, u32 payload bytes, u32 reserved (0); all little-endian. Header and payload follow." },
     { "name": "maxHeaderBytes", "type": "u32", "value": 16777216, "doc": "Largest accepted JSON header (16 MiB)." },
     { "name": "maxPayloadBytes", "type": "u32", "value": 1073741824, "doc": "Largest accepted binary payload (1 GiB)." },
     { "name": "payloadAlignment", "type": "u32", "value": 16, "doc": "Every buffer inside a payload starts at a multiple of this many bytes from the payload start." },
-    { "name": "documentFormat", "type": "u32", "value": 2, "doc": "Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3 (planned, not written yet: the value stays 2 until the first Nightly that carries them): also arcs, ellipses, splines, conics, texts, patterns, centre lines and the new constraint and dimension kinds (tangent, midpoint, concentric, collinear, symmetric; arcLength, majorRadius, minorRadius); ellipse arcs, the dimension kind offset, the step kinds of the modify tools (trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the comment and favorite of a parameter; the constraint kinds curvature and polygon and the fields explain and proposals of sketch.solve (with explained, dropped and proposalsCut in its answer), which are messages only and never stored; the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation, the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove), sketches on construction planes (ConstructionPlaneRef) and the projections of a sketch (SketchFeature.projections); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre). manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads only 1 does not call a file of 2 damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one." },
+    { "name": "documentFormat", "type": "u32", "value": 2, "doc": "Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3 (planned, not written yet: the value stays 2 until the first Nightly that carries them): also arcs, ellipses, splines, conics, texts, patterns, centre lines and the new constraint and dimension kinds (tangent, midpoint, concentric, collinear, symmetric; arcLength, majorRadius, minorRadius); ellipse arcs, the dimension kind offset, the step kinds of the modify tools (trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the comment and favorite of a parameter; the constraint kinds curvature and polygon and the fields explain and proposals of sketch.solve (with explained, dropped and proposalsCut in its answer), which are messages only and never stored; the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation, the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove), sketches on construction planes (ConstructionPlaneRef) and the projections of a sketch (SketchFeature.projections); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups, the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin). manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads only 1 does not call a file of 2 damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one." },
     { "name": "crashNotePrefix", "type": "string", "value": "halfcube-engine: crashed in step ", "doc": "When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then \" (\", what it was doing, \")\". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step." },
     { "name": "maxRevision", "type": "i64", "value": 9007199254740991, "doc": "Largest model.sync revision (2^53 - 1, exact in JavaScript numbers)." },
     { "name": "maxRequestId", "type": "i64", "value": 2147483647, "doc": "Request ids are integers from 1 to this value (they fit a signed 32-bit integer)." },
@@ -49,7 +49,13 @@
     { "name": "copiedValuesSpline", "type": "u32", "value": 0, "doc": "Copied values of a spline source besides its poles and fit points (copiedValuesPoint): none, whatever its degree and knots; its weights and knots are constants of the solver. A spline with n poles and m fit points copies 2 (n + m) values." },
     { "name": "copiedValuesConic", "type": "u32", "value": 0, "doc": "Copied values of a conic source besides its three points (copiedValuesPoint): none; its weights and knots are constants." },
     { "name": "copiedValuesText", "type": "u32", "value": 0, "doc": "Copied values of a text source besides its anchor and direction point (copiedValuesPoint): none; its advance and outlines are constants." },
+    { "name": "maxMaterialDensity", "type": "u32", "value": 25, "doc": "Largest density of a physical material (PhysicalMaterial.density) in g/cm^3; a material is denser than 0 and at most this (osmium, the densest element, is 22.6). A value outside is bad_document naming the path. The limit only catches typing errors." },
+    { "name": "maxMaterialNameChars", "type": "u32", "value": 200, "doc": "Longest name of a physical material or an appearance (PhysicalMaterial.name, Appearance.name), in characters (Unicode code points); a longer one is bad_document naming the path." },
+    { "name": "maxMaterialEntries", "type": "u32", "value": 4096, "doc": "Most physical materials, and most appearances, a document holds (HalfCubeDocument.materials, HalfCubeDocument.appearances; each list for itself); a longer list is bad_document naming the path." },
     { "name": "maxParameterCommentChars", "type": "u32", "value": 500, "doc": "Longest comment of a parameter (Parameter.comment), in characters (Unicode code points); a longer one is bad_document naming the path." },
+    { "name": "maxMeshBytes", "type": "u32", "value": 268435456, "doc": "Largest mesh file mesh.load reads and a project file keeps (256 MiB, as maxProjectFileBytes). More is refused with limit_exceeded (meshBytes)." },
+    { "name": "maxMeshTriangles", "type": "u32", "value": 5000000, "doc": "Largest number of triangles of one mesh file, counted after faces with more corners are cut into triangles; a binary STL of that size has 250 MB. More is refused with limit_exceeded (meshTriangles), before the triangles are read where the file says how many it has." },
+    { "name": "maxInterferencePairs", "type": "u32", "value": 2000, "doc": "Largest number of pairs of bodies whose bounding boxes meet that one inspect.interference compares (each costs a boolean operation, some ms for simple bodies). More is refused with limit_exceeded (interferencePairs) before any pair is computed." },
     { "name": "nativeExecutable", "type": "string", "value": "halfcube-engine", "doc": "File name of the native engine without extension (.exe on Windows)." }
   ],
   "errors": [
@@ -57,6 +63,7 @@
     { "code": "not_initialized", "doc": "A command arrived before a successful hello." },
     { "code": "bad_message", "doc": "The header is not valid JSON, not an object, or a field is missing, has the wrong type or is out of range. The message names the field." },
     { "code": "unknown_command", "doc": "The command type is not known to this engine." },
+    { "code": "unsupported_command", "doc": "The command is part of the protocol and its fields are right, but this engine does not compute it yet. The application offers nothing that sends such a command." },
     { "code": "test_commands_disabled", "doc": "A test command (diagnostics.crash, diagnostics.hang) was sent to an engine built without test commands." },
     { "code": "cancelled", "doc": "The command was cancelled before or while it ran." },
     { "code": "crash_not_triggered", "doc": "Test only: diagnostics.crash did not end the engine on this platform." },
@@ -67,8 +74,10 @@
     { "code": "damaged_project_file", "doc": "document.unpack: the file is a HalfCube project but broken: truncated or corrupt container, a failed checksum, a manifest or history.json that is not valid JSON or lacks required fields, or a history.json that does not match its historyDigest." },
     { "code": "newer_format", "doc": "document.unpack: the file names a format version newer than this engine reads; fileFormat holds the version of the file, helloResult.documentFormat the one this engine reads. The file is refused, there is no read-only mode (HC-FILE-005)." },
     { "code": "refused_structure", "doc": "document.unpack: the container is built in a way the engine does not read and never will, e.g. an entry name with a path outside the container (\"..\", absolute, drive letters, backslashes), duplicate entry names, an encrypted or multi-volume ZIP, an unsupported compression method, or an entry that is not a plain file. The message names the entry." },
-    { "code": "limit_exceeded", "doc": "A size limit was exceeded: while packing or unpacking (the limit constants maxProjectFileBytes ... maxEntryNameBytes), or in the document of model.sync or the sketch of sketch.solve or sketch.curveOps (maxModelExtentMm, maxSketchConstraints, maxSketchGeometry, maxPatternInstances, maxPatternCopiedValues; in sketch.solve and sketch.curveOps also maxProjectedGeometry), checked before the solver or the geometry kernel runs; or the answer of sketch.curveOps op cuts would list more places than maxCurveCuts. limit names which, what was found and what is allowed; the message names the path of the value." },
-    { "code": "unknown_body", "doc": "analysis.surfaceCurvature named a body that the last model.sync did not build (its step failed, it does not exist, or no model.sync came first). The message names the body and the revision." },
+    { "code": "limit_exceeded", "doc": "A size limit was exceeded: while packing or unpacking (the limit constants maxProjectFileBytes ... maxEntryNameBytes), or in the document of model.sync or the sketch of sketch.solve or sketch.curveOps (maxModelExtentMm, maxSketchConstraints, maxSketchGeometry, maxPatternInstances, maxPatternCopiedValues; in sketch.solve and sketch.curveOps also maxProjectedGeometry), checked before the solver or the geometry kernel runs; or the answer of sketch.curveOps op cuts would list more places than maxCurveCuts; or a mesh file is larger than maxMeshBytes or maxMeshTriangles, or inspect.interference would compare more pairs than maxInterferencePairs. limit names which, what was found and what is allowed; the message names the path of the value." },
+    { "code": "unknown_body", "doc": "A command that reads the built bodies (analysis.surfaceCurvature and the other analysis and inspect commands; analysis.edgeComb lists such edges as missing instead) named a body that the last model.sync did not build (its step failed, it does not exist, or no model.sync came first). The message names the body and the revision." },
+    { "code": "unsuitable_body", "doc": "A command that reads the built bodies named a body of a kind it cannot work on: a mesh body where the faces or the solid of a body are needed, or another body where a mesh body is needed (analysis.meshFaceGroups). The message names the body." },
+    { "code": "mesh_unreadable", "doc": "mesh.load: the bytes are no mesh file of the format that was named, or a broken one. reason says why; the message names the place. Nothing is kept." },
     { "code": "internal", "doc": "An unexpected failure inside the engine; detail holds the raw exception text." }
   ],
   "problems": [
@@ -90,7 +99,7 @@
     { "code": "extent_exceeded", "doc": "A solved sketch or a built body reaches further than maxModelExtentMm from the origin in one of the axes, although every value of the document is within it (for example a chain of dimensions that adds up, own geometry of a face sketch tied to a projected corner far from the frame origin, or a face extruded beyond the limit). The sketch counts as not solved (status failed, geometry as sent) and has no regions; the extrusion builds nothing. Also, never expected, projected geometry of a face sketch beyond maxProjectedReachMm: the sketch step fails without a frame. refs: the sketch element or the body. values: extent (mm, the largest absolute coordinate reached), allowed (mm)." },
     { "code": "projected_too_many", "doc": "A sketch on a body face whose face has more projected points, lines, circles and arcs than maxProjectedGeometry. Only this sketch step fails (without a frame, like a lost face); the rest of the document is built. refs: the body id and the face name. values: count, allowed." },
     { "code": "join_adds_nothing", "doc": "Joining: the extruded part lies inside the target body, so the join adds no material (for example a face extruded into its own body with a negative distance). refs: the target body. values: volume, targetVolume." },
-    { "code": "reference_lost", "doc": "A step refers to a face, edge or vertex of a body that does not exist at this point of the timeline, and no piece of it is left (no name of the body is the stored name followed by #1, #2 ...): an earlier change removed it. Today the plane of a sketch on a body face (SketchFeature.plane, field plane.face) and the face of a face extrusion (ExtrudeFeature.face, field face). Never guessed and never repaired by similarity; the reference has to be chosen again. A sketch that fails so has no frame and no projected geometry. When the step that makes the name failed in the same rebuild, the step fails with upstream_failed instead. refs: the body id, then the stored name. reference: the step, the field and the stored name." },
+    { "code": "reference_lost", "doc": "A step refers to a face, edge or vertex of a body that does not exist at this point of the timeline, and no piece of it is left (no name of the body is the stored name followed by #1, #2 ...), and it did not become one with another part of the body: an earlier change removed it. Today the plane of a sketch on a body face (SketchFeature.plane, field plane.face) and the face of a face extrusion (ExtrudeFeature.face, field face). Never guessed and never repaired by similarity; the reference has to be chosen again. A sketch that fails so has no frame and no projected geometry. When the step that makes the name failed in the same rebuild, the step fails with upstream_failed instead. refs: the body id, then the stored name. reference: the step, the field and the stored name." },
     { "code": "reference_ambiguous", "doc": "A step needs exactly one face, edge or vertex, but no part of its body carries the stored name any more and an earlier change cut it into several pieces (the name with #1, #2 ... appended, also pieces of pieces such as #1#2), so the engine cannot tell which one is meant. One piece left is no ambiguity: the step takes it. Sets of edges (a fillet, a chamfer) are exempt: they take every piece. Never guessed; the reference has to be chosen again. A sketch that fails so has no frame and no projected geometry. refs: the body id, then the stored name. reference: the step, the field, the stored name and the pieces (reference.pieces)." },
     { "code": "step_crashed", "doc": "The step was not built: building it (or meshing a body it left) ended the engine in this program run, so the application listed it in model.sync crashedSteps. Nothing of it is computed; later steps that need its bodies fail with upstream_failed as after any failed step. It is built again as soon as the application leaves it out of crashedSteps (it does so when the step changes). refs: the step." },
     { "code": "upstream_suppressed", "doc": "A step this one depends on is suppressed (Feature.suppressed), so this step is not built either; its state is suppressed. refs: the suppressed step the chain starts from (the step switched off with Feature.suppressed, also when the dependency runs through further steps)." }
@@ -134,7 +143,7 @@
       }
     },
     "BodyFacePlaneRef": {
-      "doc": "A planar face of a body as the plane of a sketch. The face is looked up by its persistent name at every rebuild, on the body as it is just before the sketch step, and never guessed: the exact name, or else the only piece left of it (the name with #1, #2 ... appended); a name of which nothing is left fails with reference_lost, one cut into several pieces with reference_ambiguous, a face that is not planar with face_not_planar, a body or face made by a step that failed with upstream_failed. The sketch frame (StepStatus.frame), with the outward normal n of the face and a point p of its plane: origin o = n (n . p), the model origin moved perpendicularly onto the plane; v = normalize(up - (up . n) n); u = v x n, so n = u x v (right-handed). When the unit up lies within 1 degree of n (|up - (up . n) n| < sin 1 degree) the axes are chosen by the rule for a new sketch (see up), with the step warning sketch_plane_turned. The edges of the face are part of the sketch as projected geometry (StepStatus.projected).",
+      "doc": "A planar face of a body as the plane of a sketch. The face is looked up by its persistent name at every rebuild, on the body as it is just before the sketch step, and never guessed: the exact name, or else the only piece left of it (the name with #1, #2 ... appended), or else the face it became one with when faces of the body grew together and another name stayed; a name of which nothing is left fails with reference_lost, one cut into several pieces with reference_ambiguous, a face that is not planar with face_not_planar, a body or face made by a step that failed with upstream_failed. The sketch frame (StepStatus.frame), with the outward normal n of the face and a point p of its plane: origin o = n (n . p), the model origin moved perpendicularly onto the plane; v = normalize(up - (up . n) n); u = v x n, so n = u x v (right-handed). When the unit up lies within 1 degree of n (|up - (up . n) n| < sin 1 degree) the axes are chosen by the rule for a new sketch (see up), with the step warning sketch_plane_turned. The edges of the face are part of the sketch as projected geometry (StepStatus.projected).",
       "fields": {
         "kind": { "type": "string", "const": "bodyFace" },
         "face": { "ref": "BodyFaceRef", "doc": "The body, created by an earlier step of the timeline, and the persistent name of the face." },
@@ -238,7 +247,10 @@
         "name": { "type": "string" },
         "createdBy": { "type": "string", "doc": "Id of the timeline step that creates the body." },
         "visible": { "type": "boolean" },
-        "transparency": { "type": "integer", "minimum": 5, "maximum": 90, "optional": true, "doc": "How see-through the body is drawn, in percent: a whole number from 5 to 90 in steps of 5 (the view's opacity is 1 - transparency / 100). Absent: 0, opaque; the field is only written while it is above 0, so a body has exactly one stored form per value. Display only: the engine does not read it, and it never decides what can be picked." }
+        "transparency": { "type": "integer", "minimum": 5, "maximum": 90, "optional": true, "doc": "How see-through the body is drawn, in percent: a whole number from 5 to 90 in steps of 5 (the view's opacity is 1 - transparency / 100). Absent: 0, opaque; the field is only written while it is above 0, so a body has exactly one stored form per value. Display only: the engine does not read it, and it never decides what can be picked." },
+        "material": { "type": "string", "optional": true, "doc": "Id of a physical material of document.materials the body is made of. Absent: no material (no mass is shown). An id that names no material is bad_document. The engine reads it only for that check; it never changes a mesh or a key." },
+        "appearance": { "type": "string", "optional": true, "doc": "Id of an appearance of document.appearances the body is drawn with. Absent: the appearance of its material, else the colour of the theme. An id that names no appearance is bad_document. Display only." },
+        "faceAppearances": { "type": "array", "optional": true, "items": { "ref": "FaceAppearance" }, "doc": "Faces of the body drawn with an own appearance, by face name; a face that is not listed takes the appearance of the body. A name the body no longer has is kept and ignored (it is never guessed); the appearance id must exist (bad_document otherwise). Display only." }
       }
     },
     "Component": {
@@ -265,7 +277,8 @@
       "fields": {
         "lengthUnit": { "type": "string", "enum": ["mm", "cm", "m", "in", "ft"], "doc": "Unit lengths are shown in and a number without a unit is typed in. Stored lengths stay in mm." },
         "lengthDecimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 3, "doc": "Decimals shown for lengths (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed." },
-        "angleDecimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 3, "doc": "Decimals shown for angles (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed." }
+        "angleDecimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 3, "doc": "Decimals shown for angles (at most; trailing zeros are dropped). Absent: 3, which is what the display did before the setting existed." },
+        "massUnit": { "type": "string", "enum": ["g", "kg", "lb"], "optional": true, "doc": "Unit masses are shown in (grams, kilograms, pounds). Absent: g. Display only: a mass is always worked out in g from the volume in mm^3 and the density in g/cm^3." }
       }
     },
     "Vec3": {
@@ -345,7 +358,7 @@
       }
     },
     "SurfaceTarget": {
-      "doc": "What a zebra or curvature map analysis colours.",
+      "doc": "What an analysis entry that works on faces is about (zebra, curvature map, draft, minimum radius, environment map, isocurves, accessibility).",
       "union": { "tag": "kind", "variants": ["ComponentSurfaceTarget", "AllBodiesSurfaceTarget", "FacesSurfaceTarget"] }
     },
     "EdgesCombTarget": {
@@ -442,7 +455,9 @@
         "timeline": { "type": "array", "items": { "ref": "Feature" } },
         "rollbackBefore": { "type": "string", "optional": true, "doc": "Id of a timeline step: the rollback marker stands just before it, the steps from it on are not built (StepStatus.state rolledBack) and a new step is inserted at the marker. Absent: no rollback, every step is built. An id that is no step of the timeline is bad_document." },
         "views": { "type": "array", "optional": true, "items": { "ref": "NamedView" }, "doc": "Saved camera views (the digit keys and, later, named views), in the order they were first saved. Absent: none. The engine does not read them." },
-        "analyses": { "type": "array", "optional": true, "items": { "ref": "Analysis" }, "doc": "Analysis entries (zebra, curvature map, curvature comb) in the order they were made. Absent: none. The engine does not read them." },
+        "analyses": { "type": "array", "optional": true, "items": { "ref": "Analysis" }, "doc": "Analysis entries (Analysis) in the order they were made. Absent: none. The engine does not read them." },
+        "materials": { "type": "array", "optional": true, "items": { "ref": "PhysicalMaterial" }, "doc": "The physical materials of the document (PhysicalMaterial), in the order they were added; the bodies name them by id. Each is a copy of its values, so the document works without the library. At most maxMaterialEntries. Absent: none. The engine checks them (ids, density, the appearance they name) and computes nothing from them." },
+        "appearances": { "type": "array", "optional": true, "items": { "ref": "Appearance" }, "doc": "The appearances of the document (Appearance), in the order they were added; bodies, faces and materials name them by id. At most maxMaterialEntries. Absent: none. The engine checks them (ids, colour, ranges) and computes nothing from them." },
         "originHidden": { "ref": "OriginHidden", "optional": true, "doc": "The parts of the origin the user has hidden with the eyes of the browser node Ursprung (OriginHidden). Absent: the whole origin is shown. The engine does not read it." },
         "startView": { "ref": "StartView", "optional": true, "doc": "The start view of the 3D view (StartView): the direction the Home button returns to. Absent: the standard isometric direction. The engine does not read it." }
       }
@@ -498,7 +513,7 @@
     "LimitDetail": {
       "doc": "Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values.",
       "fields": {
-        "what": { "type": "string", "enum": ["fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "curveCuts"], "doc": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts)." },
+        "what": { "type": "string", "enum": ["fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs"], "doc": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs)." },
         "actual": { "type": "number", "minimum": 0, "doc": "What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it." },
         "allowed": { "type": "number", "minimum": 0, "doc": "The limit (the matching constant)." },
         "pattern": { "type": "string", "optional": true, "doc": "Only with patternValues: the pattern at which the running total in list order passes the limit (usually the one just added or enlarged)." },
@@ -831,7 +846,8 @@
         "triangleStart": { "type": "integer", "minimum": 0 },
         "triangleCount": { "type": "integer", "minimum": 0 },
         "plane": { "ref": "FacePlane", "optional": true, "doc": "Present for a planar face (surface plane), absent for every other surface: where the face lies and which way is out, for placing a preview or a handle on it." },
-        "refName": { "type": "string", "optional": true, "doc": "The name a new reference to this face stores (BodyFaceRef.face), present only when it differs from name (absent: store name). A face that is a piece (its name with #1, #2 ... appended) and the only piece left of a shorter name gets that shorter name, the shortest one that names this face alone; the step finds the face through it as long as it stays the only piece. Piece numbers follow the position of the pieces and can change when a step before them changes, so a reference keeps them only when it cannot do without. Unique among the faces of the body as sent; when a later change cuts the face again, the step reports reference_ambiguous and never takes another face." }
+        "refName": { "type": "string", "optional": true, "doc": "The name a new reference to this face stores (BodyFaceRef.face), present only when it differs from name (absent: store name). A face that is a piece (its name with #1, #2 ... appended) and the only piece left of a shorter name gets that shorter name, the shortest one that names this face alone; the step finds the face through it as long as it stays the only piece. Piece numbers follow the position of the pieces and can change when a step before them changes, so a reference keeps them only when it cannot do without. Unique among the faces of the body as sent; when a later change cuts the face again, the step reports reference_ambiguous and never takes another face." },
+        "absorbed": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Names of faces that went into this one when faces of the body became one and another name stayed (sorted, each once). A stored name that finds neither a face of that name nor pieces of it finds the faces whose absorbed list holds it or a piece of it (f2:end finds a face that absorbed f2:end#2). Absent when the face took up no other name; older engines leave it out." }
       }
     },
     "FacePlane": {
@@ -862,7 +878,15 @@
         "normals": { "ref": "BufferRef" },
         "indices": { "ref": "BufferRef" },
         "triangleFace": { "ref": "BufferRef" },
-        "edgePoints": { "ref": "BufferRef" }
+        "edgePoints": { "ref": "BufferRef" },
+        "held": { "type": "boolean", "optional": true, "doc": "true: the application has these buffers already (model.sync.heldMeshes), so they are not in the payload and every BufferRef here is offset 0, byteLength 0. The counts are those of the buffers the application holds. Absent: the buffers are in the payload." }
+      }
+    },
+    "HeldMesh": {
+      "doc": "A body mesh the application holds from an earlier modelResult.",
+      "fields": {
+        "meshKey": { "type": "string", "doc": "BodyResult.meshKey the mesh came with." },
+        "revision": { "type": "integer", "minimum": 1, "doc": "modelResult.revision of an answer that sent the held buffers or that named them with held." }
       }
     },
     "BodyResult": {
@@ -870,15 +894,35 @@
       "fields": {
         "bodyId": { "type": "string" },
         "featureId": { "type": "string", "doc": "Last step that changed this body successfully." },
-        "meshKey": { "type": "string", "doc": "Changes only when the geometry changed; the UI can keep an unchanged mesh." },
+        "meshKey": { "type": "string", "doc": "Changes only when the geometry or the display accuracy changed; the UI can keep an unchanged mesh (and need not be sent it again: model.sync.heldMeshes)." },
         "preview": { "type": "boolean", "doc": "Built or changed by a step listed in model.sync previewFeatures (any of the steps that make its state)." },
         "volume": { "type": "number" },
-        "area": { "type": "number" },
+        "area": { "type": "number", "doc": "The area of all faces together, mm^2." },
         "bbox": { "ref": "BoundingBox" },
         "faces": { "type": "array", "items": { "ref": "BodyFace" } },
         "edges": { "type": "array", "items": { "ref": "BodyEdge" } },
         "mesh": { "ref": "BodyMesh" },
-        "vertices": { "type": "array", "items": { "ref": "BodyVertex" }, "optional": true, "doc": "The corners of the body with their persistent names (BodyVertex), for picking a vertex. Older engines leave it out; this engine always sends it." }
+        "vertices": { "type": "array", "items": { "ref": "BodyVertex" }, "optional": true, "doc": "The corners of the body with their persistent names (BodyVertex), for picking a vertex. Older engines leave it out; this engine always sends it." },
+        "kind": { "type": "string", "enum": ["solid", "mesh"], "optional": true, "doc": "What the body is made of. solid: exact faces and edges. mesh: the triangles of an inserted mesh file (MeshImportFeature); it has exactly one face, <step>:mesh (surface other, no plane), and no edges and vertices; its volume is that of its closed surface, 0 when the surface is not closed. Absent: solid (the engine names the kind of a mesh body only)." },
+        "mass": { "ref": "BodyMass", "optional": true, "doc": "Centre of mass and moments of inertia at density 1. Absent for a mesh body whose surface is not closed and when the kernel finds no centre; older engines leave it out." }
+      }
+    },
+    "BodyMass": {
+      "doc": "Centre of mass and inertia of a body at density 1, so nothing of it changes with the material: the mass is BodyResult.volume times the density, the inertia of a material is inertia times the density. Exact within rounding for a body without free-form geometry.",
+      "fields": {
+        "center": { "ref": "Vec3", "doc": "Centre of mass in model coordinates, mm." },
+        "inertia": { "ref": "InertiaTensor", "doc": "About the centre of mass, along the model axes, mm^5." }
+      }
+    },
+    "InertiaTensor": {
+      "doc": "The symmetric inertia tensor about a point, axes along X, Y and Z, density 1 (mm^5): xx is the integral of y^2 + z^2 over the volume, yy of x^2 + z^2, zz of x^2 + y^2; the products are the entries of the tensor, with the minus sign: xy is minus the integral of x y, xz minus that of x z, yz minus that of y z (coordinates from the point).",
+      "fields": {
+        "xx": { "type": "number", "minimum": 0 },
+        "yy": { "type": "number", "minimum": 0 },
+        "zz": { "type": "number", "minimum": 0 },
+        "xy": { "type": "number" },
+        "xz": { "type": "number" },
+        "yz": { "type": "number" }
       }
     },
     "BodyVertex": {
@@ -953,6 +997,201 @@
         "directions": { "ref": "BufferRef" },
         "curvature": { "ref": "BufferRef" }
       }
+    },
+    "ProjectMesh": {
+      "doc": "A mesh file inside a .hcube container, unchanged as it was inserted (entry meshes/<checksum>.bin).",
+      "fields": {
+        "checksum": { "type": "string", "doc": "SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum)." },
+        "data": { "ref": "BufferRef", "doc": "The bytes inside the payload." }
+      }
+    },
+    "InspectPlane": {
+      "doc": "An endless plane in model coordinates.",
+      "fields": {
+        "point": { "ref": "Vec3", "doc": "A point of the plane, mm; finite (bad_message)." },
+        "normal": { "ref": "Vec3", "doc": "Finite and not the zero vector (bad_message). The engine normalises it." }
+      }
+    },
+    "BodyStamp": {
+      "doc": "A body an answer was computed from, as the last model.sync built it.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date." }
+      }
+    },
+    "InspectMesh": {
+      "doc": "Triangle mesh of a computed shape in the payload. positions, normals: Float32 x, y, z per vertex (unit normals pointing out of the material); indices: Uint32, three per triangle, counter-clockwise seen from outside. Vertices are not shared between faces (sharp edges).",
+      "fields": {
+        "vertexCount": { "type": "integer", "minimum": 0 },
+        "triangleCount": { "type": "integer", "minimum": 0 },
+        "positions": { "ref": "BufferRef" },
+        "normals": { "ref": "BufferRef" },
+        "indices": { "ref": "BufferRef" }
+      }
+    },
+    "MeasureBodyRef": {
+      "doc": "A whole body, a mesh body included.",
+      "fields": {
+        "kind": { "type": "string", "const": "body" },
+        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body." }
+      }
+    },
+    "MeasurePointRef": {
+      "doc": "A point the application knows itself: the origin, a construction point, a sketch point, a centre.",
+      "fields": {
+        "kind": { "type": "string", "const": "point" },
+        "point": { "ref": "Vec3", "doc": "mm; finite (bad_message)." }
+      }
+    },
+    "MeasureLineRef": {
+      "doc": "An endless line the application knows itself: an origin axis, a construction axis.",
+      "fields": {
+        "kind": { "type": "string", "const": "line" },
+        "point": { "ref": "Vec3", "doc": "A point of the line, mm; finite (bad_message)." },
+        "direction": { "ref": "Vec3", "doc": "Finite and not the zero vector (bad_message). The engine normalises it." }
+      }
+    },
+    "MeasureSegmentRef": {
+      "doc": "A straight piece between two points the application knows itself: a line of a sketch.",
+      "fields": {
+        "kind": { "type": "string", "const": "segment" },
+        "start": { "ref": "Vec3", "doc": "mm; finite (bad_message)." },
+        "end": { "ref": "Vec3", "doc": "mm; finite and at another place than start (bad_message)." }
+      }
+    },
+    "MeasurePlaneRef": {
+      "doc": "An endless plane the application knows itself: an origin plane, a construction plane.",
+      "fields": {
+        "kind": { "type": "string", "const": "plane" },
+        "plane": { "ref": "InspectPlane" }
+      }
+    },
+    "MeasureRef": {
+      "doc": "What is measured: a body, or a face, edge or vertex of one by its name as a step stores it (found like a single reference of a step), or geometry the application hands over in coordinates (origin, construction, sketch). A body the last model.sync did not build is unknown_body; a name that finds no single part is the problem of the item (MeasuredItem.problem).",
+      "union": { "tag": "kind", "variants": ["MeasureBodyRef", "BodyFaceGeomRef", "BodyEdgeGeomRef", "BodyVertexGeomRef", "MeasurePointRef", "MeasureLineRef", "MeasureSegmentRef", "MeasurePlaneRef"] }
+    },
+    "MeasuredItem": {
+      "doc": "The values of one measured item; a value the item does not have is absent. Lengths in mm, areas in mm^2, volumes in mm^3.",
+      "fields": {
+        "kind": { "type": "string", "enum": ["body", "face", "edge", "vertex", "point", "line", "segment", "plane"] },
+        "meshKey": { "type": "string", "optional": true, "doc": "A body or a part of one: meshKey of the body; when it differs from the body the UI shows, the answer is out of date." },
+        "problem": { "ref": "Problem", "optional": true, "doc": "A face, edge or vertex whose name finds no single part of the body: reference_lost (nothing of that name is left) or reference_ambiguous (cut into several pieces); refs: the body, then the name. kernel_failed: the kernel could not measure the body or the part; refs: the body. Besides kind and meshKey nothing else of the item is present then, and there is no pair." },
+        "surface": { "type": "string", "enum": ["plane", "cylinder", "cone", "sphere", "torus", "bspline", "other"], "optional": true, "doc": "A face: the kind of its surface (BodyFace.surface)." },
+        "curve": { "type": "string", "enum": ["line", "circle", "ellipse", "bspline", "other"], "optional": true, "doc": "An edge: the kind of its curve (BodyEdge.curve)." },
+        "length": { "type": "number", "minimum": 0, "optional": true, "doc": "An edge or a segment: its length. A face: the length of its whole boundary (absent for the face of a mesh body)." },
+        "area": { "type": "number", "minimum": 0, "optional": true, "doc": "A body (the value of BodyResult.area) or a face." },
+        "volume": { "type": "number", "minimum": 0, "optional": true, "doc": "A body: the value of BodyResult.volume." },
+        "radius": { "type": "number", "minimum": 0, "optional": true, "doc": "A circular edge, a cylindrical or spherical face: its radius. A toroidal face: the radius of its centre line. An elliptical edge: the larger radius." },
+        "minorRadius": { "type": "number", "minimum": 0, "optional": true, "doc": "A toroidal face: the radius of its tube. An elliptical edge: the smaller radius." },
+        "point": { "ref": "Vec3", "optional": true, "doc": "A vertex or a point: where it is." },
+        "center": { "ref": "Vec3", "optional": true, "doc": "A circular or elliptical edge, a spherical or toroidal face: its centre. A cylindrical or conical face: the point of its axis next to the middle of the face." },
+        "direction": { "ref": "Vec3", "optional": true, "doc": "The unit direction the item has: a straight edge, a line or a segment along it, a planar face its outward normal, a plane its normal, a circular or elliptical edge the normal of its plane, a cylindrical, conical or toroidal face its axis." }
+      }
+    },
+    "MeasuredAngle": {
+      "doc": "Where the angle of two measured items can be drawn: an arc around apex from a to b.",
+      "fields": {
+        "apex": { "ref": "Vec3", "doc": "Two planes: a point of the line in which they cross, on an edge both faces share when there is one, otherwise next to the items. A direction and a plane: where they cross. Two directions: where they cross, or for two that pass each other the point of a next to b. mm." },
+        "a": { "ref": "Vec3", "doc": "Unit direction from apex along a: a straight item along itself; a plane within itself, against another plane at right angles to the line in which they cross, against a direction along the projection of that direction (any direction of the plane when they are at right angles). It points to the side on which the item lies, when it lies on one side of apex." },
+        "b": { "ref": "Vec3", "doc": "The same along b, with the sign that makes the angle between a and b equal to angleDeg." }
+      }
+    },
+    "MeasuredPair": {
+      "doc": "How two measured items lie to each other.",
+      "fields": {
+        "distance": { "type": "number", "minimum": 0, "optional": true, "doc": "The shortest distance in mm; 0 when they touch or cross. Absent with a problem." },
+        "from": { "ref": "Vec3", "optional": true, "doc": "Where the shortest distance starts on a. When there are several places (parallel faces), one of them. Present with distance." },
+        "to": { "ref": "Vec3", "optional": true, "doc": "Where it ends on b. Present with distance." },
+        "angleDeg": { "type": "number", "minimum": 0, "maximum": 90, "optional": true, "doc": "The angle between two items that are each straight or flat (a straight edge, a line, a segment, a planar face, a plane), 0 to 90 degrees: between two directions, between two planes, or between a direction and a plane. Absent when one of them is neither." },
+        "angleAt": { "ref": "MeasuredAngle", "optional": true, "doc": "Where to draw the angle. Present with angleDeg, except when the items are parallel (angleDeg 0)." },
+        "sharedEdgeLength": { "type": "number", "minimum": 0, "optional": true, "doc": "Two faces of one body that meet in edges: the length of those edges together, mm. Absent otherwise." },
+        "centerDistance": { "type": "number", "minimum": 0, "optional": true, "doc": "The distance of the centres (MeasuredItem.center) in mm, when both items have one; for two parallel axes of cylindrical or conical faces the distance of the axes." },
+        "problem": { "ref": "Problem", "optional": true, "doc": "kernel_failed: the kernel found no shortest distance; the other values are still there. reference_unsuitable: one of the two is a mesh body or its face, which has no exact shape to measure to; no other value is there." }
+      }
+    },
+    "SectionBody": {
+      "doc": "The section of one body with the plane.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date." },
+        "pieces": { "type": "integer", "minimum": 0, "doc": "Number of separate areas of the section; 0 when the plane does not cut the body." },
+        "area": { "type": "number", "minimum": 0, "doc": "mm^2, all pieces together, holes left out; 0 when the plane does not cut the body." },
+        "center": { "ref": "Vec3", "optional": true, "doc": "Centre of the area in model coordinates. Absent when the area is 0." },
+        "problem": { "ref": "Problem", "optional": true, "doc": "kernel_failed: the kernel did not compute this section (pieces and area are then 0). The other bodies are not affected." }
+      }
+    },
+    "InterferencePair": {
+      "doc": "Two bodies that share a volume.",
+      "fields": {
+        "a": { "type": "string", "doc": "Body id; a comes before b in the request." },
+        "b": { "type": "string" },
+        "volume": { "type": "number", "minimum": 0, "doc": "The shared volume in mm^3, greater than 0." },
+        "bbox": { "ref": "BoundingBox", "doc": "Of the shared volume." },
+        "mesh": { "ref": "InspectMesh", "doc": "Of the shared volume." }
+      }
+    },
+    "TouchingPair": {
+      "doc": "Two bodies that touch without sharing a volume.",
+      "fields": {
+        "a": { "type": "string", "doc": "Body id; a comes before b in the request." },
+        "b": { "type": "string" },
+        "point": { "ref": "Vec3", "doc": "A place where they touch." }
+      }
+    },
+    "FailedPair": {
+      "doc": "Two bodies the kernel could not compare. The other pairs are not affected.",
+      "fields": {
+        "a": { "type": "string", "doc": "Body id; a comes before b in the request." },
+        "b": { "type": "string" },
+        "problem": { "ref": "Problem", "doc": "kernel_failed." }
+      }
+    },
+    "RadiusAt": {
+      "doc": "A radius of curvature and where it is.",
+      "fields": {
+        "radius": { "type": "number", "minimum": 0, "doc": "mm." },
+        "point": { "ref": "Vec3", "doc": "A point of the face with that radius." }
+      }
+    },
+    "MinRadiusFace": {
+      "doc": "The smallest radii of one face. Convex and concave as seen from outside (the signs of CurvatureMesh.k1 and k2): a boss is convex, a hole concave.",
+      "fields": {
+        "name": { "type": "string", "doc": "Persistent face name (the face's own name, also when the request named it by its shorter one)." },
+        "surface": { "type": "string", "enum": ["plane", "cylinder", "cone", "sphere", "torus", "bspline", "other"] },
+        "convex": { "ref": "RadiusAt", "optional": true, "doc": "The smallest convex radius; absent when the face is nowhere convex (a plane, a hole)." },
+        "concave": { "ref": "RadiusAt", "optional": true, "doc": "The smallest concave radius; absent when the face is nowhere concave." },
+        "exact": { "type": "boolean", "doc": "true: the surface is a plane, cylinder, cone, sphere or torus, whose radius varies so evenly over the face that the smallest one is found to within rounding (a cone and a torus are searched for its place like any other surface). false: any other surface, found by sampling and refining." }
+      }
+    },
+    "IsocurveFace": {
+      "doc": "The isocurves of one face: lineCount lines from lineStart, first the ones that run along u, then the ones that run along v (u and v are the first and second parameter of the face's surface).",
+      "fields": {
+        "name": { "type": "string", "doc": "Persistent face name (the face's own name, also when the request named it by its shorter one)." },
+        "lineStart": { "type": "integer", "minimum": 0, "doc": "Index of the first line of the face in IsocurveLines." },
+        "lineCount": { "type": "integer", "minimum": 0, "doc": "Lines of both directions; every piece of an interrupted line counts." },
+        "uLineCount": { "type": "integer", "minimum": 0, "doc": "How many of them run along u (u changes, v stays the same): the lines from lineStart up to but not including lineStart + uLineCount. The other lineCount - uLineCount lines run along v (v changes, u stays the same). At most lineCount." },
+        "failedLines": { "type": "integer", "minimum": 1, "optional": true, "doc": "How many of the 2 count lines of the face are missing, wholly or in part, because the kernel could not compute them (a surface without finite points there, a damaged boundary); 2 count when nothing of the face could be computed. A line that only runs outside the face's boundary is not missing. Absent: none." }
+      }
+    },
+    "IsocurveLines": {
+      "doc": "Polylines in the payload. points: Float32 x, y, z in model coordinates; starts: Uint32, lineCount + 1 entries: line i has the points from starts[i] up to but not including starts[i + 1].",
+      "fields": {
+        "lineCount": { "type": "integer", "minimum": 0 },
+        "pointCount": { "type": "integer", "minimum": 0 },
+        "points": { "ref": "BufferRef" },
+        "starts": { "ref": "BufferRef" }
+      }
+    },
+    "AccessibilityMesh": {
+      "doc": "The asked faces as triangles in the payload, in model coordinates, cut where the answer changes, so every triangle is free or covered as a whole. positions, normals: Float32 x, y, z per vertex; normals are unit vectors out of the material. indices: Uint32, three per triangle, counter-clockwise seen from outside. free: Uint8 per vertex, 1 = free, 0 = covered; the three vertices of a triangle carry the same value (a border has its points twice).",
+      "fields": {
+        "vertexCount": { "type": "integer", "minimum": 0 },
+        "triangleCount": { "type": "integer", "minimum": 0 },
+        "positions": { "ref": "BufferRef" },
+        "normals": { "ref": "BufferRef" },
+        "indices": { "ref": "BufferRef" },
+        "free": { "ref": "BufferRef" }
+      }
     }
   },
   "commands": {
@@ -1019,21 +1258,23 @@
         "previewFeatures": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Steps that are being previewed; bodies they build or change are marked preview." },
         "displayAccuracy": { "type": "string", "enum": ["normal", "fine", "veryFine"], "default": "normal", "doc": "How finely curved faces and edges are cut into triangles and line segments for display (the engine maps the level to chord deviation and angle). It never changes the geometry, its checks or its volume. A step is meshed again when the level differs from the one its cached mesh was made with, and its mesh key changes with the level (normal keeps the keys it always had)." },
         "noCache": { "type": "boolean", "optional": true, "doc": "true: rebuild every step from scratch and ignore the cache of the previous rebuild (the rebuilt result is kept as the new cache). Absent or false: unchanged steps come from the cache. For tests and to rule the cache out when a result looks wrong." },
-        "crashedSteps": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Ids of steps that ended the engine while it built them (or meshed a body they left) in this program run, as the crash note on stderr named them (crashNotePrefix). They are not built: each fails with step_crashed, and the rebuild goes on as after any failed step, so a document with a step that crashes the kernel at every rebuild still opens and the step can be changed or suppressed. Ids that are no step of the timeline are ignored. Absent: every step is built. Never stored." }
+        "crashedSteps": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Ids of steps that ended the engine while it built them (or meshed a body they left) in this program run, as the crash note on stderr named them (crashNotePrefix). They are not built: each fails with step_crashed, and the rebuild goes on as after any failed step, so a document with a step that crashes the kernel at every rebuild still opens and the step can be changed or suppressed. Ids that are no step of the timeline are ignored. Absent: every step is built. Never stored." },
+        "heldMeshes": { "type": "array", "items": { "ref": "HeldMesh" }, "optional": true, "doc": "The body meshes the application holds and wants to keep. A body whose mesh is among them comes without its buffers (BodyMesh.held); everything else of the body, its faces and edges included, comes as always. The engine does so only when the mesh it would send is the very one the application holds: the key is that of the body, and the mesh has not been made again after the named revision. The key alone is no proof, because the same geometry can be cut into other triangles when it is meshed a second time (after a restart of the engine, or with noCache). Solids and mesh bodies alike; the display accuracy is part of the key. An entry that fits no body (an unknown or old key, a revision of before the mesh was made or not below this one), or that comes twice, is no error: its body comes in full. The application may therefore name every mesh it holds and must name none that it has dropped. Absent: every body comes in full." }
       },
       "reply": "modelResult"
     },
     "document.pack": {
-      "doc": "Builds a .hcube container (ZIP with manifest.json, history.json and an optional thumbnail) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business.",
-      "payloadIn": { "doc": "The parts named by history and thumbnail, each starting at a multiple of payloadAlignment: the UTF-8 text of history.json and, optionally, the PNG of the thumbnail. history.json is hashed exactly as given, so the caller must send the canonical text." },
+      "doc": "Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail and the mesh files of its meshImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business.",
+      "payloadIn": { "doc": "The parts named by history, thumbnail and meshes, each starting at a multiple of payloadAlignment: the UTF-8 text of history.json and, optionally, the PNG of the thumbnail and the mesh files. history.json is hashed exactly as given, so the caller must send the canonical text." },
       "fields": {
         "history": { "ref": "BufferRef", "doc": "The canonical history.json text (UTF-8) inside the payload; at most maxHistoryBytes." },
-        "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none." }
+        "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none." },
+        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes, all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none." }
       },
       "reply": "documentPackResult"
     },
     "document.unpack": {
-      "doc": "Reads a .hcube container and returns what is in it: the manifest facts, the history.json text and the thumbnail. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.",
+      "doc": "Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files its meshImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.",
       "payloadIn": { "doc": "The .hcube file bytes, as named by file." },
       "fields": {
         "file": { "ref": "BufferRef", "doc": "The container inside the payload; at most maxProjectFileBytes." }
@@ -1043,7 +1284,7 @@
     "analysis.surfaceCurvature": {
       "doc": "Mesh, normals and principal curvatures of faces of one body of the last model.sync, for the zebra and the curvature map. The faces are cut on a copy of the body with only the chord deviation and the angle of the accuracy level, so the body and its display mesh stay exactly as they are. Curvatures come from the surface itself at every mesh vertex.",
       "fields": {
-        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body." },
+        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body." },
         "faces": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Face names as a step stores them (a persistent name or the shorter BodyFace.refName); absent = every face of the body. A name is a single reference: it finds the face of exactly that name, else the one piece of it that is left. A name that finds no single face (the face is gone, or an earlier step cut it into several pieces) is listed in missingFaces and skipped; no other face is taken instead." },
         "accuracy": { "type": "string", "enum": ["fine", "veryFine"], "default": "fine", "doc": "Same chord deviation and angle as the display accuracy of the same name. There is no normal level: it lets zebra stripes shift by up to half a stripe on doubly curved faces." }
       },
@@ -1176,7 +1417,7 @@
       }
     },
     "modelResult": {
-      "doc": "Answer to model.sync. Mesh buffers of all bodies are in the payload.",
+      "doc": "Answer to model.sync. Mesh buffers of all bodies are in the payload, except those the application holds already (BodyMesh.held).",
       "fields": {
         "revision": { "type": "integer", "minimum": 1 },
         "purpose": { "type": "string", "enum": ["commit", "preview"] },
@@ -1196,14 +1437,15 @@
       }
     },
     "documentUnpackResult": {
-      "doc": "Answer to document.unpack. history.json and the thumbnail are in the payload.",
+      "doc": "Answer to document.unpack. history.json, the thumbnail and the mesh files are in the payload.",
       "fields": {
         "formatVersion": { "type": "integer", "minimum": 1, "doc": "Format version the manifest names; never newer than helloResult.documentFormat (newer files are refused with newer_format)." },
         "writtenBy": { "type": "string", "optional": true, "doc": "Version of the program that wrote the file (manifest field), for messages; absent when the manifest has none." },
         "savedAt": { "type": "string", "optional": true, "doc": "When the file was written, UTC, ISO 8601 (manifest field); absent when the manifest has none." },
         "historyDigest": { "type": "string", "doc": "The digest stored in the manifest. The engine has checked it against the history.json text; a mismatch is damaged_project_file." },
         "history": { "ref": "BufferRef", "doc": "The history.json text (UTF-8) inside the payload; at most maxHistoryBytes. The engine does not check it against the document schema." },
-        "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "The thumbnail PNG inside the payload; absent when the file has none." }
+        "thumbnail": { "ref": "BufferRef", "optional": true, "doc": "The thumbnail PNG inside the payload; absent when the file has none." },
+        "meshes": { "type": "array", "items": { "ref": "ProjectMesh" }, "optional": true, "doc": "The mesh files the meshImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load." }
       }
     },
     "surfaceCurvatureResult": {
@@ -1232,6 +1474,103 @@
         "timeMs": { "type": "number", "minimum": 0 }
       }
     },
+    "measureResult": {
+      "doc": "Answer to inspect.measure.",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were measured; 0 before the first one (geometry in coordinates can be measured without a body)." },
+        "a": { "ref": "MeasuredItem" },
+        "b": { "ref": "MeasuredItem", "optional": true, "doc": "Present when the request had b." },
+        "pair": { "ref": "MeasuredPair", "optional": true, "doc": "Present when the request had b and both items were found." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "sectionPropertiesResult": {
+      "doc": "Answer to inspect.sectionProperties.",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were cut." },
+        "bodies": { "type": "array", "items": { "ref": "SectionBody" }, "doc": "In the order of the request." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "interferenceResult": {
+      "doc": "Answer to inspect.interference. The meshes of the overlaps are in the payload. Pairs are in the order of the request (by a, then b).",
+      "fields": {
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were compared." },
+        "bodies": { "type": "array", "items": { "ref": "BodyStamp" }, "doc": "In the order of the request." },
+        "candidates": { "type": "integer", "minimum": 0, "doc": "Pairs whose bounding boxes meet." },
+        "pairs": { "type": "array", "items": { "ref": "InterferencePair" } },
+        "touching": { "type": "array", "items": { "ref": "TouchingPair" }, "doc": "Empty when the request did not ask for them." },
+        "failed": { "type": "array", "items": { "ref": "FailedPair" } },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "minRadiusResult": {
+      "doc": "Answer to inspect.minRadius.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date." },
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose body was read." },
+        "faces": { "type": "array", "items": { "ref": "MinRadiusFace" }, "doc": "In the order of the request (absent faces: the order of the body's faces in modelResult)." },
+        "missingFaces": { "type": "array", "items": { "type": "string" }, "doc": "As surfaceCurvatureResult.missingFaces." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "isocurvesResult": {
+      "doc": "Answer to analysis.isocurves. The lines are in the payload.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date." },
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose body was read." },
+        "count": { "type": "integer", "minimum": 1, "doc": "As requested." },
+        "faces": { "type": "array", "items": { "ref": "IsocurveFace" }, "doc": "In the order of the request (absent faces: the order of the body's faces in modelResult)." },
+        "missingFaces": { "type": "array", "items": { "type": "string" }, "doc": "As surfaceCurvatureResult.missingFaces." },
+        "lines": { "ref": "IsocurveLines" },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "accessibilityResult": {
+      "doc": "Answer to analysis.accessibility. The triangles are in the payload.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date." },
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose bodies were read." },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"] },
+        "obstacles": { "type": "array", "items": { "ref": "BodyStamp" }, "doc": "The bodies that could cover it, besides itself." },
+        "missingFaces": { "type": "array", "items": { "type": "string" }, "doc": "As surfaceCurvatureResult.missingFaces." },
+        "mesh": { "ref": "AccessibilityMesh" },
+        "freeArea": { "type": "number", "minimum": 0, "doc": "mm^2 of the free triangles." },
+        "coveredArea": { "type": "number", "minimum": 0, "doc": "mm^2 of the covered triangles." },
+        "borderTolerance": { "type": "number", "minimum": 0, "doc": "mm: how far a border between free and covered can lie from where the straight line really ends, seen along the direction (on a face that is tilted against the direction the same distance is longer along the face). The chord deviation of the curved faces of the body and of the obstacles, the rounding of the positions, and what the cutting adds (below 0.001 mm; more only for a picture with very many borders)." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "meshLoadResult": {
+      "doc": "Answer to mesh.load.",
+      "fields": {
+        "checksum": { "type": "string", "doc": "SHA-256 of the file bytes, 64 lowercase hex characters: what a meshImport step stores." },
+        "format": { "type": "string", "enum": ["stl", "obj"] },
+        "triangleCount": { "type": "integer", "minimum": 1 },
+        "vertexCount": { "type": "integer", "minimum": 3, "doc": "Points after the ones at the same place were joined." },
+        "bbox": { "ref": "BoundingBox", "doc": "In the units of the file." },
+        "closed": { "type": "boolean", "doc": "Every edge is shared by exactly two triangles that run along it in opposite directions, so the mesh encloses a volume." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "meshFaceGroupsResult": {
+      "doc": "Answer to analysis.meshFaceGroups. The groups are in the payload.",
+      "fields": {
+        "body": { "type": "string" },
+        "meshKey": { "type": "string", "doc": "meshKey of the body; when it differs from the body the UI shows, the answer is out of date." },
+        "revision": { "type": "integer", "minimum": 0, "doc": "The model.sync revision whose body was read." },
+        "groupCount": { "type": "integer", "minimum": 0 },
+        "triangleCount": { "type": "integer", "minimum": 0, "doc": "BodyMesh.triangleCount of the body." },
+        "groups": { "ref": "BufferRef", "doc": "Uint32 per triangle, in the order of the body's triangles in modelResult: its group, 0 to groupCount - 1, numbered by their first triangle." },
+        "areas": { "ref": "BufferRef", "doc": "Float32 per group: the area of its triangles together, mm^2." },
+        "labelPoints": { "ref": "BufferRef", "doc": "Float32 x, y, z per group: a place on the group for its number, the centre of its largest triangle, in model coordinates." },
+        "labelNormals": { "ref": "BufferRef", "doc": "Float32 x, y, z per group: the unit normal of that triangle, pointing out of the body; the zero vector when no triangle of the group has an area." },
+        "timeMs": { "type": "number", "minimum": 0 }
+      }
+    },
     "hangResult": {
       "doc": "Answer to diagnostics.hang in busy or ignoreCancel mode.",
       "fields": {
@@ -1249,7 +1588,8 @@
         "detail": { "type": "string", "optional": true, "doc": "Raw technical text (exception type and text), when there is one." },
         "command": { "type": "string", "optional": true, "doc": "Type of the failed command, when known." },
         "limit": { "ref": "LimitDetail", "optional": true, "doc": "Only with limit_exceeded: which limit, what was found, what is allowed." },
-        "fileFormat": { "type": "integer", "minimum": 1, "optional": true, "doc": "Only with newer_format: the format version the file names." }
+        "fileFormat": { "type": "integer", "minimum": 1, "optional": true, "doc": "Only with newer_format: the format version the file names." },
+        "reason": { "type": "string", "enum": ["checksum", "truncated", "syntax", "notFinite", "badIndex", "empty"], "optional": true, "doc": "Only with mesh_unreadable: checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles." }
       }
     }
   }

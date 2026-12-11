@@ -1,13 +1,15 @@
 // Resolving a stored reference to a face, edge or vertex of a body: a step stores the persistent name of the part it
 // refers to (BodyFaceRef.face and the like), and at every rebuild that name is looked up on the body as the steps before
-// the step left it. Exactly three rules, in this order, and nothing else:
+// the step left it. Exactly four rules, in this order, and nothing else:
 //
 //   1. a part carries exactly that name: it is the one;
 //   2. no part carries the name, but there are pieces of it (the name with #1, #2 ... appended, also pieces of pieces,
 //      see carry.hpp): a set of edges (a fillet, a chamfer) takes every piece, because together they are the whole former
 //      part; a single reference (a sketch plane, the face of an extrusion) takes the piece only when there is just one,
 //      otherwise it fails as ambiguous and names the pieces;
-//   3. otherwise the reference is lost.
+//   3. neither, but the part or pieces of it went into other parts when parts of the body became one (Named::absorbed): those take its place, for a set
+//      all of them, for a single reference the one when there is just one, otherwise it is ambiguous;
+//   4. otherwise the reference is lost.
 //
 // Nothing is guessed: no part is chosen by its position, shape, size or similarity to the lost one, and a reference is
 // never moved to another part on its own. A reference that fails stays as it is in the document until the user chooses
@@ -45,20 +47,21 @@ struct Resolution {
     enum class Status {
         Found,      // parts holds the part (Single) or the parts (Set)
         Ambiguous,  // Single only: pieces holds the names of the pieces
-        Lost,       // neither the name nor a piece of it exists
+        Lost,       // neither the name nor a piece of it exists, and no part took it up
     };
     Status status = Status::Lost;
     std::vector<const Named*> parts;
-    // Ambiguous: the pieces by their piece numbers (N#1, N#2, N#10 ...). Found through rule 2: the names of the parts taken.
+    // Ambiguous: the pieces by their piece numbers (N#1, N#2, N#10 ...), through rule 3 the parts in the order of their names. Found through rule 2 or 3:
+    // the names of the parts taken.
     std::vector<std::string> pieces;
-    bool throughPieces = false;  // found through rule 2
+    bool throughPieces = false;  // found through rule 2 or 3
 
     bool found() const { return status == Status::Found; }
     // Single: the one part (null unless found).
     const Named* part() const { return found() && !parts.empty() ? parts.front() : nullptr; }
 };
 
-// The names of one kind of parts of a body, indexed for the three rules and for the shortest name of a part. The list
+// The names of one kind of parts of a body, indexed for the rules and for the shortest name of a part. The list
 // must outlive the index.
 class NameIndex {
 public:
@@ -78,6 +81,8 @@ private:
     std::unordered_map<std::string, const Named*> exact_;
     // Every name a piece was cut from (the name with trailing piece numbers removed, each level) -> its pieces.
     std::unordered_map<std::string, std::vector<const Named*>> piecesOf_;
+    // Every absorbed name and every name it is a piece of -> the parts that took it up, each once, by name.
+    std::unordered_map<std::string, std::vector<const Named*>> absorbedBy_;
 };
 
 // A stored reference of a step, for the problem it fails with.

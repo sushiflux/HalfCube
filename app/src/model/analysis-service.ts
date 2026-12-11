@@ -2,6 +2,7 @@
 // (analysis.surfaceCurvature) and the samples of a curvature comb on body edges (analysis.edgeComb). The answers are views on the
 // payload, never copied. Both commands read the bodies of the engine's last model.sync, so every answer names the mesh key of the body
 // it was computed on; the caller drops an answer whose key is not the one of the body the window shows (see analysis-state.ts).
+import type { CommandInput, Reply, RequestOptions } from "../engine/client.ts";
 import type { BodyEdgeRef, CombCurve, CurvatureFace, EdgeCombResult, SurfaceCurvatureResult } from "../engine/generated/protocol.ts";
 import { MODEL_SYNC_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
 import { floats, uints } from "./payload.ts";
@@ -49,6 +50,10 @@ export interface CombAnalysis {
   curvature: Float32Array;
 }
 
+export interface AnalysisRequestOptions extends Omit<RequestOptions, "timeoutMs"> {
+  signal?: AbortSignal | undefined;
+}
+
 export class AnalysisService {
   private readonly link: EngineLink;
 
@@ -66,20 +71,30 @@ export class AnalysisService {
     return this.link.onReady(listener);
   }
 
+  /**
+   * Sends any command that reads the bodies of the last model.sync, with the time limit of the analysis requests. The answer is the engine's message with
+   * its payload; the caller turns the buffers into typed arrays (payload.ts). Rejects with the engine's error. `options` adds to the time limit what a long
+   * check needs: a supersede key (a newer request replaces and cancels the older one), a busy context (the "still computing" notice with its cancel) and a
+   * signal that cancels the request in the engine when nobody needs its answer any more.
+   */
+  request<C extends CommandInput>(command: C, { signal, ...options }: AnalysisRequestOptions = {}): Promise<Reply<C["type"]>> {
+    const { id, reply } = this.link.request(command, { ...options, timeoutMs: ANALYSIS_TIMEOUT_MS });
+    if (!signal) return reply;
+    const cancel = () => this.link.cancel(id);
+    if (signal.aborted) cancel();
+    else signal.addEventListener("abort", cancel, { once: true });
+    return reply.finally(() => signal.removeEventListener("abort", cancel));
+  }
+
   /** Mesh and curvatures of the faces of one body. Rejects with the engine's error (unknown_body when the body is not in its last model). */
   async surface(request: SurfaceRequest): Promise<SurfaceAnalysis> {
-    const handle = this.link.request(
-      { type: "analysis.surfaceCurvature", body: request.body, ...(request.faces ? { faces: [...request.faces] } : {}), accuracy: request.accuracy },
-      { timeoutMs: ANALYSIS_TIMEOUT_MS },
-    );
-    const { message, payload } = await handle.reply;
+    const { message, payload } = await this.request({ type: "analysis.surfaceCurvature", body: request.body, ...(request.faces ? { faces: [...request.faces] } : {}), accuracy: request.accuracy });
     return surfaceAnalysis(message, payload);
   }
 
   /** Comb samples of edges. Edges the engine does not have are listed in `missing`. */
   async comb(request: CombRequest): Promise<CombAnalysis> {
-    const handle = this.link.request({ type: "analysis.edgeComb", edges: [...request.edges], teeth: request.teeth }, { timeoutMs: ANALYSIS_TIMEOUT_MS });
-    const { message, payload } = await handle.reply;
+    const { message, payload } = await this.request({ type: "analysis.edgeComb", edges: [...request.edges], teeth: request.teeth });
     return combAnalysis(message, payload);
   }
 }

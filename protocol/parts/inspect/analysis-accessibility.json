@@ -1,0 +1,33 @@
+{
+  "$comment": "The accessibility entry of the document and the command that computes it. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "AccessibilityAnalysis": {
+      "doc": "Accessibility: the target faces are coloured by whether a point can be seen from a direction or is covered by a body. Only a picture of what is visible from there. Stored in the document; the engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter a plus a number from the document counter nextId." },
+        "kind": { "type": "string", "const": "accessibility" },
+        "name": { "type": "string", "doc": "As the user sees it (not empty)." },
+        "visible": { "type": "boolean", "doc": "The eye in the browser tree. Of the visible entries that colour faces only one colours a body at a time." },
+        "target": { "ref": "SurfaceTarget" },
+        "direction": { "ref": "GeomRef", "doc": "Where the target is looked at from: an axis or straight edge (its direction) or a plane (its normal). +Z means from above." },
+        "flip": { "type": "boolean", "doc": "true: look from the opposite side of direction." },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"], "doc": "How finely the target faces are cut for the analysis; never coarser than fine." },
+        "showEdges": { "type": "boolean", "doc": "Draw the body edges over the colours." }
+      }
+    }
+  },
+  "commands": {
+    "analysis.accessibility": {
+      "doc": "For the faces of one body of the last model.sync: from which points the straight way along a direction out of the model is free and from which it is covered. The answer is a mesh of its own, the triangles of the faces cut along the borders between the two, so an obstacle that covers no corner of a face counts like any other. A face turned away from the direction is covered by its own material; a wall along the direction that nothing stands over counts as free. The other bodies cover with their display meshes, the body itself, which always counts, with its own mesh of the asked accuracy. A gap beside a curved wall along the direction that is narrower than these meshes are off can count as closed.",
+      "fields": {
+        "body": { "type": "string", "doc": "Id of a body the last model.sync built; otherwise unknown_body. A mesh body is unsuitable_body (it can be an obstacle)." },
+        "faces": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Face names, found as for analysis.surfaceCurvature (missingFaces); absent = every face of the body." },
+        "obstacles": { "type": "array", "items": { "type": "string" }, "optional": true, "doc": "Ids of the bodies that can cover the body, besides itself (the application sends the visible ones; the engine does not know what is shown); a body the last model.sync did not build is unknown_body. Absent: every built body." },
+        "direction": { "ref": "Vec3", "doc": "From the body towards where it is looked at from; finite and not the zero vector (bad_message). The engine normalises it." },
+        "accuracy": { "type": "string", "enum": ["fine", "veryFine"], "default": "fine", "doc": "How finely curved faces of the body are cut, as analysis.surfaceCurvature.accuracy." }
+      },
+      "reply": "accessibilityResult"
+    }
+  },
+  "unionVariants": { "Analysis": ["AccessibilityAnalysis"] }
+}

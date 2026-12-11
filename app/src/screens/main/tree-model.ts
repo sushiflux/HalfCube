@@ -3,17 +3,20 @@
 // slot in later. Origin planes and axes are fixed (they are always there); only whether they are shown is stored in the document
 // (OriginHidden), and a row says so with its eye.
 import type { EndedBody, StepStatus } from "../../engine/generated/protocol.ts";
-import type { Analysis, HalfCubeDocument, NamedView, OriginPlane } from "../../document/types.ts";
+import type { Analysis, Body, HalfCubeDocument, NamedView, OriginPlane } from "../../document/types.ts";
+import { meshBodyIds } from "../../document/analysis-resolve.ts";
 import { isConstructionFeature } from "../../document/construction-visible.ts";
 import { originVisibilityOf } from "../../document/origin-hidden.ts";
 import { transparencyOf } from "../../document/body-transparency.ts";
+import { findAppearance, findMaterial } from "../../document/materials.ts";
+import { effectiveAppearance, type AppearanceLook } from "../../materials/appearance.ts";
 import { stepsAffectingBody } from "../../steps/registry.ts";
 import { bodyIsBuilt, stepLook, type StepLook } from "./timeline-edit-model.ts";
 import { COORDINATE_SYSTEM_GLYPH } from "../../steps/coordinateSystem/glyph.ts";
 import { COORDINATE_SYSTEM_PARTS, coordinateSystemPartId, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
 import type { EntityRef, FitTarget } from "../../viewport/types.ts";
 
-export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "settings" | "units" | "views" | "view" | "analyses" | "analysis";
+export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "settings" | "units" | "massUnits" | "views" | "view" | "analyses" | "analysis";
 export type StepState = StepStatus["state"];
 
 /**
@@ -45,6 +48,8 @@ export interface TreeRow {
   /** The timeline step behind a sketch, construction or body row. */
   featureId?: string;
   bodyId?: string;
+  /** On a body row: the body is made of the triangles of a mesh file. */
+  mesh?: true;
   state?: StepState;
   /** A body row: the step that failed on the body (a later step that joins into it or extrudes one of its faces, or the step that made it). */
   failedStepId?: string;
@@ -73,6 +78,38 @@ export interface TreeRow {
   transparency?: number;
   /** On a collapsed row that holds bodies (the component, the folder "Körper"): some body below it is see-through, so the row shows the drop. */
   transparentBelow?: boolean;
+  /** On a body row: what the dot before the name and the tip of the row say (the appearance, the physical material). Absent: the body has neither, it follows the theme. */
+  appearance?: RowAppearance;
+}
+
+/** The appearance and material of a body row: the dot shows `look`, the tip names the rest. */
+export interface RowAppearance {
+  /** The values the whole body is drawn with (its own appearance or its material's); null when only single faces have an appearance of their own. */
+  look: AppearanceLook | null;
+  /** The name of that appearance; null together with a null look. */
+  name: string | null;
+  /** The look comes from the physical material, not from the body itself. */
+  fromMaterial: boolean;
+  /** How many faces have an appearance of their own. */
+  faces: number;
+  /** The physical material of the body, for the tip. */
+  material: { name: string; density: number } | null;
+}
+
+/** The dot and tip of a body row, or undefined for a body that has neither an appearance nor a material. */
+export function rowAppearanceOf(doc: Pick<HalfCubeDocument, "materials" | "appearances">, body: Pick<Body, "material" | "appearance" | "faceAppearances">): RowAppearance | undefined {
+  const effective = effectiveAppearance(doc, body);
+  const material = body.material === undefined ? undefined : findMaterial(doc, body.material);
+  const name = effective.appearanceId === null ? null : (findAppearance(doc, effective.appearanceId)?.name ?? null);
+  const faces = effective.faces.length;
+  if (effective.body === null && faces === 0 && !material) return undefined;
+  return {
+    look: effective.body,
+    name,
+    fromMaterial: effective.source === "material",
+    faces,
+    material: material ? { name: material.name, density: material.density } : null,
+  };
 }
 
 export interface TreeText {
@@ -130,14 +167,18 @@ function partRows(featureId: string, words: Readonly<Record<CoordinateSystemPart
 /** The row ids of the document settings node and its "Einheiten" row; they stand above the component and are not part of buildTree. */
 export const SETTINGS_ROW_ID = "settings";
 export const UNITS_ROW_ID = "units";
+export const MASS_UNITS_ROW_ID = "massUnits";
 
 /**
- * The node "Dokumenteinstellungen" with its row "Einheiten" (E86): the document unit is chosen here, in the tree, and not only in the
+ * The node "Dokumenteinstellungen" with its rows "Einheiten" and "Masseneinheit" (E86): the document units are chosen here, in the tree, and not only in the
  * settings dialog (a deliberate exception). Open or closed, the node is the first row of the tree.
  */
-export function settingsRows(expanded: boolean, text: { documentSettings: string; units: string }): TreeRow[] {
+export function settingsRows(expanded: boolean, text: { documentSettings: string; units: string; massUnit: string }): TreeRow[] {
   const rows: TreeRow[] = [{ id: SETTINGS_ROW_ID, kind: "settings", label: text.documentSettings, depth: 0, hasChildren: true, expanded }];
-  if (expanded) rows.push({ id: UNITS_ROW_ID, kind: "units", label: text.units, depth: 1, hasChildren: false, expanded: false });
+  if (expanded) {
+    rows.push({ id: UNITS_ROW_ID, kind: "units", label: text.units, depth: 1, hasChildren: false, expanded: false });
+    rows.push({ id: MASS_UNITS_ROW_ID, kind: "massUnits", label: text.massUnit, depth: 1, hasChildren: false, expanded: false });
+  }
   return rows;
 }
 
@@ -242,6 +283,11 @@ export function bodyState(doc: Pick<HalfCubeDocument, "timeline">, stateOf: Read
   return { state: warned ? "warning" : stateOf.get(body.createdBy) };
 }
 
+const appearanceOfRow = (doc: Pick<HalfCubeDocument, "materials" | "appearances">, body: Pick<Body, "material" | "appearance" | "faceAppearances">): { appearance?: RowAppearance } => {
+  const appearance = rowAppearanceOf(doc, body);
+  return appearance ? { appearance } : {};
+};
+
 export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput): TreeRow[] {
   const stateOf = new Map(steps.map((s) => [s.featureId, s.state]));
   const statusOf = new Map(steps.map((s) => [s.featureId, s]));
@@ -253,6 +299,7 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
   const bodies = (component?.bodies ?? []).filter((b) => bodyIsBuilt(stateOf.get(b.createdBy)));
 
   // A body a step used up is still listed (it was made by a step that stays), with the step that ended it; it is not in the model any more.
+  const meshBodies = meshBodyIds(doc);
   const endedStep = new Map((endedBodies ?? []).map((e) => [e.body, e.step]));
   const anyTransparent = bodies.some((b) => !endedStep.has(b.id) && transparencyOf(b) > 0);
   const rootOpen = open("component:root");
@@ -319,11 +366,13 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
           hasChildren: false,
           expanded: false,
           bodyId: b.id,
+          ...(meshBodies.has(b.id) ? { mesh: true as const } : {}),
           featureId: b.createdBy,
           ...(state ? { state } : {}),
           ...(failedStepId ? { failedStepId } : {}),
           ...(ender ? { endedBy: { stepId: ender.id, stepName: ender.name, how: ender.type === "remove" ? ("removed" as const) : ("usedUp" as const) } } : {}),
           ...(percent > 0 ? { transparency: percent } : {}),
+          ...(ender ? {} : appearanceOfRow(doc, b)),
         });
       }
     }

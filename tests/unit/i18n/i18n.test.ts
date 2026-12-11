@@ -68,6 +68,10 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "main.tree.label",
       // The column "Name" of the parameter dialog reads the same in both.
       "main.parameters.colName",
+      // The column "Material" of the bill of materials reads the same in both.
+      "steps.bom.colMaterial",
+      // The field "Material" of the material dialog reads the same in both.
+      "steps.material.field.material",
       "main.timeline.constraints.horizontal",
       "main.timeline.constraints.parallel",
       "welcome.openProjectHint",
@@ -156,6 +160,20 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "steps.fillet.columnRadius",
       // A part of a coordinate system: a template that only joins the system's name and the part's name, both translated.
       "steps.coordinateSystem.partName",
+      // The coordinates beside the centre-of-mass mark: three axis letters, their numbers and the unit, the same in both languages.
+      "main.analysis.mass.coordinates",
+      // The measure tool: a template that only joins a system name and a part name, the word "Radius", and three axis letters with numbers and the unit.
+      "steps.measure.what.systemPart",
+      "steps.measure.row.radius",
+      "steps.measure.coordinates",
+      // The materials dialog: the column and the field "Name" are the same word in both languages, and the picker's field label only joins a translated label and unit.
+      "steps.materials.colName",
+      "steps.materials.fieldName",
+      "steps.materials.colour.fieldOf",
+      // The dot of a body row in the tree: "Material: <name>" is the same in both languages.
+      "steps.appearance.dot.material",
+      // The export dialog: the heading "Format" is the same word in both languages.
+      "steps.export.formatHeading",
     ]);
     const unexpected = same.map(([key]) => key).filter((key) => !allowed.has(key));
     expect(unexpected).toEqual([]);

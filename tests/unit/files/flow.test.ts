@@ -4,7 +4,9 @@
 import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import { DocumentCheckFailure } from "../../../app/src/files/file-engine.ts";
-import type { FileSaveResult } from "../../../app/src/files/types.ts";
+import { MeshFileMissing } from "../../../app/src/files/pack.ts";
+import type { FileSaveResult, RecoveryRestoreResult } from "../../../app/src/files/types.ts";
+import { meshDocument, meshStep, sum } from "../model/mesh-fixture.ts";
 import { edit, engineError, holder, newDoc, opened, rig, saved } from "./flow-helpers.ts";
 
 describe("new document", () => {
@@ -530,5 +532,59 @@ describe("a document that is empty and untouched", () => {
     expect(r.store.isDirty).toBe(false);
     expect(r.flow.canSave).toBe(true); // a document without a file can be saved
     expect(createEmptyDocument({ rootName: "x" }).timeline).toEqual([]);
+  });
+});
+
+describe("mesh files", () => {
+  const A = { checksum: sum("a"), bytes: new Uint8Array([1]) };
+  const B = { checksum: sum("b"), bytes: new Uint8Array([2]) };
+  const doc = meshDocument([meshStep("f1", A.checksum), meshStep("f2", B.checksum)]);
+  const restored: RecoveryRestoreResult = { kind: "restored", id: "rec-old", bytes: new Uint8Array([7]), displayName: "part.hcube", original: null, originalGone: false };
+
+  it("the files of an opened document are there before the document", async () => {
+    const r = rig();
+    r.bridge.openResults.push(opened());
+    r.engine.unpacks.push({ doc, savedAt: "", writtenBy: "", meshes: [A, B] });
+    expect(await r.flow.open()).toBe("done");
+    expect([...r.meshes.files.keys()]).toEqual([A.checksum, B.checksum]);
+    expect(r.meshes.afterDocument).toBe(false);
+  });
+
+  it("after a reload they come from the backup, and what it lacks from the project file", async () => {
+    const r = rig({ identity: { file: { token: "tok-1", displayName: "part.hcube", displayPath: "" }, dirty: true, recoveryId: "rec-old" } });
+    r.store.load(doc);
+    r.bridge.restoreResults.push(restored);
+    r.engine.unpacks.push({ doc, savedAt: "", writtenBy: "", meshes: [A] }, { doc, savedAt: "", writtenBy: "", meshes: [A, B] });
+    r.bridge.openResults.push(opened("tok-1", "part.hcube"));
+    const before = r.store.getSnapshot();
+    expect(await r.flow.bringBackMeshes()).toBe(true);
+    expect(r.bridge.recovery.restore).toHaveBeenCalledWith({ id: "rec-old", reread: true });
+    expect(r.bridge.open).toHaveBeenCalledWith({ token: "tok-1" });
+    expect(r.meshes.files.size).toBe(2);
+    expect(r.store.getSnapshot()).toBe(before);
+    // Nothing is missing now: nothing is read again.
+    expect(await r.flow.bringBackMeshes()).toBe(false);
+    expect(r.bridge.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("a backup that cannot be read is only logged; a document that was never saved has no other source", async () => {
+    const r = rig({ identity: { file: { token: null, displayName: "", displayPath: "" }, dirty: true, recoveryId: "rec-old" } });
+    r.store.load(doc);
+    r.bridge.restoreResults.push(restored);
+    r.engine.unpacks.push(new Error("broken"));
+    expect(await r.flow.bringBackMeshes()).toBe(false);
+    expect(r.logs.some((l) => l.includes("broken"))).toBe(true);
+    expect(r.bridge.open).not.toHaveBeenCalled();
+    expect(r.asker.asked).toEqual([]);
+  });
+
+  it("a document whose mesh file is missing is not saved, and the message names the step", async () => {
+    const r = rig();
+    edit(r.store);
+    r.engine.pack.mockRejectedValueOnce(new MeshFileMissing(["Netz 1"]));
+    await r.flow.save();
+    expect(r.asker.problems()).toEqual(["HC-FILE-015"]);
+    expect(r.bridge.save).not.toHaveBeenCalled();
+    expect(r.store.isDirty).toBe(true);
   });
 });

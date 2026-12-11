@@ -2,8 +2,8 @@
 //
 // Why: after a hang or crash the session restarts the engine and the requesters send their work again (ModelSync sends
 // the current document after every restart). A document whose computation never finishes would restart the engine
-// forever. The guard counts strikes per fingerprint, the content of the command without its request id and without the
-// model revision, so the same document gives the same value after closing and reopening it and any change (undo
+// forever. The guard counts strikes per fingerprint, the content of the command without its request id, the
+// model revision and the meshes the window holds, so the same document gives the same value after closing and reopening it and any change (undo
 // included) gives another one. The first strike may be chance (a busy PC); the second with the same content is not.
 //
 // A stop the user asked for (a cancel the engine did not obey in time) is no strike: the cancelled state is never sent again by
@@ -57,11 +57,12 @@ function fnvBytes(hash: number, bytes: Uint8Array): number {
 const hex8 = (n: number) => n.toString(16).padStart(8, "0");
 
 /**
- * Fingerprint of a command: its JSON without `id` and `revision`, plus the binary payload when there is one. Key order
+ * Fingerprint of a command: its JSON without `id`, `revision` and `heldMeshes` (which meshes need not be sent again changes with every
+ * answer and says nothing about the work), plus the binary payload when there is one. Key order
  * follows the command object; requesters build their commands the same way each time.
  */
 export function fingerprint(command: object, payload?: ArrayBuffer | null): string {
-  const { id: _id, revision: _revision, ...content } = command as Record<string, unknown>;
+  const { id: _id, revision: _revision, heldMeshes: _held, ...content } = command as Record<string, unknown>;
   const text = JSON.stringify(content);
   let a = fnvText(OFFSET_A, text);
   let b = fnvText(OFFSET_B, text);

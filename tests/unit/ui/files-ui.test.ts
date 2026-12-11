@@ -71,7 +71,7 @@ describe("the browser tree with the document settings", () => {
     renderToStaticMarkup(
       createElement(BrowserTree, { rows, selectedId: null, pickingPlane: false, editingFeatureId: null, onToggle: noop, onSelect: noop, onPickPlane: noop, onOpenSketch: noop, onOpenBody: noop, onHoverPlane: noop, documentSettings: node }),
     );
-  const node = (expanded: boolean, unit = "mm") => ({ unit, expanded, onToggle: noop, onChangeUnit: noop });
+  const node = (expanded: boolean, unit = "mm", massUnit = "g") => ({ unit, massUnit, expanded, onToggle: noop, onChangeUnit: noop, onChangeMassUnit: noop });
 
   it("open: the node Dokumenteinstellungen, the row Einheiten with the select field, a line, then the component", () => {
     const html = render(node(true, "in"));
@@ -82,6 +82,11 @@ describe("the browser tree with the document settings", () => {
     expect(html).toContain('data-testid="units-select"');
     expect(html).toContain('aria-label="Einheit des Dokuments: Zoll"');
     expect(html).not.toContain('data-testid="units-chip"');
+    // The mass unit has its own row with its select field right below the length unit.
+    expect(html.indexOf("Einheiten")).toBeLessThan(html.indexOf("Masseneinheit"));
+    expect(html.indexOf("Masseneinheit")).toBeLessThan(html.indexOf("Körper1"));
+    expect(html).toContain('data-testid="mass-unit-select"');
+    expect(html).not.toContain('data-testid="mass-unit-chip"');
   });
 
   it("closed: the unit stands at the node as a small chip, the row Einheiten is gone", () => {
@@ -90,6 +95,9 @@ describe("the browser tree with the document settings", () => {
     expect(html).toContain('data-testid="units-chip"');
     expect(html).toContain('aria-label="Einheit Zentimeter"');
     expect(html).not.toContain('data-testid="units-select"');
+    // The collapsed node also shows the mass unit as a small badge; its row is gone.
+    expect(html).toContain('data-testid="mass-unit-chip"');
+    expect(html).not.toContain('data-testid="mass-unit-select"');
   });
 
   it("without the node the tree starts with the component", () => {

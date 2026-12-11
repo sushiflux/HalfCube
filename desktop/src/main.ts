@@ -31,6 +31,7 @@ import { branding } from "../../app/src/branding.ts";
 import { currentVersion } from "../../app/src/version.ts";
 import { chooseDisplay, parseDisplayTarget, sameRect, windowRectOn, type DisplayInfo, type DisplayTarget, type Rect } from "./display-choice.ts";
 import { installEngineIpc } from "./engine-ipc.ts";
+import { installExport } from "./files/export-main.ts";
 import { installFiles } from "./files/files-main.ts";
 import { installRecovery } from "./recovery/recovery-main.ts";
 import { installExternalIpc } from "./external-ipc.ts";
@@ -350,6 +351,9 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     const files = installFiles({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
     app.on("before-quit", () => files.onBeforeQuit());
     app.on("will-quit", () => files.onWillQuit());
+
+    // Export files (the bill of materials as CSV): the page hands over the bytes, the system's save dialog picks the target.
+    installExport({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
 
     // Autosave entries and the offer after a crash. A clean end removes this instance's entries.
     const recovery = installRecovery({

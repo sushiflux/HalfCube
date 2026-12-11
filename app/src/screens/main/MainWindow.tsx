@@ -14,6 +14,7 @@ import { branding } from "../../branding.ts";
 import { FILE_COMMAND, fileShortcut, worksInTextFields } from "../../files/menu-model.ts";
 import { getFileServices, useFileState } from "../../files/host.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { massUnitOf, type MassUnit } from "../../document/settings.ts";
 import type { LengthUnit, OriginPlane, SketchFeature } from "../../document/types.ts";
 import { problemText, recalculatedText } from "../../model/index.ts";
 import { stepFailures } from "../../model/step-failures.ts";
@@ -33,6 +34,7 @@ import { isRepeatableTool } from "../sketch/tools.ts";
 import { systemPartWord } from "../../steps/coordinateSystem/part-words.ts";
 import type { FaceLookup, StepUiContext } from "../../steps/ui-types.ts";
 import { commandErrorText } from "../../commands/common.ts";
+import { refusesMeshBodies, useMeshPickGuard, useSelectionWithoutMeshes } from "../../steps/meshImport/pick-guard.ts";
 import { useStepCommands } from "../../steps/use-step-commands.ts";
 import type { SketchLayer, SketchLayerOptions } from "../../viewport/sketch/types.ts";
 import type { ViewState } from "../../viewport/camera.ts";
@@ -45,13 +47,18 @@ import { OriginAxisLabels } from "../../viewport/OriginAxisLabels.tsx";
 import { OriginHoverTip } from "../../viewport/OriginHoverTip.tsx";
 import { AnalysisLegend } from "./AnalysisLegend.tsx";
 import { AnalysisMenu } from "./AnalysisMenu.tsx";
+import { AppearanceHost } from "./AppearanceDialog.tsx";
+import { BomHost } from "./BomDialog.tsx";
 import { BrowserTree } from "./BrowserTree.tsx";
 import { ContextBar } from "./ContextBar.tsx";
 import { ClipboardNotice } from "../../clipboard/ClipboardNotice.tsx";
 import { useClipboard } from "../../clipboard/use-clipboard.ts";
 import { EngineBusyNotice } from "./EngineBusyNotice.tsx";
+import { ExportHost } from "./ExportDialog.tsx";
 import { useDocument, useModelView, useOpenSketch, useProfileCatalogue, useSketchView, useWorkspaceState } from "./hooks.ts";
 import { getMainModel, type DevHooks } from "./main-model.ts";
+import { MaterialHost } from "./MaterialDialog.tsx";
+import { MaterialsHost } from "./MaterialsDialog.tsx";
 import { NavBar, type DisplayStyle, type DragMode, type OrbitMode, type Projection } from "./NavBar.tsx";
 import { SelectionOverlay } from "./SelectionOverlay.tsx";
 import { RepeatMemory } from "./repeat-last-model.ts";
@@ -223,9 +230,15 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   }, [workspace, showStatus, t]);
 
   const onEngineRestarted = useCallback(() => showStatus({ text: t("engineWatch.busy.restarted"), tone: "warning" }), [showStatus, t]);
+  // What is selected in the 3D view, for the start of a sketch, an extrusion or an analysis (the selection hook is set up further down; the ref is
+  // read when the command starts, never while rendering).
+  const viewSelectionRef = useRef<readonly EntityRef[]>([]);
   // The analysis displays: the entries of the node "Analysen", their properties, the "Analyse" menu and what the 3D view draws for them.
   const selectedSketchId = doc.timeline.some((f) => f.id === selectedStepId && f.type === "sketch") ? selectedStepId : null;
-  const analyses = useAnalyses({ model, doc, modelView, viewport, display, onDisplay: setDisplay, show: showStatus, report, selectedSketchId });
+  // Whether the clicks in the view are free for an analysis; set further down, once the commands are there.
+  const beginPickRef = useRef<() => boolean>(() => true);
+  const beginPick = useCallback(() => beginPickRef.current(), []);
+  const analyses = useAnalyses({ model, doc, modelView, viewport, display, onDisplay: setDisplay, show: showStatus, report, selectedSketchId, selectionRef: viewSelectionRef, beginPick });
   // The eyes of the node "Ursprung": what the document hides is given to the 3D view, a click on an eye is a command.
   const originEyes = useOriginEyes({ model, doc, viewport, show: showStatus, report });
   // The eye of a sketch row: shows or hides the sketch (one undo step, the command the AI interface calls too); a new extrusion of its areas
@@ -383,25 +396,29 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     [model, report, t],
   );
 
-  // What is selected in the 3D view, for the start of a sketch or an extrusion (the selection hook is set up further down; the ref is read when
-  // the command starts, never while rendering).
-  const viewSelectionRef = useRef<readonly EntityRef[]>([]);
   // The faces of the bodies as the last answer of the engine has them: a face of the view's selection or pick becomes the name a new
   // reference stores here (its reference name where it has a shorter one, else its persistent name).
   const faceLookup = useCallback<FaceLookup>(
     (bodyId, faceId) => faceReferenceOf(modelView.bodies, bodyId, faceId),
     [modelView],
   );
-  const endNavMode = useCallback(() => setNavMode(null), []);
+  const endAnalysisPick = analyses.endPick;
   const endModes = useCallback(() => {
     setNavMode(null);
     setPlanePick(null);
-  }, []);
+    endAnalysisPick();
+  }, [endAnalysisPick]);
+  /** Before the plane of a sketch is chosen. */
+  const endOtherPicks = useCallback(() => {
+    setNavMode(null);
+    endAnalysisPick();
+  }, [endAnalysisPick]);
   const selectStep = useCallback((stepId: string, treeRowId: string | null) => {
     setSelectedStepId(stepId);
     setSelectedTreeId(treeRowId);
     setSelectedSubId(null);
   }, []);
+  const functionSelectionRef = useSelectionWithoutMeshes(viewSelectionRef, model.document);
   // The function commands of the step kinds (steps/<kind>/ui.tsx): the extrusion today. The window only asks whether one runs.
   const stepContext: StepUiContext = {
     model,
@@ -420,7 +437,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     setFinishing,
     viewBeforeSketch,
     selectedStepId,
-    viewSelectionRef,
+    viewSelectionRef: functionSelectionRef,
+    fullSelectionRef: viewSelectionRef,
     faceLookup,
     showStatus,
     report,
@@ -430,8 +448,20 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   };
   const stepCommands = useStepCommands(stepContext);
   const commandRunning = stepCommands.active !== null;
+  const { giveWay } = stepCommands;
+  useEffect(() => {
+    beginPickRef.current = () => {
+      if (!giveWay()) {
+        showStatus({ text: t("main.title.undoInCommand"), tone: "warning" });
+        return false;
+      }
+      setPlanePick(null);
+      return true;
+    };
+  }, [giveWay, showStatus, t]);
+  useMeshPickGuard({ viewport, store: model.document, active: refusesMeshBodies(stepCommands.active?.type ?? null) || planePick !== null, t, showStatus });
   // Some of the commands as plain functions (stable between renders), so effects and callbacks depend on them and not on the whole object.
-  const { isRunning: isCommandRunning, cancelActive: cancelCommand, edit: editStepOfKind } = stepCommands;
+  const { isRunning: isCommandRunning, isHolding: isCommandHolding, cancelActive: cancelCommand, edit: editStepOfKind } = stepCommands;
   const draftId = stepCommands.draft?.featureId;
   const draftName = stepCommands.draft?.label;
   const draftType = stepCommands.draft?.type;
@@ -491,10 +521,10 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     sketchOpen: editor !== null,
     extruding: commandRunning,
     faceLookup,
-    selectionRef: viewSelectionRef,
+    selectionRef: functionSelectionRef,
     show: showStatus,
     report,
-    onBegin: endNavMode,
+    onBegin: endOtherPicks,
   });
   const { repickIfLost } = planeChoice;
 
@@ -743,15 +773,17 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     analysisMenuOpen: analyses.menuAnchor !== null,
     onAnalysisMenu: analyses.openMenu,
     onToolStarted: (id) => repeatMemory.note("part", id),
+    dialog: workspaceState.dialog,
+    onToolRefused: (text) => showStatus({ text, tone: "warning" }),
   };
-  // The Space bar starts the last command again, never while a command is under way (a dialog, a plane or a target being chosen, a toolbar menu).
+  // The Space bar starts the last command again, never while a command is under way (a function or a dialog that holds the window, a plane or a target being chosen, a toolbar menu).
   useRepeatLast({
     memory: repeatMemory,
     inSketch: editor !== null,
     session: sketchSession,
     wiring: toolbarWiring,
     t,
-    partBusy: commandRunning || pickingPlane || analysisPicking || analyses.menuAnchor !== null,
+    partBusy: commandRunning || workspaceState.dialog !== null || pickingPlane || analysisPicking || analyses.menuAnchor !== null,
     finishing,
     creating: stepCommands.creating,
     show: showStatus,
@@ -949,16 +981,16 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   // Inside a sketch undo and redo reach back only as far as the steps made in it; outside it is the document's. The workspace
   // counts both (the same counting the edit.undo and edit.redo commands use).
-  const canUndo = !commandRunning && workspaceState.canUndo;
-  const canRedo = !commandRunning && workspaceState.canRedo;
+  const canUndo = !stepCommands.holds && workspaceState.canUndo;
+  const canRedo = !stepCommands.holds && workspaceState.canRedo;
   const undo = useCallback(() => {
-    if (isCommandRunning()) return; // a running function command is confirmed or cancelled first
+    if (isCommandHolding()) return; // a running function command is confirmed or cancelled first
     if (workspace.undo()) sketchSession?.resetTool();
-  }, [workspace, sketchSession, isCommandRunning]);
+  }, [workspace, sketchSession, isCommandHolding]);
   const redo = useCallback(() => {
-    if (isCommandRunning()) return;
+    if (isCommandHolding()) return;
     if (workspace.redo()) sketchSession?.resetTool();
-  }, [workspace, sketchSession, isCommandRunning]);
+  }, [workspace, sketchSession, isCommandHolding]);
   const undoRef = useRef(undo);
   const redoRef = useRef(redo);
   useEffect(() => {
@@ -984,6 +1016,16 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const changeUnit = useCallback(
     (lengthUnit: LengthUnit) => {
       void model.commands.run("document.setUnits", { lengthUnit }).then((result) => {
+        if (!result.ok) void report({ title: t("main.errors.unitsTitle"), code: "HC-MAIN-008", text: t("main.errors.unitsText"), error: new Error(result.error.message) });
+      });
+    },
+    [model, report, t],
+  );
+
+  // The mass unit is a document value like the length unit: one undo step through the settings command.
+  const changeMassUnit = useCallback(
+    (unit: MassUnit) => {
+      void model.commands.run("document.setMassUnit", { unit }).then((result) => {
         if (!result.ok) void report({ title: t("main.errors.unitsTitle"), code: "HC-MAIN-008", text: t("main.errors.unitsText"), error: new Error(result.error.message) });
       });
     },
@@ -1068,7 +1110,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         }
         canUndo={canUndo}
         canRedo={canRedo}
-        undoLimit={editor ? t("main.title.undoAtSketchStart") : commandRunning ? t("main.title.undoInCommand") : undefined}
+        undoLimit={editor ? t("main.title.undoAtSketchStart") : stepCommands.holds ? t("main.title.undoInCommand") : undefined}
         onUndo={undo}
         onRedo={redo}
         onSettings={() => setSettingsTab((tab) => tab ?? "display")}
@@ -1115,8 +1157,10 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
             expanded: treeExpanded.has(SETTINGS_ROW_ID),
             onToggle: () => setTreeExpanded((s) => toggle(s, SETTINGS_ROW_ID)),
             onChangeUnit: changeUnit,
+            massUnit: massUnitOf(doc.settings),
+            onChangeMassUnit: changeMassUnit,
             // The extrude field holds a number in the unit it opened with: the unit waits until the command is confirmed or cancelled.
-            unitDisabledReason: commandRunning ? t("main.title.undoInCommand") : undefined,
+            unitDisabledReason: stepCommands.holds ? t("main.title.undoInCommand") : undefined,
           }}
         />
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -1188,6 +1232,10 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
               </div>
             ) : null}
             {stepCommands.overlay}
+            {analyses.overlay}
+            {/* The material and appearance dialogs use the function-dialog frame, which sits absolutely over the view. */}
+            <MaterialHost model={model} selection={selection.selection} tree={treeRow ?? null} onClearSelection={() => selection.select([])} />
+            <AppearanceHost model={model} viewport={viewport} selection={selection.selection} tree={treeRow ?? null} onClearSelection={() => selection.select([])} />
             {analyses.legend ? <AnalysisLegend legend={analyses.legend} decimalComma={language === "de"} /> : null}
             {session ? <EngineBusyNotice client={session.client} documentName={documentName} dirty={dirty} onRestarted={onEngineRestarted} /> : null}
             <ClipboardNotice notice={clipboard.notice} />
@@ -1264,7 +1312,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       />
       <StatusBar
         view={viewLine}
-        selection={selectionText ?? selectedLabel}
+        selection={stepCommands.active?.picked ?? selectionText ?? selectedLabel}
         selectNote={selectNote}
         editing={
           editingFeature
@@ -1281,6 +1329,15 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       />
       <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} />
       <ParametersHost model={model} />
+      <MaterialsHost model={model} />
+      <BomHost
+        model={model}
+        onPickBody={(bodyId) => {
+          selection.select([{ kind: "body", bodyId }]);
+          setSelectedTreeId(`body:${bodyId}`);
+        }}
+      />
+      <ExportHost model={model} />
       {bodyTransparency.menu}
       {timelineEdit.menu}
       {analyses.menuAnchor ? <AnalysisMenu anchor={analyses.menuAnchor} onClose={analyses.closeMenu} onPick={(kind) => void analyses.create(kind)} unavailable={analyses.unavailable} /> : null}

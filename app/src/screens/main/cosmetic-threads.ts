@@ -18,7 +18,7 @@ export function cosmeticThreadsOf(doc: { timeline: readonly Feature[] }, steps: 
     // A step that is not in the document any more (a stale answer) draws nothing; a modelled thread has its groove in the body.
     if (!feature || (feature.type === "thread" && feature.modelled)) continue;
     for (const t of step.threads) {
-      out.push({ stepId: step.featureId, origin: view(t.origin), direction: view(t.direction), length: t.length, majorDiameter: t.majorDiameter, minorDiameter: t.minorDiameter, internal: t.internal });
+      out.push({ stepId: step.featureId, bodyId: t.face.body, origin: view(t.origin), direction: view(t.direction), length: t.length, majorDiameter: t.majorDiameter, minorDiameter: t.minorDiameter, internal: t.internal });
     }
   }
   return out;

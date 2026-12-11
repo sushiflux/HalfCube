@@ -281,7 +281,7 @@ TEST_CASE("analyseSurface works on a copy: the body keeps its triangulation and 
         TopLoc_Location loc;
         triangulations.push_back(BRep_Tool::Triangulation(TopoDS::Face(f.shape), loc).get());
     }
-    const model::SurfaceAnalysis a = model::analyseSurface(body, nullptr, model::DisplayAccuracy::VeryFine, [] { return false; });
+    const model::SurfaceAnalysis a = model::analyseSurface(body, nullptr, model::DisplayAccuracy::VeryFine, [] { return false; }, "Command \"analysis.surfaceCurvature\"");
     CHECK(a.mesh.triangleCount > before.info.mesh.triangleCount);
     for (std::size_t i = 0; i < body.faces.size(); ++i) {
         TopLoc_Location loc;

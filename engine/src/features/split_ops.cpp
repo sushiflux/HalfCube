@@ -4,6 +4,7 @@
 #include "features/feature.hpp"
 #include "features/geom_ref.hpp"
 #include "model/shape_tools.hpp"
+#include "naming/carry.hpp"
 
 #include <BOPTools_AlgoTools3D.hxx>
 #include <BRepAdaptor_Surface.hxx>
@@ -340,8 +341,7 @@ std::vector<Piece> piecesOf(const Run& run, const std::vector<BodyTool>& tools) 
     for (const auto& sides : order) {
         Piece p;
         p.solids = groups[sides];
-        std::stable_sort(p.solids.begin(), p.solids.end(),
-                         [](const TopoDS_Shape& a, const TopoDS_Shape& b) { return model::detail::placedBefore(model::detail::centreOf(a), model::detail::centreOf(b)); });
+        naming::sortByPlace(p.solids, [](const TopoDS_Shape& s) { return model::detail::centreOf(s); });
         p.shape = compoundOf(p.solids);
         p.sides = sides;
         GProp_GProps g;
@@ -350,7 +350,7 @@ std::vector<Piece> piecesOf(const Run& run, const std::vector<BodyTool>& tools) 
         p.volume = g.Mass();
         pieces.push_back(std::move(p));
     }
-    std::stable_sort(pieces.begin(), pieces.end(), [&](const Piece& a, const Piece& b) {
+    const auto before = [&](const Piece& a, const Piece& b) {
         for (std::size_t i = 0; i < a.sides.size(); ++i)
             if (a.sides[i] != b.sides[i]) return rankOf(a.sides[i]) < rankOf(b.sides[i]);
         if (!tools.empty() && tools.front().plane) {
@@ -362,7 +362,10 @@ std::vector<Piece> piecesOf(const Run& run, const std::vector<BodyTool>& tools) 
         if (model::detail::placedBefore(a.centre, b.centre)) return true;
         if (model::detail::placedBefore(b.centre, a.centre)) return false;
         return a.volume > b.volume;
-    });
+    };
+    std::stable_sort(pieces.begin(), pieces.end(), before);
+    for (std::size_t i = 0; i + 1 < pieces.size(); ++i)
+        if (!before(pieces[i], pieces[i + 1])) naming::noteDecidedByOrder();
     return pieces;
 }
 
@@ -391,6 +394,8 @@ std::vector<model::BodyShape> divideNames(const model::BodyShape& whole, const s
 
 std::vector<TopoDS_Edge> sectionEdges(const TopoDS_Face& face, const TopoDS_Shape& tool, kernel::Interrupt& interrupt, const std::string& what) {
     BRepAlgoAPI_Section section(face, tool, false);
+    // The body must stay as it is: without this the kernel writes larger tolerances into the faces it is given.
+    section.SetNonDestructive(true);
     section.ComputePCurveOn1(true);
     section.Approximation(true);
     section.Build(interrupt.range());

@@ -66,8 +66,12 @@ export interface ToolState {
   active?: boolean | undefined;
   /** A menu tool: its menu is open. */
   open?: boolean | undefined;
-  /** The click (the rectangle of the button, for a tool that opens a menu under it). Absent: the click does nothing. */
-  run?: ((anchor: DOMRect) => void) | undefined;
+  /**
+   * The click (the rectangle of the button, for a tool that opens a menu under it). Absent: the click does nothing. A tool that asks for a window
+   * of the program (a dialog) answers false when it was refused: it has said why in the status line itself (onToolRefused), and the repeat key
+   * then has nothing to report.
+   */
+  run?: ((anchor: DOMRect) => boolean | void) | undefined;
 }
 
 /** A tool as the toolbar draws it: its place, its words and its state. */
@@ -133,6 +137,13 @@ export interface ToolbarWiring {
    * last command for the repeat key. Absent: nothing is remembered.
    */
   onToolStarted?: ((id: string) => void) | undefined;
+  /**
+   * The interactive dialog that holds the model preview (the kind of the dialog), or null. While one is open the tools of the toolbar that are not
+   * its own are locked (toolViews): they would start and find the window taken. Absent: none.
+   */
+  dialog?: string | null | undefined;
+  /** A tool asked for something and was refused: the window says so in the status line (a warning). Absent: nothing is said. */
+  onToolRefused?: ((text: string) => void) | undefined;
 }
 
 export interface ToolbarContext extends ToolbarWiring {

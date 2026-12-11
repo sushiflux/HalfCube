@@ -260,6 +260,18 @@ export class DocumentStore {
     return true;
   }
 
+  /**
+   * The states an undo or a redo can bring back, without the current one, the nearest first. What belongs to a document but is not part of it (the files
+   * of its meshes) has to stay for as long as one of them names it.
+   */
+  history(): HalfCubeDocument[] {
+    const undo = this.undoStack.map((e) => e.before).reverse();
+    const redo = [...this.redoStack].reverse();
+    const out: HalfCubeDocument[] = [];
+    for (let i = 0; i < Math.max(undo.length, redo.length); i++) out.push(...undo.slice(i, i + 1), ...redo.slice(i, i + 1));
+    return out;
+  }
+
   /** Replaces the document without undo history (new or opened document). The loaded state counts as saved. */
   load(doc: HalfCubeDocument): void {
     this.check(doc);

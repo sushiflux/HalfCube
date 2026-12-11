@@ -20,13 +20,13 @@ import {
 } from "./camera.ts";
 import {
   arcScaleOfLevel, bodyBounds, bodyEdgeSegments, buildFaceIndex, copyTriangles, largestPixelScale, nextArcLevel, originPlaneFrame, planeNormal, planeToWorld, segmentBounds,
-  segmentsOfOwner, sketchArcBounds, sketchHasArcs, sketchSegments, trianglesBounds, validateBody, type SegmentBuffers,
+  segmentsOfOwner, sketchArcBounds, sketchHasArcs, sketchSegments, trianglesBounds, keptBodies, validateBody, type SegmentBuffers,
 } from "./geometry.ts";
 import { DEFAULT_DISPLAY_STYLE, displayLook, drawnLook, seeThroughOpacity, type DisplayLook } from "./display-style.ts";
 import { MAX_CHAINED_CANDIDATES, SilhouetteDashPhases, silhouetteCandidates, silhouetteDashPhase, viewerOf, type SilhouetteCandidates, type SilhouetteViewer } from "./silhouette.ts";
 import { boundsCenter, boundsRadius, distance, dot, emptyBounds, expandBounds, isEmptyBounds, unionBounds, type Bounds, type Vec3 } from "./math.ts";
 import { classifyPointerDrag, classifyWheel, wheelDeltaInPixels, wheelZoomFactor, zoomEaseStep, type Modifiers, type NavigationPreset, type WheelZoomDirection } from "./navigation.ts";
-import { choosePick, nearestSegment, nearOwners, nearPoints, rayHitsBounds, rayMesh, rayMeshAll, rayPlane, VERTEX_PICK_PX, type PickCandidate, type PointHit } from "./picking.ts";
+import { choosePick, nearestSegment, nearOwners, nearPoints, rayHitsBounds, rayPlane, VERTEX_PICK_PX, type PickCandidate, type PointHit } from "./picking.ts";
 import { constructionCandidates, constructionHits, type ConstructionPickable } from "./construction-pick.ts";
 import { datumCamera, isOriginPointStepId, ORIGIN_POINT_STEP_ID, originAxisOfStepId, originAxisStepId } from "./construction.ts";
 import { fieldAsksForPlanes, fieldTakesPlanes, nextReveal, pickableItems, splitCoordinateSystems, systemOfRef, systemsUnderRay, type RevealInput } from "./coordinate-system-view.ts";
@@ -38,7 +38,10 @@ import { sketchPointBuffer, sketchPointCandidate, sketchPointWorld, type SketchP
 import { selectInScene, type SelectScene } from "./region-targets.ts";
 import type { Region } from "./region-select.ts";
 import { ALL_SELECT_FILTERS, cycleIndex, filteredRef, hitSignature, orderHits, surfaceRef, wantsSurfaces, type HitEntry, type SelectFilter } from "./select-model.ts";
-import { axisParameterAtPointer, distanceAfterDrag, hitHandle } from "./extrude-handle.ts";
+import { axisParameterAtPointer, hitHandle } from "./extrude-handle.ts";
+import { CAP_FACE, cutBody, cutPoints, cutSegments, cutTolerance, outlineOf, pointHidden, sectionCuts, type CutPlane } from "./section-clip.ts";
+import { onSectionArrow, type SectionHandle } from "./section-handle.ts";
+import { CapView, clipPlaneFor, SectionHandleView } from "./three-section.ts";
 import { onOriginPlane, originPlaneCorners, originPlaneEdge } from "./origin-planes.ts";
 import { axisDirections, axisHoverable, nearestAxis, type AxisIndex } from "./axis-style.ts";
 import { axisDrawn, planeDrawn, pointDrawn, type OriginState } from "./origin-visibility.ts";
@@ -53,7 +56,14 @@ import { accumulationWeight, jitterNdc, REST_DELAY_MS, RestAccumulator, restJitt
 import { PREPASS_LAYER, REFLECT_PROPERTY, RestPipeline } from "./three-quality.ts";
 import { rebase } from "./render-origin.ts";
 import { BodyMaterial, makeToneUniforms, type ToneUniforms } from "./three-body-material.ts";
-import { AnalysisView } from "./three-analysis.ts";
+import { groupsFor, lookSlots, LookEnvironment, paintMaterial, setGroups, type LookDefaults, type LookSlots } from "./three-appearance.ts";
+import { chooseRims, type Rim } from "./selection-rim.ts";
+import { triangleOutline } from "./highlight-lines.ts";
+import { hasAppearance, sameViewLook, type AppearanceLook, type BodyViewLook } from "../materials/appearance.ts";
+import { allHits, nearestHit, type SolidHit, type SolidTarget } from "./pick-solid.ts";
+import { meshTrees } from "./mesh-tree.ts";
+import { VEIL_SHARE } from "./analysis-interference.ts";
+import { AnalysisView, type AnalysisInfo } from "./three-analysis.ts";
 import { ExtrudeHandleView } from "./three-extrude-handle.ts";
 import { MoveHandleSession, cursorOf, type MoveHandleEvent } from "./move-handles.ts";
 import { MoveHandlesView } from "./three-move-handles.ts";
@@ -67,7 +77,7 @@ import { ThreeSketchLayer } from "./sketch/three-sketch-layer.ts";
 import type { SketchLayer } from "./sketch/types.ts";
 import {
   planeIds, refKey, refsEqual, type BackendInfo, type BodyData, type CameraPose, type DirectionLock, type DisplayStyle, type EntityRef, type FitTarget, type FrameStats, type GraphicsEvent, type OrbitMode, type OriginHover, type OriginInfo, type OriginParts, type PickKind, type PickResult, type Projection,
-  type AnalysisContent, type AnalysisSurface, type ExtrudeHandle, type HitStackInfo, type MoveHandlesData, type OverlayMarks, type RegionDragEvent, type PlaneFrame, type PlaneId, type PlanePoint, type PreviewData, type SurfaceHit, type ProfileData, type ProfileOptions, type RendererRequest, type SketchData, type PaneViewport, type ViewportEvents, type ViewportOptions,
+  type AnalysisContent, type AnalysisSection, type AnalysisSurface, type ExtrudeHandle, type HitStackInfo, type MoveHandlesData, type OverlayMarks, type RegionDragEvent, type PlaneFrame, type PlaneId, type PlanePoint, type PreviewData, type SurfaceHit, type ProfileData, type ProfileOptions, type RendererRequest, type ScreenBox, type SketchData, type PaneViewport, type ViewportEvents, type ViewportOptions,
 } from "./types.ts";
 
 const TRANSITION_MS = 240;
@@ -80,6 +90,8 @@ const ORIGIN_AXIS_DRAW_EDGES = 2;
 /** A click is a press and release that moved less than this many CSS pixels. */
 const CLICK_SLOP_PX = 4;
 const EDGE_PICK_PX = 5;
+/** A body with more triangles than this is hovered only once its tree is there (mesh-tree.ts); below it looking through all of them takes a fraction of a frame. */
+const HOVER_WAITS_FROM = 150_000;
 const SKETCH_PICK_PX = 6;
 /** Frame intervals longer than this are idle gaps, not frame times. */
 const IDLE_GAP_MS = 250;
@@ -107,6 +119,25 @@ function boxSegments(b: Bounds): Float32Array {
   const out = new Float32Array(pairs.length * 6);
   pairs.forEach(([a, d], i) => out.set([...c[a]!, ...c[d]!], i * 6));
   return out;
+}
+
+/** The blending of a face that is solid, translucent in the transparent pass, or a ghost in the opaque one (applyBodyOpacity). */
+function setFaceMode(m: THREE.Material, mode: FaceMode): void {
+  m.transparent = mode === "translucent";
+  m.depthWrite = mode === "opaque";
+  m.depthTest = mode !== "ghost";
+  if (mode === "ghost") {
+    // Colour factors only: the alpha channel of the canvas stays as it is (the lines of a faded layer do the same, three-lines.ts).
+    m.blending = THREE.CustomBlending;
+    m.blendEquation = THREE.AddEquation;
+    m.blendSrc = THREE.SrcAlphaFactor;
+    m.blendDst = THREE.OneMinusSrcAlphaFactor;
+    m.blendSrcAlpha = THREE.ZeroFactor;
+    m.blendDstAlpha = THREE.OneFactor;
+  } else {
+    m.blending = THREE.NormalBlending;
+  }
+  m.needsUpdate = true;
 }
 
 /** How strongly a material reflects (three-quality.ts reads it per material in its depth and normal pass). */
@@ -143,6 +174,14 @@ interface BodyView {
   material: BodyMaterial;
   /** True when the body brings its own colour (BodyData.color); otherwise it follows the theme's body colour. */
   ownColour: boolean;
+  /** The appearance the host gave the body (setBodyLooks): its own look and the looks of single faces; null = the theme's colour on every face. */
+  look: BodyViewLook | null;
+  /** The materials of the faces with a look of their own, after `material` in the material list of the mesh (empty: the mesh has one material). */
+  extraMaterials: BodyMaterial[];
+  /** `material` and then `extraMaterials`: the material list of the mesh while faces have looks of their own (the same array until the faces change). */
+  materialList: BodyMaterial[];
+  /** The material slots the faces were given (null while no face has a look of its own). */
+  slots: LookSlots | null;
   /** 1 = opaque; below 1 the body is drawn translucent (setBodyOpacity). */
   opacity: number;
   faceIndex: Map<number, Uint32Array>;
@@ -163,11 +202,41 @@ interface BodyView {
   silhouetteDash: { candidates: SilhouetteCandidates; phases: SilhouetteDashPhases | null; seenFrom: string | null; inPixels: boolean } | null;
   preview: boolean;
   /** The display mesh without the faces an analysis surface replaces (it shares the attributes of `geometry`); null while none is needed. */
-  holes: { key: string; geometry: THREE.BufferGeometry } | null;
+  holes: { key: string; geometry: THREE.BufferGeometry; faceIds: Uint32Array } | null;
   /** How the material is set up now (applyBodyOpacity). */
   faceMode: FaceMode;
   /** The two further passes of the see-through look, made when a body first needs them; they share the geometry of `mesh`. */
   ghost: { depth: THREE.Mesh; reset: THREE.Mesh } | null;
+  /** The closed cut while a section cuts the body (three-section.ts); made the first time and kept. */
+  cap: CapView | null;
+  /** The section the closed cut was worked out for; null while there is none. The same section and the same body give the same cut. */
+  cutFor: AnalysisSection | null;
+  /** What picking works on: the whole body, or what the section leaves of it. Null: to be made at the next pick. */
+  shape: PickShape | null;
+}
+
+/** A body as picking sees it: what a ray can meet of it, and the edges and corners a section leaves. */
+interface PickShape {
+  body: BodyView;
+  solid: SolidTarget;
+  edges: SegmentBuffers | null;
+  vertices: Float32Array | undefined;
+  /** The triangles as the region selection sees them, cut at the section; null: to be made when a region is selected. */
+  region: { positions: Float32Array; indices: Uint32Array; faces: ReadonlyMap<number, Uint32Array> } | null;
+}
+
+/** An arrow the user drags along an axis: where it stands, and how its value is told to the host. */
+interface DragArrow {
+  /** The axis it runs along and its value on it (mm from the origin); null while there is none. */
+  axis(): { origin: Vec3; direction: Vec3; value: number } | null;
+  hit(x: number, y: number): boolean;
+  /** The arrow follows the pointer at once; the host may replace the value afterwards. */
+  move(value: number): void;
+  isHovered(): boolean;
+  setHovered(on: boolean): void;
+  emit(value: number, phase: "start" | "move" | "end" | "cancel"): void;
+  /** Esc and the right button put the value back (the host hears "cancel"). */
+  readonly cancellable: boolean;
 }
 
 interface SketchView {
@@ -188,6 +257,10 @@ interface PlaneView {
   fillMaterial: THREE.MeshBasicMaterial;
   outline: LineLayer;
 }
+
+/** Whether boxes on the screen are where they were (a tenth of a pixel is no move). */
+const sameBoxes = (a: readonly ScreenBox[], b: readonly ScreenBox[]): boolean =>
+  a.length === b.length && a.every((x, i) => [x.left - b[i]!.left, x.top - b[i]!.top, x.right - b[i]!.right, x.bottom - b[i]!.bottom].every((d) => Math.abs(d) < 0.1));
 
 async function describeAdapter(): Promise<string | null> {
   const gpu = (navigator as Navigator & { gpu?: GPU }).gpu;
@@ -289,7 +362,10 @@ class ThreeViewport implements PaneViewport {
   private readonly construction = new ConstructionView();
   /** The cosmetic threads (three-thread.ts), drawn from what the host registered with setCosmeticThreads. */
   private readonly threads = new ThreadView();
+  private readonly cutThreads = new ThreadView();
   private cosmeticThreads: readonly CosmeticThread[] = [];
+  /** The threads by whether the section cuts their body (shareThreads). */
+  private sharedThreads: { whole: readonly CosmeticThread[]; cut: readonly CosmeticThread[] } = { whole: [], cut: [] };
   /** The items of the last frame when an origin axis is selected: the host's items plus a line along that axis (drawn only while it is selected). */
   private originDatum: { key: string; base: readonly ConstructionPickable[]; items: readonly ConstructionPickable[] } | null = null;
   private readonly originPointRing = new DiscSet({ renderOrder: 13, translucent: true, ring: true });
@@ -313,7 +389,7 @@ class ThreeViewport implements PaneViewport {
   private hoverByPointer = false;
   /** The crossings the host named (setCrossingMarks), and what the labels over the view get of them and of the coordinate systems. */
   private crossingMarks: CrossingMarks | null = null;
-  private overlay: OverlayMarks = { systems: [], crossings: [] };
+  private overlay: OverlayMarks = { systems: [], crossings: [], cards: [] };
   private readonly overlayListeners = new Set<() => void>();
   private readonly bodyGroup = new THREE.Group();
   private readonly previewGroup = new THREE.Group();
@@ -328,6 +404,58 @@ class ThreeViewport implements PaneViewport {
   /** The coloured analysis surfaces and comb lines (three-analysis.ts). */
   private readonly analysis: AnalysisView;
   private readonly handleView = new ExtrudeHandleView();
+  /**
+   * The section: everything that belongs to a body it cuts hangs under this group, whose clipping plane hides the side the normal points to. Sketches,
+   * construction geometry, the origin, the grid and the handles are never cut.
+   */
+  private readonly cutGroup = new THREE.ClippingGroup();
+  private readonly clipPlane = new THREE.Plane();
+  private readonly cutBodyGroup = new THREE.Group();
+  private readonly previewBodyGroup = new THREE.Group();
+  private readonly cutPreviewGroup = new THREE.Group();
+  private readonly cutHighlightGroup = new THREE.Group();
+  /** The closed cuts; not under the clipping group, they lie exactly on its plane. */
+  private readonly capGroup = new THREE.Group();
+  /** The section of the analysis content, and whether this view shows it (the switch in the view's header). */
+  private section: AnalysisSection | null = null;
+  private sectionOn = true;
+  /** The bodies whose faces an analysis fades (the ones that share space with another). */
+  private fadedBodies: ReadonlySet<string> = new Set();
+  /** The bodies that were cut when the marks of the selection were made (null: no section). */
+  private markedCut: string | null = null;
+  private readonly sectionView = new SectionHandleView();
+  private sectionHandle: SectionHandle | null = null;
+  /** The arrows that are dragged along an axis, the first one under the pointer wins: the extrude arrow and the one of a section. */
+  private readonly arrows: readonly DragArrow[] = [
+    {
+      axis: () => {
+        const h = this.handleView.current;
+        return h && { origin: h.origin, direction: h.direction, value: h.distance };
+      },
+      hit: (x, y) => this.handleView.current !== null && hitHandle(this.view, this.lens, this.handleView.current, this.style.handle.headLengthPx, this.style.handle.headRadiusPx, x, y) !== null,
+      move: (distance) => this.handleView.setHandle(this.handleView.current && { ...this.handleView.current, distance }),
+      isHovered: () => this.handleView.isHovered,
+      setHovered: (on) => this.handleView.setHovered(on),
+      emit: (distance, phase) => {
+        if (phase !== "cancel") for (const l of this.listeners.extrudeHandle) l(distance, phase);
+      },
+      cancellable: false,
+    },
+    {
+      axis: () => {
+        const h = this.sectionView.current;
+        return h && { origin: h.point, direction: h.normal, value: h.offset };
+      },
+      hit: (x, y) => this.sectionView.current !== null && onSectionArrow(this.view, this.lens, this.sectionView.current, x, y),
+      move: (offset) => this.sectionView.setHandle(this.sectionView.current && { ...this.sectionView.current, offset }),
+      isHovered: () => this.sectionView.isHovered,
+      setHovered: (on) => this.sectionView.setHovered(on),
+      emit: (offset, phase) => {
+        for (const l of this.listeners.sectionHandle) l(offset, phase);
+      },
+      cancellable: true,
+    },
+  ];
   /** The arrows and rings of the move command (move-handles.ts): what is drawn, and the hover and drag state of the pointer on them. */
   private readonly moveView = new MoveHandlesView();
   /** The marking of a pasted copy (paste-target.ts); null = none. */
@@ -347,6 +475,10 @@ class ThreeViewport implements PaneViewport {
   /** The lights of bodies and previews: sky and key light only (the ground-shadow light never lights a body). */
   private readonly bodyLights: THREE.LightsNode;
   private readonly tone: ToneUniforms = makeToneUniforms();
+  /** The environment the metallic looks reflect (three-appearance.ts); made the first time one is needed. */
+  private readonly lookEnvironment = new LookEnvironment();
+  /** The looks the host gave the bodies by body id (setBodyLooks), kept so a body that is made later starts with its look. */
+  private bodyLooks: ReadonlyMap<string, BodyViewLook> = new Map();
 
   private graphics: GraphicsOptions = BASE_GRAPHICS;
   /** The light straight above that casts the bodies' shadows onto the ground; fixed in the world, never a sun position. */
@@ -407,6 +539,8 @@ class ThreeViewport implements PaneViewport {
   private hoverExpander: ((ref: EntityRef) => readonly EntityRef[]) | null = null;
   private planes: PlaneView[] = [];
   private highlightDisposables: { dispose(): void }[] = [];
+  /** The outline of a face's triangles by the list of those triangles (a face's list lives as long as its body's buffers). */
+  private readonly outlineCache = new WeakMap<Uint32Array, Float32Array>();
   /** The eye of the node "Ursprung" (point, planes, axes) and of each plane and axis below it; all on at the start. */
   private originVisible = true;
   private partsShown: { planes: Record<PlaneId, boolean>; axes: [boolean, boolean, boolean] } = { planes: { xy: true, xz: true, yz: true }, axes: [true, true, true] };
@@ -446,7 +580,7 @@ class ThreeViewport implements PaneViewport {
   private directionLock: DirectionLock | null = null;
   /** The document's own start direction (Home returns to it); null = the standard isometric one. */
   private startDirection: StartDirection | null = null;
-  private readonly listeners: { [E in keyof ViewportEvents]: Set<ViewportEvents[E]> } = { hover: new Set(), pick: new Set(), contextMenu: new Set(), view: new Set(), extrudeHandle: new Set(), moveHandles: new Set(), graphics: new Set(), originHover: new Set(), regionDrag: new Set(), hits: new Set() };
+  private readonly listeners: { [E in keyof ViewportEvents]: Set<ViewportEvents[E]> } = { hover: new Set(), pick: new Set(), contextMenu: new Set(), view: new Set(), extrudeHandle: new Set(), sectionHandle: new Set(), moveHandles: new Set(), graphics: new Set(), originHover: new Set(), regionDrag: new Set(), hits: new Set() };
   private idleWaiters: (() => void)[] = [];
   private captures: { maxSide: number; resolve: (png: Uint8Array | null) => void }[] = [];
   /** Tests: copies of the frames drawn from now on (recordFrames). */
@@ -456,8 +590,8 @@ class ThreeViewport implements PaneViewport {
   private lastFrameAt = 0;
 
   private drag: { pointerId: number; action: "orbit" | "pan"; x: number; y: number; pivot: Vec3 | null } | null = null;
-  /** The extrude arrow is being dragged: the distance and the axis position at the grab, the last value sent and the newest pointer position. */
-  private handleDrag: { pointerId: number; startDistance: number; grab: number; last: number; pending: { x: number; y: number } | null; raf: number } | null = null;
+  /** An arrow is being dragged (arrows): its value and the axis position at the grab, the last value sent and the newest pointer position. */
+  private handleDrag: { arrow: DragArrow; pointerId: number; startValue: number; grab: number; last: number; pending: { x: number; y: number } | null; raf: number; off: AbortController } | null = null;
   private press: { pointerId: number; x: number; y: number; moved: boolean } | null = null;
   private hoverPending: { x: number; y: number } | null = null;
   private hoverRaf = 0;
@@ -508,8 +642,20 @@ class ThreeViewport implements PaneViewport {
       combStyles: () => ({ tooth: this.style.analysis.combTooth, envelope: this.style.analysis.combEnvelope }),
       reversedDepth: () => this.backendInfo.reversedDepth,
       bodyIndex: (id) => this.bodies.findIndex((b) => b.data.id === id),
+      style: () => this.style,
+      bodies: () => this.bodies.map((b) => b.data),
+      cut: () => this.cutPlane(),
+      isCut: (id) => this.cutsBody(id),
+      faceOpacity: (id) => (this.look().faces === "shaded" ? (this.bodies.find((b) => b.data.id === id)?.opacity ?? 0) : 0),
+      pixelRatio: () => this.renderer.getPixelRatio(),
     });
-    this.world.add(this.analysis.group, this.bodyGroup, this.previewGroup, this.sketchGroup, this.planeGroup, this.highlightGroup, this.grid.group, this.axes.group, this.construction.group, this.threads.group, this.originPointRing.group, this.originPointDisc.group, this.vertexHalo.group, this.vertexDisc.group, this.sketchLayerGroup, this.profileLayer.group, this.handleView.group, this.moveView.group, this.pasteView.group);
+    this.cutGroup.clippingPlanes = [this.clipPlane];
+    this.cutGroup.clipShadows = true;
+    // The pass for ambient occlusion and reflections looks at its own layer only: a group outside it would leave its bodies uncut there.
+    this.cutGroup.layers.enable(PREPASS_LAYER);
+    this.cutGroup.enabled = false;
+    this.cutGroup.add(this.analysis.cutGroup, this.cutBodyGroup, this.cutPreviewGroup, this.cutThreads.group, this.cutHighlightGroup);
+    this.world.add(this.cutGroup, this.capGroup, this.sectionView.group, this.analysis.group, this.bodyGroup, this.previewBodyGroup, this.threads.group, this.previewGroup, this.sketchGroup, this.planeGroup, this.highlightGroup, this.grid.group, this.axes.group, this.construction.group, this.originPointRing.group, this.originPointDisc.group, this.vertexHalo.group, this.vertexDisc.group, this.sketchLayerGroup, this.profileLayer.group, this.handleView.group, this.moveView.group, this.pasteView.group);
 
     // The ground shadow: a square that shows nothing but the shadow, and its light. Both are added when the option is on.
     this.groundMaterial = new THREE.ShadowNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: FACE_OFFSET_FACTOR, polygonOffsetUnits: FACE_OFFSET_UNITS });
@@ -616,12 +762,13 @@ class ThreeViewport implements PaneViewport {
     this.grid.setReversedDepth(reversed);
     this.axes.setReversedDepth(reversed);
     this.construction.setReversedDepth(reversed);
-    this.threads.setReversedDepth(reversed);
+    for (const threads of [this.threads, this.cutThreads]) threads.setReversedDepth(reversed);
     this.farDepth.value = reversed ? 0 : 1;
     setDepthSlot(this.groundMaterial, GRID_DEPTH_SLOT, reversed);
     setDepthSlot(this.groundProxyMaterial, GRID_DEPTH_SLOT, reversed);
     this.bodies.forEach((b, i) => {
-      if (!b.preview) setDepthSlot(b.material, bodyDepthSlot(i), reversed);
+      if (!b.preview) for (const m of this.materialsOf(b)) setDepthSlot(m, bodyDepthSlot(i), reversed);
+      this.styleCap(b, i);
     });
   }
 
@@ -644,27 +791,17 @@ class ThreeViewport implements PaneViewport {
   private applyBodyOpacity(b: BodyView): void {
     if (b.preview) return;
     const mode: FaceMode = this.seeThrough ? "ghost" : b.opacity < 1 ? "translucent" : "opaque";
-    const m = b.material;
+    const materials = this.materialsOf(b);
     if (b.faceMode !== mode) {
       b.faceMode = mode;
-      m.transparent = mode === "translucent";
-      m.depthWrite = mode === "opaque";
-      m.depthTest = mode !== "ghost";
-      if (mode === "ghost") {
-        // Colour factors only: the alpha channel of the canvas stays as it is (the lines of a faded layer do the same, three-lines.ts).
-        m.blending = THREE.CustomBlending;
-        m.blendEquation = THREE.AddEquation;
-        m.blendSrc = THREE.SrcAlphaFactor;
-        m.blendDst = THREE.OneMinusSrcAlphaFactor;
-        m.blendSrcAlpha = THREE.ZeroFactor;
-        m.blendDstAlpha = THREE.OneFactor;
-      } else {
-        m.blending = THREE.NormalBlending;
-      }
-      m.needsUpdate = true;
+      for (const m of materials) setFaceMode(m, mode);
     }
-    m.opacity = mode === "opaque" ? 1 : linearAlpha(b.ownColour ? (b.data.color ?? this.style.body.left) : this.style.body.left, this.style.background, this.shownOpacity(b));
+    // Every material is as opaque as the body, whatever its own colour: the translucent blend works on the colour the face has.
+    materials.forEach((m, i) => {
+      m.opacity = mode === "opaque" ? 1 : linearAlpha(this.slotColour(b, i), this.style.background, this.shownOpacity(b));
+    });
     if (mode === "opaque") b.mesh.renderOrder = 0;
+    this.applyCapOpacity(b);
     // The visible edges of a translucent body write depth, so its faces (drawn after them) do not tint them; the edges at its back
     // lie behind its front faces and are seen through them, tinted. A ghost needs none of that: the visible edges come after its faces.
     b.edgeLayer?.setWritesDepth(mode === "translucent");
@@ -672,11 +809,27 @@ class ThreeViewport implements PaneViewport {
     this.updatePrepassLayer(b);
   }
 
+  /** The closed cut of a body is as opaque as the body, in its own colour. */
+  private applyCapOpacity(b: BodyView): void {
+    const cap = b.cap;
+    if (!cap) return;
+    const m = cap.material;
+    if (cap.mode !== b.faceMode) {
+      cap.mode = b.faceMode;
+      setFaceMode(m, b.faceMode);
+    }
+    m.opacity = b.faceMode === "opaque" ? 1 : linearAlpha(`#${m.color.getHexString()}`, this.style.background, this.shownOpacity(b));
+    if (b.faceMode === "opaque") cap.mesh.renderOrder = 0;
+    cap.setWritesDepth(b.faceMode === "translucent");
+  }
+
   /** Opaque shaded bodies take part in the depth and normal pass of ambient occlusion and reflections. */
   private updatePrepassLayer(b: BodyView): void {
     const on = !b.preview && this.shownOpacity(b) >= 1 && this.look().faces === "shaded";
-    if (on) b.mesh.layers.enable(PREPASS_LAYER);
-    else b.mesh.layers.disable(PREPASS_LAYER);
+    for (const mesh of b.cap ? [b.mesh, b.cap.mesh] : [b.mesh]) {
+      if (on) mesh.layers.enable(PREPASS_LAYER);
+      else mesh.layers.disable(PREPASS_LAYER);
+    }
   }
 
   setSeeThrough(on: boolean): void {
@@ -686,11 +839,18 @@ class ThreeViewport implements PaneViewport {
       this.applyBodyOpacity(b);
       this.applyDisplayTo(b);
     }
-    this.analysis.setSurfacesVisible(this.look().faces === "shaded");
+    this.facesChanged();
     // The ground shadow rests while the look holds and is made again (once) when it ends.
     this.updateGround();
     this.configureRest();
     this.requestRender();
+  }
+
+  /** Which faces are shown, or how opaque, changed: the colours on them, the veils over them and the closed cuts under the veils follow. */
+  private facesChanged(): void {
+    this.analysis.setSurfacesVisible(this.look().faces === "shaded");
+    this.analysis.shownChanged();
+    this.bodies.forEach((b, i) => this.styleCap(b, i));
   }
 
   getSeeThrough(): boolean {
@@ -704,11 +864,109 @@ class ThreeViewport implements PaneViewport {
     if (next === b.opacity) return;
     b.opacity = next;
     this.applyBodyOpacity(b);
+    this.analysis.shownChanged();
     this.requestRender();
   }
 
   getBodyOpacity(bodyId: string): number | null {
     return this.bodies.find((x) => x.data.id === bodyId)?.opacity ?? null;
+  }
+
+  // --- appearance -----------------------------------------------------------------------------------------------
+
+  /**
+   * The appearance of the bodies by body id: a body in the map is drawn with its look (its own on every face, other looks on single faces), one
+   * that is not in the map follows the theme's colour. The map replaces the one before; nothing is uploaded again and no shader is made per colour.
+   * What lies over a look keeps lying over it: a command's preview, the colour of an analysis, the tint of hovering and selecting, the see-through
+   * look, the translucency of the body, and the paleness of inactive components all work on the material this sets up.
+   */
+  setBodyLooks(looks: ReadonlyMap<string, BodyViewLook>): void {
+    this.bodyLooks = looks;
+    let changed = false;
+    this.bodies.forEach((b, i) => {
+      const next = looks.get(b.data.id) ?? null;
+      if (sameViewLook(b.look, next)) return;
+      this.applyLook(b, next, i);
+      changed = true;
+    });
+    if (!changed) return;
+    this.highlightDirty = true;
+    this.requestRender();
+  }
+
+  /** The look the body is drawn with now (null: the theme's colour). */
+  getBodyLook(bodyId: string): BodyViewLook | null {
+    return this.bodies.find((x) => x.data.id === bodyId)?.look ?? null;
+  }
+
+  /** Every material of a body, its own first. A preview body has the shared preview material only. */
+  private materialsOf(b: BodyView): BodyMaterial[] {
+    return b.materialList;
+  }
+
+  /** What the mesh of a body is drawn with: one material, or the list while faces have looks of their own (the groups of its geometry name the places). */
+  private faceMaterialOf(b: BodyView): BodyMaterial | BodyMaterial[] {
+    return b.extraMaterials.length > 0 ? b.materialList : b.material;
+  }
+
+  /** The colour a material of a body shows: slot 0 the body's own look, else the colour the data brings, else the theme's; a further slot the look of its faces. */
+  private slotColour(b: BodyView, slot: number): string {
+    if (slot > 0) return b.slots?.extras[slot - 1]?.color ?? this.style.body.left;
+    return b.look?.body?.color ?? b.data.color ?? this.style.body.left;
+  }
+
+  /** The colour the marks of a body's edges are told apart from: the look of the face when it has one of its own, else the body's. */
+  private markedColour(b: BodyView, faceId?: number): string {
+    const own = faceId === undefined ? undefined : b.look?.faces.get(faceId);
+    return own?.color ?? this.slotColour(b, 0);
+  }
+
+  private lookDefaults(): LookDefaults {
+    const l = this.style.lighting;
+    return { color: this.style.body.left, roughness: l.roughness, environment: l.environment };
+  }
+
+  /** Gives every material of the body the values of its look, or the theme's where it has none. Only values change (see paintMaterial). */
+  private paintBody(b: BodyView): void {
+    if (b.preview) return;
+    const defaults = this.lookDefaults();
+    const renderer = this.graphicsState === "ok" ? this.renderer : null;
+    const own: AppearanceLook | null = b.look?.body ?? (b.data.color === undefined ? null : { color: b.data.color, metalness: 0, roughness: defaults.roughness });
+    paintMaterial(b.material, own, defaults, this.lookEnvironment, renderer);
+    b.extraMaterials.forEach((m, i) => paintMaterial(m, b.slots?.extras[i] ?? null, defaults, this.lookEnvironment, renderer));
+  }
+
+  /**
+   * Makes the body draw with a look: one material per different look of its faces (made here, freed when no face needs it), the groups of the
+   * geometry that tell which triangles use which, and the values of every material. The engine meshes every face on its own, so a face is a
+   * run of triangles that shares no corner with another face and can take a material alone.
+   */
+  private applyLook(b: BodyView, look: BodyViewLook | null, index: number): void {
+    if (b.preview) return;
+    b.look = look !== null && hasAppearance(look) ? look : null;
+    const slots = b.look && b.look.faces.size > 0 ? lookSlots(b.look) : null;
+    const want = slots?.extras.length ?? 0;
+    const grew = b.extraMaterials.length < want;
+    while (b.extraMaterials.length < want) {
+      const m = this.makeBodyMaterial(this.style.body.left, false, index);
+      // A new material starts like the body is drawn now (solid, translucent or ghost).
+      if (b.faceMode !== "opaque") setFaceMode(m, b.faceMode);
+      b.extraMaterials.push(m);
+    }
+    const shrank = b.extraMaterials.length > want;
+    while (b.extraMaterials.length > want) b.extraMaterials.pop()!.dispose();
+    b.slots = want > 0 ? slots : null;
+    if (grew || shrank || b.materialList.length !== b.extraMaterials.length + 1) b.materialList = [b.material, ...b.extraMaterials];
+    this.paintBody(b);
+    this.applyGroups(b);
+    this.applyBodyOpacity(b);
+    this.applyDisplayTo(b);
+  }
+
+  /** The groups of the body's geometries (the whole one and the one without the faces an analysis replaces) by its material slots. */
+  private applyGroups(b: BodyView): void {
+    setGroups(b.geometry, b.slots ? groupsFor(b.data.faceIds, b.slots) : undefined);
+    if (b.holes) setGroups(b.holes.geometry, b.slots ? groupsFor(b.holes.faceIds, b.slots) : undefined);
   }
 
   // --- graphics options -----------------------------------------------------------------------------------------
@@ -780,8 +1038,9 @@ class ThreeViewport implements PaneViewport {
     this.tone.enabled.value = this.graphics.toneMapping ? 1 : 0;
     this.tone.exposure.value = l.exposure;
     for (const b of this.bodies) {
-      b.material.roughness = l.roughness;
-      setReflect(b.material, l.reflectionBody);
+      // The theme's roughness is the default of a body without an appearance; a look keeps its own.
+      this.paintBody(b);
+      for (const m of this.materialsOf(b)) setReflect(m, l.reflectionBody);
     }
     setReflect(this.groundProxyMaterial, l.reflectionGround);
     this.previewMaterial.roughness = l.roughness;
@@ -828,7 +1087,10 @@ class ThreeViewport implements PaneViewport {
     const mirror = this.graphics.reflections && shaded;
     const place = shadow || mirror ? groundPlacement(bounds) : null;
     this.groundPlace = place;
-    for (const b of this.bodies) b.mesh.castShadow = place !== null && shadow;
+    for (const b of this.bodies) {
+      b.mesh.castShadow = place !== null && shadow;
+      if (b.cap) b.cap.mesh.castShadow = b.mesh.castShadow;
+    }
     if (!place || !mirror) this.groundProxy.removeFromParent();
     if (!place || !shadow) {
       this.ground.removeFromParent();
@@ -873,13 +1135,16 @@ class ThreeViewport implements PaneViewport {
     this.previewMaterial.color.set(s.preview.fill);
     this.previewMaterial.opacity = linearAlpha(s.preview.fill, s.background, s.preview.fillOpacity);
     for (const b of this.bodies) {
-      if (!b.ownColour) b.material.color.set(s.body.left);
+      // A body without an appearance of its own follows the theme's colour; one with a look keeps it in every theme.
+      this.paintBody(b);
       this.applyBodyOpacity(b);
     }
     for (const b of [...this.bodies, ...this.previewBodies]) this.styleBodyLines(b);
+    this.bodies.forEach((b, i) => this.styleCap(b, i));
     this.applyLighting();
     this.profileLayer.setStyle(s);
     this.handleView.setStyle(s);
+    this.sectionView.setStyle(s);
     this.moveView.setStyle(s);
     this.pasteView.setStyle(s);
     this.analysis.restyle();
@@ -887,7 +1152,7 @@ class ThreeViewport implements PaneViewport {
     this.grid.invalidate();
     this.axes.invalidate();
     this.construction.invalidate();
-    this.threads.invalidate();
+    for (const threads of [this.threads, this.cutThreads]) threads.invalidate();
     this.styleOriginPoint();
     this.rebuildPlanes();
     this.highlightDirty = true;
@@ -914,9 +1179,18 @@ class ThreeViewport implements PaneViewport {
   // --- content --------------------------------------------------------------------------------------------------
 
   setBodies(bodies: readonly BodyData[]): void {
-    this.disposeBodies(this.bodies);
-    this.bodies = bodies.map((b, i) => this.makeBody(b, this.bodyGroup, false, i));
+    // A body that comes with the arrays it had keeps its buffers: a change of one body beside a large mesh does not touch the mesh.
+    const kept = keptBodies(this.bodies, bodies);
+    const stays = new Set(kept);
+    this.disposeBodies(this.bodies.filter((b) => !stays.has(b)));
+    this.bodies = this.bodies.filter((b) => stays.has(b));
+    this.bodies = bodies.map((data, i) => {
+      const known = kept[i];
+      return known ? this.keepBody(known, data, i) : this.makeBody(data, this.bodyGroup, false, i);
+    });
+    this.askForTrees(this.bodies.filter((b) => !stays.has(b)));
     this.analysis.refreshDepthSlots();
+    this.applySection();
     this.updateGround();
     this.afterContentChange();
   }
@@ -929,15 +1203,152 @@ class ThreeViewport implements PaneViewport {
 
   setAnalysis(content: AnalysisContent | null): void {
     this.analysis.set(content);
-    this.analysisCovers = content?.surfaces ?? [];
-    for (const b of this.bodies) this.applyDisplayTo(b);
+    const covers = content?.surfaces ?? [];
+    // While only the plane of a section moves the colours are the same: the faces they replace need no second look.
+    const sameCovers = covers.length === this.analysisCovers.length && covers.every((c, i) => c === this.analysisCovers[i]);
+    this.analysisCovers = covers;
+    if (!sameCovers) for (const b of this.bodies) this.applyDisplayTo(b);
     this.analysis.setSurfacesVisible(this.look().faces === "shaded");
+    // The closed cuts of the bodies whose faces are faded are faded with them.
+    const faded = new Set((content?.volumes ?? []).flatMap((v) => v.bodies));
+    if (faded.size !== this.fadedBodies.size || [...faded].some((id) => !this.fadedBodies.has(id))) {
+      this.fadedBodies = faded;
+      this.bodies.forEach((b, i) => this.styleCap(b, i));
+    }
+    const section = content?.sections?.[0] ?? null;
+    if (section !== this.section) {
+      this.section = section;
+      this.applySection();
+      // What "Durch auswählen" found may be hidden now, or lie behind something else.
+      this.clearHits();
+    }
     this.requestRender();
   }
 
+  // --- the section ----------------------------------------------------------------------------------------------
+
+  /** The plane this view is cut at now; null without a section and while the view has switched it off. */
+  private cutPlane(): CutPlane | null {
+    return this.sectionOn ? this.section : null;
+  }
+
+  /** Whether the section cuts the body with this id: one of the model, one a dialog shows a preview of, or one it is about to add. */
+  private cutsBody(id: string): boolean {
+    return this.cutPlane() !== null && this.section !== null && sectionCuts(this.section, id);
+  }
+
+  private isCut(b: BodyView): boolean {
+    return this.cutsBody(b.data.id);
+  }
+
+  /** Brings everything that depends on the section up to date: which bodies hang under the clipping group, the closed cuts, the shadow, and what picking sees. */
+  private applySection(): void {
+    const plane = this.cutPlane();
+    this.cutGroup.enabled = plane !== null;
+    this.bodies.forEach((b, i) => {
+      b.shape = null;
+      const cut = this.isCut(b);
+      const group = cut ? this.cutBodyGroup : this.bodyGroup;
+      if (b.mesh.parent !== group) {
+        for (const o of [b.mesh, b.ghost?.depth, b.ghost?.reset, b.edgeLayer?.group, b.hiddenLayer?.group, b.silhouetteLayer?.group, b.silhouetteHiddenLayer?.group]) if (o) group.add(o);
+      }
+      if (!cut || !plane) {
+        b.cap?.set(null);
+        b.cutFor = null;
+        return;
+      }
+      if (b.cutFor === this.section) return;
+      b.cutFor = this.section;
+      const isNew = b.cap === null;
+      b.cap ??= new CapView({ edge: ORDER.bodyEdges, hidden: ORDER.hiddenEdges });
+      const filled = b.cap.filled;
+      b.cap.set(outlineOf(b.data, b.bounds, plane, this.section!.showCap));
+      if (isNew) {
+        this.capGroup.add(b.cap.group);
+        b.cap.mesh.castShadow = b.mesh.castShadow;
+        this.styleCap(b, i);
+      }
+      if (isNew || filled !== b.cap.filled) this.showCap(b);
+    });
+    this.placePreviews();
+    this.shareThreads();
+    this.analysis.shownChanged();
+    if (this.groundPlace) this.shadowLight.shadow.needsUpdate = true;
+    // The marks of faces and edges are cut by the same plane: only which bodies are cut, and the corners, need them made again. Dragging the plane does not.
+    const key = plane ? this.pickBodies().filter((b) => this.isCut(b)).map((b) => b.data.id).join("|") : null;
+    if (key !== this.markedCut || [...this.selection, this.hover].some((r) => r?.kind === "vertex")) this.highlightDirty = true;
+    this.markedCut = key;
+  }
+
+  /** The bodies a dialog previews hang where the section cuts them or not, like the bodies of the model. */
+  private placePreviews(): void {
+    for (const b of this.previewBodies) {
+      b.shape = null;
+      const group = this.isCut(b) ? this.cutPreviewGroup : this.previewBodyGroup;
+      if (b.mesh.parent === group) continue;
+      for (const o of [b.mesh, b.edgeLayer?.group, b.silhouetteLayer?.group]) if (o) group.add(o);
+    }
+  }
+
+  /** The cosmetic threads by whether the section cuts their body. */
+  private shareThreads(): void {
+    const cut = this.cosmeticThreads.filter((t) => t.bodyId !== undefined && this.cutsBody(t.bodyId));
+    this.sharedThreads = cut.length === 0 ? { whole: this.cosmeticThreads, cut } : { whole: this.cosmeticThreads.filter((t) => !cut.includes(t)), cut };
+  }
+
+  private styleCap(b: BodyView, index: number): void {
+    const faded = this.fadedBodies.has(b.data.id) && this.look().faces === "shaded";
+    b.cap?.applyStyle(this.style, index, this.backendInfo.reversedDepth, bodyDepthSlot(index), faded ? VEIL_SHARE : 0);
+    this.applyCapOpacity(b);
+  }
+
+  /** What the display style shows of the closed cut: the same as of the faces of the body, and the line around it always. */
+  private showCap(b: BodyView): void {
+    const cap = b.cap;
+    if (!cap) return;
+    const look = this.look();
+    cap.mesh.visible = cap.filled && look.faces !== "none";
+    cap.mesh.material = look.faces === "depth" ? this.depthMaterial : cap.material;
+    cap.showGhost(look.faces === "ghost", (geometry) => this.makeGhostPasses(geometry));
+    cap.showHiddenEdge(look.hiddenEdges);
+    this.updatePrepassLayer(b);
+  }
+
+  setSectionShown(on: boolean): void {
+    if (on === this.sectionOn) return;
+    this.sectionOn = on;
+    this.showSectionHandle();
+    this.applySection();
+    this.clearHits();
+    this.requestRender();
+  }
+
+  getSectionShown(): boolean {
+    return this.sectionOn;
+  }
+
+  sectionBox(): DOMRect | null {
+    return this.sectionOn ? this.canvas.getBoundingClientRect() : null;
+  }
+
+  setSectionHandle(handle: SectionHandle | null): void {
+    this.sectionHandle = handle;
+    this.showSectionHandle();
+    this.requestRender();
+  }
+
+  private showSectionHandle(): void {
+    this.sectionView.setHandle(this.sectionOn ? this.sectionHandle : null);
+    // An arrow that is gone (or not valid) ends a drag without an event: the host asked for it.
+    if (this.handleDrag?.arrow.cancellable && !this.sectionView.current) this.cancelHandleDrag(false);
+    if (!this.sectionView.current && this.sectionView.isHovered) this.setHandleHover(null);
+  }
+
   /** For the tests: what the analysis view draws right now. */
-  analysisInfo(): { surfaces: number; triangles: number; combSegments: number; hiddenBodies: string[] } {
-    return { ...this.analysis.info(), hiddenBodies: this.bodies.filter((b) => !b.mesh.visible).map((b) => b.data.id) };
+  analysisInfo(): AnalysisInfo & { hiddenBodies: string[]; section: { triangles: number; segments: number } | null } {
+    const caps = this.bodies.flatMap((b) => (b.cap && this.isCut(b) ? [b.cap] : []));
+    const section = this.cutPlane() && { triangles: caps.reduce((n, c) => n + c.triangles, 0), segments: caps.reduce((n, c) => n + c.segments, 0) };
+    return { ...this.analysis.info(), section, hiddenBodies: this.bodies.filter((b) => !b.mesh.visible).map((b) => b.data.id) };
   }
 
   setProfiles(profiles: readonly ProfileData[] | null, options?: ProfileOptions): void {
@@ -949,7 +1360,7 @@ class ThreeViewport implements PaneViewport {
   setExtrudeHandle(handle: ExtrudeHandle | null): void {
     this.handleView.setHandle(handle);
     // An arrow that is gone (or not valid) ends a drag without an event: the host asked for it.
-    if (this.handleDrag && !this.handleView.current) this.cancelHandleDrag();
+    if (this.handleDrag && !this.handleDrag.arrow.cancellable && !this.handleView.current) this.cancelHandleDrag(false);
     if (!this.handleView.current) this.canvas.style.cursor = "";
     this.requestRender();
   }
@@ -975,7 +1386,8 @@ class ThreeViewport implements PaneViewport {
   setPreview(preview: PreviewData | null): void {
     this.disposeBodies(this.previewBodies);
     this.disposeSketches(this.previewSketches);
-    this.previewBodies = (preview?.bodies ?? []).map((b, i) => this.makeBody(b, this.previewGroup, true, i));
+    this.previewBodies = (preview?.bodies ?? []).map((b, i) => this.makeBody(b, this.previewBodyGroup, true, i));
+    this.placePreviews();
     this.previewSketches = (preview?.sketches ?? []).map((s) => this.makeSketch(s, this.previewGroup, ORDER.preview));
     // Where the preview can be picked, what was picked or hovered in the old one may be gone, or be another thing now.
     if (this.previewPickable) {
@@ -1040,7 +1452,8 @@ class ThreeViewport implements PaneViewport {
     geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
     // A preview is drawn in the preview style whatever colour the body has: that is what tells it from the real bodies.
     const ownColour = !preview && data.color !== undefined;
-    const material = preview ? this.previewMaterial : this.makeBodyMaterial(data.color ?? this.style.body.left, false, index);
+    const look = preview ? null : (this.bodyLooks.get(data.id) ?? null);
+    const material = preview ? this.previewMaterial : this.makeBodyMaterial(look?.body?.color ?? data.color ?? this.style.body.left, false, index);
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(ax, ay, az);
     group.add(mesh);
@@ -1062,7 +1475,7 @@ class ThreeViewport implements PaneViewport {
     let silhouetteHiddenLayer: LineLayer | null = null;
     const candidates = silhouetteCandidates(data);
     if (candidates.count > 0) {
-      const segmentGeometry = { positions: candidates.positions, normalsA: candidates.normalsA, normalsB: candidates.normalsB, ...silhouetteDashPhase(candidates.positions) };
+      const segmentGeometry = { positions: candidates.positions, normalsA: candidates.normalsA, normalsB: candidates.normalsB, heights: candidates.heights, radii: candidates.radii, ...silhouetteDashPhase(candidates.positions) };
       silhouetteLayer = new LineLayer(segmentGeometry, { renderOrder: ORDER.bodyEdges, silhouette: true });
       group.add(silhouetteLayer.group);
       if (!preview) {
@@ -1071,12 +1484,26 @@ class ThreeViewport implements PaneViewport {
       }
     }
     const silhouetteDash = silhouetteLayer && candidates.count <= MAX_CHAINED_CANDIDATES ? { candidates, phases: null, seenFrom: null, inPixels: false } : null;
-    const view: BodyView = { data, geometry, mesh, material, ownColour, opacity: preview ? 1 : bodyOpacity(data.opacity), faceIndex: buildFaceIndex(data.faceIds), bounds, edges, edgeLayer, hiddenLayer, silhouetteLayer, silhouetteHiddenLayer, silhouetteDash, preview, holes: null, faceMode: "opaque", ghost: null };
+    const view: BodyView = { data, geometry, mesh, material, ownColour, look: null, extraMaterials: [], materialList: [material], slots: null, opacity: preview ? 1 : bodyOpacity(data.opacity), faceIndex: buildFaceIndex(data.faceIds), bounds, edges, edgeLayer, hiddenLayer, silhouetteLayer, silhouetteHiddenLayer, silhouetteDash, preview, holes: null, faceMode: "opaque", ghost: null, cap: null, cutFor: null, shape: null };
     this.styleBodyLines(view);
+    if (look) this.applyLook(view, look, index);
+    else this.paintBody(view);
     this.applyBodyOpacity(view);
     this.applyDisplayTo(view);
     this.styleOutline(view);
     return view;
+  }
+
+  /** The body as another record of it says: only what can differ while its buffers are the same (geometry.ts, sameBodyShape). */
+  private keepBody(b: BodyView, data: BodyData, index: number): BodyView {
+    b.data = data;
+    b.opacity = bodyOpacity(data.opacity);
+    for (const m of this.materialsOf(b)) setDepthSlot(m, bodyDepthSlot(index), this.backendInfo.reversedDepth);
+    // The faces may have been named again by the new rebuild (the same buffers, other faces): the host sends the looks again after it.
+    this.styleCap(b, index);
+    this.applyBodyOpacity(b);
+    this.applyDisplayTo(b);
+    return b;
   }
 
   /** The line styles of a body's edges and outline: a preview draws both in its own dashed style, a body in the theme's line kinds. */
@@ -1108,7 +1535,7 @@ class ThreeViewport implements PaneViewport {
     this.useFacesWithout(b, replaced);
     const nothingLeft = replaced !== null && replaced.length > 0 && b.mesh.geometry.index?.count === 0;
     b.mesh.visible = look.faces !== "none" && !whole && !nothingLeft;
-    const material = look.faces === "depth" ? this.depthMaterial : b.material;
+    const material = look.faces === "depth" ? this.depthMaterial : this.faceMaterialOf(b);
     if (b.mesh.material !== material) b.mesh.material = material;
     this.syncGhostPasses(b, look.faces === "ghost");
     if (b.edgeLayer) b.edgeLayer.visible = look.edges && lines;
@@ -1116,6 +1543,7 @@ class ThreeViewport implements PaneViewport {
     if (b.silhouetteLayer) b.silhouetteLayer.visible = look.silhouettes && lines;
     if (b.silhouetteHiddenLayer) b.silhouetteHiddenLayer.visible = look.silhouettes && look.hiddenEdges && lines;
     this.updatePrepassLayer(b);
+    this.showCap(b);
   }
 
   /**
@@ -1132,20 +1560,25 @@ class ThreeViewport implements PaneViewport {
       return;
     }
     if (!b.ghost) {
-      const depth = new THREE.Mesh(b.mesh.geometry, this.depthMaterial);
-      const reset = new THREE.Mesh(b.mesh.geometry, this.resetMaterial);
-      depth.renderOrder = GHOST_DEPTH_ORDER;
-      reset.renderOrder = GHOST_RESET_ORDER;
-      for (const pass of [depth, reset]) {
+      const ghost = this.makeGhostPasses(b.mesh.geometry);
+      for (const pass of [ghost.depth, ghost.reset]) {
         pass.position.copy(b.mesh.position);
         b.mesh.parent?.add(pass);
       }
-      b.ghost = { depth, reset };
+      b.ghost = ghost;
     }
     for (const pass of [b.ghost.depth, b.ghost.reset]) {
       pass.geometry = b.mesh.geometry;
       pass.visible = b.mesh.visible;
     }
+  }
+
+  private makeGhostPasses(geometry: THREE.BufferGeometry): { depth: THREE.Mesh; reset: THREE.Mesh } {
+    const depth = new THREE.Mesh(geometry, this.depthMaterial);
+    const reset = new THREE.Mesh(geometry, this.resetMaterial);
+    depth.renderOrder = GHOST_DEPTH_ORDER;
+    reset.renderOrder = GHOST_RESET_ORDER;
+    return { depth, reset };
   }
 
   /**
@@ -1164,9 +1597,11 @@ class ThreeViewport implements PaneViewport {
       const source = b.data.indices;
       const ids = b.data.faceIds;
       const kept = new Uint32Array(source.length);
+      const keptIds = new Uint32Array(ids.length);
       let n = 0;
       for (let t = 0; t < ids.length; t++) {
         if (skip.has(ids[t]!)) continue;
+        keptIds[n / 3] = ids[t]!;
         kept[n++] = source[t * 3]!;
         kept[n++] = source[t * 3 + 1]!;
         kept[n++] = source[t * 3 + 2]!;
@@ -1177,7 +1612,8 @@ class ThreeViewport implements PaneViewport {
       geometry.setIndex(new THREE.BufferAttribute(kept.slice(0, n), 1));
       geometry.boundingBox = b.geometry.boundingBox;
       geometry.boundingSphere = b.geometry.boundingSphere;
-      b.holes = { key, geometry };
+      b.holes = { key, geometry, faceIds: keptIds.slice(0, n / 3) };
+      this.applyGroups(b);
     }
     b.mesh.geometry = b.holes.geometry;
   }
@@ -1323,9 +1759,10 @@ class ThreeViewport implements PaneViewport {
         b.ghost.depth.parent?.remove(b.ghost.depth);
         b.ghost.reset.parent?.remove(b.ghost.reset);
       }
+      b.cap?.dispose();
       b.geometry.dispose();
       b.holes?.geometry.dispose();
-      if (!b.preview) b.material.dispose();
+      if (!b.preview) for (const m of this.materialsOf(b)) m.dispose();
       // The sharing layers first: they only draw the buffers their source owns.
       for (const layer of [b.hiddenLayer, b.silhouetteHiddenLayer, b.edgeLayer, b.silhouetteLayer]) {
         if (!layer) continue;
@@ -1475,7 +1912,7 @@ class ThreeViewport implements PaneViewport {
     if (style === this.displayStyle) return;
     this.displayStyle = style;
     for (const b of this.bodies) this.applyDisplayTo(b);
-    this.analysis.setSurfacesVisible(this.look().faces === "shaded");
+    this.facesChanged();
     this.updateGround();
     this.configureRest();
     this.requestRender();
@@ -1501,6 +1938,7 @@ class ThreeViewport implements PaneViewport {
 
   setCosmeticThreads(items: readonly CosmeticThread[] | null): void {
     this.cosmeticThreads = items ? [...items] : [];
+    this.shareThreads();
     this.requestRender();
   }
 
@@ -1630,7 +2068,7 @@ class ThreeViewport implements PaneViewport {
     return {
       view: this.view,
       lens: this.lens,
-      bodies: this.pickBodies().map((b) => ({ id: b.data.id, component: b.data.component ?? null, positions: b.data.positions, indices: b.data.indices, faces: b.faceIndex, edges: b.edges })),
+      bodies: this.pickShapes().map((s) => ({ id: s.body.data.id, component: s.body.data.component ?? null, ...this.regionOf(s), edges: s.edges })),
       sketches: this.sketches.map((s) => ({ id: s.data.id, buffers: s.layers.map((l) => l.buffers) })),
       linesSeeThrough: displayLook(this.displayStyle).linesSeeThrough,
     };
@@ -1658,11 +2096,11 @@ class ThreeViewport implements PaneViewport {
     const filter = this.selectFilter;
     const epsilon = Math.max(this.view.distance * 2e-3, 1e-4);
     const seeThrough = displayLook(this.displayStyle).linesSeeThrough;
+    const shapes = this.pickShapes();
     const surfaces: { bodyId: string; faceId: number; component: string | null; point: Vec3; depth: number }[] = [];
-    for (const body of this.pickBodies()) {
-      if (!rayHitsBounds(ray, body.bounds)) continue;
-      for (const hit of rayMeshAll(ray, body.data.positions, body.data.indices)) {
-        surfaces.push({ bodyId: body.data.id, faceId: body.data.faceIds[hit.triangle]!, component: body.data.component ?? null, point: at(hit.t), depth: forward(hit.t) });
+    for (const s of shapes) {
+      for (const hit of allHits(ray, s.solid)) {
+        surfaces.push({ bodyId: s.body.data.id, faceId: hit.faceId, component: s.body.data.component ?? null, point: at(hit.t), depth: forward(hit.t) });
       }
     }
     // Every solid surface hides what is behind it, also when the filters do not let it be picked itself.
@@ -1670,21 +2108,21 @@ class ThreeViewport implements PaneViewport {
     for (const h of surfaces) solidDepth = Math.min(solidDepth, h.depth);
     const entries: HitEntry[] = [];
     for (const h of surfaces) {
-      const ref = surfaceRef(filter, h.bodyId, h.faceId, h.component);
+      const ref = surfaceRef(h.faceId === CAP_FACE ? { ...filter, face: false } : filter, h.bodyId, h.faceId, h.component);
       if (ref) entries.push({ ref, point: h.point, depth: h.depth, distancePx: 0, hidden: h.depth > solidDepth + epsilon });
     }
     if (filter.edge) {
-      for (const body of this.pickBodies()) {
-        if (!body.edges) continue;
-        for (const hit of nearOwners(this.view, this.lens, body.edges, x, y, EDGE_PICK_PX, basis)) {
+      for (const { body, edges } of shapes) {
+        if (!edges) continue;
+        for (const hit of nearOwners(this.view, this.lens, edges, x, y, EDGE_PICK_PX, basis)) {
           entries.push({ ref: { kind: "edge", bodyId: body.data.id, edgeId: hit.owner }, point: hit.point, depth: hit.depth, distancePx: hit.distancePx, hidden: !seeThrough && hit.depth > solidDepth + epsilon });
         }
       }
     }
     if (filter.vertex) {
-      for (const body of this.pickBodies()) {
-        if (!body.data.vertices) continue;
-        for (const hit of nearPoints(this.view, this.lens, body.data.vertices, x, y, VERTEX_PICK_PX, basis)) {
+      for (const { body, vertices } of shapes) {
+        if (!vertices) continue;
+        for (const hit of nearPoints(this.view, this.lens, vertices, x, y, VERTEX_PICK_PX, basis)) {
           entries.push({ ref: { kind: "vertex", bodyId: body.data.id, vertexId: hit.index }, point: hit.point, depth: hit.depth, distancePx: hit.distancePx, hidden: !seeThrough && this.vertexHidden(hit, epsilon, basis) });
         }
       }
@@ -2441,15 +2879,18 @@ class ThreeViewport implements PaneViewport {
     this.cameraRig.quaternion.copy(orientation);
     this.cameraRig.updateMatrixWorld(true);
 
-    this.analysis.updateFrame({ right: basis.right, up: basis.up, forward: basis.forward });
+    this.updateSection(eye, content);
+    this.analysis.updateFrame({ right: basis.right, up: basis.up, forward: basis.forward, eye: basis.eye, view: this.view, lens: this.lens });
     this.grid.update(view, this.lens, this.style, this.renderer.getPixelRatio(), eye);
     this.grid.setJitter(plan?.kind === "rest" ? plan.jitter : [0, 0]);
     this.updateDashScales(basis.eye);
     this.updateOrigin(basis);
     this.updateConstruction();
-    this.threads.update({ items: this.cosmeticThreads, style: this.style, view: this.view, lens: this.lens });
+    this.threads.update({ items: this.sharedThreads.whole, style: this.style, view: this.view, lens: this.lens });
+    this.cutThreads.update({ items: this.sharedThreads.cut, style: this.style, view: this.view, lens: this.lens });
     this.updateVertexMarks();
     this.handleView.update(view, this.lens);
+    this.sectionView.update(view, this.lens);
     this.moveView.update(view, this.lens, this.moveHandles.data, this.moveHandles.look());
     this.pasteView.update(view, this.lens, this.pasteTarget);
     this.scalePlanes();
@@ -2491,12 +2932,28 @@ class ThreeViewport implements PaneViewport {
     light.shadow.updateMatrices(light);
   }
 
+  /** The clipping plane relative to the eye of this frame, and the hatching for this zoom (one spacing for all closed cuts). */
+  private updateSection(eye: Vec3, content: Bounds): void {
+    const plane = this.cutPlane();
+    if (!plane) return;
+    clipPlaneFor(this.clipPlane, plane, eye, this.view.distance, cutTolerance(content));
+    const pxPerMm = pixelsPerWorldAt(this.view, this.lens, this.view.distance);
+    for (const b of this.bodies) b.cap?.updateFrame(pxPerMm);
+  }
+
   /** Translucent bodies are drawn back to front from where the eye is (translucentOrder); opaque ones keep their order. */
   private orderTranslucentBodies(eye: Vec3): void {
     const translucent = this.bodies.filter((b) => this.shownOpacity(b) < 1 && b.mesh.visible);
     if (translucent.length === 0) return;
     const order = translucentOrder(translucent.map((b) => ({ bounds: b.bounds })), eye);
-    order.forEach((index, k) => { translucent[index]!.mesh.renderOrder = TRANSLUCENT_ORDER_BASE + k * TRANSLUCENT_ORDER_STEP; });
+    // The closed cut comes after the faces of its body where the eye is on the hidden side, before them where it is the far wall.
+    const s = this.section;
+    const capInFront = s !== null && dot([eye[0] - s.point[0], eye[1] - s.point[1], eye[2] - s.point[2]], s.normal) > 0;
+    order.forEach((index, k) => {
+      const b = translucent[index]!;
+      b.mesh.renderOrder = TRANSLUCENT_ORDER_BASE + k * TRANSLUCENT_ORDER_STEP;
+      if (b.cap) b.cap.mesh.renderOrder = b.mesh.renderOrder + (capInFront ? 0.4 : -0.4) * TRANSLUCENT_ORDER_STEP;
+    });
   }
 
   /** The origin axes (scaled to the plane edge, dashes in pixels) and the origin point (a fixed size on the screen, turned to the camera). */
@@ -2621,14 +3078,60 @@ class ThreeViewport implements PaneViewport {
 
   // --- picking --------------------------------------------------------------------------------------------------
 
-  private nearestSolid(ray: ReturnType<typeof screenRay>): { t: number; body: BodyView; triangle: number } | null {
-    let best: { t: number; body: BodyView; triangle: number } | null = null;
-    for (const body of this.pickBodies()) {
-      if (!rayHitsBounds(ray, body.bounds)) continue;
-      const hit = rayMesh(ray, body.data.positions, body.data.indices);
-      if (hit && (!best || hit.t < best.t)) best = { t: hit.t, body, triangle: hit.triangle };
+  private nearestSolid(ray: ReturnType<typeof screenRay>): (SolidHit & { data: BodyData }) | null {
+    let best: (SolidHit & { data: BodyData }) | null = null;
+    for (const { body, solid } of this.pickShapes()) {
+      const hit = nearestHit(ray, solid);
+      if (hit && (!best || hit.t < best.t)) best = { ...hit, data: body.data };
     }
     return best;
+  }
+
+  /**
+   * The bodies as picking sees them: what the section hides is not there, and the closed cut is a surface of the body (none of its faces). Made when something
+   * is picked for the first time after the body or the section changed, never while the plane is dragged. The triangles stay the whole mesh (pick-solid.ts).
+   */
+  private pickShapes(): PickShape[] {
+    return this.pickBodies().map((b) => (b.shape ??= this.shapeOf(b)));
+  }
+
+  private shapeOf(body: BodyView): PickShape {
+    const { data, bounds, edges } = body;
+    const plane = this.isCut(body) ? this.cutPlane() : null;
+    const solid: SolidTarget = { mesh: data, bounds, tree: meshTrees.find(data.positions, data.indices), cut: plane && { plane, outline: body.cap?.shape ?? null } };
+    if (!plane) return { body, solid, edges, vertices: data.vertices, region: { positions: data.positions, indices: data.indices, faces: body.faceIndex } };
+    const tolerance = cutTolerance(bounds);
+    return { body, solid, edges: edges && cutSegments(edges, plane, tolerance), vertices: data.vertices && cutPoints(data.vertices, plane, tolerance), region: null };
+  }
+
+  /** The triangles for the region selection: it looks at all of them anyway, so a body under a section is cut for it then. */
+  private regionOf(shape: PickShape): NonNullable<PickShape["region"]> {
+    const { mesh, bounds, cut } = shape.solid;
+    if (shape.region || !cut) return (shape.region ??= { positions: mesh.positions, indices: mesh.indices, faces: shape.body.faceIndex });
+    const left = cutBody(mesh, bounds, cut.plane, cut.outline);
+    return (shape.region = { positions: left.positions, indices: left.indices, faces: buildFaceIndex(left.faceIds) });
+  }
+
+  /** Has the trees of the large bodies built that make picking on them cheap; a body that changed or went lets go of its wish. */
+  private askForTrees(bodies: readonly BodyView[]): void {
+    for (const b of bodies) {
+      meshTrees.ask(b.data.positions, b.data.indices, () => !this.disposed && this.bodies.includes(b), () => {
+        b.shape = null;
+        // The pointer has waited for this one (mustWait).
+        if (this.hoverPending) this.scheduleHoverPick();
+      });
+    }
+  }
+
+  /**
+   * Whether the hover at this place has to wait for the tree of a very large body: without it every move of the pointer would hold the window up. A click does
+   * not wait: it looks through all triangles once.
+   */
+  private mustWait(x: number, y: number): boolean {
+    const waiting = this.pickBodies().filter((b) => !b.preview && b.data.indices.length / 3 > HOVER_WAITS_FROM && !meshTrees.find(b.data.positions, b.data.indices));
+    if (waiting.length === 0) return false;
+    const ray = screenRay(this.view, this.lens, x, y);
+    return waiting.some((b) => rayHitsBounds(ray, b.bounds));
   }
 
   /** The place of a corner in the world, or null for a body or corner that is not there. */
@@ -2660,6 +3163,13 @@ class ThreeViewport implements PaneViewport {
     return this.pickLocal(clientX - rect.left, clientY - rect.top);
   }
 
+  /** What a surface under the pointer stands for. The closed cut is no face of the body: a click on it means the body itself, for whoever takes bodies. */
+  private surfaceCandidate(data: BodyData, faceId: number): EntityRef | null {
+    if (faceId !== CAP_FACE) return this.allowed("face") ? { kind: "face", bodyId: data.id, faceId } : null;
+    if (this.pickKinds !== null) return this.allowed("body") ? { kind: "body", bodyId: data.id } : null;
+    return surfaceRef({ ...this.selectFilter, face: false }, data.id, faceId, data.component ?? null);
+  }
+
   /** withProfiles false: the closed areas are left out (the right-click, whose menu is about the body under an area). */
   private pickLocal(x: number, y: number, withProfiles = true): PickResult | null {
     const basis = cameraBasis(this.view);
@@ -2672,17 +3182,17 @@ class ThreeViewport implements PaneViewport {
     const cand: { vertex: PickCandidate | null; sketchPoint: PickCandidate | null; constructionPoint: PickCandidate | null; constructionAxis: PickCandidate | null; constructionPlane: PickCandidate | null; systemPlane: PickCandidate | null; sketch: PickCandidate | null; edge: PickCandidate | null; profile: PickCandidate | null; face: PickCandidate | null; plane: PickCandidate | null } =
       { vertex: null, sketchPoint: null, constructionPoint: null, constructionAxis: null, constructionPlane: null, systemPlane: null, sketch: null, edge: null, profile: null, face: null, plane: null };
 
-    if (solid && this.allowed("face")) {
-      const faceId = solid.body.data.faceIds[solid.triangle]!;
-      cand.face = { ref: { kind: "face", bodyId: solid.body.data.id, faceId }, point: at(solid.t), depth: solidDepth, distancePx: 0 };
+    if (solid) {
+      const ref = this.surfaceCandidate(solid.data, solid.faceId);
+      if (ref) cand.face = { ref, point: at(solid.t), depth: solidDepth, distancePx: 0 };
     }
     if (this.allowed("vertex")) {
       // The pixel distance is fixed (VERTEX_PICK_PX); the nearest corner that is not hidden wins, whatever the zoom.
       const seeThrough = displayLook(this.displayStyle).linesSeeThrough;
       const found: { bodyId: string; hit: PointHit }[] = [];
-      for (const body of this.pickBodies()) {
-        if (!body.data.vertices) continue;
-        for (const hit of nearPoints(this.view, this.lens, body.data.vertices, x, y, VERTEX_PICK_PX, basis)) found.push({ bodyId: body.data.id, hit });
+      for (const { body, vertices } of this.pickShapes()) {
+        if (!vertices) continue;
+        for (const hit of nearPoints(this.view, this.lens, vertices, x, y, VERTEX_PICK_PX, basis)) found.push({ bodyId: body.data.id, hit });
       }
       found.sort((a, b) => a.hit.distancePx - b.hit.distancePx);
       const epsilonVertex = Math.max(this.view.distance * 2e-3, 1e-4);
@@ -2711,9 +3221,9 @@ class ThreeViewport implements PaneViewport {
       cand.sketchPoint = sketchPointCandidate(this.sketches.flatMap((sk) => (sk.points ? [sk.points] : [])), this.view, this.lens, x, y, basis);
     }
     if (this.allowed("edge")) {
-      for (const body of this.pickBodies()) {
-        if (!body.edges) continue;
-        const hit = nearestSegment(this.view, this.lens, body.edges, x, y, EDGE_PICK_PX, basis);
+      for (const { body, edges } of this.pickShapes()) {
+        if (!edges) continue;
+        const hit = nearestSegment(this.view, this.lens, edges, x, y, EDGE_PICK_PX, basis);
         if (hit && (!cand.edge || hit.distancePx < cand.edge.distancePx)) cand.edge = { ref: { kind: "edge", bodyId: body.data.id, edgeId: hit.owner }, point: hit.point, depth: hit.depth, distancePx: hit.distancePx };
       }
     }
@@ -2766,9 +3276,13 @@ class ThreeViewport implements PaneViewport {
     const solid = this.nearestSolid(ray);
     if (!solid) return null;
     const point: Vec3 = [ray.origin[0] + ray.dir[0] * solid.t, ray.origin[1] + ray.dir[1] * solid.t, ray.origin[2] + ray.dir[2] * solid.t];
-    const data = solid.body.data;
+    const { data, faceId } = solid;
+    if (faceId === CAP_FACE && this.section) {
+      const n = this.section.normal;
+      return { point, normal: dot(n, ray.dir) < 0 ? n : [-n[0], -n[1], -n[2]], bodyId: data.id, faceId };
+    }
     const normal = surfaceNormalAt(data.positions, data.normals, data.indices, solid.triangle, point, basis.eye);
-    return { point, normal, bodyId: data.id, faceId: data.faceIds[solid.triangle]! };
+    return { point, normal, bodyId: data.id, faceId };
   }
 
   pointOnPlane(clientX: number, clientY: number, plane: PlaneId | PlaneFrame): PlanePoint | null {
@@ -2826,6 +3340,11 @@ class ThreeViewport implements PaneViewport {
     for (const d of this.highlightDisposables) d.dispose();
     this.highlightDisposables = [];
     this.highlightGroup.clear();
+    this.cutHighlightGroup.clear();
+    // The mark of a face or an edge is cut like the body it lies on.
+    const groupOf = (b: BodyView | undefined): THREE.Group => (b && this.isCut(b) ? this.cutHighlightGroup : this.highlightGroup);
+    const plane = this.cutPlane();
+    const cornerHidden = (bodyId: string, p: Vec3): boolean => plane !== null && this.pickBodies().some((b) => b.data.id === bodyId && this.isCut(b) && pointHidden(p, plane, cutTolerance(b.bounds)));
     for (const p of this.planes) this.applyPlaneState(p);
     const selectedProfiles = new Set<string>();
     for (const r of this.selection) if (r.kind === "profile") selectedProfiles.add(profileKey(r.sketchId, r.regionId));
@@ -2848,7 +3367,7 @@ class ThreeViewport implements PaneViewport {
       const onTop = this.selectThrough;
       if (ref.kind === "vertex") {
         const point = this.vertexPoint(ref.bodyId, ref.vertexId);
-        if (point) marks.push({ point, color: style.color });
+        if (point && !cornerHidden(ref.bodyId, point)) marks.push({ point, color: style.color });
         continue;
       }
       // A point of a sketch and the origin point are marked like a corner: a disc in the hover or selection colour.
@@ -2863,15 +3382,29 @@ class ThreeViewport implements PaneViewport {
       }
       if (ref.kind === "face" || ref.kind === "body" || ref.kind === "component") {
         for (const [body, tris] of this.trianglesOfRef(ref)) {
-          const copy = rebase(copyTriangles(body.data, tris).positions);
-          const geometry = new THREE.BufferGeometry();
-          geometry.setAttribute("position", new THREE.BufferAttribute(copy.positions, 3));
           const material = new THREE.MeshBasicMaterial({ color: style.color, transparent: true, opacity: this.style.opacity[kind], depthWrite: false, depthTest: !onTop, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+          let geometry = body.geometry;
+          const at = body.mesh.position.clone();
+          // The mark of some faces has triangles of its own; the one of a whole body draws the body's.
+          if (tris && tris.length * 3 < body.data.indices.length) {
+            const copy = rebase(copyTriangles(body.data, tris).positions);
+            geometry = new THREE.BufferGeometry();
+            geometry.setAttribute("position", new THREE.BufferAttribute(copy.positions, 3));
+            at.set(...copy.anchor);
+            this.highlightDisposables.push(geometry);
+          }
           const mesh = new THREE.Mesh(geometry, material);
-          mesh.position.set(...copy.anchor);
+          mesh.position.copy(at);
           mesh.renderOrder = 3;
-          this.highlightGroup.add(mesh);
-          this.highlightDisposables.push(geometry, material);
+          groupOf(body).add(mesh);
+          this.highlightDisposables.push(material);
+          // The closed cut belongs to the body as a whole, so the mark of a body goes on over it.
+          if (ref.kind !== "face" && body.cap) this.highlightDisposables.push(body.cap.mark(material, mesh.renderOrder));
+          // Along the edges of the marked faces or of the body: the line of the hover or selection colour with the rim that keeps it readable on the body's colour.
+          if ((ref.kind === "face" || ref.kind === "body") && !body.preview) {
+            const outline = ref.kind === "face" ? this.faceOutline(body, tris) : (body.edges?.positions ?? null);
+            if (outline) this.markLines(outline, kind, this.markedColour(body, ref.kind === "face" ? ref.faceId : undefined), groupOf(body), onTop);
+          }
         }
         // A component also shows the box around its bodies, in the selection or hover line style.
         if (ref.kind === "component") {
@@ -2886,6 +3419,11 @@ class ThreeViewport implements PaneViewport {
       } else if (ref.kind === "edge" || ref.kind === "sketch") {
         const positions = this.segmentsOfRef(ref);
         if (!positions || positions.length === 0) continue;
+        if (ref.kind === "edge") {
+          const body = this.pickBodies().find((b) => b.data.id === ref.bodyId);
+          this.markLines(positions, kind, body ? this.markedColour(body) : this.style.body.left, groupOf(body), onTop);
+          continue;
+        }
         const layer = new LineLayer({ positions }, { renderOrder: ORDER.highlight, onTop });
         layer.applyStyle(style);
         this.highlightGroup.add(layer.group);
@@ -2893,6 +3431,34 @@ class ThreeViewport implements PaneViewport {
       }
     }
     this.showVertexMarks(marks);
+  }
+
+  /** The outline of the triangles of a face (highlight-lines.ts), worked out once per face of a body; null for a mark of the whole body. */
+  private faceOutline(body: BodyView, tris: Uint32Array | null): Float32Array | null {
+    if (!tris) return null;
+    let outline = this.outlineCache.get(tris);
+    if (!outline) {
+      outline = triangleOutline(body.data.positions, body.data.indices, tris);
+      this.outlineCache.set(tris, outline);
+    }
+    return outline;
+  }
+
+  /**
+   * Draws the segments in the hover or selection line style over a body, each with its rim: the rings (one, or two where one cannot keep the line
+   * readable, see chooseRims) first and widest, the line on top. They lie where the edges of the body lie, so they take the same depth rules as the line.
+   */
+  private markLines(positions: Float32Array, kind: "selection" | "hover", bodyColour: string, group: THREE.Group, onTop: boolean): void {
+    const style = this.style.lines[kind];
+    const rims: readonly Rim[] = chooseRims(style.color, bodyColour).rims;
+    const draw = (lineStyle: { color: string; width: number; dash: readonly number[] }, renderOrder: number): void => {
+      const layer = new LineLayer({ positions }, { renderOrder, onTop });
+      layer.applyStyle(lineStyle);
+      group.add(layer.group);
+      this.highlightDisposables.push(layer);
+    };
+    rims.forEach((rim, i) => draw({ color: rim.color, width: style.width + rim.extraWidth, dash: [] }, ORDER.highlight - rims.length + i));
+    draw(style, ORDER.highlight);
   }
 
   /** The corners that are hovered or selected: a halo and a disc each, in the hover or selection colour of the style (see updateVertexMarks for where they sit). */
@@ -2915,9 +3481,9 @@ class ThreeViewport implements PaneViewport {
     this.vertexDisc.placeFacing(this.vertexMarkPoints, this.view, this.lens, lift);
   }
 
-  /** The triangles a face, body or component ref stands for, per body. */
-  private trianglesOfRef(ref: EntityRef): [BodyView, Uint32Array][] {
-    const whole = (b: BodyView): [BodyView, Uint32Array] => [b, Uint32Array.from({ length: b.data.indices.length / 3 }, (_, i) => i)];
+  /** The triangles a face, body or component ref stands for, per body; null for all of them. */
+  private trianglesOfRef(ref: EntityRef): [BodyView, Uint32Array | null][] {
+    const whole = (b: BodyView): [BodyView, null] => [b, null];
     if (ref.kind === "face") {
       const body = this.pickBodies().find((b) => b.data.id === ref.bodyId);
       const tris = body?.faceIndex.get(ref.faceId);
@@ -2952,7 +3518,7 @@ class ThreeViewport implements PaneViewport {
 
   private onPointerDown(e: PointerEvent): void {
     if (this.drag || this.press || this.handleDrag || this.moveDrag) return;
-    // The extrude arrow is on top of everything: a press on it drags it and never starts an orbit or a click.
+    // The extrude arrow and the one of a section are on top of everything: a press on one drags it and never starts an orbit or a click.
     if (e.button === 0 && this.beginHandleDrag(e)) return;
     // So are the arrows and rings of the move command.
     if (e.button === 0 && this.beginMoveDrag(e)) return;
@@ -2975,6 +3541,10 @@ class ThreeViewport implements PaneViewport {
     // The right button during a drag of an arrow or a ring cancels the drag (E101); it opens no menu.
     if (this.moveDrag) {
       this.cancelMoveDrag(true);
+      return;
+    }
+    if (this.handleDrag?.arrow.cancellable) {
+      this.cancelHandleDrag(true);
       return;
     }
     if (this.disposed || this.drag || this.regionDrag || this.handleDrag) return;
@@ -3044,9 +3614,15 @@ class ThreeViewport implements PaneViewport {
     // The arrow is on top: while the pointer is on it nothing under it is hovered.
     // The arrows and rings of the move command are on top as well; the pivot only opens the rings and takes nothing from what lies under it.
     const onMoveHandle = this.updateMoveHover(x, y);
-    const onExtrudeHandle = this.handleHitAt(x, y) !== null;
-    const onHandle = onExtrudeHandle || onMoveHandle;
-    this.setHandleHover(onExtrudeHandle);
+    const arrow = this.arrowAt(x, y);
+    const onHandle = arrow !== null || onMoveHandle;
+    this.setHandleHover(arrow);
+    if (!onHandle && this.mustWait(x, y)) {
+      this.hoverPending = { x, y };
+      this.clearHits();
+      this.updateHover(null);
+      return;
+    }
     // The pending position is already local to the canvas.
     if (this.selectThrough && this.pickKinds === null && !onHandle) {
       this.updateThroughHover(x, y);
@@ -3103,8 +3679,10 @@ class ThreeViewport implements PaneViewport {
     // What the labels over the view need: the coordinate systems (from the display above) and the crossings of the dialog.
     const crossings = this.crossingMarks === null && this.overlay.crossings.length === 0 ? this.overlay.crossings : crossingScreenMarks(this.crossingMarks, datumCamera(this.view, this.lens));
     const crossingsChanged = !sameCrossingMarks(this.overlay.crossings, crossings);
-    if (!this.construction.marksChanged && !crossingsChanged) return;
-    this.overlay = { systems: this.construction.marks, crossings: crossingsChanged ? crossings : this.overlay.crossings };
+    const cards = this.analysis.cards();
+    const cardsChanged = !sameBoxes(cards, this.overlay.cards);
+    if (!this.construction.marksChanged && !crossingsChanged && !cardsChanged) return;
+    this.overlay = { systems: this.construction.marks, crossings: crossingsChanged ? crossings : this.overlay.crossings, cards: cardsChanged ? [...cards] : this.overlay.cards };
     for (const listener of [...this.overlayListeners]) listener();
   }
 
@@ -3203,7 +3781,10 @@ class ThreeViewport implements PaneViewport {
     // The system took the pointer away (pointercancel): the drag of an arrow or a ring ends like Esc.
     if (this.moveDrag?.pointerId === e.pointerId) this.cancelMoveDrag(true);
     if (this.regionDrag?.pointerId === e.pointerId) this.finishRegionDrag(e, "cancel");
-    if (this.handleDrag?.pointerId === e.pointerId) this.endHandleDrag(e);
+    if (this.handleDrag?.pointerId === e.pointerId) {
+      if (this.handleDrag.arrow.cancellable) this.cancelHandleDrag(true);
+      else this.endHandleDrag(e);
+    }
     if (this.drag?.pointerId === e.pointerId) {
       if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
       this.drag = null;
@@ -3217,7 +3798,7 @@ class ThreeViewport implements PaneViewport {
     const onto = e?.relatedTarget;
     if (this.hitList.length > 0 && onto instanceof Element && onto.closest("[data-hit-badge]")) return;
     this.clearHits();
-    if (!this.handleDrag) this.setHandleHover(false);
+    if (!this.handleDrag) this.setHandleHover(null);
     if (!this.moveDrag && this.moveHandles.leave()) {
       this.canvas.style.cursor = "";
       this.emitMoveHandles({ phase: "hover", part: null, at: { x: 0, y: 0 } });
@@ -3269,59 +3850,69 @@ class ThreeViewport implements PaneViewport {
     }
   }
 
-  // --- the extrude arrow ------------------------------------------------------------------------------------------
+  // --- the arrows along an axis: extrude and section --------------------------------------------------------------
 
-  private handleHitAt(x: number, y: number): ReturnType<typeof hitHandle> {
-    const handle = this.handleView.current;
-    if (!handle) return null;
-    return hitHandle(this.view, this.lens, handle, this.style.handle.headLengthPx, this.style.handle.headRadiusPx, x, y);
+  private arrowAt(x: number, y: number): DragArrow | null {
+    return this.arrows.find((a) => a.hit(x, y)) ?? null;
   }
 
-  private setHandleHover(hovered: boolean): void {
-    if (this.handleView.isHovered === hovered) return;
-    this.handleView.setHovered(hovered);
-    this.canvas.style.cursor = hovered ? "grab" : "";
+  /** The arrow under the pointer is marked (null: none). */
+  private setHandleHover(arrow: DragArrow | null): void {
+    if (this.arrows.every((a) => a.isHovered() === (a === arrow))) return;
+    for (const a of this.arrows) a.setHovered(a === arrow);
+    this.canvas.style.cursor = arrow ? "grab" : "";
     this.requestRender();
   }
 
-  private emitHandle(distance: number, phase: "start" | "move" | "end"): void {
-    for (const l of this.listeners.extrudeHandle) l(distance, phase);
-  }
-
   private beginHandleDrag(e: PointerEvent): boolean {
-    const handle = this.handleView.current;
-    if (!handle) return false;
     const rect = this.canvas.getBoundingClientRect();
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
-    if (this.handleHitAt(x, y) === null) return false;
+    const arrow = this.arrowAt(x, y);
+    const axis = arrow?.axis();
+    if (!arrow || !axis) return false;
     // Without a reading of the axis under the pointer (the arrow points at the eye) there is nothing to drag by.
-    const grab = axisParameterAtPointer(this.view, this.lens, handle.origin, handle.direction, x, y);
+    const grab = axisParameterAtPointer(this.view, this.lens, axis.origin, axis.direction, x, y);
     if (grab === null) return false;
     e.preventDefault();
     this.canvas.setPointerCapture(e.pointerId);
-    this.handleDrag = { pointerId: e.pointerId, startDistance: handle.distance, grab, last: handle.distance, pending: null, raf: 0 };
-    this.setHandleHover(true);
+    const off = new AbortController();
+    if (arrow.cancellable) {
+      // Esc ends the drag and nothing else: the key is taken before anything behind the view hears it.
+      window.addEventListener(
+        "keydown",
+        (key) => {
+          if (key.key !== "Escape") return;
+          key.preventDefault();
+          key.stopPropagation();
+          this.cancelHandleDrag(true);
+        },
+        { capture: true, signal: off.signal },
+      );
+    }
+    this.handleDrag = { arrow, pointerId: e.pointerId, startValue: axis.value, grab, last: axis.value, pending: null, raf: 0, off };
+    this.setHandleHover(arrow);
     this.canvas.style.cursor = "grabbing";
-    this.emitHandle(handle.distance, "start");
+    arrow.emit(axis.value, "start");
     return true;
   }
 
-  /** Applies the newest pointer position of a drag: at most once per frame, and only when the length changed. */
+  /** Applies the newest pointer position of a drag: at most once per frame, and only when the value changed. */
   private flushHandleDrag(): void {
     const d = this.handleDrag;
     if (!d) return;
     d.raf = 0;
-    const handle = this.handleView.current;
-    if (!d.pending || !handle) return;
+    const axis = d.arrow.axis();
+    if (!d.pending || !axis) return;
     const { x, y } = d.pending;
     d.pending = null;
-    const next = distanceAfterDrag(this.view, this.lens, handle, d.startDistance, d.grab, x, y);
+    const now = axisParameterAtPointer(this.view, this.lens, axis.origin, axis.direction, x, y);
+    // The way the pointer has travelled along the axis since the grab: the arrow does not jump to the pointer.
+    const next = now === null ? null : d.startValue + (now - d.grab);
     if (next === null || next === d.last) return;
     d.last = next;
-    // The arrow follows the pointer at once; the host may replace the value afterwards.
-    this.handleView.setHandle({ ...handle, distance: next });
+    d.arrow.move(next);
     this.requestRender();
-    this.emitHandle(next, "move");
+    d.arrow.emit(next, "move");
   }
 
   private endHandleDrag(e: PointerEvent): void {
@@ -3334,20 +3925,26 @@ class ThreeViewport implements PaneViewport {
     if (e.type === "pointerup") d.pending = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     this.flushHandleDrag();
     if (this.canvas.hasPointerCapture(e.pointerId)) this.canvas.releasePointerCapture(e.pointerId);
+    d.off.abort();
     this.handleDrag = null;
     this.canvas.style.cursor = "";
-    this.setHandleHover(this.handleHitAt(e.clientX - rect.left, e.clientY - rect.top) !== null);
-    this.emitHandle(d.last, "end");
+    this.setHandleHover(this.arrowAt(e.clientX - rect.left, e.clientY - rect.top));
+    d.arrow.emit(d.last, "end");
   }
 
-  /** Stops a drag without telling the host (the host removed the arrow or the view is going away). */
-  private cancelHandleDrag(): void {
+  /** Stops a drag. `tell`: the user took it back (Esc, the right button) and the host hears it; without it the host itself took the arrow away or the view is going. */
+  private cancelHandleDrag(tell: boolean): void {
     const d = this.handleDrag;
     if (!d) return;
     if (d.raf !== 0) cancelAnimationFrame(d.raf);
     if (this.canvas.hasPointerCapture(d.pointerId)) this.canvas.releasePointerCapture(d.pointerId);
+    d.off.abort();
     this.handleDrag = null;
-    this.setHandleHover(false);
+    this.setHandleHover(null);
+    if (!tell) return;
+    d.arrow.move(d.startValue);
+    this.requestRender();
+    d.arrow.emit(d.startValue, "cancel");
   }
 
   // --- the arrows and rings of the move command ---------------------------------------------------------------------------
@@ -3471,7 +4068,7 @@ class ThreeViewport implements PaneViewport {
     this.graphicsState = "lost";
     if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
     this.rafId = 0;
-    this.cancelHandleDrag();
+    if (this.handleDrag) this.cancelHandleDrag(this.handleDrag.arrow.cancellable);
     this.cancelMoveDrag(true);
     this.cancelRegionDrag();
     this.clearHits();
@@ -3533,8 +4130,11 @@ class ThreeViewport implements PaneViewport {
       this.grid.invalidate();
       this.applyDepthSlots();
       this.analysis.refreshDepthSlots();
+      // The new renderer may have another depth buffer: the lines and the veils of the analyses take it from the host again.
+      this.analysis.restyle();
       // GPU-side results of the old device: the environment map and the shadow map are made again on the new one.
       this.environmentTarget = null;
+      this.lookEnvironment.reset(false);
       if (this.graphics.environment) this.updateEnvironment();
       this.applyLighting();
       this.shadowLight.shadow.map = null;
@@ -3619,16 +4219,18 @@ class ThreeViewport implements PaneViewport {
     this.resizeObserver.disconnect();
     for (const d of this.highlightDisposables) d.dispose();
     this.highlightGroup.clear();
+    this.cutHighlightGroup.clear();
     this.disposeBodies(this.bodies);
     this.disposeBodies(this.previewBodies);
     this.disposeSketches(this.sketches);
     this.disposeSketches(this.previewSketches);
     this.sketchLayerImpl.dispose();
-    if (this.handleDrag) this.cancelHandleDrag();
+    this.cancelHandleDrag(false);
     this.cancelMoveDrag(false);
     this.profileLayer.dispose();
     this.analysis.dispose();
     this.handleView.dispose();
+    this.sectionView.dispose();
     this.moveView.dispose();
     this.pasteView.dispose();
     for (const p of this.planes) {
@@ -3641,13 +4243,14 @@ class ThreeViewport implements PaneViewport {
     this.axes.dispose();
     this.construction.dispose();
     this.overlayListeners.clear();
-    this.threads.dispose();
+    for (const threads of [this.threads, this.cutThreads]) threads.dispose();
     this.originPointRing.dispose();
     this.originPointDisc.dispose();
     this.vertexHalo.dispose();
     this.vertexDisc.dispose();
     this.environmentTarget?.dispose();
     this.environmentTarget = null;
+    this.lookEnvironment.dispose();
     this.shadowLight.shadow.dispose();
     this.ground.geometry.dispose();
     this.groundMaterial.dispose();

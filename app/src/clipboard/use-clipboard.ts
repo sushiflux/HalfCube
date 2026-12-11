@@ -12,6 +12,7 @@ import { isProjectedId, type HalfCubeDocument } from "../document/types.ts";
 import { useI18n } from "../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../model/halfcube-model.ts";
 import type { ModelView } from "../model/index.ts";
+import { meshBodyOf } from "../steps/meshImport/pick-guard.ts";
 import { focusZoneOf } from "../screens/main/repeat-last-model.ts";
 import type { StatusMessage } from "../screens/main/use-status-line.ts";
 import type { Failure } from "../screens/main/failure.ts";
@@ -196,6 +197,9 @@ export function useClipboard(options: ClipboardOptions): ClipboardApi {
     const list: string[] = sketching ? [...o.sketchSession!.getState().selection] : bodiesOfSelection(o.viewSelectionRef.current, o.doc);
     const params = sketching ? { elements: list } : { bodies: list };
     if (list.length === 0) return say(tr("steps.clipboard.noticeNothingChosen"));
+    // A copy of a body is a step that works on the body, which a mesh body does not allow: said now, not when it is pasted.
+    const mesh = sketching ? undefined : list.map((bodyId) => meshBodyOf(o.doc, { kind: "body", bodyId })).find((b) => b !== null);
+    if (mesh) return say(tr("steps.meshImport.bodyRefused", { name: mesh.name }));
     const answer = await o.model.commands.run("clipboard.copy", params, { source: "shortcut" });
     if (!answer.ok) return fail(answer.error, tr("steps.clipboard.failCopyTitle"), "HC-CLIP-002");
     const content = clipboardOf(o.model.document).get();

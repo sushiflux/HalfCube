@@ -1,13 +1,11 @@
 // What the browser tree and the properties under it get from the window for the analysis entries: the entries with what the window
 // knows about each, what is open on one of them, and the actions. The decisions (commands, status line, failure dialogs, the delete
 // question) live in use-analyses.ts; the components draw and call back.
-import type { Analysis, CombTarget, HalfCubeDocument, SketchFeature, SurfaceTarget } from "../../document/types.ts";
-import type { AnalysisSettingsPatch } from "../../document/index.ts";
+import type { AnalysisOutcome, AnalysisRowsProps } from "../../analyses/ui-types.ts";
+import type { Analysis } from "../../document/types.ts";
 import type { EntryStatus } from "./analysis-content.ts";
-import type { PickMode } from "./analysis-model.ts";
 
-/** How an action ended, for the caller that has something open (the inline rename stays open when the model was busy or the name was refused). */
-export type AnalysisOutcome = "done" | "busy" | "failed";
+export type { AnalysisOutcome };
 
 export interface AnalysisMenuState {
   id: string;
@@ -39,22 +37,9 @@ export interface AnalysesNodeProps {
   detailOf: (entry: Analysis) => string;
 }
 
-export interface AnalysisPropertiesProps {
-  entry: Analysis;
-  status: EntryStatus;
-  doc: HalfCubeDocument;
-  /** The sketches a comb can sit on, in timeline order. */
-  sketches: readonly SketchFeature[];
-  /** The display style shades faces; without faces a zebra or a map pauses and the panel says so. */
-  shaded: boolean;
-  onShowShaded: () => void;
-  decimalComma: boolean;
-  /** A change of settings (one undo step). Returns how it ended; "failed" shows the failure dialog itself. */
-  onSettings: (patch: AnalysisSettingsPatch) => Promise<AnalysisOutcome>;
-  onTarget: (target: SurfaceTarget | CombTarget) => Promise<AnalysisOutcome>;
-  /** The face, edge or curve pick mode of the 3D view that is on, or null. */
-  pickMode: PickMode | null;
-  onPickMode: (mode: PickMode | null) => void;
-  /** What a comb points at when the user switches to edges or to curves: the first one there is (null: there is none, the choice is off). */
-  startTargets: { edges: CombTarget | null; curves: CombTarget | null };
+/** The properties under the tree: what the rows of the kind get, and what the frame around them needs. */
+export interface AnalysisPropertiesProps extends AnalysisRowsProps {
+  /** The display style shades faces; without faces a kind that colours them pauses and the panel says so. */
+  readonly shaded: boolean;
+  onShowShaded(this: void): void;
 }

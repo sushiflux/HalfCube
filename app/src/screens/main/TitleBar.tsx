@@ -1,5 +1,6 @@
 // The title row of the main window: logo and wordmark (the loading screen's logo flies to this spot), the document tab and,
-// on the right, undo, redo and the gear that opens the settings dialog. Settings never live anywhere else.
+// on the right the search field of the command search (a click opens its list under the field, E139), undo, redo and the gear that opens the settings dialog.
+// Settings never live anywhere else.
 import { aboutStore } from "../../about/state.ts";
 import { FileMenu, type FileMenuProps } from "../../files/FileMenu.tsx";
 import { PROJECT_FILE_EXTENSION } from "../../files/types.ts";
@@ -9,6 +10,8 @@ import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { InfoButton } from "../../updates/InfoButton.tsx";
+import { CommandSearchField } from "./search/CommandSearchField.tsx";
+import type { SearchStore } from "./search/search-store.ts";
 
 function BarButton({ label, glyph, onClick, disabled, testId, tip }: { label: string; glyph: "undo" | "redo" | "settings"; onClick: () => void; disabled?: boolean; testId: string; tip?: string }) {
   return (
@@ -43,9 +46,11 @@ export interface TitleBarProps {
   onUndo: () => void;
   onRedo: () => void;
   onSettings: () => void;
+  /** The state of the command search: its field sits left of undo. */
+  search: SearchStore;
 }
 
-export function TitleBar({ arrived, documentName, unsaved, fileMenu, canUndo, canRedo, undoLimit, onUndo, onRedo, onSettings }: TitleBarProps) {
+export function TitleBar({ arrived, documentName, unsaved, fileMenu, canUndo, canRedo, undoLimit, onUndo, onRedo, onSettings, search }: TitleBarProps) {
   const t = useT();
   // The extension is shown muted behind the name.
   const hasExtension = documentName.toLowerCase().endsWith(PROJECT_FILE_EXTENSION);
@@ -59,7 +64,7 @@ export function TitleBar({ arrived, documentName, unsaved, fileMenu, canUndo, ca
       </div>
       {fileMenu ? <FileMenu {...fileMenu} /> : null}
       <div className="relative ml-1 flex items-center gap-2 border-x border-line bg-bg px-4 text-[13px] font-semibold" data-testid="document-tab" data-unsaved={unsaved}>
-        <span data-testid="document-name" className="max-w-[36vw] min-w-0 truncate">
+        <span data-testid="document-name" className="max-w-[30vw] min-w-0 truncate">
           {baseName}
           {hasExtension ? <span className="font-medium text-muted">{PROJECT_FILE_EXTENSION}</span> : null}
         </span>
@@ -74,7 +79,8 @@ export function TitleBar({ arrived, documentName, unsaved, fileMenu, canUndo, ca
         <span aria-hidden="true" className="absolute right-0 -bottom-px left-0 h-0.5 bg-primary" />
       </div>
       <div className="flex-1" />
-      <div className="flex items-center gap-0.5">
+      <div className="flex min-w-0 items-center gap-0.5">
+        <CommandSearchField store={search} className="mr-2" />
         <BarButton label={t("main.title.undo")} tip={!canUndo && undoLimit ? undoLimit : t("main.title.undo")} glyph="undo" onClick={onUndo} disabled={!canUndo} testId="undo" />
         <BarButton label={t("main.title.redo")} glyph="redo" onClick={onRedo} disabled={!canRedo} testId="redo" />
         <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-line" />

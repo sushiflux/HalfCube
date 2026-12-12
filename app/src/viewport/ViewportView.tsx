@@ -11,6 +11,7 @@
 // The first view never goes away; it moves between cells, so its camera and its GPU content survive every layout change.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { useI18n } from "../i18n/runtime.ts";
+import { lineStylesStore, useLineOverrides } from "../theme/line-styles-runtime.ts";
 import { themeStore, useTheme } from "../theme/runtime.ts";
 import { Button } from "../ui/Button.tsx";
 import { cx } from "../ui/cx.ts";
@@ -56,6 +57,8 @@ export interface ViewportViewProps {
   axisLabels?: AxisLabelMode;
   /** "webgl2" forces the fallback backend (tests, diagnosis). */
   renderer?: RendererRequest;
+  /** Performance tests only: the renderer records GPU timestamps (ViewportOptions.gpuTiming). Read when the views start. */
+  gpuTiming?: boolean;
   /** Called with the views (one Viewport for the app) once the first runs, and with null when they are gone. */
   onViewport?: (group: ViewGroup | null) => void;
   /** The layout to start with (read once, and again when the views are started anew after HC-VIEW-003 they keep the current one). */
@@ -110,6 +113,7 @@ export function ViewportView({
   wheelZoom = "down-out",
   axisLabels = "views",
   renderer = "auto",
+  gpuTiming = false,
   onViewport,
   initialLayout,
   onLayout,
@@ -123,6 +127,8 @@ export function ViewportView({
 }: ViewportViewProps) {
   const { t } = useI18n();
   const { theme, mode } = useTheme();
+  // The user's line styles of the active theme and mode (settings page "Darstellung → Linien"): a change restyles every view at once.
+  const lineOverrides = useLineOverrides(theme, mode);
   const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const [group, setGroup] = useState<ViewGroup | null>(null);
@@ -160,8 +166,9 @@ export function ViewportView({
       const now = themeStore.getState();
       const start = startValues.current;
       return {
-        style: styleFromTheme(now.theme, now.mode),
+        style: styleFromTheme(now.theme, now.mode, lineStylesStore.get(now.theme, now.mode)),
         renderer,
+        ...(gpuTiming ? { gpuTiming: true } : {}),
         // The device-loss test hook exists only in the dev channel (the end-to-end tests run there).
         testHooks: currentVersion().channel === "dev",
         ...(start.displayStyle !== undefined ? { displayStyle: start.displayStyle } : {}),
@@ -214,15 +221,15 @@ export function ViewportView({
       setGroup(null);
       setStartLayout(layoutRef.current);
     };
-  }, [renderer, generation]);
+  }, [renderer, gpuTiming, generation]);
 
   useEffect(() => {
     onViewport?.(group);
   }, [group, onViewport]);
 
   useEffect(() => {
-    group?.setStyle(styleFromTheme(theme, mode));
-  }, [group, theme, mode]);
+    group?.setStyle(styleFromTheme(theme, mode, lineOverrides));
+  }, [group, theme, mode, lineOverrides]);
 
   useEffect(() => {
     group?.setNavigationPreset(navigationPreset);

@@ -172,13 +172,14 @@ TEST_CASE("cache keys: suppressing and switching back never returns a wrong cach
     CHECK(volumeOf(off, "b1") == doctest::Approx(kBox + 7.0 * 40.0 * 10.0).epsilon(1e-9));
     CHECK(bodyResult(off, "b1")["meshKey"] != bodyResult(all, "b1")["meshKey"]);
 
-    // Back on: f3 and f4 have their old inputs and come from the cache; f5 has the inputs of the first sync again, but its
-    // cache entry holds the suppressed variant, so it is built again - and gives the first result.
+    // Back on: f3 and f4 have their old inputs and come from the cache; f5 has the inputs of the first sync again, and the cache
+    // still holds its result of the first sync besides the suppressed variant (several results per step), so it comes from the
+    // cache too - with the first result.
     stepOf(doc, "f3").erase("suppressed");
     const Reply on = c.sync(doc);
     CHECK(stepResult(on, "f3")["cached"] == true);
     CHECK(stepResult(on, "f4")["cached"] == true);
-    CHECK(stepResult(on, "f5")["cached"] == false);
+    CHECK(stepResult(on, "f5")["cached"] == true);
     CHECK(volumeOf(on, "b1") == doctest::Approx(full).epsilon(1e-9));
     CHECK(bodyResult(on, "b1")["meshKey"] == bodyResult(all, "b1")["meshKey"]);
     CHECK(on.payload == all.payload);

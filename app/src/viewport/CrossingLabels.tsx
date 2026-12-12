@@ -1,8 +1,7 @@
 // The crossings of the construction dialog "Schnittpunkt k von n" over the 3D view: the chosen crossing has a halo and a ring in
 // the selection colour and its number beside it, the others a small rhombus in the colour of construction geometry with their number, quiet. The view says
 // where they are on the screen (PaneViewport.overlayMarks, from crossing-marks.ts); the layer takes no pointer events.
-import { useTheme } from "../theme/runtime.ts";
-import { getTheme } from "../theme/themes.ts";
+import { useViewTokens } from "../theme/line-styles-runtime.ts";
 import { useOverlayMarks } from "./CoordinateSystemLabels.tsx";
 import type { PaneViewport } from "./types.ts";
 
@@ -11,8 +10,8 @@ export interface CrossingLabelsProps {
 }
 
 export function CrossingLabels({ viewport }: CrossingLabelsProps) {
-  const { theme, mode } = useTheme();
-  const tokens = getTheme(theme).tokens[mode];
+  // The line colours with the user's own ones (selection, construction geometry).
+  const tokens = useViewTokens();
   const { crossings } = useOverlayMarks(viewport);
   if (crossings.length === 0) return null;
   return (

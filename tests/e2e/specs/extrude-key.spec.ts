@@ -140,7 +140,7 @@ test("after Finish sketch the selected sketch starts the extrusion with E, the b
   await expect(page.getByTestId("tab-sketch")).toHaveCount(0);
   await expect(page.getByTestId("tool-extrude")).toBeEnabled({ timeout: 30_000 });
   await page.getByTestId("tool-extrude").hover();
-  await expect(page.getByTestId("tool-extrude").locator("xpath=ancestor::span[@data-tip][1]")).toHaveAttribute("data-tip", /^Extrude \(E\): /);
+  await expect(page.getByTestId("tool-extrude").locator("xpath=ancestor::span[@data-tip][1]")).toHaveAttribute("data-tip", /^Extrude: .* · Key E$/);
   await page.mouse.move(2, 2);
   // Select the sketch in the browser tree, then E: its one area is taken, the dialog opens at once.
   await page.getByTestId("tree-row-sketch:f1").click();

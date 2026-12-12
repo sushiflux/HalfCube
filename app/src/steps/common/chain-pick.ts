@@ -50,7 +50,7 @@ const numberOf = (id: string): number => {
 };
 
 /** The polyline of an edge in the view starts where it ends (within a small part of its length): a circle, or any other closed edge. */
-export function polylineIsClosed(points: Float32Array, start: number, count: number): boolean {
+export function polylineIsClosed(points: ArrayLike<number>, start: number, count: number): boolean {
   if (count < 3) return false;
   const a = [points[start * 3]!, points[start * 3 + 1]!, points[start * 3 + 2]!];
   const b = [points[(start + count - 1) * 3]!, points[(start + count - 1) * 3 + 1]!, points[(start + count - 1) * 3 + 2]!];

@@ -7,7 +7,8 @@ import { resolveBodiesTarget } from "../../document/analysis-resolve.ts";
 import { EngineCommandError } from "../../engine/errors.ts";
 import type { BodyStamp, BoundingBox, FailedPair, InterferenceResult, TouchingPair } from "../../engine/generated/protocol.ts";
 import type { BodyView } from "../../model/index.ts";
-import { floats, uints } from "../../model/payload.ts";
+import { floats, uints, xyzWithOrigin } from "../../model/payload.ts";
+import type { XyzArray } from "../../viewport/render-origin.ts";
 import type { AnalysisMarker, AnalysisVolume } from "../../viewport/types.ts";
 import type { AnalysisWant, BuildContext, EntryContent, EntryStatus, PlanContext } from "../content.ts";
 import { bodyName, committedBody, unbuiltNote } from "../common/surfaces.ts";
@@ -25,7 +26,8 @@ export interface PairMesh {
   readonly b: string;
   readonly volume: number;
   readonly bbox: BoundingBox;
-  readonly positions: Float32Array;
+  /** Model coordinates, float64 far from the origin (InspectMesh.origin, viewport/render-origin.ts). */
+  readonly positions: XyzArray;
   readonly normals: Float32Array;
   readonly indices: Uint32Array;
 }
@@ -68,7 +70,7 @@ export const chosenOf = (entry: object): string | null => {
 export function interferenceReply(m: InterferenceResult, payload: ArrayBuffer | null): InterferenceReply {
   const pairs = m.pairs.map((p): PairMesh => {
     const what = (name: string) => `${name} of the overlap of ${p.a} and ${p.b}`;
-    return { a: p.a, b: p.b, volume: p.volume, bbox: p.bbox, positions: floats(payload, p.mesh.positions, what("positions")), normals: floats(payload, p.mesh.normals, what("normals")), indices: uints(payload, p.mesh.indices, what("indices")) };
+    return { a: p.a, b: p.b, volume: p.volume, bbox: p.bbox, positions: xyzWithOrigin(payload, p.mesh.positions, p.mesh.origin, what("positions")), normals: floats(payload, p.mesh.normals, what("normals")), indices: uints(payload, p.mesh.indices, what("indices")) };
   });
   return { kind: "result", bodies: m.bodies, candidates: m.candidates, pairs, touching: m.touching, failed: m.failed, timeMs: m.timeMs };
 }
@@ -176,7 +178,7 @@ export interface InterferenceFacts {
 }
 
 /** A point of the overlap's surface that lies nearest to the middle of its box. */
-function anchorOf(positions: Float32Array, bbox: BoundingBox): [number, number, number] {
+function anchorOf(positions: XyzArray, bbox: BoundingBox): [number, number, number] {
   const cx = (bbox.min.x + bbox.max.x) / 2, cy = (bbox.min.y + bbox.max.y) / 2, cz = (bbox.min.z + bbox.max.z) / 2;
   let best = Infinity;
   let at: [number, number, number] = [cx, cy, cz];

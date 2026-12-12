@@ -365,7 +365,7 @@ test.describe("start values and navigation settings", () => {
     await page.getByTestId("start-orbit-free").click();
 
     // Stored at once, but the open window keeps its own state.
-    expect(await page.evaluate(() => ["startDisplayStyle", "startProjection", "startGrid", "startOrbitMode"].map((k) => localStorage.getItem(`halfcube.settings.${k}`)))).toEqual([
+    await expect.poll(() => ["startDisplayStyle", "startProjection", "startGrid", "startOrbitMode"].map((k) => app.settings.read(`settings.${k}`))).toEqual([
       "wireframeVisible",
       "orthographic",
       "off",
@@ -414,7 +414,7 @@ test.describe("start values and navigation settings", () => {
     await expect(page.getByTestId("input-touchpad")).toHaveAttribute("aria-checked", "true");
     // The description names the gestures of the touchpad.
     await expect(page.getByTestId("input-device-help")).toHaveText("Swipe with two fingers to orbit, with Shift held to pan; pinch to zoom.");
-    expect(await page.evaluate(() => localStorage.getItem("halfcube.settings.inputDevice"))).toBe("touchpad");
+    await expect.poll(() => app.settings.read("settings.inputDevice")).toBe("touchpad");
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
 
@@ -450,7 +450,7 @@ test.describe("start values and navigation settings", () => {
     await expect(toggle).toHaveAttribute("aria-checked", "false");
     await expect(page.getByTestId("setting-orbit-at-pointer")).toContainText("Off");
     expect((await state(page)).atPointer).toBe(false);
-    expect(await page.evaluate(() => localStorage.getItem("halfcube.settings.orbitAtPointer"))).toBe("off");
+    await expect.poll(() => app.settings.read("settings.orbitAtPointer")).toBe("off");
 
     await page.reload();
     await expect(page.getByTestId("settings-dialog")).toBeVisible({ timeout: 60_000 });

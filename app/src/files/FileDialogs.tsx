@@ -84,6 +84,9 @@ function LockDialog({ pending, prompt }: { pending: PendingPrompt; prompt: LockP
   const [now] = useState(() => new Date());
   const unknown = t("files.lock.unknown");
   const since = formatSince(prompt.holder.since, now, language, t) ?? unknown;
+  // Lock files of this version name nobody: only whether it is this user on this computer or someone else (E85).
+  const holderText =
+    prompt.holder.who === "self" ? t("files.lock.self") : prompt.holder.who === "other" ? t("files.lock.other") : (prompt.holder.user ?? unknown);
   const saving = prompt.action === "save";
   return (
     <Dialog
@@ -110,9 +113,15 @@ function LockDialog({ pending, prompt }: { pending: PendingPrompt; prompt: LockP
           <dt className="font-medium text-muted">{t("files.lock.file")}</dt>
           <dd className="mono m-0 text-xs font-medium break-all">{prompt.path}</dd>
           <dt className="font-medium text-muted">{t("files.lock.user")}</dt>
-          <dd className="m-0 font-semibold break-words">{prompt.holder.user ?? unknown}</dd>
-          <dt className="font-medium text-muted">{t("files.lock.host")}</dt>
-          <dd className="m-0 font-semibold break-words">{prompt.holder.host ?? unknown}</dd>
+          <dd className="m-0 font-semibold break-words" data-testid="lock-holder">
+            {holderText}
+          </dd>
+          {prompt.holder.who === "named" || prompt.holder.who === "unknown" ? (
+            <>
+              <dt className="font-medium text-muted">{t("files.lock.host")}</dt>
+              <dd className="m-0 font-semibold break-words">{prompt.holder.host ?? unknown}</dd>
+            </>
+          ) : null}
           <dt className="font-medium text-muted">{t("files.lock.since")}</dt>
           <dd className="m-0 font-semibold">{since}</dd>
         </dl>

@@ -74,7 +74,6 @@ export class CircleTool extends TwoPointTool {
 
 const circle: DrawToolModule<"circle"> = {
   id: "circle",
-  key: "C",
   glyph: "toolCircle",
   draws: true,
   order: 30,

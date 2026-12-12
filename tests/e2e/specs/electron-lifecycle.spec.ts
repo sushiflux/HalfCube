@@ -2,6 +2,7 @@
 // window, and no engine process left when the program ends. Each test starts its own program with its own user data folder.
 import { test as base, expect } from "@playwright/test";
 import { engineChildren, launchElectron, processAlive, type LaunchedElectron } from "../support/electron-app.ts";
+import { readSetting, settingsFileOf } from "../support/settings.ts";
 import { expectedVersionDisplay } from "../support/version.ts";
 
 const test = base.extend<{ program: LaunchedElectron }>({
@@ -51,13 +52,13 @@ test("a second program with its own user data folder starts next to the first an
   await expect(first).toBeVisible({ timeout: 60_000 });
   await first.getByText("Don’t show this at the next start").click();
   await expect(first.getByRole("checkbox")).toBeChecked();
-  expect(await program.page.evaluate(() => localStorage.getItem("halfcube.welcome.hidden"))).toBe("1");
+  await expect.poll(() => readSetting(settingsFileOf(program.userData), "welcome.hidden")).toBe("1");
 
   const other = await launchElectron({ language: "de", colorMode: "dark" });
   try {
     // Its own first-start file: German, and nothing of the first program's stored preferences.
     await expect(other.page.getByRole("dialog", { name: "Sketch first, then build." })).toBeVisible({ timeout: 60_000 });
-    expect(await other.page.evaluate(() => localStorage.getItem("halfcube.welcome.hidden"))).toBeNull();
+    expect(readSetting(settingsFileOf(other.userData), "welcome.hidden")).toBeNull();
     expect(other.userData).not.toBe(program.userData);
     expect(engineChildren(other.pid)).toHaveLength(1);
     expect(engineChildren(program.pid)).toHaveLength(1);

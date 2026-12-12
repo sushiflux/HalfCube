@@ -5,7 +5,8 @@
 import { resolveBodiesTarget } from "../../document/analysis-resolve.ts";
 import type { MeshFaceGroupsResult } from "../../engine/generated/protocol.ts";
 import type { BodyView } from "../../model/index.ts";
-import { floats, uints } from "../../model/payload.ts";
+import { floats, uints, xyzWithOrigin } from "../../model/payload.ts";
+import type { XyzArray } from "../../viewport/render-origin.ts";
 import { GROUP_SERIES } from "../../theme/group-colours.ts";
 import { numberPlaces, numberTriangles } from "../../viewport/analysis-groups.ts";
 import type { AnalysisNumber, AnalysisSurface } from "../../viewport/types.ts";
@@ -26,7 +27,7 @@ export interface MeshGroups {
   /** Per triangle of the body. */
   readonly groups: Uint32Array;
   readonly areas: Float32Array;
-  readonly labelPoints: Float32Array;
+  readonly labelPoints: XyzArray;
   readonly labelNormals: Float32Array;
 }
 
@@ -52,7 +53,7 @@ export function meshGroups(m: MeshFaceGroupsResult, payload: ArrayBuffer | null)
     meshKey: m.meshKey,
     groups: uints(payload, m.groups, what("groups")),
     areas: floats(payload, m.areas, what("areas")),
-    labelPoints: floats(payload, m.labelPoints, what("label points")),
+    labelPoints: xyzWithOrigin(payload, m.labelPoints, m.labelOrigin, what("label points")),
     labelNormals: floats(payload, m.labelNormals, what("label normals")),
   };
   if (out.groups.length !== m.triangleCount || out.areas.length !== m.groupCount || out.labelPoints.length !== 3 * m.groupCount || out.labelNormals.length !== 3 * m.groupCount)

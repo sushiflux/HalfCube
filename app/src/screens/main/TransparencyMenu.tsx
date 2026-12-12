@@ -14,6 +14,7 @@ import { Glyph } from "../../ui/Glyph.tsx";
 import { nextMenuIndex } from "../../ui/menu-keys.ts";
 import { RangeSlider } from "../../ui/RangeSlider.tsx";
 import { noteFor, percentText, placeMenu, sliderKey, startValueFromMixed, type MenuPlacement, type NamedValue } from "./transparency-model.ts";
+import { isHtmlElement, useHostWindow } from "../../ui/host-window.tsx";
 
 export interface TransparencyMenuProps {
   /** Window coordinates the menu opens at. */
@@ -45,6 +46,7 @@ function ExtraEntries({ render, done }: { render: (done: () => void) => ReactNod
 }
 
 export function TransparencyMenu({ at, summary, values, name, target, componentName, onPreview, onClose, extra }: TransparencyMenuProps) {
+  const host = useHostWindow();
   const t = useT();
   const rootEl = useRef<HTMLDivElement>(null);
   const subEl = useRef<HTMLDivElement>(null);
@@ -73,9 +75,9 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
     const root = rootEl.current;
     const sub = subEl.current;
     if (!root || !sub) return;
-    setPlace(placeMenu(atRef.current, { width: root.offsetWidth, height: root.offsetHeight }, { width: sub.offsetWidth, height: sub.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }));
+    setPlace(placeMenu(atRef.current, { width: root.offsetWidth, height: root.offsetHeight }, { width: sub.offsetWidth, height: sub.offsetHeight }, { width: host.innerWidth, height: host.innerHeight }));
     // The position is read once when the menu opens; it follows nothing afterwards (a scroll or a resize closes it).
-  }, []);
+  }, [host]);
   useEffect(() => {
     if (place) slider.current?.focus();
   }, [place]);
@@ -113,21 +115,21 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
       event.stopPropagation();
       finish(false);
     };
-    document.addEventListener("keydown", onEscape, true);
-    document.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("resize", onResizeOrScroll);
-    document.addEventListener("scroll", onResizeOrScroll, true);
+    host.document.addEventListener("keydown", onEscape, true);
+    host.document.addEventListener("pointerdown", onPointerDown, true);
+    host.addEventListener("resize", onResizeOrScroll);
+    host.document.addEventListener("scroll", onResizeOrScroll, true);
     return () => {
-      document.removeEventListener("keydown", onEscape, true);
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("resize", onResizeOrScroll);
-      document.removeEventListener("scroll", onResizeOrScroll, true);
+      host.document.removeEventListener("keydown", onEscape, true);
+      host.document.removeEventListener("pointerdown", onPointerDown, true);
+      host.removeEventListener("resize", onResizeOrScroll);
+      host.document.removeEventListener("scroll", onResizeOrScroll, true);
     };
-  }, [finish]);
+  }, [finish, host]);
   const done = useCallback(() => finish(true), [finish]);
   const extraItems = () => Array.from(rootEl.current?.querySelectorAll<HTMLElement>("[data-edit-item]") ?? []);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    const onExtra = event.target instanceof HTMLElement && event.target.hasAttribute("data-edit-item");
+    const onExtra = isHtmlElement(event.target) && event.target.hasAttribute("data-edit-item");
     if (onExtra && (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Home" || event.key === "End")) {
       // The editing entries below the entry are a list of their own: the arrows move through it.
       event.preventDefault();
@@ -137,7 +139,7 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
       if (next !== null) items[next]?.focus();
       return;
     }
-    if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement && event.target !== entry.current)) {
+    if (event.key === "Enter" && !(isHtmlElement(event.target) && event.target.localName === "button" && event.target !== entry.current)) {
       // Enter on a quick step is its own click; everywhere else it takes the value and closes.
       event.preventDefault();
       event.stopPropagation();
@@ -147,7 +149,7 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
       // The focus stays in the menu: the entry, the slider and the quick steps in a ring.
       event.preventDefault();
       const order = [entry.current, slider.current, ...quick.current, ...extraItems()];
-      const at = order.findIndex((el) => el === document.activeElement);
+      const at = order.findIndex((el) => el === host.document.activeElement);
       const next = order[(at + (event.shiftKey ? order.length - 1 : 1)) % order.length];
       next?.focus();
     } else if (event.target === entry.current && (event.key === "ArrowRight" || event.key === "ArrowDown")) {
@@ -275,6 +277,6 @@ export function TransparencyMenu({ at, summary, values, name, target, componentN
         </div>
       </div>
     </>,
-    document.body,
+    host.document.body,
   );
 }

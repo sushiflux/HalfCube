@@ -1,0 +1,94 @@
+// The fixed list of program settings the page may store, and the shape of a stored value. Shared by the page, the preload script and
+// the Electron main process: the main process refuses every key that is not listed here, so the page can never write anything else
+// into the settings file. Kept free of imports except other import-free checks (the panel arrangement), because the preload bundle and the
+// main process include it.
+//
+// A new setting needs its key here. tests/unit/prefs/setting-keys.test.ts fails while a key the page uses is missing (or a key here
+// is no longer used), so the list cannot drift from the stores that read and write it.
+
+import { isPanelLayoutText, MAX_PANEL_LAYOUT_LENGTH } from "../screens/main/panels/panel-layout-schema.ts";
+import { COMMAND_RECENTS_KEY, isRecentsText, MAX_RECENTS_LENGTH } from "../screens/main/search/recents-schema.ts";
+import { isKeyOverridesText, isKeyPresetText, KEY_OVERRIDES_KEY, KEY_PRESET_KEY, MAX_KEY_OVERRIDES_LENGTH } from "../keys/keymap-schema.ts";
+import { isLineStylesText, LINE_STYLES_KEYS, MAX_LINE_STYLES_LENGTH } from "./line-styles-schema.ts";
+
+export { COMMAND_RECENTS_KEY, KEY_OVERRIDES_KEY, KEY_PRESET_KEY };
+
+/** The key of the arrangement of the movable panels (screens/main/panels/): a JSON text, checked by its own rule (see isSettingValue). */
+export const PANEL_LAYOUT_KEY = "panels.layout";
+
+/**
+ * Keys outside the settings dialog: colour theme, light or dark, language, welcome screen, update bookkeeping, the arrangement of the panels
+ * (changed in the work area by moving them; reset in the settings dialog), the list of recently used commands of the command search, and the
+ * user's own line styles per colour theme and mode (set on the page "Darstellung → Linien" of the settings dialog; stored as their own keys
+ * "lines.<theme>.<mode>" because each holds a JSON text with its own rule, see line-styles-schema.ts), and the key map of the page "Tastatur" (the
+ * preset and the own changes on top of it, each with its own rule, see keys/keymap-schema.ts).
+ */
+const OTHER_KEYS = ["language", "theme.key", "theme.mode", "welcome.hidden", "updates.lastCheckAt", "updates.lastShownId", PANEL_LAYOUT_KEY, COMMAND_RECENTS_KEY, ...LINE_STYLES_KEYS, KEY_PRESET_KEY, KEY_OVERRIDES_KEY] as const;
+
+/** The keys of the settings dialog (prefs/settings.ts and prefs/graphics-settings.ts), stored as `settings.<key>`. */
+const DIALOG_KEYS = [
+  "timelineLabels",
+  "axisLabels",
+  "wheelZoom",
+  "sketchFill",
+  "sketchColour",
+  "fieldLook",
+  "measureLook",
+  "sketchAutoOnFinish",
+  "updateCheck",
+  "inputDevice",
+  "orbitAtPointer",
+  "startDisplayStyle",
+  "startProjection",
+  "startOrbitMode",
+  "startGrid",
+  "displayAccuracy",
+  "graphicsQuality",
+  "graphicsBase",
+  "graphicsToneMapping",
+  "graphicsGroundShadow",
+  "graphicsShadowMapSize",
+  "graphicsEnvironment",
+  "graphicsResolutionScale",
+  "graphicsRestSamples",
+  "graphicsAmbientOcclusion",
+  "graphicsReflections",
+] as const;
+
+/** Every key a stored setting may have. */
+export const SETTING_KEYS: readonly string[] = Object.freeze([...OTHER_KEYS, ...DIALOG_KEYS.map((k) => `settings.${k}`)]);
+
+const KEY_SET: ReadonlySet<string> = new Set(SETTING_KEYS);
+
+/** Longest stored value in UTF-16 code units. Today's values are a few characters (an ISO time is the longest); the limit leaves room. */
+export const MAX_SETTING_VALUE_LENGTH = 1024;
+
+/** Keys whose value has a rule of its own instead of the plain short text: the rule includes the length limit of that key. */
+const VALUE_RULES: Readonly<Record<string, { maxLength: number; valid: (value: string) => boolean }>> = {
+  [PANEL_LAYOUT_KEY]: { maxLength: MAX_PANEL_LAYOUT_LENGTH, valid: isPanelLayoutText },
+  [COMMAND_RECENTS_KEY]: { maxLength: MAX_RECENTS_LENGTH, valid: isRecentsText },
+  ...Object.fromEntries(LINE_STYLES_KEYS.map((key) => [key, { maxLength: MAX_LINE_STYLES_LENGTH, valid: isLineStylesText }])),
+  [KEY_PRESET_KEY]: { maxLength: 16, valid: isKeyPresetText },
+  [KEY_OVERRIDES_KEY]: { maxLength: MAX_KEY_OVERRIDES_LENGTH, valid: isKeyOverridesText },
+};
+
+/** Most entries one request may carry: every key once. */
+export const MAX_SETTING_ENTRIES = SETTING_KEYS.length;
+
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+
+export function isSettingKey(key: unknown): key is string {
+  return typeof key === "string" && KEY_SET.has(key);
+}
+
+/**
+ * A stored value is a short text without control characters; what it means is checked by the store that reads it. A key with a rule of its
+ * own (the panel arrangement, the recently used commands, the line styles, the key map) takes only a value that passes that rule, up to that key's own length limit.
+ */
+export function isSettingValue(value: unknown, key: string): value is string {
+  if (typeof value !== "string" || value.length === 0 || CONTROL.test(value)) return false;
+  const rule = Object.hasOwn(VALUE_RULES, key) ? VALUE_RULES[key] : undefined;
+  if (rule) return value.length <= rule.maxLength && rule.valid(value);
+  return value.length <= MAX_SETTING_VALUE_LENGTH;
+}

@@ -13,6 +13,7 @@ import { isRepeatableTool } from "../../../app/src/screens/sketch/tools.ts";
 import type { Notice, Pointer, Tool, ToolContext } from "../../../app/src/screens/sketch/tool.ts";
 import type { SketchHit } from "../../../app/src/viewport/sketch/types.ts";
 import { FakeEditor, PX_PER_MM } from "./fakes.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 const pointer = (u: number, v: number, hit: SketchHit | null = null, shift = false): Pointer => ({ x: u * PX_PER_MM, y: -v * PX_PER_MM, at: [u, v], hit, shift });
 const onLine = (id: string, u: number, v: number): SketchHit => ({ kind: "line", id, u, v });
@@ -105,7 +106,7 @@ describe("the three tool modules", () => {
     expect(breakModule.toolbar.button).toBeUndefined();
     for (const id of ["trim", "extend", "break"] as const) {
       expect(isRepeatableTool(id)).toBe(true);
-      expect(drawToolOf(id)!.key).toBeUndefined();
+      expect(PRESETS.standard[`sketch:${id}`]).toBeUndefined();
     }
   });
 });

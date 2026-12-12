@@ -1,12 +1,13 @@
-// The registry of the sketch tools: every module in screens/sketch/draw, modify and constraints is found, the keys are unique and unchanged, the order of
-// the toolbar is kept, and an unknown id is refused cleanly.
+// The registry of the sketch tools: every module in screens/sketch/draw, modify and constraints is found, the keys of the key map start their tools, the
+// order of the toolbar is kept, and an unknown id is refused cleanly.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildDrawRegistry, drawToolOf, drawTools } from "../../../app/src/screens/sketch/draw-registry.ts";
 import { SketchSession } from "../../../app/src/screens/sketch/session.ts";
 import type { DrawToolModule, ToolContext, ToolId } from "../../../app/src/screens/sketch/tool.ts";
-import { createTool, drawToolGlyph, snapsToFractions, toolKeys } from "../../../app/src/screens/sketch/tools.ts";
+import { createTool, drawToolGlyph, sketchToolKeyLabel, snapsToFractions } from "../../../app/src/screens/sketch/tools.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 import { FakeEditor, FakeLayer } from "./fakes.ts";
 
 // The tools of the folders: "draw" (Erstellen, Bemaßen), "modify" (Ändern), "constraints" (Abhängigkeiten) and "project/tools" (Projizieren,
@@ -18,8 +19,7 @@ const filesOnDisk = folders
   .map((f) => f.slice(0, -3))
   .sort();
 
-const stub = (id: string, key: string | undefined, order = 0): DrawToolModule =>
-  ({ id, ...(key !== undefined ? { key } : {}), glyph: "toolLine", draws: true, order, repeatable: true, create: () => ({}) }) as unknown as DrawToolModule;
+const stub = (id: string, order = 0): DrawToolModule => ({ id, glyph: "toolLine", draws: true, order, repeatable: true, create: () => ({}) }) as unknown as DrawToolModule;
 
 let session: SketchSession;
 
@@ -48,11 +48,10 @@ describe("sketch tool registry", () => {
     expect(drawTools.map((m) => m.id).filter((id) => wanted.includes(id))).toEqual(wanted);
   });
 
-  it("keeps the keys L, R, C and D, and every key is one unique upper-case letter or digit", () => {
-    expect(toolKeys).toMatchObject({ line: "L", rectangle: "R", circle: "C", dimension: "D" });
-    const keys = Object.values(toolKeys);
-    expect(new Set(keys).size).toBe(keys.length);
-    for (const k of keys) expect(k).toMatch(/^[A-Z0-9]$/);
+  it("keeps the keys L, R, C and D (the HalfCube preset of the key map), shown in the tooltips", () => {
+    expect([sketchToolKeyLabel("line"), sketchToolKeyLabel("rectangle"), sketchToolKeyLabel("circle"), sketchToolKeyLabel("dimension")]).toEqual(["L", "R", "C", "D"]);
+    // Every sketch key of a preset names a registered tool.
+    for (const preset of Object.values(PRESETS)) for (const id of Object.keys(preset).filter((k) => k.startsWith("sketch:"))) expect([id, drawToolOf(id.slice(7)) !== undefined]).toEqual([id, true]);
   });
 
   it("gives the drawing tools their symbol and snap points, and the dimension tool neither", () => {
@@ -68,9 +67,10 @@ describe("sketch tool registry", () => {
       session.setTool("select");
       session.setTool(m.id);
       expect([m.id, session.getState().tool]).toEqual([m.id, m.id]);
-      if (m.key === undefined) continue;
+      const key = PRESETS.standard[`sketch:${m.id}`];
+      if (key === undefined) continue;
       session.setTool("select");
-      expect([m.id, press(m.key.toLowerCase())]).toEqual([m.id, true]);
+      expect([m.id, press(key.toLowerCase())]).toEqual([m.id, true]);
       expect([m.id, session.getState().tool]).toEqual([m.id, m.id]);
     }
   });
@@ -81,16 +81,13 @@ describe("sketch tool registry", () => {
     expect(() => createTool("nope" as ToolId, {} as ToolContext)).toThrow('Unknown sketch tool "nope".');
   });
 
-  it("refuses a tool id or a key used twice, and a key that is not one upper-case letter or digit", () => {
-    expect(() => buildDrawRegistry([stub("a", "A"), stub("a", "B")])).toThrow(/"a" is registered twice/);
-    expect(() => buildDrawRegistry([stub("a", "A"), stub("b", "A")])).toThrow(/"a" and "b" both use the key A/);
-    expect(() => buildDrawRegistry([stub("a", "l")])).toThrow(/must be one upper-case letter or digit/);
-    expect(() => buildDrawRegistry([stub("a", "LL")])).toThrow(/must be one upper-case letter or digit/);
-    expect(() => buildDrawRegistry([stub("a", undefined), stub("b", undefined)])).not.toThrow();
+  it("refuses a tool id used twice", () => {
+    expect(() => buildDrawRegistry([stub("a"), stub("a")])).toThrow(/"a" is registered twice/);
+    expect(() => buildDrawRegistry([stub("a"), stub("b")])).not.toThrow();
   });
 
   it("sorts by order and then by id, whatever order the files were found in", () => {
-    const ids = buildDrawRegistry([stub("c", "C", 5), stub("b", "B", 5), stub("a", "A", 9), stub("z", "Z", 1)]).map((m) => m.id);
+    const ids = buildDrawRegistry([stub("c", 5), stub("b", 5), stub("a", 9), stub("z", 1)]).map((m) => m.id);
     expect(ids).toEqual(["z", "b", "c", "a"]);
   });
 });

@@ -10,6 +10,7 @@ import extrudeStep from "../../../app/src/steps/extrude/index.ts";
 import { allSteps } from "../../../app/src/steps/registry.ts";
 import sketchStep from "../../../app/src/steps/sketch/index.ts";
 import type { StepCommandUi } from "../../../app/src/steps/ui-types.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 const german: Translate = (key, params) => formatMessage(lookup(catalogues.de, key), params);
 const english: Translate = (key, params) => formatMessage(lookup(catalogues.en, key), params);
@@ -214,7 +215,10 @@ describe("the register", () => {
         expect(`${v.label} ${v.tip ?? ""}`).not.toMatch(/\{\w+\}/);
       }
     }
-    expect(toolViews("body", context()).find((v) => v.id === "extrude")?.tip).toContain("(E)");
+    // The key comes from the key map and ends the tooltip ("… · Taste E"); a tool without a key has none.
+    const extrude = toolViews("body", context()).find((v) => v.id === "extrude");
+    expect([extrude?.key, extrude?.tip?.endsWith(" · Taste E")]).toEqual(["E", true]);
+    expect(toolViews("body", context()).find((v) => v.id === "hole")?.key).toBeUndefined();
   });
 
   it("refuses an id used twice, a group the tab does not have and a module that exports no tool, naming it", () => {
@@ -543,7 +547,7 @@ describe("the sketch tab", () => {
     expect(grouped.menu.map((v) => v.id)).toEqual(modules.slice(8).map((m) => m.id));
     for (const m of modules) {
       // Normal pointer (draws nothing), started again with the space bar, no key of its own (F13).
-      expect([m.id, m.draws, m.repeatable, m.key]).toEqual([m.id, false, true, undefined]);
+      expect([m.id, m.draws, m.repeatable, PRESETS.standard[`sketch:${m.id}`]]).toEqual([m.id, false, true, undefined]);
     }
     expect(Object.fromEntries(modules.map((m) => [m.id, m.glyph]))).toMatchObject({
       coincident: "cCoincident",

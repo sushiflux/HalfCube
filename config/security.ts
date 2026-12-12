@@ -10,14 +10,17 @@ export const isolationHeaders = {
   "Cross-Origin-Resource-Policy": "same-origin",
 } as const;
 
-/** Strict policy for built bundles: own origin only, no WebAssembly, no workers, no inline scripts or styles. */
+/**
+ * Strict policy for built bundles: own origin only, no WebAssembly, no inline scripts or styles. Workers only from the bundle's own
+ * scripts (the 3D view finds the outlines of large bodies in one, viewport/silhouette-jobs.ts); never from blob: or data: URLs.
+ */
 export const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "worker-src 'none'",
+  "worker-src 'self'",
   "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",

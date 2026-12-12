@@ -34,7 +34,7 @@ function payloadOfTriangle(): { buffer: ArrayBuffer; message: SurfaceCurvatureRe
     accuracy: "fine",
     faces: [{ name: "f2:start", surface: "plane", triangleStart: 0, triangleCount: 1, vertexStart: 0, vertexCount: 3, estimatedVertices: 0 }],
     missingFaces: ["f9"],
-    mesh: { vertexCount: 3, triangleCount: 1, positions: refs[0]!, normals: refs[1]!, k1: refs[2]!, k2: refs[3]!, indices: refs[4]!, triangleFace: refs[5]! },
+    mesh: { vertexCount: 3, triangleCount: 1, origin: { x: 0, y: 0, z: 0 }, positions: refs[0]!, normals: refs[1]!, k1: refs[2]!, k2: refs[3]!, indices: refs[4]!, triangleFace: refs[5]! },
     meshMs: 1,
     timeMs: 2,
   };
@@ -74,7 +74,7 @@ describe("the typed arrays of an answer", () => {
       totalLength: 1,
       curves: [],
       missing: [{ body: "b1", edge: "gone" }],
-      samples: { sampleCount: 2, points: ref(0, 24), directions: ref(24, 24), curvature: ref(48, 8) },
+      samples: { sampleCount: 2, origin: { x: 0, y: 0, z: 0 }, points: ref(0, 24), directions: ref(24, 24), curvature: ref(48, 8) },
       timeMs: 1,
     };
     const a = combAnalysis(message, buffer);

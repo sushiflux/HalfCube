@@ -4,6 +4,7 @@ import { cameraBasis, isOrthographic, pixelsPerWorldAt, type Lens, type ViewStat
 import { boundsCorners, boundsOfPositions, dot, emptyBounds, isEmptyBounds, sub, unionBounds, type Bounds, type Vec3 } from "./math.ts";
 import type { LineKind } from "./style.ts";
 import type { BodyData, BodyEdges, PlaneFrame, PlaneId, SketchData, SketchGeometry, Vec2 } from "./types.ts";
+import { xyzFor, xyzLike, type XyzArray } from "./render-origin.ts";
 
 // --- planes -----------------------------------------------------------------------------------------------------
 
@@ -117,8 +118,8 @@ export function entityPolyline(g: SketchGeometry, pxPerMm?: number): Vec2[] {
 
 /** Line segments for the line renderer. Six floats per segment; dash distances restart at every polyline. */
 export interface SegmentBuffers {
-  /** x0 y0 z0 x1 y1 z1 per segment. */
-  positions: Float32Array;
+  /** x0 y0 z0 x1 y1 z1 per segment, world mm: float64 when a point lies far from the origin (render-origin.ts XyzArray). */
+  positions: XyzArray;
   /** Length along its polyline at the start and at the end of each segment, mm: the dash phase. */
   distanceStart: Float32Array;
   distanceEnd: Float32Array;
@@ -135,8 +136,12 @@ export interface Polyline {
 
 export function buildSegments(polylines: readonly Polyline[]): SegmentBuffers {
   let count = 0;
-  for (const p of polylines) count += Math.max(0, p.points.length - 1);
-  const positions = new Float32Array(count * 6);
+  let reach = 0;
+  for (const p of polylines) {
+    count += Math.max(0, p.points.length - 1);
+    for (const q of p.points) reach = Math.max(reach, Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2]));
+  }
+  const positions = xyzFor(count * 6, reach);
   const distanceStart = new Float32Array(count);
   const distanceEnd = new Float32Array(count);
   const owners = new Uint32Array(count);
@@ -203,13 +208,15 @@ export function bodyEdgeSegments(edges: BodyEdges): SegmentBuffers {
 }
 
 /** Positions of the segments of one owner only (an edge or a sketch entity), for its highlight. */
-export function segmentsOfOwner(buffers: SegmentBuffers, owner: number): Float32Array {
+export function segmentsOfOwner(buffers: SegmentBuffers, owner: number): XyzArray {
   const picked: number[] = [];
   for (let s = 0; s < buffers.segmentCount; s++) {
     if (buffers.owners[s] !== owner) continue;
     for (let k = 0; k < 6; k++) picked.push(buffers.positions[s * 6 + k]!);
   }
-  return Float32Array.from(picked);
+  const out = xyzLike(buffers.positions, picked.length);
+  out.set(picked);
+  return out;
 }
 
 export function segmentBounds(buffers: SegmentBuffers): Bounds {
@@ -238,8 +245,9 @@ export function buildFaceIndex(faceIds: ArrayLike<number>): Map<number, Uint32Ar
 }
 
 /** A non-indexed copy of the given triangles (positions and normals), for drawing a highlight over a face. */
-export function copyTriangles(body: Pick<BodyData, "positions" | "normals" | "indices">, triangles: Uint32Array): { positions: Float32Array; normals: Float32Array } {
-  const positions = new Float32Array(triangles.length * 9);
+export function copyTriangles(body: Pick<BodyData, "positions" | "normals" | "indices">, triangles: Uint32Array): { positions: XyzArray; normals: Float32Array } {
+  // The copy keeps the precision of the body: float64 model coordinates stay float64 (render-origin.ts).
+  const positions = xyzLike(body.positions, triangles.length * 9);
   const normals = new Float32Array(triangles.length * 9);
   for (let i = 0; i < triangles.length; i++) {
     for (let k = 0; k < 3; k++) {

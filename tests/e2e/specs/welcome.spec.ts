@@ -2,7 +2,7 @@
 // info dialog is our own dialog, Esc closes the top-most dialog only.
 import { expect, test } from "../support/fixtures.ts";
 
-const WELCOME_STORAGE_KEY = "halfcube.welcome.hidden";
+const WELCOME_STORAGE_KEY = "welcome.hidden";
 
 test.describe("welcome screen", () => {
   test("appears on the first start, after the loading screen; no native dialogs are used", async ({ app }) => {
@@ -34,7 +34,7 @@ test.describe("welcome screen", () => {
     // The real input is visually hidden (the drawn box is the control): click what a user sees, the label.
     await welcome.getByText("Don’t show this at the next start").click();
     await expect(checkbox).toBeChecked();
-    expect(await page.evaluate((key) => localStorage.getItem(key), WELCOME_STORAGE_KEY)).toBe("1");
+    await expect.poll(() => app.settings.read(WELCOME_STORAGE_KEY)).toBe("1");
 
     // Reload: the loading screen runs again, afterwards the welcome screen must stay away.
     await page.reload();
@@ -44,7 +44,7 @@ test.describe("welcome screen", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // Un-ticking is remembered too: the welcome screen is back at the next start, with the box unticked.
-    await page.evaluate((key) => localStorage.removeItem(key), WELCOME_STORAGE_KEY);
+    app.settings.remove(WELCOME_STORAGE_KEY);
     await page.reload();
     const again = page.getByRole("dialog", { name: "Sketch first, then build." });
     await expect(again).toBeVisible({ timeout: 60_000 });
@@ -58,10 +58,10 @@ test.describe("welcome screen", () => {
     const checkbox = welcome.getByRole("checkbox");
     await welcome.getByText("Don’t show this at the next start").click();
     await expect(checkbox).toBeChecked();
-    expect(await page.evaluate((key) => localStorage.getItem(key), WELCOME_STORAGE_KEY)).toBe("1");
+    await expect.poll(() => app.settings.read(WELCOME_STORAGE_KEY)).toBe("1");
     await welcome.getByText("Don’t show this at the next start").click();
     await expect(checkbox).not.toBeChecked();
-    expect(await page.evaluate((key) => localStorage.getItem(key), WELCOME_STORAGE_KEY)).toBeNull();
+    await expect.poll(() => app.settings.read(WELCOME_STORAGE_KEY)).toBeNull();
   });
 
   test("'Open a project' shows our own 'not available' dialog; Esc closes it first, then the welcome screen", async ({ app }) => {

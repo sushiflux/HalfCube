@@ -1,19 +1,22 @@
 // The "Info" tab of "About HalfCube": the early-access note, the licence in short, the links, the one line that names the
 // LGPL components with their copyright (LGPL-2.1 section 6: the program shows a copyright notice, so it carries theirs too),
-// and the technical details with "Copy version".
+// and the technical details with "Copy version". When the engine runs with less protection than an AppContainer gives
+// (sandbox-view.ts), a note under the early-access note says what that means and what to do; the status bar links here.
 import { useCallback } from "react";
 import { useI18n } from "../i18n/runtime.ts";
 import { getDesktopBridge } from "../platform.ts";
 import { Button } from "../ui/Button.tsx";
 import { CopyButton } from "../ui/CopyButton.tsx";
 import { ExternalLink } from "../ui/ExternalLink.tsx";
-import { IconCube, IconFileText, IconGithub, IconExternal, IconSparkles } from "../ui/icons.tsx";
+import { IconFileText, IconGithub, IconExternal, IconSparkles } from "../ui/icons.tsx";
+import { Glyph } from "../ui/Glyph.tsx";
 import { openFeatures, openNews } from "../updates/actions.ts";
 import { useUpdates } from "../updates/controller.ts";
 import { LinkButton, UpdateSlot } from "../updates/UpdateSlot.tsx";
 import { isSupported } from "../updates/view-model.ts";
 import { currentVersion } from "../version.ts";
 import { kernelVersion, lgplItems, lgplLibraries, LICENCE_ITEM, NOTICE_ITEM, REPOSITORY_URL } from "./catalogue.ts";
+import { sandboxLabel, sandboxWeakText, useSandboxLevel } from "./sandbox-view.ts";
 import { aboutStore } from "./state.ts";
 import type { LicenceItem } from "./types.ts";
 import { versionReport } from "./version-report.ts";
@@ -23,7 +26,10 @@ export function AboutInfo({ items }: { items: readonly LicenceItem[] }) {
   const display = currentVersion().display;
   const electron = getDesktopBridge()?.versions.electron || null;
   const kernel = kernelVersion(items);
-  const getText = useCallback(() => versionReport(display, electron, kernel), [display, electron, kernel]);
+  const sandbox = useSandboxLevel();
+  const sandboxLevel = sandbox?.level ?? null;
+  const getText = useCallback(() => versionReport(display, electron, kernel, sandboxLevel), [display, electron, kernel, sandboxLevel]);
+  const weakText = sandbox ? sandboxWeakText(t, sandbox) : null;
   const lgpl = lgplItems(items).length > 0 ? lgplLibraries(items, t("about.lgplAnd")) : "";
   const hasSlot = isSupported(useUpdates().state);
 
@@ -41,6 +47,24 @@ export function AboutInfo({ items }: { items: readonly LicenceItem[] }) {
         <span className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" aria-hidden="true" />
         {t("about.earlyText")}
       </div>
+
+      {weakText ? (
+        <section
+          aria-labelledby="about-sandbox-title"
+          data-testid="about-sandbox-notice"
+          className="relative mt-4 overflow-hidden rounded-card border border-line bg-surface-2 py-3 pr-3.5 pl-4 text-[13px]"
+        >
+          <span className="absolute top-0 bottom-0 left-0 w-[3px] bg-warning" aria-hidden="true" />
+          <h3 id="about-sandbox-title" className="flex items-center gap-1.5 text-[13px] font-semibold">
+            <span className="inline-flex text-[15px] text-warning" aria-hidden="true">
+              <Glyph name="warning" />
+            </span>
+            {t("about.sandboxWeakTitle")}
+          </h3>
+          <p className="selectable mt-1">{weakText}</p>
+          <p className="selectable mt-1.5">{t("about.sandboxWeakTodo")}</p>
+        </section>
+      ) : null}
 
       <section className="mt-4" aria-labelledby="about-licence-title">
         <h3 id="about-licence-title" className="mb-1.5 text-[13px] font-semibold">
@@ -113,6 +137,19 @@ export function AboutInfo({ items }: { items: readonly LicenceItem[] }) {
               </dd>
             </>
           ) : null}
+          {sandbox ? (
+            <>
+              <dt className="text-muted">{t("about.techSandbox")}</dt>
+              <dd className="m-0 inline-flex items-center gap-1.5" data-testid="about-sandbox" data-level={sandbox.level}>
+                {sandbox.contained ? null : (
+                  <span className="inline-flex text-[14px] text-warning" aria-hidden="true">
+                    <Glyph name="warning" />
+                  </span>
+                )}
+                <span className={sandbox.contained ? undefined : "font-semibold"}>{sandboxLabel(t, sandbox)}</span>
+              </dd>
+            </>
+          ) : null}
         </dl>
         <div className="mt-1.5 -ml-2 flex flex-wrap items-center gap-x-3">
           <span data-testid="about-copy-version">
@@ -123,7 +160,7 @@ export function AboutInfo({ items }: { items: readonly LicenceItem[] }) {
               <LinkButton onClick={openNews} icon={<IconSparkles />} testId="update-news-link">
                 {t("updates.showNews")}
               </LinkButton>
-              <LinkButton onClick={openFeatures} icon={<IconCube />} testId="about-features-link">
+              <LinkButton onClick={openFeatures} icon={<Glyph name="component" strokeWidth={1.8} />} testId="about-features-link">
                 {t("features.link")}
               </LinkButton>
             </>

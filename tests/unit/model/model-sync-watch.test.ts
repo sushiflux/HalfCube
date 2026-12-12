@@ -176,6 +176,35 @@ describe("ModelSync and hanging work", () => {
     sync.dispose();
   });
 
+  it("tells a refused state again when it comes back after another state was computed (undo, redo): the user always gets the message", async () => {
+    const f = watchLink();
+    const store = new DocumentStore(document(rectangle(3)));
+    const sync = new ModelSync(f.link, store);
+    const events: ModelEngineEvent[] = [];
+    sync.onEngineEvent((e) => events.push(e));
+    f.ok(0);
+    await flush();
+    store.commit(renamed("A"));
+    f.sent[1]!.reject(refusedError(f.sent[1]!.command));
+    await flush();
+    expect(events).toHaveLength(1);
+    // The state before is computed fine ...
+    store.undo();
+    await flush();
+    expect(f.sent).toHaveLength(3);
+    f.ok(2);
+    await flush();
+    // ... and the refused change once more: refused again, and told again (before, this came without any message).
+    store.redo();
+    await flush();
+    expect(f.sent).toHaveLength(4);
+    f.sent[3]!.reject(refusedError(f.sent[3]!.command));
+    await flush();
+    expect(events).toHaveLength(2);
+    expect(events[1]).toMatchObject({ kind: "refused", context: "model" });
+    sync.dispose();
+  });
+
   it("refusalFor names a locked document before it is put into the window", () => {
     const f = watchLink();
     const store = new DocumentStore(document(rectangle(3)));

@@ -1,5 +1,7 @@
 #include "inspect/sight.hpp"
 
+#include "model/local_points.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -749,6 +751,7 @@ private:
         std::unordered_map<std::uint64_t, std::uint32_t> written;
         written.reserve(mesh_.vertexPoint.size());
         std::vector<Corners> triangles;
+        model::LocalPoints points;  // in 64-bit floats until they go out relative to their origin
         for (std::size_t i = 0; i < pieces_.size(); ++i) {
             if (i % (16 * kCancelEvery) == 0) throwIfCancelled(cancelled_, what_);
             Piece& piece = pieces_[i];
@@ -774,14 +777,14 @@ private:
                         const double length = mixed.Modulus();
                         if (length > 1e-6) normal = mixed / length;
                     }
-                    for (int c = 1; c <= 3; ++c) {
-                        out.positions.push_back(static_cast<float>(world_[p].Coord(c)));
-                        out.normals.push_back(static_cast<float>(normal.Coord(c)));
-                    }
+                    points.add(world_[p].X(), world_[p].Y(), world_[p].Z());
+                    for (int c = 1; c <= 3; ++c) out.normals.push_back(static_cast<float>(normal.Coord(c)));
                     out.free.push_back(piece.free ? 1 : 0);
                 }
             }
         }
+        out.origin = points.origin();
+        out.positions = points.relativeTo(out.origin);
         return out;
     }
 

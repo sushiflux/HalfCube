@@ -31,7 +31,7 @@ function answer(revision: number, purpose: "commit" | "preview", given: readonly
   };
   const bodies = given.map(({ id, key, triangles = 1, held }) => {
     const n = triangles * 3;
-    const counts = { vertexCount: n, triangleCount: triangles, edgePointCount: 0 };
+    const counts = { vertexCount: n, triangleCount: triangles, edgePointCount: 0, origin: { x: 0, y: 0, z: 0 } };
     const mesh = held ? { ...counts, positions: NONE, normals: NONE, indices: NONE, triangleFace: NONE, edgePoints: NONE, held: true } : { ...counts, positions: part(n * 12), normals: part(n * 12), indices: part(n * 4), triangleFace: part(triangles * 4), edgePoints: NONE };
     return { bodyId: id, featureId: "f1", meshKey: key, preview: false, volume: 1, area: 1, bbox: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } }, faces: [], edges: [], mesh };
   });

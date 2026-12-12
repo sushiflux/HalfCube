@@ -7,6 +7,7 @@
 import type { SegmentBuffers } from "./geometry.ts";
 import { add, boundsCenter, cross, dot, isEmptyBounds, normalize, scale, sub, type Bounds, type Vec3 } from "./math.ts";
 import { fillOutline } from "./section-cap.ts";
+import { xyzFrom, xyzLike, type XyzArray } from "./render-origin.ts";
 import type { AnalysisSection, BodyData, Triangle } from "./types.ts";
 
 /** A plane of a section: the side the unit normal points to is hidden. */
@@ -59,7 +60,7 @@ export interface Outline {
 }
 
 /** The distance of every vertex from the plane, positive on the hidden side; 0 for a vertex within the tolerance. */
-function heightsOf(positions: Float32Array, plane: CutPlane, tolerance: number): Float64Array {
+function heightsOf(positions: XyzArray, plane: CutPlane, tolerance: number): Float64Array {
   const [nx, ny, nz] = plane.normal;
   const offset = dot(plane.point, plane.normal);
   const heights = new Float64Array(positions.length / 3);
@@ -71,7 +72,7 @@ function heightsOf(positions: Float32Array, plane: CutPlane, tolerance: number):
 }
 
 /** The pieces of the outline alone: from every triangle with corners on both sides one piece. Grows its buffer as needed. */
-function outlinePieces(positions: Float32Array, indices: Uint32Array, heights: Float64Array, anchor: Vec3, u: Vec3, v: Vec3): Float64Array {
+function outlinePieces(positions: XyzArray, indices: Uint32Array, heights: Float64Array, anchor: Vec3, u: Vec3, v: Vec3): Float64Array {
   let out = new Float64Array(1024);
   let n = 0;
   const [ax, ay, az] = anchor;
@@ -125,10 +126,10 @@ export function outlineOf(body: Pick<BodyData, "positions" | "indices">, bounds:
 }
 
 /** The outline as segments in the world, x0 y0 z0 x1 y1 z1 each, and the way along each from its start (mm, the phase of a dashed line). */
-export function outlineSegments(outline: Outline): { positions: Float32Array; distanceStart: Float32Array; distanceEnd: Float32Array } {
+export function outlineSegments(outline: Outline): { positions: XyzArray; distanceStart: Float32Array; distanceEnd: Float32Array } {
   const { anchor, u, v, pieces } = outline;
   const n = pieces.length / 4;
-  const positions = new Float32Array(n * 6);
+  const positions = new Float64Array(n * 6);
   const distanceStart = new Float32Array(n), distanceEnd = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const a = pieces[i * 4]!, b = pieces[i * 4 + 1]!, c = pieces[i * 4 + 2]!, d = pieces[i * 4 + 3]!;
@@ -141,7 +142,8 @@ export function outlineSegments(outline: Outline): { positions: Float32Array; di
     distanceStart[i] = pieces[i * 4 + along]!;
     distanceEnd[i] = pieces[i * 4 + 2 + along]!;
   }
-  return { positions, distanceStart, distanceEnd };
+  // Far from the origin the segments stay 64-bit (render-origin.ts XyzArray).
+  return { positions: xyzFrom(positions), distanceStart, distanceEnd };
 }
 
 /** The face number of the triangles that close a cut: they belong to the body but to none of its faces. */
@@ -149,7 +151,8 @@ export const CAP_FACE = -1;
 
 /** The triangles of a body a section leaves, as the region selection sees them. */
 export interface CutBody {
-  readonly positions: Float32Array;
+  /** World mm, float64 far from the origin like the body's own (render-origin.ts XyzArray). */
+  readonly positions: XyzArray;
   readonly indices: Uint32Array;
   /** The engine's face of each triangle; CAP_FACE for a triangle of the closed cut. */
   readonly faceIds: Int32Array;
@@ -197,7 +200,7 @@ export function cutBody(body: Pick<BodyData, "positions" | "indices" | "faceIds"
     }
     for (let i = 0; i < fill.length / 6; i++) faceIds.push(CAP_FACE);
   }
-  return { positions: Float32Array.from(positions), indices: Uint32Array.from(indices), faceIds: Int32Array.from(faceIds) };
+  return { positions: xyzFrom(positions), indices: Uint32Array.from(indices), faceIds: Int32Array.from(faceIds) };
 }
 
 const heightOf = (p: ArrayLike<number>, at: number, plane: CutPlane): number =>
@@ -206,7 +209,7 @@ const heightOf = (p: ArrayLike<number>, at: number, plane: CutPlane): number =>
 /** The shown parts of line segments; each keeps its owner. */
 export function cutSegments(buffers: SegmentBuffers, plane: CutPlane, tolerance: number): SegmentBuffers {
   const n = buffers.segmentCount;
-  const positions = new Float32Array(n * 6), owners = new Uint32Array(n), distanceStart = new Float32Array(n), distanceEnd = new Float32Array(n);
+  const positions = xyzLike(buffers.positions, n * 6), owners = new Uint32Array(n), distanceStart = new Float32Array(n), distanceEnd = new Float32Array(n);
   let m = 0;
   for (let s = 0; s < n; s++) {
     const a = s * 6, b = a + 3;
@@ -231,7 +234,7 @@ export function cutSegments(buffers: SegmentBuffers, plane: CutPlane, tolerance:
 }
 
 /** The points at their own numbers; a hidden one has no place (NaN), so nothing finds it. */
-export function cutPoints(points: Float32Array, plane: CutPlane, tolerance: number): Float32Array {
+export function cutPoints(points: XyzArray, plane: CutPlane, tolerance: number): XyzArray {
   const out = points.slice();
   for (let i = 0; i + 2 < out.length; i += 3) if (heightOf(points, i, plane) >= -tolerance) out.fill(Number.NaN, i, i + 3);
   return out;

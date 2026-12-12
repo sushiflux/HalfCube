@@ -1,9 +1,9 @@
 // The two computing commands of protocol 2.
 //   sketch.solve  stateless: sketch in, solved sketch (states, conflicts, reference dimensions, regions) out.
 //   model.sync    the whole document in; the timeline is rebuilt in order, every step by its kind (features/feature.hpp),
-//                 and every step whose resolved inputs are unchanged since the previous rebuild comes from the cache (one
-//                 entry per step). The engine keeps no editing state: after a restart the client simply sends the document
-//                 again.
+//                 and every step whose resolved inputs equal those of a result the cache still holds comes from the cache
+//                 (a few results per step, see CacheLimits). The engine keeps no editing state: after a restart the client
+//                 simply sends the document again.
 #pragma once
 
 #include "core/errors.hpp"
@@ -18,7 +18,9 @@
 #include "model/profiles.hpp"
 #include "sketch/sketch_solver.hpp"
 
+#include <cstddef>
 #include <cstdint>
+#include <list>
 #include <map>
 #include <memory>
 #include <optional>
@@ -51,6 +53,40 @@ struct CachedStep {
     std::vector<std::string> ended;
     // The steps whose way to combine tools (features::StepOutcome::together) reaches this result through what the step read, itself included.
     std::set<std::string> together;
+
+    // Bookkeeping of the cache (Model), never part of a result:
+    // Which entry this is (a counter of the model; 0 for the error entry of a crashed step, which holds nothing), and the entries the
+    // step read for its key when it was built or last taken. An entry never outlives them: when one of them is evicted or replaced,
+    // this one goes too. Otherwise an input built again under the same key (other shapes) would meet this result, which shares
+    // sub-shapes with the input it was built from, not with the new one.
+    std::uint64_t serial = 0;
+    std::vector<std::uint64_t> inputs;
+    std::uint64_t lastUse = 0;  // when the entry was last built or taken (a counter of the model), for evicting the least recently used
+    std::uint64_t walk = 0;     // the walk of the timeline that last settled it; the running walk holds pointers into it, so it is never evicted
+    std::size_t bytes = 0;      // estimated memory of the entry (estimatedBytes), 0 while not estimated
+};
+
+// The estimated memory of a cache entry: the display meshes exactly (their buffers), the shapes from what they hold (faces, edges,
+// vertices, the poles of spline geometry, the triangulations stored on faces), the names, keys and the status. Sub-shapes that an
+// entry shares with other entries (unchanged faces of an input) count for every entry, so the sum is high rather than low; the data
+// a step publishes for later steps (a sketch's regions) counts with a fixed amount. Only for the memory budget of the cache.
+std::size_t estimatedBytes(const CachedStep& step);
+
+// How much the step cache keeps. Every step keeps its latest result (the one the single-entry cache of earlier versions kept)
+// outside of these limits; the limits only cut the earlier results kept besides it, which make going back to an earlier value
+// (undo, a slider moved back) free.
+struct CacheLimits {
+    std::size_t entriesPerStep = 4;  // results per step, the latest one included (at least 1)
+    // The estimated memory of all earlier results together (estimatedBytes); beyond it the least recently used ones go first.
+    std::size_t spareBytes = std::size_t{256} << 20;
+};
+
+// For tests and timings: what the cache holds now.
+struct CacheStats {
+    std::size_t steps = 0;        // steps with at least one result
+    std::size_t entries = 0;      // results of all steps
+    std::size_t spareEntries = 0; // results besides the latest one of each step
+    std::size_t spareBytes = 0;   // their estimated memory
 };
 
 class Model {
@@ -62,7 +98,9 @@ public:
     // - steps from HalfCubeDocument.rollbackBefore on are not built (state rolledBack); the bodies are those at the marker;
     // - a step with suppressed: true is not built (state suppressed), and neither is a step that needs one that is not
     //   built for that reason (FeatureKind::needs; state suppressed, problem upstream_suppressed naming the switched-off step);
-    // - every other step is taken from the cache when its key is unchanged (never with noCache), otherwise built;
+    // - every other step is taken from the cache when it holds a result of the step under the same key (never with noCache), otherwise
+    //   built; the key holds everything the step resolved, the keys of the steps it read included, so a change anywhere before the
+    //   step leads to another key and never to a stale result;
     // - every body that exists after the last built step is meshed (or its cached mesh reused) and listed, in the order
     //   in which the rebuild created the bodies; bodies a step ended are listed in endedBodies;
     // - when the order of a body's lists decided a name (naming::decidedByOrder) and steps before combined their tools together, which can change
@@ -82,8 +120,13 @@ public:
     // The mesh files the engine was given (mesh.load), for the meshImport steps of every later sync.
     mesh::MeshStore& meshes() { return meshes_; }
 
-    // For tests: number of cached steps.
+    // For tests: number of steps with a cached result.
     std::size_t cachedSteps() const { return steps_.size(); }
+    // What the cache holds (estimates the entries that are not estimated yet).
+    CacheStats cacheStats();
+    // The limits of the cache; results beyond new limits are evicted at once.
+    void cacheLimits(CacheLimits limits);
+    const CacheLimits& cacheLimits() const { return limits_; }
     // For tests: whether no step ever combines tools together (Always), or also where it would be needed (Never).
     enum class InTurn { WhereNeeded, Always, Never };
     void combineInTurn(InTurn when) { inTurn_ = when; }
@@ -92,9 +135,30 @@ private:
     // A body the last sync built: its entry in the cache.
     const CachedBody* builtBody(const std::string& bodyId) const;
 
+    // The cached result of a step under exactly this key and report key, or null. A result found is taken with these inputs
+    // (CachedStep::inputs).
+    CachedStep* cached(const std::string& id, const std::string& key, const std::string& reportKey, std::vector<std::uint64_t> inputs);
+    // Whether a result of the step is cached under this key (any report key).
+    bool hasKey(const std::string& id, const std::string& key) const;
+    // Makes an entry the latest of its step, settled by the running walk.
+    void use(std::list<CachedStep>& entries, std::list<CachedStep>::iterator it);
+    // Stores a result the running walk built as the latest of its step, replacing a result under the same key, and keeps the limits.
+    CachedStep& store(const std::string& id, CachedStep step);
+    // Evicts results until the limits hold, and every result whose inputs are gone (looked for when an entry went here or, with
+    // `gone`, before). Never the latest result of a step for the limits, never one the running walk settled.
+    void evict(bool gone);
+
     const features::Registry& registry_;
-    std::map<std::string, CachedStep> steps_;    // step id -> cache entry
-    std::map<std::string, std::string> bodyStep_;  // body id -> step whose result it is, for the bodies the last sync built
+    // step id -> its cached results, the latest first. A list, so an entry keeps its address while others come and go: the running
+    // walk and bodyStep_ point into entries.
+    std::map<std::string, std::list<CachedStep>> steps_;
+    // body id -> the entry whose result it is, for the bodies the last sync built (entries of the last walk, never evicted before
+    // the next sync clears this)
+    std::map<std::string, const CachedStep*> bodyStep_;
+    CacheLimits limits_;
+    std::uint64_t serials_ = 0;  // counter for CachedStep::serial
+    std::uint64_t uses_ = 0;   // counter for CachedStep::lastUse
+    std::uint64_t walks_ = 0;  // counter for CachedStep::walk; 0 is no walk
     std::int64_t revision_ = 0;
     DisplayAccuracy accuracy_ = DisplayAccuracy::Normal;  // of the last sync
     mesh::MeshStore meshes_;

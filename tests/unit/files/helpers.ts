@@ -2,6 +2,7 @@
 // system. Nothing here touches the real disk.
 import { join } from "node:path";
 import type { DialogPort, FileInfo, FsPort, SystemPort, WritableFile } from "../../../desktop/src/files/file-service.ts";
+import { ownerMark } from "../../../desktop/src/files/lock-owner.ts";
 
 export const dir = join("work", "projects");
 export const projectPath = join(dir, "part.hcube");
@@ -184,6 +185,19 @@ export class FakeSystem implements SystemPort {
   }
 }
 
+/** The lock key of the user data folder in the tests: every service of one test "user" shares it, as instances of one user do. */
+export const TEST_LOCK_KEY = new Uint8Array(32).fill(7);
+
+/** A lock file of format 2 (lock-owner.ts) as the program writes it; the owner mark is computed with `key`. */
+export function lockJsonV2(
+  fields: Partial<{ user: string; host: string; pid: number; since: string; app: string }> = {},
+  key: Uint8Array = TEST_LOCK_KEY,
+): string {
+  const f = { user: "bernd", host: "PC-BERND", pid: 4242, since: "2026-11-26T08:00:00.000Z", app: "HalfCube", ...fields };
+  return JSON.stringify({ v: 2, app: f.app, pid: f.pid, since: f.since, owner: ownerMark(key, f) });
+}
+
+/** A lock file of format 1, as HalfCube versions before 2026-12 wrote it (user and computer name in plain text). */
 export function lockJson(fields: Partial<{ user: string; host: string; pid: number; since: string; app: string }> = {}): string {
   return JSON.stringify({ user: "bernd", host: "PC-BERND", pid: 4242, since: "2026-11-26T08:00:00.000Z", app: "HalfCube", ...fields });
 }

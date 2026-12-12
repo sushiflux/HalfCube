@@ -1,5 +1,8 @@
 // What the viewport draws with: colours, line weights, dash patterns and fill opacities. The renderer owns no colour and
-// no weight of its own; everything comes from a ViewportStyle, which is derived from the active theme (K 2.6.1).
+// no weight of its own; everything comes from a ViewportStyle, which is derived from the active theme and the user's line styles of that theme and
+// mode (K 2.6.1, E140; theme/line-styles.ts is the one source of the line values).
+import type { LineOverrides } from "../prefs/line-styles-schema.ts";
+import { themeLook } from "../theme/line-styles.ts";
 import { getTheme, lineTypeNames, sharedOpacity, viewportDesign, type LineTypeName, type Mode, type OpacityName, type ThemeKey, type ViewportLighting } from "../theme/themes.ts";
 import { analysisStyle, type AnalysisStyle } from "./analysis-style.ts";
 import { bandColour } from "./sketch/band-colour.ts";
@@ -185,19 +188,24 @@ export const HANDLE_HEAD_LENGTH_PX = viewportDesign.handleHeadLength;
 export const HANDLE_HEAD_RADIUS_PX = viewportDesign.handleHeadRadius;
 export const HANDLE_HALO_PX = viewportDesign.handleHalo;
 
-/** The viewport style of a theme in light or dark mode. */
-export function styleFromTheme(themeKey: ThemeKey, mode: Mode): ViewportStyle {
+/**
+ * The viewport style of a theme in light or dark mode, with the user's line styles of that theme and mode (the settings page "Darstellung → Linien")
+ * applied: colours, weights, dash patterns and fill opacities of the line types come from theme/line-styles.ts, never from the theme alone.
+ */
+export function styleFromTheme(themeKey: ThemeKey, mode: Mode, overrides?: LineOverrides): ViewportStyle {
   const theme = getTheme(themeKey);
-  const tokens = theme.tokens[mode];
+  const look = themeLook(themeKey, mode, overrides);
+  const tokens = look.tokens;
   const d = theme.viewport;
-  const o = theme.opacity;
+  const o = look.opacity;
   const lines = {} as Record<LineKind, LineStyle>;
   for (const kind of lineKinds) {
     // Every line kind has a colour token of the same name.
     const color = (tokens as Record<string, string>)[kind];
     if (color === undefined) throw new Error(`The theme "${themeKey}" has no colour for the line kind "${kind}".`);
-    lines[kind] = { color, width: theme.weights[kind], dash: parseDash(theme.dashes[kind]) };
+    lines[kind] = { color, width: look.weights[kind], dash: parseDash(look.dashes[kind]) };
   }
+  const analysis = analysisStyle(themeKey, mode);
   return {
     background: tokens.viewport,
     body: { top: tokens.faceTop, left: tokens.faceLeft, right: tokens.faceRight },
@@ -231,8 +239,8 @@ export function styleFromTheme(themeKey: ThemeKey, mode: Mode): ViewportStyle {
     preview: {
       fill: tokens.primary,
       fillOpacity: o.previewFill,
-      edge: { color: tokens.primary, width: theme.weights.bodyEdge, dash: parseDash(d.previewEdgeDash) },
-      outlineEdge: { color: tokens.primary, width: theme.weights.bodyEdge, dash: parseDash(d.previewOutlineDash) },
+      edge: { color: tokens.primary, width: look.weights.bodyEdge, dash: parseDash(d.previewEdgeDash) },
+      outlineEdge: { color: tokens.primary, width: look.weights.bodyEdge, dash: parseDash(d.previewOutlineDash) },
     },
     profile: {
       rest: { color: tokens.profileFill, opacity: o.profileFill },
@@ -269,13 +277,23 @@ export function styleFromTheme(themeKey: ThemeKey, mode: Mode): ViewportStyle {
       hiddenDash: parseDash(d.datumHiddenDash),
     },
     plane: {
-      rest: { fillOpacity: o.plane, lineWidth: theme.weights.plane, lineOpacity: d.planeRestLineOpacity },
-      choose: { fillOpacity: Math.min(d.planeFillMax, o.plane * d.planeChooseFactor), lineWidth: theme.weights.plane * d.planeChooseWidthFactor, lineOpacity: d.planeChooseLineOpacity },
-      hover: { fillOpacity: Math.min(d.planeFillMax, o.plane * d.planeHoverFactor), lineWidth: theme.weights.plane * d.planeHoverWidthFactor, lineOpacity: d.planeHoverLineOpacity },
+      rest: { fillOpacity: o.plane, lineWidth: look.weights.plane, lineOpacity: d.planeRestLineOpacity },
+      choose: { fillOpacity: Math.min(d.planeFillMax, o.plane * d.planeChooseFactor), lineWidth: look.weights.plane * d.planeChooseWidthFactor, lineOpacity: d.planeChooseLineOpacity },
+      hover: { fillOpacity: Math.min(d.planeFillMax, o.plane * d.planeHoverFactor), lineWidth: look.weights.plane * d.planeHoverWidthFactor, lineOpacity: d.planeHoverLineOpacity },
     },
     originPoint: { radiusPx: d.originPointRadius, haloRadiusPx: d.originPointRadius + d.originPointHaloWidth, color: lines.bodyEdge.color, haloColor: tokens.viewport, haloOpacity: d.originPointHaloOpacity },
     lighting: { ...d.lighting[mode] },
-    analysis: analysisStyle(themeKey, mode),
+    // The analysis displays keep their own searched colours; the line around a closed cut is a body edge and the section frame is the plane's line,
+    // so these follow the user's line styles too.
+    analysis: {
+      ...analysis,
+      section: {
+        ...analysis.section,
+        edge: { ...analysis.section.edge, color: lines.bodyEdge.color, width: lines.bodyEdge.width },
+        frame: { ...analysis.section.frame, color: lines.plane.color },
+        frameHover: { ...analysis.section.frameHover, color: lines.hover.color },
+      },
+    },
   };
 }
 

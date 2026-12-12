@@ -3,15 +3,16 @@
 import { describe, expect, it } from "vitest";
 import { clipboardKeyAction, type ClipboardKeyEvent, type ClipboardKeyFacts } from "../../../app/src/clipboard/keys.ts";
 
-const key = (over: Partial<ClipboardKeyEvent> = {}): ClipboardKeyEvent => ({ code: "KeyV", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, repeat: false, isComposing: false, defaultPrevented: false, ...over });
+const key = (over: Partial<ClipboardKeyEvent> = {}): ClipboardKeyEvent => ({ key: (over.code ?? "KeyV").slice(3).toLowerCase(), code: "KeyV", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, repeat: false, isComposing: false, defaultPrevented: false, ...over });
 const facts = (over: Partial<ClipboardKeyFacts> = {}): ClipboardKeyFacts => ({ zone: "view", keysBelongToTarget: false, inert: false, menuOpen: false, ...over });
 
 describe("Ctrl+C and Ctrl+V", () => {
-  it("copy and paste with the focus on the page or in the 3D view, on every keyboard layout (the physical key)", () => {
+  it("copy and paste with the focus on the page or in the 3D view, by the letter the layout types (the physical key where it types no Latin letter)", () => {
     expect(clipboardKeyAction(key({ code: "KeyC" }), facts())).toBe("copy");
     expect(clipboardKeyAction(key({ code: "KeyV" }), facts())).toBe("paste");
     expect(clipboardKeyAction(key(), facts({ zone: "page" }))).toBe("paste");
     expect(clipboardKeyAction(key({ ctrlKey: false, metaKey: true }), facts())).toBe("paste");
+    expect(clipboardKeyAction(key({ key: "м" }), facts())).toBe("paste");
   });
 
   it("never in a text field, a select, a dialog or a menu, nor on a control that has the focus (the zone other)", () => {

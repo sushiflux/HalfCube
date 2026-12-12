@@ -96,6 +96,8 @@ export interface ToolView {
   family?: string | undefined;
   /** The repeat key may start the tool again (see ToolbarSlot). */
   repeatable: boolean;
+  /** The key that starts the tool now, from the key map (keys/), as the interface shows it ("E"); absent: the tool has no key. */
+  key?: string | undefined;
   state: ToolState;
 }
 
@@ -117,7 +119,7 @@ export type ToolText = (t: Translate) => string;
 /** What a step kind's descriptor says to have a tool in the toolbar: the place and the words; the tool starts the kind's function command. */
 export interface StepToolbar extends ToolbarSlot {
   readonly label: ToolText;
-  /** The tooltip while the tool can be used (with its key, if it has one); the label when absent. */
+  /** The tooltip while the tool can be used; the label when absent. The key of the tool (key map) is added to it by toolViews. */
   readonly tip?: ToolText;
 }
 

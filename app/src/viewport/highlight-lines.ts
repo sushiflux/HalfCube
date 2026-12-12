@@ -3,6 +3,8 @@
 // only. A seam (the cut line of a cylinder, where the mesh has two corners at one place) lies between two triangles of the same face and is no
 // outline, which is why corners at the same place count as one corner. Pure functions, tested in Node.
 
+import { xyzLike, type XyzArray } from "./render-origin.ts";
+
 /** Corners closer than this (mm) are one corner (the two sides of a seam). */
 const WELD_MM = 1e-4;
 
@@ -13,7 +15,7 @@ export const MAX_OUTLINE_TRIANGLES = 200_000;
  * The outline of some triangles as line segments, x0 y0 z0 x1 y1 z1 each, in the coordinates of `positions`. `triangles` are triangle numbers (as
  * the view's face index lists them). Empty for no triangle, for more than MAX_OUTLINE_TRIANGLES, and for a closed surface without an edge.
  */
-export function triangleOutline(positions: ArrayLike<number>, indices: ArrayLike<number>, triangles: ArrayLike<number>): Float32Array {
+export function triangleOutline(positions: ArrayLike<number>, indices: ArrayLike<number>, triangles: ArrayLike<number>): XyzArray {
   if (triangles.length === 0 || triangles.length > MAX_OUTLINE_TRIANGLES) return new Float32Array(0);
   const weld = new Map<string, number>();
   const canonical = new Map<number, number>();
@@ -52,5 +54,8 @@ export function triangleOutline(positions: ArrayLike<number>, indices: ArrayLike
     if (e.count !== 1) continue;
     out.push(positions[e.a * 3]!, positions[e.a * 3 + 1]!, positions[e.a * 3 + 2]!, positions[e.b * 3]!, positions[e.b * 3 + 1]!, positions[e.b * 3 + 2]!);
   }
-  return Float32Array.from(out);
+  // Of the kind of `positions`: a far body's outline stays 64-bit (render-origin.ts).
+  const lines = xyzLike(positions, out.length);
+  lines.set(out);
+  return lines;
 }

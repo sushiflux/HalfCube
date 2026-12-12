@@ -1,6 +1,8 @@
 // Preload script (sandboxed, context-isolated). Exposes the smallest possible bridge: static facts, one call to
 // (re)start the engine, the installer's first-start choices, and two calls that open something outside the window
-// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts) and the export call (app/src/files/export-types.ts). Engine messages never pass through this script; they
+// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts), the export call (app/src/files/export-types.ts)
+// the program settings (app/src/prefs/settings-bridge.ts: read once synchronously, written in the background) and the events of panel windows
+// (app/src/screens/main/panels/panel-window-bridge.ts). Engine messages never pass through this script; they
 // travel on a MessagePort that is handed straight to the page, so no generic IPC channel is reachable from the page.
 import { contextBridge, ipcRenderer } from "electron";
 import {
@@ -37,6 +39,8 @@ import {
   type RecoveryWriteResult,
 } from "../../app/src/files/types.ts";
 import type { DesktopBridge, OpenResult } from "../../app/src/platform.ts";
+import { createSettingsClient } from "../../app/src/prefs/settings-client.ts";
+import { IPC_PANEL_MAIN_BOUNDS, IPC_PANEL_WINDOW_EVENT, type PanelWindowEvent, type PanelWindowsBridge, type ScreenBounds } from "../../app/src/screens/main/panels/panel-window-bridge.ts";
 import type { SetupChoices } from "../../app/src/setup-choices.ts";
 import {
   IPC_UPDATES_CHECK,
@@ -98,6 +102,27 @@ const exporter: ExportBridge = {
   save: (request) => ipcRenderer.invoke(IPC_EXPORT_SAVE, request) as Promise<ExportSaveResult>,
 };
 
+// The program settings: the values of this page, read synchronously before the page's own scripts run; the rules are in
+// settings-client.ts, the main process checks every write again.
+const settings = createSettingsClient({
+  sendSync: (channel) => ipcRenderer.sendSync(channel) as unknown,
+  invoke: (channel, payload) => ipcRenderer.invoke(channel, payload),
+  send: (channel) => ipcRenderer.send(channel),
+  defer: (run) => queueMicrotask(run),
+});
+
+// Panel windows: the main process tells where they are and when the user closed one; the page asks where its own window is.
+const panels: PanelWindowsBridge = {
+  onEvent: (listener) => {
+    const handler = (_event: unknown, payload: PanelWindowEvent) => listener(payload);
+    ipcRenderer.on(IPC_PANEL_WINDOW_EVENT, handler);
+    return () => {
+      ipcRenderer.removeListener(IPC_PANEL_WINDOW_EVENT, handler);
+    };
+  },
+  mainBounds: () => ipcRenderer.invoke(IPC_PANEL_MAIN_BOUNDS) as Promise<ScreenBounds | null>,
+};
+
 const bridge: DesktopBridge = {
   kind: "electron",
   os: process.platform,
@@ -114,6 +139,8 @@ const bridge: DesktopBridge = {
   updates,
   files,
   exporter,
+  settings,
+  panels,
 };
 
 contextBridge.exposeInMainWorld("desktopBridge", bridge);

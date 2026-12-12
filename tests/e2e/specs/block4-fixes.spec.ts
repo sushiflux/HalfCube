@@ -375,6 +375,9 @@ test.describe("the tooltips of the segmented choices outside the dialogs", () =>
       await expect(groundShadow).toHaveAttribute("aria-checked", "false");
       const choice = page.getByTestId("graphics-shadowMapSize-1024");
       await expect(choice).toBeVisible();
+      // The page of the fixed-size settings dialog scrolls inside; bring the choice into view first, so that hovering it
+      // (which scrolls an unseen target into view) is not mistaken for the layout moving.
+      await choice.scrollIntoViewIfNeeded();
       await settleMotion(page);
       const before = await page.getByTestId("settings-dialog").evaluate((root) =>
         [...root.querySelectorAll("[data-testid]")].map((el) => {

@@ -1,5 +1,6 @@
 #include "mesh/mesh_body.hpp"
 
+#include "model/local_points.hpp"
 #include "model/payload.hpp"
 
 #include <algorithm>
@@ -96,9 +97,11 @@ model::MeshedBody describeMeshBody(const TriangleMesh& mesh, const std::string& 
     const std::string what = "Showing the mesh body " + bodyId;
     throwIfCancelled(cancelled, what);
     const std::size_t count = mesh.triangles.size();
-    std::vector<float> pos, nrm;
+    // Positions relative to one origin near the mesh (BodyMesh.origin), collected in 64-bit floats.
+    model::LocalPoints pos;
+    std::vector<float> nrm;
     std::vector<std::uint32_t> idx;
-    pos.reserve(count * 9);
+    pos.reserve(count * 3);
     nrm.reserve(count * 9);
     idx.reserve(count * 3);
     for (std::size_t k = 0; k < count; ++k) {
@@ -109,8 +112,9 @@ model::MeshedBody describeMeshBody(const TriangleMesh& mesh, const std::string& 
         // A triangle without an area has no normal; any unit vector will do, nothing of it is seen.
         n = length > 0.0 ? Point{n[0] / length, n[1] / length, n[2] / length} : Point{0.0, 0.0, 1.0};
         for (const std::uint32_t corner : t) {
-            idx.push_back(static_cast<std::uint32_t>(pos.size() / 3));
-            for (const double v : mesh.points[corner]) pos.push_back(static_cast<float>(v));
+            idx.push_back(static_cast<std::uint32_t>(pos.size()));
+            const Point& p = mesh.points[corner];
+            pos.add(p[0], p[1], p[2]);
             for (const double v : n) nrm.push_back(static_cast<float>(v));
         }
     }
@@ -132,10 +136,11 @@ model::MeshedBody describeMeshBody(const TriangleMesh& mesh, const std::string& 
     info.vertices = std::vector<protocol::BodyVertex>{};
 
     model::PayloadWriter w;
-    info.mesh.vertexCount = static_cast<std::int64_t>(pos.size() / 3);
+    info.mesh.vertexCount = static_cast<std::int64_t>(pos.size());
     info.mesh.triangleCount = static_cast<std::int64_t>(count);
     info.mesh.edgePointCount = 0;
-    info.mesh.positions = w.add(pos);
+    info.mesh.origin = pos.origin();
+    info.mesh.positions = w.add(pos.relativeTo(info.mesh.origin));
     info.mesh.normals = w.add(nrm);
     info.mesh.indices = w.add(idx);
     info.mesh.triangleFace = w.add(triangleFace);

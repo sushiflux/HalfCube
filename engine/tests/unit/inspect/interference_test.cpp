@@ -128,7 +128,8 @@ Run run(const Scene& scene, std::vector<std::string> ids, bool touching = false,
 
 // The mesh of a pair read from the payload.
 struct Triangles {
-    std::vector<float> positions, normals;
+    std::vector<double> positions;  // model coordinates: InspectMesh.origin + the float32 values of the payload
+    std::vector<float> normals;
     std::vector<std::uint32_t> indices;
 };
 
@@ -143,7 +144,10 @@ std::vector<T> readBuffer(const std::vector<std::uint8_t>& payload, const protoc
 
 Triangles trianglesOf(const Run& r, const protocol::InterferencePair& pair) {
     Triangles t;
-    t.positions = readBuffer<float>(r.payload, pair.mesh.positions);
+    const std::vector<float> local = readBuffer<float>(r.payload, pair.mesh.positions);
+    const double origin[3] = {pair.mesh.origin.x, pair.mesh.origin.y, pair.mesh.origin.z};
+    t.positions.resize(local.size());
+    for (std::size_t i = 0; i < local.size(); ++i) t.positions[i] = origin[i % 3] + local[i];
     t.normals = readBuffer<float>(r.payload, pair.mesh.normals);
     t.indices = readBuffer<std::uint32_t>(r.payload, pair.mesh.indices);
     CHECK(static_cast<std::int64_t>(t.positions.size()) == 3 * pair.mesh.vertexCount);

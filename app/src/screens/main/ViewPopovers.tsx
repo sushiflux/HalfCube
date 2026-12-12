@@ -13,9 +13,11 @@ import { viewRowId } from "./tree-model.ts";
 import { focusViewRow } from "./view-focus.ts";
 import { moveOnGrid, pickerNote, placePopover, STRIP_KEYS, viewMenuEntries, type Placement, type ViewMenuAction } from "./view-list-model.ts";
 import type { ViewsNodeProps } from "./views-node-props.ts";
+import { useHostWindow } from "../../ui/host-window.tsx";
 
 /** Places a popover once it is on the page (its size is known then) and closes it on a press outside, a scroll or a resize. */
 export function usePopover(onClose: () => void, anchor: () => { at: { x: number; y: number }; flipAbove: number }) {
+  const host = useHostWindow();
   const box = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<Placement | null>(null);
   const closeRef = useRef(onClose);
@@ -29,30 +31,31 @@ export function usePopover(onClose: () => void, anchor: () => { at: { x: number;
     const el = box.current;
     if (!el) return;
     const { at, flipAbove } = anchorRef.current();
-    setPlace(placePopover(at, flipAbove, { width: el.offsetWidth, height: el.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }));
-  }, []);
+    setPlace(placePopover(at, flipAbove, { width: el.offsetWidth, height: el.offsetHeight }, { width: host.innerWidth, height: host.innerHeight }));
+  }, [host]);
 
   useEffect(() => {
     const close = () => closeRef.current();
     const onPointerDown = (event: PointerEvent) => {
       if (!box.current?.contains(event.target as Node)) close();
     };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("resize", close);
+    host.document.addEventListener("pointerdown", onPointerDown, true);
+    host.addEventListener("resize", close);
     // Scrolls anywhere (the tree's list, the window) are captured here; the popover itself does not scroll.
-    document.addEventListener("scroll", close, true);
+    host.document.addEventListener("scroll", close, true);
     return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("resize", close);
-      document.removeEventListener("scroll", close, true);
+      host.document.removeEventListener("pointerdown", onPointerDown, true);
+      host.removeEventListener("resize", close);
+      host.document.removeEventListener("scroll", close, true);
     };
-  }, []);
+  }, [host]);
   return { box, place };
 }
 
 const menuGlyph: Record<ViewMenuAction, GlyphName> = { jump: "camera", update: "refresh", rename: "pencil", assignKey: "keyboard", removeKey: "close", delete: "trash" };
 
 export function ViewContextMenu({ node, view }: { node: ViewsNodeProps; view: NamedView }) {
+  const host = useHostWindow();
   const t = useT();
   const entries = viewMenuEntries(view, { hasCamera: node.hasCamera });
   const items = useRef<(HTMLButtonElement | null)[]>([]);
@@ -103,7 +106,7 @@ export function ViewContextMenu({ node, view }: { node: ViewsNodeProps; view: Na
 
   const enabledIndexes = entries.flatMap((e, i) => (e.enabled ? [i] : []));
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const at = items.current.findIndex((el) => el === document.activeElement);
+    const at = items.current.findIndex((el) => el === host.document.activeElement);
     const pos = enabledIndexes.indexOf(at);
     const focusAt = (i: number | undefined) => {
       if (i !== undefined) items.current[i]?.focus();
@@ -182,7 +185,7 @@ export function ViewContextMenu({ node, view }: { node: ViewsNodeProps; view: Na
         </div>
       ))}
     </div>,
-    document.body,
+    host.document.body,
   );
 }
 
@@ -190,6 +193,7 @@ const COLUMNS = 5;
 const NAV_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];
 
 export function ViewKeyPicker({ node, view }: { node: ViewsNodeProps; view: NamedView }) {
+  const host = useHostWindow();
   const t = useT();
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
   // The key the note is about: the one the pointer moved onto or the focus moved to last (a pointer that merely rests over a key
@@ -198,7 +202,7 @@ export function ViewKeyPicker({ node, view }: { node: ViewsNodeProps; view: Name
   const { box, place } = usePopover(
     () => node.onCloseOpen(false),
     () => {
-      const row = document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(viewRowId(view.id))}"]`);
+      const row = host.document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(viewRowId(view.id))}"]`);
       const rect = row?.getBoundingClientRect();
       return rect ? { at: { x: rect.left + 28, y: rect.bottom + 2 }, flipAbove: rect.top - 2 } : { at: { x: 40, y: 40 }, flipAbove: 40 };
     },
@@ -241,7 +245,7 @@ export function ViewKeyPicker({ node, view }: { node: ViewsNodeProps; view: Name
       choose(event.key);
       return;
     }
-    const at = cells.current.findIndex((el) => el === document.activeElement);
+    const at = cells.current.findIndex((el) => el === host.document.activeElement);
     if (at < 0 || !NAV_KEYS.includes(event.key)) return;
     event.preventDefault();
     cells.current[moveOnGrid(at, event.key, COLUMNS, STRIP_KEYS.length)]?.focus();
@@ -304,6 +308,6 @@ export function ViewKeyPicker({ node, view }: { node: ViewsNodeProps; view: Name
         </Button>
       </div>
     </div>,
-    document.body,
+    host.document.body,
   );
 }

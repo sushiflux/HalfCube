@@ -12,6 +12,9 @@
 #include "core/crash_note.hpp"
 #include "core/engine.hpp"
 #include "core/frame.hpp"
+#if defined(HALFCUBE_TEST_COMMANDS)
+#include "sandbox/probe.hpp"
+#endif
 
 #include <algorithm>
 #include <csignal>
@@ -162,6 +165,15 @@ int main(int argc, char** argv) {
     installCrashNote();
     const int frameFd = ::dup(1);
     ::dup2(2, 1);
+#endif
+
+#if defined(HALFCUBE_TEST_COMMANDS)
+    // Test builds only: report what the sandbox lets this process do (sandbox/probe.hpp), for the end-to-end test.
+    if (const auto targets = hc::sandbox::probeTargetsFromEnvironment()) {
+        const std::string line = hc::sandbox::runProbe(*targets) + "\n";
+        std::fputs(line.c_str(), stderr);
+        std::fflush(stderr);
+    }
 #endif
 
     FrameOutput out(frameFd);

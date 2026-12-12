@@ -11,6 +11,7 @@ import { cameraBasis, type CameraBasis, type Lens, type Ray, type ViewState } fr
 import { planeNormal, type SegmentBuffers } from "./geometry.ts";
 import { add, dot, scale, sub, type Vec3 } from "./math.ts";
 import { nearestPoint, nearestSegment, rayPlane, VERTEX_PICK_PX, type PickCandidate } from "./picking.ts";
+import { xyzFrom } from "./render-origin.ts";
 import type { EntityRef, PlaneFrame } from "./types.ts";
 
 /** A construction point: where it is. */
@@ -144,7 +145,7 @@ export function constructionHits(items: readonly ConstructionPickable[], ctx: Co
   const out = { point: [] as PickCandidate[], axis: [] as PickCandidate[], plane: [] as PickCandidate[], systemPlane: [] as PickCandidate[] };
   const points = items.filter((i): i is ConstructionPointItem => i.type === "point");
   for (const p of points) {
-    const hit = nearestPoint(ctx.view, ctx.lens, Float32Array.from(p.point), ctx.x, ctx.y, CONSTRUCTION_POINT_PICK_PX, basis);
+    const hit = nearestPoint(ctx.view, ctx.lens, xyzFrom(p.point), ctx.x, ctx.y, CONSTRUCTION_POINT_PICK_PX, basis);
     if (hit) out.point.push(candidate(p.stepId, hit.point, hit.depth, hit.distancePx));
   }
   const axes = items.filter((i): i is ConstructionAxisItem => i.type === "axis");

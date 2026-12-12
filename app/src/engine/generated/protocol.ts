@@ -3,7 +3,7 @@
 // A message is a UTF-8 JSON header plus an optional binary payload. Commands go from the client to the engine and carry a client-chosen request id; every engine message that answers a command carries that id as replyTo. Desktop: the engine is a child process, both directions use length-prefixed frames on stdin/stdout.
 
 /** Protocol version; hello must name exactly this one. */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 /** First four bytes of every stdio frame: 'H' 'C' 'E' '1' (frame format 1), read as a little-endian u32. */
 export const FRAME_MAGIC = 0x31454348;
@@ -57,6 +57,8 @@ export const MAX_JSON_DEPTH = 64;
 export const MAX_ENTRY_NAME_BYTES = 255;
 /** Largest absolute value in mm of every length and coordinate of the model (500 m, the owner's decision of 2026-11-29): sketch point coordinates, circle radii, length dimensions, extrusion distances, length parameters, drag targets, and every point of a solved sketch and of a built body. Projected geometry of a sketch on a body face is exempt in sketch coordinates: it comes from a body within the extent, but the frame origin is the model origin moved onto the face, so a point of the face lies up to sqrt(3) times the extent from it; it is only held to maxProjectedReachMm. A stored or sent value beyond it is refused with limit_exceeded (modelExtent) before any solver or kernel call; a solved sketch or a built body that reaches beyond it fails with the problem extent_exceeded. Bodies keep the absolute chord deviation of the display accuracy, so their mesh time grows with their size: a cylinder of 500 m radius and height took about 3 s (normal), 8 s (fine) and 34 s (veryFine) to mesh on 2026-11-29. */
 export const MAX_MODEL_EXTENT_MM = 500000;
+/** Float32 buffers of model coordinates (BodyMesh, CurvatureMesh, CombSamples, InspectMesh, IsocurveLines, AccessibilityMesh, meshFaceGroupsResult.labelPoints) hold their points relative to an origin sent beside them in the header as Float64 numbers: model coordinate = origin + buffer value, added in 64-bit floats. Per axis the origin is 0 when every point of the buffer lies within this many mm of the model origin on that axis (2^14: a Float32 there is exact to half of 2^-10 mm, below 0.5 um), otherwise the centre of the points' bounding box on that axis rounded to a whole mm. A Float32 holds about seven digits: at 500000 mm (maxModelExtentMm) a model coordinate would keep only 1/32 mm, relative to the centre of a part of 30 m the point keeps half of 2^-10 mm or better. The engine computes the buffer values in 64-bit floats and rounds each once to Float32. Near the model origin the origin is the zero vector and the buffers are model coordinates as they are. */
+export const LOCAL_ORIGIN_FREE_MM = 16384;
 /** Largest number of constraints and dimensions (reference dimensions included) of one sketch (the owner's decision of 2026-11-29), where an offset dimension counts once per reference (2 per pair of source and copy) plus 2 for every copy that is a line or an arc (the most rows the solver gives such a pair: parallel or concentric, the value, a normal of the source at each end of the copy), plus the equations of its patterns: per pattern 2 for every point of its sources (a point 1, a line 2, a circle 1, an arc 3, an ellipse 3, an ellipse arc 5, a spline its poles, a conic 3, a text 2: anchor and direction) times its instances that are not suppressed; a polygon constraint counts 2n - 1 for its n lines (its rows: n corners on the circle, n - 1 equal sides) and a curvature constraint 2 (the tangent and the curvature row); more is refused with limit_exceeded (sketchConstraints) before the solver runs. */
 export const MAX_SKETCH_CONSTRAINTS = 10000;
 /** Largest number of points and curves (lines, circles, arcs, ellipses, ellipse arcs, splines, conics) together of one sketch, plus per text the number of segments of its outlines (codes 1, 2 and 3 of TextContour.path), its own elements only (the projected geometry of a sketch on a body face is counted apart, maxProjectedGeometry); more is refused with limit_exceeded (sketchGeometry) before the solver runs. Finding the closed regions compares every pair of curves, so its time grows with the square of the curve count; at this count it stays within a few seconds. */
@@ -2815,7 +2817,7 @@ export interface BodyFace {
   absorbed?: string[];
 }
 
-/** The plane of a planar body face. point lies on the face itself (inside its boundary, never in a hole or beyond a notch): the centre of the face area when that lies on the face, otherwise the point inside the face nearest to that centre on a 32 x 32 grid over the face's parameter range. normal is the outward unit normal, pointing out of the material; an extrusion of the face with a positive distance grows along it. */
+/** The plane of a planar body face. point lies on the face itself (inside its boundary, never in a hole or beyond a notch): the centre of the face area when that lies on the face; otherwise, of the centres of the cells of a 32 x 32 grid over the face's parameter range, the one inside the face that is nearest to that centre (in model space; cells at the same distance in grid order); for a face too thin for any cell centre (a sliver), a point one step across from the middle of an edge of its outer wire, to either side (at most 32 edges spread over the wire, steps from an eighth of the face's parameter size down to 100 times the face tolerance, each a quarter of the one before; the first that ends inside). Only when none of these lies inside the face the point stays the centre of the face area, off the face. normal is the outward unit normal, pointing out of the material; an extrusion of the face with a positive distance grows along it. */
 export interface FacePlane {
   point: Vec3;
   normal: Vec3;
@@ -2834,11 +2836,13 @@ export interface BodyEdge {
   pointCount: number;
 }
 
-/** Triangle mesh of a body in the payload. Vertices are not shared between faces (sharp edges). positions, normals, edgePoints: Float32 x, y, z; indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces. */
+/** Triangle mesh of a body in the payload. Vertices are not shared between faces (sharp edges). positions, normals, edgePoints: Float32 x, y, z; positions and edgePoints relative to origin (localOriginFreeMm); indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces. */
 export interface BodyMesh {
   vertexCount: number;
   triangleCount: number;
   edgePointCount: number;
+  /** mm, model coordinates: what positions and edgePoints are relative to (localOriginFreeMm), one origin for both; computed from the points of both. The zero vector near the model origin. With held, the origin of the held buffers (the same mesh has the same origin). */
+  origin: Vec3;
   positions: BufferRef;
   normals: BufferRef;
   indices: BufferRef;
@@ -2935,10 +2939,12 @@ export interface CurvatureFace {
   estimatedVertices: number;
 }
 
-/** Triangle mesh of the analysed faces in the payload, in model coordinates. positions, normals: Float32 x, y, z per vertex; normals are unit vectors pointing out of the material, taken from the surface at each vertex exactly like the body mesh of model.sync. k1, k2: Float32 per vertex, the principal curvatures in 1/mm with k1 >= k2, positive where the face is convex seen from outside (the centre of curvature lies inside the material, like on a ball), negative where it is concave (a hole); a plane has 0 and 0. Never NaN or infinite. indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces. No parameter-space data of the faces is sent. */
+/** Triangle mesh of the analysed faces in the payload, in model coordinates. positions, normals: Float32 x, y, z per vertex, positions relative to origin (localOriginFreeMm); normals are unit vectors pointing out of the material, taken from the surface at each vertex exactly like the body mesh of model.sync. k1, k2: Float32 per vertex, the principal curvatures in 1/mm with k1 >= k2, positive where the face is convex seen from outside (the centre of curvature lies inside the material, like on a ball), negative where it is concave (a hole); a plane has 0 and 0. Never NaN or infinite. indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces. No parameter-space data of the faces is sent. */
 export interface CurvatureMesh {
   vertexCount: number;
   triangleCount: number;
+  /** mm, model coordinates: what positions are relative to (localOriginFreeMm). */
+  origin: Vec3;
   positions: BufferRef;
   normals: BufferRef;
   indices: BufferRef;
@@ -2966,9 +2972,11 @@ export interface CombCurve {
   estimatedSamples: number;
 }
 
-/** Samples of a curvature comb in the payload. points: Float32 x, y, z on the curve; directions: Float32 x, y, z, the unit vector from the point towards the centre of curvature, or 0, 0, 0 where the curve is straight; curvature: Float32 per sample, 1/mm, never negative (a space curve has no sign; the direction says where the centre is). Never NaN or infinite. */
+/** Samples of a curvature comb in the payload. points: Float32 x, y, z on the curve, relative to origin (localOriginFreeMm); directions: Float32 x, y, z, the unit vector from the point towards the centre of curvature, or 0, 0, 0 where the curve is straight; curvature: Float32 per sample, 1/mm, never negative (a space curve has no sign; the direction says where the centre is). Never NaN or infinite. */
 export interface CombSamples {
   sampleCount: number;
+  /** mm, model coordinates: what points are relative to (localOriginFreeMm), one origin for the samples of all curves. */
+  origin: Vec3;
   points: BufferRef;
   directions: BufferRef;
   curvature: BufferRef;
@@ -2997,10 +3005,12 @@ export interface BodyStamp {
   meshKey: string;
 }
 
-/** Triangle mesh of a computed shape in the payload. positions, normals: Float32 x, y, z per vertex (unit normals pointing out of the material); indices: Uint32, three per triangle, counter-clockwise seen from outside. Vertices are not shared between faces (sharp edges). */
+/** Triangle mesh of a computed shape in the payload. positions, normals: Float32 x, y, z per vertex (positions relative to origin, localOriginFreeMm; unit normals pointing out of the material); indices: Uint32, three per triangle, counter-clockwise seen from outside. Vertices are not shared between faces (sharp edges). */
 export interface InspectMesh {
   vertexCount: number;
   triangleCount: number;
+  /** mm, model coordinates: what positions are relative to (localOriginFreeMm). */
+  origin: Vec3;
   positions: BufferRef;
   normals: BufferRef;
   indices: BufferRef;
@@ -3187,18 +3197,22 @@ export interface IsocurveFace {
   failedLines?: number;
 }
 
-/** Polylines in the payload. points: Float32 x, y, z in model coordinates; starts: Uint32, lineCount + 1 entries: line i has the points from starts[i] up to but not including starts[i + 1]. */
+/** Polylines in the payload. points: Float32 x, y, z in model coordinates relative to origin (localOriginFreeMm); starts: Uint32, lineCount + 1 entries: line i has the points from starts[i] up to but not including starts[i + 1]. */
 export interface IsocurveLines {
   lineCount: number;
   pointCount: number;
+  /** mm, model coordinates: what points are relative to (localOriginFreeMm), one origin for all lines. */
+  origin: Vec3;
   points: BufferRef;
   starts: BufferRef;
 }
 
-/** The asked faces as triangles in the payload, in model coordinates, cut where the answer changes, so every triangle is free or covered as a whole. positions, normals: Float32 x, y, z per vertex; normals are unit vectors out of the material. indices: Uint32, three per triangle, counter-clockwise seen from outside. free: Uint8 per vertex, 1 = free, 0 = covered; the three vertices of a triangle carry the same value (a border has its points twice). */
+/** The asked faces as triangles in the payload, in model coordinates, cut where the answer changes, so every triangle is free or covered as a whole. positions, normals: Float32 x, y, z per vertex, positions relative to origin (localOriginFreeMm); normals are unit vectors out of the material. indices: Uint32, three per triangle, counter-clockwise seen from outside. free: Uint8 per vertex, 1 = free, 0 = covered; the three vertices of a triangle carry the same value (a border has its points twice). */
 export interface AccessibilityMesh {
   vertexCount: number;
   triangleCount: number;
+  /** mm, model coordinates: what positions are relative to (localOriginFreeMm). */
+  origin: Vec3;
   positions: BufferRef;
   normals: BufferRef;
   indices: BufferRef;
@@ -3931,7 +3945,9 @@ export interface MeshFaceGroupsResult {
   groups: BufferRef;
   /** Float32 per group: the area of its triangles together, mm^2. */
   areas: BufferRef;
-  /** Float32 x, y, z per group: a place on the group for its number, the centre of its largest triangle, in model coordinates. */
+  /** mm, model coordinates: what labelPoints are relative to (localOriginFreeMm). */
+  labelOrigin: Vec3;
+  /** Float32 x, y, z per group: a place on the group for its number, the centre of its largest triangle, in model coordinates relative to labelOrigin. */
   labelPoints: BufferRef;
   /** Float32 x, y, z per group: the unit normal of that triangle, pointing out of the body; the zero vector when no triangle of the group has an area. */
   labelNormals: BufferRef;

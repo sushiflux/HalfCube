@@ -201,6 +201,7 @@ function encoded(): { message: AccessibilityResult; payload: ArrayBuffer } {
   const mesh = {
     vertexCount: 3,
     triangleCount: 1,
+    origin: { x: 0, y: 0, z: 0 },
     positions: { offset: 0, byteLength: 36 },
     normals: { offset: 36, byteLength: 36 },
     indices: { offset: 72, byteLength: 12 },

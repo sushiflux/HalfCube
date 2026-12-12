@@ -22,6 +22,8 @@ export interface TransparencyRequest {
   /** Window coordinates of the pointer (or of the row for the menu key). */
   x: number;
   y: number;
+  /** The window those coordinates belong to when it is not the main window (the browser in its own window). */
+  host?: Window | undefined;
   /** The bodies the value goes to, in document order (a component's bodies are already in here). */
   bodies: string[];
   /** Set when the request is for one component: the value goes to all its bodies, in every occurrence. */

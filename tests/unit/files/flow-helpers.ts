@@ -13,6 +13,7 @@ import type { AnswerOf, Asker, Prompt, PromptOf } from "../../../app/src/files/p
 import type {
   FileOpenResult,
   FileSaveResult,
+  LockHolder,
   RecoveryDiscardResult,
   RecoveryListResult,
   RecoveryRestoreResult,
@@ -221,4 +222,4 @@ export const opened = (token = "tok-2", name = "other.hcube", lock: "held" | "un
   lock,
 });
 
-export const holder = { user: "Jonas Beispiel", host: "WERKSTATT-PC", since: "2026-11-27T11:08:00.000Z" };
+export const holder: LockHolder = { who: "named", user: "Jonas Beispiel", host: "WERKSTATT-PC", since: "2026-11-27T11:08:00.000Z" };

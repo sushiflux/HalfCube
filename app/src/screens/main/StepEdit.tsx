@@ -8,6 +8,7 @@ import { cx } from "../../ui/cx.ts";
 import { FloatingMenu } from "../../ui/FloatingMenu.tsx";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { lineAboveEntry, type EditAction, type EditEntry, type EditReason, type EditTarget } from "./timeline-edit-model.ts";
+import { useHostWindow } from "../../ui/host-window.tsx";
 
 const ACTION_GLYPH: Record<EditAction, GlyphName> = {
   repick: "pointer",
@@ -214,6 +215,7 @@ export function NameField({ initial, ariaLabel, testId, issue, onCommit, onCance
 
 /** The message of a field, drawn over the page under the field (above it when the window ends there). */
 function FieldMessage({ id, anchor, testId, text }: { id: string; anchor: RefObject<HTMLElement | null>; testId: string; text: string }) {
+  const host = useHostWindow();
   const box = useRef<HTMLSpanElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
@@ -222,10 +224,10 @@ function FieldMessage({ id, anchor, testId, text }: { id: string; anchor: RefObj
     if (!field || !el) return;
     const rect = field.getBoundingClientRect();
     const height = el.offsetHeight;
-    const below = rect.bottom + 4 + height + 8 <= window.innerHeight;
+    const below = rect.bottom + 4 + height + 8 <= host.innerHeight;
     const width = el.offsetWidth;
-    setPlace({ left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)), top: below ? rect.bottom + 4 : rect.top - 4 - height });
-  }, [anchor, text]);
+    setPlace({ left: Math.max(8, Math.min(rect.left, host.innerWidth - width - 8)), top: below ? rect.bottom + 4 : rect.top - 4 - height });
+  }, [anchor, text, host]);
   return createPortal(
     <span
       ref={box}
@@ -240,7 +242,7 @@ function FieldMessage({ id, anchor, testId, text }: { id: string; anchor: RefObj
       </span>
       <span>{text}</span>
     </span>,
-    document.body,
+    host.document.body,
   );
 }
 

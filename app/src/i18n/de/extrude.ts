@@ -4,7 +4,7 @@
 const extrude = {
   title: "Extrudieren",
   toolLabel: "Extrudieren",
-  toolTip: "Extrudieren ({key}): eine geschlossene Skizzenfläche oder eine ebene Körperfläche in die Höhe ziehen",
+  toolTip: "Extrudieren: eine geschlossene Skizzenfläche oder eine ebene Körperfläche in die Höhe ziehen",
   dialogLabel: "Extrudieren",
   close: "Fenster „Extrudieren“ schließen",
   pickHint: "Wähle eine Skizzenfläche oder eine ebene Körperfläche zum Extrudieren",

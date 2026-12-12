@@ -5,13 +5,19 @@ import { devParams } from "./dev/params.ts";
 import "./index.css";
 import { getDesktopBridge } from "./platform.ts";
 import { ErrorBoundary } from "./screens/crash/ErrorBoundary.tsx";
+import { installKeyRecording } from "./keys/key-recording.ts";
 // Choosing the theme and the language has to happen before the first render (it sets the attributes on <html>).
 import "./i18n/runtime.ts";
 import "./theme/runtime.ts";
+// The user's line styles: written onto the page before the first frame of the window (theme/line-styles-runtime.ts).
+import "./theme/line-styles-runtime.ts";
 
 // Dev-only: the 3D view demo (?demo=viewport) is a page of its own, outside the app shell. devParams() is empty in every
 // channel except dev, so no other build ever loads this code.
 const DemoViewport = lazy(() => import("./dev/viewport-demo.tsx").then((m) => ({ default: m.DemoViewport })));
+
+// Recording a key on the settings page "Tastatur" listens first: before any key handler of the app exists (keys/key-recording.ts).
+installKeyRecording(window);
 
 const container = document.getElementById("root");
 if (!container) throw new Error("The page has no #root element.");

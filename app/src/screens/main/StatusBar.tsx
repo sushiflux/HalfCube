@@ -4,7 +4,10 @@
 // The bar never gets wider than the window: the sketch name and the selection are the parts that shrink (ellipsis, full text as the tooltip), each
 // at most 40 % of the left side; the view line, the problem count, the unit and the version keep their size, and a failure text is not in this
 // bar (it has its own dialog). The message of the bar is laid over the whole left side, so it never takes room from the names and is never cut.
+// While the engine runs with less protection than an AppContainer gives (about/sandbox-view.ts), a chip "Weniger Schutz" next to the version
+// opens "About", where the note says what it means and what to do. It is a rare technical state, so its room is not reserved.
 import { EARLY_ACCESS } from "../../about/catalogue.ts";
+import { useSandboxLevel } from "../../about/sandbox-view.ts";
 import { aboutStore } from "../../about/state.ts";
 import { branding } from "../../branding.ts";
 import { useT } from "../../i18n/runtime.ts";
@@ -68,6 +71,7 @@ export function StatusBar({ view, selection, selectNote, editing, message, onHol
   const t = useT();
   const open = Boolean(message?.text);
   const warning = message?.tone === "warning";
+  const sandbox = useSandboxLevel();
   return (
     <footer className="relative flex h-[22px] flex-none items-center gap-[18px] border-t border-line bg-surface px-3 text-[12px] whitespace-nowrap text-muted" data-testid="status-bar" data-platform="desktop">
       {/* The left side is one box that takes the room between the window edge and the right group; the message is laid over exactly that box. */}
@@ -133,6 +137,22 @@ export function StatusBar({ view, selection, selectNote, editing, message, onHol
       <span className="flex flex-none gap-[18px]">
         <span data-testid="status-unit">{t("main.status.unit", { unit })}</span>
         <span className="inline-flex items-center gap-2">
+          {sandbox && !sandbox.contained ? (
+            <button
+              type="button"
+              aria-label={t("main.status.sandboxWeakOpen")}
+              title={t("main.status.sandboxWeakOpen")}
+              onClick={() => aboutStore.open()}
+              data-testid="status-sandbox"
+              data-level={sandbox.level}
+              className="inline-flex h-[18px] cursor-pointer items-center gap-1 rounded-ctl border border-warning bg-transparent px-[7px] text-[11px] leading-none font-semibold text-fg hover:bg-surface-2"
+            >
+              <span className="inline-flex text-[12px] text-warning" aria-hidden="true">
+                <Glyph name="warning" />
+              </span>
+              {t("main.status.sandboxWeak")}
+            </button>
+          ) : null}
           <span data-testid="version">
             {branding.name} {currentVersion().display}
           </span>

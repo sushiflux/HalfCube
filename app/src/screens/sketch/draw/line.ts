@@ -268,7 +268,6 @@ export class LineTool extends TwoPointTool {
 
 const line: DrawToolModule<"line"> = {
   id: "line",
-  key: "L",
   glyph: "toolLine",
   draws: true,
   order: 10,

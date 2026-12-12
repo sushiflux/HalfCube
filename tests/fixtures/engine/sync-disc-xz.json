@@ -239,6 +239,11 @@
           "vertexCount": 222,
           "triangleCount": 216,
           "edgePointCount": 112,
+          "origin": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
           "positions": {
             "offset": 0,
             "byteLength": 2664

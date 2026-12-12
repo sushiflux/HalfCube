@@ -12,6 +12,7 @@ import type { Translate } from "../../i18n/core.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { moveIndex, typeAhead } from "./select-model.ts";
+import { useHostWindow } from "../../ui/host-window.tsx";
 
 export interface MassUnitChipProps {
   value: MassUnit;
@@ -30,6 +31,7 @@ export const massUnitShort = (t: Translate, unit: MassUnit): string => t(unit ==
 export const massUnitName = (t: Translate, unit: MassUnit): string => t(unit === "g" ? "steps.material.unit.g" : unit === "kg" ? "steps.material.unit.kg" : "steps.material.unit.lb");
 
 export function MassUnitChip({ value, onChange, disabledReason }: MassUnitChipProps) {
+  const host = useHostWindow();
   const t = useT();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -61,11 +63,11 @@ export function MassUnitChip({ value, onChange, disabledReason }: MassUnitChipPr
     if (!open || !button.current) return;
     const r = button.current.getBoundingClientRect();
     const height = MASS_UNITS.length * OPTION_HEIGHT + 8;
-    const left = Math.max(8, Math.min(window.innerWidth - LIST_WIDTH - 8, r.right - LIST_WIDTH));
+    const left = Math.max(8, Math.min(host.innerWidth - LIST_WIDTH - 8, r.right - LIST_WIDTH));
     const below = r.bottom + 2;
-    const top = below + height > window.innerHeight - 8 ? Math.max(8, r.top - 2 - height) : below;
+    const top = below + height > host.innerHeight - 8 ? Math.max(8, r.top - 2 - height) : below;
     setPlace({ left, top });
-  }, [open]);
+  }, [open, host]);
 
   // The list has the focus while it is open, so the keys go to it.
   useEffect(() => {
@@ -79,13 +81,13 @@ export function MassUnitChip({ value, onChange, disabledReason }: MassUnitChipPr
       if (!list.current?.contains(target) && !button.current?.contains(target)) close(false);
     };
     const onResize = () => close(false);
-    document.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("resize", onResize);
+    host.document.addEventListener("pointerdown", onDown, true);
+    host.addEventListener("resize", onResize);
     return () => {
-      document.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("resize", onResize);
+      host.document.removeEventListener("pointerdown", onDown, true);
+      host.removeEventListener("resize", onResize);
     };
-  }, [open]);
+  }, [open, host]);
 
   const onButtonKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -198,7 +200,7 @@ export function MassUnitChip({ value, onChange, disabledReason }: MassUnitChipPr
                 );
               })}
             </div>,
-            document.body,
+            host.document.body,
           )
         : null}
     </>

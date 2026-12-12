@@ -2,7 +2,8 @@ import { useT } from "../i18n/runtime.ts";
 import { Button, type ButtonVariant } from "./Button.tsx";
 import { useCopy } from "./clipboard.ts";
 import { cx } from "./cx.ts";
-import { IconAlert, IconCheck, IconCopy } from "./icons.tsx";
+import { IconAlert, IconCopy } from "./icons.tsx";
+import { Glyph } from "./Glyph.tsx";
 
 /**
  * "Copy" button with a short "Copied" confirmation. All three labels take room in the same grid cell, so the
@@ -29,7 +30,7 @@ export function CopyButton({
   const { state, copy } = useCopy(getText);
   const labels = [
     { id: "idle", icon: <IconCopy />, text: label ?? t("common.copy") },
-    { id: "copied", icon: <IconCheck />, text: t("common.copied") },
+    { id: "copied", icon: <Glyph name="check" />, text: t("common.copied") },
     { id: "failed", icon: <IconAlert />, text: t("common.copyFailed") },
   ] as const;
   return (

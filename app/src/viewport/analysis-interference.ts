@@ -22,7 +22,7 @@ import { sameBodyShape } from "./geometry.ts";
 import { bodyDepthSlot, FACE_OFFSET_FACTOR, FACE_OFFSET_UNITS } from "./depth.ts";
 import { hangIn, type AnalysisHost, type AnalysisPart } from "./analysis-part.ts";
 import type { Bounds, Vec3 } from "./math.ts";
-import { boundsOfXyz, rebase } from "./render-origin.ts";
+import { boundsOfXyz, rebase, xyzLike, type XyzArray } from "./render-origin.ts";
 import { outlineOf, type CutPlane } from "./section-clip.ts";
 import { linearAlpha } from "./sketch/band-colour.ts";
 import { setDepthSlot } from "./three-depth-bias.ts";
@@ -59,11 +59,11 @@ export function stripePeriod(positions: ArrayLike<number>, b: Bounds = boundsOfX
 }
 
 /** The segments (x0 y0 z0 x1 y1 z1 each) of the edge polylines of a body. */
-export function edgeSegments(edges: BodyEdges | undefined): Float32Array {
+export function edgeSegments(edges: BodyEdges | undefined): XyzArray {
   if (!edges) return new Float32Array(0);
   let count = 0;
   for (let i = 0; i + 1 < edges.offsets.length; i++) count += Math.max(0, edges.offsets[i + 1]! - edges.offsets[i]! - 1);
-  const out = new Float32Array(count * 6);
+  const out = xyzLike(edges.positions, count * 6);
   let n = 0;
   for (let i = 0; i + 1 < edges.offsets.length; i++) {
     for (let v = edges.offsets[i]!; v + 1 < edges.offsets[i + 1]!; v++) {

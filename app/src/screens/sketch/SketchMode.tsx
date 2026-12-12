@@ -1,22 +1,19 @@
 // What the open sketch adds to the 3D view: the pointer and key input that drives the tools, the one-line prompt, the
-// floating palette and the HTML overlay of dimensions and constraints. It sits inside the view's container (the element the
+// palette at its home place (SketchColumn.tsx; docked or floating it is drawn by the panel frame instead) and the HTML overlay of dimensions and constraints. It sits inside the view's container (the element the
 // layer measures its coordinates in); left button without Alt belongs to the tools, everything else still navigates; the right button cancels what is open.
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import type { DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { SketchView } from "../../model/index.ts";
 import type { LineType } from "../../model/sketch-linetype.ts";
 import type { FieldLook } from "../../prefs/settings.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
-import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { keysBelongToTarget } from "../../ui/typing-target.ts";
 import type { SketchFullColour, SketchLayer, SketchLayerOptions } from "../../viewport/sketch/types.ts";
 import { noticeKey, noticeLines } from "./notice-text.ts";
 import { SketchCursor } from "./SketchCursor.tsx";
 import { SketchOverlay } from "./SketchOverlay.tsx";
-import { MISSING_LIST_ID, MissingChip, SketchMissing } from "./SketchMissing.tsx";
-import { SketchPalette } from "./SketchPalette.tsx";
-import { SketchPartlyFixed } from "./SketchPartlyFixed.tsx";
+import { COLUMN_BOTTOM_PX, COLUMN_RIGHT_PX, COLUMN_WIDTH_PX, SketchColumn } from "./SketchColumn.tsx";
 import { SketchToolOptions } from "./SketchToolOptions.tsx";
 import { UnlinkCard } from "./project/UnlinkCard.tsx";
 import { TextToolDialog } from "./TextDialog.tsx";
@@ -68,7 +65,7 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
       if (e.defaultPrevented) return;
       // Text fields and dialogs keep their keys; a ticked checkbox does not (the sketch keys work after clicking one).
       if (keysBelongToTarget(e.target)) return;
-      if (session.key({ key: e.key, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey })) {
+      if (session.key({ key: e.key, code: e.code, ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, shift: e.shiftKey })) {
         e.preventDefault();
         e.stopPropagation();
       }
@@ -92,14 +89,8 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
   }, [host, session]);
 }
 
-// The column under the axis navigator (palette, list of what is missing, note): its place in the view, in pixels.
-const COLUMN_TOP_PX = 152;
-const COLUMN_RIGHT_PX = 12;
-const COLUMN_WIDTH_PX = 236;
-const COLUMN_BOTTOM_PX = 12;
 /** The room kept between the column and the navigation bar where the two meet. */
 const NAV_GAP_PX = 8;
-const COLUMN_SCROLL_ID = "sketch-column-scroll";
 
 /**
  * How far the bottom of the column stays above the bottom edge of its view: the usual margin, or - where the navigation bar (bottom centre of the view area)
@@ -130,25 +121,11 @@ function useColumnBottom(host: HTMLElement | null): number {
   return bottom;
 }
 
-/** Brings the list of what is missing into the visible part of the column after the user opened it (the column scrolls when it does not fit). */
-function showList(): void {
-  const scroll = document.querySelector<HTMLElement>(`[data-testid='${COLUMN_SCROLL_ID}']`);
-  const list = document.getElementById(MISSING_LIST_ID);
-  if (!scroll || !list) return;
-  const s = scroll.getBoundingClientRect();
-  const l = list.getBoundingClientRect();
-  // Up to the end of the list if it fits, otherwise up to its top; never further.
-  const down = l.bottom - s.bottom;
-  if (down > 0) scroll.scrollTop += Math.min(down, l.top - s.top);
-}
-
 export interface SketchModeProps {
   session: SketchSession;
   layer: SketchLayer;
   view: SketchView;
   options: SketchLayerOptions;
-  name: string;
-  planeLabel: string;
   colour: SketchFullColour;
   fieldLook: FieldLook;
   /** The document settings: the unit and decimals of the lengths shown in the sketch. */
@@ -159,9 +136,13 @@ export interface SketchModeProps {
   onLineType: (ids: string[], type: LineType) => void;
   onFinish: () => void;
   finishing: boolean;
+  /** The palette at its home place under the axis navigator, with its header; null while it is docked or floating (the panel frame draws it). */
+  palette: { head: ReactNode } | null;
+  /** This view holds the context badge: the palette then stays under the badge's lower edge (it wraps to many rows in a narrow view). */
+  badgeHere?: boolean;
 }
 
-export function SketchMode({ session, layer, view, options, name, planeLabel, colour, fieldLook, settings, onShowConstraints, onShowDimensions, onLineType, onFinish, finishing }: SketchModeProps) {
+export function SketchMode({ session, layer, view, options, colour, fieldLook, settings, onShowConstraints, onShowDimensions, onLineType, onFinish, finishing, palette, badgeHere }: SketchModeProps) {
   const { t, language } = useI18n();
   const state = useSessionState(session);
   // The element the layer measures in is the parent of this component's root.
@@ -169,17 +150,6 @@ export function SketchMode({ session, layer, view, options, name, planeLabel, co
   const rootRef = useCallback((el: HTMLDivElement | null) => setHost(el?.parentElement ?? null), []);
   useSketchInput(host, session);
   const columnBottom = useColumnBottom(host);
-  // "What is still missing" starts collapsed in every sketch session and is never opened by itself; Esc closes it.
-  const [missingOpen, setMissingOpen] = useState(false);
-  useEffect(() => {
-    if (!missingOpen) return;
-    showList();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) setMissingOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [missingOpen]);
   return (
     <div ref={rootRef} className="contents">
       {/* The hint line and, under it, the dialog of the text tool: one column, so the dialog always stands under the real height of the line (it
@@ -207,33 +177,23 @@ export function SketchMode({ session, layer, view, options, name, planeLabel, co
       {/* Before the overlay, so the value fields and texts of the sketch lie over it. */}
       <SketchCursor host={host} layer={layer} state={state} />
       <SketchOverlay layer={layer} session={session} view={view} state={state} options={options} decimalComma={language === "de"} settings={settings} look={fieldLook} />
-      {/* One column under the axis navigator, from its top down to the bottom margin of the view (above the navigation bar where that reaches under it). The
-          palette keeps its size; the list of what is missing opens directly under it and the note about constraints that are partly determined already comes
-          last, so neither of them moves anything else when it appears. Where the height does not fit, the whole column scrolls (a slim bar over the content,
-          no room taken). */}
-      <div className="pointer-events-none absolute z-[3] flex flex-col" style={{ top: COLUMN_TOP_PX, right: COLUMN_RIGHT_PX, width: COLUMN_WIDTH_PX, bottom: columnBottom }} data-testid="sketch-column">
-        <ScrollArea className="pointer-events-auto" viewportClassName="flex flex-col gap-2" data-testid={COLUMN_SCROLL_ID}>
-          <SketchPalette
-            name={name}
-            planeLabel={planeLabel}
-            view={view}
-            drawing={state.inProgress}
-            colour={colour}
-            showConstraints={options.showConstraints}
-            showDimensions={options.showDimensions}
-            onShowConstraints={onShowConstraints}
-            onShowDimensions={onShowDimensions}
-            selection={state.selection}
-            onLineType={onLineType}
-            onFinish={onFinish}
-            finishing={finishing}
-            missingChip={<MissingChip view={view} open={missingOpen} onToggle={() => setMissingOpen((on) => !on)} />}
-          />
-          <SketchMissing session={session} view={view} open={missingOpen} onClose={() => setMissingOpen(false)} />
-          {/* A rare note of its own (not reserved room inside the palette), last in the column so that its appearing moves nothing. */}
-          <SketchPartlyFixed view={view} settings={settings} />
-        </ScrollArea>
-      </div>
+      {/* One column under the axis navigator, from its top down to the bottom margin of the view (above the navigation bar where that reaches under it). */}
+      {palette ? (
+        <SketchColumn
+          session={session}
+          view={view}
+          options={options}
+          colour={colour}
+          settings={settings}
+          onShowConstraints={onShowConstraints}
+          onShowDimensions={onShowDimensions}
+          onLineType={onLineType}
+          onFinish={onFinish}
+          finishing={finishing}
+          head={palette.head}
+          placement={{ kind: "home", bottom: columnBottom, belowBadge: badgeHere }}
+        />
+      ) : null}
     </div>
   );
 }

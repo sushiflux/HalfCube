@@ -192,9 +192,10 @@ struct Spot {
     bool flat = false;  // on a flat face, so exactly on the surface and not only on a facet of it
 };
 
-// The picture: the triangles of an answer.
+// The picture: the triangles of an answer. `position` is relative to `origin` (AccessibilityMesh.origin), as the answer sends it.
 struct Picture {
     std::vector<float> position, normal;
+    gp_XYZ origin;
     std::vector<std::uint32_t> index;
     std::vector<std::uint8_t> free;
     double freeArea = 0.0, coveredArea = 0.0, tolerance = 0.0;
@@ -206,6 +207,7 @@ struct Picture {
             if (!out.empty()) std::memcpy(out.data(), a.payload.data() + ref.offset, out.size() * sizeof(out[0]));
         };
         read(a.message.mesh.positions, position);
+        origin = gp_XYZ(a.message.mesh.origin.x, a.message.mesh.origin.y, a.message.mesh.origin.z);
         read(a.message.mesh.normals, normal);
         read(a.message.mesh.indices, index);
         read(a.message.mesh.free, free);
@@ -216,7 +218,7 @@ struct Picture {
         for (std::size_t i = 0; i < index.size(); ++i) REQUIRE(index[i] < free.size());
     }
     std::size_t triangles() const { return index.size() / 3; }
-    gp_XYZ at(std::size_t v) const { return gp_XYZ(position[3 * v], position[3 * v + 1], position[3 * v + 2]); }
+    gp_XYZ at(std::size_t v) const { return origin + gp_XYZ(position[3 * v], position[3 * v + 1], position[3 * v + 2]); }
     gp_XYZ normalAt(std::size_t v) const { return gp_XYZ(normal[3 * v], normal[3 * v + 1], normal[3 * v + 2]); }
     double areaOf(std::size_t t) const { return 0.5 * ((at(index[3 * t + 1]) - at(index[3 * t])) ^ (at(index[3 * t + 2]) - at(index[3 * t]))).Modulus(); }
     bool isFree(std::size_t t) const { return free[index[3 * t]] != 0; }
@@ -405,9 +407,10 @@ TEST_CASE("accessibility: the shadow of a box in the middle of a plate, from a t
             const double bx = x0 + 37.3, by = 41.7;
             scene.add("block", box(bx, by, 25, bx + size, by + size, 30));
             const Picture p(inspect::accessibility(command("plate", kUp), scene.context()));
-            checkMesh(p, x0 < 1e5);  // at 100 m the positions are rounded to 0.008 mm and small pieces are pressed flat
-            // Single precision is all the picture has: at 100 m its points stand on a grid of 0.0078 mm.
-            const double step = 2.0 * x0 * 6e-8;
+            // The points are sent relative to an origin near the plate (localOriginFreeMm), so even at 100 m they keep single precision of
+            // the plate's own size: no piece is pressed flat and the border stays as sharp as near the model origin.
+            checkMesh(p);
+            const double step = 2.0 * 100.0 * 6e-8;
             CHECK(p.tolerance < 1e-3 + 2.0 * step);
             CHECK(p.coveredArea == doctest::Approx(100.0 * 80.0 + size * size).epsilon(1e-6));
             const double covered = p.area([](const gp_XYZ&, const gp_XYZ& n) { return n.Z() > 0.5; }, false) - p.area([](const gp_XYZ&, const gp_XYZ& n) { return n.Z() > 0.5; }, true);

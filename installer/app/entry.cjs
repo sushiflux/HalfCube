@@ -10,6 +10,19 @@ const { VelopackApp } = require("velopack");
 // A downloaded update must stay "ready" until the user restarts through the update window or schedules it for exit, and the
 // schedule must be cancellable. Velopack's default would apply a downloaded package at the next start by itself
 // (setAutoApplyOnStartup is ON by default; app.rs applies the newest local package when the program was not just restarted by it).
-VelopackApp.build().setAutoApplyOnStartup(false).run();
+//
+// Before uninstalling, the engine's sandbox profile is removed: the sandbox launcher creates a Windows AppContainer profile
+// ("HalfCube.Engine": a registry entry and a folder under %LOCALAPPDATA%\Packages) the first time it starts the engine, and
+// Windows keeps it until it is deleted (DeleteAppContainerProfile). --installed names the installed program's profile only;
+// development and test runs use their own ("HalfCube.Engine.Dev", desktop/src/engine-path.ts), which stays. Velopack ends
+// the hook after 30 seconds; the launcher needs well under one. A failure must not block the uninstall, so it is ignored.
+function deleteEngineSandboxProfile() {
+  const { spawnSync } = require("node:child_process");
+  const path = require("node:path");
+  const launcher = path.join(process.resourcesPath, "engine", "halfcube-engine-sandbox.exe");
+  spawnSync(launcher, ["--delete-profile", "--installed"], { stdio: "ignore", windowsHide: true, timeout: 20_000 });
+}
+
+VelopackApp.build().setAutoApplyOnStartup(false).onBeforeUninstallFastCallback(deleteEngineSandboxProfile).run();
 
 require("./_build/desktop/main.cjs");

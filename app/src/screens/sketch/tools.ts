@@ -1,6 +1,9 @@
 // The tool list of the sketch toolbar and the factory that builds a tool. Every tool but selecting comes from the registry (draw-registry.ts, one
 // module per tool in draw/, modify/ and constraints/); selecting is built in.
 import { isProjectedNonReference } from "./project/reference.ts";
+import type { KeyInput } from "../../keys/chord.ts";
+import { sketchCommandId } from "../../keys/key-commands.ts";
+import { keyLabelOf, keymap, type KeyResolver } from "../../keys/keymap-runtime.ts";
 import type { GlyphName } from "../../ui/glyph-data.ts";
 import type { SketchHit } from "../../viewport/sketch/types.ts";
 import type { ConstraintToolId } from "./constraint-tool.ts";
@@ -49,5 +52,13 @@ export function snapsToFractions(tool: ToolId): boolean {
   return drawToolGlyph[tool] !== undefined;
 }
 
-/** Single keys that start a tool while a sketch is open (the same letters as in other CAD programs), from the tool modules. */
-export const toolKeys: Partial<Record<ToolId, string>> = Object.fromEntries(drawTools.filter((m) => m.key !== undefined).map((m) => [m.id, m.key]));
+/** The tool a key press starts while a sketch is open, from the key map (keys/: the sketch tools' keys of the preset and the user's own), or null. */
+export function sketchToolOfKey(input: KeyInput, keys: KeyResolver = keymap): ToolId | null {
+  const id = keys.commandOf(input, "sketch");
+  if (id === null || !id.startsWith("sketch:")) return null;
+  const tool = id.slice("sketch:".length);
+  return drawToolOf(tool) ? (tool as ToolId) : null;
+}
+
+/** The key of a sketch tool as the interface shows it ("L"), or "" when it has none. */
+export const sketchToolKeyLabel = (id: ToolId): string => keyLabelOf(sketchCommandId(id));

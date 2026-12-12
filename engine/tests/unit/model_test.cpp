@@ -550,11 +550,16 @@ TEST_CASE("model.sync: a cached step never returns the mesh of another accuracy"
     CHECK(fineAgain.header["steps"][1]["cached"] == true);
     CHECK(fineAgain.payload == fine.payload);
 
-    // Back to normal: the original mesh again, byte for byte (the finer triangulation left on a shape must not leak through).
+    // Back to normal: the step cache still holds the normal result, so the original mesh comes back byte for byte.
     const Reply back = syncAt(c, doc, "normal");
-    CHECK(back.header["steps"][1]["cached"] == false);
+    CHECK(back.header["steps"][1]["cached"] == true);
     CHECK(back.header["bodies"][0]["meshKey"] == normal.header["bodies"][0]["meshKey"]);
     CHECK(back.payload == normal.payload);
+    // Built again at normal: the original mesh again, byte for byte (the finer triangulation left on a shape must not leak through).
+    const Reply rebuilt = c.call(Json{{"type", "model.sync"}, {"revision", ++c.revision_}, {"document", doc}, {"purpose", "commit"}, {"noCache", true}});
+    CHECK(rebuilt.header["steps"][1]["cached"] == false);
+    CHECK(rebuilt.header["bodies"][0]["meshKey"] == normal.header["bodies"][0]["meshKey"]);
+    CHECK(rebuilt.payload == normal.payload);
 }
 
 TEST_CASE("model.sync: an unknown display accuracy is refused with the field named") {

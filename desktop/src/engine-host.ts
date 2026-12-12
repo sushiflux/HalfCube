@@ -20,12 +20,17 @@
 // to redo. After a crash or hang the page gets an "exit" message and the port closes; the page's session (session.ts)
 // asks for a new engine through start(), which kills a previous one of the same host first.
 //
+// Sandbox (Windows): the locator says whether the engine starts through the sandbox launcher (engine-path.ts). The host
+// logs how it started, and the level the launcher reports; a level weaker than an AppContainer is logged as a warning. The
+// level also goes to the page ({ kind: "sandbox" }), which shows a weaker one to the user (status bar, About).
+//
 // This file has no Electron imports: the channel to the page is injected (engine-ipc.ts supplies the Electron one,
 // the tests a Node one).
-import type { FromMain, StartEngineResult, ToMain } from "../../app/src/engine/bridge.ts";
+import { CONTAINED_SANDBOX_LEVELS, type FromMain, type StartEngineResult, type ToMain } from "../../app/src/engine/bridge.ts";
 import { CANCEL_GRACE_MS, MAX_REQUEST_ID, PING_INTERVAL_MS, PING_TIMEOUT_MS } from "../../app/src/engine/generated/protocol.ts";
 import { HOST_ID_FLOOR } from "../../app/src/engine/ids.ts";
 import type { ExitInfo } from "../../app/src/engine/transport.ts";
+import type { EngineSandbox } from "./engine-path.ts";
 import { NativeTransport } from "./native-transport.ts";
 
 /** Main-process end of the channel to the page. */
@@ -45,7 +50,10 @@ export interface UiChannel {
   deliver(generation: number): void;
 }
 
-export type EngineLocation = { ok: true; exe: string } | { ok: false; message: string; details?: string };
+export type EngineLocation = { ok: true; exe: string; sandbox?: EngineSandbox } | { ok: false; message: string; details?: string };
+
+/** Sandbox levels that keep the user's files away from the engine (engine/src/sandbox/sandbox_policy.hpp). */
+const CONTAINED_LEVELS = new Set(CONTAINED_SANDBOX_LEVELS);
 
 export interface EngineHostOptions {
   /** Finds the engine program (engine-path.ts); called at every start. */
@@ -124,7 +132,26 @@ export class EngineHost {
       this.opts.log?.(`engine ${generation} not started: ${where.message}`);
       return where.details ? { ok: false, message: where.message, details: where.details } : { ok: false, message: where.message };
     }
-    const transport = new NativeTransport({ exe: where.exe });
+    const sandbox = where.sandbox;
+    const transport = new NativeTransport({
+      exe: where.exe,
+      ...(sandbox?.kind === "on" ? { launcher: { exe: sandbox.launcher, args: sandbox.args } } : {}),
+    });
+    // The page's end of the channel exists only after the process spawned; a level reported before that is sent once it does.
+    let page: { port: HostPort; running: Running } | null = null;
+    const tellPage = (level: string) => {
+      if (!page || page.running.ended) return;
+      try {
+        page.port.postMessage({ kind: "sandbox", level });
+      } catch {
+        // page already gone
+      }
+    };
+    transport.onSandbox = (report) => {
+      const line = `engine ${generation} runs in the sandbox at level ${report.level} (engine pid ${report.enginePid})`;
+      this.opts.log?.(CONTAINED_LEVELS.has(report.level) ? line : `${line}; WARNING: weaker than an AppContainer, see its stderr for why`);
+      tellPage(report.level);
+    };
     try {
       await transport.start();
     } catch (e) {
@@ -156,10 +183,13 @@ export class EngineHost {
     transport.onExit = (info) => this.end(r, info);
     channel.host.onMessage((m) => this.fromUi(r, m));
     // The page went away (reload, window closed): the engine has nobody to serve.
-    channel.host.onClose(() => this.end(r, null));
+    channel.host.onClose(() => this.end(r, null, "the page closed its end of the channel (reload or window closed)"));
     channel.host.start();
     channel.deliver(generation);
-    this.opts.log?.(`engine ${generation} started (pid ${transport.pid}, ${where.exe})`);
+    page = { port: channel.host, running: r };
+    if (transport.sandbox) tellPage(transport.sandbox.level);
+    const how = sandbox === undefined ? "" : sandbox.kind === "on" ? ", through the sandbox launcher" : `, without sandbox: ${sandbox.reason}`;
+    this.opts.log?.(`engine ${generation} started (pid ${transport.pid}, ${where.exe}${how})`);
     return { ok: true, generation };
   }
 
@@ -178,7 +208,7 @@ export class EngineHost {
     let timer: NodeJS.Timeout | undefined;
     await Promise.race([exited, new Promise((resolve) => (timer = setTimeout(resolve, timeoutMs)))]);
     clearTimeout(timer);
-    this.end(r, null);
+    this.end(r, null, "program exit");
   }
 
   /** Kills the engine at once, without a report (program exit, window closed). */
@@ -196,7 +226,7 @@ export class EngineHost {
     if (r.ended) return;
     const m = raw as Partial<ToMain> | null;
     if (m && m.kind === "kill") {
-      this.end(r, null);
+      this.end(r, null, "the page asked for it");
       return;
     }
     if (m && m.kind === "watchCancel") {
@@ -287,7 +317,7 @@ export class EngineHost {
         kind: "hang",
         message:
           `The engine did not stop request ${target} within ${this.cancelGraceMs / 1000} s after it was cancelled ` +
-          `and was stopped. Its process id was ${r.transport.pid ?? "unknown"}.`,
+          `and was stopped. Its process id was ${r.transport.enginePid ?? "unknown"}.`,
         stuckRequest: target,
         diagnostics: r.transport.diagnostics,
       });
@@ -304,7 +334,7 @@ export class EngineHost {
           kind: "hang",
           message:
             `The engine did not answer a liveness check (ping ${r.ping.id}) within ${this.pingTimeoutMs / 1000} s ` +
-            `and was stopped. Its process id was ${r.transport.pid ?? "unknown"}.`,
+            `and was stopped. Its process id was ${r.transport.enginePid ?? "unknown"}.`,
           diagnostics: r.transport.diagnostics,
         });
       }
@@ -319,8 +349,8 @@ export class EngineHost {
     }
   }
 
-  /** Ends a running engine once. info === null: deliberate stop, no report to the page. */
-  private end(r: Running, info: ExitInfo | null): void {
+  /** Ends a running engine once. info === null: deliberate stop, no report to the page; stopReason goes to the log. */
+  private end(r: Running, info: ExitInfo | null, stopReason?: string): void {
     if (r.ended) return;
     r.ended = true;
     if (r.timer) clearInterval(r.timer);
@@ -340,7 +370,7 @@ export class EngineHost {
       // Give the exit report time to leave before the channel closes.
       setTimeout(() => r.port.close(), this.opts.closeDelayMs ?? 250).unref();
     } else {
-      this.opts.log?.(`engine ${r.generation} stopped`);
+      this.opts.log?.(`engine ${r.generation} stopped${stopReason ? ` (${stopReason})` : ""}`);
       r.port.close();
     }
   }
@@ -349,6 +379,6 @@ export class EngineHost {
     const r = this.running;
     if (!r) return;
     this.opts.log?.(`engine ${r.generation}: ${reason}`);
-    this.end(r, null);
+    this.end(r, null, reason);
   }
 }

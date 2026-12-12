@@ -180,10 +180,40 @@ function(hc_linux_build_rpath target)
     target_link_options(${target} PRIVATE "LINKER:--disable-new-dtags")
 endfunction()
 
+# ------------------------------------------------------------------------------------------------ engine sandbox
+
+# The sandbox the desktop starts the engine in (src/sandbox/sandbox_policy.hpp): the rules on every platform, the Windows
+# mechanics and the launcher halfcube-engine-sandbox on Windows only. It links no OCCT, so the launcher stays small. The
+# launcher lands next to the engine in bin/ and ships with it (scripts/build-installer.ps1 takes every .exe but "-tests").
+# TODO(sandbox-linux): seccomp-bpf plus user, mount and network namespaces (or Landlock) when Linux is taken up; until then
+# there is no launcher on Linux and the desktop starts the engine directly there.
+add_library(halfcube_sandbox STATIC src/sandbox/sandbox_policy.cpp src/sandbox/sandbox_win.cpp src/sandbox/probe.cpp)
+target_include_directories(halfcube_sandbox PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_options(halfcube_sandbox PRIVATE ${HC_WARNING_FLAGS})
+if(WIN32)
+    # advapi32: tokens and access rules; userenv: the AppContainer profile and SID; ole32: CoTaskMemFree of a profile path;
+    # ws2_32: the connect check of the test probe.
+    target_link_libraries(halfcube_sandbox PUBLIC advapi32 userenv ole32 ws2_32)
+    # The launcher compiles the sandbox sources itself, with the static C/C++ runtime, so it imports nothing but Windows system
+    # DLLs. That lets it link with /DEPENDENTLOADFLAG:0x800 (LOAD_LIBRARY_SEARCH_SYSTEM32): Windows resolves its imports
+    # (USERENV.dll and the rest) from System32 only and never from the launcher's own folder. With the shared runtime it could
+    # not: the installed program ships the VC++ runtime next to the engine (scripts/build-installer.ps1), not in System32. The
+    # engine itself keeps the default search, it loads OCCT and that runtime from its folder.
+    add_executable(halfcube-engine-sandbox src/platform/sandbox_main.cpp src/sandbox/sandbox_policy.cpp src/sandbox/sandbox_win.cpp)
+    target_include_directories(halfcube-engine-sandbox PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_link_libraries(halfcube-engine-sandbox PRIVATE advapi32 userenv ole32)
+    target_compile_options(halfcube-engine-sandbox PRIVATE ${HC_WARNING_FLAGS})
+    target_compile_definitions(halfcube-engine-sandbox PRIVATE "HC_ENGINE_FILE_NAME=L\"$<TARGET_FILE_NAME:halfcube-engine>\"")
+    set_target_properties(halfcube-engine-sandbox PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    if(MSVC)
+        target_link_options(halfcube-engine-sandbox PRIVATE "/DEPENDENTLOADFLAG:0x800")
+    endif()
+endif()
+
 # ------------------------------------------------------------------------------------------------ engine executable
 
 add_executable(halfcube-engine src/platform/main_native.cpp)
-target_link_libraries(halfcube-engine PRIVATE halfcube_engine_core)
+target_link_libraries(halfcube-engine PRIVATE halfcube_engine_core halfcube_sandbox)
 target_compile_options(halfcube-engine PRIVATE ${HC_WARNING_FLAGS})
 
 if(WIN32)
@@ -224,7 +254,8 @@ if(HALFCUBE_BUILD_TESTS)
         tests/unit/registry_test.cpp
         tests/unit/timeline_state_test.cpp
         tests/unit/naming_regression_test.cpp
-        tests/unit/kernel_cancel_test.cpp)
+        tests/unit/kernel_cancel_test.cpp
+        tests/unit/plane_of_face_test.cpp)
     # The tests of the step kinds, one file per kind and the shared seams, and those of the inspections and of mesh files,
     # picked up without editing this list.
     file(GLOB HC_FEATURE_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/features/*_test.cpp"
@@ -250,6 +281,21 @@ if(HALFCUBE_BUILD_TESTS)
         hc_linux_build_rpath(halfcube-engine-tests)
     endif()
     add_test(NAME engine-unit-tests COMMAND halfcube-engine-tests)
+
+    # The engine sandbox: its rules on every platform; on Windows also real launches of the probe program (never shipped,
+    # its name ends in "-tests") next to the test program.
+    target_sources(halfcube-engine-tests PRIVATE tests/unit/sandbox_test.cpp)
+    target_link_libraries(halfcube-engine-tests PRIVATE halfcube_sandbox)
+    if(WIN32)
+        add_executable(halfcube-sandbox-probe-tests tests/sandbox_probe_main.cpp)
+        target_link_libraries(halfcube-sandbox-probe-tests PRIVATE halfcube_sandbox)
+        target_compile_options(halfcube-sandbox-probe-tests PRIVATE ${HC_WARNING_FLAGS})
+        # A substitute engine the launcher tests copy next to a copy of the launcher (static runtime: it runs from any folder).
+        add_executable(halfcube-sandbox-fake-engine-tests tests/sandbox_fake_engine_main.cpp)
+        target_compile_options(halfcube-sandbox-fake-engine-tests PRIVATE ${HC_WARNING_FLAGS})
+        set_target_properties(halfcube-sandbox-fake-engine-tests PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+        add_dependencies(halfcube-engine-tests halfcube-sandbox-probe-tests halfcube-sandbox-fake-engine-tests halfcube-engine-sandbox halfcube-engine)
+    endif()
 endif()
 
 if(UNIX)

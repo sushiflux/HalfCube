@@ -66,7 +66,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
       extrude.begin(seed.kind === "none" ? null : seed);
     } catch (error) {
       extrude.cancel();
-      void report({ title: t("main.errors.extrudeStartTitle"), code: "HC-MAIN-004", error });
+      void report({ title: t("main.errors.extrudeStartTitle"), code: "HC-MAIN-004", text: t("main.errors.extrudeStartText"), error });
     }
   }, [editor, extrude, endModes, catalogue, selectedStepId, viewSelectionRef, faceLookup, showStatus, report, t]);
 
@@ -81,7 +81,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
         setHandedOver(true);
       } catch (error) {
         extrude.cancel();
-        void report({ title: t("main.errors.extrudeStartTitle"), code: "HC-MAIN-004", error });
+        void report({ title: t("main.errors.extrudeStartTitle"), code: "HC-MAIN-004", text: t("main.errors.extrudeStartText"), error });
       }
     },
     [editor, extrude, endModes, catalogue, report, t],
@@ -104,7 +104,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
     setFinishing(true);
     let finished = false;
     try {
-      finished = await runCommand("sketch.finish", {}, (error) => ({ title: t("main.errors.sketchFinishTitle"), code: "HC-MAIN-003", error }));
+      finished = await runCommand("sketch.finish", {}, (error) => ({ title: t("main.errors.sketchFinishTitle"), code: "HC-MAIN-003", text: t("main.errors.sketchFinishText"), error }));
     } finally {
       setFinishing(false);
     }
@@ -126,7 +126,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
       beginFromSketch(extrude, only ? { kind: "profile", profile: { sketchId, regionId: only.key } } : null, turn ? () => viewportRef.current?.setView(turn, true) : null);
     } catch (error) {
       extrude.cancel();
-      void report({ title: t("main.errors.extrudeStartTitle"), code: "HC-MAIN-004", error });
+      void report({ title: t("main.errors.extrudeStartTitle"), code: "HC-MAIN-004", text: t("main.errors.extrudeStartText"), error });
     }
   }, [editor, finishing, extrude, sketchView, viewportRef, viewBeforeSketch, setFinishing, endModes, showStatus, runCommand, model, report, t]);
 
@@ -153,7 +153,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
       try {
         extrude.edit(featureId, { repick });
       } catch (error) {
-        void report({ title: t("main.errors.extrudeEditTitle"), code: "HC-MAIN-005", error });
+        void report({ title: t("main.errors.extrudeEditTitle"), code: "HC-MAIN-005", text: t("main.errors.extrudeEditText"), error });
       }
     },
     [editor, extrude, endModes, report, t],

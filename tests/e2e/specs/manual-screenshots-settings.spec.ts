@@ -4,7 +4,7 @@
 //   HALFCUBE_MANUAL_SHOTS=1 npm run test:e2e -- manual-screenshots-settings
 // The program is the suite's Electron program (inactive window on the secondary monitor); the figures are captured through the DevTools
 // protocol at 1280 x 800 CSS pixels and scale 2, theme "Präzision", light, the program in the language of the manual, made-up demo
-// parts only. The settings of a figure come from the address (`e2e-set=key:value;...`) as the settings dialog would store them.
+// parts only. The settings of a figure are stored in the program's settings file before the page loads, as the settings dialog would store them.
 import type { Page } from "@playwright/test";
 import { de } from "../../../app/src/i18n/de.ts";
 import { en } from "../../../app/src/i18n/en.ts";
@@ -57,6 +57,19 @@ test.describe("manual figures: settings", () => {
           save("einstellungen-darstellung", await around(cdp, dialogBox(), 14));
         });
 
+        // Chapter 15.8: the page "Appearance → Lines": the list of line types on the left, the chosen "Body edges" with its sample scenes, light and dark
+        // side by side, colour, weight and contrast on the right (nothing changed, so every value is the theme's).
+        await figures.run("einstellungen-linien", async () => {
+          await open("settings=lines&line=bodyEdge");
+          await expect(dialog()).toBeVisible({ timeout: 30_000 });
+          await expect(page.getByTestId("lines-detail")).toHaveAttribute("data-line", "bodyEdge");
+          await expect(page.getByTestId("lines-settings")).toHaveAttribute("data-edited-mode", "light");
+          await settle(page);
+          await pointerAway(page);
+          await frame(page, page.getByTestId("setting-line-bodyEdge"), 2);
+          save("einstellungen-linien", await around(cdp, dialogBox(), 14));
+        });
+
         // Chapter 12.8: the tab "Navigation": the input device "Mouse" with its help text.
         await figures.run("einstellungen-navigation", async () => {
           await open("settings=navigation");
@@ -67,6 +80,23 @@ test.describe("manual figures: settings", () => {
           await pointerAway(page);
           await frame(page, page.getByTestId("setting-input-device"), 2);
           save("einstellungen-navigation", await around(cdp, dialogBox(), 14));
+        });
+
+        // Chapter 15.13: the tab "Keyboard": the preset "Fusion-like" with the trademark notice, the list of commands with their keys, and the
+        // question below "Hole" after the key W was recorded for it (W belongs to "Switch selection mode"): take away, swap (Hole has H), cancel.
+        await figures.run("einstellungen-tastatur", async () => {
+          await open("settings=keys");
+          await expect(dialog()).toBeVisible({ timeout: 30_000 });
+          await page.getByTestId("keys-preset-fusion").click();
+          await expect(page.getByTestId("keys-settings")).toHaveAttribute("data-preset", "fusion");
+          await page.getByTestId("keys-row-body-hole").getByTestId("keys-key").click();
+          await expect(page.getByTestId("keys-row-body-hole")).toHaveAttribute("data-recording", "");
+          await page.keyboard.press("w");
+          await expect(page.getByTestId("keys-conflict")).toBeVisible();
+          await settle(page);
+          await pointerAway(page);
+          await frame(page, page.getByTestId("keys-conflict"), 2);
+          save("einstellungen-tastatur", await around(cdp, dialogBox(), 14));
         });
 
         // Chapter 13.1: the tab "Graphics": the level "High" (the default).

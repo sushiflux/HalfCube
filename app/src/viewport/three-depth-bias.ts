@@ -13,6 +13,22 @@ const ADD = "hcDepthAdd";
 
 type Biased = THREE.NodeMaterial & { [SCALE]?: number; [ADD]?: number };
 
+/**
+ * The one vertex node of every material in a depth slot. It must be the same node object for all of them: three.js tells node programs
+ * apart by the ids of the nodes they are made of (Node.customCacheKey), so a graph built anew per material gave every body its own
+ * program, built on the main thread at the first frame of each body (about 4 ms each).
+ */
+let slotVertex: THREE.Node<"vec4"> | null = null;
+
+function depthSlotVertex(): THREE.Node<"vec4"> {
+  if (slotVertex) return slotVertex;
+  const clip = modelViewProjection as unknown as THREE.Node<"vec4">;
+  const scale = materialReference(SCALE, "float") as unknown as THREE.Node<"float">;
+  const add = materialReference(ADD, "float") as unknown as THREE.Node<"float">;
+  slotVertex = vec4(clip.x, clip.y, clip.z.mul(scale).add(clip.w.mul(add)), clip.w);
+  return slotVertex;
+}
+
 /** Puts the material into this depth slot (0 = unchanged); calling it again only changes the two values (no shader rebuild). */
 export function setDepthSlot(material: THREE.NodeMaterial, slot: number, reversed: boolean): void {
   const m = material as Biased;
@@ -21,9 +37,6 @@ export function setDepthSlot(material: THREE.NodeMaterial, slot: number, reverse
   m[SCALE] = b.scale;
   m[ADD] = b.add;
   if (!first) return;
-  const clip = modelViewProjection as unknown as THREE.Node<"vec4">;
-  const scale = materialReference(SCALE, "float") as unknown as THREE.Node<"float">;
-  const add = materialReference(ADD, "float") as unknown as THREE.Node<"float">;
-  material.vertexNode = vec4(clip.x, clip.y, clip.z.mul(scale).add(clip.w.mul(add)), clip.w);
+  material.vertexNode = depthSlotVertex();
 }
 

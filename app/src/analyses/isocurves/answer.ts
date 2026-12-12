@@ -1,7 +1,8 @@
 // What the engine answers to analysis.isocurves, as typed arrays on the payload, and the line segments the 3D view draws from it. Plain functions, no React.
 import type { IsocurveFace, IsocurvesResult } from "../../engine/generated/protocol.ts";
 import type { AnalysisService } from "../../model/analysis-service.ts";
-import { floats, uints } from "../../model/payload.ts";
+import { uints, xyzWithOrigin } from "../../model/payload.ts";
+import { xyzLike, type XyzArray } from "../../viewport/render-origin.ts";
 
 export interface IsocurveRequest {
   body: string;
@@ -19,7 +20,8 @@ export interface IsocurveAnalysis {
   count: number;
   faces: IsocurveFace[];
   missingFaces: string[];
-  points: Float32Array;
+  /** Model coordinates, float64 far from the origin (IsocurveLines.origin). */
+  points: XyzArray;
   starts: Uint32Array;
 }
 
@@ -32,7 +34,7 @@ export async function askIsocurves(service: AnalysisService, request: IsocurveRe
 /** The typed arrays of an isocurvesResult. Throws when a buffer reference does not fit the payload or the lines do not fit their points. */
 export function isocurveAnalysis(m: IsocurvesResult, payload: ArrayBuffer | null): IsocurveAnalysis {
   const what = (name: string) => `${name} of the isocurves of body ${m.body}`;
-  const points = floats(payload, m.lines.points, what("points"));
+  const points = xyzWithOrigin(payload, m.lines.points, m.lines.origin, what("points"));
   const starts = uints(payload, m.lines.starts, what("starts"));
   if (starts.length !== m.lines.lineCount + 1) throw new Error(`The ${what("starts")} do not match the line count.`);
   if (points.length !== m.lines.pointCount * 3) throw new Error(`The ${what("points")} do not match the point count.`);
@@ -43,8 +45,8 @@ export function isocurveAnalysis(m: IsocurvesResult, payload: ArrayBuffer | null
 
 /** The two families as line segments, x0 y0 z0 x1 y1 z1 each: the lines along u (u changes, v stays) and the lines along v. */
 export interface IsocurveSegments {
-  u: Float32Array;
-  v: Float32Array;
+  u: XyzArray;
+  v: XyzArray;
 }
 
 /** The number of segments of the lines from `first` up to but not including `end`. */
@@ -55,7 +57,7 @@ function segmentCount(a: IsocurveAnalysis, first: number, end: number): number {
 }
 
 /** Writes the segments of the lines from `first` up to but not including `end` into `out` from `at` (in floats); returns where the next one goes. */
-function writeSegments(a: IsocurveAnalysis, first: number, end: number, out: Float32Array, at: number): number {
+function writeSegments(a: IsocurveAnalysis, first: number, end: number, out: XyzArray, at: number): number {
   let o = at;
   for (let line = first; line < end; line++) {
     for (let p = a.starts[line]!; p + 1 < a.starts[line + 1]!; p++) {
@@ -75,8 +77,9 @@ export function isocurveSegments(a: IsocurveAnalysis): IsocurveSegments {
     uCount += segmentCount(a, face.lineStart, split);
     vCount += segmentCount(a, split, face.lineStart + face.lineCount);
   }
-  const u = new Float32Array(uCount * 6);
-  const v = new Float32Array(vCount * 6);
+  // Of the kind of the points: lines of a far body stay 64-bit (viewport/render-origin.ts).
+  const u = xyzLike(a.points, uCount * 6);
+  const v = xyzLike(a.points, vCount * 6);
   let atU = 0;
   let atV = 0;
   for (const face of a.faces) {

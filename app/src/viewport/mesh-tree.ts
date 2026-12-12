@@ -10,6 +10,7 @@
 // runs it in small pieces between the frames.
 import type { Ray } from "./camera.ts";
 import { rayTriangle, WHOLE_RAY, type MeshHit, type RayRange } from "./picking.ts";
+import { xyzLike, type XyzArray } from "./render-origin.ts";
 
 /** Meshes with fewer triangles than this are searched from end to end: that takes well under a millisecond. */
 export const TREE_FROM_TRIANGLES = 20_000;
@@ -22,12 +23,15 @@ const PAUSE_EVERY = 8192;
 const CURVE_BITS = 10;
 
 export interface MeshTree {
-  readonly positions: Float32Array;
+  readonly positions: XyzArray;
   readonly indices: Uint32Array;
   /** The triangles in the order of the curve; leaf k has the LEAF ones from k * LEAF on. */
   readonly order: Uint32Array;
-  /** min x y z, max x y z per node; the root is node 1, the children of n are 2n and 2n + 1, the leaves begin at `leaves`. A node without triangles is empty (min > max). */
-  readonly boxes: Float32Array;
+  /**
+   * min x y z, max x y z per node; the root is node 1, the children of n are 2n and 2n + 1, the leaves begin at `leaves`. A node without triangles is empty (min > max).
+   * Of the kind of `positions` (render-origin.ts xyzLike): a float32 box around float64 corners far from the origin could round past them.
+   */
+  readonly boxes: XyzArray;
   readonly leaves: number;
 }
 
@@ -41,7 +45,7 @@ function spread(v: number): number {
 }
 
 /** Builds the tree of a mesh; it yields whenever some thousand triangles are done, so the caller decides how long it runs at a time. */
-export function* buildMeshTree(positions: Float32Array, indices: Uint32Array): Generator<void, MeshTree> {
+export function* buildMeshTree(positions: XyzArray, indices: Uint32Array): Generator<void, MeshTree> {
   const count = Math.floor(indices.length / 3);
   // The box of the mesh, over the corners that are used.
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
@@ -88,7 +92,7 @@ export function* buildMeshTree(positions: Float32Array, indices: Uint32Array): G
   // The boxes: the leaves from their triangles, every other node from its two children.
   let leaves = 1;
   while (leaves * LEAF < count) leaves *= 2;
-  const boxes = new Float32Array(leaves * 2 * 6);
+  const boxes = xyzLike(positions, leaves * 2 * 6);
   for (let n = 0; n < leaves * 2; n++) {
     boxes.fill(Infinity, n * 6, n * 6 + 3);
     boxes.fill(-Infinity, n * 6 + 3, n * 6 + 6);
@@ -123,7 +127,7 @@ const stackNode = new Int32Array(128);
 const stackEnter = new Float64Array(128);
 
 /** Where the ray enters the box of a node, or Infinity when it misses it. Rounding must never rule out a box that is touched, so the box counts as a trace larger. */
-function enter(boxes: Float32Array, node: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, margin: number): number {
+function enter(boxes: XyzArray, node: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, margin: number): number {
   const at = node * 6;
   if (boxes[at]! > boxes[at + 3]!) return Infinity;
   let near = 0, far = Infinity;
@@ -257,7 +261,7 @@ interface Asker {
 }
 
 interface Job {
-  readonly positions: Float32Array;
+  readonly positions: XyzArray;
   readonly indices: Uint32Array;
   readonly askers: Asker[];
   steps: Generator<void, MeshTree> | null;
@@ -268,7 +272,7 @@ interface Job {
  * a body that comes back unchanged share it, and it goes when the arrays go.
  */
 export class TreeKeeper {
-  private readonly trees = new WeakMap<Float32Array, MeshTree>();
+  private readonly trees = new WeakMap<XyzArray, MeshTree>();
   private jobs: Job[] = [];
   private scheduled = false;
   private readonly schedule: Scheduler;
@@ -280,13 +284,13 @@ export class TreeKeeper {
   }
 
   /** The tree of a mesh, or null while there is none (a small mesh never gets one). */
-  find(positions: Float32Array, indices: Uint32Array): MeshTree | null {
+  find(positions: XyzArray, indices: Uint32Array): MeshTree | null {
     const tree = this.trees.get(positions);
     return tree?.indices === indices ? tree : null;
   }
 
   /** Has the tree of a large mesh built, unless it is there or being built; `ready` is called once when it is. */
-  ask(positions: Float32Array, indices: Uint32Array, wanted: () => boolean, ready: () => void): void {
+  ask(positions: XyzArray, indices: Uint32Array, wanted: () => boolean, ready: () => void): void {
     if (indices.length / 3 < TREE_FROM_TRIANGLES || this.find(positions, indices)) return;
     let job = this.jobs.find((j) => j.positions === positions && j.indices === indices);
     if (!job) this.jobs.push((job = { positions, indices, askers: [], steps: null }));

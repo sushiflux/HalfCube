@@ -9,10 +9,11 @@ import { cameraBasis, isOrthographic, type ViewState } from "./camera.ts";
 import { OUTLINE_PULL_FACET, OUTLINE_PULL_SHARE, OUTLINE_PUSH_SHARE } from "./depth.ts";
 import { boundsOfPositions, boundsSize, length, type Vec3 } from "./math.ts";
 import type { BodyData } from "./types.ts";
+import { xyzLike, type XyzArray } from "./render-origin.ts";
 
 export interface SilhouetteCandidates {
-  /** x0 y0 z0 x1 y1 z1 per candidate edge, mm. */
-  positions: Float32Array;
+  /** x0 y0 z0 x1 y1 z1 per candidate edge, mm; of the kind of the body's positions (float64 far from the origin, render-origin.ts). */
+  positions: XyzArray;
   /** Unit normal of the triangle on one side of each edge and of the one on the other side, xyz per edge. */
   normalsA: Float32Array;
   normalsB: Float32Array;
@@ -49,7 +50,7 @@ const MAX_OUTLINE_RADIUS = 1e6;
  * its triangles would be one.
  */
 export const MAX_OUTLINED_MESH_TRIANGLES = 60_000;
-const NO_CANDIDATES: SilhouetteCandidates = {
+export const NO_CANDIDATES: SilhouetteCandidates = {
   positions: new Float32Array(0),
   normalsA: new Float32Array(0),
   normalsB: new Float32Array(0),
@@ -63,37 +64,87 @@ const NO_CANDIDATES: SilhouetteCandidates = {
 /** Two triangles whose normals agree this closely lie in one plane: their common edge is never a silhouette. */
 const COPLANAR_DOT = 1 - 1e-9;
 
-/** Welds vertices that sit at the same place (a seam doubles them) by rounding to a grid far below any feature of the body. */
-function weldIds(positions: Float32Array, step: number): { ids: Uint32Array; keys: string[] } {
-  const n = positions.length / 3;
-  const byKey = new Map<string, number>();
-  const keys: string[] = [];
-  const ids = new Uint32Array(n);
-  for (let i = 0; i < n; i++) {
-    const k = `${Math.round(positions[i * 3]! / step)},${Math.round(positions[i * 3 + 1]! / step)},${Math.round(positions[i * 3 + 2]! / step)}`;
-    let id = byKey.get(k);
-    if (id === undefined) {
-      id = keys.length;
-      byKey.set(k, id);
-      keys.push(k);
-    }
-    ids[i] = id;
-  }
-  return { ids, keys };
+/** The smallest power of two that is at least n (and at least 16). */
+function tableSize(n: number): number {
+  let size = 16;
+  while (size < n) size *= 2;
+  return size;
 }
 
-/** Grid keys of the end points of every B-rep edge segment (both directions), to keep silhouettes off the B-rep edges. */
-function brepSegmentKeys(edges: NonNullable<BodyData["edges"]>, step: number): { points: Set<string>; segments: Set<string> } {
-  const k = (i: number) => `${Math.round(edges.positions[i * 3]! / step)},${Math.round(edges.positions[i * 3 + 1]! / step)},${Math.round(edges.positions[i * 3 + 2]! / step)}`;
-  const points = new Set<string>();
-  const segments = new Set<string>();
+/** Mixes a whole number (any size up to 2^53, also negative) into a 32-bit hash. */
+function mix(h: number, v: number): number {
+  h = Math.imul(h ^ (v | 0), 0x85ebca6b);
+  h = Math.imul(h ^ ((v / 4294967296) | 0), 0xc2b2ae35);
+  return h ^ (h >>> 15);
+}
+
+/**
+ * Vertices that sit at the same place (a seam doubles them) share one id: their coordinates are rounded to a grid far below any feature of
+ * the body and equal grid points are found in a hash table of numbers (no strings: this is the hot loop for a mesh of a million corners).
+ * Ids are given in the order of the vertices. `find` answers for any point whether a vertex sits at its grid point.
+ */
+class Weld {
+  readonly ids: Uint32Array;
+  count = 0;
+  private readonly grid: Float64Array;
+  private readonly slots: Int32Array;
+  private readonly mask: number;
+  private readonly step: number;
+
+  constructor(positions: XyzArray, step: number) {
+    this.step = step;
+    const n = positions.length / 3;
+    this.ids = new Uint32Array(n);
+    this.grid = new Float64Array(n * 3);
+    const size = tableSize(n * 2);
+    this.slots = new Int32Array(size).fill(-1);
+    this.mask = size - 1;
+    for (let i = 0; i < n; i++) this.ids[i] = this.at(positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!, true);
+  }
+
+  /** The id of the vertex at this point's grid point; -1 when there is none (with `insert` a new id is given instead). */
+  at(x: number, y: number, z: number, insert = false): number {
+    const gx = Math.round(x / this.step), gy = Math.round(y / this.step), gz = Math.round(z / this.step);
+    const { grid, slots, mask } = this;
+    let slot = mix(mix(mix(0x9e3779b9, gx), gy), gz) & mask;
+    for (;;) {
+      const id = slots[slot]!;
+      if (id < 0) break;
+      if (grid[id * 3] === gx && grid[id * 3 + 1] === gy && grid[id * 3 + 2] === gz) return id;
+      slot = (slot + 1) & mask;
+    }
+    if (!insert) return -1;
+    const id = this.count++;
+    grid[id * 3] = gx;
+    grid[id * 3 + 1] = gy;
+    grid[id * 3 + 2] = gz;
+    slots[slot] = id;
+    return id;
+  }
+}
+
+/**
+ * The welded vertices on a B-rep edge polyline, and the B-rep segments as pairs of welded ids (both directions, key a * w + b), to keep
+ * silhouettes off the B-rep edges. A polyline point where no mesh vertex is cannot be the end of a mesh edge, so it is left out.
+ */
+function brepOnWeld(edges: NonNullable<BodyData["edges"]>, weld: Weld): { points: Uint8Array; segments: Set<number> } {
+  const points = new Uint8Array(weld.count);
+  const segments = new Set<number>();
+  const w = weld.count;
+  const p = edges.positions;
   for (let e = 0; e < edges.ids.length; e++) {
     const from = edges.offsets[e]!, to = edges.offsets[e + 1]!;
-    for (let v = from; v < to; v++) points.add(k(v));
-    for (let v = from; v + 1 < to; v++) {
-      const a = k(v), b = k(v + 1);
-      segments.add(`${a}|${b}`);
-      segments.add(`${b}|${a}`);
+    let previous = -1;
+    for (let v = from; v < to; v++) {
+      const id = weld.at(p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!);
+      if (id >= 0) {
+        points[id] = 1;
+        if (previous >= 0) {
+          segments.add(previous * w + id);
+          segments.add(id * w + previous);
+        }
+      }
+      previous = id;
     }
   }
   return { points, segments };
@@ -102,7 +153,8 @@ function brepSegmentKeys(edges: NonNullable<BodyData["edges"]>, step: number): {
 /**
  * The candidate edges of a body. A mesh edge counts when exactly two triangles of the same face share it (after welding seams) and
  * they are not coplanar; edges between two faces, open edges, edges of three or more triangles and mesh edges that lie on a B-rep edge
- * polyline are left out, so a silhouette is never drawn twice where a B-rep edge already is.
+ * polyline are left out, so a silhouette is never drawn twice where a B-rep edge already is. About 0.1 to 0.2 µs per triangle; the
+ * viewport hands large bodies to a worker (silhouette-jobs.ts) so the window does not wait for it.
  */
 export function silhouetteCandidates(body: Pick<BodyData, "positions" | "indices" | "faceIds" | "edges" | "mesh">): SilhouetteCandidates {
   if (body.mesh === true && body.indices.length / 3 > MAX_OUTLINED_MESH_TRIANGLES) return NO_CANDIDATES;
@@ -110,7 +162,8 @@ export function silhouetteCandidates(body: Pick<BodyData, "positions" | "indices
   const triangles = indices.length / 3;
   const size = positions.length > 0 ? length(boundsSize(boundsOfPositions(positions))) : 0;
   const step = Math.max(size * 1e-7, 1e-9);
-  const weld = weldIds(positions, step);
+  const weld = new Weld(positions, step);
+  const wid = weld.ids;
   // Unit normal of every triangle from its corners (the drawn plane, not the smooth vertex normals), in double precision: rounded to
   // float32 two normals of one plane would differ by about 1e-7 and pass for a bend.
   const normals = new Float64Array(triangles * 3);
@@ -130,57 +183,74 @@ export function silhouetteCandidates(body: Pick<BodyData, "positions" | "indices
     normals[t * 3 + 2] = nz / l;
     valid[t] = 1;
   }
-  // Mesh edges by their welded end points: the first triangle (with the corner the edge starts at, t * 3 + k), then the second one;
-  // a third makes the edge unusable.
-  const MANY = -1;
-  const first = new Map<number, number>();
-  const second = new Map<number, number>();
-  const w = weld.keys.length;
+  // Mesh edges by their welded end points, in a hash table of numbers: the first triangle (with the corner the edge starts at, t * 3 + k),
+  // then the second one; a third makes the edge unusable. `order` keeps the edges in the order they were first met.
+  const MANY = -1, NONE = -2;
+  const w = weld.count;
+  const capacity = tableSize(triangles * 3);
+  const mask = capacity - 1;
+  const keys = new Float64Array(capacity).fill(-1);
+  const first = new Int32Array(capacity);
+  const second = new Int32Array(capacity);
+  const order = new Int32Array(Math.min(capacity, triangles * 3));
+  let edgeCount = 0;
   for (let t = 0; t < triangles; t++) {
     if (!valid[t]) continue;
     for (let k = 0; k < 3; k++) {
-      const va = indices[t * 3 + k]!, vb = indices[t * 3 + ((k + 1) % 3)]!;
-      const wa = weld.ids[va]!, wb = weld.ids[vb]!;
+      const wa = wid[indices[t * 3 + k]!]!, wb = wid[indices[t * 3 + ((k + 1) % 3)]!]!;
       if (wa === wb) continue;
       const key = wa < wb ? wa * w + wb : wb * w + wa;
-      if (!first.has(key)) first.set(key, t * 3 + k);
-      else second.set(key, second.has(key) ? MANY : t);
+      let slot = mix(0x27d4eb2f, key) & mask;
+      while (keys[slot] !== -1 && keys[slot] !== key) slot = (slot + 1) & mask;
+      if (keys[slot] === -1) {
+        keys[slot] = key;
+        first[slot] = t * 3 + k;
+        second[slot] = NONE;
+        order[edgeCount++] = slot;
+      } else second[slot] = second[slot] === NONE ? t : MANY;
     }
   }
-  const brep = body.edges && body.edges.ids.length > 0 ? brepSegmentKeys(body.edges, step) : null;
-  const onBrep = brep ? Uint8Array.from(weld.keys, (k) => (brep.points.has(k) ? 1 : 0)) : null;
-  const out: { a: number; b: number; ta: number; tb: number; wa: number; wb: number }[] = [];
-  for (const [key, at] of first) {
-    const tb = second.get(key);
-    if (tb === undefined || tb === MANY) continue;
+  const brep = body.edges && body.edges.ids.length > 0 ? brepOnWeld(body.edges, weld) : null;
+  // The candidates as slots of the table, then written out.
+  const chosen = new Int32Array(edgeCount);
+  let count = 0;
+  for (let e = 0; e < edgeCount; e++) {
+    const slot = order[e]!;
+    const tb = second[slot]!;
+    if (tb < 0) continue;
+    const at = first[slot]!;
     const ta = Math.floor(at / 3), k = at % 3;
     if (faceIds[ta] !== faceIds[tb]) continue;
     const d = normals[ta * 3]! * normals[tb * 3]! + normals[ta * 3 + 1]! * normals[tb * 3 + 1]! + normals[ta * 3 + 2]! * normals[tb * 3 + 2]!;
     if (d >= COPLANAR_DOT) continue;
-    const va = indices[ta * 3 + k]!, vb = indices[ta * 3 + ((k + 1) % 3)]!;
-    const wa = weld.ids[va]!, wb = weld.ids[vb]!;
-    if (onBrep && onBrep[wa] && onBrep[wb] && brep!.segments.has(`${weld.keys[wa]}|${weld.keys[wb]}`)) continue;
-    out.push({ a: va, b: vb, ta, tb, wa, wb });
+    if (brep) {
+      const wa = wid[indices[ta * 3 + k]!]!, wb = wid[indices[ta * 3 + ((k + 1) % 3)]!]!;
+      if (brep.points[wa] && brep.points[wb] && brep.segments.has(wa * w + wb)) continue;
+    }
+    chosen[count++] = slot;
   }
-  const count = out.length;
-  const p = new Float32Array(count * 6), na = new Float32Array(count * 3), nb = new Float32Array(count * 3), ends = new Uint32Array(count * 2);
+  const p = xyzLike(positions, count * 6), na = new Float32Array(count * 3), nb = new Float32Array(count * 3), ends = new Uint32Array(count * 2);
   const radii = new Float32Array(count), heights = new Float32Array(count);
-  out.forEach((e, i) => {
-    ends[i * 2] = e.wa;
-    ends[i * 2 + 1] = e.wb;
-    const edgeLength = Math.hypot(positions[e.b * 3]! - positions[e.a * 3]!, positions[e.b * 3 + 1]! - positions[e.a * 3 + 1]!, positions[e.b * 3 + 2]! - positions[e.a * 3 + 2]!);
-    const dot = normals[e.ta * 3]! * normals[e.tb * 3]! + normals[e.ta * 3 + 1]! * normals[e.tb * 3 + 1]! + normals[e.ta * 3 + 2]! * normals[e.tb * 3 + 2]!;
-    const height = (area2[e.ta]! + area2[e.tb]!) / 2 / Math.max(edgeLength, 1e-30);
+  for (let i = 0; i < count; i++) {
+    const slot = chosen[i]!;
+    const at = first[slot]!;
+    const ta = Math.floor(at / 3), k = at % 3, tb = second[slot]!;
+    const a = indices[ta * 3 + k]!, b = indices[ta * 3 + ((k + 1) % 3)]!;
+    ends[i * 2] = wid[a]!;
+    ends[i * 2 + 1] = wid[b]!;
+    const edgeLength = Math.hypot(positions[b * 3]! - positions[a * 3]!, positions[b * 3 + 1]! - positions[a * 3 + 1]!, positions[b * 3 + 2]! - positions[a * 3 + 2]!);
+    const dot = normals[ta * 3]! * normals[tb * 3]! + normals[ta * 3 + 1]! * normals[tb * 3 + 1]! + normals[ta * 3 + 2]! * normals[tb * 3 + 2]!;
+    const height = (area2[ta]! + area2[tb]!) / 2 / Math.max(edgeLength, 1e-30);
     heights[i] = height;
     radii[i] = Math.min(MAX_OUTLINE_RADIUS, height / Math.max(Math.acos(Math.max(-1, Math.min(1, dot))), 1e-6));
     for (let c = 0; c < 3; c++) {
-      p[i * 6 + c] = positions[e.a * 3 + c]!;
-      p[i * 6 + 3 + c] = positions[e.b * 3 + c]!;
-      na[i * 3 + c] = normals[e.ta * 3 + c]!;
-      nb[i * 3 + c] = normals[e.tb * 3 + c]!;
+      p[i * 6 + c] = positions[a * 3 + c]!;
+      p[i * 6 + 3 + c] = positions[b * 3 + c]!;
+      na[i * 3 + c] = normals[ta * 3 + c]!;
+      nb[i * 3 + c] = normals[tb * 3 + c]!;
     }
-  });
-  return { positions: p, normalsA: na, normalsB: nb, heights, radii, ends, vertexCount: weld.keys.length, count };
+  }
+  return { positions: p, normalsA: na, normalsB: nb, heights, radii, ends, vertexCount: w, count };
 }
 
 /**
@@ -209,7 +279,7 @@ export function isSilhouetteEdge(c: SilhouetteCandidates, i: number, viewer: Sil
  * along most, measured from the box's lowest corner: neighbouring segments of an outline share their end point and so their phase,
  * and the pattern runs on along the outline (stretched by at most 1.73 where the outline runs diagonally to the axes).
  */
-export function silhouetteDashPhase(positions: Float32Array): { distanceStart: Float32Array; distanceEnd: Float32Array } {
+export function silhouetteDashPhase(positions: XyzArray): { distanceStart: Float32Array; distanceEnd: Float32Array } {
   const n = positions.length / 6;
   const min = [Infinity, Infinity, Infinity];
   for (let i = 0; i < positions.length; i++) min[i % 3] = Math.min(min[i % 3]!, positions[i]!);
@@ -300,6 +370,8 @@ export class SilhouetteDashPhases {
   private readonly pointA = new Float64Array(2);
   private readonly pointB = new Float64Array(2);
   private project: ScreenProjector | null = null;
+  /** Whether the point in pointA (the start of the edge being walked) is in front of the camera. */
+  private fromSeen = false;
   private readonly onOutline: Uint8Array;
   private readonly visited: Uint8Array;
   private readonly degree: Uint8Array;
@@ -355,26 +427,38 @@ export class SilhouetteDashPhases {
     for (let k = 0; k < touchedCount; k++) degree[touched[k]!] = 0;
   }
 
-  /** The length of candidate i for the current update: its length in mm, or on the screen. */
-  private lengthOf(i: number): number {
+  /**
+   * The length of candidate i for the current update, walked from its first point (`forward`) or from its last: in mm, or on the screen.
+   * On the screen the point it is walked from was projected as the end of the edge before it in the chain (pointA, `fromKnown`), so a
+   * chain projects each of its points once; the edges of a chain meet in the same welded vertex.
+   */
+  private lengthOf(i: number, forward: boolean, fromKnown: boolean): number {
     const project = this.project;
     if (project === null) return this.length[i]!;
     const { c, pointA, pointB } = this;
-    if (!project(c.positions[i * 6]!, c.positions[i * 6 + 1]!, c.positions[i * 6 + 2]!, pointA)) return 0;
-    if (!project(c.positions[i * 6 + 3]!, c.positions[i * 6 + 4]!, c.positions[i * 6 + 5]!, pointB)) return 0;
-    return Math.hypot(pointB[0]! - pointA[0]!, pointB[1]! - pointA[1]!);
+    const from = forward ? i * 6 : i * 6 + 3, to = forward ? i * 6 + 3 : i * 6;
+    if (!fromKnown) this.fromSeen = project(c.positions[from]!, c.positions[from + 1]!, c.positions[from + 2]!, pointA);
+    const toSeen = project(c.positions[to]!, c.positions[to + 1]!, c.positions[to + 2]!, pointB);
+    const dx = pointB[0]! - pointA[0]!, dy = pointB[1]! - pointA[1]!;
+    const length = this.fromSeen && toSeen ? Math.sqrt(dx * dx + dy * dy) : 0;
+    // The end of this edge is where the next one starts.
+    pointA[0] = pointB[0]!;
+    pointA[1] = pointB[1]!;
+    this.fromSeen = toSeen;
+    return length;
   }
 
   /** Follows the chain that starts with edge `first` at its end `from`, giving each edge the length of the chain before it. */
   private walk(first: number, from: number): void {
     const { c, degree, firstEdge, secondEdge, visited, distanceStart, distanceEnd } = this;
-    let edge = first, at = from, run = 0;
+    let edge = first, at = from, run = 0, fromKnown = false;
     for (;;) {
       visited[edge] = 1;
       const a = c.ends[edge * 2]!, b = c.ends[edge * 2 + 1]!;
       const forward = a === at;
       const next = forward ? b : a;
-      const length = this.lengthOf(edge);
+      const length = this.lengthOf(edge, forward, fromKnown);
+      fromKnown = true;
       if (forward) {
         distanceStart[edge] = run;
         distanceEnd[edge] = run + length;

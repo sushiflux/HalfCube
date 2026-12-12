@@ -4,6 +4,7 @@
 // cannot show this, so the contract is pinned here.
 import { describe, expect, it } from "vitest";
 import type { EngineBridge } from "../../../app/src/engine/bridge.ts";
+import { createSandboxLevelStore } from "../../../app/src/engine/sandbox-level.ts";
 import { DesktopTransport } from "../../../app/src/engine/transports/desktop-transport.ts";
 
 interface Posted {
@@ -33,5 +34,19 @@ describe("DesktopTransport", () => {
     expect(posted[0]?.transfer ?? []).toEqual([]);
     expect(posted[0]?.message).toEqual({ kind: "msg", header: '{"type":"document.unpack","id":7}', payload });
     expect(payload.byteLength).toBe(4); // not detached
+  });
+
+  it("passes the sandbox level the main process reports to the window's store", async () => {
+    let port: MessagePort | null = null;
+    const store = createSandboxLevelStore();
+    const transport = new DesktopTransport(bridge, async () => (port = fakePort([])), store);
+    await transport.start();
+    const deliver = (data: unknown) => (port!.onmessage as (e: MessageEvent) => void)({ data } as MessageEvent);
+    deliver({ kind: "sandbox", level: "lpac" });
+    expect(store.get()).toEqual({ level: "lpac", contained: true });
+    deliver({ kind: "sandbox", level: "low-integrity" });
+    expect(store.get()).toEqual({ level: "low-integrity", contained: false });
+    deliver({ kind: "sandbox", level: 42 });
+    expect(store.get()).toEqual({ level: "low-integrity", contained: false });
   });
 });

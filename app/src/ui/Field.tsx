@@ -1,7 +1,8 @@
 import { useId, useState, type HTMLInputTypeAttribute } from "react";
 import { useT } from "../i18n/runtime.ts";
 import { cx } from "./cx.ts";
-import { IconAlert, IconInfo } from "./icons.tsx";
+import { IconAlert } from "./icons.tsx";
+import { Glyph } from "./Glyph.tsx";
 import { evaluateField, visibleServerError, type Rule, type RuleIssue, type ServerErrorState } from "./rules.ts";
 
 export interface FieldProps {
@@ -113,7 +114,7 @@ export function Field({
               invalid ? "text-destructive" : "text-muted",
             )}
           >
-            <span className="mt-[2px] inline-flex text-sm">{invalid ? <IconAlert /> : <IconInfo />}</span>
+            <span className="mt-[2px] inline-flex text-sm">{invalid ? <IconAlert /> : <Glyph name="info" strokeWidth={1.8} />}</span>
             <span>{shown}</span>
           </span>
         ) : null}

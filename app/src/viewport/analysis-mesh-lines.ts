@@ -7,7 +7,7 @@ import * as THREE from "three/webgpu";
 import { attribute, float, fwidth, materialOpacity, max, min, smoothstep, uniform, vec3 } from "three/tsl";
 import { hangIn, type AnalysisHost, type AnalysisPart } from "./analysis-part.ts";
 import { bodyDepthSlot, FACE_OFFSET_FACTOR, FACE_OFFSET_UNITS } from "./depth.ts";
-import { rebase } from "./render-origin.ts";
+import { rebase, xyzLike, type XyzArray } from "./render-origin.ts";
 import { linearAlpha } from "./sketch/band-colour.ts";
 import { setDepthSlot } from "./three-depth-bias.ts";
 import { REFLECT_PROPERTY } from "./three-quality.ts";
@@ -41,10 +41,10 @@ export function cornerWeights(triangles: number): Uint8Array {
 }
 
 /** The corners of all triangles one after the other. The bodies of the engine are like that already; any other is written out. */
-export function ownCorners(body: Pick<BodyData, "positions" | "indices">): Float32Array {
+export function ownCorners(body: Pick<BodyData, "positions" | "indices">): XyzArray {
   const { positions, indices } = body;
   if (positions.length === 3 * indices.length && indices.every((v, i) => v === i)) return positions;
-  const out = new Float32Array(3 * indices.length);
+  const out = xyzLike(positions, 3 * indices.length);
   for (let i = 0; i < indices.length; i++) for (let a = 0; a < 3; a++) out[3 * i + a] = positions[3 * indices[i]! + a]!;
   return out;
 }

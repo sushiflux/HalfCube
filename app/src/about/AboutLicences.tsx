@@ -10,7 +10,8 @@ import { Button } from "../ui/Button.tsx";
 import { CopyButton } from "../ui/CopyButton.tsx";
 import { cx } from "../ui/cx.ts";
 import { ExternalLink } from "../ui/ExternalLink.tsx";
-import { IconAlert, IconArrowLeft, IconChevronRight, IconClose, IconExternal, IconInfo, IconSearch } from "../ui/icons.tsx";
+import { IconAlert, IconArrowLeft, IconChevronRight, IconExternal, IconSearch } from "../ui/icons.tsx";
+import { Glyph } from "../ui/Glyph.tsx";
 import { ScrollArea } from "../ui/ScrollArea.tsx";
 import { findItem, groupItems, listLicence, pickText, searchItems } from "./catalogue.ts";
 import { useLicenceText } from "./licence-text.ts";
@@ -71,7 +72,7 @@ function List({ items }: { items: readonly LicenceItem[] }) {
           data-testid="about-search-clear"
           className={cx("inline-grid size-[26px] cursor-pointer place-items-center rounded-ctl text-[14px] text-muted hover:text-fg", query === "" && "invisible")}
         >
-          <IconClose />
+          <Glyph name="close" strokeWidth={1.6} />
         </button>
       </label>
       <p className="mt-2 mb-1 flex-none text-[12.5px] text-muted">{t("about.licencesIntro")}</p>
@@ -188,7 +189,7 @@ function LicenceText({ item }: { item: LicenceItem }) {
         <div className="rounded-card border border-line bg-bg p-3 text-[12.5px]" data-testid="licence-text" data-state="chromium">
           <p className="m-0 mb-2.5 flex gap-2">
             <span className="mt-px inline-flex flex-none text-base text-muted">
-              <IconInfo />
+              <Glyph name="info" strokeWidth={1.8} />
             </span>
             {t("about.chromiumNote")}
           </p>
@@ -211,7 +212,7 @@ function LicenceText({ item }: { item: LicenceItem }) {
     return (
       <p className="flex gap-2 rounded-card border border-line bg-bg p-3 text-[12.5px]" data-testid="licence-text" data-state="missing">
         <span className="mt-px inline-flex flex-none text-base text-muted">
-          <IconInfo />
+          <Glyph name="info" strokeWidth={1.8} />
         </span>
         {t("about.textMissing")}
       </p>

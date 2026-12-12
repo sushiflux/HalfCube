@@ -10,12 +10,12 @@ import { SketchEditorImpl } from "../../../app/src/model/sketch-editor.ts";
 import { drawToolOf, drawTools } from "../../../app/src/screens/sketch/draw-registry.ts";
 import textModule, { TextTool } from "../../../app/src/screens/sketch/draw/text.ts";
 import type { Pointer, ToolContext } from "../../../app/src/screens/sketch/tool.ts";
-import { toolKeys } from "../../../app/src/screens/sketch/tools.ts";
 import type { SketchHit } from "../../../app/src/viewport/sketch/types.ts";
 import { document } from "../../fixtures/engine/cases.ts";
 import { registerShippedFonts } from "../fonts/font-files.ts";
 import { solveLink } from "../model/solve-link.ts";
 import { FakeEditor, PX_PER_MM } from "./fakes.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 beforeAll(() => registerShippedFonts());
 
@@ -47,9 +47,9 @@ const addShapes = (editor: FakeEditor) => editor.calls.filter((c) => c.name === 
 describe("the module", () => {
   it("is a drawing tool of the create group with its own symbol, in the family of text, after the other curves, without a key of its own", () => {
     expect(textModule).toMatchObject({ id: "text", glyph: "toolText", draws: true, repeatable: true, order: 80, toolbar: { group: "create", family: "mark" } });
-    expect(textModule.key).toBeUndefined();
+    expect(PRESETS.standard["sketch:text"]).toBeUndefined();
     expect(drawToolOf("text")).toBe(textModule);
-    expect(toolKeys.text).toBeUndefined();
+    expect(PRESETS.fusion["sketch:text"]).toBeUndefined();
     const orders = drawTools.filter((m) => m.toolbar.group === "create").map((m) => m.order);
     expect(orders).toEqual([...orders].sort((a, b) => a - b));
     expect(textModule.create(setup().ctx)).toBeInstanceOf(TextTool);

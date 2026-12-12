@@ -2,6 +2,7 @@
 #include "inspect/commands.hpp"
 #include "mesh/mesh_body.hpp"
 #include "mesh/mesh_edges.hpp"
+#include "model/local_points.hpp"
 #include "model/payload.hpp"
 
 #include <algorithm>
@@ -205,18 +206,18 @@ model::Answer<protocol::MeshFaceGroupsResult> meshFaceGroups(const protocol::Ana
     }
 
     const double outwards = mesh::facesInwards(m) ? -1.0 : 1.0;
-    std::vector<float> areaOut, pointOut, normalOut;
+    std::vector<float> areaOut, normalOut;
+    model::LocalPoints pointOut;  // relative to labelOrigin at the end
     areaOut.reserve(areas.size());
-    pointOut.reserve(areas.size() * 3);
+    pointOut.reserve(areas.size());
     normalOut.reserve(areas.size() * 3);
     for (std::size_t g = 0; g < areas.size(); ++g) {
         const mesh::Triangle& t = m.triangles[largestTriangle[g]];
         const Point normal = normalOf(m, t).first;
         areaOut.push_back(static_cast<float>(areas[g]));
-        for (std::size_t i = 0; i < 3; ++i) {
-            pointOut.push_back(static_cast<float>((m.points[t[0]][i] + m.points[t[1]][i] + m.points[t[2]][i]) / 3.0));
-            normalOut.push_back(static_cast<float>(outwards * normal[i] + 0.0));
-        }
+        const auto middle = [&](std::size_t i) { return (m.points[t[0]][i] + m.points[t[1]][i] + m.points[t[2]][i]) / 3.0; };
+        pointOut.add(middle(0), middle(1), middle(2));
+        for (std::size_t i = 0; i < 3; ++i) normalOut.push_back(static_cast<float>(outwards * normal[i] + 0.0));
     }
 
     model::Answer<protocol::MeshFaceGroupsResult> out;
@@ -229,7 +230,8 @@ model::Answer<protocol::MeshFaceGroupsResult> meshFaceGroups(const protocol::Ana
     model::PayloadWriter w;
     r.groups = w.add(groups);
     r.areas = w.add(areaOut);
-    r.labelPoints = w.add(pointOut);
+    r.labelOrigin = pointOut.origin();
+    r.labelPoints = w.add(pointOut.relativeTo(r.labelOrigin));
     r.labelNormals = w.add(normalOut);
     out.payload = std::move(w.bytes());
     r.timeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();

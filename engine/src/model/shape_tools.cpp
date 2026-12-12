@@ -9,11 +9,13 @@
 #include <BRepExtrema_DistShapeShape.hxx>
 #include <BRepGProp.hxx>
 #include <BRepTools.hxx>
+#include <BRepTopAdaptor_FClass2d.hxx>
 #include <BRep_Builder.hxx>
 #include <BRep_Tool.hxx>
 #include <Bnd_Box.hxx>
 #include <ElSLib.hxx>
 #include <GProp_GProps.hxx>
+#include <Geom2d_Curve.hxx>
 #include <Precision.hxx>
 #include <Standard_Failure.hxx>
 #include <TopoDS_Compound.hxx>
@@ -21,6 +23,7 @@
 #include <TopExp_Explorer.hxx>
 #include <TopoDS.hxx>
 #include <gp_Pnt2d.hxx>
+#include <gp_Vec2d.hxx>
 
 #include <algorithm>
 #include <cmath>
@@ -28,6 +31,7 @@
 #include <set>
 #include <sstream>
 #include <tuple>
+#include <vector>
 
 namespace hc::model {
 
@@ -162,10 +166,95 @@ TopoDS_Face faceInSolid(const BodyShape& body, const Named& named) {
     return TopoDS::Face(faces.FindKey(index));
 }
 
+namespace {
+
+// How many grid cells planeOfFace tests between two asks of its checkpoint (one row of the 32 x 32 grid, as before).
+constexpr int kGridSide = 32;
+// The most edges of the outer wire the fallback of planeOfFace steps in from.
+constexpr std::size_t kMaxProbeEdges = 32;
+
+bool isInsideFace(const TopoDS_Face& face, const gp_Pnt2d& uv, double tolerance) {
+    return BRepClass_FaceClassifier(face, uv, tolerance).State() == TopAbs_IN;
+}
+
+// The cell centre of a kGridSide x kGridSide grid over the parameter range that lies inside the face and nearest to
+// `centre`, or nothing when no cell centre does. The cells are ordered by their distance to the centre and tested from the
+// nearest on, so the search ends at the first one inside instead of classifying all 1024 (the first inside is the nearest;
+// cells at the same distance keep the row order of the grid). The face is prepared once (BRepTopAdaptor_FClass2d turns every
+// wire into a polygon with its own box), which answers the cells that are clearly inside or outside without touching the
+// edges again; a cell near an edge it hands to the exact classifier itself, and the chosen cell is confirmed by that
+// classifier once more.
+std::optional<gp_Pnt> nearestGridPointInside(const TopoDS_Face& face, const BRepAdaptor_Surface& surface, const gp_Pnt& centre, double tolerance,
+                                             const std::function<void()>& checkpoint) {
+    double u0 = 0.0, u1 = 0.0, v0 = 0.0, v1 = 0.0;
+    BRepTools::UVBounds(face, u0, u1, v0, v1);
+    struct Cell {
+        double u, v, squareDistance;
+    };
+    std::vector<Cell> cells;
+    cells.reserve(static_cast<std::size_t>(kGridSide) * kGridSide);
+    for (int i = 0; i < kGridSide; ++i)
+        for (int j = 0; j < kGridSide; ++j) {
+            const double gu = u0 + (u1 - u0) * (i + 0.5) / kGridSide;
+            const double gv = v0 + (v1 - v0) * (j + 0.5) / kGridSide;
+            cells.push_back({gu, gv, surface.Value(gu, gv).SquareDistance(centre)});
+        }
+    std::stable_sort(cells.begin(), cells.end(), [](const Cell& a, const Cell& b) { return a.squareDistance < b.squareDistance; });
+    const BRepTopAdaptor_FClass2d prepared(face, tolerance);
+    for (std::size_t k = 0; k < cells.size(); ++k) {
+        if (checkpoint && k % kGridSide == 0) checkpoint();
+        const gp_Pnt2d uv(cells[k].u, cells[k].v);
+        if (prepared.Perform(uv) != TopAbs_IN || !isInsideFace(face, uv, tolerance)) continue;
+        return surface.Value(uv.X(), uv.Y());
+    }
+    return std::nullopt;
+}
+
+// A point inside a face too thin for the grid (a sliver narrower than a grid cell): from the middle of an edge of the outer
+// wire (at most kMaxProbeEdges of them, spread over the wire) one step across the edge, to either side, starting with an
+// eighth of the face's size and a quarter of the step each time, down to a hundred times the tolerance. The first step that
+// ends inside the face (exact classifier) gives the point; the larger the step, the farther the point from the edge it
+// started at.
+std::optional<gp_Pnt> pointBesideOuterEdge(const TopoDS_Face& face, const BRepAdaptor_Surface& surface, double tolerance,
+                                           const std::function<void()>& checkpoint) {
+    double u0 = 0.0, u1 = 0.0, v0 = 0.0, v1 = 0.0;
+    BRepTools::UVBounds(face, u0, u1, v0, v1);
+    const double size = std::max(u1 - u0, v1 - v0);
+    const TopoDS_Wire outer = BRepTools::OuterWire(face);
+    if (outer.IsNull()) return std::nullopt;
+    std::vector<TopoDS_Edge> edges;
+    for (TopExp_Explorer e(outer, TopAbs_EDGE); e.More(); e.Next()) {
+        const TopoDS_Edge edge = TopoDS::Edge(e.Current());
+        if (!BRep_Tool::Degenerated(edge)) edges.push_back(edge);
+    }
+    const std::size_t stride = std::max<std::size_t>(1, (edges.size() + kMaxProbeEdges - 1) / kMaxProbeEdges);
+    const double finest = 100.0 * tolerance;
+    for (std::size_t k = 0; k < edges.size(); k += stride) {
+        if (checkpoint) checkpoint();
+        double first = 0.0, last = 0.0;
+        const occ::handle<Geom2d_Curve> curve = BRep_Tool::CurveOnSurface(edges[k], face, first, last);
+        if (curve.IsNull()) continue;
+        gp_Pnt2d middle;
+        gp_Vec2d along;
+        curve->D1(0.5 * (first + last), middle, along);
+        if (along.Magnitude() < Precision::Confusion()) continue;
+        along.Normalize();
+        for (double step = size / 8.0; step >= finest; step /= 4.0)
+            for (const double side : {1.0, -1.0}) {
+                const gp_Pnt2d uv(middle.X() - side * step * along.Y(), middle.Y() + side * step * along.X());
+                if (isInsideFace(face, uv, tolerance)) return surface.Value(uv.X(), uv.Y());
+            }
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
 // The plane of a face as it sits in its solid, or nothing for a face that is not planar. The point is the centre of the face
-// area when that lies on the face; for a ring or an L shape it does not, and then it is the grid point inside the face nearest
-// to that centre (32 x 32 points over the parameter range, classified against the boundary). No mesh is needed, so the face of
-// an unmeshed body state gets the same point as the meshed one.
+// area when that lies on the face; for a ring or an L shape it does not, and then it is the cell centre of a 32 x 32 grid over
+// the parameter range that lies inside the face and nearest to that centre. A face too thin for any cell centre (a sliver)
+// gets a point one step in from the middle of an edge of its outer wire; only when that finds nothing either, the point stays
+// the centre, off the face. No mesh is needed, so the face of an unmeshed body state gets the same point as the meshed one.
 std::optional<protocol::FacePlane> planeOfFace(const TopoDS_Face& face, const std::function<void()>& checkpoint) {
     const BRepAdaptor_Surface surface(face, true);
     if (surface.GetType() != GeomAbs_Plane) return std::nullopt;
@@ -178,25 +267,9 @@ std::optional<protocol::FacePlane> planeOfFace(const TopoDS_Face& face, const st
     const double tolerance = BRep_Tool::Tolerance(face);
     double u = 0.0, v = 0.0;
     ElSLib::Parameters(pln, centre, u, v);
-    if (BRepClass_FaceClassifier(face, gp_Pnt2d(u, v), tolerance).State() != TopAbs_IN) {
-        double u0 = 0.0, u1 = 0.0, v0 = 0.0, v1 = 0.0;
-        BRepTools::UVBounds(face, u0, u1, v0, v1);
-        constexpr int kGrid = 32;
-        double best = -1.0;
-        for (int i = 0; i < kGrid; ++i) {
-            if (checkpoint) checkpoint();
-            for (int j = 0; j < kGrid; ++j) {
-                const double gu = u0 + (u1 - u0) * (i + 0.5) / kGrid;
-                const double gv = v0 + (v1 - v0) * (j + 0.5) / kGrid;
-                if (BRepClass_FaceClassifier(face, gp_Pnt2d(gu, gv), tolerance).State() != TopAbs_IN) continue;
-                const gp_Pnt candidate = surface.Value(gu, gv);
-                const double d = candidate.SquareDistance(centre);
-                if (best < 0.0 || d < best) {
-                    best = d;
-                    point = candidate;
-                }
-            }
-        }
+    if (!isInsideFace(face, gp_Pnt2d(u, v), tolerance)) {
+        if (const auto found = nearestGridPointInside(face, surface, centre, tolerance, checkpoint)) point = *found;
+        else if (const auto beside = pointBesideOuterEdge(face, surface, tolerance, checkpoint)) point = *beside;
     }
     protocol::FacePlane plane;
     plane.point = vec3(point.X(), point.Y(), point.Z());

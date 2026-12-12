@@ -136,3 +136,16 @@ export function focusZoneOf(target: unknown, page: { body: unknown; documentElem
   if (!isElementLike(target)) return "page";
   return target.matches(VIEW_SELECTOR) ? "view" : "other";
 }
+
+/** What the repeat key would do now, for the centre of the ring menu: whether it would start, the name of the last command (null: there was none) and why not. */
+export interface RepeatPeek {
+  ready: boolean;
+  label: string | null;
+  why: RepeatIdle | null;
+}
+
+/** The peek for a decision: the name is the one of the command it would start, or of the last command when it is not offered now. */
+export function peekOf(decision: RepeatDecision, lastLabel: string | null): RepeatPeek {
+  if (decision.kind === "start") return { ready: true, label: decision.target.label, why: null };
+  return { ready: false, label: lastLabel, why: decision.why };
+}

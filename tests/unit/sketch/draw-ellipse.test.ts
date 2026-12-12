@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import ellipseModule, { EllipseTool, ellipseOf } from "../../../app/src/screens/sketch/draw/ellipse.ts";
 import { MIN_RADIUS_GAP_MM } from "../../../app/src/model/sketch-shapes/ellipse.ts";
 import { pointer, setup } from "./draw-curves-fixture.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 describe("ellipseOf", () => {
   it("takes the first axis as the major one while the radius across stays inside it", () => {
@@ -53,7 +54,7 @@ describe("ellipseOf", () => {
 describe("the module", () => {
   it("is a drawing tool of the create group, in the family of the ellipse, without a key", () => {
     expect(ellipseModule).toMatchObject({ id: "ellipse", glyph: "toolEllipse", draws: true, repeatable: true, order: 70, toolbar: { group: "create", family: "curve" } });
-    expect(ellipseModule.key).toBeUndefined();
+    expect(PRESETS.standard["sketch:ellipse"]).toBeUndefined();
   });
 });
 

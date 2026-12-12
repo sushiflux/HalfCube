@@ -5,6 +5,7 @@ import splineCtrlModule, { SplineCtrlTool } from "../../../app/src/screens/sketc
 import splineFitModule, { SplineFitTool } from "../../../app/src/screens/sketch/draw/splineFit.ts";
 import { controlPolyline, DOUBLE_CLICK_MS, fitPolyline, type SplinePointsTool } from "../../../app/src/screens/sketch/spline-points-tool.ts";
 import { pointer, setup } from "./draw-curves-fixture.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 const FIT = [[0, 0], [20, 15], [40, 0], [60, 15]] as const;
 
@@ -19,8 +20,8 @@ describe("the modules", () => {
   it("are drawing tools of the create group, both in the spline family, without a key", () => {
     expect(splineFitModule).toMatchObject({ id: "splineFit", glyph: "toolSplineFit", draws: true, repeatable: true, order: 72, toolbar: { group: "create", family: "curve" } });
     expect(splineCtrlModule).toMatchObject({ id: "splineCtrl", glyph: "toolSplineCtrl", draws: true, repeatable: true, order: 73, toolbar: { group: "create", family: "curve" } });
-    expect(splineFitModule.key).toBeUndefined();
-    expect(splineCtrlModule.key).toBeUndefined();
+    expect(PRESETS.standard["sketch:splineFit"]).toBeUndefined();
+    expect(PRESETS.standard["sketch:splineCtrl"]).toBeUndefined();
   });
 });
 

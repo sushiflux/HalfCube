@@ -18,7 +18,8 @@ import { useConfirm } from "../../ui/Confirm.tsx";
 import { cx } from "../../ui/cx.ts";
 import { Dialog } from "../../ui/Dialog.tsx";
 import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
-import { IconClose, IconCopyPlus, IconLock, IconPlus, IconTrash } from "../../ui/icons.tsx";
+import { IconCopyPlus, IconLock, IconTrash } from "../../ui/icons.tsx";
+import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { SearchField } from "../../ui/SearchField.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
@@ -577,7 +578,7 @@ export function MaterialsFooter({ selected, onAdd, onCopy, onDelete, onClose }: 
   return (
     <>
       <div className="mr-auto flex flex-wrap items-center gap-2">
-        <FooterButton label={t("steps.materials.add")} tip={t("steps.materials.addTip")} off={false} icon={<span className="text-create"><IconPlus /></span>} variant="neutral" onClick={onAdd} testId="materials-add" />
+        <FooterButton label={t("steps.materials.add")} tip={t("steps.materials.addTip")} off={false} icon={<span className="text-create"><Glyph name="plus" strokeWidth={1.8} /></span>} variant="neutral" onClick={onAdd} testId="materials-add" />
         <FooterButton
           label={t("steps.materials.copy")}
           tip={selected ? t("steps.materials.copyTip", { name: selected.name }) : t("steps.materials.copyOff")}
@@ -909,7 +910,7 @@ export function MaterialsDialog({ open, onClose, model, doc }: MaterialsDialogPr
           <div className="absolute inset-x-0 bottom-0 z-20 flex items-start gap-2 rounded-card border border-line bg-surface p-2 shadow-card" data-testid="materials-notice">
             <ErrorNotice headline={shownNotice.headline} code={shownNotice.code} details={shownNotice.details} className="min-w-0 flex-1" />
             <IconButton label={t("common.close")} onClick={() => (notice ? setNotice(null) : setLibraryDismissed(true))} className="flex-none">
-              <IconClose />
+              <Glyph name="close" strokeWidth={1.6} />
             </IconButton>
           </div>
         ) : null}

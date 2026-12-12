@@ -2,7 +2,9 @@
 // Esc), the lock warning for a project that someone else has open ("Open anyway" / "Cancel"), the silent takeover of a lock that
 // an earlier crash of this very program left behind, and the problem dialogs of a project that is newer, no project at all, or
 // damaged (complete, never cut off, copyable). Native file dialogs are answered by the test (tests/e2e/support/files.ts).
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { hostname, userInfo } from "node:os";
 import type { Page } from "@playwright/test";
 import {
   chooseUnit,
@@ -11,7 +13,10 @@ import {
   extrudeWithDialog,
   fileMenu,
   foreignLock,
+  deadPid,
   lockFileOf,
+  lockKeyOf,
+  lockV2,
   makeSketchWithRectangle,
   newerFormatFile,
   notAProjectFile,
@@ -186,7 +191,7 @@ test.describe("save changes? before New and Open", () => {
 });
 
 test.describe("lock file next to the project", () => {
-  test("a lock of someone else: Cancel leaves everything, Open anyway takes the lock over", async ({ app, files }) => {
+  test("a lock of someone else (format 1, an older HalfCube): Cancel leaves everything, Open anyway takes the lock over", async ({ app, files }) => {
     const { page } = app;
     await openMain(app, "en");
     const path = await makeProject(app, files, "shared.hcube");
@@ -194,7 +199,7 @@ test.describe("lock file next to the project", () => {
     const lock = writeLock(path, foreignLock(since));
     const lockText = readFileSync(lock, "utf8");
 
-    // Cancel is the main action and has the focus; the dialog names file, user, computer and the time.
+    // Cancel is the main action and has the focus; the dialog names file, user, computer and the time (an older lock carries the names).
     await files.answerOpen(path);
     await page.keyboard.press("Control+o");
     const dialog = page.getByRole("alertdialog", { name: "shared.hcube is already open" });
@@ -231,6 +236,64 @@ test.describe("lock file next to the project", () => {
     const mainPid = await app.electron.evaluate(() => process.pid);
     expect(readLock(path)).toMatchObject({ app: "HalfCube", pid: mainPid });
     expect(readLock(path).user).not.toBe("colleague");
+    expect(app.errors).toEqual([]);
+  });
+
+  test("the lock file names nobody: program, process, time and an owner mark, no user or computer name", async ({ app, files }) => {
+    const { page } = app;
+    await openMain(app, "en");
+    const path = await makeProject(app, files, "anonymous.hcube");
+    await files.answerOpen(path);
+    await page.keyboard.press("Control+o");
+    await expect(page.getByTestId("document-name")).toHaveText("anonymous.hcube");
+    const text = readFileSync(lockFileOf(path), "utf8");
+    const mainPid = await app.electron.evaluate(() => process.pid);
+    expect(JSON.parse(text)).toEqual({ v: 2, app: "HalfCube", pid: mainPid, since: expect.any(String), owner: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) });
+    for (const name of [userInfo().username, hostname()].filter((n) => n.length >= 4)) expect(text.toLowerCase()).not.toContain(name.toLowerCase());
+  });
+
+  test("a lock of someone else (format 2) says someone else and since when, without a computer row", async ({ app, files }) => {
+    const { page } = app;
+    await openMain(app, "en");
+    const path = await makeProject(app, files, "theirs-v2.hcube");
+    // Made by another user's HalfCube: another key.
+    writeLock(path, lockV2(new Uint8Array(randomBytes(32)), { user: "colleague", host: "OTHER-PC", pid: 4242, since: new Date(Date.now() - 3 * 60 * 60 * 1000) }));
+    await files.answerOpen(path);
+    await page.keyboard.press("Control+o");
+    await expect(page.getByRole("alertdialog", { name: "theirs-v2.hcube is already open" })).toBeVisible();
+    await expect(page.getByTestId("lock-holder")).toHaveText("Someone else, or on another computer");
+    await expect(lockDialog(page)).toContainText("ago");
+    await expect(lockDialog(page).getByText("Computer", { exact: true })).toHaveCount(0);
+    await page.getByTestId("lock-cancel").click();
+    await expect(page.getByTestId("document-name")).toHaveText("Untitled");
+  });
+
+  test("an own lock of format 2 whose program still runs names this user's other HalfCube; a crashed one is taken over silently", async ({ app, files }) => {
+    const { page } = app;
+    await openMain(app, "en");
+    const busy = await makeProject(app, files, "busy-v2.hcube");
+    const crashed = await makeProject(app, files, "crashed-v2.hcube");
+    // The key of this program's user data folder exists since its first lock (makeProject saved and opened).
+    const key = lockKeyOf(app.settings.file);
+    const me = { user: userInfo().username, host: hostname() };
+    // The test runner's own process: same user, same computer, alive.
+    writeLock(busy, lockV2(key, { ...me, pid: process.pid, since: new Date() }));
+    await files.answerOpen(busy);
+    await page.keyboard.press("Control+o");
+    await expect(page.getByRole("alertdialog", { name: "busy-v2.hcube is already open" })).toBeVisible();
+    await expect(page.getByTestId("lock-holder")).toHaveText("You, in another HalfCube program on this computer");
+    await page.getByTestId("lock-cancel").click();
+    await expect(page.getByTestId("document-name")).toHaveText("Untitled");
+
+    const stale = lockV2(key, { ...me, pid: deadPid(), since: new Date(Date.now() - 60 * 60 * 1000) });
+    writeLock(crashed, stale);
+    await files.answerOpen(crashed);
+    await page.keyboard.press("Control+o");
+    await expect(page.getByTestId("document-name")).toHaveText("crashed-v2.hcube");
+    await expect(page.getByTestId("lock-dialog")).toHaveCount(0);
+    const now = JSON.parse(readFileSync(lockFileOf(crashed), "utf8")) as { pid: number; owner: string };
+    expect(now.pid).toBe(await app.electron.evaluate(() => process.pid));
+    expect(now.owner).not.toBe(stale.owner);
     expect(app.errors).toEqual([]);
   });
 

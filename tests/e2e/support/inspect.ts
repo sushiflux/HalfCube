@@ -5,7 +5,7 @@ import type { CDPSession, Page } from "@playwright/test";
 import { createEmptyDocument } from "../../../app/src/document/index.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
-import { resizeWindow } from "./electron-app.ts";
+import { dialogSettings } from "./settings.ts";
 import { expect, type AppUnderTest } from "./fixtures.ts";
 import { restImageDone, SESSION_KEY, VIEWPORT } from "./manual-shots.ts";
 import { colourDistance, dominantColour, pixelAt, type Image, type Rgb } from "./png.ts";
@@ -196,19 +196,8 @@ export interface OpenInspect {
 export async function openScene(app: AppUnderTest, cdp: CDPSession, doc: HalfCubeDocument, bodies: number, o: OpenInspect = {}): Promise<void> {
   const { page } = app;
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await app.leave();
-  await page.evaluate(
-    ([key, text, set]) => {
-      localStorage.clear();
-      sessionStorage.clear();
-      sessionStorage.setItem(key, text);
-      for (const [k, v] of Object.entries(set)) localStorage.setItem(`halfcube.settings.${k}`, v);
-    },
-    [SESSION_KEY, serializeDocument(doc), { updateCheck: "manual", ...o.set }] as const,
-  );
-  await resizeWindow(app.electron, 1440, 900);
   const search = `?screen=main&lang=${o.lang ?? "en"}&theme=${o.theme ?? "praezision"}&mode=${o.mode ?? "light"}${o.renderer === "webgl2" ? "&renderer=webgl2" : ""}`;
-  await page.goto(app.url(`/index.html${search}`));
+  await app.open(search, dialogSettings({ updateCheck: "manual", ...o.set }), { [SESSION_KEY]: serializeDocument(doc) });
   await cdp.send("Emulation.setDeviceMetricsOverride", { ...(o.size ?? VIEWPORT), deviceScaleFactor: o.scale ?? 2, mobile: false });
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("status-early")).toBeVisible({ timeout: 30_000 });

@@ -11,7 +11,7 @@ import {
   RENAME_RETRY_DELAY_MS,
 } from "../../../desktop/src/files/file-service.ts";
 import type { FileError } from "../../../app/src/files/types.ts";
-import { bytesOf, dir, FakeDialogs, FakeFs, FakeSystem, lockJson, lockPath, projectPath, sysError } from "./helpers.ts";
+import { bytesOf, dir, FakeDialogs, FakeFs, FakeSystem, lockJson, lockJsonV2, lockPath, projectPath, sysError, TEST_LOCK_KEY } from "./helpers.ts";
 
 const MAX = 1000;
 const MAX_MESH = 50;
@@ -21,7 +21,16 @@ function setup() {
   const dialogs = new FakeDialogs();
   const system = new FakeSystem();
   const logs: string[] = [];
-  const service = new FileService({ fs, dialogs, system, appName: "HalfCube", maxFileBytes: MAX, maxMeshBytes: MAX_MESH, log: (line) => logs.push(line) });
+  const service = new FileService({
+    fs,
+    dialogs,
+    system,
+    appName: "HalfCube",
+    lockKey: () => TEST_LOCK_KEY,
+    maxFileBytes: MAX,
+    maxMeshBytes: MAX_MESH,
+    log: (line) => logs.push(line),
+  });
   return { fs, dialogs, system, service, logs };
 }
 
@@ -429,16 +438,21 @@ describe("the lock file (E85)", () => {
     ctx = setup();
   });
 
-  it("creates a hidden lock next to the file with user, computer, process, time and program", async () => {
+  it("creates a hidden lock next to the file with program, process, time and an owner mark, and no user or computer name", async () => {
     await openProject(ctx);
-    expect(JSON.parse(ctx.fs.text(lockPath) ?? "")).toEqual({
-      user: "anna",
-      host: "PC-ANNA",
-      pid: 100,
-      since: "2026-11-27T10:00:00.000Z",
-      app: "HalfCube",
-    });
+    const text = ctx.fs.text(lockPath) ?? "";
+    expect(text).toBe(lockJsonV2({ user: "anna", host: "PC-ANNA", pid: 100, since: "2026-11-27T10:00:00.000Z" }));
+    expect(JSON.parse(text)).toEqual({ v: 2, app: "HalfCube", pid: 100, since: "2026-11-27T10:00:00.000Z", owner: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) });
+    expect(text.toLowerCase()).not.toContain("anna");
+    expect(text.toLowerCase()).not.toContain("pc-anna");
     expect(ctx.system.hidden).toEqual([lockPath]);
+  });
+
+  it("the owner mark depends on the secret key: another key gives another mark for the same user, computer, process and time", () => {
+    const fields = { user: "anna", host: "PC-ANNA", pid: 100, since: "2026-11-27T10:00:00.000Z" };
+    expect(lockJsonV2(fields)).not.toBe(lockJsonV2(fields, new Uint8Array(32).fill(8)));
+    // And on the time: two locks of the same person cannot be linked.
+    expect(JSON.parse(lockJsonV2(fields)).owner).not.toBe(JSON.parse(lockJsonV2({ ...fields, since: "2026-11-27T10:00:00.001Z" })).owner);
   });
 
   it("names the lock file after the project: ~$<file name>.lock", () => {
@@ -450,7 +464,56 @@ describe("the lock file (E85)", () => {
     expect((await openProject(ctx)).lock).toBe("held");
   });
 
-  it("a lock of another user is reported with who and since when, and nothing is read or taken", async () => {
+  it("a lock of someone else (format 2) is reported as someone else's with since when, without a name, and nothing is read or taken", async () => {
+    ctx.fs.put(projectPath, "OLD");
+    // Another user's lock: made with another key (another user data folder).
+    const theirs = lockJsonV2({}, new Uint8Array(32).fill(9));
+    ctx.fs.put(lockPath, theirs);
+    ctx.dialogs.openPicks.push(projectPath);
+    const result = await ctx.service.open(1, {});
+    expect(result).toMatchObject({ kind: "locked", holder: { who: "other", user: null, host: null, since: "2026-11-26T08:00:00.000Z" } });
+    expect(ctx.fs.ops).not.toContain(`readFile ${projectPath}`);
+    expect(ctx.fs.text(lockPath)).toBe(theirs);
+  });
+
+  it("format 2: the same user on another computer (a roaming user data folder brings the key along) is someone else", async () => {
+    ctx.fs.put(projectPath, "OLD");
+    ctx.fs.put(lockPath, lockJsonV2({ user: "anna", host: "LAPTOP", pid: 555 }));
+    ctx.dialogs.openPicks.push(projectPath);
+    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "locked", holder: { who: "other" } });
+  });
+
+  it("format 2: an own lock whose process still runs is named as this user's other HalfCube", async () => {
+    ctx.fs.put(projectPath, "OLD");
+    ctx.fs.put(lockPath, lockJsonV2({ user: "anna", host: "pc-anna", pid: 555 }));
+    ctx.system.running.add(555);
+    ctx.dialogs.openPicks.push(projectPath);
+    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "locked", holder: { who: "self", user: null, host: null } });
+  });
+
+  it("format 2: an own stale lock (process gone) is taken over silently", async () => {
+    ctx.fs.put(projectPath, "OLD");
+    ctx.fs.put(lockPath, lockJsonV2({ user: "anna", host: "PC-ANNA", pid: 555 }));
+    ctx.dialogs.openPicks.push(projectPath);
+    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "opened", lock: "held" });
+    expect(JSON.parse(ctx.fs.text(lockPath) ?? "")).toMatchObject({ v: 2, pid: 100 });
+  });
+
+  it("format 2: a stale lock of another user on this computer is not taken over (their mark is not ours)", async () => {
+    ctx.fs.put(projectPath, "OLD");
+    ctx.fs.put(lockPath, lockJsonV2({ user: "bernd", host: "PC-ANNA", pid: 555 }));
+    ctx.dialogs.openPicks.push(projectPath);
+    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "locked", holder: { who: "other" } });
+  });
+
+  it("a lock of a later format is a lock all the same, of nobody it can name", async () => {
+    ctx.fs.put(projectPath, "OLD");
+    ctx.fs.put(lockPath, JSON.stringify({ v: 3, app: "HalfCube", pid: 1, since: "2026-11-26T08:00:00.000Z" }));
+    ctx.dialogs.openPicks.push(projectPath);
+    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "locked", holder: { who: "unknown" } });
+  });
+
+  it("an older version's lock (format 1) is still read: reported with who and since when, and nothing is read or taken", async () => {
     ctx.fs.put(projectPath, "OLD");
     ctx.fs.put(lockPath, lockJson());
     ctx.dialogs.openPicks.push(projectPath);
@@ -459,10 +522,35 @@ describe("the lock file (E85)", () => {
       kind: "locked",
       displayName: "part.hcube",
       displayPath: projectPath,
-      holder: { user: "bernd", host: "PC-BERND", since: "2026-11-26T08:00:00.000Z" },
+      holder: { who: "named", user: "bernd", host: "PC-BERND", since: "2026-11-26T08:00:00.000Z" },
     });
     expect(ctx.fs.ops).not.toContain(`readFile ${projectPath}`); // only the lock file was read, not the project
     expect(ctx.fs.text(lockPath)).toBe(lockJson());
+  });
+
+  it("reads a lock file only up to its size limit: a planted huge lock is unreadable, never loaded whole (open and release)", async () => {
+    const limits: Array<number | undefined> = [];
+    const read = ctx.fs.readFile.bind(ctx.fs);
+    vi.spyOn(ctx.fs, "readFile").mockImplementation(async (path: string, maxBytes?: number) => {
+      if (path === lockPath) limits.push(maxBytes);
+      return read(path, maxBytes);
+    });
+    ctx.fs.put(projectPath, "OLD");
+    ctx.fs.put(lockPath, new Uint8Array(1024 * 1024).fill(0x20)); // 1 MiB of spaces on a shared folder
+    ctx.dialogs.openPicks.push(projectPath);
+    const locked = await ctx.service.open(1, {});
+    expect(locked).toMatchObject({ kind: "locked", holder: { who: "unknown" } });
+    if (locked.kind !== "locked") throw new Error("expected locked");
+    // Taken over on the user's word, then released: the release reads the lock again before it removes it.
+    const opened = await ctx.service.open(1, { token: locked.token, force: true });
+    if (opened.kind !== "opened") throw new Error("expected opened");
+    await ctx.service.release(1, opened.token);
+    expect(ctx.fs.files.has(lockPath)).toBe(false);
+    expect(limits.length).toBeGreaterThanOrEqual(2);
+    for (const limit of limits) {
+      expect(limit).toBeDefined();
+      expect(limit).toBeLessThanOrEqual(4097);
+    }
   });
 
   it("a lock of the same user on another computer is foreign", async () => {
@@ -487,7 +575,7 @@ describe("the lock file (E85)", () => {
     if (locked.kind !== "locked") throw new Error("expected locked");
     const opened = await ctx.service.open(1, { token: locked.token, force: true });
     expect(opened).toMatchObject({ kind: "opened", token: locked.token, lock: "held" });
-    expect(JSON.parse(ctx.fs.text(lockPath) ?? "")).toMatchObject({ user: "anna", host: "PC-ANNA" });
+    expect(ctx.fs.text(lockPath)).toBe(lockJsonV2({ user: "anna", host: "PC-ANNA", pid: 100, since: "2026-11-27T10:00:00.000Z" }));
     expect(ctx.dialogs.openCalls).toHaveLength(1);
   });
 
@@ -511,7 +599,7 @@ describe("the lock file (E85)", () => {
     expect(ctx.fs.text(lockPath)).toBe(lockJson());
   });
 
-  it("takes an own stale lock (same user and computer, process gone) over silently", async () => {
+  it("takes an own stale lock of format 1 (same user and computer, process gone) over silently", async () => {
     ctx.fs.put(projectPath, "OLD");
     ctx.fs.put(lockPath, lockJson({ user: "anna", host: "pc-anna", pid: 555 }));
     ctx.dialogs.openPicks.push(projectPath);
@@ -525,7 +613,7 @@ describe("the lock file (E85)", () => {
     ctx.fs.put(lockPath, lockJson({ user: "anna", host: "PC-ANNA", pid: 555 }));
     ctx.system.running.add(555);
     ctx.dialogs.openPicks.push(projectPath);
-    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "locked", holder: { user: "anna", host: "PC-ANNA" } });
+    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "locked", holder: { who: "named", user: "anna", host: "PC-ANNA" } });
   });
 
   it.each([
@@ -533,12 +621,13 @@ describe("the lock file (E85)", () => {
     ["a JSON value that is no object", "42"],
     ["missing fields", JSON.stringify({ user: "x" })],
     ["a pid that is no integer", lockJson({ pid: 1.5 })],
+    ["format 2 without a valid owner mark", JSON.stringify({ v: 2, app: "HalfCube", pid: 1, since: "x", owner: "short" })],
     ["oversized", "x".repeat(5000)],
   ])("a lock that cannot be read (%s) is foreign with unknown fields", async (_name, content) => {
     ctx.fs.put(projectPath, "OLD");
     ctx.fs.put(lockPath, content);
     ctx.dialogs.openPicks.push(projectPath);
-    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "locked", holder: { user: null, host: null, since: null } });
+    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "locked", holder: { who: "unknown", user: null, host: null, since: null } });
   });
 
   it("a lock file that cannot be read at all (EACCES) is foreign with unknown fields", async () => {
@@ -556,7 +645,7 @@ describe("the lock file (E85)", () => {
     const locked = await ctx.service.open(1, {});
     if (locked.kind !== "locked") throw new Error("expected locked");
     expect((await ctx.service.open(1, { token: locked.token, force: true })).kind).toBe("opened");
-    expect(JSON.parse(ctx.fs.text(lockPath) ?? "")).toMatchObject({ user: "anna" });
+    expect(JSON.parse(ctx.fs.text(lockPath) ?? "")).toMatchObject({ v: 2, pid: 100 });
   });
 
   it("a lock that vanishes between the check and the read is created afresh", async () => {
@@ -572,7 +661,7 @@ describe("the lock file (E85)", () => {
     };
     ctx.dialogs.openPicks.push(projectPath);
     expect(await ctx.service.open(1, {})).toMatchObject({ kind: "opened", lock: "held" });
-    expect(JSON.parse(ctx.fs.text(lockPath) ?? "")).toMatchObject({ user: "anna" });
+    expect(JSON.parse(ctx.fs.text(lockPath) ?? "")).toMatchObject({ v: 2, pid: 100 });
   });
 
   it("does not block opening when the lock cannot be created (read-only share): flag unavailable", async () => {
@@ -712,7 +801,7 @@ describe("the lock file (E85)", () => {
     const saved = await ctx.service.save(1, { token: locked.token, saveAs: false, bytes: bytesOf("MINE"), force: true });
     expect(saved).toMatchObject({ kind: "saved", token: locked.token, lock: "held" });
     expect(ctx.fs.text(target)).toBe("MINE");
-    expect(JSON.parse(ctx.fs.text(lockPathFor(target)) ?? "")).toMatchObject({ user: "anna" });
+    expect(JSON.parse(ctx.fs.text(lockPathFor(target)) ?? "")).toMatchObject({ v: 2, pid: 100 });
   });
 
   it("a lock that was unavailable at opening is tried again at the next save", async () => {

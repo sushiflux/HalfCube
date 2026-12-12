@@ -14,12 +14,17 @@ import { branding } from "../../branding.ts";
 import { FILE_COMMAND, fileShortcut, worksInTextFields } from "../../files/menu-model.ts";
 import { getFileServices, useFileState } from "../../files/host.ts";
 import { useI18n } from "../../i18n/runtime.ts";
+import { chordOf } from "../../keys/chord.ts";
+import { FIXED_CHORD } from "../../keys/keymap-schema.ts";
+import { useKeymap } from "../../keys/keymap-runtime.ts";
 import { massUnitOf, type MassUnit } from "../../document/settings.ts";
 import type { LengthUnit, OriginPlane, SketchFeature } from "../../document/types.ts";
 import { problemText, recalculatedText } from "../../model/index.ts";
 import { stepFailures } from "../../model/step-failures.ts";
 import { effectiveGraphics } from "../../prefs/graphics-settings.ts";
 import { settingsStore, useSettings } from "../../prefs/settings-runtime.ts";
+import { resolveSketchColour } from "../../prefs/settings.ts";
+import { useTheme } from "../../theme/runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { keysBelongToTarget } from "../../ui/typing-target.ts";
@@ -29,6 +34,7 @@ import { useSketchReject } from "../sketch/reject.tsx";
 import { SketchSession } from "../sketch/session.ts";
 import { viewportBodyPicker } from "../sketch/project/view-picker.ts";
 import { SketchMode } from "../sketch/SketchMode.tsx";
+import { SketchColumn } from "../sketch/SketchColumn.tsx";
 import { SketchToolbar } from "../sketch/SketchToolbar.tsx";
 import { isRepeatableTool } from "../sketch/tools.ts";
 import { systemPartWord } from "../../steps/coordinateSystem/part-words.ts";
@@ -62,6 +68,8 @@ import { MaterialsHost } from "./MaterialsDialog.tsx";
 import { NavBar, type DisplayStyle, type DragMode, type OrbitMode, type Projection } from "./NavBar.tsx";
 import { SelectionOverlay } from "./SelectionOverlay.tsx";
 import { RepeatMemory } from "./repeat-last-model.ts";
+import { buildBodyRing, buildSketchRing } from "./ring/ring-content.ts";
+import { useRingMenu } from "./ring/use-ring-menu.tsx";
 import { filterEntries } from "./select-bar-model.ts";
 import { selectNamesOf, summarizeSelection } from "./select-labels.ts";
 import { useSelection } from "./use-selection.ts";
@@ -70,7 +78,15 @@ import { useSketchPlanePick } from "./use-sketch-plane-pick.ts";
 import type { PlanePick } from "./sketch-plane-pick.ts";
 import { useReportFailure, type Failure } from "./report.tsx";
 import { sketchOpenFailure } from "./sketch-open-failure.ts";
-import { SettingsDialog } from "./SettingsDialog.tsx";
+import { SettingsDialog, type SettingsFocus } from "./SettingsDialog.tsx";
+import { useViewAreaLineVars } from "../../theme/line-styles-runtime.ts";
+import { CommandSearch } from "./search/CommandSearch.tsx";
+import { recents as commandRecents } from "./search/recents-runtime.ts";
+import { buildCatalog } from "./search/search-catalog.ts";
+import type { Point as SearchPoint } from "./search/search-model.ts";
+import { createSearchStore } from "./search/search-store.ts";
+import type { SettingsTarget } from "./search/settings-index.ts";
+import { individualOptionsMemory } from "../../prefs/graphics-settings.ts";
 import { StatusBar } from "./StatusBar.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { faceReferenceOf, restingProfiles } from "./profile-bridge.ts";
@@ -93,6 +109,9 @@ import { useAnalyses } from "./use-analyses.tsx";
 import { useViews } from "./use-views.ts";
 import { useStartView } from "./use-start-view.ts";
 import { useRepeatLast } from "./use-repeat-last.ts";
+import { lineTypeChoice } from "../sketch/line-type-model.ts";
+import { toolViews } from "./toolbar-registry.ts";
+import { useBodyToolKeys } from "./body-tool-keys.ts";
 import { viewStatus } from "../../viewport/pane-chrome.ts";
 import { viewStatusReserve, viewStatusText } from "./view-status.ts";
 import { patchUrl, readUrlState, isSettingsTab, type SettingsTab } from "./url-state.ts";
@@ -101,6 +120,10 @@ import { workStore } from "../../updates/work.ts";
 import { bodyData, bodyNameOf, committedBodies, finishedSketchData } from "./view-bridge.ts";
 import { constructionPickablesOf } from "./construction-pickables.ts";
 import { cosmeticThreadsOf } from "./cosmetic-threads.ts";
+import { PanelDock, PanelHead, type PanelSpec } from "./panels/PanelDock.tsx";
+import { locatePanel, setActiveTab, type PanelId } from "./panels/panel-layout.ts";
+import { panelLayoutStore } from "./panels/panel-runtime.ts";
+import { usePanelLayout } from "./panels/panel-store.ts";
 
 export interface MainWindowProps {
   /** The engine session, or null in scenes that run without an engine. */
@@ -120,6 +143,9 @@ const THUMBNAIL_WAIT_MS = 2000;
 export function MainWindow({ session, engineReady, arrived, overlay }: MainWindowProps) {
   const { t, language } = useI18n();
   const settings = useSettings();
+  // The colour of "fully constrained": the user's choice, or while there is none the start colour of the active theme and mode.
+  const { theme: themeKey, mode: themeMode } = useTheme();
+  const sketchColour = resolveSketchColour(settings.sketchColour, themeKey, themeMode);
   const languageRef = useRef(language);
   useEffect(() => {
     languageRef.current = language;
@@ -155,6 +181,11 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const pickingPlane = planePick !== null;
   const [finishing, setFinishing] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(() => readUrlState().settings ?? null);
+  // The row of the settings dialog the command search asked for (the dialog scrolls to it and marks it, SettingsDialog.tsx); `n` counts the requests.
+  const [settingsFocus, setSettingsFocus] = useState<SettingsFocus | null>(null);
+  const viewAreaLineVars = useViewAreaLineVars();
+  // The command search (E139): the key S and the field of the title bar open it; its state lives outside this component, so typing in it does not render the window.
+  const [searchStore] = useState(createSearchStore);
 
   const [treeExpanded, setTreeExpanded] = useState<ReadonlySet<string>>(() => new Set([...initiallyExpanded, SETTINGS_ROW_ID]));
   const [timelineExpanded, setTimelineExpanded] = useState<ReadonlySet<string>>(() => new Set());
@@ -199,6 +230,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const [sketchSession, setSketchSession] = useState<SketchSession | null>(null);
   // The last command the user started, one for the part and one for an open sketch: the Space bar starts it again (use-repeat-last.ts).
   const [repeatMemory] = useState(() => new RepeatMemory());
+  // The element of the 3D view the ring menu listens in (holding the right mouse button, use-ring-menu.tsx).
+  const [viewArea, setViewArea] = useState<HTMLElement | null>(null);
   // Ctrl + digit saves the camera view on a key, the digit alone jumps there (not while a sketch tool takes digits as typed values).
   const sketchSessionRef = useRef(sketchSession);
   useEffect(() => {
@@ -280,8 +313,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // The sketch layer of the 3D view: draws the open sketch and tells the tools what lies under the pointer.
   const layer = useMemo<SketchLayer | null>(() => (viewport ? viewport.sketchLayer() : null), [viewport]);
   const layerOptions = useMemo<SketchLayerOptions>(
-    () => ({ highlight: settings.sketchFill, colour: settings.sketchColour, showConstraints, showDimensions, liveDimensions: settings.fieldLook === "dimension" }),
-    [settings.sketchFill, settings.sketchColour, settings.fieldLook, showConstraints, showDimensions],
+    () => ({ highlight: settings.sketchFill, colour: sketchColour, showConstraints, showDimensions, liveDimensions: settings.fieldLook === "dimension" }),
+    [settings.sketchFill, sketchColour, settings.fieldLook, showConstraints, showDimensions],
   );
   const optionsRef = useRef(layerOptions);
   useEffect(() => {
@@ -587,7 +620,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     if (!editor || finishing) return;
     setFinishing(true);
     try {
-      await runCommand("sketch.finish", {}, (error) => ({ title: t("main.errors.sketchFinishTitle"), code: "HC-MAIN-003", error }));
+      await runCommand("sketch.finish", {}, (error) => ({ title: t("main.errors.sketchFinishTitle"), code: "HC-MAIN-003", text: t("main.errors.sketchFinishText"), error }));
     } finally {
       setFinishing(false);
     }
@@ -679,7 +712,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     if (restored) patchUrl({ sketch: editor?.sketchId ?? null });
   }, [restored, editor]);
   useEffect(() => {
-    patchUrl({ settings: settingsTab });
+    // The chosen line type belongs to the page "Darstellung → Linien" only (that page writes it); elsewhere it leaves the address.
+    patchUrl({ settings: settingsTab, ...(settingsTab === "lines" ? {} : { line: null }) });
   }, [settingsTab]);
 
   // What a restart for an update would lose: the unsaved changes of the document (updates/work.ts).
@@ -776,8 +810,16 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     dialog: workspaceState.dialog,
     onToolRefused: (text) => showStatus({ text, tone: "warning" }),
   };
+  // The keys of the key map re-render the window when they change (tooltips of the toolbar, the ring menu); the body tools' keys start their tools.
+  useKeymap();
+  useBodyToolKeys({
+    inSketch: editor !== null,
+    views: () => toolViews("body", { ...toolbarWiring, t }),
+    notYet: t("main.toolbar.notYet"),
+    refuse: (text) => showStatus({ text, tone: "warning" }),
+  });
   // The Space bar starts the last command again, never while a command is under way (a function or a dialog that holds the window, a plane or a target being chosen, a toolbar menu).
-  useRepeatLast({
+  const repeatLast = useRepeatLast({
     memory: repeatMemory,
     inSketch: editor !== null,
     session: sketchSession,
@@ -857,6 +899,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // Layouts with several views (and one view shown alone) have a header of 30 px over every view: what the window draws at the top of the
   // view area keeps below it.
   const headerRows = paneTotal > 1 || viewSnap.solo !== null;
+  // How far below the top of the view body the context badge reaches (its lower edge plus the gap, 0 without a badge): what opens at the top starts under it.
+  const [badgeClearance, setBadgeClearance] = useState(0);
   // (State adjusted while rendering, when the views, the active one or the layout changed.)
   const [seenViews, setSeenViews] = useState({ viewport, activeSlot, viewLayout, activeLocked });
   if (seenViews.viewport !== viewport || seenViews.activeSlot !== activeSlot || seenViews.viewLayout !== viewLayout || seenViews.activeLocked !== activeLocked) {
@@ -997,14 +1041,93 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     undoRef.current = undo;
     redoRef.current = redo;
   }, [undo, redo]);
+  // The ring menu: holding the right mouse button in the 3D view (a short click keeps its old meaning: the body menu, cancelling in a sketch). Its fields are the
+  // toolbar's own tools or the sketch's tools, its centre the repeat key, its list the entries of the body menu or the sketch palette.
+  // The command search: its entries are the toolbar's tools, the sketch's tools, the Datei menu with undo and redo, and the rows of the settings dialog, with the
+  // state the window has now (search/search-catalog.ts). Built only while the list is open.
+  const openSettingsFor = (target: SettingsTarget) => {
+    // A row inside the folded section of the graphics tab is only there once the section is open (it stays open, like after the user opened it).
+    if (target.insideGraphicsSection) individualOptionsMemory.set(true);
+    setSettingsFocus((current) => ({ row: target.row, n: (current?.n ?? 0) + 1 }));
+    setSettingsTab(target.tab);
+  };
+  const buildSearch = () =>
+    buildCatalog({
+      t,
+      inSketch: editor !== null,
+      bodyViews: toolViews("body", { ...toolbarWiring, t }),
+      sketchViews: toolViews("sketch", { ...toolbarWiring, t }),
+      session: sketchSession,
+      anchorAt: (at) => new DOMRect(at.x, at.y, 0, 0),
+      menu: {
+        files: files !== null,
+        canSave: dirty || fileState.token === null,
+        run: (key) => void files?.run(FILE_COMMAND[key]),
+        canUndo,
+        canRedo,
+        undoReason: editor ? t("main.title.undoAtSketchStart") : stepCommands.holds ? t("main.title.undoInCommand") : null,
+        redoReason: stepCommands.holds ? t("main.title.undoInCommand") : null,
+        undo,
+        redo,
+      },
+      openSettings: openSettingsFor,
+    });
+  /** Opens the command search at a point (the ring menu's entry); the focus goes back to what had it when the list closes. */
+  const openSearchAt = (at: SearchPoint) => searchStore.openAt(at, document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
+  const ringMenu = useRingMenu({
+    area: viewArea,
+    viewport,
+    inSketch: editor !== null,
+    t,
+    show: showStatus,
+    build: (pick) => {
+      const repeat = repeatLast.peek();
+      if (editor !== null) {
+        const state = sketchSession?.getState();
+        return buildSketchRing({
+          t,
+          session: sketchSession,
+          repeat,
+          lineType: sketchView && state ? lineTypeChoice(sketchView, state.selection) : null,
+          undoReason: canUndo ? null : t("main.title.undoAtSketchStart"),
+          actions: {
+            finish: () => void finishSketch(),
+            lineType: (ids, type) => void runCommand("sketch.element.linetype", { ids, type }, (error) => ({ title: t("sketch.palette.lineTypeFailed"), code: "HC-MAIN-031", text: t("main.errors.lineTypeText"), error })),
+            align: () => layer?.alignToSketch(true),
+            undo,
+            repeat: () => void repeatLast.run(),
+            search: openSearchAt,
+          },
+        });
+      }
+      const target = bodyTransparency.targetOfView(pick);
+      return buildBodyRing({
+        t,
+        views: toolViews("body", { ...toolbarWiring, t }),
+        repeat,
+        target: target
+          ? { name: target.name, kind: t(target.kind === "component" ? "main.ring.headComponent" : target.kind === "bodies" ? "main.ring.headBodies" : "main.ring.headBody"), transparency: target.value }
+          : null,
+        listReason: null,
+        anchorAt: (at) => new DOMRect(at.x, at.y, 0, 0),
+        actions: {
+          transparency: (at) => bodyTransparency.openForView(pick, at),
+          dialog: (kind) => bodyTransparency.dialogForView(kind, pick),
+          repeat: () => void repeatLast.run(),
+          search: openSearchAt,
+        },
+      });
+    },
+  });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.defaultPrevented) return;
+      if (event.defaultPrevented) return;
       // Text fields and dialogs keep Ctrl+Z; a checkbox of the sketch palette does not (it stays focused after a click).
       if (keysBelongToTarget(event.target)) return;
-      const key = event.key.toLowerCase();
-      if (key === "z" && !event.shiftKey) undoRef.current();
-      else if (key === "y" || (key === "z" && event.shiftKey)) redoRef.current();
+      // The fixed keys of undo and redo, read as chords like every key (keys/chord.ts: the letter on the key cap, so Ctrl+Z is the Z key on a German keyboard too).
+      const chord = chordOf(event);
+      if (chord === FIXED_CHORD.undo) undoRef.current();
+      else if (chord === FIXED_CHORD.redo || chord === FIXED_CHORD.redoAlt) redoRef.current();
       else return;
       event.preventDefault();
     };
@@ -1061,6 +1184,18 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       }
     : null;
 
+  // The movable panels (browser tree, sketch palette; panels/): where they are, and the palette's header. The palette has something to show only
+  // while a sketch is open; at its home place it stands under the axis navigator of the sketch's view (SketchMode), elsewhere the panel frame draws it.
+  const panelLayout = usePanelLayout(panelLayoutStore);
+  const paletteHome = locatePanel(panelLayout, "palette").where === "home";
+  const paletteReady = editor !== null && sketchView !== null && layer !== null && sketchSession !== null && sketchLabel !== null;
+  const paletteHead = (kind: "home" | "dock" | "float") =>
+    sketchLabel ? <PanelHead id="palette" kind={kind} title={sketchLabel.name} sub={sketchLabel.planeLabel} icon="pencil" titleTestId="sketch-palette-name" className="pl-2.5" /> : null;
+  // A sketch that opens shows the palette's tab when the palette is a tab of a group.
+  useEffect(() => {
+    if (editor) panelLayoutStore.update((l) => setActiveTab(l, "palette"));
+  }, [editor]);
+
   // What each view of the 3D view draws over its canvas: the tags of the origin axes (not where a sketch is open, the origin is not drawn
   // there) and, in the view the sketch was opened in, the sketch mode with its prompt, palette and input. The sketch mode measures in
   // its parent, the cell, so its coordinates are those of that view's canvas.
@@ -1071,59 +1206,38 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       <>
         <OriginAxisLabels viewport={pane.viewport} labels={settings.axisLabels} visible={grid && !sketchHere && originEyes.visibility.origin} axes={originEyes.visibility.axes} />
         {/* The context badge floats in the top-left view (slot 0), under its header when there is one, so it never covers another view's navigator; ContextBar.tsx says what keeps clear of it. */}
-        {pane.slot === 0 ? <ContextBar componentName={componentName} sketch={sketchLabel} /> : null}
+        {pane.slot === 0 ? <ContextBar componentName={componentName} sketch={sketchLabel} onClearance={setBadgeClearance} /> : null}
         {sketchHere && sketchView && layer && sketchSession && sketchLabel ? (
           <SketchMode
             session={sketchSession}
             layer={layer}
             view={sketchView}
             options={layerOptions}
-            name={sketchLabel.name}
-            planeLabel={sketchLabel.planeLabel}
-            colour={settings.sketchColour}
+            colour={sketchColour}
             fieldLook={settings.fieldLook}
             settings={doc.settings}
             onShowConstraints={setShowConstraints}
             onShowDimensions={setShowDimensions}
-            onLineType={(ids, type) => void runCommand("sketch.element.linetype", { ids, type }, (error) => ({ title: t("sketch.palette.lineTypeFailed"), code: "HC-MAIN-031", error }))}
+            onLineType={(ids, type) => void runCommand("sketch.element.linetype", { ids, type }, (error) => ({ title: t("sketch.palette.lineTypeFailed"), code: "HC-MAIN-031", text: t("main.errors.lineTypeText"), error }))}
             onFinish={() => void finishSketch()}
             finishing={finishing}
+            palette={paletteHome ? { head: paletteHead("home") } : null}
+            badgeHere={pane.slot === 0}
           />
         ) : null}
       </>
     );
   };
 
-  return (
-    <div className="flex h-full flex-col bg-bg text-fg" data-testid="main-window" aria-label={t("main.windowLabel")}>
-      <TitleBar
-        arrived={arrived}
-        documentName={documentName}
-        unsaved={dirty}
-        fileMenu={
-          files
-            ? {
-                availability: { available: true, canSave: dirty || fileState.token === null },
-                onRun: (key) => void files.run(FILE_COMMAND[key]),
-              }
-            : undefined
-        }
-        canUndo={canUndo}
-        canRedo={canRedo}
-        undoLimit={editor ? t("main.title.undoAtSketchStart") : stepCommands.holds ? t("main.title.undoInCommand") : undefined}
-        onUndo={undo}
-        onRedo={redo}
-        onSettings={() => setSettingsTab((tab) => tab ?? "display")}
-      />
-      <Toolbar
-        tab={editor ? "sketch" : "body"}
-        wiring={toolbarWiring}
-        onFinishSketch={() => void finishSketch()}
-        finishing={finishing}
-        sketchTools={<SketchToolbar session={sketchSession} wiring={toolbarWiring} />}
-      />
-      <div className="relative flex min-h-0 flex-1" data-testid="work-area">
+  const panels: Record<PanelId, PanelSpec> = {
+    browser: {
+      name: t("main.tree.label"),
+      title: t("main.tree.label"),
+      present: true,
+      render: (head) => (
         <BrowserTree
+          head={head}
+          fill
           rows={rows}
           selectedId={selectedTreeId}
           pickingPlane={pickingPlane}
@@ -1163,13 +1277,77 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
             unitDisabledReason: stepCommands.holds ? t("main.title.undoInCommand") : undefined,
           }}
         />
+      ),
+    },
+    palette: {
+      name: t("main.panels.palette"),
+      title: sketchLabel?.name ?? t("main.panels.palette"),
+      sub: sketchLabel?.planeLabel,
+      icon: "pencil",
+      titleTestId: "sketch-palette-name",
+      present: paletteReady,
+      render: (head) =>
+        paletteReady && sketchSession && sketchView ? (
+          <SketchColumn
+            session={sketchSession}
+            view={sketchView}
+            options={layerOptions}
+            colour={sketchColour}
+            settings={doc.settings}
+            onShowConstraints={setShowConstraints}
+            onShowDimensions={setShowDimensions}
+            onLineType={(ids, type) => void runCommand("sketch.element.linetype", { ids, type }, (error) => ({ title: t("sketch.palette.lineTypeFailed"), code: "HC-MAIN-031", text: t("main.errors.lineTypeText"), error }))}
+            onFinish={() => void finishSketch()}
+            finishing={finishing}
+            head={head}
+            placement={{ kind: "panel" }}
+          />
+        ) : null,
+    },
+  };
+
+  return (
+    <div className="flex h-full flex-col bg-bg text-fg" data-testid="main-window" aria-label={t("main.windowLabel")}>
+      <TitleBar
+        arrived={arrived}
+        documentName={documentName}
+        unsaved={dirty}
+        fileMenu={
+          files
+            ? {
+                availability: { available: true, canSave: dirty || fileState.token === null },
+                onRun: (key) => void files.run(FILE_COMMAND[key]),
+              }
+            : undefined
+        }
+        canUndo={canUndo}
+        canRedo={canRedo}
+        undoLimit={editor ? t("main.title.undoAtSketchStart") : stepCommands.holds ? t("main.title.undoInCommand") : undefined}
+        onUndo={undo}
+        onRedo={redo}
+        onSettings={() => setSettingsTab((tab) => tab ?? "display")}
+        search={searchStore}
+      />
+      <Toolbar
+        tab={editor ? "sketch" : "body"}
+        wiring={toolbarWiring}
+        onFinishSketch={() => void finishSketch()}
+        finishing={finishing}
+        sketchTools={<SketchToolbar session={sketchSession} wiring={toolbarWiring} />}
+      />
+      <PanelDock store={panelLayoutStore} panels={panels} overlay={overlay}>
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div
             className={cx("relative min-h-0 flex-1", navMode && "cursor-grab")}
-            // --view-top: the 30 px header of the views; --badge-clear: where what opens at the top (prompts, panels, hints) starts, under the context badge (which wraps to two rows in a narrow view of a multi-view layout).
-            style={{ "--view-top": headerRows ? "30px" : "0px", "--badge-clear": headerRows ? "3.5rem" : "2.5rem" } as CSSProperties}
+            // --view-top: the 30 px header of the views; --badge-clear: where what opens at the top (prompts, panels, hints) starts, under the context badge: at least 40 px (56 px under a view header, where
+            // the badge may wrap to two rows) and always 8 px under the badge's real lower edge (it wraps to more rows in a narrow view or with a long name). --badge-reserve: what the badge leaves free on its
+            // right for the Home button and the axis navigator of its view (a single view has the larger navigator); --badge-reserve-wrapped: the same when the badge wraps, so that no row lies over the Home
+            // button and the button "Gegenseite" beside the navigator (which start 26 px lower than its top, under a one-row badge).
+            // The changed error line style applies to the view and what lies on it only (the error colour of panels and dialogs stays the theme's).
+            style={{ "--view-top": headerRows ? "30px" : "0px", "--badge-clear": `max(${headerRows ? "3.5rem" : "2.5rem"}, ${badgeClearance}px)`, "--badge-reserve": headerRows ? "164px" : "252px", "--badge-reserve-wrapped": headerRows ? "208px" : "252px", ...viewAreaLineVars } as CSSProperties}
             data-nav-mode={navMode ?? undefined}
             data-view-area=""
+            ref={setViewArea}
             onPointerDownCapture={(event) => {
               if (!navMode || !viewport || event.button !== 0) return;
               if ((event.target as Element).closest("[data-testid='axis-navigator'],[data-overlay]")) return;
@@ -1286,8 +1464,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
             />
           </div>
         </div>
-        {overlay}
-      </div>
+      </PanelDock>
       <Timeline
         steps={steps}
         labels={settings.timelineLabels}
@@ -1327,7 +1504,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         onProblems={showProblems}
         unit={unitShort(t, doc.settings.lengthUnit)}
       />
-      <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} />
+      <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} focusRow={settingsFocus} />
       <ParametersHost model={model} />
       <MaterialsHost model={model} />
       <BomHost
@@ -1339,6 +1516,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       />
       <ExportHost model={model} />
       {bodyTransparency.menu}
+      {ringMenu}
+      <CommandSearch store={searchStore} build={buildSearch} recents={commandRecents} />
       {timelineEdit.menu}
       {analyses.menuAnchor ? <AnalysisMenu anchor={analyses.menuAnchor} onClose={analyses.closeMenu} onPick={(kind) => void analyses.create(kind)} unavailable={analyses.unavailable} /> : null}
     </div>

@@ -4,7 +4,7 @@
 // sits on top of it. The button comes in as `action` and keeps its own 30 px size, focus ring and aria-label.
 import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
 import { cx } from "./cx.ts";
-import { IconClose } from "./icons.tsx";
+import { Glyph } from "./Glyph.tsx";
 
 /** Side of the square the notch cuts out of the corner, in CSS px; the button is 30 px and sits in the notch's corner. */
 export const NOTCH_SIZE = 36;
@@ -78,7 +78,7 @@ export function NotchCloseButton({ label, onClick, "data-testid": testId }: { la
       style={{ width: NOTCH_BUTTON, height: NOTCH_BUTTON }}
       className="relative inline-grid cursor-pointer place-items-center rounded-ctl bg-destructive text-[16px] text-on-destructive after:absolute after:-inset-[9px] after:content-[''] hover:brightness-95 dark:hover:brightness-110"
     >
-      <IconClose />
+      <Glyph name="close" strokeWidth={1.6} />
     </button>
   );
 }

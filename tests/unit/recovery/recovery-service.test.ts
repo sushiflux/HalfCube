@@ -360,14 +360,15 @@ describe("restoring", () => {
     await crashWithProject();
     fs.put(projectLock, lockJson());
     const locked = await b.recovery.restore(1, { id: ID1 });
-    expect(locked).toMatchObject({ kind: "locked", id: ID1, displayName: "part.hcube", holder: { user: "bernd", host: "PC-BERND" } });
+    expect(locked).toMatchObject({ kind: "locked", id: ID1, displayName: "part.hcube", holder: { who: "named", user: "bernd", host: "PC-BERND" } });
     if (locked.kind !== "locked") return;
     expect(b.recovery.ownIds()).toEqual([]); // not adopted yet
     expect(fs.text(projectLock)).toContain("bernd");
 
     const forced = await b.recovery.restore(1, { id: ID1, token: locked.token, force: true });
     expect(forced).toMatchObject({ kind: "restored", original: { token: locked.token, lock: "held" } });
-    expect(fs.text(projectLock)).toContain("anna");
+    // Ours now: format 2 with this instance's process id (and no name).
+    expect(JSON.parse(fs.text(projectLock) ?? "")).toMatchObject({ v: 2, pid: 200 });
     expect(b.recovery.ownIds()).toEqual([ID1]);
   });
 

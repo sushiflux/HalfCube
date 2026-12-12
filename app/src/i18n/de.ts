@@ -327,6 +327,35 @@ export const de = {
       transparency: "Durchsichtigkeit {percent}",
       transparentBelow: "Enthält durchsichtige Körper",
     },
+    // The movable panels (browser tree, sketch palette): their header, the drop preview while dragging, the menu "Andocken an …" and the
+    // divider of a side column (screens/main/panels/).
+    panels: {
+      palette: "Skizzen-Palette",
+      handle: "{name}: verschieben oder andocken",
+      handleHint: "Ziehen verschiebt den Bereich, auch aus dem Programmfenster hinaus in ein eigenes Fenster; ein Doppelklick dockt ihn an oder löst ihn. Enter oder die Menütaste öffnen „Andocken an …“.",
+      pin: "{name} andocken",
+      pinHint: "Am letzten Platz andocken (Doppelklick auf die Kopfzeile tut dasselbe)",
+      menuLabel: "{name} andocken an …",
+      menuHeading: "Andocken an …",
+      left: "Links",
+      right: "Rechts",
+      above: "Über „{name}“",
+      below: "Unter „{name}“",
+      tab: "Als Tab zu „{name}“",
+      float: "Frei schweben",
+      window: "Eigenes Fenster",
+      home: "Standardplatz unter dem Achsen-Navigator",
+      size: "{w} × {h} px",
+      dropLeft: "Links andocken · {size}",
+      dropRight: "Rechts andocken · {size}",
+      dropAbove: "Über „{name}“ andocken · {size}",
+      dropBelow: "Unter „{name}“ andocken · {size}",
+      dropTab: "Als Tab zu „{name}“ andocken · {size}",
+      dropWindow: "Eigenes Fenster · {size}",
+      dividerLeft: "Breite der linken Spalte",
+      dividerRight: "Breite der rechten Spalte",
+      resize: "Größe von {name} ändern",
+    },
     transparency: {
       entry: "Durchsichtigkeit",
       mixed: "gemischt",
@@ -405,7 +434,7 @@ export const de = {
     },
     select: {
       toolLabel: "Auswahlart",
-      toolTip: "Auswahlart · {tool} · Klick wechselt die Art ({key})",
+      toolTip: "Auswahlart · {tool} · Klick wechselt die Art",
       toolChoose: "Auswahlart wählen",
       toolWindow: "Fenster",
       toolWindowHint: "Von links nach rechts: nur, was ganz im Rahmen liegt. Von rechts nach links: auch, was der Rahmen berührt.",
@@ -415,7 +444,7 @@ export const de = {
       toolPaintHint: "Alles, was der Pinsel berührt. Größe mit [ und ].",
       filterLabel: "Auswahlfilter",
       filterButton: "Auswahlfilter: {count} von 6",
-      filterTip: "Auswahlfilter · {kinds} ({key})",
+      filterTip: "Auswahlfilter · {kinds}",
       filterHeading: "Auswählbar",
       filterAll: "Alle Filter einschalten",
       filterComponent: "Komponente",
@@ -426,8 +455,8 @@ export const de = {
       filterSketch: "Skizze, Konstruktion",
       filterNone: "nichts",
       throughLabel: "Durch auswählen",
-      throughTipOff: "Durch auswählen · auch Teile hinter anderen wählen ({key})",
-      throughTipOn: "Durch auswählen · an, Klick schaltet aus ({key})",
+      throughTipOff: "Durch auswählen · auch Teile hinter anderen wählen",
+      throughTipOn: "Durch auswählen · an, Klick schaltet aus",
       tagWindowRight: "Fenster · links nach rechts: nur Umschlossenes",
       tagWindowLeft: "Fenster · rechts nach links: auch Berührtes",
       tagFreeClockwise: "Freihand · im Uhrzeigersinn: nur Umschlossenes",
@@ -510,6 +539,9 @@ export const de = {
       problemsTitle: "Probleme in der Zeitleiste",
       earlyAccess: "Frühphase",
       earlyAccessOpen: "Frühphase: Über {product} öffnen",
+      // Shown only while the engine runs with less protection than an AppContainer gives (sandbox launcher, roadmap 1.4).
+      sandboxWeak: "Weniger Schutz",
+      sandboxWeakOpen: "Der Geometriekern läuft mit weniger Schutz als vorgesehen: Über {product} öffnen",
       sketchOpen: "{name} wird bearbeitet",
       stepOpen: "{name} wird bearbeitet",
     },
@@ -605,6 +637,11 @@ export const de = {
       axisLabels: "Beschriftung der Achsen",
       axisViews: "Ansichtsbuchstaben",
       axisXyz: "X, Y, Z",
+      panelLayout: "Anordnung der Bereiche",
+      panelLayoutHelp: "Browser und Skizzen-Palette lassen sich an ihrer Kopfzeile herausziehen, frei schweben lassen, an den Rändern andocken oder aus dem Programmfenster in ein eigenes Fenster ziehen, auch auf einen zweiten Monitor. Ort, Größe und Monitor werden gemerkt.",
+      panelLayoutReset: "Anordnung zurücksetzen",
+      panelLayoutIsDefault: "Alle Bereiche stehen an ihrem Standardplatz.",
+      panelLayoutChanged: "Zurücksetzen bringt den Browser nach links und die Skizzen-Palette unter den Achsen-Navigator; eigene Fenster schließen sich.",
       wheelZoom: "Zoomrichtung des Mausrads",
       wheelZoomOut: "Mausrad nach unten: herauszoomen",
       wheelZoomIn: "Mausrad nach unten: hineinzoomen",
@@ -805,8 +842,10 @@ export const de = {
         pickCurves: "Klicke Skizzenkurven im Bild an, um sie dem Ziel hinzuzufügen oder daraus zu nehmen. Esc beendet die Wahl.",
         empty: "Das Ziel enthält gerade nichts, das sich analysieren lässt.",
         missing: "Im Ziel fehlen Flächen oder Kanten, die es im Modell nicht mehr gibt: {count}. Sie werden übersprungen.",
-        failed: "Die Analyse konnte nicht berechnet werden ({code}): {message}",
-        unknownBody: "Die Engine kennt den Körper noch nicht ({code}). Die Analyse wird neu angefragt, sobald das Modell fertig ist.",
+        failedTitle: "Die Analyse konnte nicht berechnet werden",
+        failedText:
+          "Die Engine hat die Analyse nicht berechnet, das Dokument ist unverändert. Die Analyse wird von selbst neu angefragt, sobald sich das Modell ändert. Hilft das nicht, lege die Analyse neu an. Bleibt der Fehler, melde ihn mit „Kopieren“.",
+        unknownBody: "Die Engine kennt den Körper noch nicht. Die Analyse wird neu angefragt, sobald das Modell fertig ist.",
         // A body of the target has no mesh because its step builds nothing (one sentence for exactly the case that applies, see analysis-unbuilt.ts).
         unbuiltSuppressed: "Der Körper „{body}“ ist gerade nicht berechnet: Sein Schritt „{step}“ ist unterdrückt.",
         unbuiltRolledBack: "Der Körper „{body}“ ist gerade nicht berechnet: Sein Schritt „{step}“ liegt hinter der Zurückroll-Marke.",
@@ -838,12 +877,16 @@ export const de = {
       sketchStartTitle: "Skizze konnte nicht gestartet werden",
       sketchStartText: "Die Skizze wurde im Dokument angelegt, aber die Engine hat sie nicht geöffnet. Du kannst sie in der Zeitleiste mit Doppelklick erneut öffnen, sobald die Engine bereit ist.",
       sketchEditTitle: "Skizze konnte nicht geöffnet werden",
+      sketchEditText:
+        "Die Skizze wurde nicht geöffnet, das Dokument ist unverändert. Warte einen Moment, bis die Engine bereit ist, und öffne die Skizze mit Doppelklick in der Zeitleiste erneut. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
       sketchEditRefusedTitle: "Skizze nicht geöffnet: Die Berechnung wird nicht fertig",
       sketchEditRefusedText:
         "Die Engine ist an dieser Skizze zweimal hängen geblieben oder abgestürzt und wurde jedes Mal neu gestartet. {product} öffnet genau diesen Stand der Skizze in dieser Sitzung nicht mehr. Unverändert: dein Dokument; gespeichert wurde nichts. Abhilfe: Mache die letzten Änderungen an der Skizze rückgängig (Strg+Z) oder öffne eine ältere Sicherung der Datei. Hat die Skizze sehr viele miteinander verbundene Abhängigkeiten (ab etwa 2.000 wird es sehr langsam), verteile sie auf mehrere Skizzen. Ist es eine gewöhnliche Skizze, melde den Fehler mit „Kopieren“.",
       sketchPlaneTitle: "Die Skizzenebene von „{name}“ konnte nicht geändert werden",
       sketchPlaneText: "Die Skizze bleibt, wie sie war. Die Einzelheiten stehen unter den technischen Details.",
       sketchFinishTitle: "Skizze konnte nicht beendet werden",
+      sketchFinishText:
+        "Beim Beenden der Skizze ist ein Fehler aufgetreten. Prüfe in der Zeitleiste, ob deine Zeichnung noch vollständig ist (ein Doppelklick auf die Skizze öffnet sie), und beende sie bei Bedarf noch einmal. Mit Strg+Z nimmst du die letzte Änderung zurück. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
       unitsTitle: "Die Einheit konnte nicht geändert werden",
       unitsText: "Das Dokument bleibt, wie es war. Warte einen Moment, bis eine laufende Änderung abgeschlossen ist, und wähle die Einheit erneut.",
       sketchRestoreMissingTitle: "Die Skizze aus der Adresse gibt es nicht",
@@ -853,7 +896,13 @@ export const de = {
       sketchRestoreFailedText:
         "Die Skizze „{name}“ war vor dem Neuladen offen, die Engine konnte sie aber nicht wieder öffnen. Die Seite startet ohne geöffnete Skizze, das Dokument bleibt unverändert. Du kannst die Skizze in der Zeitleiste mit Doppelklick erneut öffnen.",
       extrudeStartTitle: "Extrudieren konnte nicht gestartet werden",
+      extrudeStartText:
+        "Es wurde keine Extrusion angelegt. Wähle die Fläche oder den Skizzenbereich noch einmal aus und starte das Extrudieren erneut. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
       extrudeEditTitle: "Die Extrusion konnte nicht geöffnet werden",
+      extrudeEditText:
+        "Die Extrusion ließ sich nicht zum Bearbeiten öffnen und ist unverändert. Wähle sie in der Zeitleiste noch einmal aus und öffne sie erneut. Bleibt der Fehler, melde ihn mit „Kopieren“; die Einzelheiten stehen unter den technischen Details.",
+      lineTypeText:
+        "Die Linienart der gewählten Elemente blieb, wie sie war, und die Skizze ist unverändert. Warte einen Moment, bis die Engine bereit ist, und wähle die Linienart noch einmal. Die Einzelheiten stehen unter den technischen Details.",
       viewSaveTitle: "Ansicht {key} konnte nicht gespeichert werden",
       viewSaveText: "Das Dokument bleibt, wie es war. Die Kamera lässt sich nicht als Ansicht ablegen; die Einzelheiten stehen unter den technischen Details.",
       viewRecallTitle: "Ansicht {key} konnte nicht geöffnet werden",
@@ -937,6 +986,8 @@ export const de = {
       file: "Datei",
       user: "Geöffnet von",
       host: "Rechner",
+      self: "Dir, in einem anderen {product}-Programm auf diesem Rechner",
+      other: "Jemand anderem oder auf einem anderen Rechner",
       since: "Seit",
       unknown: "unbekannt",
       warnOpen:
@@ -1144,6 +1195,14 @@ export const de = {
       whatSketchUnnamed: "beim Lösen der Skizze",
     },
   },
+  settingsFile: {
+    damagedTitle: "Die Einstellungen ließen sich nicht lesen",
+    damagedText:
+      "Die Einstellungsdatei war beschädigt. {product} hat sie als „{name}“ im selben Ordner aufbewahrt und mit den Standardeinstellungen neu begonnen. Stelle deine Einstellungen im Einstellungsdialog neu ein.",
+    unsavedTitle: "Einstellungen werden nicht gespeichert",
+    unsavedText:
+      "{product} kann die Einstellungsdatei nicht öffnen oder nicht beschreiben, zum Beispiel weil der Speicherplatz fehlt oder der Ordner gesperrt ist. Deine Einstellungen gelten bis zum Beenden, danach sind Änderungen verloren. Die Meldung unten nennt den Grund.",
+  },
   credit: {
     before: "Mit",
     after: "gemacht",
@@ -1172,6 +1231,19 @@ export const de = {
     techTitle: "Technische Angaben",
     techElectron: "Electron",
     techKernel: "Geometriekern",
+    techSandbox: "Abschottung des Kerns",
+    sandboxLpac: "AppContainer, streng (LPAC)",
+    sandboxAppContainer: "AppContainer",
+    sandboxLowIntegrity: "Eingeschränkt: niedrige Integrität",
+    sandboxJobOnly: "Eingeschränkt: nur Speichergrenze",
+    sandboxUnknown: "Eingeschränkt: {level}",
+    sandboxWeakTitle: "Der Geometriekern läuft mit weniger Schutz",
+    sandboxWeakLow:
+      "Windows konnte den Geometriekern nicht in seinem abgeschotteten Bereich (AppContainer) starten. Er läuft jetzt mit niedriger Integrität: Er kann deine Dateien nicht ändern, aber lesen. Vorgesehen ist, dass er beides nicht kann. Das zählt nur, wenn eine präparierte Datei eine Lücke im Kern ausnutzt.",
+    sandboxWeakJob:
+      "Windows konnte den Geometriekern weder abgeschottet noch mit niedriger Integrität starten. Er läuft mit deinen Benutzerrechten, begrenzt sind nur sein Speicher und das Starten von Programmen: Er könnte deine Dateien lesen und ändern. Das zählt nur, wenn eine präparierte Datei eine Lücke im Kern ausnutzt.",
+    sandboxWeakTodo:
+      "Du kannst normal weiterarbeiten. Öffne bis dahin nur Dateien aus Quellen, denen du vertraust. Installiere {product} neu und starte Windows neu. Bleibt der Hinweis, kopiere unten die Version und melde es auf GitHub.",
     copyVersion: "Version kopieren",
     searchLabel: "Bausteine durchsuchen",
     searchClear: "Suche leeren",

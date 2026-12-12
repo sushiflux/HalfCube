@@ -5,11 +5,12 @@ import type { EntityRef } from "../../viewport/types.ts";
 import type { FaceLookup } from "../ui-types.ts";
 import type { ExtrudeStart } from "./extrude-command.ts";
 import { choosePreselect, type CatalogueEntry, type ProfileRef } from "../../screens/main/profile-catalogue.ts";
-
-export { EXTRUDE_KEY_LABEL } from "./defaults.ts";
+import { EXTRUDE_COMMAND } from "../../keys/key-commands.ts";
+import { keymap, type KeyResolver } from "../../keys/keymap-runtime.ts";
 
 export interface ExtrudeKeyEvent {
-  /** The physical key (KeyboardEvent.code): the letter stays on the same key on every keyboard layout, like the selection keys. */
+  /** The character the key types and its place (keys/chord.ts decides which counts). */
+  key: string;
   code: string;
   ctrlKey: boolean;
   altKey: boolean;
@@ -26,15 +27,17 @@ export interface ExtrudeKeyContext {
   inert: boolean;
   /** A menu or a list of choices is open (its keys are its own). */
   menuOpen: boolean;
+  /** The key map to read (the running app's when absent; tests pass their own). */
+  keys?: KeyResolver;
 }
 
 /**
- * True when the key event starts the extrusion: a plain E. Ctrl, Alt, Meta and Shift make it another shortcut (AltGr counts as
- * Alt); a key a field, a dialog, a menu or an earlier handler already took, and a key held down, are never ours.
+ * True when the key event starts the extrusion: the key the key map gives the Extrude command (E in both presets), exactly, so Ctrl, Alt, Meta
+ * and Shift make it another shortcut. Its scope is "global" (in a sketch it ends the sketch and extrudes it), so it is looked up as in the 3D view.
+ * A key a field, a dialog, a menu or an earlier handler already took, and a key held down, are never ours.
  */
 export function isExtrudeKey(event: ExtrudeKeyEvent, context: ExtrudeKeyContext): boolean {
-  if (event.code !== "KeyE") return false;
-  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return false;
+  if ((context.keys ?? keymap).commandOf(event, "body") !== EXTRUDE_COMMAND) return false;
   if (event.defaultPrevented || event.repeat) return false;
   return !(context.inert || context.keysBelongToTarget || context.menuOpen);
 }

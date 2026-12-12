@@ -8,9 +8,15 @@ The Windows installer of HalfCube: one file, `HalfCube-Setup-<version>-<channel>
   On finish it writes `%APPDATA%\HalfCube\setup-choices.json` (`{ "version": 1, "language", "colorMode" }`) for the program's
   first start. The same file is the uninstaller (`--uninstall`, offered on the first page when HalfCube is already
   installed); it runs Velopack's `Update.exe --uninstall --silent`. That removes `%LOCALAPPDATA%\HalfCube` with the
-  program and, inside it, the program's settings: they are kept for now in Chromium's storage under
-  `%LOCALAPPDATA%\HalfCube\session` (an interim store; SQLite is planned). What stays is `%APPDATA%\HalfCube` with
-  the setup's `setup-choices.json`.
+  program and Chromium's caches under `%LOCALAPPDATA%\HalfCube\session`. What stays is the data folder
+  `%APPDATA%\HalfCube`: the program's settings (`settings.sqlite`), the autosave folder `recovery` and the setup's
+  `setup-choices.json`, so a new installation finds the settings again. The uninstall page has a box "Also remove
+  settings" (unticked by default). Ticked, and only after Velopack's removal succeeded, `setup/SettingsCleanup.cs` deletes
+  the known settings files there (`settings.sqlite` with `-wal`/`-shm`, `settings.damaged-*`, `setup-choices.json`) and
+  nothing else: no folder tree, no link is followed, and `recovery` stays while it holds an autosave entry (unsaved
+  work). A file that cannot be deleted is named on the done page; the uninstall still counts as done. Uninstalling from
+  Windows' "Apps" list runs Velopack's `Update.exe --uninstall` directly (registry `UninstallString`), not this window,
+  so the settings always stay there.
 - `app/` holds `entry.cjs`, the entry point of the packaged program: Velopack's hooks first, then the built main process.
   `package.json` and the lock file pin the `velopack` npm package to the version of `vpk` (1.2.161).
 - Fonts: Geist and Geist Mono (SIL Open Font License 1.1, `setup/Resources/fonts/OFL.txt`), registered for the setup's
@@ -20,5 +26,5 @@ Build it with `scripts/build-installer.ps1` (local build into `_build/installer/
 `.config/dotnet-tools.json`: run `dotnet tool restore` once, nothing is installed globally.
 
 Setup options for tests: `--headless` (no window), `--install-dir`, `--appdata`, `--lang de|en`, `--light`/`--dark`,
-`--uninstall`, `--test-layout <folder>` (renders every page offscreen to PNG and checks the layout) and
+`--uninstall` (with `--headless` or `--selftest-gui`: `--remove-settings` ticks the box), `--test-layout <folder>` (renders every page offscreen to PNG, checks the layout and tests the settings removal on real temp files) and
 `--selftest-gui <folder>` (drives the real window code through a real install or removal without showing a window).

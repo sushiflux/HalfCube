@@ -2,6 +2,8 @@
 import type { EngineBridge } from "./engine/bridge.ts";
 import type { ExportBridge } from "./files/export-types.ts";
 import type { FilesBridge } from "./files/types.ts";
+import type { SettingsBridge } from "./prefs/settings-bridge.ts";
+import type { PanelWindowsBridge } from "./screens/main/panels/panel-window-bridge.ts";
 import type { SetupChoices } from "./setup-choices.ts";
 import type { UpdatesBridge } from "./updates/types.ts";
 
@@ -29,6 +31,10 @@ export interface DesktopBridge extends EngineBridge {
   files: FilesBridge;
   /** Writing an export file (the bill of materials as CSV, later the geometry formats); see app/src/files/export-types.ts. The page never names a path. */
   exporter: ExportBridge;
+  /** The program settings in the settings file the main process owns; see app/src/prefs/settings-bridge.ts. The page never names a path. */
+  settings: SettingsBridge;
+  /** Panels in their own windows: where the main process placed them and when the user closed one; see screens/main/panels/panel-window-bridge.ts. */
+  panels: PanelWindowsBridge;
 }
 
 declare global {

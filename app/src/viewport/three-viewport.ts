@@ -15,7 +15,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import {
   cameraBasis, DEFAULT_FOV_Y, defaultView, easeInOutCubic, fitBounds, focalPlanePoint, homeView, interpolateView, isOrthographic, levelView,
   orbitInMode, orthographicDepthRange, panByPixels, pixelsPerWorldAt, poseOfView, screenRay, startDirectionView, tanHalfFov, viewAfterAxisClick, viewAfterTip, viewAfterTurn, viewFromAxis, viewOfPose,
-  viewFromOppositeSide, viewsAreEqual, withProjection, withRoll, worldToScreen, zoomAbout,
+  screenProjector, viewFromOppositeSide, viewsAreEqual, withProjection, withRoll, worldToScreen, zoomAbout,
   axisOfViewName, type AxisKey, type Lens, type Ray, type StandardViewName, type StartDirection, type TipDirection, type TurnDirection, type ViewState,
 } from "./camera.ts";
 import {
@@ -23,7 +23,8 @@ import {
   segmentsOfOwner, sketchArcBounds, sketchHasArcs, sketchSegments, trianglesBounds, keptBodies, validateBody, type SegmentBuffers,
 } from "./geometry.ts";
 import { DEFAULT_DISPLAY_STYLE, displayLook, drawnLook, seeThroughOpacity, type DisplayLook } from "./display-style.ts";
-import { MAX_CHAINED_CANDIDATES, SilhouetteDashPhases, silhouetteCandidates, silhouetteDashPhase, viewerOf, type SilhouetteCandidates, type SilhouetteViewer } from "./silhouette.ts";
+import { MAX_CHAINED_CANDIDATES, SilhouetteDashPhases, silhouetteDashPhase, viewerOf, type ScreenProjector, type SilhouetteCandidates, type SilhouetteViewer } from "./silhouette.ts";
+import { silhouetteJobs } from "./silhouette-jobs.ts";
 import { boundsCenter, boundsRadius, distance, dot, emptyBounds, expandBounds, isEmptyBounds, unionBounds, type Bounds, type Vec3 } from "./math.ts";
 import { classifyPointerDrag, classifyWheel, wheelDeltaInPixels, wheelZoomFactor, zoomEaseStep, type Modifiers, type NavigationPreset, type WheelZoomDirection } from "./navigation.ts";
 import { choosePick, nearestSegment, nearOwners, nearPoints, rayHitsBounds, rayPlane, VERTEX_PICK_PX, type PickCandidate, type PointHit } from "./picking.ts";
@@ -54,7 +55,7 @@ import { setDepthSlot } from "./three-depth-bias.ts";
 import { aoRadiusMm, BASE_GRAPHICS, bodyOpacity, graphicsEqual, groundPlacement, needsRestPipeline, normalizeGraphics, reflectionReachMm, shadowFrustum, translucentOrder, type GraphicsOptions, type GroundPlacement } from "./graphics.ts";
 import { accumulationWeight, jitterNdc, REST_DELAY_MS, RestAccumulator, restJitter, type FramePlan } from "./accumulation.ts";
 import { PREPASS_LAYER, REFLECT_PROPERTY, RestPipeline } from "./three-quality.ts";
-import { rebase } from "./render-origin.ts";
+import { rebase, xyzFrom, type XyzArray } from "./render-origin.ts";
 import { BodyMaterial, makeToneUniforms, type ToneUniforms } from "./three-body-material.ts";
 import { groupsFor, lookSlots, LookEnvironment, paintMaterial, setGroups, type LookDefaults, type LookSlots } from "./three-appearance.ts";
 import { chooseRims, type Rim } from "./selection-rim.ts";
@@ -112,14 +113,12 @@ function sameView(a: ViewState, b: ViewState): boolean {
 }
 
 /** The twelve edges of a box as segments, x0 y0 z0 x1 y1 z1 each. */
-function boxSegments(b: Bounds): Float32Array {
+function boxSegments(b: Bounds): XyzArray {
   const [x0, y0, z0] = b.min;
   const [x1, y1, z1] = b.max;
   const c: Vec3[] = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
   const pairs = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]] as const;
-  const out = new Float32Array(pairs.length * 6);
-  pairs.forEach(([a, d], i) => out.set([...c[a]!, ...c[d]!], i * 6));
-  return out;
+  return xyzFrom(pairs.flatMap(([a, d]) => [...c[a]!, ...c[d]!]));
 }
 
 /** The blending of a face that is solid, translucent in the transparent pass, or a ghost in the opaque one (applyBodyOpacity). */
@@ -166,6 +165,16 @@ const GHOST_RESET_ORDER = 2.5;
 
 /** How the faces of a body are drawn: solid, translucent through its own opacity (the transparent pass), or as a ghost (see-through look). */
 type FaceMode = "opaque" | "translucent" | "ghost";
+
+/** What the dash phases of the outlines need of the camera of one frame (updateDashScales). */
+interface DashCamera {
+  /** Everything the phases depend on (in pixels: the whole camera and the size of the view). */
+  key: string;
+  viewer: SilhouetteViewer;
+  look: DisplayLook;
+  /** Made when the first body needs new phases in this frame. */
+  project: ScreenProjector | null;
+}
 
 interface BodyView {
   data: BodyData;
@@ -221,9 +230,9 @@ interface PickShape {
   body: BodyView;
   solid: SolidTarget;
   edges: SegmentBuffers | null;
-  vertices: Float32Array | undefined;
+  vertices: XyzArray | undefined;
   /** The triangles as the region selection sees them, cut at the section; null: to be made when a region is selected. */
-  region: { positions: Float32Array; indices: Uint32Array; faces: ReadonlyMap<number, Uint32Array> } | null;
+  region: { positions: XyzArray; indices: Uint32Array; faces: ReadonlyMap<number, Uint32Array> } | null;
 }
 
 /** An arrow the user drags along an axis: where it stands, and how its value is told to the host. */
@@ -287,12 +296,12 @@ function makeCanvas(): HTMLCanvasElement {
 }
 
 /** A renderer on the canvas, initialised, and what it runs on. Throws when neither WebGPU nor WebGL2 starts. */
-async function createRenderer(canvas: HTMLCanvasElement, requested: RendererRequest): Promise<{ renderer: THREE.WebGPURenderer; info: BackendInfo }> {
+async function createRenderer(canvas: HTMLCanvasElement, requested: RendererRequest, gpuTiming = false): Promise<{ renderer: THREE.WebGPURenderer; info: BackendInfo }> {
   const t0 = performance.now();
   const adapterPromise = requested === "auto" ? describeAdapter() : Promise.resolve(null);
   // A reversed float depth buffer on both backends (depth.ts); the WebGL 2 backend falls back to the normal one without
-  // EXT_clip_control (WebGLBackend.js), which BackendInfo.reversedDepth reports.
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: requested === "webgl2", reversedDepthBuffer: true });
+  // EXT_clip_control (WebGLBackend.js), which BackendInfo.reversedDepth reports. GPU timestamps only for the performance tests.
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, forceWebGL: requested === "webgl2", reversedDepthBuffer: true, trackTimestamp: gpuTiming });
   renderer.setPixelRatio(pixelRatioNow());
   await renderer.init();
   // The ground shadow (graphics option) uses soft shadow maps; nothing casts a shadow until it is switched on.
@@ -316,6 +325,8 @@ async function createRenderer(canvas: HTMLCanvasElement, requested: RendererRequ
     webglRenderer,
     reversedDepth: renderer.reversedDepthBuffer === true,
     initMs: performance.now() - t0,
+    // The WebGL 2 backend keeps the flag without the timer extension and then records nothing (WebGLBackend.js, `disjoint`).
+    gpuTiming: (renderer.backend as unknown as { trackTimestamp?: boolean }).trackTimestamp === true && (backend === "WebGPU" || (renderer.backend as unknown as { disjoint?: unknown }).disjoint !== null && (renderer.backend as unknown as { disjoint?: unknown }).disjoint !== undefined),
   };
   return { renderer, info };
 }
@@ -325,7 +336,7 @@ export async function createThreeViewport(host: HTMLElement, options: ViewportOp
   const canvas = makeCanvas();
   host.appendChild(canvas);
   try {
-    const { renderer, info } = await createRenderer(canvas, requested);
+    const { renderer, info } = await createRenderer(canvas, requested, options.gpuTiming === true);
     return new ThreeViewport(host, canvas, renderer, info, options);
   } catch (error) {
     canvas.remove();
@@ -544,7 +555,7 @@ class ThreeViewport implements PaneViewport {
   private planes: PlaneView[] = [];
   private highlightDisposables: { dispose(): void }[] = [];
   /** The outline of a face's triangles by the list of those triangles (a face's list lives as long as its body's buffers). */
-  private readonly outlineCache = new WeakMap<Uint32Array, Float32Array>();
+  private readonly outlineCache = new WeakMap<Uint32Array, XyzArray>();
   /** The eye of the node "Ursprung" (point, planes, axes) and of each plane and axis below it; all on at the start. */
   private originVisible = true;
   private partsShown: { planes: Record<PlaneId, boolean>; axes: [boolean, boolean, boolean] } = { planes: { xy: true, xz: true, yz: true }, axes: [true, true, true] };
@@ -586,11 +597,15 @@ class ThreeViewport implements PaneViewport {
   private startDirection: StartDirection | null = null;
   private readonly listeners: { [E in keyof ViewportEvents]: Set<ViewportEvents[E]> } = { hover: new Set(), pick: new Set(), contextMenu: new Set(), view: new Set(), extrudeHandle: new Set(), sectionHandle: new Set(), moveHandles: new Set(), graphics: new Set(), originHover: new Set(), regionDrag: new Set(), hits: new Set() };
   private idleWaiters: (() => void)[] = [];
+  /** Bodies whose outline candidates are still being found (silhouette-jobs.ts); the view is not idle before they are there. */
+  private pendingSilhouettes = 0;
   private captures: { maxSide: number; resolve: (png: Uint8Array | null) => void }[] = [];
   /** Tests: copies of the frames drawn from now on (recordFrames). */
   private recorder: { left: number; maxSide: number; frames: RecordedFrame[]; resolve: (frames: RecordedFrame[]) => void } | null = null;
   private frameTimes: number[] = [];
   private cpuTimes: number[] = [];
+  /** Tests: perfFrames draws its own frames; the frame loop waits meanwhile. */
+  private perfRunning = false;
   private lastFrameAt = 0;
 
   private drag: { pointerId: number; action: "orbit" | "pan"; x: number; y: number; pivot: Vec3 | null } | null = null;
@@ -1482,21 +1497,18 @@ class ThreeViewport implements PaneViewport {
         group.add(hiddenLayer.group);
       }
     }
-    // The outline of curved faces: the candidates are found once, the test runs on the GPU in every frame.
-    let silhouetteLayer: LineLayer | null = null;
-    let silhouetteHiddenLayer: LineLayer | null = null;
-    const candidates = silhouetteCandidates(data);
-    if (candidates.count > 0) {
-      const segmentGeometry = { positions: candidates.positions, normalsA: candidates.normalsA, normalsB: candidates.normalsB, heights: candidates.heights, radii: candidates.radii, ...silhouetteDashPhase(candidates.positions) };
-      silhouetteLayer = new LineLayer(segmentGeometry, { renderOrder: ORDER.bodyEdges, silhouette: true });
-      group.add(silhouetteLayer.group);
-      if (!preview) {
-        silhouetteHiddenLayer = LineLayer.sharing(silhouetteLayer, { renderOrder: ORDER.hiddenEdges, behindSolids: true, silhouette: true });
-        group.add(silhouetteHiddenLayer.group);
-      }
-    }
-    const silhouetteDash = silhouetteLayer && candidates.count <= MAX_CHAINED_CANDIDATES ? { candidates, phases: null, seenFrom: null, inPixels: false } : null;
-    const view: BodyView = { data, geometry, mesh, material, ownColour, look: null, extraMaterials: [], materialList: [material], slots: null, opacity: preview ? 1 : bodyOpacity(data.opacity), faceIndex: buildFaceIndex(data.faceIds), bounds, edges, edgeLayer, hiddenLayer, silhouetteLayer, silhouetteHiddenLayer, silhouetteDash, preview, holes: null, faceMode: "opaque", ghost: null, cap: null, cutFor: null, shape: null };
+    const view: BodyView = { data, geometry, mesh, material, ownColour, look: null, extraMaterials: [], materialList: [material], slots: null, opacity: preview ? 1 : bodyOpacity(data.opacity), faceIndex: buildFaceIndex(data.faceIds), bounds, edges, edgeLayer, hiddenLayer, silhouetteLayer: null, silhouetteHiddenLayer: null, silhouetteDash: null, preview, holes: null, faceMode: "opaque", ghost: null, cap: null, cutFor: null, shape: null };
+    // The outline of curved faces: the candidates are found once (a large body's in a worker, silhouette-jobs.ts; until they are there it
+    // is drawn without its outline), the test runs on the GPU in every frame.
+    const candidates = silhouetteJobs.get(data, (found) => {
+      if (this.disposed) return;
+      this.pendingSilhouettes = Math.max(0, this.pendingSilhouettes - 1);
+      if (this.bodies.includes(view) || this.previewBodies.includes(view)) this.attachSilhouette(view, found);
+      // Also when the body has gone meanwhile: whoever waits for the view to be idle is told.
+      this.requestRender();
+    });
+    if (candidates) this.addSilhouetteLayers(view, candidates, group);
+    else this.pendingSilhouettes++;
     this.styleBodyLines(view);
     if (look) this.applyLook(view, look, index);
     else this.paintBody(view);
@@ -1504,6 +1516,35 @@ class ThreeViewport implements PaneViewport {
     this.applyDisplayTo(view);
     this.styleOutline(view);
     return view;
+  }
+
+  /** The outline layers of a body from its candidates (none when it has no curved faces). */
+  private addSilhouetteLayers(b: BodyView, candidates: SilhouetteCandidates, group: THREE.Object3D): LineLayer | null {
+    if (candidates.count === 0) return null;
+    const segmentGeometry = { positions: candidates.positions, normalsA: candidates.normalsA, normalsB: candidates.normalsB, heights: candidates.heights, radii: candidates.radii, ...silhouetteDashPhase(candidates.positions) };
+    b.silhouetteLayer = new LineLayer(segmentGeometry, { renderOrder: ORDER.bodyEdges, silhouette: true });
+    group.add(b.silhouetteLayer.group);
+    if (!b.preview) {
+      b.silhouetteHiddenLayer = LineLayer.sharing(b.silhouetteLayer, { renderOrder: ORDER.hiddenEdges, behindSolids: true, silhouette: true });
+      group.add(b.silhouetteHiddenLayer.group);
+    }
+    b.silhouetteDash = candidates.count <= MAX_CHAINED_CANDIDATES ? { candidates, phases: null, seenFrom: null, inPixels: false } : null;
+    return b.silhouetteLayer;
+  }
+
+  /**
+   * The outline of a body whose candidates came later than the body (silhouette-jobs.ts): its layers join the body where it hangs now
+   * and take on everything the body's other lines already have (style, display style, translucency).
+   */
+  private attachSilhouette(b: BodyView, candidates: SilhouetteCandidates): void {
+    const group = b.mesh.parent;
+    if (!group || b.silhouetteLayer) return;
+    const layer = this.addSilhouetteLayers(b, candidates, group);
+    if (!layer) return;
+    this.styleBodyLines(b);
+    layer.setWritesDepth(b.faceMode === "translucent");
+    this.applyDisplayTo(b);
+    this.styleOutline(b);
   }
 
   /** The body as another record of it says: only what can differ while its buffers are the same (geometry.ts, sameBodyShape). */
@@ -1700,6 +1741,60 @@ class ThreeViewport implements PaneViewport {
     for (let i = 1; i <= frames; i++) step(i);
     await finish();
     return { frames, msPerFrame: (performance.now() - t0) / Math.max(1, frames) };
+  }
+
+  /**
+   * For the performance tests (viewport-perf.spec.ts): draws one moving frame for each view of `path`, back to back without waiting for the
+   * screen, and waits after each one until the GPU has finished it, so every frame is timed on its own. Per frame: the CPU time of its work
+   * (what frame() does before and in draw), its cost until the GPU was done, and the GPU time of its render passes from the timestamps
+   * (null without ViewportOptions.gpuTiming, or when the device recorded none). The frame loop draws nothing meanwhile.
+   */
+  async perfFrames(path: readonly ViewState[]): Promise<{ cpuMs: number[]; wallMs: number[]; gpuMs: (number | null)[] }> {
+    const backend = this.renderer.backend as unknown as { isWebGPUBackend?: boolean; gl?: WebGL2RenderingContext; device?: GPUDevice; timestampQueryPool?: Record<string, { timestamps?: Map<string, number>; queryOffsets?: Map<string, number> } | undefined> };
+    const finish = async (): Promise<void> => {
+      if (backend.isWebGPUBackend && backend.device) await backend.device.queue.onSubmittedWorkDone();
+      else if (backend.gl) backend.gl.readPixels(0, 0, 1, 1, backend.gl.RGBA, backend.gl.UNSIGNED_BYTE, new Uint8Array(4));
+    };
+    const timed = this.backendInfo.gpuTiming === true;
+    // The sum of the render passes recorded since the last call (three.js keeps them per pass id until the next resolve).
+    const readGpu = async (): Promise<number | null> => {
+      const pool = backend.timestampQueryPool?.render;
+      if (!timed || !pool || (pool.queryOffsets?.size ?? 0) === 0) return null;
+      await this.renderer.resolveTimestampsAsync("render");
+      let sum = 0;
+      for (const v of pool.timestamps?.values() ?? []) sum += v;
+      return sum;
+    };
+    const cpuMs: number[] = [], wallMs: number[] = [], gpuMs: (number | null)[] = [];
+    this.perfRunning = true;
+    try {
+      await finish();
+      await readGpu();
+      for (const view of path) {
+        const t0 = performance.now();
+        this.view = this.held(withProjection(view, this.projection));
+        this.sketchLayerImpl.cameraChanged();
+        this.updateSketchTessellation();
+        if (this.highlightDirty) this.rebuildHighlights();
+        this.sketchLayerImpl.beforeRender();
+        this.draw(this.pipeline ? { kind: "motion", moved: true } : null);
+        const size = this.renderer.getDrawingBufferSize(this.bufferSize);
+        this.lastDrawn = { view: this.getView(), width: size.x, height: size.y };
+        cpuMs.push(performance.now() - t0);
+        await finish();
+        wallMs.push(performance.now() - t0);
+        gpuMs.push(await readGpu());
+      }
+    } finally {
+      this.perfRunning = false;
+      this.requestRender();
+    }
+    return { cpuMs, wallMs, gpuMs };
+  }
+
+  /** For the performance tests: the CPU time of the last `count` frames the frame loop drew (as frameStats keeps them), ms. */
+  recentCpuTimes(count: number): number[] {
+    return this.cpuTimes.slice(-Math.max(0, count));
   }
 
   /**
@@ -2709,6 +2804,8 @@ class ThreeViewport implements PaneViewport {
 
   /** Nothing more will be drawn without a new change: no rest frame is due (or a held drag keeps the view at moving frames). */
   private settled(): boolean {
+    // An outline still being found will change the picture when it comes (silhouette-jobs.ts).
+    if (this.pendingSilhouettes > 0) return false;
     if (!this.pipeline) return true;
     if (this.gestureActive()) return true;
     return this.restTimer === null && !this.rest.wantsMore;
@@ -2765,7 +2862,7 @@ class ThreeViewport implements PaneViewport {
 
   private frame(now: number): void {
     this.rafId = 0;
-    if (this.disposed) return;
+    if (this.disposed || this.perfRunning) return;
     // Without a device nothing can be drawn; the recovery asks for a frame when the new renderer runs.
     if (this.graphicsState !== "ok") return;
     // A window moved to a monitor of another scale changes the ratio without a resize of the view.
@@ -2989,28 +3086,18 @@ class ThreeViewport implements PaneViewport {
    * that run on along the outline as it is seen now, measured in pixels on the screen. They depend on the camera and the size of the view,
    * so nothing is done while those stand still (the frames of the rest image included), and nothing at all while the outline is solid.
    */
-  private updateSilhouetteDashes(b: BodyView, viewer: SilhouetteViewer): void {
+  private updateSilhouetteDashes(b: BodyView, seen: DashCamera): void {
     const dash = b.silhouetteDash;
     if (!dash || !b.silhouetteLayer) return;
-    const look = this.look();
     // A preview keeps its own dashed outline in every style (applyDisplayTo); a body shows it only where the style does.
-    const dashed = b.preview ? b.silhouetteLayer.dashed : look.silhouettes && (b.silhouetteLayer.dashed || (look.hiddenEdges && b.silhouetteHiddenLayer?.dashed === true));
+    const dashed = b.preview ? b.silhouetteLayer.dashed : seen.look.silhouettes && (b.silhouetteLayer.dashed || (seen.look.hiddenEdges && b.silhouetteHiddenLayer?.dashed === true));
     if (!dashed) return;
-    // The phases are in pixels, so they depend on the whole camera and the size of the view, not on the viewer alone.
-    const v = this.view, l = this.lens;
-    const camera = `${v.target.join(",")}|${v.azimuth}|${v.elevation}|${v.roll ?? 0}|${v.distance}|${v.projection ?? ""}|${l.width}|${l.height}|${l.fovY}`;
-    if (dash.seenFrom === camera) return;
+    if (dash.seenFrom === seen.key) return;
     dash.phases ??= new SilhouetteDashPhases(dash.candidates);
-    const basis = cameraBasis(v);
-    dash.phases.update(viewer, (x, y, z, out) => {
-      const s = worldToScreen(v, l, [x, y, z], basis);
-      if (!s) return false;
-      out[0] = s.x;
-      out[1] = s.y;
-      return true;
-    });
+    seen.project ??= screenProjector(this.view, this.lens);
+    dash.phases.update(seen.viewer, seen.project);
     b.silhouetteLayer.setDashDistances(dash.phases.distanceStart, dash.phases.distanceEnd);
-    dash.seenFrom = camera;
+    dash.seenFrom = seen.key;
     dash.inPixels = true;
   }
 
@@ -3025,9 +3112,17 @@ class ThreeViewport implements PaneViewport {
       const depth = Math.max(1e-3, distance(eye, [layer.center.x, layer.center.y, layer.center.z]));
       layer.updateDashScale(pixelsPerWorldAt(this.view, this.lens, depth));
     };
-    const viewer = viewerOf(this.view);
+    // The phases are in pixels, so they depend on the whole camera and the size of the view, not on the viewer alone. Worked out once
+    // per frame for all bodies; the projector only when a body needs new phases.
+    const v = this.view, l = this.lens;
+    const seen: DashCamera = {
+      key: `${v.target.join(",")}|${v.azimuth}|${v.elevation}|${v.roll ?? 0}|${v.distance}|${v.projection ?? ""}|${l.width}|${l.height}|${l.fovY}`,
+      viewer: viewerOf(v),
+      look: this.look(),
+      project: null,
+    };
     for (const b of [...this.bodies, ...this.previewBodies]) {
-      this.updateSilhouetteDashes(b, viewer);
+      this.updateSilhouetteDashes(b, seen);
       if (b.edgeLayer) scaleFor(b.edgeLayer);
       if (b.hiddenLayer) scaleFor(b.hiddenLayer);
       if (b.silhouetteLayer) scaleFor(b.silhouetteLayer, b.silhouetteDash?.inPixels === true);
@@ -3170,9 +3265,9 @@ class ThreeViewport implements PaneViewport {
     return solid !== null && solid.t * dot(ray.dir, basis.forward) < hit.depth - epsilon;
   }
 
-  pick(clientX: number, clientY: number): PickResult | null {
+  pick(clientX: number, clientY: number, withProfiles = true): PickResult | null {
     const rect = this.canvas.getBoundingClientRect();
-    return this.pickLocal(clientX - rect.left, clientY - rect.top);
+    return this.pickLocal(clientX - rect.left, clientY - rect.top, withProfiles);
   }
 
   /** What a surface under the pointer stands for. The closed cut is no face of the body: a click on it means the body itself, for whoever takes bodies. */
@@ -3452,7 +3547,7 @@ class ThreeViewport implements PaneViewport {
   }
 
   /** The outline of the triangles of a face (highlight-lines.ts), worked out once per face of a body; null for a mark of the whole body. */
-  private faceOutline(body: BodyView, tris: Uint32Array | null): Float32Array | null {
+  private faceOutline(body: BodyView, tris: Uint32Array | null): XyzArray | null {
     if (!tris) return null;
     let outline = this.outlineCache.get(tris);
     if (!outline) {
@@ -3466,7 +3561,7 @@ class ThreeViewport implements PaneViewport {
    * Draws the segments in the hover or selection line style over a body, each with its rim: the rings (one, or two where one cannot keep the line
    * readable, see chooseRims) first and widest, the line on top. They lie where the edges of the body lie, so they take the same depth rules as the line.
    */
-  private markLines(positions: Float32Array, kind: "selection" | "hover", bodyColour: string, group: THREE.Group, onTop: boolean): void {
+  private markLines(positions: XyzArray, kind: "selection" | "hover", bodyColour: string, group: THREE.Group, onTop: boolean): void {
     const style = this.style.lines[kind];
     const rims: readonly Rim[] = chooseRims(style.color, bodyColour).rims;
     const draw = (lineStyle: { color: string; width: number; dash: readonly number[] }, renderOrder: number): void => {
@@ -3515,7 +3610,7 @@ class ThreeViewport implements PaneViewport {
     return [];
   }
 
-  private segmentsOfRef(ref: EntityRef): Float32Array | null {
+  private segmentsOfRef(ref: EntityRef): XyzArray | null {
     if (ref.kind === "edge") {
       const body = this.pickBodies().find((b) => b.data.id === ref.bodyId);
       return body?.edges ? segmentsOfOwner(body.edges, ref.edgeId) : null;
@@ -4136,7 +4231,7 @@ class ThreeViewport implements PaneViewport {
         this.failNextRecovery = false;
         throw new Error("Test hook: the recovery of the renderer was made to fail on purpose.");
       }
-      const { renderer, info: backend } = await createRenderer(canvas, this.requested);
+      const { renderer, info: backend } = await createRenderer(canvas, this.requested, this.backendInfo.gpuTiming === true);
       if (this.disposed) {
         void renderer.dispose();
         return;

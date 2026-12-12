@@ -16,7 +16,7 @@ namespace HalfCube.Setup;
 /// the installation (projects and settings stay) and offers the uninstaller.
 /// Options for the build and for tests: <c>--append-payload &lt;exe&gt; &lt;zip&gt;</c> (build script), <c>--payload &lt;zip&gt;</c>,
 /// <c>--install-dir &lt;folder&gt;</c>, <c>--appdata &lt;folder&gt;</c> (where %APPDATA% is taken from, tests never touch the real one),
-/// <c>--lang de|en</c>, <c>--light</c> / <c>--dark</c>, <c>--uninstall</c> (the uninstall window), <c>--headless</c> (do it with the given
+/// <c>--lang de|en</c>, <c>--light</c> / <c>--dark</c>, <c>--uninstall</c> (the uninstall window), <c>--remove-settings</c> (with a headless or self-test removal: the box "Also remove settings" is ticked), <c>--headless</c> (do it with the given
 /// choices, no window; with <c>--log &lt;file&gt;</c> the lines also go to a file), <c>--no-start-menu</c>, <c>--no-desktop</c>,
 /// <c>--test-layout &lt;folder&gt;</c> (offscreen pictures of every page, nothing is shown or installed), <c>--selftest-gui &lt;folder&gt;</c> (the
 /// window code drives a real installation or, with <c>--uninstall</c>, removal without ever being shown; pictures go to the folder).
@@ -96,10 +96,10 @@ internal static class Program
             AttachConsole(-1);
             if (!Has("--uninstall")) return GuiSelfTest.RunInstall(state, engine, shots);
             var selfState = new UninstallState { DisplayVersion = info.DisplayVersion, SizeText = InstallEngine.Size(InstallEngine.FolderSize(installed?.Folder ?? string.Empty)) };
-            return GuiSelfTest.RunUninstall(selfState, remover, shots);
+            return GuiSelfTest.RunUninstall(selfState, remover, shots, Has("--remove-settings"));
         }
 
-        if (Has("--headless")) return Has("--uninstall") ? RunHeadlessUninstall(remover, Arg("--log")) : RunHeadlessInstall(engine, state, Arg("--log"));
+        if (Has("--headless")) return Has("--uninstall") ? RunHeadlessUninstall(remover, Arg("--log"), Has("--remove-settings")) : RunHeadlessInstall(engine, state, Arg("--log"));
 
         var uninstall = Has("--uninstall");
         InstallState? done = null;
@@ -113,7 +113,7 @@ internal static class Program
                     return 1;
                 }
                 var uninstallState = new UninstallState { DisplayVersion = info.DisplayVersion, SizeText = InstallEngine.Size(InstallEngine.FolderSize(installed.Folder)) };
-                using var removeWindow = new UninstallWindow(uninstallState, progress => remover.RunAsync(progress, CancellationToken.None));
+                using var removeWindow = new UninstallWindow(uninstallState, (removeSettings, progress) => remover.RunAsync(progress, CancellationToken.None, removeSettings));
                 Application.Run(removeWindow);
                 return uninstallState.Succeeded ? 0 : 1;
             }
@@ -188,7 +188,7 @@ internal static class Program
         }
     }
 
-    private static int RunHeadlessUninstall(UninstallEngine engine, string? logFile)
+    private static int RunHeadlessUninstall(UninstallEngine engine, string? logFile, bool removeSettings)
     {
         AttachConsole(-1);
         var log = new StringBuilder();
@@ -200,13 +200,15 @@ internal static class Program
         try
         {
             var last = -1;
-            engine.RunAsync(new SyncProgress<RemoveProgress>(p =>
+            var settings = engine.RunAsync(new SyncProgress<RemoveProgress>(p =>
             {
                 var step = (int)(p.Value * 100);
                 if (step == last) return;
                 last = step;
                 Line($"{p.Value * 100:0}% step {p.Step}{(p.Detail is { } d ? " - " + d.En : string.Empty)}");
-            }), CancellationToken.None).GetAwaiter().GetResult();
+            }), CancellationToken.None, removeSettings).GetAwaiter().GetResult();
+            if (settings is not null)
+                Line($"Settings: {settings.RemovedCount} file(s) removed, recovery entries kept: {settings.RecoveryKept}, not removed: [{string.Join(", ", settings.NotRemoved)}]");
             Line("OK");
             return 0;
         }

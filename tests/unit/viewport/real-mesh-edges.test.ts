@@ -29,7 +29,7 @@ const ALL: { name: string; body: BodyData }[] = [
 // --- an independent weld of the mesh (not the one under test) ------------------------------------------------------------------
 
 const GRID = 1e-4;
-const keyOf = (p: Float32Array, i: number) => `${Math.round(p[i * 3]! / GRID)},${Math.round(p[i * 3 + 1]! / GRID)},${Math.round(p[i * 3 + 2]! / GRID)}`;
+const keyOf = (p: ArrayLike<number>, i: number) => `${Math.round(p[i * 3]! / GRID)},${Math.round(p[i * 3 + 1]! / GRID)},${Math.round(p[i * 3 + 2]! / GRID)}`;
 const pointKey = (x: number, y: number, z: number) => `${Math.round(x / GRID)},${Math.round(y / GRID)},${Math.round(z / GRID)}`;
 
 interface Welded {

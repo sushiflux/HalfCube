@@ -1,5 +1,6 @@
 // What the URL remembers, so a reload (F5) keeps the user exactly where they were: past the welcome screen (`screen=main`),
-// the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|view|graphics|navigation|sketch|updates`) and the open "About
+// the open sketch (`sketch=f1`), the open settings dialog with its tab (`settings=display|lines|view|graphics|navigation|sketch|keys|updates`, `lines` being the
+// page "Darstellung → Linien", with the chosen line type `line=bodyEdge`) and the open "About
 // HalfCube" view with its tab and chosen component (`about=info|licenses`, `item=occt`), the update views (`update=window|restart|error`)
 // the parameter dialog (`parameters=1`), "Was ist neu" (`news=1`), "Alle Änderungen" (`changes=app|update`), the feature overview "Was kann HalfCube?" with its chosen area (`features=sketch|body|view|ui|install|general`), and the open edit of a saved view in the tree
 // (`view=v3&viewop=rename|key|delete`: the inline rename, the key picker, the delete question) and the split of the 3D view
@@ -7,7 +8,8 @@
 // parameters (theme, mode, lang, demo ...) are left untouched. Parsing and building are pure functions; only patchUrl
 // touches the address bar, with replaceState, so the back button does not collect a step for every click.
 
-export const settingsTabs = ["display", "view", "graphics", "navigation", "sketch", "updates"] as const;
+/** The pages of the settings dialog. "display" and "lines" are the two sub-tabs "Farbthema" and "Linien" of the tab "Darstellung". */
+export const settingsTabs = ["display", "lines", "view", "graphics", "navigation", "sketch", "keys", "updates"] as const;
 export type SettingsTab = (typeof settingsTabs)[number];
 
 export const aboutTabs = ["info", "licenses"] as const;
@@ -46,6 +48,8 @@ export interface UrlState {
   /** Id of the sketch step being edited. */
   sketch?: string;
   settings?: SettingsTab;
+  /** The line type chosen on the page "Darstellung → Linien" (checked against the list of line types by the page); only meaningful with settings=lines. */
+  line?: string;
   /** The "About HalfCube" view is open on this tab. */
   about?: AboutTab;
   /** Id of the component whose licence is shown; only meaningful together with about=licenses. */
@@ -74,6 +78,7 @@ const sketchIdPattern = /^f[1-9]\d*$/;
 const itemIdPattern = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const viewIdPattern = /^v[1-9]\d*$/;
 const viewsPattern = /^[a-zA-Z]{2,8}\.[a-z-]{3,64}\.k[01]$/;
+const linePattern = /^[a-zA-Z]{2,24}$/;
 
 export function isAboutTab(value: unknown): value is AboutTab {
   return typeof value === "string" && (aboutTabs as readonly string[]).includes(value);
@@ -90,7 +95,11 @@ export function parseUrlState(search: string): UrlState {
   const sketch = q.get("sketch");
   if (sketch !== null && sketchIdPattern.test(sketch)) out.sketch = sketch;
   const settings = q.get("settings");
-  if (isSettingsTab(settings)) out.settings = settings;
+  if (isSettingsTab(settings)) {
+    out.settings = settings;
+    const line = q.get("line");
+    if (settings === "lines" && line !== null && linePattern.test(line)) out.line = line;
+  }
   const about = q.get("about");
   if (isAboutTab(about)) {
     out.about = about;
@@ -119,7 +128,7 @@ export function parseUrlState(search: string): UrlState {
 /** The query string after applying the patch: null removes a key, undefined leaves it, everything else is kept. */
 export function applyUrlPatch(search: string, patch: UrlPatch): string {
   const q = new URLSearchParams(search);
-  for (const key of ["screen", "sketch", "settings", "about", "item", "update", "news", "changes", "features", "view", "viewop", "views", "parameters"] as const) {
+  for (const key of ["screen", "sketch", "settings", "line", "about", "item", "update", "news", "changes", "features", "view", "viewop", "views", "parameters"] as const) {
     const value = patch[key];
     if (value === undefined) continue;
     if (value === null) q.delete(key);

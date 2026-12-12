@@ -178,6 +178,7 @@ describe("the answer of the engine", () => {
     triangleCount: 2,
     groups: { offset: 0, byteLength: 8 },
     areas: { offset: 8, byteLength: 4 },
+    labelOrigin: { x: 0, y: 0, z: 0 },
     labelPoints: { offset: 16, byteLength: 12 },
     labelNormals: { offset: 32, byteLength: 12 },
     timeMs: 1,

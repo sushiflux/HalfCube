@@ -5,7 +5,8 @@
 import type { CommandInput, Reply, RequestOptions } from "../engine/client.ts";
 import type { BodyEdgeRef, CombCurve, CurvatureFace, EdgeCombResult, SurfaceCurvatureResult } from "../engine/generated/protocol.ts";
 import { MODEL_SYNC_TIMEOUT_MS, type EngineLink } from "./engine-link.ts";
-import { floats, uints } from "./payload.ts";
+import { floats, uints, xyzWithOrigin } from "./payload.ts";
+import type { XyzArray } from "../viewport/render-origin.ts";
 
 /** The time limit of one analysis request (a fine mesh of a big body takes a while, but never minutes). */
 export const ANALYSIS_TIMEOUT_MS = MODEL_SYNC_TIMEOUT_MS;
@@ -25,7 +26,8 @@ export interface SurfaceAnalysis {
   accuracy: "fine" | "veryFine";
   faces: CurvatureFace[];
   missingFaces: string[];
-  positions: Float32Array;
+  /** Model coordinates: float64 far from the origin (CurvatureMesh.origin, viewport/render-origin.ts). */
+  positions: XyzArray;
   normals: Float32Array;
   indices: Uint32Array;
   triangleFace: Uint32Array;
@@ -45,7 +47,8 @@ export interface CombAnalysis {
   totalLength: number;
   curves: CombCurve[];
   missing: BodyEdgeRef[];
-  points: Float32Array;
+  /** Model coordinates: float64 far from the origin (CombSamples.origin). */
+  points: XyzArray;
   directions: Float32Array;
   curvature: Float32Array;
 }
@@ -110,7 +113,7 @@ export function surfaceAnalysis(m: SurfaceCurvatureResult, payload: ArrayBuffer 
     accuracy: m.accuracy,
     faces: m.faces,
     missingFaces: m.missingFaces,
-    positions: floats(payload, mesh.positions, what("positions")),
+    positions: xyzWithOrigin(payload, mesh.positions, mesh.origin, what("positions")),
     normals: floats(payload, mesh.normals, what("normals")),
     indices: uints(payload, mesh.indices, what("indices")),
     triangleFace: uints(payload, mesh.triangleFace, what("triangleFace")),
@@ -127,7 +130,7 @@ export function combAnalysis(m: EdgeCombResult, payload: ArrayBuffer | null): Co
     totalLength: m.totalLength,
     curves: m.curves,
     missing: m.missing,
-    points: floats(payload, m.samples.points, "points of the edge comb"),
+    points: xyzWithOrigin(payload, m.samples.points, m.samples.origin, "points of the edge comb"),
     directions: floats(payload, m.samples.directions, "directions of the edge comb"),
     curvature: floats(payload, m.samples.curvature, "curvature of the edge comb"),
   };

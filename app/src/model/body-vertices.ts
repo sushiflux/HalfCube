@@ -5,13 +5,13 @@ import type { BodyVertex, BodyVertexGeomRef, ConstructionGeomRef, CoordinateSyst
 import { coordinateSystemPartOfRef } from "../viewport/construction-pick.ts";
 import { originAxisOfRef, originPointOfRef } from "../viewport/construction.ts";
 import type { EntityRef } from "../viewport/types.ts";
+import { xyzFrom, type XyzArray } from "../viewport/render-origin.ts";
 
 /** The places of the corners as the view's xyz buffer (mm); its index is the vertex id of the view. Null for a body without corners. */
-export function vertexPositions(vertices: readonly BodyVertex[] | undefined): Float32Array | null {
+export function vertexPositions(vertices: readonly BodyVertex[] | undefined): XyzArray | null {
   if (!vertices || vertices.length === 0) return null;
-  const out = new Float32Array(vertices.length * 3);
-  vertices.forEach((v, i) => out.set([v.point.x, v.point.y, v.point.z], i * 3));
-  return out;
+  // The engine sends the corners as 64-bit numbers; far from the origin they stay 64-bit (render-origin.ts XyzArray).
+  return xyzFrom(vertices.flatMap((v) => [v.point.x, v.point.y, v.point.z]));
 }
 
 /** The corner a view pick names: its name as a new reference stores it (BodyVertex.refName where the engine gives a shorter one, else its persistent name). */

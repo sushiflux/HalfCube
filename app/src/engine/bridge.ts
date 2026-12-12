@@ -47,4 +47,13 @@ export type ToMain =
 export type FromMain =
   | { kind: "msg"; header: string; payload: ArrayBuffer | null }
   /** The engine died or stopped answering; the port is closed afterwards. */
-  | { kind: "exit"; info: ExitInfo };
+  | { kind: "exit"; info: ExitInfo }
+  /**
+   * The sandbox level the engine runs at, as the Windows sandbox launcher reported it (engine/src/sandbox/sandbox_policy.hpp):
+   * "lpac", "appcontainer", "low-integrity", "job-only", or a name the program does not know (counts as weak). Sent once per
+   * engine start, and again only when a weaker level turns up. Not sent when the engine runs without the launcher.
+   */
+  | { kind: "sandbox"; level: string };
+
+/** Sandbox levels that keep the user's files away from the engine; anything else is shown to the user as reduced protection. */
+export const CONTAINED_SANDBOX_LEVELS: readonly string[] = ["lpac", "appcontainer"];

@@ -295,3 +295,76 @@ test("a conflict is a different colour than the under-constrained lines, and the
   expect(colourDistance(core, hexToRgb(tokens.sketchUnder)), "which is clearly not the under-constrained one").toBeGreaterThan(30);
   expect(app.errors).toEqual([]);
 });
+
+test("the colour for fully constrained is 'auto': blue only in Farbsicher light, green elsewhere; an explicit green wins and survives a reload", async ({ app }) => {
+  const { page } = app;
+  // Only the sketch: the extruded body of the fixture would stand in front of the lines.
+  const fully = sampleDocument(rectangle(3));
+  fully.timeline.splice(1);
+  fully.components[0]!.bodies = [];
+  // No theme or mode parameter: the dev override would hide what the settings dialog chooses.
+  await app.open("?screen=main&lang=en");
+  await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
+  await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
+  await page.evaluate(([key, text]) => sessionStorage.setItem(key!, text!), ["halfcube.session.document.2", serializeDocument(fully as never)]);
+  await page.goto(app.url("/index.html?screen=main&lang=en&sketch=f1"));
+  await expect(page.getByTestId("sketch-palette")).toBeVisible({ timeout: 60_000 });
+  await expect(statusOf(page)).toHaveAttribute("data-status", "full", { timeout: 30_000 });
+  await settled(page);
+
+  const choose = async (theme: string, mode: "light" | "dark") => {
+    await page.getByTestId("settings-button").click();
+    await page.getByTestId("settings-tab-display").click();
+    await page.getByTestId(`mode-${mode}`).click();
+    await page.getByTestId(`theme-${theme}`).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    await expect(page.locator("html")).toHaveAttribute("data-mode", mode);
+    await page.getByTestId("settings-tab-sketch").click();
+  };
+  const close = async () => {
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
+  };
+  /** The right edge of the 60 x 40 mm rectangle (the left one lies on the origin axis) is drawn in `colour` (a token of the current theme), and not in the other full-state colour. */
+  const expectDrawn = async (mode: "light" | "dark", want: "sketchFull" | "sketchFullBlue") => {
+    const tokens = getTheme("farbsicher").tokens[mode];
+    const other = want === "sketchFull" ? "sketchFullBlue" : "sketchFull";
+    const bg = hexToRgb(tokens.viewport);
+    const edge = await at(page, 60, 20);
+    await expect
+      .poll(async () => (await shoot(page)).shareOf(edge, hexToRgb(tokens[want]), bg), { message: `the loop is drawn in ${want}` })
+      .toBeGreaterThan(LINE_SHARE);
+    expect((await shoot(page)).shareOf(edge, hexToRgb(tokens[other]), bg, PIXEL_MATCH_STRICT), `and not in ${other}`).toBeLessThan(LINE_SHARE);
+  };
+
+  // Farbsicher light: the effective choice shown is blue, and the loop is blue.
+  await choose("farbsicher", "light");
+  await expect(page.getByTestId("sketch-colour-blue")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("sketch-colour-green")).toHaveAttribute("aria-checked", "false");
+  expect(app.settings.read("settings.sketchColour")).not.toBe("green");
+  await close();
+  await expectDrawn("light", "sketchFullBlue");
+
+  // Farbsicher dark: green.
+  await choose("farbsicher", "dark");
+  await expect(page.getByTestId("sketch-colour-green")).toHaveAttribute("aria-checked", "true");
+  await close();
+  await expectDrawn("dark", "sketchFull");
+
+  // An explicit green in Farbsicher light wins and stays after a reload.
+  await choose("farbsicher", "light");
+  await page.getByTestId("sketch-colour-green").click();
+  await expect.poll(() => app.settings.read("settings.sketchColour")).toBe("green");
+  await close();
+  await expectDrawn("light", "sketchFull");
+  await page.reload();
+  await expect(page.getByTestId("sketch-palette")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "farbsicher");
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+  await settled(page);
+  await expectDrawn("light", "sketchFull");
+  await page.getByTestId("settings-button").click();
+  await page.getByTestId("settings-tab-sketch").click();
+  await expect(page.getByTestId("sketch-colour-green")).toHaveAttribute("aria-checked", "true");
+  expect(app.errors).toEqual([]);
+});

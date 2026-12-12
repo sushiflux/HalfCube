@@ -2,6 +2,7 @@
 
 #include "kernel/curve_length.hpp"
 #include "kernel/interrupt.hpp"
+#include "model/local_points.hpp"
 #include "model/payload.hpp"
 #include "naming/resolve.hpp"
 
@@ -129,7 +130,8 @@ SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::str
     interrupt.throwIfStopped(what);
     out.meshMs = msSince(t0);
 
-    std::vector<float> pos, nrm, k1, k2;
+    LocalPoints pos;  // relative to CurvatureMesh.origin at the end
+    std::vector<float> nrm, k1, k2;
     std::vector<std::uint32_t> idx, triFace;
     for (std::size_t i = 0; i < faces.size(); ++i) {
         throwIfCancelled(cancelled, what);
@@ -138,7 +140,7 @@ SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::str
         cf.name = picked[i]->name;
         cf.surface = surfaceKindOf(face);
         cf.triangleStart = static_cast<std::int64_t>(triFace.size());
-        cf.vertexStart = static_cast<std::int64_t>(pos.size() / 3);
+        cf.vertexStart = static_cast<std::int64_t>(pos.size());
         TopLoc_Location loc;
         const occ::handle<Poly_Triangulation>& tri = BRep_Tool::Triangulation(face, loc);
         if (!tri.IsNull() && tri->NbNodes() > 0) {
@@ -146,7 +148,7 @@ SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::str
             BRepLib_ToolTriangulatedShape::ComputeNormals(face, tri);
             const gp_Trsf tr = loc.Transformation();
             const bool rev = face.Orientation() == TopAbs_REVERSED;
-            const auto base = static_cast<std::uint32_t>(pos.size() / 3);
+            const auto base = static_cast<std::uint32_t>(pos.size());
             const auto nodes = static_cast<std::size_t>(tri->NbNodes());
             // The adaptor carries the face location; curvatures do not change under a rigid motion.
             const BRepAdaptor_Surface surface(face, false);
@@ -159,7 +161,7 @@ SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::str
                     nd.Transform(tr);
                 }
                 if (rev) nd.Reverse();
-                push3(pos, pt.X(), pt.Y(), pt.Z());
+                pos.add(pt);
                 push3(nrm, nd.X(), nd.Y(), nd.Z());
                 if (tri->HasUVNodes()) {
                     const gp_Pnt2d uv = tri->UVNode(k);
@@ -207,14 +209,15 @@ SurfaceAnalysis analyseSurface(const BodyShape& body, const std::vector<std::str
             }
         }
         cf.triangleCount = static_cast<std::int64_t>(triFace.size()) - cf.triangleStart;
-        cf.vertexCount = static_cast<std::int64_t>(pos.size() / 3) - cf.vertexStart;
+        cf.vertexCount = static_cast<std::int64_t>(pos.size()) - cf.vertexStart;
         out.faces.push_back(cf);
     }
 
     PayloadWriter w;
-    out.mesh.vertexCount = static_cast<std::int64_t>(pos.size() / 3);
+    out.mesh.vertexCount = static_cast<std::int64_t>(pos.size());
     out.mesh.triangleCount = static_cast<std::int64_t>(triFace.size());
-    out.mesh.positions = w.add(pos);
+    out.mesh.origin = pos.origin();
+    out.mesh.positions = w.add(pos.relativeTo(out.mesh.origin));
     out.mesh.normals = w.add(nrm);
     out.mesh.indices = w.add(idx);
     out.mesh.triangleFace = w.add(triFace);
@@ -234,7 +237,8 @@ EdgeCombAnalysis sampleEdgeComb(const std::vector<CombEdge>& edges, std::int64_t
     }
     out.spacing = edges.empty() || teeth <= 0 ? 0.0 : out.totalLength / static_cast<double>(teeth);
 
-    std::vector<float> points, directions, curvature;
+    LocalPoints points;  // relative to CombSamples.origin at the end
+    std::vector<float> directions, curvature;
     for (std::size_t i = 0; i < edges.size(); ++i) {
         throwIfCancelled(cancelled, "Command \"analysis.edgeComb\"");
         const CombEdge& e = edges[i];
@@ -329,7 +333,7 @@ EdgeCombAnalysis sampleEdgeComb(const std::vector<CombEdge>& edges, std::int64_t
             }
         }
         for (const Sample& s : samples) {
-            push3(points, s.point.X(), s.point.Y(), s.point.Z());
+            points.add(s.point);
             push3(directions, s.toCentre.X(), s.toCentre.Y(), s.toCentre.Z());
             curvature.push_back(static_cast<float>(s.k));
         }
@@ -340,7 +344,8 @@ EdgeCombAnalysis sampleEdgeComb(const std::vector<CombEdge>& edges, std::int64_t
 
     PayloadWriter w;
     out.samples.sampleCount = static_cast<std::int64_t>(curvature.size());
-    out.samples.points = w.add(points);
+    out.samples.origin = points.origin();
+    out.samples.points = w.add(points.relativeTo(out.samples.origin));
     out.samples.directions = w.add(directions);
     out.samples.curvature = w.add(curvature);
     out.block = std::move(w.bytes());

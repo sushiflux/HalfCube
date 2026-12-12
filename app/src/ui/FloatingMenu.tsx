@@ -7,10 +7,12 @@
 // scrollbar that takes no width and a fade with a chevron at each edge that has more entries beyond it; it keeps a margin to the window
 // edge and never covers the button it hangs under. A menu that fits shows none of this. The rows (MenuItem) are shared with the menus of the
 // navigation bar: icon, name and an optional second line, a check mark and the accent line on the left for the chosen one.
+// Opened from a panel in its own window (ui/host-window.tsx), the menu opens in that window and measures against it.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "./cx.ts";
 import { Glyph } from "./Glyph.tsx";
+import { useHostWindow } from "./host-window.tsx";
 import { menuColumnStep, nextMenuIndex } from "./menu-keys.ts";
 import { placeFloatingMenu, type MenuPlace } from "./menu-placement.ts";
 import { ScrollArea } from "./ScrollArea.tsx";
@@ -31,6 +33,8 @@ export interface FloatingMenuProps {
 const ITEMS = "[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]";
 
 export function FloatingMenu({ anchor, label, width, testId, onClose, children }: FloatingMenuProps) {
+  const host = useHostWindow();
+  const hostRef = useRef(host);
   const box = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<MenuPlace | null>(null);
   const closeRef = useRef(onClose);
@@ -45,7 +49,7 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
     if (!el) return;
     const a = anchorRef.current;
     const size = { width: el.offsetWidth, height: el.offsetHeight };
-    const win = { width: window.innerWidth, height: window.innerHeight };
+    const win = { width: hostRef.current.innerWidth, height: hostRef.current.innerHeight };
     if ("el" in a) {
       const r = a.el.getBoundingClientRect();
       setPlace(placeFloatingMenu({ left: r.left, top: r.top, bottom: r.bottom }, size, win));
@@ -76,13 +80,14 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
       if ("el" in a && a.el.contains(target)) return;
       close();
     };
-    window.addEventListener("resize", close);
-    document.addEventListener("scroll", onScroll, true);
-    document.addEventListener("pointerdown", onDown, true);
+    const win = hostRef.current;
+    win.addEventListener("resize", close);
+    win.document.addEventListener("scroll", onScroll, true);
+    win.document.addEventListener("pointerdown", onDown, true);
     return () => {
-      window.removeEventListener("resize", close);
-      document.removeEventListener("scroll", onScroll, true);
-      document.removeEventListener("pointerdown", onDown, true);
+      win.removeEventListener("resize", close);
+      win.document.removeEventListener("scroll", onScroll, true);
+      win.document.removeEventListener("pointerdown", onDown, true);
     };
   }, []);
 
@@ -101,10 +106,11 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
     // A menu in several columns (marked data-menu-column): Left and Right change the column and keep the row as near as they can.
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       const columns = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-menu-column]"), (col) => Array.from(col.querySelectorAll<HTMLElement>(ITEMS)));
-      const here = columns.findIndex((col) => col.includes(document.activeElement as HTMLElement));
+      const active = host.document.activeElement as HTMLElement;
+      const here = columns.findIndex((col) => col.includes(active));
       if (here < 0) return;
       const middle = (el: HTMLElement) => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
-      const target = menuColumnStep(columns.map((col) => col.map((el) => ({ y: middle(el), disabled: el.getAttribute("aria-disabled") === "true" }))), here, middle(document.activeElement as HTMLElement), event.key === "ArrowRight" ? 1 : -1);
+      const target = menuColumnStep(columns.map((col) => col.map((el) => ({ y: middle(el), disabled: el.getAttribute("aria-disabled") === "true" }))), here, middle(active), event.key === "ArrowRight" ? 1 : -1);
       if (!target) return;
       event.preventDefault();
       event.stopPropagation();
@@ -112,7 +118,7 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
       return;
     }
     const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(ITEMS));
-    const next = nextMenuIndex(event.key, items.indexOf(document.activeElement as HTMLElement), items.length);
+    const next = nextMenuIndex(event.key, items.indexOf(host.document.activeElement as HTMLElement), items.length);
     if (next === null) return;
     event.preventDefault();
     event.stopPropagation();
@@ -137,7 +143,7 @@ export function FloatingMenu({ anchor, label, width, testId, onClose, children }
         {children}
       </ScrollArea>
     </div>,
-    document.body,
+    host.document.body,
   );
 }
 

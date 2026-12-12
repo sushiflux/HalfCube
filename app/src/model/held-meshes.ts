@@ -25,7 +25,8 @@ export class MeshNotHeldError extends Error {
 }
 
 const arraysOf = (m: Mesh) => [m.positions, m.normals, m.indices, m.triangleFace, m.edgePoints];
-const bytesOf = (m: Mesh): number => arraysOf(m).reduce((sum, a) => sum + a.byteLength, 0);
+/** The bytes of a mesh that lie in this payload (a far body's positions have their own memory, see releaseWaste). */
+const bytesIn = (m: Mesh, buffer: ArrayBufferLike): number => arraysOf(m).reduce((sum, a) => sum + (a.buffer === buffer ? a.byteLength : 0), 0);
 
 /** The arrays of an answer are views on its one payload, so one small mesh keeps all of it alive. Above this much waste the mesh gets its own memory. */
 export const MAX_WASTE_BYTES = 8 * 1024 * 1024;
@@ -64,16 +65,19 @@ export class HeldMeshes {
   }
 }
 
-/** Gives the meshes of a payload their own memory when most of that payload is no longer used. */
+/**
+ * Gives the meshes of a payload their own memory when most of that payload is no longer used. The normals are always a view on the payload;
+ * the positions and edge points of a body far from the origin are not (they are model coordinates of their own, payload.ts xyzWithOrigin).
+ */
 function releaseWaste(kept: readonly Kept[]): void {
   const byPayload = new Map<ArrayBufferLike, Set<Mesh>>();
   for (const { mesh } of kept) {
-    const buffer = mesh.positions.buffer;
+    const buffer = mesh.normals.buffer;
     byPayload.set(buffer, (byPayload.get(buffer) ?? new Set()).add(mesh));
   }
   const own = new Map<Mesh, Mesh>();
   for (const [buffer, meshes] of byPayload) {
-    const used = [...meshes].reduce((sum, m) => sum + bytesOf(m), 0);
+    const used = [...meshes].reduce((sum, m) => sum + bytesIn(m, buffer), 0);
     if (buffer.byteLength - used <= Math.max(MAX_WASTE_BYTES, used)) continue;
     for (const m of meshes) own.set(m, { positions: m.positions.slice(), normals: m.normals.slice(), indices: m.indices.slice(), triangleFace: m.triangleFace.slice(), edgePoints: m.edgePoints.slice() });
   }

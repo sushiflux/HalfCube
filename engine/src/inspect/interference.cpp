@@ -12,6 +12,7 @@
 #include "inspect/inspect_geometry.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
+#include "model/local_points.hpp"
 #include "model/payload.hpp"
 #include "model/shape_tools.hpp"
 
@@ -217,6 +218,7 @@ void fill(Shown& out, const TopoDS_Shape& shape, model::DisplayAccuracy accuracy
     interrupt.throwIfStopped(what);
 
     double without = 0.0;  // the area of the faces that got no triangles
+    model::LocalPoints points;  // in 64-bit floats until they go out relative to their origin
     for (TopExp_Explorer it(copy, TopAbs_FACE); it.More(); it.Next()) {
         const TopoDS_Face face = TopoDS::Face(it.Current());
         TopLoc_Location location;
@@ -228,7 +230,7 @@ void fill(Shown& out, const TopoDS_Shape& shape, model::DisplayAccuracy accuracy
         BRepLib_ToolTriangulatedShape::ComputeNormals(face, triangulation);
         const gp_Trsf place = location.Transformation();
         const bool reversed = face.Orientation() == TopAbs_REVERSED;
-        const auto base = static_cast<std::uint32_t>(out.positions.size() / 3);
+        const auto base = static_cast<std::uint32_t>(points.size());
         for (int k = 1; k <= triangulation->NbNodes(); ++k) {
             gp_Pnt point = triangulation->Node(k);
             gp_Dir normal = triangulation->Normal(k);
@@ -237,7 +239,7 @@ void fill(Shown& out, const TopoDS_Shape& shape, model::DisplayAccuracy accuracy
                 normal.Transform(place);
             }
             if (reversed) normal.Reverse();  // out of the material
-            for (const double c : {point.X(), point.Y(), point.Z()}) out.positions.push_back(static_cast<float>(c));
+            points.add(point);
             for (const double c : {normal.X(), normal.Y(), normal.Z()}) out.normals.push_back(static_cast<float>(c));
         }
         for (int t = 1; t <= triangulation->NbTriangles(); ++t) {
@@ -250,7 +252,10 @@ void fill(Shown& out, const TopoDS_Shape& shape, model::DisplayAccuracy accuracy
         }
         interrupt.throwIfStopped(what);
     }
-    const bool finite = std::all_of(out.positions.begin(), out.positions.end(), [](float c) { return std::isfinite(c); });
+    out.origin = points.origin();
+    out.positions = points.relativeTo(out.origin);
+    const bool finite = std::isfinite(out.origin.x) && std::isfinite(out.origin.y) && std::isfinite(out.origin.z) &&
+                        std::all_of(out.positions.begin(), out.positions.end(), [](float c) { return std::isfinite(c); });
     if (out.indices.empty() || !finite || (without > 0.0 && !(without <= kVisibleShare * areaOf(copy).area)) || !std::isfinite(without))
         out.failure = "the kernel could not cut all of its faces into triangles";
 }
@@ -333,6 +338,7 @@ model::Answer<protocol::InterferenceResult> interference(const protocol::Inspect
             pair.bbox = shown.bbox;
             pair.mesh.vertexCount = static_cast<std::int64_t>(shown.positions.size() / 3);
             pair.mesh.triangleCount = static_cast<std::int64_t>(shown.indices.size() / 3);
+            pair.mesh.origin = shown.origin;
             pair.mesh.positions = payload.add(shown.positions);
             pair.mesh.normals = payload.add(shown.normals);
             pair.mesh.indices = payload.add(shown.indices);

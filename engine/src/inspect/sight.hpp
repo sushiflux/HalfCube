@@ -49,7 +49,8 @@ struct SightSettings {
 
 struct SightAnswer {
     // The asked faces, cut where the answer changes. Every triangle is free or covered as a whole: its three vertices carry the same value.
-    std::vector<float> positions, normals;  // x y z per vertex
+    protocol::Vec3 origin;                  // what positions are relative to (AccessibilityMesh.origin)
+    std::vector<float> positions, normals;  // x y z per vertex, positions relative to origin
     std::vector<std::uint32_t> indices;
     std::vector<std::uint8_t> free;         // per vertex
     double freeArea = 0.0, coveredArea = 0.0;

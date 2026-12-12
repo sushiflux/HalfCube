@@ -169,9 +169,15 @@ for (const lang of ["en", "de"] as const) {
     expect(badge.y).toBeCloseTo(area.y + 8, 0);
     expect(badge.x).toBeCloseTo(area.x + 12, 0);
     expect(badge.height).toBeCloseTo(24, 0);
-    // It is on top of the view and the view still takes the pointer around it: only the badge itself is hit at its place.
-    const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-testid]")?.getAttribute("data-testid") ?? null, { x: badge.x + 40, y: badge.y + 12 });
-    expect(hit).toBe("context-bar");
+    // It is on top of the view and the view still takes the pointer around it: the badge itself (or a part of it) is hit at its left edge, its middle and
+    // its right edge, whatever the text is (the points come from the measured box), and the view is hit just outside its right edge and just under it.
+    const hitBadge = (x: number, y: number): Promise<boolean> => page.evaluate(([px, py]) => Boolean(document.elementFromPoint(px, py)?.closest("[data-testid='context-bar']")), [x, y] as const);
+    const mid = badge.y + badge.height / 2;
+    for (const [where, x] of [["left edge", badge.x + 6], ["middle", badge.x + badge.width / 2], ["right edge", badge.x + badge.width - 6]] as const) {
+      expect(await hitBadge(x, mid), `the badge is hit at its ${where}`).toBe(true);
+    }
+    expect(await hitBadge(badge.x + badge.width + 4, mid), "the view takes the pointer right of the badge").toBe(false);
+    expect(await hitBadge(badge.x + badge.width / 2, badge.y + badge.height + 4), "the view takes the pointer under the badge").toBe(false);
     // It keeps clear of the axis navigator (top right) and of the hint over the view while a plane is chosen.
     expect(apart(badge, await box("view-controls-0"))).toBe(true);
     await page.getByTestId("tool-sketch").click();
@@ -387,12 +393,12 @@ test("the settings dialog: choices apply at once, are stored and survive a reloa
   await expect(page.getByTestId("sketch-colour-green")).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("sketch-fill-fill").click();
   await page.getByTestId("sketch-colour-blue").click();
-  expect(await page.evaluate(() => [localStorage.getItem("halfcube.settings.sketchFill"), localStorage.getItem("halfcube.settings.sketchColour")])).toEqual(["fill", "blue"]);
+  await expect.poll(() => [app.settings.read("settings.sketchFill"), app.settings.read("settings.sketchColour")]).toEqual(["fill", "blue"]);
   // The look of the input fields at the geometry: the dimension line is the default, the label is the other choice.
   await expect(page.getByTestId("field-look-dimension")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("field-look-tag")).toHaveAttribute("aria-checked", "false");
   await page.getByTestId("field-look-tag").click();
-  expect(await page.evaluate(() => localStorage.getItem("halfcube.settings.fieldLook"))).toBe("tag");
+  await expect.poll(() => app.settings.read("settings.fieldLook")).toBe("tag");
 
   // Language: the whole window switches at once.
   await page.getByTestId("settings-tab-display").click();
@@ -459,7 +465,7 @@ test("the wheel zoom direction is a setting: the default zooms out when the whee
   await expect(page.getByTestId("wheel-zoom-down-out")).toHaveText("Wheel down: zoom out");
   await page.getByTestId("wheel-zoom-down-in").click();
   await expect(page.getByTestId("wheel-zoom-down-in")).toHaveAttribute("aria-checked", "true");
-  expect(await page.evaluate(() => localStorage.getItem("halfcube.settings.wheelZoom"))).toBe("down-in");
+  await expect.poll(() => app.settings.read("settings.wheelZoom")).toBe("down-in");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
 
@@ -477,7 +483,7 @@ test("the wheel zoom direction is a setting: the default zooms out when the whee
   await page.reload();
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });
-  expect(await page.evaluate(() => localStorage.getItem("halfcube.settings.wheelZoom"))).toBe("down-in");
+  expect(app.settings.read("settings.wheelZoom")).toBe("down-in");
   const r0 = await distance();
   const r1 = await wheel(200);
   expect(r1, "wheel down still zooms in after a reload").toBeLessThan(r0);

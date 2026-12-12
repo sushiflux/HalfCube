@@ -2,7 +2,8 @@
 // never changes the field. Used by the feature overview; the licence list of "About HalfCube" has its own copy of this pattern.
 import { useRef, type RefObject } from "react";
 import { cx } from "./cx.ts";
-import { IconClose, IconSearch } from "./icons.tsx";
+import { IconSearch } from "./icons.tsx";
+import { Glyph } from "./Glyph.tsx";
 
 export interface SearchFieldProps {
   value: string;
@@ -52,7 +53,7 @@ export function SearchField({ value, onChange, label, clearLabel, inputRef, clas
         data-testid={testId ? `${testId}-clear` : undefined}
         className={cx("inline-grid size-[28px] cursor-pointer place-items-center rounded-ctl text-[15px] text-muted hover:text-fg", value === "" && "invisible")}
       >
-        <IconClose />
+        <Glyph name="close" strokeWidth={1.6} />
       </button>
     </label>
   );

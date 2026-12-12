@@ -65,7 +65,8 @@ const pageSizeOf = (width: number, height: number): { width: number; height: num
 export async function resizeWindow(app: ElectronApplication, width: number, height: number): Promise<void> {
   await app.evaluate(
     ({ BrowserWindow }, size) => {
-      const win = BrowserWindow.getAllWindows()[0];
+      // The main window: panel windows (roadmap 1.3, stage 2) have it as their parent.
+      const win = BrowserWindow.getAllWindows().find((w) => w.getParentWindow() === null);
       if (!win) throw new Error("The program has no window.");
       if (size.content) win.setContentSize(size.content.width, size.content.height);
       else win.setSize(size.width, size.height);
@@ -117,13 +118,36 @@ function pickEngineExecutable(): string {
   return found;
 }
 
-/** PIDs of halfcube-engine.exe processes whose parent is `parentPid` (Windows). */
-export function engineChildren(parentPid: number): number[] {
-  if (process.platform !== "win32") return [];
-  const script = `Get-CimInstance Win32_Process -Filter "Name='halfcube-engine.exe' AND ParentProcessId=${parentPid}" | ForEach-Object { $_.ProcessId }`;
+/** Engine and sandbox launcher processes that belong to the program `parentPid` (Windows). */
+function engineProcesses(parentPid: number): { engines: number[]; launchers: number[] } {
+  if (process.platform !== "win32") return { engines: [], launchers: [] };
+  // The program starts the engine through the sandbox launcher (desktop/src/engine-path.ts), so the engine is a grandchild:
+  // program -> halfcube-engine-sandbox.exe -> halfcube-engine.exe. Without the launcher (an older build, or
+  // HALFCUBE_ENGINE_SANDBOX=0) it is a direct child.
+  const script =
+    `$all = @(Get-CimInstance Win32_Process -Filter "Name='halfcube-engine.exe' OR Name='halfcube-engine-sandbox.exe'"); ` +
+    `$l = @($all | Where-Object { $_.Name -eq 'halfcube-engine-sandbox.exe' -and $_.ParentProcessId -eq ${parentPid} } | ForEach-Object { $_.ProcessId }); ` +
+    `$l | ForEach-Object { "L $_" }; ` +
+    `$all | Where-Object { $_.Name -eq 'halfcube-engine.exe' -and ($_.ParentProcessId -eq ${parentPid} -or $l -contains $_.ParentProcessId) } | ForEach-Object { "E $($_.ProcessId)" }`;
   const r = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", script], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`Could not list engine processes: ${r.stderr}`);
-  return r.stdout.split(/\r?\n/).map((l) => Number(l.trim())).filter((n) => Number.isInteger(n) && n > 0);
+  const engines: number[] = [];
+  const launchers: number[] = [];
+  for (const line of r.stdout.split(/\r?\n/)) {
+    const m = /^([EL]) (\d+)$/.exec(line.trim());
+    if (m) (m[1] === "E" ? engines : launchers).push(Number(m[2]));
+  }
+  return { engines, launchers };
+}
+
+/** PIDs of the halfcube-engine.exe processes of the program `parentPid` (its children, or its sandbox launcher's) (Windows). */
+export function engineChildren(parentPid: number): number[] {
+  return engineProcesses(parentPid).engines;
+}
+
+/** PIDs of the halfcube-engine-sandbox.exe processes the program `parentPid` started (Windows). */
+export function sandboxLaunchers(parentPid: number): number[] {
+  return engineProcesses(parentPid).launchers;
 }
 
 export function processAlive(pid: number): boolean {
@@ -193,7 +217,9 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
       if (processAlive(pid)) throw new Error(`The program (pid ${pid}) did not end after taskkill.`);
     },
     async close() {
-      const engines = engineChildren(pid);
+      const found = engineProcesses(pid);
+      // The launchers end with their engines; a launcher left behind would hold its engine's job open.
+      const engines = [...found.engines, ...found.launchers];
       await app.close().catch(() => undefined);
       const survivors: number[] = [];
       for (const enginePid of engines) {

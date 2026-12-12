@@ -27,7 +27,8 @@ async function openMain(app: AppUnderTest, search: string): Promise<void> {
 
 const graphics = (page: Page): Promise<GraphicsOptions> => page.evaluate(() => (window as unknown as Hooks).__halfcube.viewport!.getGraphics());
 const expectGraphics = (page: Page, expected: GraphicsOptions) => expect.poll(() => graphics(page), { message: "the 3D view has these graphics options" }).toEqual(expected);
-const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(`halfcube.settings.${k}`), key);
+/** The stored text of a dialog setting in the program's settings file (written in the background, so callers poll). */
+const stored = (app: AppUnderTest, key: string) => app.settings.read(`settings.${key}`);
 
 /** The committed body's triangle count, its volume and the revision of the model's last answer. */
 const bodyInfo = (page: Page) =>
@@ -111,7 +112,7 @@ test.describe("the graphics tab", () => {
     await expectGraphics(page, graphicsPresets.standard);
     await expect(page.getByTestId("graphics-environment")).toHaveAttribute("aria-checked", "false");
     await expect(page.getByTestId("graphics-shadowMapSize-1024")).toHaveAttribute("aria-checked", "true");
-    expect(await stored(page, "graphicsQuality")).toBe("standard");
+    await expect.poll(() => stored(app, "graphicsQuality")).toBe("standard");
 
     await page.getByTestId("graphics-quality-maximum").click();
     await expectGraphics(page, graphicsPresets.maximum);
@@ -126,8 +127,8 @@ test.describe("the graphics tab", () => {
     await expect(page.getByTestId("graphics-quality-maximum")).toHaveAttribute("aria-checked", "false");
     await expect(page.getByTestId("graphics-quality-help")).toContainText("started from the level “Maximum”");
     await expect(page.getByTestId("graphics-reset")).toBeEnabled();
-    expect(await stored(page, "graphicsQuality")).toBe("custom");
-    expect(await stored(page, "graphicsBase")).toBe("maximum");
+    await expect.poll(() => stored(app, "graphicsQuality")).toBe("custom");
+    await expect.poll(() => stored(app, "graphicsBase")).toBe("maximum");
 
     // A level in between does not lose the own set, "Custom" brings it back.
     await page.getByTestId("graphics-quality-standard").click();
@@ -187,9 +188,9 @@ test.describe("the graphics tab", () => {
     await expect(page.getByTestId("graphics-reflections")).toHaveAttribute("aria-checked", String(!high.reflections));
     await page.getByTestId("graphics-restSamples-64").click();
     await expectGraphics(page, { ...high, restSamples: 64, ambientOcclusion: !high.ambientOcclusion, reflections: !high.reflections });
-    expect(await stored(page, "graphicsRestSamples")).toBe("64");
-    expect(await stored(page, "graphicsAmbientOcclusion")).toBe(high.ambientOcclusion ? "off" : "on");
-    expect(await stored(page, "graphicsReflections")).toBe(high.reflections ? "off" : "on");
+    await expect.poll(() => stored(app, "graphicsRestSamples")).toBe("64");
+    await expect.poll(() => stored(app, "graphicsAmbientOcclusion")).toBe(high.ambientOcclusion ? "off" : "on");
+    await expect.poll(() => stored(app, "graphicsReflections")).toBe(high.reflections ? "off" : "on");
     await page.getByTestId("graphics-reset").click();
     await expectGraphics(page, high);
     expect(app.errors).toEqual([]);
@@ -205,7 +206,7 @@ test.describe("the graphics tab", () => {
     await page.getByTestId("settings-tab-graphics").click();
     await page.getByTestId("display-accuracy-fine").click();
     await expect(page.getByTestId("display-accuracy-fine")).toHaveAttribute("aria-checked", "true");
-    expect(await stored(page, "displayAccuracy")).toBe("fine");
+    await expect.poll(() => stored(app, "displayAccuracy")).toBe("fine");
     await expect.poll(async () => (await bodyInfo(page)).triangles, { message: "the body was rebuilt finer", timeout: 30_000 }).toBeGreaterThan(normal.triangles);
     const fine = await bodyInfo(page);
     expect(fine.revision).toBeGreaterThan(normal.revision);
@@ -326,9 +327,9 @@ test.describe("the graphics tab", () => {
     await expect(page.getByTestId("display-accuracy-fine")).toBeVisible();
 
     // About one screen: what the dialog shows at once (its scrolling area) holds the whole tab, give or take a few lines.
+    // The dialog has one fixed size for every page (E140); the page scrolls in its own area inside the dialog.
     const screens = await page.getByTestId("settings-dialog").evaluate((el) => {
-      let node: HTMLElement | null = el.parentElement;
-      while (node && !/(auto|scroll)/.test(getComputedStyle(node).overflowY)) node = node.parentElement;
+      const node = [...el.querySelectorAll<HTMLElement>("[role=tabpanel], [role=tabpanel] *")].find((n) => /(auto|scroll)/.test(getComputedStyle(n).overflowY)) ?? null;
       return node ? { content: node.scrollHeight, shown: node.clientHeight } : null;
     });
     expect(screens, "the dialog has a scrolling area").not.toBeNull();

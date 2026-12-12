@@ -21,6 +21,7 @@ import type { TimelineEditProps, TreeEditProps } from "./step-edit-props.ts";
 import { deleteSummary, dependentsText, editBlockReason, editEntries, markerPosition, renameBlockReason, stepLook, type EditAction, type EditReason, type EditTarget, type RepairInfo, type StepLook } from "./timeline-edit-model.ts";
 import { bodyState, type TreeRow } from "./tree-model.ts";
 import type { StatusMessage } from "./use-status-line.ts";
+import { HostWindowProvider, isHtmlElement } from "../../ui/host-window.tsx";
 
 export interface TimelineEditOptions {
   model: HalfCubeModelImpl;
@@ -44,7 +45,7 @@ export interface TimelineEdit {
   timeline: TimelineEditProps;
   tree: TreeEditProps;
   /** The menu of a sketch row in the browser tree; the menu of the timeline's steps is timeline.onMenu. */
-  openTreeMenu: (featureId: string, at: { x: number; y: number }) => void;
+  openTreeMenu: (featureId: string, at: { x: number; y: number; host?: Window | undefined }) => void;
   /** The menu that is open (it draws into the page's body), or null. */
   menu: ReactNode;
   /** The editing entries of the menu of a body row; done ends the transparency menu first. */
@@ -61,7 +62,8 @@ interface Renaming {
 }
 interface MenuState {
   stepId: string;
-  at: { x: number; y: number };
+  /** Coordinates of `host` (the browser's own window) or of the main window. */
+  at: { x: number; y: number; host?: Window | undefined };
   where: Where;
   from: HTMLElement | null;
 }
@@ -309,9 +311,9 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
     [startRename, suppress, moveMarker, askDelete],
   );
 
-  const open = useCallback((stepId: string, at: { x: number; y: number }, where: Where) => {
-    const active = document.activeElement;
-    setMenuState({ stepId, at, where, from: active instanceof HTMLElement ? active : null });
+  const open = useCallback((stepId: string, at: { x: number; y: number; host?: Window | undefined }, where: Where) => {
+    const active = (at.host ?? window).document.activeElement;
+    setMenuState({ stepId, at, where, from: isHtmlElement(active) ? active : null });
   }, []);
 
   const block = { sketchOpen, commandRunning };
@@ -347,6 +349,9 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
       menu = <StepMenu at={menuState.at} name={feature.name} entries={entries} target={target} onRun={onRun} onClose={close} />;
     }
   }
+
+  // A menu opened from the browser in its own window opens in that window.
+  if (menu && menuState?.at.host) menu = <HostWindowProvider host={menuState.at.host}>{menu}</HostWindowProvider>;
 
   const bodyEntries = useCallback(
     (rowId: string, done: () => void): ReactNode => {
@@ -438,7 +443,7 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
   );
 
   // (A menu or a name field of a step that is gone, by undo or a new document, draws nothing: both look the step up.)
-  const openTreeMenu = useCallback((featureId: string, at: { x: number; y: number }) => open(featureId, at, "tree"), [open]);
+  const openTreeMenu = useCallback((featureId: string, at: { x: number; y: number; host?: Window | undefined }) => open(featureId, at, "tree"), [open]);
 
   return { timeline, tree, openTreeMenu, menu, bodyEntries, openBlock };
 }

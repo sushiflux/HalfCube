@@ -14,7 +14,18 @@
 //   1. HALFCUBE_ENGINE_EXE (full path), for tests and for trying another build
 //   2. engine\_build\windows-release\bin\halfcube-engine.exe
 //   3. engine\_build\windows-release-testing\bin\halfcube-engine.exe (has diagnostics.crash and diagnostics.hang)
-import { join, resolve } from "node:path";
+//
+// THE SANDBOX (Windows): the engine is started through halfcube-engine-sandbox.exe next to it (built by the engine's CMake,
+// engine/src/sandbox/sandbox_policy.hpp), which runs it in an AppContainer with a job object. In the installed program the
+// launcher is part of the installation and nothing can turn it off; a missing launcher is a damaged installation. In
+// development HALFCUBE_ENGINE_SANDBOX switches it: "0" or "off" starts the engine directly (debugging), "low" skips the
+// AppContainer (tests of the fallback), HALFCUBE_ENGINE_SANDBOX_MEMORY_MB sets the memory limit; a build folder without the
+// launcher (older than the sandbox) starts the engine directly with a note in the log.
+// PROFILES: the installed program passes --installed, so its engine runs in the AppContainer profile "<product>.Engine",
+// which its uninstall deletes (installer/app/entry.cjs). Development and test runs pass nothing and get "<product>.Engine.Dev",
+// so an uninstall never deletes the profile of a running test, and a test never touches the installed program's profile.
+// Linux and macOS: TODO(sandbox-linux) the engine starts directly until the launcher exists there.
+import { dirname, join, resolve } from "node:path";
 import { NATIVE_EXECUTABLE } from "../../app/src/engine/generated/protocol.ts";
 import { branding } from "../../app/src/branding.ts";
 
@@ -30,10 +41,63 @@ export interface EnginePathInput {
   exists: (path: string) => boolean;
 }
 
-export type EnginePathResult = { ok: true; exe: string; source: string } | { ok: false; message: string; details: string };
+/** How the engine is started: through the sandbox launcher (with its arguments), or directly and why. */
+export type EngineSandbox = { kind: "on"; launcher: string; args: string[] } | { kind: "off"; reason: string };
+
+export type EnginePathResult = { ok: true; exe: string; source: string; sandbox: EngineSandbox } | { ok: false; message: string; details: string };
 
 export function executableName(platform: NodeJS.Platform): string {
   return platform === "win32" ? `${NATIVE_EXECUTABLE}.exe` : NATIVE_EXECUTABLE;
+}
+
+/** File name of the sandbox launcher that lies next to the engine. */
+export function sandboxExecutableName(platform: NodeJS.Platform): string {
+  return platform === "win32" ? `${NATIVE_EXECUTABLE}-sandbox.exe` : `${NATIVE_EXECUTABLE}-sandbox`;
+}
+
+/** Smallest and largest memory limit the launcher accepts (MiB); engine/src/sandbox/sandbox_policy.hpp has the same numbers. */
+export const SANDBOX_MIN_MEMORY_MB = 256;
+export const SANDBOX_MAX_MEMORY_MB = 1048576;
+
+/** Decides how the engine at `exe` is started (see THE SANDBOX above). Pure: the file check is injected. */
+export function resolveEngineSandbox(input: {
+  packaged: boolean;
+  platform: NodeJS.Platform;
+  env: Readonly<Record<string, string | undefined>>;
+  exe: string;
+  exists: (path: string) => boolean;
+}): { ok: true; sandbox: EngineSandbox } | { ok: false; message: string; details: string } {
+  if (input.platform !== "win32") {
+    // TODO(sandbox-linux): seccomp-bpf and namespaces (or Landlock) when Linux is taken up.
+    return { ok: true, sandbox: { kind: "off", reason: `the engine sandbox exists on Windows only so far (${input.platform})` } };
+  }
+  const switchValue = input.packaged ? undefined : input.env.HALFCUBE_ENGINE_SANDBOX?.trim().toLowerCase();
+  if (switchValue === "0" || switchValue === "off") {
+    return { ok: true, sandbox: { kind: "off", reason: "turned off with HALFCUBE_ENGINE_SANDBOX (development only)" } };
+  }
+  const launcher = join(dirname(input.exe), sandboxExecutableName(input.platform));
+  if (!input.exists(launcher)) {
+    if (input.packaged) {
+      return {
+        ok: false,
+        message: `The engine's sandbox program is missing from the installation (expected at ${launcher}). Reinstall ${branding.name}.`,
+        details: `Looked for: ${launcher}`,
+      };
+    }
+    return { ok: true, sandbox: { kind: "off", reason: `no sandbox launcher next to the engine (${launcher}); the build is older than the sandbox` } };
+  }
+  const args: string[] = [];
+  if (input.packaged) {
+    args.push("--installed");
+  } else {
+    if (switchValue === "low") args.push("--no-appcontainer");
+    const memory = input.env.HALFCUBE_ENGINE_SANDBOX_MEMORY_MB?.trim();
+    if (memory && /^\d+$/.test(memory)) {
+      const mb = Number(memory);
+      if (mb >= SANDBOX_MIN_MEMORY_MB && mb <= SANDBOX_MAX_MEMORY_MB) args.push(`--memory-mb=${mb}`);
+    }
+  }
+  return { ok: true, sandbox: { kind: "on", launcher, args } };
 }
 
 export function resolveEngineExecutable(input: EnginePathInput): EnginePathResult {
@@ -52,7 +116,12 @@ export function resolveEngineExecutable(input: EnginePathInput): EnginePathResul
       );
     }
   }
-  for (const c of candidates) if (input.exists(c.path)) return { ok: true, exe: c.path, source: c.source };
+  for (const c of candidates) {
+    if (!input.exists(c.path)) continue;
+    const sandbox = resolveEngineSandbox({ packaged: input.packaged, platform: input.platform, env: input.env, exe: c.path, exists: input.exists });
+    if (!sandbox.ok) return sandbox;
+    return { ok: true, exe: c.path, source: c.source, sandbox: sandbox.sandbox };
+  }
   return {
     ok: false,
     message: input.packaged

@@ -13,13 +13,15 @@ import { isSelected, type Bounds2, type Region } from "./region-select.ts";
 import { CAP_FACE } from "./section-clip.ts";
 import { wantsSurfaces, type SelectFilter } from "./select-model.ts";
 import type { EntityRef } from "./types.ts";
+import type { XyzArray } from "./render-origin.ts";
 
 /** A body as the selection sees it: its mesh, the triangles of each face and its edges. */
 export interface SceneBody {
   id: string;
   /** The component it belongs to, or null. */
   component: string | null;
-  positions: Float32Array;
+  /** World mm (float64 far from the origin, render-origin.ts XyzArray). */
+  positions: XyzArray;
   indices: Uint32Array;
   /** The triangles (indices into the triangle list) of each engine face id. CAP_FACE: the closed cut of a section, which belongs to the body and hides what is behind it, but is no face. */
   faces: ReadonlyMap<number, Uint32Array>;
@@ -105,7 +107,7 @@ interface ProjectedMesh {
   ok: Uint8Array;
 }
 
-function projectMesh(p: Projector, positions: Float32Array): ProjectedMesh {
+function projectMesh(p: Projector, positions: XyzArray): ProjectedMesh {
   const n = positions.length / 3;
   const m: ProjectedMesh = { x: new Float32Array(n), y: new Float32Array(n), d: new Float32Array(n), ok: new Uint8Array(n) };
   const out = new Float64Array(3);
@@ -391,7 +393,7 @@ function ownersInRegion(p: Projector, buffers: SegmentBuffers, rb: Bounds2): num
 }
 
 /** Projects segment `s` of a position array with the part behind the camera cut away: writes both ends (x, y, depth), and the cut ends in the world into `world`; false when nothing of it is in front. */
-function clipSegment(p: Projector, pos: Float32Array, s: number, outA: Float64Array, outB: Float64Array, world?: Float64Array): boolean {
+function clipSegment(p: Projector, pos: XyzArray, s: number, outA: Float64Array, outB: Float64Array, world?: Float64Array): boolean {
   let ax = pos[s * 6]!, ay = pos[s * 6 + 1]!, az = pos[s * 6 + 2]!;
   let bx = pos[s * 6 + 3]!, by = pos[s * 6 + 4]!, bz = pos[s * 6 + 5]!;
   const f = p.forward, e = p.eye;

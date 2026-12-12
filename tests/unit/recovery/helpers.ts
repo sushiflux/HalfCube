@@ -3,7 +3,7 @@
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { FileService, lockPathFor } from "../../../desktop/src/files/file-service.ts";
 import { RecoveryService, type RecoveryFsPort, type RecoveryServiceOptions } from "../../../desktop/src/recovery/recovery-service.ts";
-import { FakeDialogs, FakeFs, FakeSystem, projectPath as relativeProjectPath, sysError } from "../files/helpers.ts";
+import { FakeDialogs, FakeFs, FakeSystem, projectPath as relativeProjectPath, sysError, TEST_LOCK_KEY } from "../files/helpers.ts";
 
 export const recoveryDir = join("work", "recovery");
 /** The project file as the main process knows it: an absolute path (a record with a relative one is refused). */
@@ -86,7 +86,17 @@ export function instance(fs: FakeRecoveryFs, running: Set<number>, tag: string, 
   const system = new NamedSystem(tag, pid, running);
   const dialogs = new FakeDialogs();
   const logs: string[] = [];
-  const files = new FileService({ fs, dialogs, system, appName: "HalfCube", maxFileBytes: MAX_ENTRY, maxMeshBytes: MAX_ENTRY, log: (line) => logs.push(line) });
+  // One user's instances share the lock key of the user data folder (lock-owner.ts).
+  const files = new FileService({
+    fs,
+    dialogs,
+    system,
+    appName: "HalfCube",
+    lockKey: () => TEST_LOCK_KEY,
+    maxFileBytes: MAX_ENTRY,
+    maxMeshBytes: MAX_ENTRY,
+    log: (line) => logs.push(line),
+  });
   const recovery = new RecoveryService({
     fs,
     system,

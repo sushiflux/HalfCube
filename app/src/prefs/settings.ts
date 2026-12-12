@@ -5,6 +5,8 @@ import { defaultDisplayAccuracy, displayAccuracies, type DisplayAccuracy } from 
 import { defaultGraphicsSettings, graphicsAllowed, type GraphicsSettings } from "./graphics-settings.ts";
 import { updateCheckModes, type UpdateCheckMode } from "../updates/schedule.ts";
 import { displayStyles, type DisplayStyle, type OrbitMode, type Projection } from "../viewport/types.ts";
+import { defaultSketchColour, type SketchFullColour } from "../theme/sketch-colour-default.ts";
+import type { Mode, ThemeKey } from "../theme/themes.ts";
 import type { Preferences } from "./preferences.ts";
 
 export const timelineLabelModes = ["icons", "names"] as const;
@@ -19,9 +21,17 @@ export const sketchFillModes = ["band", "fill"] as const;
 /** How the closed loops of a sketch are highlighted (green or blue when fully constrained, light red otherwise): the narrow inner band or the full area. */
 export type SketchFillMode = (typeof sketchFillModes)[number];
 
-export const sketchColourModes = ["green", "blue"] as const;
-/** The colour of the state "fully constrained": green (default) or blue. */
+export const sketchColourModes = ["auto", "green", "blue"] as const;
+/**
+ * The colour of the state "fully constrained": "auto" (default, nothing chosen yet) takes the start colour of the colour theme and mode
+ * (theme/sketch-colour-default.ts: green, in the light "Farbsicher" blue), "green" and "blue" are the user's own choice and always win.
+ */
 export type SketchColourMode = (typeof sketchColourModes)[number];
+
+/** The colour the sketch is drawn in: the user's choice, or the start colour of the active theme and mode while there is none. */
+export function resolveSketchColour(setting: SketchColourMode, theme: ThemeKey, mode: Mode): SketchFullColour {
+  return setting === "auto" ? defaultSketchColour(theme, mode) : setting;
+}
 
 export const fieldLooks = ["dimension", "tag"] as const;
 /**
@@ -96,7 +106,7 @@ export const defaultSettings: UiSettings = {
   axisLabels: "views",
   wheelZoom: "down-out",
   sketchFill: "band",
-  sketchColour: "green",
+  sketchColour: "auto",
   fieldLook: "dimension",
   measureLook: "ruler",
   sketchAutoOnFinish: "off",

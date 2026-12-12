@@ -2052,7 +2052,7 @@ test("the look Etikett is a choice in the settings dialog: filled labels with a 
   await expect(page.getByTestId("field-look-dimension")).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("field-look-tag").click();
   await expect(page.getByTestId("field-look-tag")).toHaveAttribute("aria-checked", "true");
-  expect(await page.evaluate(() => localStorage.getItem("halfcube.settings.fieldLook"))).toBe("tag");
+  await expect.poll(() => app.settings.read("settings.fieldLook")).toBe("tag");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
 

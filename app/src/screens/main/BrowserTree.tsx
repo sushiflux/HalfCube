@@ -1,6 +1,7 @@
-// The browser tree docked on the left. The active component's whole subtree is one band; with one component that is
-// every row, and the structure is ready for more. Keyboard: arrows move, Right/Left open and close, Enter activates.
-import { useEffect, useRef, type KeyboardEvent } from "react";
+// The browser tree (docked on the left by default; it can be moved, docked elsewhere or float, screens/main/panels/). The active component's
+// whole subtree is one band; with one component that is every row, and the structure is ready for more. Keyboard: arrows move, Right/Left
+// open and close, Enter activates.
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { LengthUnit } from "../../document/types.ts";
 import type { MassUnit } from "../../document/settings.ts";
 import { useT } from "../../i18n/runtime.ts";
@@ -24,6 +25,14 @@ import { unitName, unitShort } from "./unit-labels.ts";
 import { ViewContextMenu, ViewKeyPicker } from "./ViewPopovers.tsx";
 import type { ViewsNodeProps } from "./views-node-props.ts";
 import { ViewRow, ViewsNodeRow } from "./ViewsNode.tsx";
+import { windowOf } from "../../ui/host-window.tsx";
+
+/** Where a row's menu opens: coordinates of `host`, the window the tree is drawn in (undefined: the main window). */
+export interface MenuAt {
+  x: number;
+  y: number;
+  host?: Window | undefined;
+}
 
 /** What the mark of a failed step or a step with a warning says: the reason when it is known, else a general sentence. */
 function markText(t: ReturnType<typeof useT>, row: TreeRow): string {
@@ -78,10 +87,13 @@ export interface BrowserTreeProps {
   onHoverPlane: (plane: OriginPlane | null) => void;
   /** The eye of a row was clicked (or V pressed on the row): show or hide what it stands for. Only rows with an eye can call it. */
   onToggleEye?: ((row: TreeRow) => void) | undefined;
-  /** The menu of a body row or a component row was asked for (right button, menu key, Shift + F10); x and y are window coordinates. */
-  onTransparencyMenu?: ((row: TreeRow, at: { x: number; y: number }) => void) | undefined;
-  /** The menu of a sketch row was asked for (same ways): "Skizzenebene neu wählen". x and y are window coordinates. */
-  onSketchMenu?: ((featureId: string, at: { x: number; y: number }) => void) | undefined;
+  /**
+   * The menu of a body row or a component row was asked for (right button, menu key, Shift + F10); x and y are coordinates of `host`, the
+   * window the tree is drawn in (the main window, or the browser's own window).
+   */
+  onTransparencyMenu?: ((row: TreeRow, at: MenuAt) => void) | undefined;
+  /** The menu of a sketch row was asked for (same ways): "Skizzenebene neu wählen". x and y are coordinates of `host`. */
+  onSketchMenu?: ((featureId: string, at: MenuAt) => void) | undefined;
   /** The id of the row whose thing the pointer is on in the 3D view (an origin plane or axis), or null: that row is marked. */
   hoveredId?: string | null | undefined;
   /** The document settings node; absent: the tree starts with the component. */
@@ -94,9 +106,16 @@ export interface BrowserTreeProps {
   properties?: AnalysisPropertiesProps | null | undefined;
   /** Editing the steps behind the rows (renaming in the row, F2 and Delete, the marks of a step that is switched off); absent: the tree only shows them. */
   edit?: TreeEditProps | undefined;
+  /**
+   * The header above the rows: the panel header (grip, name; it drags and docks the tree), null while the tree is a tab of a group (the tab
+   * row names it). Absent: the plain title row of a fixed tree (demo scenes).
+   */
+  head?: ReactNode;
+  /** Fills the panel it is in (a side column or a floating frame, which draw the edge and set the size); absent: the fixed 252/280 px column. */
+  fill?: boolean;
 }
 
-export function BrowserTree({ rows: documentRows, documentSettings, views, analyses, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, onSketchMenu, hoveredId, edit }: BrowserTreeProps) {
+export function BrowserTree({ rows: documentRows, documentSettings, views, analyses, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, onSketchMenu, hoveredId, edit, head, fill = false }: BrowserTreeProps) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   // The settings rows stand above the document's own rows; keys and focus treat them as rows of the same list.
@@ -106,7 +125,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
   const analysisList = analyses ? analysisRows(analyses.entries, analyses.expanded, { analyses: t("main.tree.analyses") }, analyses.detailOf) : [];
   const rows = [...settings, ...documentRows, ...viewList, ...analysisList];
   /** The menu a row has: the see-through value of a body or component, the plane of a sketch. */
-  const openMenu = (row: TreeRow, at: { x: number; y: number }) => {
+  const openMenu = (row: TreeRow, at: MenuAt) => {
     const menu = rowMenuOf(row);
     if (menu === "sketchPlane") onSketchMenu?.(row.featureId!, at);
     else if (menu === "transparency") onTransparencyMenu?.(row, at);
@@ -225,7 +244,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
         if (rowMenuOf(row) !== null) {
           event.preventDefault();
           const rect = event.currentTarget.getBoundingClientRect();
-          openMenu(row, { x: rect.left + 60, y: rect.bottom });
+          openMenu(row, { x: rect.left + 60, y: rect.bottom, host: windowOf(event.currentTarget) });
         }
         break;
       case "v":
@@ -240,8 +259,12 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
   };
 
   return (
-    <aside aria-label={t("main.tree.label")} className="flex min-h-0 w-[252px] flex-none flex-col border-r border-line bg-surface min-[1100px]:w-[280px]" data-testid="browser-tree">
-      <div className="flex h-[38px] flex-none items-center border-b border-line px-3.5 text-[13px] font-semibold">{t("main.tree.label")}</div>
+    <aside
+      aria-label={t("main.tree.label")}
+      className={fill ? "flex min-h-0 w-full flex-1 flex-col bg-surface" : "flex min-h-0 w-[252px] flex-none flex-col border-r border-line bg-surface min-[1100px]:w-[280px]"}
+      data-testid="browser-tree"
+    >
+      {head === undefined ? <div className="flex h-[38px] flex-none items-center border-b border-line px-3.5 text-[13px] font-semibold">{t("main.tree.label")}</div> : head}
       {/* The tree gives way first (a huge shrink factor against the properties'), but never below a few rows: 96 px, and in a low window (the smallest is 561 px high) 120 px, which is four rows with the padding; then the properties shrink and scroll inside themselves. */}
       <ScrollArea className="min-h-[96px] [@media(max-height:700px)]:min-h-[120px] flex-[1_100000_auto]" viewportClassName="py-1">
         <div ref={container} role="tree" aria-label={t("main.tree.label")}>
@@ -312,7 +335,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                   e.preventDefault();
                   if (rowMenuOf(row) === null) return;
                   onSelect(row);
-                  openMenu(row, { x: e.clientX, y: e.clientY });
+                  openMenu(row, { x: e.clientX, y: e.clientY, host: windowOf(e.currentTarget) });
                 }}
                 onPointerEnter={() => row.kind === "plane" && pickingPlane && row.plane && onHoverPlane(row.plane)}
                 onPointerLeave={() => row.kind === "plane" && onHoverPlane(null)}

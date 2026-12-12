@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FileService, type DialogPort, type SystemPort } from "../../../desktop/src/files/file-service.ts";
 import { nodeFs, nodeRecoveryFs, nodeSystem, systemBootTimeMs } from "../../../desktop/src/files/node-ports.ts";
 import { RecoveryService, STRAY_AGE_MS } from "../../../desktop/src/recovery/recovery-service.ts";
+import { TEST_LOCK_KEY } from "../files/helpers.ts";
 
 let folder: string;
 let picks: string[];
@@ -24,7 +25,16 @@ const dialogs: DialogPort = {
 function start(pid: number) {
   running.add(pid);
   const system: SystemPort = { ...nodeSystem, pid: () => pid, isProcessRunning: (other) => running.has(other) };
-  const files = new FileService({ fs: nodeFs, dialogs, system, appName: "HalfCube", maxFileBytes: 1_000_000, maxMeshBytes: 1_000_000, log: () => undefined });
+  const files = new FileService({
+    fs: nodeFs,
+    dialogs,
+    system,
+    appName: "HalfCube",
+    lockKey: () => TEST_LOCK_KEY,
+    maxFileBytes: 1_000_000,
+    maxMeshBytes: 1_000_000,
+    log: () => undefined,
+  });
   const logs: string[] = [];
   const recovery = new RecoveryService({
     fs: nodeRecoveryFs,

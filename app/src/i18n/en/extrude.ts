@@ -4,7 +4,7 @@ import type { StepTexts } from "../types.ts";
 const extrude: StepTexts<"extrude"> = {
   title: "Extrude",
   toolLabel: "Extrude",
-  toolTip: "Extrude ({key}): pull a closed sketch area or a flat body face",
+  toolTip: "Extrude: pull a closed sketch area or a flat body face",
   dialogLabel: "Extrude",
   close: "Close the “Extrude” window",
   pickHint: "Choose a sketch area or a flat body face to extrude",

@@ -368,13 +368,12 @@ export abstract class BaseTool implements Tool {
 }
 
 /**
- * What a module under draw/, modify/ or constraints/ default-exports to be a tool of the sketch toolbar: its id, key, icon and factory. The
+ * What a module under draw/, modify/ or constraints/ default-exports to be a tool of the sketch toolbar: its id, icon and factory (its key is the key
+ * map's, keys/presets.ts). The
  * registry (draw-registry.ts) finds it; nothing else has to be edited. A constraint tool says the group "constraints" and `draws: false`.
  */
 export interface DrawToolModule<K extends RegistryToolId = RegistryToolId> {
   readonly id: K;
-  /** The single key that starts the tool while a sketch is open (one upper-case letter, unique among the tools); none: no key. */
-  readonly key?: string;
   /** The toolbar icon; for a tool that draws also the symbol next to the pointer. */
   readonly glyph: GlyphName;
   /**

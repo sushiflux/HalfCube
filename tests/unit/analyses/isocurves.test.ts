@@ -80,7 +80,7 @@ function wire(): { message: IsocurvesResult; payload: ArrayBuffer } {
     count: 10,
     faces: a.faces,
     missingFaces: [],
-    lines: { lineCount: 6, pointCount: a.points.length / 3, points: { offset: 0, byteLength: a.points.byteLength }, starts: { offset: a.points.byteLength, byteLength: a.starts.byteLength } },
+    lines: { lineCount: 6, pointCount: a.points.length / 3, origin: { x: 0, y: 0, z: 0 }, points: { offset: 0, byteLength: a.points.byteLength }, starts: { offset: a.points.byteLength, byteLength: a.starts.byteLength } },
     timeMs: 1,
   } as unknown as IsocurvesResult;
   return { message, payload };
@@ -119,7 +119,7 @@ describe("the two directions", () => {
   it("take the first uLineCount lines of each face as the lines along u and the others as the lines along v", () => {
     const { u, v } = isocurveSegments(answer());
     // Face A along u: lines (0,1) and (2,3,4): segments 0-1, 2-3, 3-4. Face B along u: line (7,8): segment 7-8.
-    const xs = (s: Float32Array) => Array.from({ length: s.length / 6 }, (_, i) => [s[i * 6]!, s[i * 6 + 3]!]);
+    const xs = (s: ArrayLike<number>) => Array.from({ length: s.length / 6 }, (_, i) => [s[i * 6]!, s[i * 6 + 3]!]);
     expect(xs(u)).toEqual([[0, 1], [2, 3], [3, 4], [7, 8]]);
     // Face A along v: line (5,6). Face B along v: lines (9,10) and (11,12).
     expect(xs(v)).toEqual([[5, 6], [9, 10], [11, 12]]);

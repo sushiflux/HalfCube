@@ -1,7 +1,8 @@
-// The floating sketch palette under the axis navigator (palette variant): the sketch and its plane, the
-// status with its line pattern and a short explanation, the two display switches and "Skizze beenden". The status
-// texts of every state share one grid cell, so the palette is as tall as the longest one and nothing moves when the state
-// changes.
+// The sketch palette (palette variant): the sketch and its plane, the status with its line pattern and a short explanation, the two
+// display switches, the line type and "Skizze beenden". The status texts of every state share one grid cell, so the palette is as tall as
+// the longest one and nothing moves when the state changes. At its home place under the axis navigator it is a card of its own; docked in a
+// side column or floating (screens/main/panels/) the panel frame draws the edge and the header, so the palette has neither. Its header is
+// the panel's header (grip, sketch name, plane), which drags, docks and opens "Andocken an …".
 import type { ReactNode } from "react";
 import { useT } from "../../i18n/runtime.ts";
 import type { SketchView } from "../../model/index.ts";
@@ -83,8 +84,6 @@ const typeLabel = (type: LineType, name: string) => (
 );
 
 export interface SketchPaletteProps {
-  name: string;
-  planeLabel: string;
   view: SketchView;
   /** A tool has begun an element in a sketch that has nothing yet. */
   drawing: boolean;
@@ -101,9 +100,13 @@ export interface SketchPaletteProps {
   finishing: boolean;
   /** The collapsed chip of "what is still missing" (SketchMissing.tsx), shown at the right of the status line. */
   missingChip?: ReactNode;
+  /** The header (the panel header with grip, name and plane); null when the panel frame shows the palette as a tab. */
+  head: ReactNode;
+  /** "card": its own frame and accent line (home place); "panel": inside a panel frame that draws them. */
+  frame?: "card" | "panel";
 }
 
-export function SketchPalette({ name, planeLabel, view, drawing, colour, showConstraints, showDimensions, onShowConstraints, onShowDimensions, selection, onLineType, onFinish, finishing, missingChip }: SketchPaletteProps) {
+export function SketchPalette({ view, drawing, colour, showConstraints, showDimensions, onShowConstraints, onShowDimensions, selection, onLineType, onFinish, finishing, missingChip, head, frame = "card" }: SketchPaletteProps) {
   const t = useT();
   const status = sketchStatus(view, drawing);
   const lineType = lineTypeChoice(view, selection);
@@ -115,16 +118,11 @@ export function SketchPalette({ name, planeLabel, view, drawing, colour, showCon
       aria-label={t("sketch.palette.label")}
       data-overlay=""
       data-testid="sketch-palette"
-      className="pointer-events-auto relative w-full shrink-0 overflow-hidden rounded-card border border-line-strong bg-surface text-[13px]"
+      data-frame={frame}
+      className={cx("pointer-events-auto relative w-full shrink-0 bg-surface text-[13px]", frame === "card" && "overflow-hidden rounded-card border border-line-strong")}
     >
-      <span aria-hidden="true" className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" />
-      <div className="flex min-h-9 items-center gap-2 border-b border-line py-1 pr-3 pl-3.5 font-semibold">
-        <span className="text-[18px] text-primary">
-          <Glyph name="pencil" />
-        </span>
-        <span className="min-w-0 flex-1 break-words leading-tight" data-testid="sketch-palette-name">{name}</span>
-        <span className="flex-none text-[12px] font-medium text-muted">{planeLabel}</span>
-      </div>
+      {frame === "card" ? <span aria-hidden="true" className="absolute top-0 bottom-0 left-0 z-[1] w-[3px] bg-primary" /> : null}
+      {head}
       <div className={section} data-testid="sketch-status" data-status={status.kind}>
         {/* The chip of "what is still missing" sits in the status line; its slot is always there, so nothing moves. */}
         <div className="mb-1 flex h-[22px] items-center justify-between">

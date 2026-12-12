@@ -11,10 +11,15 @@ param(
     [Parameter(Mandatory = $true)][string]$Log,
     [string]$StopFile = '',
     [int]$Seconds = 3600,
-    # Process names counted as hits (regular expression, case-insensitive).
-    [string]$Match = ('^(electron|' + (Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot '..\branding\branding.json') | ConvertFrom-Json).slug + ')$')
+    # Process names counted as hits (regular expression, case-insensitive). Empty = electron plus the product slug (computed below:
+    # $PSScriptRoot is not reliably set while parameter defaults are evaluated).
+    [string]$Match = ''
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Match) {
+    $slug = (Get-Content -Raw -Encoding UTF8 (Join-Path (Split-Path -Parent $PSCommandPath) '..\branding\branding.json') | ConvertFrom-Json).slug
+    $Match = '^(electron|' + $slug + ')$'
+}
 
 Add-Type -ReferencedAssemblies System.Management -TypeDefinition @'
 using System;

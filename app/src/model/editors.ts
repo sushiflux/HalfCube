@@ -21,6 +21,7 @@ import type {
   SketchSolveResult,
   StepStatus,
 } from "../engine/generated/protocol.ts";
+import type { XyzArray } from "../viewport/render-origin.ts";
 import type { BindingRefusal } from "../document/expression-bindings.ts";
 import type { DocumentStore, UndoGroup } from "../document/store.ts";
 import type { Form, Shape } from "../document/shape-names.ts";
@@ -477,11 +478,13 @@ export interface ExtrudeEditor {
 }
 
 export interface BodyMeshView {
-  positions: Float32Array;
+  /** Model coordinates (mm): the payload's float32 view near the origin, origin + value in a Float64Array beyond (BodyMesh.origin, viewport/render-origin.ts). */
+  positions: XyzArray;
   normals: Float32Array;
   indices: Uint32Array;
   triangleFace: Uint32Array;
-  edgePoints: Float32Array;
+  /** Model coordinates like positions, with the same origin. */
+  edgePoints: XyzArray;
 }
 
 export interface BodyView {

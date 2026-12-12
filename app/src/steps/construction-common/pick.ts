@@ -34,7 +34,7 @@ export type DatumPick = DatumPickRoles | { refusal: DatumPickRefusal };
 const ROUND_SURFACES = new Set(["cylinder", "cone", "torus"]);
 
 /** The polyline of an edge in the view is straight: every point lies on the line through its ends (within a small part of its length). */
-export function polylineIsStraight(points: Float32Array, start: number, count: number): boolean {
+export function polylineIsStraight(points: ArrayLike<number>, start: number, count: number): boolean {
   if (count < 2) return false;
   const at = (i: number): [number, number, number] => [points[(start + i) * 3]!, points[(start + i) * 3 + 1]!, points[(start + i) * 3 + 2]!];
   const a = at(0);

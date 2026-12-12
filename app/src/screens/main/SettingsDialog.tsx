@@ -1,22 +1,36 @@
-// The settings dialog (every setting lives here and nowhere in the work area). Six areas as a segmented tab bar (display,
-// 3D view, graphics, navigation, sketch, updates), the active one in the URL (`?settings=display|view|graphics|navigation|sketch|updates`). A choice
+// The settings dialog (every setting lives here and nowhere in the work area; the arrangement of the panels is changed in the work area by
+// moving them, and reset only here). Seven areas as a segmented tab bar (display,
+// 3D view, graphics, navigation, sketch, keyboard, updates), the active one in the URL (`?settings=display|lines|view|graphics|navigation|sketch|keys|updates`);
+// the page "Tastatur" (`keys`) is KeysSettings.tsx; the area
+// "Darstellung" has two pages as sub-tabs, "Farbthema" (`display`) and "Linien" (`lines`, LinesSettings.tsx). The dialog has one fixed size for every
+// page (E140), so it does not jump when the page changes; a page that is longer scrolls inside it. A choice
 // applies and is stored the moment it is made; there is no save button, and nothing in the window moves. Colour theme, light or
 // dark and the language have their own stores; the rest goes through the settings store. The start values of the navigation
 // bar (display style, projection, grid, orbit kind) set the state of a new window; the bar itself only switches the open window.
 // The graphics tab is the opposite: its choices apply to the open view at once.
+import { useEffect } from "react";
 import { i18n, useI18n } from "../../i18n/runtime.ts";
-import type { Language } from "../../i18n/types.ts";
+import type { Language, MessageKey } from "../../i18n/types.ts";
 import { settingsStore, useSettings } from "../../prefs/settings-runtime.ts";
+import { resolveSketchColour } from "../../prefs/settings.ts";
 import { themeStore, useTheme } from "../../theme/runtime.ts";
 import { getTheme, themeKeys, type Mode, type ThemeKey } from "../../theme/themes.ts";
+import { Button } from "../../ui/Button.tsx";
+import { cx } from "../../ui/cx.ts";
 import { Dialog } from "../../ui/Dialog.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
+import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
 import { UpdatesSettings } from "../../updates/UpdatesSettings.tsx";
 import type { DisplayStyle, OrbitMode, Projection } from "../../viewport/types.ts";
 import { GraphicsSettingsTab } from "./GraphicsSettings.tsx";
+import { LinesSettings } from "./LinesSettings.tsx";
 import { displayEntries, orbitEntries, projectionEntries } from "./nav-menu-model.ts";
+import { KeysSettings } from "./KeysSettings.tsx";
+import { isDefaultArrangement } from "./panels/panel-layout.ts";
+import { panelLayoutStore } from "./panels/panel-runtime.ts";
+import { usePanelLayout } from "./panels/panel-store.ts";
 import { Row } from "./SettingsRow.tsx";
 import type { SettingsTab } from "./url-state.ts";
 
@@ -32,38 +46,152 @@ function Swatch({ themeKey, mode }: { themeKey: ThemeKey; mode: Mode }) {
   );
 }
 
+/**
+ * "Anordnung zurücksetzen": the browser back on the left at its default width, the palette under the axis navigator. The button can only be
+ * used while something is not at its default place; the line under it says which of the two holds (both texts share one cell, so the row
+ * never changes its height).
+ */
+function PanelLayoutReset() {
+  const { t } = useI18n();
+  const layout = usePanelLayout(panelLayoutStore);
+  const atDefault = isDefaultArrangement(layout);
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <p className="text-[12.5px] leading-[1.4] text-muted">{t("main.settings.panelLayoutHelp")}</p>
+      <Button onClick={() => panelLayoutStore.reset()} disabled={atDefault} icon={<Glyph name="undo" />} data-testid="panel-layout-reset">
+        {t("main.settings.panelLayoutReset")}
+      </Button>
+      <p className="grid text-[12.5px] leading-[1.4] text-muted" data-testid="panel-layout-state" data-default={atDefault ? "" : undefined}>
+        <span className={cx("col-start-1 row-start-1", !atDefault && "invisible")} aria-hidden={atDefault ? undefined : true}>
+          {t("main.settings.panelLayoutIsDefault")}
+        </span>
+        <span className={cx("col-start-1 row-start-1", atDefault && "invisible")} aria-hidden={atDefault ? true : undefined}>
+          {t("main.settings.panelLayoutChanged")}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/** The row the command search asked for (`n` counts the requests, so the same row can be asked for again). */
+export interface SettingsFocus {
+  /** The `testId` of the row. */
+  row: string;
+  n: number;
+}
+
+/** How long a row found by the command search stays marked. */
+const FOUND_MS = 2400;
+
+/**
+ * Brings the row the command search asked for into view and marks it for a moment (the attribute data-found, see SettingsRow.tsx). The dialog and its tab
+ * come onto the page a moment after the request, so the row is looked for on the next frames; a row that does not exist (a tab that shows something else in
+ * this state) is left alone: the dialog is on the right tab anyway.
+ */
+function useFoundRow(focus: SettingsFocus | null): void {
+  useEffect(() => {
+    if (!focus) return;
+    let frame = 0;
+    let timer = 0;
+    let marked: Element | null = null;
+    let tries = 0;
+    const look = () => {
+      const row = document.querySelector(`[data-testid="settings-dialog"] [data-testid="${focus.row}"]`);
+      if (row) {
+        row.scrollIntoView({ block: "center" });
+        row.setAttribute("data-found", "");
+        marked = row;
+        timer = window.setTimeout(() => row.removeAttribute("data-found"), FOUND_MS);
+      } else if (++tries < 30) {
+        frame = requestAnimationFrame(look);
+      }
+    };
+    frame = requestAnimationFrame(look);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      marked?.removeAttribute("data-found");
+    };
+  }, [focus]);
+}
+
+/**
+ * The areas of the tab bar in their order, each with its pages (the first page is the one the area opens on). An area with more than one page shows
+ * them as sub-tabs under the tab bar. A new area or page is one entry here, its label in the catalogue and its value in url-state.ts (settingsTabs).
+ */
+export const SETTINGS_AREAS: readonly { id: string; label: MessageKey; pages: readonly { tab: SettingsTab; label?: MessageKey }[] }[] = [
+  {
+    id: "display",
+    label: "main.settings.tabDisplay",
+    pages: [
+      { tab: "display", label: "main.lines.subTheme" },
+      { tab: "lines", label: "main.lines.subLines" },
+    ],
+  },
+  { id: "view", label: "main.settings.tabView", pages: [{ tab: "view" }] },
+  { id: "graphics", label: "main.settings.tabGraphics", pages: [{ tab: "graphics" }] },
+  { id: "navigation", label: "main.settings.tabNavigation", pages: [{ tab: "navigation" }] },
+  { id: "sketch", label: "main.settings.tabSketch", pages: [{ tab: "sketch" }] },
+  { id: "keys", label: "main.keys.tab", pages: [{ tab: "keys" }] },
+  { id: "updates", label: "main.settings.tabUpdates", pages: [{ tab: "updates" }] },
+];
+
+/** The area a page belongs to. */
+export const areaOf = (tab: SettingsTab) => SETTINGS_AREAS.find((area) => area.pages.some((page) => page.tab === tab)) ?? SETTINGS_AREAS[0]!;
+
 export interface SettingsDialogProps {
   tab: SettingsTab | null;
   onTab: (tab: SettingsTab) => void;
   onClose: () => void;
+  /** A row to bring into view and mark (the command search opened the dialog on its tab). */
+  focusRow?: SettingsFocus | null;
 }
 
-export function SettingsDialog({ tab, onTab, onClose }: SettingsDialogProps) {
+export function SettingsDialog({ tab, onTab, onClose, focusRow = null }: SettingsDialogProps) {
+  useFoundRow(focusRow);
   const { t, language } = useI18n();
   const { theme, mode } = useTheme();
   const settings = useSettings();
   // The dialog keeps showing the last area while it fades out.
   const shown: SettingsTab = tab ?? "display";
 
+  const area = areaOf(shown);
+
   return (
-    <Dialog open={tab !== null} onClose={onClose} title={t("main.settings.title")} showClose size="lg">
-      <div className="pb-1" data-testid="settings-dialog">
-        <Segmented<SettingsTab>
+    <Dialog open={tab !== null} onClose={onClose} title={t("main.settings.title")} showClose size="page">
+      <div className="flex min-h-0 flex-1 flex-col" data-testid="settings-dialog">
+        <Segmented<string>
           tabs
           label={t("main.settings.tabs")}
-          value={shown}
-          onChange={onTab}
-          options={[
-            { value: "display", label: t("main.settings.tabDisplay"), testId: "settings-tab-display" },
-            { value: "view", label: t("main.settings.tabView"), testId: "settings-tab-view" },
-            { value: "graphics", label: t("main.settings.tabGraphics"), testId: "settings-tab-graphics" },
-            { value: "navigation", label: t("main.settings.tabNavigation"), testId: "settings-tab-navigation" },
-            { value: "sketch", label: t("main.settings.tabSketch"), testId: "settings-tab-sketch" },
-            { value: "updates", label: t("main.settings.tabUpdates"), testId: "settings-tab-updates" },
-          ]}
-          className="mb-1"
+          value={area.id}
+          onChange={(id) => {
+            const next = SETTINGS_AREAS.find((a) => a.id === id);
+            if (next) onTab(next.pages[0]!.tab);
+          }}
+          options={SETTINGS_AREAS.map((a) => ({ value: a.id, label: t(a.label), testId: `settings-tab-${a.id}` }))}
+          className="mb-2 self-start"
         />
-        <div role="tabpanel" className="min-h-[330px]">
+        {area.pages.length > 1 ? (
+          <Segmented<SettingsTab>
+            tabs
+            size="sm"
+            label={t(area.label)}
+            value={shown}
+            onChange={onTab}
+            options={area.pages.map((page) => ({ value: page.tab, label: t(page.label ?? area.label), testId: `settings-sub-${page.tab}` }))}
+            className="mb-1 self-start"
+          />
+        ) : null}
+        {shown === "lines" ? (
+          <div role="tabpanel" className="flex min-h-0 flex-1 flex-col pb-4">
+            <LinesSettings focusRow={focusRow} />
+          </div>
+        ) : shown === "keys" ? (
+          <div role="tabpanel" className="flex min-h-0 flex-1 flex-col">
+            <KeysSettings />
+          </div>
+        ) : (
+        <ScrollArea role="tabpanel" className="flex-1" viewportClassName="pb-4" edgeCues>
           {shown === "display" ? (
             <>
               <Row label={t("main.settings.theme")} testId="setting-theme">
@@ -128,6 +256,9 @@ export function SettingsDialog({ tab, onTab, onClose }: SettingsDialogProps) {
                     { value: "xyz", label: t("main.settings.axisXyz"), testId: "axis-xyz" },
                   ]}
                 />
+              </Row>
+              <Row label={t("main.settings.panelLayout")} testId="setting-panel-layout">
+                <PanelLayoutReset />
               </Row>
             </>
           ) : shown === "view" ? (
@@ -269,7 +400,7 @@ export function SettingsDialog({ tab, onTab, onClose }: SettingsDialogProps) {
               <Row label={t("main.settings.sketchColour")} testId="setting-sketch-colour">
                 <Segmented
                   label={t("main.settings.sketchColour")}
-                  value={settings.sketchColour}
+                  value={resolveSketchColour(settings.sketchColour, theme, mode)}
                   onChange={(v) => settingsStore.set("sketchColour", v)}
                   options={[
                     { value: "green", label: t("main.settings.sketchGreen"), testId: "sketch-colour-green" },
@@ -303,7 +434,8 @@ export function SettingsDialog({ tab, onTab, onClose }: SettingsDialogProps) {
               <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.sketchNote")}</p>
             </>
           )}
-        </div>
+        </ScrollArea>
+        )}
       </div>
     </Dialog>
   );

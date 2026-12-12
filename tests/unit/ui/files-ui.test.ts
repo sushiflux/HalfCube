@@ -11,6 +11,7 @@ import { i18n } from "../../../app/src/i18n/runtime.ts";
 const load = async <T>(path: string): Promise<T> => (await import(/* @vite-ignore */ path)) as T;
 const { FileMenu } = await load<{ FileMenu: ComponentType<{ availability: { available: boolean; canSave: boolean }; onRun: (k: string) => void }> }>("../../../app/src/files/FileMenu.tsx");
 const { TitleBar } = await load<{ TitleBar: ComponentType<Record<string, unknown>> }>("../../../app/src/screens/main/TitleBar.tsx");
+const { createSearchStore } = await load<{ createSearchStore: () => unknown }>("../../../app/src/screens/main/search/search-store.ts");
 const { BrowserTree } = await load<{ BrowserTree: ComponentType<Record<string, unknown>> }>("../../../app/src/screens/main/BrowserTree.tsx");
 const { UnitSelect } = await load<{ UnitSelect: ComponentType<{ value: string; onChange: (u: string) => void; disabledReason?: string }> }>("../../../app/src/screens/main/UnitSelect.tsx");
 const { FileDialogs } = await load<{ FileDialogs: ComponentType }>("../../../app/src/files/FileDialogs.tsx");
@@ -33,7 +34,7 @@ describe("the Datei menu button", () => {
 });
 
 describe("the document tab", () => {
-  const props = { arrived: true, canUndo: false, canRedo: false, onUndo: noop, onRedo: noop, onSettings: noop };
+  const props = { arrived: true, canUndo: false, canRedo: false, onUndo: noop, onRedo: noop, onSettings: noop, search: createSearchStore() };
   const render = (extra: Record<string, unknown>) => renderToStaticMarkup(createElement(TitleBar, { ...props, ...extra }));
 
   it("shows the name with the extension muted; a new document is Unbenannt", () => {

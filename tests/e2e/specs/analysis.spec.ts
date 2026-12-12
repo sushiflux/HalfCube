@@ -494,7 +494,7 @@ for (const renderer of renderers) {
         const a = norm(angleOf(p));
         expect(wanted.some((w) => Math.abs(norm(w) - a) < 1e-3 || Math.abs(Math.abs(norm(w) - a) - 2 * Math.PI) < 1e-3)).toBe(true);
       }
-      // A body the engine did not build is refused with its own code (the window words it with the code HC-MAIN-020).
+      // A body the engine did not build is refused with its own code (the window words it as a note without an error code: it asks again with the next model).
       expect(answer.unknown).toBe("unknown_body");
       expect(app.errors).toEqual([]);
     });

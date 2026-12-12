@@ -177,6 +177,7 @@ describe("the answer of the engine", () => {
           mesh: {
             vertexCount: 8,
             triangleCount: 12,
+            origin: { x: 0, y: 0, z: 0 },
             positions: { offset: 0, byteLength: p.positions.byteLength },
             normals: { offset: p.positions.byteLength, byteLength: p.normals.byteLength },
             indices: { offset: p.positions.byteLength + p.normals.byteLength, byteLength: p.indices.byteLength },

@@ -7,6 +7,9 @@
 // A group shows its most used tools (slot.button) as buttons, up to what the 64 px row holds; every other tool of the group is an entry of
 // the menu under the group's name. A group without a tool is not shown. Tools that are planned but not built stay in as disabled entries
 // with their reason.
+import { tipWithKey } from "../../keys/chord-label.ts";
+import { bodyCommandId } from "../../keys/key-commands.ts";
+import { keyLabelOf } from "../../keys/keymap-runtime.ts";
 import { allSteps, type StepDescriptor } from "../../steps/registry.ts";
 import { dialogLockReason } from "./toolbar-dialog.ts";
 import {
@@ -94,7 +97,7 @@ export function toolbarTools(): readonly ToolbarTool[] {
   return register;
 }
 
-/** The tools of a tab as the toolbar draws them now: each tool's words and the state it reports. */
+/** The tools of a tab as the toolbar draws them now: each tool's words, its key from the key map and the state it reports. */
 export function toolViews(tab: ToolbarTab, context: ToolbarContext, tools: readonly ToolbarTool[] = toolbarTools()): ToolView[] {
   return tools
     .filter((tool) => tabOf(tool) === tab)
@@ -117,18 +120,23 @@ export function toolViews(tab: ToolbarTab, context: ToolbarContext, tools: reado
               },
             }
           : own;
+      const label = tool.label(context.t);
+      // Only tools of the body tab are commands of the key map (the sketch tab's tools have their keys from the sketch tool register).
+      const key = tabOf(tool) === "body" ? keyLabelOf(bodyCommandId(tool.id)) : "";
+      const tip = tool.tip?.(context.t);
       return {
         id: tool.id,
         testId: `tool-${tool.id}`,
         glyph: tool.glyph,
-        label: tool.label(context.t),
-        tip: tool.tip?.(context.t),
+        label,
+        tip: key === "" ? tip : tipWithKey(context.t, tip ?? label, key),
         variant: tool.variant ?? "tool",
         compact: false,
         group: tool.group,
         rank: tool.rank,
         button: tool.button === true,
         repeatable: tool.repeatable,
+        ...(key !== "" ? { key } : {}),
         state,
       };
     });

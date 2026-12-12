@@ -9,10 +9,10 @@ import { join } from "node:path";
 import type { CDPSession, Locator, Page } from "@playwright/test";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
-import { resizeWindow } from "./electron-app.ts";
 import { expect, type AppUnderTest } from "./fixtures.ts";
 import { settleMotion } from "./layout.ts";
 import { repoRoot } from "./paths.ts";
+import { dialogSettings } from "./settings.ts";
 
 export const languages = ["de", "en"] as const;
 export type Lang = (typeof languages)[number];
@@ -47,25 +47,6 @@ export type Target = Locator | Point;
 
 // ---- the window ---------------------------------------------------------------------------------------------------------------
 
-const settingsInstalled = new WeakSet<Page>();
-
-/**
- * What the program does before each page: stores the settings the address names in `e2e-set=key:value;key:value` (a setting key of
- * app/src/prefs/settings.ts, for example `updateCheck:manual` or `sketchFill:fill`) in the local storage as the settings dialog would.
- * The page is shared by the tests of a worker and an init script cannot be removed again, so it only acts on an address that asks for it.
- */
-export async function installSettings(page: Page): Promise<void> {
-  if (settingsInstalled.has(page)) return;
-  settingsInstalled.add(page);
-  await page.addInitScript(() => {
-    const wanted = /[?&]e2e-set=([^&]*)/.exec(location.search)?.[1];
-    if (!wanted) return;
-    for (const pair of decodeURIComponent(wanted).split(";")) {
-      const at = pair.indexOf(":");
-      if (at > 0) localStorage.setItem(`halfcube.settings.${pair.slice(0, at)}`, pair.slice(at + 1));
-    }
-  });
-}
 
 export interface OpenOptions {
   /** The update-check setting: "manual" (default, automatic checks off) or "start". */
@@ -86,28 +67,11 @@ export interface OpenOptions {
  */
 export async function openMain(app: AppUnderTest, cdp: CDPSession, lang: Lang, search: string, options: OpenOptions = {}): Promise<void> {
   const { page } = app;
-  await installSettings(page);
-  const settings = { updateCheck: options.check ?? "manual", ...options.set };
-  const set = Object.entries(settings)
-    .map(([k, v]) => `${k}:${v}`)
-    .join(";");
-  const url = `?screen=main&lang=${lang}&theme=praezision&mode=${options.mode ?? "light"}&updates-look=windows&e2e-set=${encodeURIComponent(set)}${search === "" ? "" : `&${search}`}`;
-  if (options.doc === undefined) {
-    await app.open(url);
-  } else {
-    // The same start as app.open, with the document placed in the session storage before the page loads.
-    await app.leave();
-    await page.evaluate(
-      ([key, text]) => {
-        localStorage.clear();
-        sessionStorage.clear();
-        sessionStorage.setItem(key!, text!);
-      },
-      [SESSION_KEY, options.doc],
-    );
-    await resizeWindow(app.electron, 1440, 900);
-    await page.goto(app.url(`/index.html${url}`));
-  }
+  // The settings of the figure go into the program's settings file before the page loads, as the settings dialog would store them; the
+  // document (if any) into the session storage.
+  const settings = dialogSettings({ updateCheck: options.check ?? "manual", ...options.set });
+  const url = `?screen=main&lang=${lang}&theme=praezision&mode=${options.mode ?? "light"}&updates-look=windows${search === "" ? "" : `&${search}`}`;
+  await app.open(url, settings, options.doc === undefined ? {} : { [SESSION_KEY]: options.doc });
   await cdp.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 2, mobile: false });
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("status-early")).toBeVisible({ timeout: 30_000 });

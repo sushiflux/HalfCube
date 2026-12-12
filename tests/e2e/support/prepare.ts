@@ -15,7 +15,9 @@ export async function prepare(): Promise<void> {
   const channel = process.env.HALFCUBE_CHANNEL;
   process.env.HALFCUBE_CHANNEL = "dev";
   try {
-    await build({ configFile: join(repoRoot, "vite.config.ts"), logLevel: "warn", build: { outDir: webDir, emptyOutDir: true } });
+    // HALFCUBE_E2E_NO_MINIFY=1 keeps the names of the UI bundle (CPU profiles of the performance test, viewport-perf.spec.ts).
+    const minify = process.env.HALFCUBE_E2E_NO_MINIFY === "1" ? { minify: false } : {};
+    await build({ configFile: join(repoRoot, "vite.config.ts"), logLevel: "warn", build: { outDir: webDir, emptyOutDir: true, ...minify } });
     await build({ configFile: join(repoRoot, "vite.desktop.config.ts"), logLevel: "warn", build: { outDir: desktopDir, emptyOutDir: true } });
     await build({
       configFile: false,

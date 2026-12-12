@@ -8,6 +8,7 @@
 import { planeToWorld } from "./geometry.ts";
 import type { Vec3 } from "./math.ts";
 import type { PlaneFrame } from "./types.ts";
+import { xyzFrom, type XyzArray } from "./render-origin.ts";
 
 /** One curve of a comb: its samples in order from start to end. */
 export interface CombRun {
@@ -24,8 +25,9 @@ export interface CombRun {
 
 /** The segments of a comb in the layout of the line layers: x0 y0 z0 x1 y1 z1 per segment. `envelope` is null when it is not asked for. */
 export interface CombSegments {
-  teeth: Float32Array;
-  envelope: Float32Array | null;
+  /** World mm, float64 far from the origin (render-origin.ts XyzArray). */
+  teeth: XyzArray;
+  envelope: XyzArray | null;
 }
 
 /** The signed reach of a tooth along the direction to the centre: positive towards the centre (inside), negative away from it (outside). */
@@ -48,7 +50,7 @@ export function combSegments(runs: readonly CombRun[], lengthScale: number, side
       }
     }
   }
-  return { teeth: Float32Array.from(teeth), envelope: envelope ? Float32Array.from(edge) : null };
+  return { teeth: xyzFrom(teeth), envelope: envelope ? xyzFrom(edge) : null };
 }
 
 /** One sample of a comb in a sketch plane (the curvature-comb.ts samples): sketch millimetres. */

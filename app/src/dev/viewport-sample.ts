@@ -3,6 +3,7 @@
 // Built the way the engine will deliver bodies: typed arrays, per-triangle face ids, edge polylines with edge ids.
 import type { LineKind } from "../viewport/style.ts";
 import type { BodyData, PlaneFrame, PreviewData, ProfileData, SketchData, SketchEntity } from "../viewport/types.ts";
+import { xyzFrom, type XyzArray } from "../viewport/render-origin.ts";
 
 type V3 = readonly [number, number, number];
 
@@ -305,18 +306,18 @@ export function prismBody(id: string, plane: PlaneFrame, triangles: Float32Array
 
 // --- precision, depth and transparency (roadmap 1.2) ----------------------------------------------------------------
 
-const shiftXyz = (p: Float32Array, d: V3): Float32Array => {
-  const out = new Float32Array(p.length);
-  // In 64-bit, then once to float32: coordinates that are whole millimetres stay exact far out (to 2^24 mm).
+const shiftXyz = (p: ArrayLike<number>, d: V3): XyzArray => {
+  const out = new Float64Array(p.length);
   for (let i = 0; i + 2 < p.length; i += 3) {
     out[i] = p[i]! + d[0];
     out[i + 1] = p[i + 1]! + d[1];
     out[i + 2] = p[i + 2]! + d[2];
   }
-  return out;
+  // In 64-bit, kept 64-bit beyond FLOAT32_EXACT_MM: what the application holds for a part the engine sends relative to an origin near it.
+  return xyzFrom(out);
 };
 
-/** A body moved by `d` (mm): what the engine delivers for a part placed far from the origin (float32 world coordinates). */
+/** A body moved by `d` (mm): what the application holds for a part placed far from the origin (64-bit model coordinates, render-origin.ts). */
 export function offsetBody(b: BodyData, d: V3): BodyData {
   const moved: BodyData = { ...b, positions: shiftXyz(b.positions, d) };
   if (b.edges) moved.edges = { ...b.edges, positions: shiftXyz(b.edges.positions, d) };
@@ -346,4 +347,73 @@ export function coplanarScene(colourA: string, colourB: string): DemoScene {
   const b = { ...boxBody("b", [20, 0, 0], [60, 20, 10]), color: colourB };
   const onTop: SketchData = { id: "on-top", plane: { origin: [0, 0, 10], xAxis: [1, 0, 0], yAxis: [0, 1, 0] }, entities: [{ id: 0, kind: "sketchFull", geometry: { type: "line", a: [5, 10], b: [55, 10] } }] };
   return { bodies: [a, b], sketches: [onTop], preview: {} };
+}
+
+// --- the reference scenes of the performance long test (roadmap 1.4) ------------------------------------------------
+
+/** A fixed palette of component colours (sRGB): one per component of the reference scene. */
+const REFERENCE_COLOURS = ["#c0392b", "#2e86c1", "#27ae60", "#d68910", "#8e44ad", "#16a085", "#7f8c8d", "#e67e22", "#2c3e50", "#a93226", "#1abc9c", "#b7950b"] as const;
+
+/** The look of a body of the reference scene: its component's colour, and for some bodies one face in another colour (a second material). */
+export interface ReferenceLook {
+  body: { color: string; metalness: number; roughness: number };
+  faces: ReadonlyMap<number, { color: string; metalness: number; roughness: number }>;
+}
+
+export interface ReferenceScene extends DemoScene {
+  /** Body id → its look (what the program sends for components with a colour of their own, setBodyLooks). */
+  looks: ReadonlyMap<string, ReferenceLook>;
+  /** Triangles and silhouette-bearing bodies, for the report. */
+  triangles: number;
+  components: number;
+}
+
+/**
+ * The reference scenes of the performance long test (viewport-perf.spec.ts), always the same: 12 components of 8 bodies each on a 4 x 3
+ * grid, boxes with B-rep edges, cylinders and tori whose curved faces have silhouettes, every component in its own colour (setBodyLooks),
+ * the box of every component with a top face in a second colour, two translucent bodies, and the sketches of every line kind. "heavy" adds
+ * two tori of 500 000 triangles each beside the grid (large meshes from the engine or an imported file).
+ */
+export function referenceScene(heavy: boolean): ReferenceScene {
+  const bodies: BodyData[] = [];
+  const looks = new Map<string, ReferenceLook>();
+  const pitch = 150;
+  const components = 12;
+  for (let k = 0; k < components; k++) {
+    const ox = (k % 4) * pitch - 1.5 * pitch, oy = Math.floor(k / 4) * pitch - pitch;
+    const colour = REFERENCE_COLOURS[k]!;
+    const parts: BodyData[] = [
+      boxBody(`c${k}-box`, [ox - 60, oy - 60, 0], [ox - 20, oy - 20, 25]),
+      cylinderBody(`c${k}-cyl`, [ox, oy - 40], 16, 0, 40, 64),
+      torusBody(`c${k}-torus`, [ox + 40, oy - 40, 14], 18, 7, 64, 32),
+      cylinderBody(`c${k}-shaft`, [ox - 40, oy + 5], 8, 0, 70, 128),
+      boxBody(`c${k}-plate`, [ox - 15, oy - 10, 0], [ox + 60, oy + 10, 6]),
+      torusBody(`c${k}-ring`, [ox + 10, oy + 40, 12], 22, 6, 96, 48),
+      cylinderBody(`c${k}-boss`, [ox + 45, oy + 40], 10, 0, 30, 96),
+      boxBody(`c${k}-block`, [ox - 60, oy + 30, 0], [ox - 30, oy + 60, 35]),
+    ];
+    parts.forEach((p, i) => {
+      p.component = `c${k}`;
+      // Two translucent bodies: their order is sorted by depth every frame.
+      if ((k === 3 && i === 1) || (k === 8 && i === 2)) p.opacity = 0.5;
+      bodies.push(p);
+      const faces = new Map<number, ReferenceLook["body"]>();
+      if (i === 0) faces.set(1, { color: REFERENCE_COLOURS[(k + 5) % components]!, metalness: 0.6, roughness: 0.35 });
+      looks.set(p.id, { body: { color: colour, metalness: 0, roughness: 0.5 }, faces });
+    });
+  }
+  if (heavy) {
+    bodies.push(torusBody("heavy-a", [0, -pitch * 1.9, 30], 60, 22, 500, 500), torusBody("heavy-b", [0, pitch * 1.9, 30], 60, 22, 500, 500));
+  }
+  const base = demoScene();
+  // The sketches of every line kind, beside the grid.
+  const sketches = base.sketches.map((s, i) => ({ ...s, plane: { ...s.plane, origin: [pitch * 2.6, -60 + i * 90, 0] as V3 } }));
+  return { bodies, sketches, preview: {}, looks, triangles: bodies.reduce((n, b) => n + b.indices.length / 3, 0), components };
+}
+
+/** A copy of a body with new arrays of the same numbers: what the engine sends after a rebuild (the viewport cannot keep the old buffers). */
+export function freshBody(b: BodyData): BodyData {
+  const copy: BodyData = { ...b, positions: b.positions.slice(), normals: b.normals.slice(), indices: b.indices.slice(), faceIds: b.faceIds.slice() };
+  if (b.edges) copy.edges = { positions: b.edges.positions.slice(), offsets: b.edges.offsets.slice(), ids: b.edges.ids.slice() };
+  return copy;
 }

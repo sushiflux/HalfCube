@@ -9,7 +9,12 @@ describe("sketchOpenFailure", () => {
 
   it("keeps HC-MAIN-002 for every failure that is no refusal", () => {
     const { t } = makeState("de");
-    expect(sketchOpenFailure(t, error, { error: "x" })).toEqual({ title: "Skizze konnte nicht geöffnet werden", code: "HC-MAIN-002", error });
+    const shown = sketchOpenFailure(t, error, { error: "x" });
+    expect(shown).toMatchObject({ title: "Skizze konnte nicht geöffnet werden", code: "HC-MAIN-002", error });
+    // It says what happened and what to do, not only the command's technical line.
+    expect(shown.text).toContain("Die Skizze wurde nicht geöffnet, das Dokument ist unverändert.");
+    expect(shown.text).toContain("öffne die Skizze mit Doppelklick in der Zeitleiste erneut");
+    expect(sketchOpenFailure(makeState("en").t, error, undefined).text).toContain("open the sketch again with a double-click in the timeline");
     expect(sketchOpenFailure(t, error, undefined)).toMatchObject({ code: "HC-MAIN-002" });
     expect(sketchOpenFailure(t, error, { refused: false })).toMatchObject({ code: "HC-MAIN-002" });
   });

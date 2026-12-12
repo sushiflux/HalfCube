@@ -4,6 +4,7 @@ import { EngineClient, type EngineClientOptions } from "../../../../app/src/engi
 import type { EngineMessage } from "../../../../app/src/engine/generated/protocol.ts";
 import type { EngineTransport, ExitInfo } from "../../../../app/src/engine/transport.ts";
 import { NativeTransport } from "../../../../desktop/src/native-transport.ts";
+import { launcherFor } from "./builds.ts";
 import { commandProblems, engineMessageProblems } from "./schema.ts";
 
 export type EngineKind = "native";
@@ -14,8 +15,10 @@ export interface EngineLocation {
   path: string;
 }
 
+/** The native transport for a build, through its sandbox launcher when it has one (as the desktop starts it). */
 export function transportFor(where: EngineLocation): EngineTransport {
-  return new NativeTransport({ exe: where.path });
+  const launcher = launcherFor(where.path);
+  return new NativeTransport({ exe: where.path, ...(launcher ? { launcher } : {}) });
 }
 
 export interface TestEngine {

@@ -6,6 +6,7 @@
 //
 // The page never names a path: after a dialog it gets an opaque token, and the token table is kept per web contents, so
 // a token from one window means nothing in another.
+import { randomBytes } from "node:crypto";
 import { basename, dirname, extname, join } from "node:path";
 import {
   MESH_FILE_FORMATS,
@@ -20,6 +21,7 @@ import {
   type MeshOpenRequest,
   type MeshOpenResult,
 } from "../../../app/src/files/types.ts";
+import { isOwnerMark, ownerMark, sameMark } from "./lock-owner.ts";
 
 /** What the service needs to know about a file. `readOnly` is the read-only attribute (no write bit in the mode). */
 export interface FileInfo {
@@ -79,6 +81,11 @@ export interface FileServiceOptions {
   system: SystemPort;
   /** Written into the lock file, e.g. "HalfCube". */
   appName: string;
+  /**
+   * The secret behind the owner mark of the lock files (lock-owner.ts), read when the first lock is made. The program
+   * passes the key of the user data folder (lock-key); without it a key for the lifetime of this service is used.
+   */
+  lockKey?: () => Uint8Array;
   /** Largest file the engine opens; bigger files are refused before they are read. */
   maxFileBytes: number;
   /** Largest mesh file the engine reads; bigger files are refused before they are read. */
@@ -110,13 +117,17 @@ export interface SaveRequest {
   labels?: DialogLabels;
 }
 
-interface LockRecord {
-  user: string;
-  host: string;
-  pid: number;
-  since: string;
-  app: string;
-}
+/**
+ * The content of a lock file. Format 2 (written since 2026-12) names nobody: `owner` is the owner mark (lock-owner.ts).
+ * Format 1 (written before) carries the user and computer name in plain text; it is still read, so a lock of an older
+ * HalfCube version keeps warning, and still shows the names it carries.
+ *
+ *   format 2: {"v":2,"app":"HalfCube","pid":4242,"since":"2026-12-12T08:00:00.000Z","owner":"<43 characters>"}
+ *   format 1: {"user":"anna","host":"PC-ANNA","pid":4242,"since":"2026-11-26T08:00:00.000Z","app":"HalfCube"}
+ */
+type LockRecord =
+  | { v: 2; app: string; pid: number; since: string; owner: string }
+  | { v: 1; app: string; pid: number; since: string; user: string; host: string };
 
 interface Entry {
   path: string;
@@ -195,21 +206,32 @@ function parseLockRecord(bytes: Uint8Array): LockRecord | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
   const text = (x: unknown): x is string => typeof x === "string" && x.length <= 256;
-  if (!text(v.user) || !text(v.host) || !text(v.since) || !text(v.app) || typeof v.pid !== "number" || !Number.isInteger(v.pid)) return null;
-  return { user: v.user, host: v.host, pid: v.pid, since: v.since, app: v.app };
+  if (!text(v.since) || !text(v.app) || typeof v.pid !== "number" || !Number.isInteger(v.pid)) return null;
+  if (v.v === 2) return isOwnerMark(v.owner) ? { v: 2, app: v.app, pid: v.pid, since: v.since, owner: v.owner } : null;
+  // A later format this version does not know: a lock all the same, of nobody it can name.
+  if (typeof v.v === "number") return null;
+  if (!text(v.user) || !text(v.host)) return null;
+  return { v: 1, app: v.app, pid: v.pid, since: v.since, user: v.user, host: v.host };
+}
+
+function serializeLockRecord(record: LockRecord): string {
+  // Fixed key order, so the file reads the same every time (and tests can compare it).
+  return record.v === 2
+    ? JSON.stringify({ v: 2, app: record.app, pid: record.pid, since: record.since, owner: record.owner })
+    : JSON.stringify({ user: record.user, host: record.host, pid: record.pid, since: record.since, app: record.app });
 }
 
 function sameRecord(a: LockRecord, b: LockRecord): boolean {
-  return a.pid === b.pid && a.host === b.host && a.user === b.user && a.since === b.since;
-}
-
-function holderOf(record: LockRecord | null): LockHolder {
-  return record === null ? { user: null, host: null, since: null } : { user: record.user, host: record.host, since: record.since };
+  if (a.pid !== b.pid || a.since !== b.since) return false;
+  if (a.v === 2 && b.v === 2) return sameMark(a.owner, b.owner);
+  if (a.v === 1 && b.v === 1) return a.host === b.host && a.user === b.user;
+  return false;
 }
 
 export class FileService {
   private readonly tables = new Map<number, Map<string, Entry>>();
   private readonly heldLocks = new Map<string, HeldLock>();
+  private key: Uint8Array | null = null;
   /**
    * Locks whose last hold is gone but whose file is still being removed asynchronously. The program can end in
    * between (closing the last window quits it), so releaseAllSync removes these too.
@@ -265,7 +287,8 @@ export class FileService {
   private async readLock(lockPath: string): Promise<{ kind: "gone" } | { kind: "unreadable" } | { kind: "ok"; record: LockRecord }> {
     let bytes: Uint8Array;
     try {
-      bytes = await this.options.fs.readFile(lockPath);
+      // Bounded: a lock file planted on a shared folder can be of any size; one byte over the limit is enough to refuse it.
+      bytes = await this.options.fs.readFile(lockPath, MAX_LOCK_BYTES + 1);
     } catch (error) {
       return errorCode(error) === "ENOENT" ? { kind: "gone" } : { kind: "unreadable" };
     }
@@ -273,16 +296,36 @@ export class FileService {
     return record ? { kind: "ok", record } : { kind: "unreadable" };
   }
 
+  /** The secret of the owner marks, read once (FileServiceOptions.lockKey). */
+  private lockKey(): Uint8Array {
+    this.key ??= this.options.lockKey?.() ?? new Uint8Array(randomBytes(32));
+    return this.key;
+  }
+
+  /** Whether a lock was made by this very user on this very computer (any process of it, this one included). */
+  private isOwn(record: LockRecord): boolean {
+    const { system } = this.options;
+    if (record.app !== this.options.appName) return false;
+    if (record.v === 1) return record.host.toLowerCase() === system.hostName().toLowerCase() && record.user === system.userName();
+    const mine = ownerMark(this.lockKey(), { user: system.userName(), host: system.hostName(), pid: record.pid, since: record.since });
+    return sameMark(mine, record.owner);
+  }
+
   /** A lock of this very user on this very computer whose process is gone: left behind by a crash. */
   private isOwnStale(record: LockRecord): boolean {
     const { system } = this.options;
-    return (
-      record.app === this.options.appName &&
-      record.host.toLowerCase() === system.hostName().toLowerCase() &&
-      record.user === system.userName() &&
-      record.pid !== system.pid() &&
-      !system.isProcessRunning(record.pid)
-    );
+    return this.isOwn(record) && record.pid !== system.pid() && !system.isProcessRunning(record.pid);
+  }
+
+  /**
+   * What the page may show about the holder of a lock. A format 2 lock names nobody: it is either this user's own (another
+   * HalfCube of this user on this computer still has it open) or someone else's (another user, or another computer).
+   * A format 1 lock shows the names it carries, as before.
+   */
+  private holderOf(record: LockRecord | null): LockHolder {
+    if (record === null) return { who: "unknown", user: null, host: null, since: null };
+    if (record.v === 1) return { who: "named", user: record.user, host: record.host, since: record.since };
+    return { who: this.isOwn(record) ? "self" : "other", user: null, host: null, since: record.since };
   }
 
   /**
@@ -323,13 +366,10 @@ export class FileService {
       already.count += 1;
       return { kind: "held" };
     }
-    const record: LockRecord = {
-      user: system.userName(),
-      host: system.hostName(),
-      pid: system.pid(),
-      since: system.now().toISOString(),
-      app: this.options.appName,
-    };
+    const pid = system.pid();
+    const since = system.now().toISOString();
+    const owner = ownerMark(this.lockKey(), { user: system.userName(), host: system.hostName(), pid, since });
+    const record: LockRecord = { v: 2, app: this.options.appName, pid, since, owner };
     for (let attempt = 0; attempt < LOCK_ATTEMPTS; attempt++) {
       let file: WritableFile;
       try {
@@ -342,7 +382,7 @@ export class FileService {
         const existing = await this.readLock(lockPath);
         if (existing.kind === "gone") continue; // removed in the meantime: try again
         const stale = existing.kind === "ok" && this.isOwnStale(existing.record);
-        if (!stale && !force) return { kind: "foreign", holder: holderOf(existing.kind === "ok" ? existing.record : null) };
+        if (!stale && !force) return { kind: "foreign", holder: this.holderOf(existing.kind === "ok" ? existing.record : null) };
         log(stale ? "Eigene alte Sperrdatei wird übernommen." : "Fremde Sperrdatei wird auf Wunsch übernommen.");
         // The hidden attribute stops an overwrite on Windows, so the old file goes first.
         try {
@@ -357,7 +397,7 @@ export class FileService {
       }
       try {
         try {
-          await file.writeFile(new TextEncoder().encode(JSON.stringify(record)));
+          await file.writeFile(new TextEncoder().encode(serializeLockRecord(record)));
         } finally {
           await file.close();
         }
@@ -389,7 +429,7 @@ export class FileService {
     this.heldLocks.delete(lockPath);
     this.releasingLocks.set(lockPath, held.record);
     try {
-      const current = parseLockRecord(await this.options.fs.readFile(lockPath));
+      const current = parseLockRecord(await this.options.fs.readFile(lockPath, MAX_LOCK_BYTES + 1));
       // Someone may have taken the lock over from us ("Trotzdem öffnen"); then the file is not ours to remove.
       if (current && sameRecord(current, held.record)) await this.options.fs.unlink(lockPath);
     } catch (error) {

@@ -2,7 +2,7 @@ import { useId, type ReactNode, type RefObject } from "react";
 import { useT } from "../i18n/runtime.ts";
 import { IconButton } from "./Button.tsx";
 import { cx } from "./cx.ts";
-import { IconClose } from "./icons.tsx";
+import { Glyph } from "./Glyph.tsx";
 import { Modal } from "./Modal.tsx";
 import { ScrollArea } from "./ScrollArea.tsx";
 
@@ -16,14 +16,26 @@ export interface DialogProps {
   /** Shows a close button in the header. Dialogs that ask a question leave it out and use their buttons. */
   showClose?: boolean;
   role?: "dialog" | "alertdialog";
-  size?: "sm" | "md" | "wide" | "lg" | "xl";
+  /**
+   * The width. "page": one fixed size (about 1000 x 800, smaller only when the window is smaller) for a dialog with pages that must not jump when
+   * the page changes (the settings dialog); its body does not scroll as a whole, the content fills the height and scrolls its own parts.
+   */
+  size?: "sm" | "md" | "wide" | "lg" | "xl" | "page";
   initialFocus?: RefObject<HTMLElement | null>;
   closeOnBackdrop?: boolean;
   /** Text the dialog is about, for screen readers (alertdialog). */
   describedById?: string;
 }
 
-const widths = { sm: "w-[420px]", md: "w-[520px]", wide: "w-[600px]", lg: "w-[680px]", xl: "w-[980px]" } as const;
+const widths = {
+  sm: "w-[420px]",
+  md: "w-[520px]",
+  wide: "w-[600px]",
+  lg: "w-[680px]",
+  xl: "w-[980px]",
+  // The panel stands 5 vh (at most 40 px) from the top (Modal "compact"), so the same room is kept below it.
+  page: "w-[min(1000px,calc(100vw-32px))] h-[min(800px,calc(100vh-min(10vh,80px)))]",
+} as const;
 
 /** The one dialog of the app: own overlay, title, scrolling body, footer. Never window.confirm/alert/prompt. */
 export function Dialog({
@@ -50,6 +62,7 @@ export function Dialog({
       aria-describedby={describedById}
       initialFocus={initialFocus}
       closeOnBackdrop={closeOnBackdrop}
+      top={size === "page" ? "compact" : "default"}
       className={cx("flex flex-col rounded-card border border-line bg-surface text-fg shadow-dialog", widths[size])}
     >
       <div className="flex items-start gap-3 px-5 pt-4 pb-1">
@@ -58,13 +71,17 @@ export function Dialog({
         </h2>
         {showClose ? (
           <IconButton label={t("common.close")} onClick={onClose} className="-mt-1 -mr-2">
-            <IconClose />
+            <Glyph name="close" strokeWidth={1.6} />
           </IconButton>
         ) : null}
       </div>
-      <ScrollArea className="px-5 py-2" viewportClassName={cx("text-sm leading-relaxed", size === "xl" ? "max-h-[min(66vh,600px)]" : "max-h-[min(60vh,480px)]")}>
-        {children}
-      </ScrollArea>
+      {size === "page" ? (
+        <div className="flex min-h-0 flex-1 flex-col px-5 pt-2 text-sm leading-relaxed">{children}</div>
+      ) : (
+        <ScrollArea className="px-5 py-2" viewportClassName={cx("text-sm leading-relaxed", size === "xl" ? "max-h-[min(66vh,600px)]" : "max-h-[min(60vh,480px)]")}>
+          {children}
+        </ScrollArea>
+      )}
       {footer ? <div className="flex flex-wrap items-center justify-end gap-2 px-5 pt-3 pb-4">{footer}</div> : <div className="h-3" />}
     </Modal>
   );

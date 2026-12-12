@@ -19,7 +19,8 @@ import { Button } from "../../ui/Button.tsx";
 import { CopyButton } from "../../ui/CopyButton.tsx";
 import { cx } from "../../ui/cx.ts";
 import { Dialog } from "../../ui/Dialog.tsx";
-import { IconAlert, IconCheck, IconClose, IconCopyPlus, IconInfo, IconPlus, IconStar, IconTrash } from "../../ui/icons.tsx";
+import { IconAlert, IconCopyPlus, IconStar, IconTrash } from "../../ui/icons.tsx";
+import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { SearchField } from "../../ui/SearchField.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
@@ -410,7 +411,7 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
               data-testid="param-create"
               className="inline-grid size-8 cursor-pointer place-items-center rounded-ctl text-[18px] text-create hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
             >
-              <IconCheck />
+              <Glyph name="check" />
             </button>
           </Tip>
           <Tip label={t("main.parameters.cancelNew")} fixed>
@@ -421,7 +422,7 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
               data-testid="param-cancel-new"
               className="inline-grid size-8 cursor-pointer place-items-center rounded-ctl text-[16px] text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             >
-              <IconClose />
+              <Glyph name="close" strokeWidth={1.6} />
             </button>
           </Tip>
         </div>
@@ -459,7 +460,7 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
   if (addRow) body.splice(userCount, 0, addRow);
   if (body.length === 0) body.push(empty);
 
-  const noteIcon = message.kind === "error" ? <IconAlert /> : <IconInfo />;
+  const noteIcon = message.kind === "error" ? <IconAlert /> : <Glyph name="info" strokeWidth={1.8} />;
   return (
     <div data-testid="parameters-dialog">
       <div className="flex items-center gap-3 pb-2.5">
@@ -480,7 +481,7 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
         />
         <SearchField className="min-w-[120px] flex-1" value={query} onChange={actions.onQuery} label={t("main.parameters.searchLabel")} clearLabel={t("main.parameters.searchClear")} testId="param-search" />
         <div role="toolbar" aria-label={t("main.parameters.actionsLabel")} className="flex flex-none items-center gap-0.5">
-          <ActionButton label={t("main.parameters.add")} icon={<IconPlus />} onClick={actions.onStartNew} off={adding !== null} tone="text-create" testId="param-add" />
+          <ActionButton label={t("main.parameters.add")} icon={<Glyph name="plus" strokeWidth={1.8} />} onClick={actions.onStartNew} off={adding !== null} tone="text-create" testId="param-add" />
           <ActionButton
             label={canAct ? t("main.parameters.copyOf", { name: selected.name }) : t("main.parameters.copyOff")}
             icon={<IconCopyPlus />}

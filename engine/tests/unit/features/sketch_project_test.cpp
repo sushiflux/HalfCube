@@ -424,12 +424,21 @@ TEST_CASE("sketch projection through model.sync: a lost source, an empty project
     CHECK(ru.header["type"] == "error");
     CHECK(ru.header["code"] == "bad_document");
     CHECK(ru.header["message"].get<std::string>().find("names the body \"b9\", which no earlier step of the timeline creates") != std::string::npos);
-    // A change of the body before the sketch is worked out again.
+    // A change of the body before the sketch that leaves the projection as it was (the top edge seen from above) keys the sketch as
+    // before: the step cache still holds that result and takes it.
     Json taller = base;
     stepOf(taller, "f2")["distance"] = mm(12);
     const Reply rt = c.sync(taller);
-    CHECK_FALSE(stepResult(rt, "f3").value("cached", false));
+    CHECK(stepResult(rt, "f3").value("cached", false));
     CHECK(stateOf(rt, "f3") == "ok");
+    CHECK(stepResult(rt, "f3")["projected"] == stepResult(first, "f3")["projected"]);
+    // A change of the body that moves the projected edge is worked out again.
+    Json wider = base;
+    stepOf(wider, "f1")["sketch"] = rectangle(70, 40);
+    const Reply rw = c.sync(wider);
+    CHECK_FALSE(stepResult(rw, "f3").value("cached", false));
+    CHECK(stateOf(rw, "f3") == "ok");
+    CHECK(stepResult(rw, "f3")["projected"] != stepResult(first, "f3")["projected"]);
 }
 
 TEST_CASE("sketch projection: sketch.solve takes projected ellipses and splines as fixed curves that bound regions") {

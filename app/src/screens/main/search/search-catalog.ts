@@ -1,0 +1,167 @@
+// What the command search can find, built from what the window already has (roadmap 1.3, E139). Nothing here is a list of its own that could drift from the
+// program:
+//   - the commands are the tools of the toolbar, read from the same register the toolbar draws (toolViews: name, icon, group, key, the reason a tool cannot be
+//     used now and the call that starts it like a click on its button does), and the sketch tools of the sketch toolbar (the sketch tool register: name, icon,
+//     group, key); a sketch tool outside a sketch is greyed with the reason, a tool of the body tab inside a sketch the same;
+//   - the menu entries are the entries of the Datei menu (files/menu-model.ts) with the file commands of the command registry behind them, plus undo and redo of
+//     the title bar;
+//   - the settings are the rows of the settings dialog (settings-index.ts).
+// No object of the document is in the list (no sketch, body or step). Pure: the window gives plain values and functions, tested in Node.
+import type { Translate } from "../../../i18n/core.ts";
+import { FILE_MENU, type FileCommandKey } from "../../../files/menu-model.ts";
+import { drawTools } from "../../sketch/draw-registry.ts";
+import type { ToolId } from "../../sketch/tool.ts";
+import { sketchToolKeyLabel } from "../../sketch/tools.ts";
+import type { MessageKey } from "../../../i18n/types.ts";
+import type { GlyphName } from "../../../ui/glyph-data.ts";
+import { TAB_GROUPS, type ToolbarGroupId, type ToolbarTab, type ToolView } from "../toolbar-types.ts";
+import { SETTINGS_GLYPH, SETTINGS_INDEX, SETTINGS_TAB_LABEL, targetOf, type SettingsTarget } from "./settings-index.ts";
+import type { Point, SearchEntry } from "./search-model.ts";
+
+/** The icon of each entry of the Datei menu (the menu itself shows none). */
+const MENU_GLYPH: Record<FileCommandKey, GlyphName> = { new: "document", open: "folder", save: "deviceFloppy", saveAs: "deviceFloppy", export: "fileExport" };
+
+/** The separator of a place: "Körper › Ändern". */
+export const WHERE_SEPARATOR = " › ";
+
+export interface CatalogInput {
+  t: Translate;
+  /** A sketch is open. */
+  inSketch: boolean;
+  /** The tools of the body tab (toolViews("body", ...)). */
+  bodyViews: readonly ToolView[];
+  /** The tools of the register that belong to the sketch tab (toolViews("sketch", ...)): the entries of its groups that are no sketch tools. */
+  sketchViews: readonly ToolView[];
+  /** The open sketch's tools; null when no sketch is open or it is not ready. */
+  session: { setTool: (id: ToolId) => void } | null;
+  /** Where a tool that opens a menu under its button opens it: a rectangle at the point the search stood. */
+  anchorAt: (at: Point) => DOMRect;
+  menu: {
+    /** The file service exists (the desktop program with a running engine session). */
+    files: boolean;
+    /** "Speichern" has something to do. */
+    canSave: boolean;
+    run: (key: FileCommandKey) => void;
+    canUndo: boolean;
+    canRedo: boolean;
+    /** Why undo / redo are not possible although something could be there (a sketch or a running function holds the history); null: no special reason. */
+    undoReason: string | null;
+    redoReason: string | null;
+    undo: () => void;
+    redo: () => void;
+  };
+  /** Opens the settings dialog on the row's tab and brings the row into view. */
+  openSettings: (target: SettingsTarget) => void;
+}
+
+const groupLabel = (tab: ToolbarTab, group: ToolbarGroupId): MessageKey | undefined => TAB_GROUPS[tab].find((g) => g.id === group)?.labelKey;
+
+const place = (t: Translate, tab: ToolbarTab, group: ToolbarGroupId): string => {
+  const label = groupLabel(tab, group);
+  const tabName = t(tab === "body" ? "main.toolbar.tabBody" : "main.toolbar.tabSketch");
+  return label ? `${tabName}${WHERE_SEPARATOR}${t(label)}` : tabName;
+};
+
+/**
+ * The entries of the search for the window's state. The order is the catalogue's: the tools of the body tab (toolbar order), the tools only the sketch tab has,
+ * the sketch tools, the menu entries, the settings.
+ */
+export function buildCatalog(input: CatalogInput): SearchEntry[] {
+  const { t, inSketch, session, anchorAt, menu } = input;
+  const entries: SearchEntry[] = [];
+
+  // A tool of the register: the call that starts it is the click of its own button (a repeatable one is remembered for the repeat key by that call).
+  const toolEntry = (view: ToolView, id: string, tab: ToolbarTab, reason: string | null): SearchEntry => {
+    const own = view.state.unavailable ?? (view.state.run ? null : t("main.toolbar.notYet"));
+    return {
+      id: `tool:${id}`,
+      kind: "tool",
+      glyph: view.glyph,
+      name: view.label,
+      where: place(t, tab, view.group),
+      keys: view.key,
+      unavailable: reason ?? own,
+      run: (at) => view.state.run?.(anchorAt(at)),
+    };
+  };
+
+  // The tools of the body tab. A tool the sketch tab has too under the same name (the parameter dialog) is one entry; inside a sketch it takes the sketch
+  // tab's state, otherwise a body tool is not usable while a sketch is open (the body tab is not shown then).
+  const sketchTwin = (view: ToolView): ToolView | undefined => input.sketchViews.find((other) => other.label === view.label);
+  for (const view of input.bodyViews) {
+    const twin = inSketch ? sketchTwin(view) : undefined;
+    if (twin) entries.push(toolEntry(twin, view.id, "sketch", null));
+    else entries.push(toolEntry(view, view.id, "body", inSketch ? t("main.toolbar.finishFirst") : null));
+  }
+  for (const view of input.sketchViews) {
+    if (input.bodyViews.some((other) => other.label === view.label)) continue;
+    entries.push(toolEntry(view, view.id, "sketch", inSketch ? null : t("main.search.needsSketch")));
+  }
+
+  // The sketch tools: chosen like their key or their button chooses them (the session remembers the last one for the repeat key).
+  for (const module of drawTools) {
+    const label = t(`sketch.tools.${module.id}`);
+    entries.push({
+      id: `tool:sketch-${module.id}`,
+      kind: "tool",
+      glyph: module.glyph,
+      name: label,
+      where: place(t, "sketch", module.toolbar.group),
+      keys: sketchToolKeyLabel(module.id) || undefined,
+      unavailable: !inSketch ? t("main.search.needsSketch") : session === null ? t("main.toolbar.engineNotReady") : null,
+      run: () => session?.setTool(module.id),
+    });
+  }
+
+  // The menu entries: the Datei menu, whose commands are file commands of the command registry, and undo and redo of the title bar.
+  for (const entry of FILE_MENU) {
+    entries.push({
+      id: `menu:${entry.key}`,
+      kind: "menu",
+      glyph: MENU_GLYPH[entry.key],
+      name: t(entry.label),
+      where: t("files.menu.label"),
+      keys: entry.shortcut === null ? undefined : t(entry.shortcut),
+      unavailable: !menu.files ? t("main.search.noFiles") : entry.key === "save" && !menu.canSave ? t("main.search.nothingToSave") : null,
+      run: () => menu.run(entry.key),
+    });
+  }
+  entries.push(
+    {
+      id: "menu:undo",
+      kind: "menu",
+      glyph: "undo",
+      name: t("main.title.undo"),
+      where: t("main.search.locTitleBar"),
+      keys: t("main.search.undoKeys"),
+      unavailable: menu.canUndo ? null : (menu.undoReason ?? t("main.search.nothingToUndo")),
+      run: () => menu.undo(),
+    },
+    {
+      id: "menu:redo",
+      kind: "menu",
+      glyph: "redo",
+      name: t("main.title.redo"),
+      where: t("main.search.locTitleBar"),
+      keys: t("main.search.redoKeys"),
+      unavailable: menu.canRedo ? null : (menu.redoReason ?? t("main.search.nothingToRedo")),
+      run: () => menu.redo(),
+    },
+  );
+
+  // The settings: opening the dialog on the row; the setting itself is changed there and nowhere else (E33).
+  for (const setting of SETTINGS_INDEX) {
+    entries.push({
+      id: `setting:${setting.id}`,
+      kind: "setting",
+      glyph: SETTINGS_GLYPH,
+      name: t(setting.label),
+      alias: setting.alias ? t(setting.alias) : undefined,
+      where: `${t("main.search.locSettings")}${WHERE_SEPARATOR}${t(SETTINGS_TAB_LABEL[setting.tab])}`,
+      unavailable: null,
+      run: () => input.openSettings(targetOf(setting)),
+    });
+  }
+  return entries;
+}
+

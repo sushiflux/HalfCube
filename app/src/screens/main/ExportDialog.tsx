@@ -18,7 +18,7 @@ import { Checkbox } from "../../ui/Checkbox.tsx";
 import { cx } from "../../ui/cx.ts";
 import { Dialog } from "../../ui/Dialog.tsx";
 import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
-import { IconCheck, IconClose, IconCube } from "../../ui/icons.tsx";
+import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import {
@@ -104,7 +104,7 @@ function StateCheckbox({ state, label, onChange, testId }: { state: CheckState; 
           state === "off" ? "border-line-strong bg-surface" : "border-primary bg-primary",
         )}
       >
-        {state === "on" ? <IconCheck size={14} className="text-on-primary" /> : state === "mixed" ? <span className="h-[2px] w-2 bg-on-primary" /> : null}
+        {state === "on" ? <Glyph name="check" size={14} className="text-on-primary" /> : state === "mixed" ? <span className="h-[2px] w-2 bg-on-primary" /> : null}
       </span>
       <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
     </label>
@@ -194,7 +194,7 @@ export function ExportView({ rows, draft, fileName, busy, savedName, failure, ac
                 <div key={component.id} className="mb-1.5" data-testid={`export-component-row-${component.id}`}>
                   <div className="flex min-h-[30px] items-center gap-1.5 px-1">
                     <span aria-hidden="true" className="flex text-[15px] text-muted">
-                      <IconCube />
+                      <Glyph name="component" strokeWidth={1.8} />
                     </span>
                     <StateCheckbox
                       state={componentState(component, draft.selected)}
@@ -294,7 +294,7 @@ export function ExportView({ rows, draft, fileName, busy, savedName, failure, ac
               }
             />
             <IconButton label={t("common.close")} onClick={actions.onDismiss} className="flex-none" data-testid="export-failure-close">
-              <IconClose />
+              <Glyph name="close" strokeWidth={1.6} />
             </IconButton>
           </div>
         ) : null}

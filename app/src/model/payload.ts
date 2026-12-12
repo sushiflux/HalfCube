@@ -1,8 +1,9 @@
 // Typed-array views on the binary payload of an engine answer (no copies; offsets are aligned by the engine).
-import type { BodyResult, BufferRef, Region } from "../engine/generated/protocol.ts";
+import type { BodyResult, BufferRef, Region, Vec3 } from "../engine/generated/protocol.ts";
 import { elementIdOfCurve } from "../document/element-kind.ts";
 import { isProjectedId } from "../document/types.ts";
 import type { BodyView, ProfileView } from "./editors.ts";
+import { withOrigin, type XyzArray } from "../viewport/render-origin.ts";
 
 const EMPTY = new ArrayBuffer(0);
 
@@ -20,6 +21,12 @@ function check(payload: ArrayBuffer | null, ref: BufferRef, size: number, what: 
 export const floats = (payload: ArrayBuffer | null, ref: BufferRef, what: string): Float32Array =>
   new Float32Array(check(payload, ref, 4, what), ref.offset, ref.byteLength / 4);
 
+/**
+ * A float32 xyz buffer the engine sends relative to an origin (BodyMesh.origin and the like) as model coordinates: the payload's view itself
+ * when the origin is zero, otherwise origin + value in 64 bits (viewport/render-origin.ts, withOrigin).
+ */
+export const xyzWithOrigin = (payload: ArrayBuffer | null, ref: BufferRef, origin: Vec3, what: string): XyzArray => withOrigin(floats(payload, ref, what), origin);
+
 export const uints = (payload: ArrayBuffer | null, ref: BufferRef, what: string): Uint32Array =>
   new Uint32Array(check(payload, ref, 4, what), ref.offset, ref.byteLength / 4);
 
@@ -27,11 +34,11 @@ export const uints = (payload: ArrayBuffer | null, ref: BufferRef, what: string)
 export function meshView(b: BodyResult, payload: ArrayBuffer | null): BodyView["mesh"] {
   const what = (name: string) => `${name} of body ${b.bodyId}`;
   return {
-    positions: floats(payload, b.mesh.positions, what("positions")),
+    positions: xyzWithOrigin(payload, b.mesh.positions, b.mesh.origin, what("positions")),
     normals: floats(payload, b.mesh.normals, what("normals")),
     indices: uints(payload, b.mesh.indices, what("indices")),
     triangleFace: uints(payload, b.mesh.triangleFace, what("triangleFace")),
-    edgePoints: floats(payload, b.mesh.edgePoints, what("edgePoints")),
+    edgePoints: xyzWithOrigin(payload, b.mesh.edgePoints, b.mesh.origin, what("edgePoints")),
   };
 }
 

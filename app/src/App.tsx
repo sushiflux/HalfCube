@@ -8,6 +8,7 @@ import { getFileServices } from "./files/host.ts";
 import { useI18n } from "./i18n/runtime.ts";
 import { MainWindow } from "./screens/main/MainWindow.tsx";
 import { getMainModel, startNewDocument } from "./screens/main/main-model.ts";
+import { useSettingsProblems } from "./prefs/use-settings-problems.tsx";
 import { patchUrl, readUrlState } from "./screens/main/url-state.ts";
 import { bodyNameOf, stepNameOf } from "./steps/common/geom-words.ts";
 import { isWelcomeHidden, setWelcomeHidden } from "./screens/welcome/preference.ts";
@@ -60,6 +61,9 @@ function Shell() {
     recoveryChecked.current = true;
     void files.flow.checkRecovery();
   }, [files, startupDone, welcomeOpen]);
+
+  // A damaged or unwritable settings file is told once the start is over and the welcome screen is out of the way.
+  useSettingsProblems(startupDone && !welcomeOpen);
 
   const notAvailable = (messageKey: "app.notAvailableOpen" | "app.notAvailableTour") => {
     void confirm({ title: t("app.notAvailableTitle"), message: t(messageKey), confirmLabel: t("common.ok"), hideCancel: true });

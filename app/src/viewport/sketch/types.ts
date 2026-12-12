@@ -2,11 +2,12 @@
 // Members may be added; existing ones are never renamed or removed.
 import type { DimensionKind } from "../../document/types.ts";
 import type { SketchView } from "../../model/editors.ts";
+import type { SketchFullColour } from "../../theme/sketch-colour-default.ts";
 
 /** How determined regions are highlighted: a narrow band on the inner side of the contour, or a 25 % fill. */
 export type SketchHighlight = "band" | "fill";
-/** The colour of fully constrained geometry: token sketchFull (green) or sketchFullBlue. */
-export type SketchFullColour = "green" | "blue";
+/** The colour of fully constrained geometry: token sketchFull (green) or sketchFullBlue. Defined next to the theme-dependent start colour. */
+export type { SketchFullColour };
 export interface SketchLayerOptions {
   highlight: SketchHighlight;
   colour: SketchFullColour;

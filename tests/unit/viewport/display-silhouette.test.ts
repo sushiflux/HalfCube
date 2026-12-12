@@ -45,8 +45,8 @@ describe("display styles", () => {
 /** Angle of a point around the cylinder's axis. */
 const angleAround = (p: Vec3, c: readonly [number, number]) => Math.atan2(p[1] - c[1], p[0] - c[0]);
 const angleDiff = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-const startOf = (pos: Float32Array, i: number): Vec3 => [pos[i * 6]!, pos[i * 6 + 1]!, pos[i * 6 + 2]!];
-const endOf = (pos: Float32Array, i: number): Vec3 => [pos[i * 6 + 3]!, pos[i * 6 + 4]!, pos[i * 6 + 5]!];
+const startOf = (pos: ArrayLike<number>, i: number): Vec3 => [pos[i * 6]!, pos[i * 6 + 1]!, pos[i * 6 + 2]!];
+const endOf = (pos: ArrayLike<number>, i: number): Vec3 => [pos[i * 6 + 3]!, pos[i * 6 + 4]!, pos[i * 6 + 5]!];
 
 describe("silhouette candidates", () => {
   const centre: [number, number] = [75, 0];

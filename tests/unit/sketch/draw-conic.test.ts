@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import conicModule, { ConicTool, conicPolyline, rhoThrough } from "../../../app/src/screens/sketch/draw/conic.ts";
 import { pointer, setup } from "./draw-curves-fixture.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 describe("rho from a point", () => {
   it("is the share of the way from the middle of the chord to the apex: halfway is a parabola", () => {
@@ -36,7 +37,7 @@ describe("rho from a point", () => {
 describe("the conic module", () => {
   it("is a drawing tool of the create group in the family of the conic", () => {
     expect(conicModule).toMatchObject({ id: "conic", glyph: "toolConic", draws: true, repeatable: true, order: 75, toolbar: { group: "create", family: "curve" } });
-    expect(conicModule.key).toBeUndefined();
+    expect(PRESETS.standard["sketch:conic"]).toBeUndefined();
   });
 });
 

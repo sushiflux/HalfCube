@@ -9,10 +9,8 @@ import type { Lang } from "../support/paths.ts";
 
 /** `manual` sets "Nur von Hand" before the page loads, so the automatic check at the start does not change the state under test. */
 async function openMain(app: AppUnderTest, search: string, lang: Lang = "de", manual = false): Promise<void> {
-  // The Electron program and its page are shared by all tests of a worker and an init script cannot be removed again, so it only
-  // acts on an address that asks for it (e2e-manual=1); otherwise every later test would start in "Nur von Hand" too.
-  if (manual) await app.page.addInitScript(() => (location.search.includes("e2e-manual=1") ? localStorage.setItem("halfcube.settings.updateCheck", "manual") : undefined));
-  await app.open(`?screen=main&lang=${lang}&${search}${manual ? "&e2e-manual=1" : ""}`);
+  // Stored in the settings file before the page loads; the next app.open empties the file again.
+  await app.open(`?screen=main&lang=${lang}&${search}`, manual ? { "settings.updateCheck": "manual" } : {});
   await expect(app.page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(app.page.getByTestId("status-early")).toBeVisible({ timeout: 30_000 });
 }
@@ -576,7 +574,7 @@ test.describe("Einstellungen › Updates", () => {
     await expect(page.getByTestId("update-check-help")).toContainText("höchstens einmal pro Woche");
     await page.getByTestId("update-check-manual").click();
     await expect(page.getByTestId("update-check-help")).toContainText("prüft nie von selbst");
-    expect(await page.evaluate(() => localStorage.getItem("halfcube.settings.updateCheck"))).toBe("manual");
+    await expect.poll(() => app.settings.read("settings.updateCheck")).toBe("manual");
     await page.reload();
     await expect(page.getByTestId("update-check-manual")).toHaveAttribute("aria-checked", "true", { timeout: 60_000 });
   });
@@ -628,7 +626,7 @@ test.describe("automatic checks", () => {
     await openMain(app, "updates-demo=none&updates-check=found");
     await expect(icon(p)).toHaveAttribute("data-update-icon", "found", { timeout: 15_000 });
     // Manual mode (set before the page loads): nothing is checked by itself.
-    await p.evaluate(() => localStorage.setItem("halfcube.settings.updateCheck", "manual"));
+    app.settings.write({ "settings.updateCheck": "manual" });
     await p.goto(`${p.url().split("?")[0]}?screen=main&lang=de&updates-demo=none&updates-check=found`);
     await expect(p.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
     await p.waitForTimeout(3000);

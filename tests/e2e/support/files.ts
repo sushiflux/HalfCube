@@ -14,6 +14,7 @@ import { crc32, deflateRawSync } from "node:zlib";
 import type { ElectronApplication, Page } from "@playwright/test";
 import { expect, test as base, type AppUnderTest } from "./fixtures.ts";
 import { repoRoot } from "./paths.ts";
+import { ownerMark } from "../../../desktop/src/files/lock-owner.ts";
 
 // ---- the stubbed native dialogs ------------------------------------------------------------------------------------------
 
@@ -229,7 +230,31 @@ export interface LockRecordFields {
   app: string;
 }
 
-export function writeLock(projectPath: string, fields: LockRecordFields): string {
+/** A lock file of format 2 (desktop/src/files/lock-owner.ts): no names, an owner mark. */
+export interface LockRecordV2 {
+  v: 2;
+  app: string;
+  pid: number;
+  since: string;
+  owner: string;
+}
+
+/**
+ * The secret key behind the owner marks of a program's lock files: the file lock-key in its user data folder (the folder
+ * of the settings file's "data"). The program creates it with its first lock, so open or save a project before.
+ */
+export function lockKeyOf(settingsFile: string): Uint8Array {
+  return new Uint8Array(Buffer.from(readFileSync(join(dirname(settingsFile), "lock-key"), "utf8").trim(), "hex"));
+}
+
+/** A format 2 lock as a HalfCube with `key` writes it for that user, computer and process. */
+export function lockV2(key: Uint8Array, fields: { user: string; host: string; pid: number; since: Date }): LockRecordV2 {
+  const since = fields.since.toISOString();
+  return { v: 2, app: "HalfCube", pid: fields.pid, since, owner: ownerMark(key, { user: fields.user, host: fields.host, pid: fields.pid, since }) };
+}
+
+/** A lock of format 1 (written by HalfCube versions before 2026-12, with the names in plain text) or of format 2. */
+export function writeLock(projectPath: string, fields: LockRecordFields | LockRecordV2): string {
   const path = lockFileOf(projectPath);
   writeFileSync(path, JSON.stringify(fields));
   return path;
@@ -237,7 +262,7 @@ export function writeLock(projectPath: string, fields: LockRecordFields): string
 
 export const readLock = (projectPath: string): LockRecordFields => JSON.parse(readFileSync(lockFileOf(projectPath), "utf8")) as LockRecordFields;
 
-/** The lock a colleague on another computer would have left. */
+/** The lock a colleague on another computer would have left, in format 1 (an older HalfCube, names in plain text). */
 export function foreignLock(since: Date): LockRecordFields {
   return { user: "colleague", host: "OTHER-PC", pid: 4242, since: since.toISOString(), app: "HalfCube" };
 }
@@ -250,7 +275,7 @@ export function deadPid(): number {
   return pid;
 }
 
-/** The lock a HalfCube of this user on this computer left behind after it crashed. */
+/** The lock a HalfCube of this user on this computer left behind after it crashed, in format 1. */
 export function ownStaleLock(since: Date): LockRecordFields {
   return { user: userInfo().username, host: hostname(), pid: deadPid(), since: since.toISOString(), app: "HalfCube" };
 }

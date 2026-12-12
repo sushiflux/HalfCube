@@ -10,6 +10,7 @@ import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { nextMenuIndex } from "../../ui/menu-keys.ts";
 import { usePopover } from "./ViewPopovers.tsx";
+import { useHostWindow } from "../../ui/host-window.tsx";
 
 export interface SketchPlaneMenuProps {
   /** Window coordinates of the right-click (or under the focused row for the menu key). */
@@ -25,6 +26,7 @@ export interface SketchPlaneMenuProps {
 }
 
 export function SketchPlaneMenu({ at, sketchName, blockedReason, onChoose, extra, onClose }: SketchPlaneMenuProps) {
+  const host = useHostWindow();
   const t = useT();
   const item = useRef<HTMLButtonElement>(null);
   const { box, place } = usePopover(() => onClose(false), () => ({ at, flipAbove: at.y }));
@@ -46,7 +48,7 @@ export function SketchPlaneMenu({ at, sketchName, blockedReason, onChoose, extra
       event.preventDefault();
       // The arrows move through the entries (there is only the first one when nothing else is offered).
       const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]"));
-      const next = nextMenuIndex(event.key, items.indexOf(document.activeElement as HTMLElement), items.length);
+      const next = nextMenuIndex(event.key, items.indexOf(host.document.activeElement as HTMLElement), items.length);
       if (next !== null) items[next]?.focus();
     }
   };
@@ -94,6 +96,6 @@ export function SketchPlaneMenu({ at, sketchName, blockedReason, onChoose, extra
       </button>
       {extra}
     </div>,
-    document.body,
+    host.document.body,
   );
 }

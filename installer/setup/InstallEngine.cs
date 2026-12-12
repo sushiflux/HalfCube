@@ -322,17 +322,46 @@ internal readonly record struct RemoveProgress(float Value, int Step, Msg? Detai
 /// <summary>
 /// The removal, without UI: runs the installation's own <c>Update.exe --uninstall --silent</c> (the command Velopack registers as the
 /// quiet uninstall string) and measures the shrinking program folder. Velopack closes a running HalfCube, runs the app's uninstall
-/// hook, removes the shortcuts and the Apps entry and deletes the folder. Projects and settings in %APPDATA%\HalfCube are not touched.
+/// hook, removes the shortcuts and the Apps entry and deletes the folder. Projects and settings in %APPDATA%\HalfCube are not touched,
+/// unless the user ticked "Also remove settings": then, and only after Velopack's removal succeeded, <see cref="SettingsCleanup"/> deletes
+/// the settings files there (a failure to do so is part of the result, not an error of the uninstall).
 /// </summary>
 internal sealed class UninstallEngine(SetupLayout layout)
 {
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>Normal time Velopack's delayed folder deletion gets after the uninstaller ended.</summary>
     public TimeSpan FolderGone { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Extra time after <see cref="FolderGone"/> (total 90 s): a slow disk or a virus scanner can delay the deferred deletion
+    /// (<c>choice /T 3 &amp; rmdir</c>). The error is only reported when the folder is still there after both.
+    /// </summary>
+    public TimeSpan FolderGoneGrace { get; init; } = TimeSpan.FromSeconds(60);
 
     public TimeSpan PollInterval { get; init; } = TimeSpan.FromMilliseconds(150);
 
-    public async Task RunAsync(IProgress<RemoveProgress> progress, CancellationToken ct)
+    /// <summary>Polls until the folder is gone (missing or empty) or <paramref name="limit"/> has passed; true means gone.</summary>
+    internal static async Task<bool> WaitForFolderGoneAsync(string folder, TimeSpan limit, TimeSpan interval, Func<Task> tick, CancellationToken ct)
+    {
+        var wait = Stopwatch.StartNew();
+        while (!IsGone(folder) && wait.Elapsed < limit)
+        {
+            await tick().ConfigureAwait(false);
+            await Task.Delay(interval, ct).ConfigureAwait(false);
+        }
+        // A final check after the last wait, so a deletion in the last interval still counts
+        return IsGone(folder);
+    }
+
+    private static bool IsGone(string folder)
+    {
+        try { return !Directory.Exists(folder) || !Directory.EnumerateFileSystemEntries(folder).Any(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>Uninstalls; returns what the removal of the settings did, or null when it was not asked for.</summary>
+    public async Task<SettingsRemoval?> RunAsync(IProgress<RemoveProgress> progress, CancellationToken ct, bool removeSettings = false)
     {
         var installed = layout.FindInstalled() ?? throw new InstallException(UninstallTexts.ErrNotFound());
         var folder = installed.Folder;
@@ -382,17 +411,15 @@ internal sealed class UninstallEngine(SetupLayout layout)
             if (process.ExitCode != 0) throw new InstallException(UninstallTexts.ErrFailed(process.ExitCode, folder, logFile, InstallEngine.LogTail(logFile)));
         }
 
-        // Velopack schedules the deletion of its own folder (Update.exe lives in it) a few seconds after it ends
-        var wait = Stopwatch.StartNew();
-        while (Directory.Exists(folder) && wait.Elapsed < FolderGone)
-        {
-            Report(await Task.Run(() => InstallEngine.FolderSize(folder), ct));
-            await Task.Delay(PollInterval, ct);
-        }
-        if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
+        // Velopack schedules the deletion of its own folder (Update.exe lives in it) a few seconds after it ends. It exited with 0 here,
+        // so it reported success: keep polling (and reporting, so the window keeps moving) for the normal time plus the grace period.
+        if (!await WaitForFolderGoneAsync(folder, FolderGone + FolderGoneGrace, PollInterval, async () => Report(await Task.Run(() => InstallEngine.FolderSize(folder), ct)), ct))
             throw new InstallException(UninstallTexts.ErrLeftover(folder));
         try { File.Delete(logFile); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        // Only here: Velopack's removal succeeded and the program folder is gone (an earlier failure never gets this far)
+        var settings = removeSettings ? await Task.Run(() => SettingsCleanup.Remove(layout.AppDataDir), ct) : null;
         progress.Report(new RemoveProgress(1f, 2));
+        return settings;
 
         void Report(long left)
         {

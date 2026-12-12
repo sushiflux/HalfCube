@@ -27,6 +27,15 @@ describe("the tabs of the settings dialog in the address", () => {
     expect(isSettingsTab("3d")).toBe(false);
   });
 
+  it("knows the page Darstellung → Linien and its chosen line type, which only counts on that page", () => {
+    expect(parseUrlState("?settings=lines")).toEqual({ settings: "lines" });
+    expect(parseUrlState("?settings=lines&line=bodyEdge")).toEqual({ settings: "lines", line: "bodyEdge" });
+    expect(parseUrlState("?settings=display&line=bodyEdge")).toEqual({ settings: "display" });
+    expect(parseUrlState("?settings=lines&line=body-edge;x")).toEqual({ settings: "lines" });
+    expect(applyUrlPatch("?screen=main&settings=lines", { line: "gridMajor" })).toBe("?screen=main&settings=lines&line=gridMajor");
+    expect(applyUrlPatch("?screen=main&settings=lines&line=gridMajor", { settings: "view", line: null })).toBe("?screen=main&settings=view");
+  });
+
   it("writes the navigation tab and keeps the rest of the address", () => {
     expect(applyUrlPatch("?screen=main&lang=en", { settings: "navigation" })).toBe("?screen=main&lang=en&settings=navigation");
   });

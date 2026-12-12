@@ -15,5 +15,5 @@ export function sketchOpenFailure(t: Translate, error: Error, details: Record<st
   if (details?.refused === true) {
     return { title: t("main.errors.sketchEditRefusedTitle"), code: "HC-MAIN-026", text: t("main.errors.sketchEditRefusedText"), error };
   }
-  return { title: t("main.errors.sketchEditTitle"), code: "HC-MAIN-002", error };
+  return { title: t("main.errors.sketchEditTitle"), code: "HC-MAIN-002", text: t("main.errors.sketchEditText"), error };
 }

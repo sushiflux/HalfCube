@@ -73,8 +73,8 @@ internal static class SetupTexts
     public static readonly Msg StartMenuTitle = new("Eintrag im Startmenü", "Start menu entry");
     public static readonly Msg DesktopTitle = new("Verknüpfung auf dem Desktop", "Desktop shortcut");
     public static readonly Msg DataNote = new(
-        "Deine Projekte (.hcube) bleiben bei Updates und beim Deinstallieren erhalten. Einstellungen werden beim Deinstallieren entfernt.",
-        "Your projects (.hcube) stay on updates and uninstall. Settings are removed on uninstall.");
+        "Deine Projekte (.hcube) und deine Einstellungen bleiben bei Updates und beim Deinstallieren erhalten.",
+        "Your projects (.hcube) and your settings stay on updates and uninstall.");
     public static Msg FolderSpace(string needed, string free) => new(
         $"Benötigt etwa {needed}, frei sind {free}",
         $"Needs about {needed}, {free} free");
@@ -204,18 +204,29 @@ internal static class UninstallTexts
         $"Das Programm wird von diesem PC entfernt. Das lässt sich nicht rückgängig machen, du kannst {ProductInfo.Name} aber jederzeit neu installieren.",
         $"The program is removed from this PC. This cannot be undone, but you can reinstall {ProductInfo.Name} at any time.");
     public static readonly Msg RemovedTitle = new("Wird entfernt", "Removed");
-    public static Msg RemovedText(string size) => new(
-        $"Das Programm ({size}) mit seinen Einstellungen, der Eintrag im Startmenü und die Verknüpfung auf dem Desktop",
-        $"The program ({size}) with its settings, the start menu entry and the desktop shortcut");
+    public static Msg RemovedText(string size, bool withSettings = false) => withSettings
+        ? new($"Das Programm ({size}), der Eintrag im Startmenü, die Verknüpfung auf dem Desktop und deine Einstellungen",
+            $"The program ({size}), the start menu entry, the desktop shortcut and your settings")
+        : new($"Das Programm ({size}), der Eintrag im Startmenü und die Verknüpfung auf dem Desktop",
+            $"The program ({size}), the start menu entry and the desktop shortcut");
     public static readonly Msg KeptTitle = new("Bleibt erhalten", "Kept");
-    public static readonly Msg KeptText = new(
-        "Deine Projekte (.hcube). Die Einstellungen werden mit dem Programm entfernt.",
-        "Your projects (.hcube). The settings are removed with the program.");
+    public static Msg KeptText(bool settingsRemoved = false) => settingsRemoved
+        ? new("Deine Projekte (.hcube) und nicht gespeicherte Arbeit aus einem Absturz.",
+            "Your projects (.hcube) and unsaved work left by a crash.")
+        : new("Deine Projekte (.hcube) und deine Einstellungen.",
+            "Your projects (.hcube) and your settings.");
+    // The box on the confirm page: unticked by default, so the settings stay unless the user asks
+    public static readonly Msg RemoveSettingsLabel = new("Einstellungen auch entfernen", "Also remove settings");
+    public static readonly Msg RemoveSettingsHint = new(
+        "Löscht die Programm-Einstellungen und die Wahl aus dem Setup (Sprache, Hell oder Dunkel). Deine Projekte (.hcube) und nicht gespeicherte Arbeit aus einem Absturz bleiben erhalten.",
+        "Deletes the program settings and the choices made in the setup (language, light or dark). Your projects (.hcube) and unsaved work left by a crash are kept.");
     public static readonly Msg ButtonUninstall = new("Deinstallieren", "Uninstall");
 
     public static readonly Msg RemoveKicker = new("Deinstallation", "Uninstall");
     public static readonly Msg RemoveTitle = new($"{ProductInfo.Name} wird entfernt", $"Removing {ProductInfo.Name}");
-    public static readonly Msg RemoveSubtitle = new("Deine Projekte bleiben erhalten, die Einstellungen werden entfernt.", "Your projects are kept, the settings are removed.");
+    public static Msg RemoveSubtitle(bool settingsRemoved = false) => settingsRemoved
+        ? new("Deine Projekte bleiben erhalten.", "Your projects are kept.")
+        : new("Deine Projekte und Einstellungen bleiben erhalten.", "Your projects and settings are kept.");
     public static readonly Msg TaskStop = new($"{ProductInfo.Name} wird beendet", $"Closing {ProductInfo.Name}");
     public static readonly Msg TaskStopDone = new($"{ProductInfo.Name} beendet", $"{ProductInfo.Name} closed");
     public static readonly Msg TaskFiles = new("Programmdateien werden entfernt", "Removing program files");
@@ -228,8 +239,29 @@ internal static class UninstallTexts
     public static readonly Msg DoneSubtitle = new($"Danke, dass du {ProductInfo.Name} ausprobiert hast.", $"Thank you for trying {ProductInfo.Name}.");
     public static readonly Msg StillThereTitle = new("Noch da", "Still there");
     public static readonly Msg StillThereText = new(
-        $"Deine Projekte (.hcube). Die Einstellungen sind mit dem Programm entfernt und beginnen nach einer neuen Installation von vorn.",
-        $"Your projects (.hcube). The settings were removed with the program and start from scratch after a new installation.");
+        $"Deine Projekte (.hcube) und deine Einstellungen. Nach einer neuen Installation sind die Einstellungen wieder da.",
+        $"Your projects (.hcube) and your settings. After a new installation, your settings are back.");
+    /// <summary>"Still there" after the settings were removed: the projects, and the unsaved work if autosave entries were found.</summary>
+    public static Msg StillThereAfterSettings(bool recoveryKept) => recoveryKept
+        ? new("Deine Projekte (.hcube). Nicht gespeicherte Arbeit aus einem Absturz bleibt liegen und wird dir bei einer neuen Installation angeboten.",
+            "Your projects (.hcube). Unsaved work left by a crash stays and is offered to you again after a new installation.")
+        : new("Deine Projekte (.hcube).", "Your projects (.hcube).");
+    public static readonly Msg SettingsRemovedTitle = new("Einstellungen entfernt", "Settings removed");
+    public static Msg SettingsRemovedText(int count) => count > 0
+        ? new($"Deine Programm-Einstellungen und die Wahl aus dem Setup wurden gelöscht. Eine neue Installation startet mit den Standardwerten.",
+            "Your program settings and the choices made in the setup were deleted. A new installation starts with the defaults.")
+        : new("Es waren keine Einstellungen mehr vorhanden, die sich löschen ließen.", "There were no settings left to delete.");
+    public static readonly Msg SettingsNotRemovedTitle = new("Einstellungen nicht ganz entfernt", "Settings not removed completely");
+    /// <summary>The names that could not be deleted (at most two are listed); the uninstall itself succeeded.</summary>
+    public static Msg SettingsNotRemovedText(IReadOnlyList<string> names)
+    {
+        var shown = names.Take(2).ToList();
+        var more = names.Count - shown.Count;
+        var list = string.Join(", ", shown);
+        return new(
+            $"Nicht gelöscht: {list}{(more > 0 ? $" und {more} weitere" : string.Empty)}. Lösche sie von Hand im Ordner %APPDATA%\\{ProductInfo.Name}.",
+            $"Not deleted: {list}{(more > 0 ? $" and {more} more" : string.Empty)}. Delete them by hand in the folder %APPDATA%\\{ProductInfo.Name}.");
+    }
     public static readonly Msg FailedTitle = new("Deinstallation unterbrochen", "Uninstall interrupted");
     public static readonly Msg FailedSubtitle = new("Der Grund steht unten vollständig.", "The full reason is shown below.");
 

@@ -177,10 +177,10 @@ for (const lang of ["en", "de"] as const) {
       const checkbox = panel.getByRole("checkbox", { name: w.noMore });
       await panel.getByText(w.noMore).click();
       await expect(checkbox).toBeChecked();
-      expect(await page.evaluate(() => localStorage.getItem("halfcube.welcome.hidden"))).toBe("1");
+      await expect.poll(() => app.settings.read("welcome.hidden")).toBe("1");
       await panel.getByText(w.noMore).click();
       await expect(checkbox).not.toBeChecked();
-      expect(await page.evaluate(() => localStorage.getItem("halfcube.welcome.hidden"))).toBeNull();
+      await expect.poll(() => app.settings.read("welcome.hidden")).toBeNull();
       await panel.getByRole("button", { name: w.back }).click();
       await expect(page.getByRole("dialog", { name: w.welcome1 })).toBeVisible();
       await page.getByRole("dialog", { name: w.welcome1 }).getByRole("button", { name: w.next }).click();
@@ -219,7 +219,9 @@ for (const lang of ["en", "de"] as const) {
       await page.getByTestId("features-area-sketch").click();
       expect(await page.getByTestId("features-scroll").getByTestId("feature-key").allTextContents()).toContain("L");
       await page.getByTestId("features-area-view").click();
-      await expect(page.getByTestId("features-scroll").getByTestId("feature-key").first()).toHaveText("1–0");
+      // The view area starts with the command search (S); the named views on the digit keys come right after it.
+      await expect(page.getByTestId("features-scroll").getByTestId("feature-key").nth(0)).toHaveText("S");
+      await expect(page.getByTestId("features-scroll").getByTestId("feature-key").nth(1)).toHaveText("1–0");
       expect(app.errors).toEqual([]);
     });
 

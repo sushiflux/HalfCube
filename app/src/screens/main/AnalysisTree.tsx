@@ -15,6 +15,7 @@ import type { AnalysesNodeProps } from "./analyses-node-props.ts";
 import { RowEyeButton } from "./RowEye.tsx";
 import type { TreeRow } from "./tree-model.ts";
 import { usePopover } from "./ViewPopovers.tsx";
+import { useHostWindow } from "../../ui/host-window.tsx";
 
 type RowKeyDown = (event: KeyboardEvent<HTMLDivElement>) => void;
 const stop = (event: MouseEvent) => event.stopPropagation();
@@ -244,6 +245,7 @@ function RenameField({ node, id, name }: { node: AnalysesNodeProps; id: string; 
 // ---- the context menu of an entry ------------------------------------------------------------------------------------------------
 
 export function AnalysisContextMenu({ node, entry }: { node: AnalysesNodeProps; entry: Analysis }) {
+  const host = useHostWindow();
   const t = useT();
   const menu = node.menu!;
   const items = useRef<(HTMLButtonElement | null)[]>([]);
@@ -263,7 +265,7 @@ export function AnalysisContextMenu({ node, entry }: { node: AnalysesNodeProps; 
     else node.onAskDelete(entry.id);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const at = items.current.findIndex((el) => el === document.activeElement);
+    const at = items.current.findIndex((el) => el === host.document.activeElement);
     const focusAt = (i: number) => items.current[(i + entries.length) % entries.length]?.focus();
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -310,6 +312,6 @@ export function AnalysisContextMenu({ node, entry }: { node: AnalysesNodeProps; 
         </div>
       ))}
     </div>,
-    document.body,
+    host.document.body,
   );
 }

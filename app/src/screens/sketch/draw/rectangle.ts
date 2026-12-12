@@ -143,7 +143,6 @@ export class RectangleTool extends TwoPointTool {
 
 const rectangle: DrawToolModule<"rectangle"> = {
   id: "rectangle",
-  key: "R",
   glyph: "toolRect",
   draws: true,
   order: 20,

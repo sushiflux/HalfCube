@@ -243,7 +243,7 @@ test.describe("About HalfCube: layout", () => {
     await expect(page.getByTestId("about-copy-version").getByRole("status")).toHaveText(words.en.copied);
     const during = await snapshot(page, targets);
     expectNothingMoved(before, during, "after copying the version");
-    expect(await app.readClipboard()).toMatch(/^HalfCube v\d{4}\.\d+\.\d+\.\d+\.\d+ \(.*\)( · Electron [\d.]+)?( · OCCT [\d.]+)?$/);
+    expect(await app.readClipboard()).toMatch(/^HalfCube v\d{4}\.\d+\.\d+\.\d+\.\d+ \(.*\)( · Electron [\d.]+)?( · OCCT [\d.]+)?( · sandbox [a-z-]+)?$/);
     await expect(button).toHaveAttribute("data-copy-state", "idle", { timeout: 5000 });
     expectNothingMoved(before, await snapshot(page, targets), "after the confirmation went away");
   });

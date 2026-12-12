@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createPreferences } from "../../../app/src/prefs/preferences.ts";
-import { createSettingsStore, defaultSettings } from "../../../app/src/prefs/settings.ts";
+import { createSettingsStore, defaultSettings, resolveSketchColour } from "../../../app/src/prefs/settings.ts";
+import { themeKeys } from "../../../app/src/theme/themes.ts";
 
 function memoryPreferences(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial).map(([k, v]) => [`halfcube.${k}`, v]));
@@ -21,7 +22,7 @@ describe("settings store", () => {
       axisLabels: "views",
       wheelZoom: "down-out",
       sketchFill: "band",
-      sketchColour: "green",
+      sketchColour: "auto",
       fieldLook: "dimension",
       // The measure tool shows its result as the ruler look unless the user picks another one.
       measureLook: "ruler",
@@ -57,6 +58,25 @@ describe("settings store", () => {
     store.set("sketchColour", "blue");
     expect(data.get("halfcube.settings.sketchFill")).toBe("fill");
     expect(createSettingsStore(prefs).getState()).toMatchObject({ sketchFill: "fill", sketchColour: "blue" });
+  });
+
+  it("the colour of fully constrained starts with the theme's own default and a stored choice always wins", () => {
+    expect(defaultSettings.sketchColour).toBe("auto");
+    // Only the light mode of Farbsicher starts blue; every other theme and mode starts green.
+    for (const theme of themeKeys) {
+      for (const mode of ["light", "dark"] as const) {
+        expect(resolveSketchColour("auto", theme, mode), `${theme} ${mode}`).toBe(theme === "farbsicher" && mode === "light" ? "blue" : "green");
+        expect(resolveSketchColour("green", theme, mode)).toBe("green");
+        expect(resolveSketchColour("blue", theme, mode)).toBe("blue");
+      }
+    }
+    // A stored explicit "green" stays green in Farbsicher light, an old stored value of the earlier two-value setting reads as before, and none stored is "auto".
+    const { prefs } = memoryPreferences({ "settings.sketchColour": "green" });
+    expect(createSettingsStore(prefs).getState().sketchColour).toBe("green");
+    expect(createSettingsStore(memoryPreferences().prefs).getState().sketchColour).toBe("auto");
+    const store = createSettingsStore(prefs);
+    store.reset();
+    expect(store.getState().sketchColour).toBe("auto");
   });
 
   it("the wheel zoom direction is stored, read back, and an unknown stored value falls back to the default", () => {

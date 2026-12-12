@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { expect, test as base, type CDPSession, type ElectronApplication, type Page } from "@playwright/test";
 import { engineChildren, launchElectron, resizeWindow, sizeWindow, type LaunchedElectron } from "./electron-app.ts";
 import { e2eBuild } from "./paths.ts";
+import { clearSettings, readSetting, removeSetting, settingsFileOf, writeSettings } from "./settings.ts";
 
 export interface AppUnderTest {
   page: Page;
@@ -15,8 +16,18 @@ export interface AppUnderTest {
   description: string;
   /** Console errors and uncaught page errors since the test began. */
   errors: string[];
-  /** Opens the app. `search` is the query string with its "?", e.g. "?demo=gallery&lang=de". Starts with nothing stored. */
-  open(search?: string): Promise<void>;
+  /**
+   * The program's settings file (SQLite in its own temporary data folder), read and written from the test process (support/settings.ts).
+   * `write` takes full keys ("theme.mode", "settings.updateCheck") and counts from the next page load; `read` sees what the page stored
+   * shortly after it stored it, so a check polls.
+   */
+  settings: { file: string; read(key: string): string | null; write(values: Record<string, string>): void; remove(key: string): void; clear(): void };
+  /**
+   * Opens the app. `search` is the query string with its "?", e.g. "?demo=gallery&lang=de". Starts with nothing stored (settings file and page
+   * storage) except `settings` (full keys, e.g. { "settings.updateCheck": "manual" }) and `session` (session storage entries, e.g. the
+   * working document), which are stored before the page loads.
+   */
+  open(search?: string, settings?: Record<string, string>, session?: Record<string, string>): Promise<void>;
   /**
    * Ends the page that is open and everything it still computes, with the storage kept: afterwards nothing but the test writes to it. A test that
    * puts something into the storage of the next page calls it first.
@@ -113,24 +124,37 @@ export const test = base.extend<{ app: AppUnderTest }, { electronHandle: Launche
     const clearMediaOverrides = () => page.emulateMedia({ reducedMotion: null }).catch(() => undefined);
     await clearMediaOverrides();
     const origin = "app://halfcube";
+    const settingsFile = settingsFileOf(electronHandle.userData);
     const handle: AppUnderTest = {
       page,
       electron,
       description,
       errors,
+      settings: {
+        file: settingsFile,
+        read: (key) => readSetting(settingsFile, key),
+        write: (values) => writeSettings(settingsFile, values),
+        remove: (key) => removeSetting(settingsFile, key),
+        clear: () => clearSettings(settingsFile),
+      },
       // A plain text file of the build: a page of the same origin (the same storage) that runs no code.
       leave: async () => {
         await page.goto(`${origin}/licenses/halfcube-license.txt`);
       },
-      open: async (search = "") => {
+      open: async (search = "", settings = {}, session = {}) => {
         // The window is shared by the tests of this worker: every test starts with nothing stored and the default size. The page of the test before
         // is left first. It may still be computing an edit, and the program stores the working document with every edit: stored after the
         // clearing, the document of that test would come back in this one, with another camera, so clicks would miss the view.
         await handle.leave();
-        await page.evaluate(() => {
+        await page.evaluate((entries) => {
           localStorage.clear();
           sessionStorage.clear();
-        });
+          for (const [key, value] of Object.entries(entries)) sessionStorage.setItem(key, value);
+        }, session);
+        // One turn of the main process first, so a write the page before still had on its way is stored before the file is emptied.
+        await electron.evaluate(() => undefined);
+        clearSettings(settingsFile);
+        writeSettings(settingsFile, settings);
         await resizeWindow(electron, 1440, 900);
         await page.goto(`${origin}/index.html${search}`);
       },

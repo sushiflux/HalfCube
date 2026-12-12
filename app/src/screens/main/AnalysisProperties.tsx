@@ -9,6 +9,7 @@ import { rulesOf } from "../../analyses/rules.ts";
 import { analysisUiOf } from "../../analyses/ui-registry.ts";
 import { useT } from "../../i18n/runtime.ts";
 import { Button } from "../../ui/Button.tsx";
+import { ErrorNotice } from "../../ui/ErrorNotice.tsx";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { unbuiltHint } from "./analysis-unbuilt.ts";
@@ -67,12 +68,22 @@ function Hint(props: AnalysisPropertiesProps) {
   } else if (status.state === "failed" && status.code === STOPPED) {
     // What the user cancelled is no failure: the kind says how it goes on (the button that computes it again).
     body = <NoteRow glyph="info" text={status.message ?? ""} testId="analysis-hint-stopped" />;
+  } else if (status.state === "failed" && status.code === "unknown_body") {
+    // The engine has not built the body yet: no failure and nothing for the user to do, the request is repeated with the next model. A note, no error code.
+    body = <NoteRow glyph="warning" text={t("main.analysis.hint.unknownBody")} testId="analysis-hint-unknown-body" />;
   } else if (status.state === "failed") {
+    // A real failure: the standard error notice (headline with the code, what to do, folded technical line, Copy).
     body = (
-      <NoteRow
-        glyph="warning"
-        text={status.code === "unknown_body" ? t("main.analysis.hint.unknownBody", { code: "HC-MAIN-020" }) : t("main.analysis.hint.failed", { code: "HC-MAIN-022", message: status.message ?? "" })}
-      />
+      <div data-testid="analysis-hint-failed">
+        <ErrorNotice
+          headline={t("main.analysis.hint.failedTitle")}
+          code="HC-MAIN-022"
+          details={[
+            { kind: "text", text: t("main.analysis.hint.failedText") },
+            { kind: "code", text: `${status.code}: ${status.message ?? ""}` },
+          ]}
+        />
+      </div>
     );
   } else if (status.unbuilt) {
     // The target has bodies that are not built (their step is suppressed, behind the marker or failed): the entry says which case it is.

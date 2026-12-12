@@ -97,8 +97,14 @@ export interface FileError {
  */
 export type LockState = "held" | "unavailable";
 
-/** Who holds a lock of someone else. A field is null when the lock file does not say (unreadable lock). */
+/**
+ * Who holds a lock of someone else. The lock files of this version name nobody (E85, desktop/src/files/lock-owner.ts):
+ * "self" = this user on this computer, in another HalfCube program; "other" = another user or another computer.
+ * "named" = a lock file of an older version, which carries the user and computer name; "unknown" = the lock file
+ * cannot be read. `user` and `host` are only set for "named".
+ */
 export interface LockHolder {
+  who: "self" | "other" | "named" | "unknown";
   user: string | null;
   host: string | null;
   /** ISO 8601 time since when the lock exists, or null. */

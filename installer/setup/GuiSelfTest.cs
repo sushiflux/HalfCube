@@ -43,12 +43,18 @@ internal static class GuiSelfTest
         return state.Succeeded && !state.Failed && window.CurrentPage.GetType().Name == "DonePage" ? 0 : 1;
     }
 
-    public static int RunUninstall(UninstallState state, UninstallEngine engine, string folder)
+    public static int RunUninstall(UninstallState state, UninstallEngine engine, string folder, bool removeSettings = false)
     {
         Directory.CreateDirectory(folder);
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-        using var window = new UninstallWindow(state, progress => engine.RunAsync(progress, CancellationToken.None), 1f);
+        using var window = new UninstallWindow(state, (remove, progress) => engine.RunAsync(progress, CancellationToken.None, remove), 1f);
         window.SavePicture(Path.Combine(folder, "selftest-uninstall-1-confirm.png"));
+        // The user ticks the box on the confirm page (the real control, so its handler sets the state)
+        if (removeSettings)
+        {
+            window.Controls.Find("chkRemoveSettings", true).OfType<HcCheck>().Single().Checked = true;
+            window.SavePicture(Path.Combine(folder, "selftest-uninstall-1-confirm-ticked.png"));
+        }
         var task = window.RunUninstallAsync();
         var shot = false;
         while (!task.IsCompleted)
@@ -64,7 +70,9 @@ internal static class GuiSelfTest
         Application.DoEvents();
         task.GetAwaiter().GetResult();
         window.SavePicture(Path.Combine(folder, "selftest-uninstall-3-done.png"));
-        Console.Out.WriteLine($"GUI self-test (uninstall): succeeded={state.Succeeded} failed={state.Failed}");
-        return state.Succeeded && !state.Failed ? 0 : 1;
+        var settings = state.Settings;
+        Console.Out.WriteLine($"GUI self-test (uninstall): succeeded={state.Succeeded} failed={state.Failed} settings-asked={removeSettings}"
+            + (settings is null ? string.Empty : $" settings-removed={settings.RemovedCount} not-removed=[{string.Join(", ", settings.NotRemoved)}] recovery-kept={settings.RecoveryKept}"));
+        return state.Succeeded && !state.Failed && removeSettings == (settings is not null) ? 0 : 1;
     }
 }

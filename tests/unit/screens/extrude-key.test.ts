@@ -1,5 +1,5 @@
-// The quick key E of the Extrude command: which key event is it, when the window leaves it alone, and what the selection hands the
-// command to start with.
+// The quick key of the Extrude command (E in both presets of the key map, keys/presets.ts): which key event is it, when the window leaves it alone, and
+// what the selection hands the command to start with.
 import { describe, expect, it } from "vitest";
 import type { DialogOwner } from "../../../app/src/commands/workspace.ts";
 import type { EditOutcome, ExtrudeEditor, ProfileView } from "../../../app/src/model/index.ts";
@@ -8,7 +8,10 @@ import { beginFromSketch, extrudeSeed, isExtrudeKey, menuIsOpen, type ExtrudeKey
 import type { CatalogueEntry } from "../../../app/src/screens/main/profile-catalogue.ts";
 import type { EntityRef } from "../../../app/src/viewport/types.ts";
 
+// The character a US or German layout types for a key code ("KeyE" types "e"); a test may override it to model another layout.
+const charOf = (code: string): string => (/^Key[A-Z]$/.test(code) ? code.slice(3).toLowerCase() : /^Digit\d$/.test(code) ? code.slice(5) : code);
 const key = (code: string, over: Partial<ExtrudeKeyEvent> = {}): ExtrudeKeyEvent => ({
+  key: charOf(code),
   code,
   ctrlKey: false,
   altKey: false,
@@ -21,12 +24,21 @@ const key = (code: string, over: Partial<ExtrudeKeyEvent> = {}): ExtrudeKeyEvent
 const free: ExtrudeKeyContext = { keysBelongToTarget: false, inert: false, menuOpen: false };
 
 describe("isExtrudeKey", () => {
-  it("a plain E, by the physical key", () => {
+  it("a plain E, by the character the layout types (the key labelled E)", () => {
     expect(isExtrudeKey(key("KeyE"), free)).toBe(true);
+    expect(isExtrudeKey(key("KeyE", { key: "E" }), free)).toBe(true);
+    // A layout without Latin letters (Cyrillic "у" on the E key) falls back to the physical key.
+    expect(isExtrudeKey(key("KeyE", { key: "у" }), free)).toBe(true);
+  });
+
+  it("follows the key map: another key once the user gave Extrude one", () => {
+    const keys = { commandOf: (event: { key: string }) => (event.key === "x" ? "body:extrude" : null), chordOf: () => "X" };
+    expect(isExtrudeKey(key("KeyX"), { ...free, keys })).toBe(true);
+    expect(isExtrudeKey(key("KeyE"), { ...free, keys })).toBe(false);
   });
 
   it("is no other key", () => {
-    for (const code of ["KeyW", "KeyD", "Digit3", "Enter", "Escape", "NumpadEnter", "", "keyE"]) expect(isExtrudeKey(key(code), free)).toBe(false);
+    for (const code of ["KeyW", "KeyD", "Digit3", "Enter", "Escape", "NumpadEnter", ""]) expect(isExtrudeKey(key(code), free)).toBe(false);
   });
 
   it("leaves E with Ctrl, Alt (also AltGr), Meta or Shift to other shortcuts", () => {

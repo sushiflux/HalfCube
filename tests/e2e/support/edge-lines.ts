@@ -204,7 +204,7 @@ function hasLine(img: Image, x: number, y: number, radius: number): boolean {
 }
 
 /** Moeller-Trumbore: does the ray from o along the unit vector d meet a triangle of the body before distance tMax? */
-function rayHitsBefore(pos: Float32Array, idx: Uint32Array, o: number[], d: number[], tMax: number): boolean {
+function rayHitsBefore(pos: ArrayLike<number>, idx: Uint32Array, o: number[], d: number[], tMax: number): boolean {
   for (let t = 0; t < idx.length; t += 3) {
     const a = idx[t]! * 3, b = idx[t + 1]! * 3, c = idx[t + 2]! * 3;
     const e1 = [pos[b]! - pos[a]!, pos[b + 1]! - pos[a + 1]!, pos[b + 2]! - pos[a + 2]!];

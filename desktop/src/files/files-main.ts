@@ -1,12 +1,14 @@
 // Puts the file function together for the Electron main process: the real file system and dialogs behind the file
 // service, the close guard, and the IPC. main.ts only calls installFiles() and forwards the app's quit events.
-import { BrowserWindow, dialog, webContents } from "electron";
+import { join } from "node:path";
+import { app, BrowserWindow, dialog, webContents } from "electron";
 import { branding } from "../../../app/src/branding.ts";
 import { MAX_MESH_BYTES, MAX_PROJECT_FILE_BYTES } from "../../../app/src/engine/generated/protocol.ts";
 import { MESH_FILE_FORMATS, PROJECT_FILE_EXTENSION } from "../../../app/src/files/types.ts";
 import { CloseGuard } from "./close-guard.ts";
 import { FileService, type DialogPort } from "./file-service.ts";
 import { installFilesIpc, type FilesIpcHandle } from "./files-ipc.ts";
+import { loadOrCreateLockKey } from "./lock-owner.ts";
 import { nodeFs, nodeSystem } from "./node-ports.ts";
 
 const extensions = [PROJECT_FILE_EXTENSION.slice(1)];
@@ -70,6 +72,12 @@ export function installFiles(opts: { isTrustedFrame: (frame: { url: string; pare
     dialogs: electronDialogs,
     system: nodeSystem,
     appName: branding.name,
+    // The secret of the lock files' owner marks lives in the user data folder (read when the first lock is made).
+    lockKey: () => {
+      const { key, problem } = loadOrCreateLockKey(join(app.getPath("userData"), "lock-key"));
+      if (problem) opts.log(`Sperrdatei-Schlüssel: ${problem}`);
+      return key;
+    },
     maxFileBytes: MAX_PROJECT_FILE_BYTES,
     maxMeshBytes: MAX_MESH_BYTES,
     log: opts.log,

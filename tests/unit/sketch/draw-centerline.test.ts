@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import centerline from "../../../app/src/screens/sketch/draw/centerline.ts";
 import { at, mmOf, onCurve, rig, shapesAdded, toolOf } from "./draw-lines-helpers.ts";
 import type { CenterlineTool } from "../../../app/src/screens/sketch/draw/centerline.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 function setup() {
   const r = rig({ points: [["p1", 50, 50]] });
@@ -14,7 +15,7 @@ function setup() {
 describe("the module", () => {
   it("is a drawing tool of the line family with its own symbol, after the line", () => {
     expect(centerline).toMatchObject({ id: "centerline", glyph: "toolCenterline", draws: true, order: 11, repeatable: true, toolbar: { group: "create", family: "line" } });
-    expect(centerline.key).toBeUndefined();
+    expect(PRESETS.standard["sketch:centerline"]).toBeUndefined();
   });
 });
 

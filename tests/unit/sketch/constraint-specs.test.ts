@@ -31,6 +31,7 @@ import { startEngine, type TestEngine } from "../engine/helpers/harness.ts";
 import { mm, openWith } from "../model/copy-fixture.ts";
 import { realLink } from "../model/real-engine-link.ts";
 import { FakeEditor, FakeLayer, PX_PER_MM, px } from "./fakes.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 // ------------------------------------------------------------------------------------------------ the sketch the rules run on
 
@@ -131,7 +132,7 @@ describe("the six new tools are modules of the group Abhängigkeiten, in the ord
       curvature: "cCurvature",
       auto: "cAuto",
     });
-    for (const m of modules) expect([m.id, m.draws, m.repeatable, m.key]).toEqual([m.id, false, true, undefined]);
+    for (const m of modules) expect([m.id, m.draws, m.repeatable, PRESETS.standard[`sketch:${m.id}`]]).toEqual([m.id, false, true, undefined]);
   });
 });
 

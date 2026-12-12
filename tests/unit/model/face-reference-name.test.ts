@@ -27,7 +27,7 @@ function bodyWith(faces: BodyFace[]): BodyResult {
     bbox: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } },
     faces,
     edges: [],
-    mesh: { vertexCount: 0, triangleCount: 0, edgePointCount: 0, positions: EMPTY, normals: EMPTY, indices: EMPTY, triangleFace: EMPTY, edgePoints: EMPTY },
+    mesh: { vertexCount: 0, triangleCount: 0, edgePointCount: 0, origin: { x: 0, y: 0, z: 0 }, positions: EMPTY, normals: EMPTY, indices: EMPTY, triangleFace: EMPTY, edgePoints: EMPTY },
   };
 }
 

@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx.ts";
-import { IconCheck } from "./icons.tsx";
+import { Glyph } from "./Glyph.tsx";
 
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "onChange"> {
   checked: boolean;
@@ -28,7 +28,7 @@ export function Checkbox({ checked, onChange, label, tone = "muted", icon, class
         {...rest}
       />
       <span className="grid size-[18px] flex-none place-items-center rounded-ctl border border-line-strong bg-surface peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary" />
-      <IconCheck
+      <Glyph name="check"
         size={14}
         className="pointer-events-none absolute top-1/2 left-[2px] hidden -translate-y-1/2 text-on-primary peer-checked:inline-block"
       />

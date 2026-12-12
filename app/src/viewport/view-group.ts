@@ -759,8 +759,8 @@ export class ViewGroup implements Viewport {
 
   // --- picking: the pane under the point --------------------------------------------------------------------------------
 
-  pick(clientX: number, clientY: number): PickResult | null {
-    return this.paneAtOrActive(clientX, clientY).pick(clientX, clientY);
+  pick(clientX: number, clientY: number, withProfiles = true): PickResult | null {
+    return this.paneAtOrActive(clientX, clientY).pick(clientX, clientY, withProfiles);
   }
 
   pointOnPlane(clientX: number, clientY: number, plane: PlaneId | PlaneFrame): PlanePoint | null {
@@ -871,6 +871,8 @@ export class ViewGroup implements Viewport {
   // Test hooks of the dev channel: the active pane's (paneViewport gives those of any other pane).
   restInfo(...args: unknown[]): unknown { return this.hook("restInfo", args); }
   benchmarkFrames(...args: unknown[]): unknown { return this.hook("benchmarkFrames", args); }
+  perfFrames(...args: unknown[]): unknown { return this.hook("perfFrames", args); }
+  recentCpuTimes(...args: unknown[]): unknown { return this.hook("recentCpuTimes", args); }
   recordFrames(...args: unknown[]): unknown { return this.hook("recordFrames", args); }
   graphicsInfo(...args: unknown[]): unknown { return this.hook("graphicsInfo", args); }
   analysisInfo(...args: unknown[]): unknown { return this.hook("analysisInfo", args); }

@@ -26,8 +26,16 @@ HalfCube is in early development. This manual is incomplete and grows with the c
 - Block 7 (inspecting): the Measure tool, eight new analysis kinds, mesh bodies from STL and OBJ files, held meshes, the zip reader fix, cutting along the shadow borders and the names with `combine_many` and `absorbed` (chapter 34),
 - Block 8 (material, appearance, bill of materials, export): the optional document fields for material and appearance, the mass with the parallel-axis theorem, the bill of materials with its CSV file, the export with its security rules, the preview sphere and the environment for metal and inheritance (chapter 35),
 - copy and paste with Ctrl + C and Ctrl + V: the commands `clipboard.copy` and `clipboard.paste` and their rules (chapter 32).
+- the program settings: the SQLite file in the data folder, the narrow IPC interface, damage to the file and the one-time move from the former localStorage (chapter 36),
+- the movable panels: the state of the arrangement, dragging with a preview, docking by keyboard and storing under `panels.layout` (chapter 37),
+- the ring menu of the right mouse button: the rules for a short click, a stroke and a held button, the files, the glue and the tests (chapter 38).
+- the command search of the key S and the search field of the title bar: the catalogue built from the toolbar registers, the search rules, the recently-used list and the patent view (chapter 39),
+- the line styles of the settings page “Display → Lines”: the one source from theme and setting, the storage per theme and mode, the dash style rules and the dialog with a fixed size (chapter 40),
+- the key map of the settings page “Keyboard”: one source for all key handlers, what a key is, scopes and conflicts, the recording in the row, the presets and the storage (chapter 41),
+- the engine's sandbox on Windows: launcher, levels from LPAC to job, job limits, folder right, AppContainer profile, switches and measurements (chapter 43),
+- meshes with a float64 origin per body (protocol 10): the origin rule, the engine side and the app's 64-bit model coordinates (chapter 44).
 
-The protocol version this manual is based on is 9.
+The protocol version this manual is based on is 10.
 
 # 2 Update function (Windows program)
 
@@ -103,6 +111,27 @@ Test of an update across several versions:
 Dev build: the page parameter `?updates-demo=…` shows every state with made-up data (`none`, `uptodate`, `found`, `dl`, `ready`, `exit`, `failed`, `faildl`, `newerfail`, `news`). `?updates-demo=newerfail` shows a ready update whose newer update could not be downloaded (error code `HC-UPDATE-003`); the button """Try again""" succeeds there. The demo module belongs to the `dev` channel only and is missing from every shipped bundle (`__HC_UPDATES_DEMO__`).
 
 Tests: `tests/unit/updates/`, `tests/unit/ci/`, `tests/e2e/specs/updates.spec.ts`.
+
+### Soak test of the engine's crash safety
+
+`tests/e2e/specs/engine-soak.spec.ts` puts the engine through many cycles (roadmap 1.4). The test is **opt-in**: without `HALFCUBE_SOAK=1` it is skipped, a normal `npm run test:e2e` does not run it. It needs an engine with test commands (`diagnostics.crash`, `diagnostics.hang`); without one it skips itself.
+
+1. **Build the engine with test commands** (once, then reuse it): `engine/scripts/build-windows.ps1 -TestCommands` builds into `engine/_build/windows-release-testing/bin/halfcube-engine.exe`. Anyone working on the engine who does not want to overwrite the shared folder uses `-BuildName <name>`.
+2. **Run it** (PowerShell):
+
+```
+$env:HALFCUBE_SOAK = "1"
+$env:HALFCUBE_SOAK_CYCLES = "30"                # cycles, default 30
+$env:HALFCUBE_SOAK_SEED = "12345"               # seed; without it one is drawn and printed
+$env:HALFCUBE_E2E_ENGINE_EXE = "<path of the test engine>"
+node tests/e2e/run.mjs engine-soak
+```
+
+Every cycle does real work (a box, a fillet, now and then a sketch drawn and extruded through the real dialogs, undo and redo, Save, New and Open) and then hurts the engine at a random point: ended from outside (idle, in the middle of a long command, of a model change, of Save, of Open), crashing by itself (`abort`, a call through a null pointer, an integer division by zero), frozen until the liveness check replaces it, hung and stopped with "Abbrechen" (with and without a restart), and the same work hung twice until the client refuses it (`HC-MAIN-026` / `HC-FILE-007` are what the windows show for that).
+
+After each injection the test checks: the session is ready again and exactly one engine process of the program runs; the document is as before (for a change that raced the injection: before, or before plus exactly that step), the engine's bodies are exactly those of the document, no step is marked failed, the "unsaved" mark did not change; a Save that did not happen leaves the work unsaved and succeeds on the second try; no engine process of an earlier life is left. At the end the memory of the main process and of the page must not have grown without bound (median of the last third against the first third after the warm-up), and the program ends without a left-over engine.
+
+The report of each run (seed, per cycle the kind, duration and memory values) is attached to the test result as `soak-report.json` (`_build/e2e/test-results/…`). **Limits:** the hang guard counts crashes and hangs per command content and refuses the same content after two; `diagnostics.crash` is therefore sent at most twice per mode and program run, every other injection carries content of its own per cycle. The seeds repeat the choice of work and injection, not their timing against the engine.
 
 ## 2.6 Release path (CI)
 
@@ -425,7 +454,9 @@ Known limits: a temporary file left by a hard crash is cleaned up by nobody. Whe
 On opening and on the first save, the service creates a lock file next to the project file. It prevents nothing, it warns.
 
 - **Name:** `~$<project file>.lock` in the same folder, for example `~$Part.hcube.lock`. On Windows the service sets the "hidden" attribute (`attrib +h`); if that fails, it is no error.
-- **Content:** a one-line JSON object with `user` (user name), `host` (computer name), `pid` (process id, integer), `since` (ISO 8601, UTC, start of the lock) and `app` (program name). At most 4096 bytes, strings at most 256 characters, valid UTF-8; otherwise the lock file counts as unreadable.
+- **Content (format 2, since 2026-12):** a one-line JSON object with `v` (2), `app` (program name), `pid` (process id, integer), `since` (ISO 8601, UTC, start of the lock) and `owner` (owner mark, 43 characters of base64url). No user name and no computer name: project folders often lie on shares, in cloud folders or on USB sticks, and everyone who could see the folder could have read who works on what on which computer. At most 4096 bytes, strings at most 256 characters, valid UTF-8; otherwise the lock file counts as unreadable. An unknown later `v` counts as a lock of unknown origin.
+- **Owner mark** (`desktop/src/files/lock-owner.ts`): HMAC-SHA256 over the user name, the computer name (lower case), the process id and `since`, keyed with a random 256-bit secret from the file `lock-key` in the user data folder (created exclusively with the first lock, readable for its owner only on Linux). Only the holder of the key can compute the mark: the program recognises its own locks, nobody else can guess a name and check it, and two locks of the same person cannot be linked (the time is part of every mark). When the key file is missing or unreadable, a key for this run only is used (a line in the log); a lock left behind by a crash is then no longer recognised as its own after the restart, and the dialog asks.
+- **Format 1** (before 2026-12): `user`, `host`, `pid`, `since`, `app` in plain text. It is still read: such a lock warns as before and shows the names it carries; an own stale one is taken over silently. Only format 2 is written.
 - **Creating:** exclusively (`O_EXCL`). That is the guarantee against two simultaneous openers.
 
 ```mermaid
@@ -444,11 +475,11 @@ flowchart TD
 
 *Figure 3.5: Decision when creating the lock (at most 3 passes).*
 
-- **Own stale lock** (`isOwnStale`): same program (`app`), same computer name (letter case ignored), same user, a process id other than the running one, and that process no longer runs (`process.kill(pid, 0)`; `EPERM` counts as "running"). It is taken over silently: delete the file, create it anew (deleting is needed because the hidden attribute prevents an overwrite on Windows). A lock of another computer can never be stale, because its process cannot be checked here. A reused process id makes a stale lock look alive; then the dialog asks once too often.
-- **Foreign lock:** without `force`, `open` or `save` answers `locked` (holder `user`, `host`, `since`). The page shows "Trotzdem öffnen" / "Abbrechen" (open anyway / cancel). "Open anyway" calls `open({ token, force: true })`, "Cancel" calls `release(token)`. Until then the entry stays unbound in the token table.
+- **Own stale lock** (`isOwnStale`): same program (`app`), an own lock (format 2: the mark computed again with the own key, user and computer matches; format 1: same computer name, letter case ignored, and same user), a process id other than the running one, and that process no longer runs (`process.kill(pid, 0)`; `EPERM` counts as "running"). It is taken over silently: delete the file, create it anew (deleting is needed because the hidden attribute prevents an overwrite on Windows). A lock of another computer can never be stale, because its process cannot be checked here. A reused process id makes a stale lock look alive; then the dialog asks once too often.
+- **Foreign lock:** without `force`, `open` or `save` answers `locked` (holder `LockHolder`: `who` is `self` = an own lock of another, still running HalfCube of this user on this computer, `other` = someone else or another computer, `named` = format 1 with `user` and `host`, `unknown` = unreadable; plus `since`). For `self` and `other` the dialog shows no computer. The page shows "Trotzdem öffnen" / "Abbrechen" (open anyway / cancel). "Open anyway" calls `open({ token, force: true })`, "Cancel" calls `release(token)`. Until then the entry stays unbound in the token table.
 - **Cannot be created** (read-only share, no permission, deleting the old lock fails): `lock: "unavailable"`. Opening and saving go on; other people are then not warned. The result carries the state (`LockState`) so the page can say so.
 - **Several tokens for the same file in the same program** share one lock (a counter); it is released with the last token.
-- **Releasing:** `release`, closing the window (`releaseOwner`) and the program's end (`releaseAllSync`, on `will-quit`, synchronous). The file is removed only if its content is still ours (`pid`, `host`, `user`, `since` equal); if someone took it over with "open anyway", it stays.
+- **Releasing:** `release`, closing the window (`releaseOwner`) and the program's end (`releaseAllSync`, on `will-quit`, synchronous). The file is removed only if its content is still ours (`pid`, `since` and mark equal); if someone took it over with "open anyway", it stays.
 - **Crash:** the lock file stays behind; the next start by the same user on the same computer takes it over silently.
 - If opening fails after the lock was created (read error, file too large), the lock is released again. The same applies when saving fails and the lock came into being in that call.
 
@@ -647,7 +678,7 @@ Source: `protocol/engine-protocol.json` and `protocol/parts/solid/extrude.json` 
 | Field | Type | Meaning |
 |---|---|---|
 | `BodyFace.plane` | `FacePlane`, optional | For a planar face (`surface` = `plane`) its plane, for previews and handles; absent for every other face. |
-| `FacePlane.point` | `Vec3` | A point on the face itself (the area centre when it lies on the face, otherwise the nearest point of the face on a 32 × 32 grid; `planeOfFace`). |
+| `FacePlane.point` | `Vec3` | A point on the face itself (the area centre when it lies on the face, otherwise the centre of the cell of a 32 × 32 grid that lies on the face and is nearest to the area centre; for a face no cell falls into, a point one step beside the middle of an edge of the outer wire; `planeOfFace`). |
 | `FacePlane.normal` | `Vec3` | Outward unit normal, pointing out of the material. A positive `distance` grows along it. |
 | `StepStatus.inputPlane` | `FacePlane`, optional | For an extrusion of a body face: the plane of the input face as the body was just before the step (a join usually consumes the face). Present whenever the face was found and planar, even if the step fails later; absent for a sketch input, `reference_lost`, `reference_ambiguous`, `face_not_planar` and `upstream_failed`. Independent of the step's distance, extent and operation. |
 
@@ -842,7 +873,7 @@ Engine: `engine/tests/unit/face_sketch_test.cpp` (region detection with crossing
 
 # 6 The protocol in parts
 
-The protocol (the messages of the engine and the stored document) has one source. From it `protocol/generate.mjs` generates the TypeScript and C++ code and the JSON schemas. Every step kind lives in a file of its own, so that a new kind does not change a shared file. The protocol version is **9**. Protocol 7 brought the watchdog for hanging engine commands, protocol 8 formulas, suppressing and the rollback marker (6.3), protocol 9 the curve kinds of the sketch (6.4 and chapter 18).
+The protocol (the messages of the engine and the stored document) has one source. From it `protocol/generate.mjs` generates the TypeScript and C++ code and the JSON schemas. Every step kind lives in a file of its own, so that a new kind does not change a shared file. The protocol version is **10**. Protocol 7 brought the watchdog for hanging engine commands, protocol 8 formulas, suppressing and the rollback marker (6.3), protocol 9 the curve kinds of the sketch (6.4 and chapter 18), protocol 10 meshes with a float64 origin per body (6.5 and chapter 44).
 
 ## 6.1 Sources and generated files
 
@@ -930,6 +961,10 @@ For the constraints of the sketch (block 3), protocol 9 was extended once more w
 
 For the body steps (block 4), protocol 9 was extended a third time without changing its version number: twenty step kinds (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), the field group `BodyOperation`, the references `GeomRef`, the new fields of `extrude` and `SketchFeature.projections`. Everything is in chapter 29; the engine in chapter 30, the app in chapter 31. The kinds belong to `documentFormat` 3 (3.14).
 
+## 6.5 New in protocol 10
+
+Every mesh and every point set in model coordinates comes as float32 relative to a required field `origin` (`labelOrigin` for the face groups); the constant `localOriginFreeMm` decides when it is zero. The version number goes up because the meaning of `positions` changes. The document format stays. The description of `FacePlane.point` is corrected as well. Everything is in chapter 44.
+
 # 7 Engine: the register of step kinds
 
 Every step kind of the timeline (`sketch`, `extrude`, every later one) is a module under `engine/src/features/`. `Model::sync` (`engine/src/model/model.cpp`) knows no kind any more: it builds the timeline in order and asks, for each step, the kind that belongs to its `type`.
@@ -973,7 +1008,21 @@ A new kind therefore changes **no** shared file of the engine. The test files ar
 
 - **Rollback:** From `HalfCubeDocument.rollbackBefore` on nothing is built; the state is `rolledBack`.
 - **Suppression:** A step with `suppressed`, or with a suppressed step in `needs`, is `suppressed` and not built; dependent steps get the problem `upstream_suppressed` naming the step where the chain starts.
-- **Cache:** one entry per step from the previous rebuild; `noCache` ignores it. Before writing to the cache `Model::sync` checks the cancel check once more (chapter 9).
+- **Cache:** a few results per step, not only the one of the previous rebuild; `noCache` ignores it. Before writing to the cache `Model::sync` checks the cancel check once more (chapter 9). Details in 7.3.1.
+
+### 7.3.1 The step cache
+
+`Model` (`engine/src/model/model.hpp`, `model.cpp`) keeps a list of `CachedStep` per step, the most recently used result first. A step therefore also comes from the cache when a value goes back to an earlier state (undo, a slider moved back and forth); before, that recomputed.
+
+- **Hit:** a result is taken when its key (`StepKey::text` and `reportOnly`) is equal. The key holds the keys of everything read, so any change before the step leads to another key and never to a stale result.
+- **Dependencies:** every result remembers the entries the step read for its key when it was built or last taken (`CachedStep::serial` and `inputs`; `Rebuild` records every entry `step()` or `body()` hands out). A result never outlives them: when one is evicted or replaced, the result goes too (and what was built from it). Otherwise an input built again under the same key (other shapes) could meet a result that shares sub-shapes with the old input. A key that leaves an input out on purpose (a sketch on a face reads the body but counts only the frame and the edges) still hits when only the body changes; the result then depends on the entries it was last taken with. A second walk of the timeline (names decided by the order of the lists, section 34.5) builds every step again and so replaces the entries before as well: the earlier results of the steps after them go then.
+- **Limits** (`CacheLimits`, `Model::cacheLimits`): at most 4 results per step (the latest included) and a memory budget of 256 MiB for all earlier results together; beyond it the least recently used goes first, whichever step it belongs to. The latest result of every step does not count and is never evicted for the limits; with a budget of 0 the cache behaves as before (one entry per step).
+- **Size** (`estimatedBytes`): display meshes exactly (their buffers), shapes estimated from faces, edges, vertices, the poles of spline geometry and the triangulations stored on faces, plus names, keys and status, the data a step publishes (`StepData`) as a flat 16 KiB. Sub-shapes an entry shares with others count for each of them, so the sum is high rather than low.
+- **Held entries:** what the running walk of the timeline settled is never evicted (`CachedStep::walk`): the rebuild, the bodies of the answer and `bodyStep_` (analyses and measuring after the sync) point into them. Entries live in a `std::list`, so their addresses stay while others come and go.
+- **Cancel and crash:** a step goes into the cache only after the cancel check behind `build` (as before); a cancelled sync leaves only finished results, and the limits hold then too, because they are enforced whenever a result is stored. A restart of the engine (watchdog, crash) empties the cache; the app sends the document again.
+- **Measured** (Release, development PC, 2026-12-12, `engine/tests/unit/features/step_cache_test.cpp`): a plate with 20 holes, its outer edges rounded with radius 2 → 3 → 2 → 3 → 2 before two heavy steps (fillet and chamfer on the 20 holes): 524 to 595 ms per step back before, 3.0 to 3.3 ms after (three runs each, old and new build alternating); an estimated 2.4 MiB for the three earlier results of this model.
+
+Tests: `engine/tests/unit/features/step_cache_test.cpp` (back to an earlier value byte for byte from the cache, a change before misses and gives what a fresh engine gives, the bound per step, the budget evicting the oldest and what was built from it, names decided by the order of the lists on a hit, a cancel at every point, timing).
 - **Body state:** The bodies come from the `components` of the document, no longer from the `newBody` extrusions. Every step reads every body as the steps before it left it. Bodies a step ends are in `ModelResult.endedBodies`.
 - **Display:** the mesh of every body that is still there at the end, and the result.
 
@@ -1071,7 +1120,7 @@ A cancel (`cancel`) acts on the running command through the cancel check (`Cance
 ## 9.2 Where it is used
 
 - **Booleans** (`combine` in `features/combine_ops.cpp`): `BRepAlgoAPI…::Build(range)`.
-- **Mesh** (`model/mesh.cpp`): `BRepMesh_IncrementalMesh::Perform(range)`; in addition one query per face, in the grid search for the point of a face (`planeOfFace`, before every row) and every 256 edges.
+- **Mesh** (`model/mesh.cpp`): `BRepMesh_IncrementalMesh::Perform(range)`; in addition one query per face, in the search for the point of a face (`planeOfFace`, before every row of 32 grid cells and before every edge of the fallback search) and every 256 edges.
 - **`Model::sync`:** one more query before writing to the cache.
 
 After **every** OCCT call with a range the caller asks `throwIfStopped` before it reads the result. A stopped call returns an unfinished result (a boolean with errors instead of a shape, a mesh with some finished faces) that OCCT reports like an ordinary failure. This way a stopped call never becomes a `kernel_failed`, never a step result and never a cache entry: the command ends with the error `cancelled`.
@@ -1084,7 +1133,7 @@ After **every** OCCT call with a range the caller asks `throwIfStopped` before i
 
 Measured on the development PC (test case `kernel cancel: a cancel that reaches the engine …`, which prints the times as a message; single values not re-measured here): a cancel in a join or in the mesh typically arrives after 18 to 160 ms, the worst case was 1.86 s for a plate with 625 holes. The limit of 3 s stays.
 
-The grid search in `planeOfFace` (up to 32 × 32 points against every edge of the face) takes seconds for a face with many holes (1.5 s for 625 holes). It can be cancelled, but it is expensive and runs at every new mesh and every face extrusion.
+The search in `planeOfFace` runs at every new mesh and every face extrusion. It prepares the face once (`BRepTopAdaptor_FClass2d`: every wire as a polygon with its own box), tests the cells of the 32 × 32 grid ordered by their distance to the area centre and stops at the first cell on the face (confirmed by the exact `BRepClass_FaceClassifier`); before, every one of the 1024 cells was classified against every edge (2.7 s for 625 holes on the development PC, measured 2026-12-12; now 21 ms, the same point). A face no cell falls into (a thin sliver) gets a point one step beside the middle of an edge of its outer wire (at most 32 edges, steps of an eighth of the face size, each time a quarter of the step, down to 100 × the tolerance); before, the point stayed the area centre, off the face. The search can be cancelled (before every row of 32 cells and before every edge of the fallback); the measurement and the comparison with the old procedure are in `engine/tests/unit/plane_of_face_test.cpp`. No cache per face is built: the model has no key that safely fixes the shape and place of a face, and the search is now fast enough that one does not pay off.
 
 # 10 App: the register of step kinds
 
@@ -1170,7 +1219,7 @@ A **shape** says which points, curves and constraints a drawn shape puts into th
 ## 11.2 Drawing tools
 
 - Folder: `app/src/screens/sketch/draw/<tool>.ts`, register `screens/sketch/draw-registry.ts`.
-- A file default-exports a `DrawToolModule`: `id`, `key` (an upper-case letter or a digit, unique among the tools), `glyph`, `draws` (whether it draws geometry: then it gets the square pointer with symbol and snaps to the snap points of curves), `order` (order in toolbar and menus), `toolbar` (group and whether it has a button of its own), `repeatable` (whether the Space bar switches the tool on again, chapter 16; **mandatory**, the register stops at load if a module does not say `true` or `false`) and `create(ctx)`, which returns the state machine of the tool (`Tool`).
+- A file default-exports a `DrawToolModule`: `id`, `glyph`, `draws` (whether it draws geometry: then it gets the square pointer with symbol and snaps to the snap points of curves), `order` (order in toolbar and menus), `toolbar` (group and whether it has a button of its own), `repeatable` (whether the Space bar switches the tool on again, chapter 16; **mandatory**, the register stops at load if a module does not say `true` or `false`) and `create(ctx)`, which returns the state machine of the tool (`Tool`). A tool's key is not in the module but in the key map (chapter 41).
 - The id enters the type `DrawToolId` from the tool's own file (`declare module "../tool.ts" { interface DrawToolIds { circle: true } }`), so do the hints (`DrawPromptIds`).
 - The toolbar of the tab "Sketch" (`SketchToolbar.tsx`) builds its groups from this register, with the same rules as the tab "Body" (chapter 12). The constraints are still built-in tools (`BuiltinToolId`).
 - The test `tests/unit/sketch/sketch-cursor-session.test.ts` expects exactly today's drawing tools; with a new one it has to be adjusted deliberately.
@@ -3034,3 +3083,599 @@ The tools of the group “Modify” (Physical material, Appearance, Materials, B
 - E2E: `materials.spec.ts`, `bom.spec.ts` and the picture specifications `manual-screenshots-material.spec.ts` (manual pictures) and `block8-review-shots.spec.ts`.
 - **Not checked:** how an older engine behaves with a document that has the new fields.
 - **Open:** the quantity in the bill of materials is 1 until there are component occurrences. Further export formats (geometry) are missing. Infill and voids do not enter the mass.
+
+# 36 Program settings (SQLite in the data folder)
+
+The program's settings (colour theme, light/dark, language, every entry of the settings dialog, "do not show the welcome screen again", the time of the last update check, the last "What's new" shown) live in an SQLite file that the main process owns. They survive updates, uninstalling (unless the user ticks **Also remove settings** in the setup, section 36.7) and a new installation.
+
+## 36.1 Location and binding
+
+- **File:** `<userData>\settings.sqlite`. In the installed program `userData` is `%APPDATA%\HalfCube` (Electron, `app.setName`); `recovery\` (chapter 3.15) and `setup-choices.json` lie next to it. On uninstall Velopack deletes only `%LOCALAPPDATA%\HalfCube` (program folder and the Chromium data under `session\`) and leaves `%APPDATA%\HalfCube` alone; on request the setup deletes the settings files there (36.7).
+- `HALFCUBE_USER_DATA` redirects the folder: `scripts/dev.ps1` uses `_build\dev-data`, the E2E tests a temporary folder per program. Development and tests never touch the installed program's file.
+- **Binding:** `node:sqlite` (`DatabaseSync`) from Electron's Node, no third-party native module. Electron 45.5 ships Node 24.22 with SQLite 3.54; from Node 24.15 the module works without a flag ("Stability: 1.2 - Release candidate", https://nodejs.org/docs/latest-v24.x/api/sqlite.html). The unit tests run with the system Node and real files.
+
+## 36.2 Schema
+
+| Table | Columns | Content |
+|---|---|---|
+| `settings` | `key TEXT PRIMARY KEY`, `value TEXT` | one text per key; what it means is checked by the page's store when it reads it |
+| `meta` | `key TEXT PRIMARY KEY`, `value TEXT` | `legacyImported = "1"` once localStorage was taken over |
+
+Both `STRICT, WITHOUT ROWID`. `PRAGMA application_id = 0x48437562` ("HCub"), `PRAGMA user_version = 1`, `journal_mode = WAL`, `synchronous = NORMAL`, `busy_timeout` 2 s. Every request is one transaction (`BEGIN IMMEDIATE`). The `settings` table is a fixed contract: later versions may add tables but never change it incompatibly. A file with a higher `user_version` is used as it is; keys this version does not know stay in the file and are not handed to the page.
+
+## 36.3 IPC contract
+
+Channels (`app/src/prefs/settings-bridge.ts`), prefix `halfcube:`:
+
+| Channel | Kind | Content |
+|---|---|---|
+| `settings-load` | `sendSync` when the page loads | `{ values, legacyImported, problem }` |
+| `settings-write` | `invoke` | `{ set: {key: text}, remove: [key] }` → `SettingsWriteResult` |
+| `settings-import` | `invoke` | `{key: text}` from localStorage → `SettingsWriteResult` |
+| `settings-problem-seen` | `send` | the page has shown the start problem |
+
+- `desktop/src/settings/settings-ipc.ts` accepts only the main frame of the program's own page and checks every request again: only known fields, only keys from `app/src/prefs/setting-keys.ts`, values as text of 1 to 1024 characters without control characters (the panel arrangement `panels.layout` up to 4096 characters and only as a valid arrangement, chapter 37.3; the line styles `lines.<theme>.<mode>` up to 2048 characters and only as valid line styles, chapter 40.3; the key map `keys.preset` and `keys.overrides` only as a valid preset and valid own keys, chapter 41.6), at most one entry per key, no key both set and removed. Refused requests are logged and nothing of them is written. The page never names a path.
+- **Synchronous at the start:** the preload reads the values with `sendSync` before the page's scripts run. `theme/runtime.ts` and `i18n/runtime.ts` read on import, so the first frame already has the theme and language from the file.
+- **Preload** (`app/src/prefs/settings-client.ts`): holds the page's values; `get` answers synchronously, `set`/`remove` change them at once and collect all changes of one task into one request (microtask). The settings dialog's `setMany` thus becomes one transaction.
+- **Page** (`app/src/prefs/preferences.ts`): with the desktop bridge every store goes through `bridge.settings` (keys without a prefix); without it (bare dev page, unit tests) through localStorage with the prefix `halfcube.` as before.
+- **A new key** needs its entry in `setting-keys.ts`. `tests/unit/prefs/setting-keys.test.ts` compares the list with the keys the stores really use.
+
+## 36.4 Damage and errors
+
+| Case | Behaviour | Code |
+|---|---|---|
+| SQLite reports `SQLITE_CORRUPT` or `SQLITE_NOTADB`, `quick_check` ≠ ok, another `application_id`, a `settings` table of another shape | the file with its `-wal`/`-shm` is renamed to `settings.damaged-YYYYMMDD-hhmmss.sqlite`, a new file, defaults | HC-SETTINGS-001 |
+| file or folder unusable (rights, disk full, locked) or the rename fails | a `:memory:` database with the same schema for this run, the file is left untouched | HC-SETTINGS-002 |
+| a write fails while running | answer `{ ok: false, problem }`, the value applies in the page until exit | HC-SETTINGS-002 |
+
+- When SQLite closes a damaged file it deletes a WAL it cannot use. `SettingsDb.open` therefore copies an existing, non-empty `-wal` before the check (`settings.sqlite-wal.before-check`) and puts the copy aside with a damaged file; otherwise the copy is deleted.
+- `settings-load` delivers the start problem with every load until the page sends `settings-problem-seen`. It is shown with `useReportFailure` after the loading and welcome screens (`app/src/prefs/use-settings-problems.tsx`), each code at most once per page.
+
+## 36.5 Moving localStorage
+
+While `legacyImported` is not in the file, the page reads the `halfcube.*` entries of localStorage at the start, keeps allowed keys with a valid text and sends them to `settings-import`. The main process writes them only where the file has no value yet (`INSERT OR IGNORE`) and sets `legacyImported` in the same transaction. Only when the answer says `persisted: true` does the page delete the moved entries from localStorage: after a damaged or deleted file the announced defaults are to apply, and no old values may come back. When the program runs in memory only, localStorage stays and the move is repeated at the next start.
+
+## 36.6 Tests
+
+- Unit: `tests/unit/prefs/settings-db.test.ts` (real files: create, restart, transaction, move, newer version, damage with WAL, foreign file, memory mode), `settings-ipc.test.ts` (frames, shape, limits, start problem), `settings-client.test.ts` (preload, move, notices), `setting-keys.test.ts`.
+- E2E: `settings-store.spec.ts` (restart, first frame, data folder, move, damaged file). Before every test the fixture empties the `settings` table of the program under test; helpers and specs read and write the file from the test process (`tests/e2e/support/settings.ts`, `app.open(search, settings, session)`).
+- **Not checked:** a real install, uninstall and reinstall run with this version; a data folder on a redirected roaming profile (network drive, where WAL is not meant to be used).
+
+## 36.7 Uninstalling: the box "Also remove settings"
+
+Owner decision (2026-12-11): the setup's uninstall window (`installer/setup/UninstallWindow.cs`) has a box **Also remove settings**, **unticked by default**. Without the tick everything stays as in 36.1.
+
+- **What the tick removes** (`installer/setup/SettingsCleanup.cs`, known file names only, never a folder with its content): `settings.sqlite` with `-wal`, `-shm`, `-journal` and `-wal.before-check`, the copies `settings.damaged-<date>-<time>[-<n>].sqlite` (with `-wal`/`-shm`) and `setup-choices.json` (with `.tmp`). The data folder `%APPDATA%\HalfCube` is deleted only when it is empty afterwards.
+- **`recovery\` is left alone while it holds an entry** (`<id>.json` or `<id>.<8 hex>.hcube`, chapter 3.15): that is unsaved work after a crash, and HalfCube offers it again after a reinstall. The tick does not delete it (the box's hint says so). If no entry is in it, only the housekeeping files go (instance markers `instances\<32 hex>.json`, interrupted `~*.tmp`) and then the empty folders.
+- **Order and errors:** `UninstallEngine.RunAsync(…, removeSettings)` cleans up only after Velopack's `Update.exe --uninstall --silent` has ended with code 0 and the program folder is gone. If Velopack fails, the settings stay. A file that cannot be deleted (locked, read-only without the right) goes into `SettingsRemoval.NotRemoved`; the done page names it in a second card, and the uninstall still counts as done (exit code 0).
+- **Links:** a symbolic link or junction in place of `recovery\`, `instances\` or one of the files is not entered and not deleted, but reported. If the data folder itself is a junction (the user moved it), only the known names are deleted in it and the junction stays.
+- **Uninstalling through "Apps" in Windows:** Velopack registers `UninstallString` = `"<program folder>\Update.exe" --uninstall` and `QuietUninstallString` = `… --uninstall --silent` (Velopack 1.2.161, `src/bins/src/windows/registry.rs`, `commands/uninstall.rs`). That route goes straight to Velopack, not through our window: Velopack's own system dialog, no box, the settings always stay. The handbook says so (section 17.4).
+- **Checks:** `HalfCube-Setup.exe --test-layout <folder>` checks the box (off by default, keyboard, colours, both languages, light and dark, 100/150/200 %), the removal on real files in a temp folder (known names, `recovery` with and without an entry, a locked file, a junction) and the interplay with the window (the value reaches the engine, a leftover does not turn the uninstall into a failure). `--selftest-gui <folder> --uninstall --remove-settings` runs the same path with the real engine and takes pictures; `--headless --uninstall --remove-settings` runs without a window.
+- **Several windows:** panels in windows of their own (chapter 37.5) run in the same page and the same renderer as the main window (a React portal), without a preload of their own. No second state of the settings comes about, no change message to other windows is needed.
+
+# 37 App: Moving and docking panels
+
+The browser and the sketch palette can be pulled out by their header, float freely and dock in side columns (roadmap 1.3, stage 1: inside the program window). Stage 2 puts a panel into a window of its own outside the program window, also on another monitor (section 37.5; desktop program only). The code lives in `app/src/screens/main/panels/`, the main-process part in `desktop/src/panel-windows.ts`.
+
+## 37.1 Files
+
+| File | Content |
+|---|---|
+| `panel-layout-schema.ts` | Shape of the arrangement, limits, default, strict check `parsePanelLayout` and `formatPanelLayout`. Without imports: `prefs/setting-keys.ts` uses the check, and that list is bundled into the preload and the main process. |
+| `panel-layout.ts` | pure operations: `placePanel` (drop at a zone), `togglePanel` (double-click), `setColumnWidth`, `setActiveTab`, `setFloatRect`, `visibleArrangement`, `columnWidth`, `isDefaultArrangement` |
+| `dock-zones.ts` | geometry while dragging: columns and groups, the symbols (variant 4 "Mischung" of the mockup), `hitTest` and the preview rectangle `previewRect` |
+| `panel-store.ts`, `panel-runtime.ts` | store on top of the settings (`createPanelLayoutStore`, `usePanelLayout`) and its one instance |
+| `PanelDock.tsx` | work area with columns, dividers, floating frames, preview, header `PanelHead`, tabs and the menu "Dock at …"; dragging across window bounds, the hint "Own window" at the edge |
+| `PanelWindow.tsx` | a panel in its own window: `window.open`, React portal, mirrored styles and `<html>` attributes, register of the open windows (`panelWindowOf`, `panelWindowDocuments`) |
+| `panel-window-bridge.ts` | without React and DOM, also bundled into the main process: IPC channels, window name, `panelWindowFeatures` (page) and the strict check `parsePanelWindowRequest` (main process) |
+| `ui/host-window.tsx` | `HostWindowProvider`, `useHostWindow`, `windowOf`: menus and popovers open in the window of the panel they come from |
+| `desktop/src/panel-windows.ts` | main process: the main window's open handler, options and place of the child windows, messages "bounds" and "closed" to the page, the main window's content rectangle (`IPC_PANEL_MAIN_BOUNDS`) |
+| `desktop/src/panel-window-place.ts` | pure: `placePanelWindow` (stored monitor, else the fallback monitor; rectangle inside its work area) |
+
+`MainWindow.tsx` describes the panels as `PanelSpec` (name, title, `present`, `render(head)`). At its home place the palette is drawn by `SketchMode` (`SketchColumn` with `placement: "home"`), elsewhere inside the dock's frame (`placement: "panel"`).
+
+## 37.2 The state
+
+```ts
+interface PanelLayout {
+  left: DockGroup[];            // groups of the left column, top to bottom
+  right: DockGroup[];
+  widths: { left: number | null; right: number | null }; // null = default width
+  floating: Partial<Record<PanelId, FloatRect>>;          // work-area pixels
+  lastDock: Partial<Record<PanelId, DockSpot>>;           // for double-click and pin
+  lastFloat: Partial<Record<PanelId, FloatRect>>;
+  windows: Partial<Record<PanelId, WindowRect>>;          // stage 2: screen DIPs, monitor id
+  lastWindow: Partial<Record<PanelId, WindowRect>>;       // for "Own window" in the menu
+}
+interface WindowRect { x: number; y: number; w: number; h: number; display?: string }
+```
+
+- A panel is at exactly one place: in a group (`DockGroup { tabs, active }`), floating, in a window of its own, or at its home place. Only the palette has a home place; a panel that is neither docked nor floating is there. The browser must always have a place.
+- Groups of a column share its height equally. A column that becomes empty goes away and forgets its width.
+- Width: default 252 px, from a window width of 1100 px 280 px for a column with the browser (like the former fixed column). Stored 220 to 480 px, drawn never wider than 45 % of the work area.
+- Floating rectangles are stored in whole pixels, at least 220 × 150, and pushed into the work area when drawn (`fitRect`).
+- Window rectangles: x and y within ±32768, width and height 220 × 150 to 16384, monitor id 1 to 32 characters `[A-Za-z0-9_-]`. `windowRectOf` takes `lastWindow`, else the rectangle of the drop, else one next to the panel. Without the desktop bridge (the development page in a browser) `windowsAsFloating` shows window panels floating.
+- Without an open sketch the palette is not there: `visibleArrangement` leaves it out when drawing, the stored arrangement stays. When a sketch opens, the palette's tab is shown.
+
+## 37.3 Storing
+
+- Key `panels.layout` in `settings.sqlite` (chapter 36), value as JSON with `"v": 2`. Version 1 (stage 1, without `windows` and `lastWindow`) is still read; version 2 is always written. The limit of 4096 characters also holds with two windows (a full arrangement is about 700 characters).
+- The page's check (`parsePanelLayout`) and the main process's are the same function: `setting-keys.ts` has a rule of its own for this key (`isSettingValue(value, key)`): at most 4096 characters and a valid arrangement. Every other key stays at 1 to 1024 characters. Refused are unknown fields, unknown or duplicate panels, values outside the limits, non-integers and an arrangement without the browser.
+- A stored value that cannot be read counts as absent: the default applies.
+- Gestures (divider, moving and resizing a floating panel) change the state with `persist: false` and store only with `commit()` on release. Dropping, the menu and the double-click store at once. Equal values are not written again.
+- "Reset arrangement" in the settings dialog (tab "Display") calls `reset()`: the default, and the key is removed. Own windows close with it, because their `PanelWindow` is no longer drawn.
+
+## 37.4 Dragging, preview, keyboard
+
+- A drag starts after 4 px on the grip (`panel-handle-<id>`) or a tab, with pointer capture. Until the release nothing changes but the preview. Esc cancels.
+- Zones (`hitTest`): edge band of 72 px at a free edge → new column; inside a group the header or the middle (25 to 75 %) → tab, upper/lower quarter → above/below; else floating. The symbols (38 px) give the same zones. The dragged panel's own single group has no cross; over it everything stays as it is (`none`).
+- The preview computes its rectangle by playing the arrangement through with the zone (`previewRect`), so the size below it is the real one. While dragging no menu opens and nothing unfolds; only zones and symbols in zones.
+- Keyboard: Enter, Space, the menu key or Shift+F10 on the grip opens "Dock at …" (`menuitemradio`, current place ticked); afterwards the focus returns to the grip. Divider: `role="separator"`, arrows ±8 px, Shift ±32 px, Home/End, double-click = default width.
+- Contrast: pair `u23` in `theme/contrast.ts` (the preview's frame on its tint over a surface and over the view), plus `tests/e2e/specs/panels-dock.spec.ts` with measured colours.
+
+## 37.5 Stage 2: panels in windows of their own
+
+- **One renderer, one React tree.** `PanelWindow` opens `window.open("about:blank", "halfcube-panel-<id>-<page>", features)` and draws the panel into it with `createPortal`. A same-origin `about:blank` child window runs in the opener's renderer and inherits its origin and CSP (Electron docs `docs/api/window-open.md`, source `lib/browser/guest-window-manager.ts` in 45.5.0). State, stores, language and settings are the same; there are no messages between windows. `<page>` is a random tag of the page: a reloaded page never reaches a still closing window of the old page by its name.
+- **Styles and theme:** `mirrorDocument` copies `link[rel=stylesheet]` (with an absolute address), `<style>` and `meta[name=color-scheme]` and the attributes `lang`, `dir`, `class`, `data-theme`, `data-mode` of `<html>`; MutationObservers keep them equal, also on a switch in the settings dialog and for styles the dev server swaps. The window's background colour (`bg` in the features) is `--c-surface` at the time it opens.
+- **Main process** (`installPanelWindows` in `main.ts`): the main window's `setWindowOpenHandler` allows only what `parsePanelWindowRequest` accepts (only `about:blank`, a panel's name with the page tag, only the keys `popup,left,top,width,height,display,bg`, each at most once, integers within limits, at most 200 characters), `disposition` `new-window`, no second window of the same panel and no request while the main window navigates. Every other web contents keeps "deny". Options: `parent` = main window (stays above it, closes with it), `skipTaskbar`, not minimizable, maximizable or fullscreen, `show: false` and `showInactive()`, `focusable: false` in the background modes, the same web preferences as the main window (context isolation, sandbox, no Node integration, `webSecurity`). A `window.open` child does not inherit the preload (checked with 45.5.0: `getLastWebPreferences().preload` empty, the bridge `undefined` in the child).
+- **Place:** `placePanelWindow` puts the rectangle on the stored monitor (pushed into its work area). If it is missing, centred on the primary monitor; in the background modes of the tests the fallback and the only allowed monitor is the main window's, so no test window lands on the primary monitor. With mixed scale factors `applyRect` sets the rectangle again up to three times.
+- **Messages:** "move" and "resize" settle for 250 ms and go to the page as `{kind: "bounds", id, rect}` with `screen.getDisplayMatching(...).id` (`setWindowRect`). "close" (close button, Alt+F4) sends `{kind: "closed"}`; the page docks the panel at its last place with `closePanelWindow`, the never docked palette goes to its home place. No "closed" when quitting (`before-quit`) and when Electron closes children with the main window (`CloseImmediately` emits no "close", `shell/browser/api/electron_api_browser_window.cc`): the panel then stays stored in its window and opens again at the next start.
+- **Reloading:** the page closes its windows on `pagehide`; the main process refuses new windows between `did-start-navigation` and `did-navigate` and clears leftover windows afterwards. A `window.open` of the old page in that gap crashed the renderer (Electron 45.5.0, exit code -36861). A refusal puts the panel back only after 1 s and only if the page is still there.
+- **Dragging across window bounds:** the pointer is computed in screen coordinates with the main window's content rectangle from `IPC_PANEL_MAIN_BOUNDS` (not with the event's `screenX`). Outside the main window the zone is `window`: a line at the edge dragged across and the card `dock-window-hint` "Own window · W × H px"; no frame is drawn on the desktop. From the child window back over the main window the zones and the preview of stage 1 apply. A panel already in a window is only moved outside (`moveTo`).
+- **Menus in the child window:** `FloatingMenu` and the panels' popovers (units, mass, transparency, sketch plane, analyses, timeline, views) take window and document from `useHostWindow`; menus opened from a panel pass `windowOf(event.currentTarget)`. Modal dialogs (for example a delete question) open in the main window.
+- **Limits:** global shortcuts listen to the main window only. A real second monitor and mixed scale factors are checked only through `placePanelWindow` in unit tests and through the monitor of the test run.## 37.6 Tests
+
+- Unit: `tests/unit/screens/panels/panel-layout.test.ts` (shape, check, versions 1 and 2, operations with windows, store), `dock-zones.test.ts` (symbols, zones, preview), `panel-window-bridge.test.ts` (window name, features, refused requests), `tests/unit/engine/panel-window-place.test.ts` (choice of monitor and fallback), `tests/unit/prefs/setting-keys.test.ts` and `settings-ipc.test.ts` (the key's own limit, refusal in the main process).
+- E2E: `tests/e2e/specs/panels-dock.spec.ts` (pulling out, docking at every place, Esc, keyboard, divider, restart, reset, contrast in Präzision and Kontrast, light and dark), `panels-window.spec.ts` (pulling out into an own window with the hint, the menu in the window, dragging back with the preview, theme and language live, closing, restart with place and monitor, missing monitor, reset; every window without focus). Manual figure: `manual-screenshots-panels.spec.ts`.
+
+# 38 App: Ring menu (holding the right mouse button)
+
+Holding the right mouse button in the 3D view opens a ring with six tools, the centre “Repeat last action” and a list below it (roadmap 1.3). The code is in `app/src/screens/main/ring/`. A **short** right-click stays as it was: on a body it opens the transparency menu, and in a sketch it cancels what is not confirmed.
+
+## 38.1 Files
+
+| File | Content |
+|---|---|
+| `ring-model.ts` | pure, without React and DOM: the constants (`RING_HOLD_MS` 300 ms, `RING_SLOP_PX` 24 px, the ring's sizes), the state machine `stepMachine` (pressed, stroke, ring), the geometry (`sectorOf`, `hitRing`, `strokeField`), the placement `placeRing` (ring and list in the window) and the key order `stepTarget` |
+| `ring-content.ts` | what the ring and the list hold and what a choice does: `buildBodyRing` (the toolbar's tools through `toolViews`, the list of the body menu) and `buildSketchRing` (the sketch tools through `session.setTool`, the sketch's list); `repeatEntry` for the centre |
+| `RingMenu.tsx` | drawing only: `RingMenu` (ring as SVG, name tag, list) and `RingStroke` (the line with a name tag while the quick stroke is under way) |
+| `use-ring-menu.tsx` | the glue: the listeners, the timers, opening and closing, the keyboard, the focus |
+| `app/src/ui/glyphs/ring.ts` | the icons `repeat`, `focusCentered`, `circleDashed` |
+| `app/src/i18n/{de,en}/main/ring.ts` | the texts (`main.ring.*`) |
+
+The window (`MainWindow.tsx`) uses `useRingMenu({ area, viewport, inSketch, build, t, show })`; `area` is the element `[data-view-area]`. The centre uses `RepeatControl` (`peek`, `run`) from `use-repeat-last.ts`, the same decision `decideRepeat` as the Space bar. The body list uses `BodyTransparency.targetOfView`, `openForView` and `dialogForView` (`use-body-transparency.tsx`).
+
+## 38.2 The rules for the right button
+
+Before, the right button in the view had only the `contextmenu` event. On Windows it comes on the **release**; everything that existed builds on that (E97 and E101). The listener in `use-ring-menu.tsx` therefore touches neither the press nor the `contextmenu` of a short click:
+
+| Sequence | Effect |
+|---|---|
+| Press, release before 300 ms, path under 24 px | click: nothing of ours, `contextmenu` runs as before |
+| Press, path of 24 px or more, release before 300 ms | stroke: chooses the field in the stroke's direction (`strokeField`), the ring does not open; the `contextmenu` that follows is swallowed |
+| Press, hold 300 ms | the ring opens at the press point (moved inside the window edge if needed) |
+| Ring open, release over a field or an entry after a move of 24 px or more | chooses it |
+| Ring open, release over the centre, over nothing or without a move | the ring stays open (click and keyboard); `contextmenu` is swallowed |
+
+It listens in the **capture phase** on the element `[data-view-area]`, an ancestor of the cell and the canvas. That way it runs before the sketch's listener (`useSketchInput` in `SketchMode.tsx`, capture phase for `contextmenu`) and before the view's. Moving, releasing and the timer run on `window`, **without pointer capture**: a capture on an ancestor would take the `contextmenu` away from the canvas. A press counts only for a mouse (`pointerType === "mouse"`), with the right button alone (`buttons === 2`, so that cancelling a drag with the right button during a left-button drag (E101) stays), over a `canvas`, with `#root` not inert and no menu open. Esc, a press outside, a second press, `blur`, the window size and the change between body and sketch close the ring; Esc and `blur` while the button is still held also swallow the later `contextmenu` (`swallowRelease`).
+
+**Platforms:** On Linux and macOS `contextmenu` comes on the press. Swallowing is not built for that; the ring menu has been checked on Windows only.
+
+**Settings:** The hold time and the stroke length are constants in `ring-model.ts`, not a setting. If one is needed, it belongs in the settings dialog (`prefs/setting-keys.ts`, `desktop/src/settings/settings-ipc.ts`).
+
+## 38.3 Keyboard and accessibility
+
+The ring is a `role="menu"` with `tabIndex=-1` and gets the focus when it opens; the entries are `role="menuitem"` with `aria-activedescendant`. An entry that cannot be used stays in the tree, carries `aria-disabled` and the reason in its name (`main.ring.unavailableName`); the reason is the same text as the toolbar's hint (`state.unavailable`) or the repeat decision. A listener on `document` (capture phase) handles Esc, Tab, the arrows, Home, End, Enter and the Space bar while the ring is open. Because the focus is inside a `role="menu"`, the sketch keys (`keysBelongToTarget`) and the repeat Space bar (`menuIsOpen`) stay out. On closing, the focus returns to the element that had it before the ring opened, else it stays on the page (the Space bar then works again). The colours are the theme's tokens (`--c-surface`, `--c-line-strong`, `--c-primary`, `--c-primary-soft`, `--c-muted`) and follow the contrast rules of `theme/contrast.ts`.
+
+## 38.4 Tests
+
+- Unit: `tests/unit/screens/ring/ring-model.test.ts` (state machine, geometry, placement, key order) and `ring-content.test.ts` (contents and effect of a choice for both rings, reasons, the centre).
+- E2E: `tests/e2e/specs/ring-menu.spec.ts` (holding opens, a short click still opens the body menu and cancels in a sketch, choosing by release, click and keyboard, Esc and focus, the centre, greyed entries, the quick stroke, contrast in Präzision and Kontrast, light and dark). Manual figure: `manual-screenshots-ring.spec.ts`.
+
+# 39 App: Command search (key S and the field in the title bar)
+
+The command search (roadmap 1.3, decision E139) is a plain list that the key S opens at the mouse pointer and a click in the search field of the title bar opens below that field. It finds commands of the toolbar, entries of the File menu with Undo and Redo, and rows of the settings, never objects of the document. The code is in `app/src/screens/main/search/`.
+
+## 39.1 Files
+
+| File | Contents |
+|---|---|
+| `search-model.ts` | pure, no React and no DOM: `matchName` (word start: every word of the input is the start of a word of its own in the name, ignoring case and accents, with backtracking), `markParts` (the marked part of the name), `searchList` (groups and order), `stepSelection`, `isSearchKey` (the gate of the key S) and the placement `placeAtPointer` and `placeAtField` |
+| `search-catalog.ts` | `buildCatalog`: turns the toolbar's registers (`toolViews("body")` and `toolViews("sketch")`), the draw tools (`drawTools`), `FILE_MENU` and `SETTINGS_INDEX` into the list of `SearchEntry` (name, place "Tab › Group", icon, key, reason, `run`) |
+| `settings-index.ts` | the rows of the settings dialog: page, `testId` of the row, name; the graphics options come from `graphicsOptionRows` |
+| `search-store.ts` | the state (open at the pointer or at the field, text, selection) as an external store |
+| `CommandSearch.tsx`, `CommandSearchField.tsx` | the drawing: the list (portal at `body`) and the field of the title bar |
+| `recents-schema.ts`, `recents.ts`, `recents-runtime.ts` | the recently used commands: key, check, store |
+| `app/src/ui/glyphs/search.ts`, `app/src/i18n/{de,en}/main/search.ts` | icons and texts (`main.search.*`) |
+
+The window (`MainWindow.tsx`) builds the catalogue fresh every time the list opens (`buildSearch`) so the reasons belong to the state of now, and gives the ring of both contexts the entry "Search all commands" (`actions.search`), which opens the list at the place of the ring.
+
+## 39.2 One source for place, icon and key
+
+There is no second list kept by hand. The place "Tab › Group", the icon, the name and the reason come from the same `ToolView` as the toolbar button; the key from the key map (`keyLabelOf`, chapter 41), for the tools of the Body tab through the field `key` of `ToolView`. A tool of the body toolbar is grey in an open sketch with the reason "Finish the sketch first" (`main.toolbar.finishFirst`), except the parameters dialog, which the Sketch tab has too. A sketch tool outside a sketch is grey with "Needs an open sketch." The test `search-catalog.test.ts` makes sure that every tool of the toolbar and every draw tool is found by the start of its name in both languages; a new tool therefore needs nothing in the search.
+
+Choosing runs like a click on the button: `state.run(anchor)` of the view (already wrapped with `onToolStarted` for the repeat), `session.setTool(id)` for sketch tools, `files.run(FILE_COMMAND[key])` for the menu. Parameterised commands of the `CommandRegistry` without a button or menu entry are not in the search; they have no place and no text for people.
+
+Settings open the settings dialog on the page of the row (`openSettingsFor` in `MainWindow.tsx`); a graphics option in the folded group unfolds it through `individualOptionsMemory`. `SettingsDialog` gets `focusRow` and marks the row for 2.4 s with the attribute `data-found` (`useFoundRow`); `SettingsRow.tsx` draws a tint and a 3 px line on the left, inside. The test `settings-index.test.ts` reads the `testId`s of the dialog files and checks that the index holds exactly these rows.
+
+## 39.3 One query, no learning model (patent view)
+
+E139 and `intern/recherche/fusion-oberflaeche-recht.md` (E.3) ask for one query and nothing that is merged into a second automatic query. It is built like this:
+
+- The list is the result of **one** query (`searchList`): hits of the text in the name in the interface language. Whether an entry can be used now **only filters and greys**; it changes neither place nor selection (the test `search-model.test.ts` compares the order with and without grey). The mockup's rule "what fits the state stands on top" is not built.
+- "Recently used" are only the ids of the entries chosen last (at most ten), kept locally in the settings file under `search.recents`, as one text of ids separated by commas. No counting, no model, no weighting except "last first". With an empty field this is the whole list, with a text they stand first in their group.
+- The key is in `prefs/setting-keys.ts` (`OTHER_KEYS`) with its own rule in `VALUE_RULES` (`isRecentsText`, at most `MAX_RECENTS_LENGTH` characters). Because `desktop/src/settings/settings-ipc.ts` reads the same rules from `setting-keys.ts`, the main process needs no change of its own. A damaged value is ignored when read (`parseRecents`), never repaired.
+
+## 39.4 Key, focus, keyboard
+
+`isSearchKey` applies to the key the key map gives the search (default S, by the character, chapter 41), without further modifiers, not while held, not while composing, not when the event is already handled, not when `#root` is `inert` (a dialog is open), not in fields and menus (`keysBelongToTarget`, `menuIsOpen` from `ui/typing-target.ts`, the same gates as the Space bar and the digit keys). The list remembers the element that had the focus; Esc, Tab or a choice give the focus back. The arrows move the selection round, Enter runs. An entry that cannot be used stays in the tree with `aria-disabled` and the reason in its name (`main.search.unavailableName`); Enter and a click on it do nothing, and the reason stands in full in its row. The list is a `listbox` with `aria-activedescendant` on the input; a hidden `role="status"` announces the number of hits.
+
+## 39.5 Tests
+
+- Unit: `tests/unit/screens/search/search-model.test.ts` (hits, marking, order, groups, only greying instead of reordering, the key S, placement), `search-catalog.test.ts` (every tool of the toolbar findable in both languages, places, keys, reasons, effect), `settings-index.test.ts`, `recents.test.ts` (check, limits, settings file) and `tests/unit/screens/ring/ring-content.test.ts` (the entry in the ring).
+- E2E: `tests/e2e/specs/command-search.spec.ts` (S at the pointer and kept in the window, not in fields and dialogs, the title bar field, filtering and marking, grey entries without effect, Enter opens the Extrude dialog, a settings row, recently used after a reload, the entry in the ring, contrast in Präzision and Kontrast, light and dark; all seven themes with `HALFCUBE_CONTRAST_ALL=1`). Manual figure: `manual-screenshots-search.spec.ts`.
+
+# 40 App: Line styles (settings “Display → Lines”)
+
+The page “Lines” of the settings dialog (concept 2.6.1, decision E140, mockup 44 variant 2) lets the user change colour, weight, dash style and opacity of 25 line types per colour theme and per light and dark. Everything that draws one of these lines reads from **one source**: the colour theme's value, overridden by the user's setting.
+
+## 40.1 Files
+
+| File | Content |
+|---|---|
+| `app/src/prefs/line-styles-schema.ts` | import-free (the preload and the main process bundle it): the 25 line types `LINE_STYLE_IDS`, their capabilities `LINE_CAPABILITIES` (group, weight yes/no, allowed dash styles, opacity key), the keys `lines.<theme>.<mode>` (`LINE_STYLES_KEYS`, 14), the strict check `parseLineOverrides` and `formatLineOverrides` |
+| `app/src/theme/line-styles.ts` | the source, pure: `lineDefaults` (the theme's value), `lineValues` (with the override), `normaliseOverride` (fields equal to the theme are dropped), `themeLook` (the theme's colours, weights, dash patterns and opacities with all overrides), `lineCssVars` (the CSS variables of the changed line types), `lineContrast` (the worse value against `viewport` and `viewport2`) |
+| `app/src/prefs/line-styles-store.ts` | the store: reads all 14 keys at the start, a change applies at once (listeners), it is written after 250 ms of rest or with `flush` |
+| `app/src/theme/line-styles-runtime.ts` | the store on the program's preferences, the hooks `useLineOverrides`, `useViewTokens`, `useViewAreaLineVars`; writes the CSS variables of the changed line types onto `<html>` (on import, so before the first frame) |
+| `app/src/screens/main/LinesSettings.tsx`, `LinesPreview.tsx`, `lines-settings-model.ts` | the page, its sample scenes (SVG) and its pure rules (groups, contrast warning, swatches, reasons for a fixed dash style, input) |
+| `app/src/i18n/{de,en}/main/lines.ts` | texts `main.lines.*` |
+
+## 40.2 One source
+
+- **Renderer:** `styleFromTheme(theme, mode, overrides?)` (`app/src/viewport/style.ts`) takes colours, weights, dash patterns and opacities from `themeLook`. Derived from them, the sketch's bands (from the sketch line colours), the profile fill (`profileFill`), the dimension text and, of the analyses, the edge of a closed cut (body edge) and the frame of the section plane (plane, hover) follow too. `ViewportView` reads the overrides with `useLineOverrides` and calls `group.setStyle` on every change; new views get them in `options()`.
+- **HTML on top of the view:** dimension texts, constraint symbols, the measure layer and the palette's state samples read `var(--c-…)`. Changed line types are therefore variables on `<html>`. Exception **Error**: `--c-error` is also the colour of error texts in panels and dialogs, so a changed error line applies only at the element `data-view-area` (`useViewAreaLineVars` in `MainWindow.tsx`).
+- **Components with colours of their own:** the axis navigator, the labels of the coordinate system and the crossing marks take `useViewTokens()` instead of `getTheme(theme).tokens[mode]`.
+- A colour of its own for “fully constrained” applies to both choices of the sketch setting (green and blue): `themeLook` and `lineCssVars` then also set `sketchFullBlue`.
+- **Not through this source:** the colours of the analyses themselves (zebra, curvature, draft, their own researched values, `analysis-style.ts`) and the stroke width of the measure layer (its own look per setting “Measure: look”, its colour from `--c-dim-line`).
+
+## 40.3 Storage and check
+
+- One key per theme and mode, `lines.<theme>.<mode>`, the value a JSON object with only the changed line types, per line type only the changed fields: `c` (`#rrggbb`, lower case), `w` (0.5 to 6 on a 0.1 grid), `d` (`solid`, `dashed`, `dotted`, `dashdot`, only those allowed for the line type), `o` (opacity in whole percent, only for line types with a fill). With no change the key is removed.
+- `setting-keys.ts` lists the keys in `OTHER_KEYS` with a rule of their own in `VALUE_RULES` (`isLineStylesText`, at most `MAX_LINE_STYLES_LENGTH` = 2048 characters). `desktop/src/settings/settings-ipc.ts` checks the same rule through `isSettingValue`; an unknown line type, a field the line type does not take or a value outside the limits refuses the whole text. On reading, an invalid value is ignored, never repaired.
+- `LINE_THEME_KEYS` is a copy of `themeKeys` (the schema must not import anything); `line-styles-schema.test.ts` compares the two.
+
+## 40.4 Dash style
+
+Only line types whose dash style means nothing else have a choice: hidden edges, isocurves, construction line, centre line, projected geometry. Sketch lines are always solid (E60), so are dimension lines and body edges. The grid has no dash style (the shader in `three-grid.ts` knows only colour and width). Axes, planes, construction geometry, highlights and error keep the theme's dash style: “Colour-safe” uses it to tell axes and highlights apart without colour. When the user picks the style the theme already has, the theme's pattern stays (`dashPatternOf`), otherwise `DASH_PATTERNS` applies.
+
+## 40.5 The dialog
+
+- The settings dialog has one fixed size for all pages (`Dialog size="page"`: up to 1000 × 800 px, smaller only in a smaller window); the content of a normal page scrolls in a `ScrollArea` of its own, the page “Lines” has two (list and details).
+- Tabs and pages are listed in `SETTINGS_AREAS` (`SettingsDialog.tsx`): an area with more than one page shows sub-tabs. A new tab is one entry there, its text and its value in `settingsTabs` (`url-state.ts`). The page “Lines” is `settings=lines`, the chosen line type `line=<id>`.
+- The command search finds the page and every line type (`settings-index.ts`); every line type has extra search words (`main.lines.alias.*`, field `alias` of `SearchEntry`), so “Kante” also finds “Körperkanten”. A hit by these words marks nothing and stands after the hits by name.
+
+## 40.6 Tests
+
+- Unit: `tests/unit/prefs/line-styles-schema.test.ts`, `line-styles-store.test.ts`, `setting-keys.test.ts`, `tests/unit/theme/line-styles.test.ts` (the source, defaults at 3 : 1 or more, `styleFromTheme` with overrides), `tests/unit/screens/lines-settings-model.test.ts`, `url-state.test.ts`, `search/search-model.test.ts`, `search/settings-index.test.ts`.
+- E2E: `tests/e2e/specs/settings-lines.spec.ts` (colour and weight change the line in the view, contrast warning, reset per line type and all with a confirmation, light and dark separate, sketch lines fixed solid, fixed dialog size, restart). Manual figure: `manual-screenshots-settings.spec.ts` (`einstellungen-linien`).
+
+# 41 App: Keyboard shortcuts (settings “Keyboard”)
+
+The page “Keyboard” of the settings dialog (decision E141, mockup 45 variant 1 “list with recording in the row”) decides which key starts which command. Every key handler that starts a command with a single key reads from **one source**, the key map in `app/src/keys/`. Without a change the program behaves as before (preset “HalfCube”).
+
+## 41.1 Files
+
+| File | Content |
+|---|---|
+| `app/src/keys/chord.ts` | import-free: what a key press is (`readChord`, `chordOf`), the text form (`parseChord`, `formatChord`, “Ctrl+Shift+S”) |
+| `app/src/keys/keymap-schema.ts` | no imports except `chord.ts` (main process and preload bundle it): the keys `keys.preset` and `keys.overrides`, the preset ids, the fixed keys (`reservedOf`, `FIXED_CHORD`), the strict check `parseKeyOverrides` |
+| `app/src/keys/presets.ts` | the two presets as fixed tables from command id to key |
+| `app/src/keys/keymap.ts` | the pure model: `keyOf`, `bindingsOf`, `commandAt`, `checkKey`, `setKey`, `resolveConflict` (take away, swap), `resetKey`, `switchPreset`, `droppedPresetKeys` |
+| `app/src/keys/keymap-store.ts`, `keymap-runtime.ts` | the store on the program settings; `keymap` (`commandOf`, `chordOf`) for the key handlers, `keyLabelOf`, `useKeymap` |
+| `app/src/keys/key-commands.ts` | the list of commands (`keyCommands()`, built lazily from `toolbarTools()` and `drawTools`) and of the fixed keys (`FIXED_KEYS`) |
+| `app/src/keys/key-recording.ts` | the recording: one listener on `window` in the capture phase, before all others (`installKeyRecording` in `main.tsx` before the first render) |
+| `app/src/keys/chord-label.ts`, `app/src/ui/KeyCap.tsx` | words of the keys per language (“Strg”, “Umschalt”), key caps, `tipWithKey` (“… · Key E”) |
+| `app/src/screens/main/body-tool-keys.ts` | the key handler of every tool of the Body tab except Extrude |
+| `app/src/screens/main/KeysSettings.tsx`, `keys-settings-model.ts` | the page and its pure rules (search by word start and key, filters, groups) |
+| `app/src/i18n/{de,en}/main/keys.ts` | texts `main.keys.*` |
+
+## 41.2 What a key is
+
+- **Letters by the character** (`event.key`, upper case): the key is named as it is labelled. On the German QWERTZ keyboard “Ctrl+Z” is therefore the key with the Z (code `KeyY`), and the key cap on the page is right. Ä, Ö and Ü are keys. If the layout types no Latin letter (Cyrillic), the place counts (`KeyE` → “E”).
+- **Digits by the place** (`Digit3`, `Numpad3`): Shift types a sign there on the German keyboard; the saved views (`view-keys.ts`) stay on `event.code` unchanged.
+- **Punctuation by the character**, also when typed with AltGr: Chromium reports AltGr as Ctrl and Alt together; punctuation typed that way (“[” on the German keyboard) counts without modifiers.
+- **Modifiers** in the fixed order Ctrl, Shift, Alt; Meta counts as Ctrl. A key with Shift is a key of its own: in a sketch Shift+L no longer starts the line (Shift was ignored before).
+- The Space bar (`repeat-last-model.ts`), the digits, holding AltGr (`see-through-key.ts`) and the Ctrl shortcuts stay fixed keys with their own code; files, undo and copy/paste now compare `chordOf` with `FIXED_CHORD`, though. Ctrl+Shift+Y therefore no longer redoes (only Ctrl+Y and Ctrl+Shift+Z).
+
+## 41.3 Commands and scopes
+
+- Command ids: `body:<tool id>`, `sketch:<tool id>`, `select:<action>`, `search:open`. Every built tool of the Body tab (no planned ones) and every sketch tool of the register can get a key; a new tool needs nothing for it.
+- Scopes: `body` (3D view without an open sketch), `sketch` (open sketch), `global` (both). Extrude and the command search are `global` (E finishes the sketch from inside it and extrudes, E101), the selection keys `body`.
+- A conflict exists only between our own commands with overlapping scopes (`scopesOverlap`); 3D and sketch may share a key. There is no check against other programs or the system and no automatic assignment by menus or rules.
+- Own changes lie on top of the preset (`overrides`: id → key, `""` = no key). A change equal to the preset is dropped. If an own change takes a key the preset gives to another command, it stays free there (`keyOf`); the page names that after a preset switch (`droppedPresetKeys`).
+
+## 41.4 Who reads the key map
+
+| Key handler | File | Scope |
+|---|---|---|
+| Extrude | `steps/extrude/extrude-key.ts` (`isExtrudeKey`) | `body` (the sketch passes E on itself) |
+| other tools of the Body tab | `screens/main/body-tool-keys.ts` (`useBodyToolKeys` in `MainWindow.tsx`) | `body`; runs `state.run` like a click, anchored at the pointer, otherwise a warning in the status line |
+| sketch tools | `screens/sketch/session.ts` (`toolKey`), `tools.ts` (`sketchToolOfKey`) | `sketch` |
+| selection (W, Shift+F, Shift+X, [ and ]) | `screens/main/select-bar-model.ts` (`selectKeyAction`) | `body` |
+| command search | `screens/main/search/search-model.ts` (`isSearchKey`) | `body` (not from inside a sketch, as before) |
+
+The keys in the hints of the toolbar (`toolbar-registry.ts`, `SketchToolbar.tsx`, `NavBar.tsx`), in the ring menu (`ring-content.ts`) and in the command search (`search-catalog.ts`, `CommandSearchField.tsx`) come from `keyLabelOf`; `useKeymap()` redraws them after a change. The sketch tool modules and `ToolbarSlot` no longer have a field `key`.
+
+## 41.5 Recording
+
+`recordKeys(onKey)` hands every key press to the page until the returned function runs. The capture-phase listener on `window` calls `preventDefault` and `stopImmediatePropagation`: no command starts, Esc does not close the dialog, the Space bar presses no button, and the matching `keyup` is swallowed even after the recording ended. A fixed key is refused with its reason and the recording goes on; a modifier alone is ignored; Esc cancels; a click elsewhere ends it.
+
+## 41.6 Storage and checks
+
+- `keys.preset` (`standard` or `fusion`) and `keys.overrides` (JSON object, sorted, at most 300 entries; without a change the key is removed) are in `setting-keys.ts` (`OTHER_KEYS`, `VALUE_RULES` with `isKeyPresetText` and `isKeyOverridesText`, at most `MAX_KEY_OVERRIDES_LENGTH` characters). `settings-ipc.ts` checks the same rule through `isSettingValue`; a fixed key, an unknown kind of id or a broken text rejects the whole value. When reading, an invalid value is ignored, never repaired.
+- The key map stays in the local settings file. There is no account, no server and no translation of key tables from the network.
+
+## 41.7 The preset “Fusion-like”
+
+It adds H (Hole), Q (Press/Pull), F (Fillet), M (Move/Copy), I (Measure), and in a sketch T (Trim) and O (Offset) to the preset “HalfCube”, only for commands HalfCube has, under our own names. Which keys Fusion really uses by default is **not checked against a source**; the owner confirms the list from normal use, never by copying help pages. The trademark notice stands under the choice (`main.keys.brandNotice`). A new key of a preset is one line in `presets.ts`; the test `keymap.test.ts` checks that every preset names only real commands, uses no fixed key and has no conflict.
+
+## 41.8 Tests
+
+- Unit: `tests/unit/keys/chord.test.ts` (QWERTZ, AltGr, Cyrillic, digits by place, modifier alone), `keymap.test.ts` (presets, conflicts per scope, take away and swap, reset with a question, preset switch keeps own changes, fixed keys), `keymap-store.test.ts`, `key-recording.test.ts`, `tests/unit/screens/keys-settings-model.test.ts` (search, filters, keys of the Body tools), `prefs/setting-keys.test.ts`, `search/settings-index.test.ts`.
+- E2E: `tests/e2e/specs/settings-keys.spec.ts` (recording, Space refused, Esc, take away, swap, reset per row and all with a confirmation, preset switch, a new key starts its command and shows in the hint, restart). Manual figure: `manual-screenshots-settings.spec.ts` (`einstellungen-tastatur`).
+
+# 42 App: Performance of the 3D view
+
+Roadmap 1.4 “Smooth view”: how the view is measured, what costs time while orbiting and when the bodies are handed over, and the rules that follow from it.
+
+## 42.1 Measurement (opt-in)
+
+`tests/e2e/specs/viewport-perf.spec.ts` orbits the reference scenes of the demo page on a fixed path (one full turn, the elevation swinging twice), with WebGPU and with the forced WebGL2 fallback. Without `HALFCUBE_PERF=1` the test is skipped; it always runs in one worker, because no other test program may share the graphics card.
+
+```powershell
+$env:HALFCUBE_PERF = "1"
+node tests/e2e/run.mjs viewport-perf --workers=1
+```
+
+| Variable | Effect |
+|---|---|
+| `HALFCUBE_PERF_FRAMES` | frames of the path, default 360 |
+| `HALFCUBE_PERF_RUN` | name of the output folder under `_build/perf/` (default: date and time) |
+| `HALFCUBE_PERF_GRAPHICS` | graphics level (`standard`, `high`, `maximum`), default `high` as in the program |
+| `HALFCUBE_PERF_PROFILE=1` | also a CPU profile (DevTools protocol) of each orbit, hand-over and style switch as `.cpuprofile`, and the 25 functions with the most self time in the JSON |
+| `HALFCUBE_E2E_NO_MINIFY=1` | builds the web UI for the tests without minification (`tests/e2e/support/prepare.ts`), so the profiles have readable names |
+
+The reference scenes live in `app/src/dev/viewport-sample.ts` (`referenceScene`): 96 bodies in 12 coloured components (boxes, cylinders, tori, plates, rings), two translucent bodies, a second face colour with metalness, the demo's sketches with every line kind; 174,000 triangles in all. `reference-heavy` adds two tori of 500,000 triangles each. The demo page opens them with `?demo=viewport&bodies=reference` or `reference-heavy`; `&gputime=1` switches the GPU timestamps on, `&display=<style>` the display style, `&graphics=<level>` the graphics level. `window.__viewportDemo.perf` (`makePerfHandle` in `viewport-demo.tsx`) holds the measuring hooks.
+
+Measured per scene, backend and display style (`shadedEdges`, `shadedHidden`):
+
+- **Work per frame:** `Viewport.perfFrames(path)` (`three-viewport.ts`) draws every frame of the path on its own, waits for the GPU (`device.queue.onSubmittedWorkDone()`, under WebGL2 a one-pixel read) and returns the CPU time, the time until the GPU reported back and the GPU time of the render passes. “Work” is CPU plus GPU of the frame, without overlap; the columns “> 16.7 / 8.3 / 6.9 ms” count the frames over the budget of 60, 120 and 144 Hz. While `perfFrames` runs, the view draws no frames of its own.
+- **GPU time:** `ViewportOptions.gpuTiming` (tests only) creates the renderer with `trackTimestamp`; after every frame `perfFrames` reads `renderer.resolveTimestampsAsync("render")` and sums the frame's values. WebGL2 needs `EXT_disjoint_timer_query_webgl2` for it; `BackendInfo.gpuTiming` says whether timestamps are there.
+- **Screen:** the same path, one step per `requestAnimationFrame`; intervals and missed refreshes (over 1.5 times the median). The monitor's refresh caps this measurement (60 Hz on the development PC); 120 and 144 Hz come only from the work per frame.
+- **One-off costs:** hand-over of the bodies as new arrays (main-thread time, first frame, until idle), a colour change of every component, the first frame after a style switch, 200 clicks (`pick`), window selection in both directions, the silhouette search of all bodies as a pure function.
+
+Output: `_build/perf/<run>/<scene>-<backend>.json` per test and `summary.md` (tables in German) plus `summary.json` per run. Every file names the device: “NVIDIA” is the real graphics card, “SwiftShader”, “Basic Render Driver” or “llvmpipe” is software rendering and shows the processor side only. The checks in the test are sanity limits (every frame measured, median under 100 ms, no console errors); in addition the owner's binding budget applies (E146, “60 Hz, 120 as the target”). The monitor sets the rate that is shown; the budget is the test limit for the compute time per frame. On scene `reference`, in the styles “With edges” and “Hidden edges”, with both backends and only on a detected real graphics card (otherwise the values are only recorded) the test requires: work per frame p95 under 16.7 ms, no frame over 33 ms, first frame after a colour change under 100 ms. Only reported, never failing: the first frame after a style switch and after a hand-over of new body arrays (against 100 ms) and 120 Hz (p95 under 8.3 ms), marked in `summary.md` as “Ziel erreicht / nicht erreicht” (target reached / not reached).
+
+## 42.2 Anti-aliasing of the lines
+
+The lines (edges, silhouettes, hidden edges: `Line2NodeMaterial` in `three-lines.ts`) smooth their round ends with alpha to coverage. That works only while they are drawn into a multisampled target: under WebGPU three.js sets `alphaToCoverageEnabled` only with `sampleCount > 1` (`WebGPUPipelineUtils.js`), under WebGL2 `SAMPLE_ALPHA_TO_COVERAGE` only with `renderer.currentSamples > 0` (`WebGLState.js`). Both hold: without the rest image the renderer draws into its MSAA 4x intermediate target (colour-space conversion, `Renderer._getFrameBufferTarget`), with the rest image into the MSAA 4x target of `RestPipeline`. A translucent line (the axes beyond the origin planes) is blended on purpose instead. The check is `tests/e2e/specs/viewport-msaa.spec.ts` (both backends, with and without the rest image; demo hook `perf.coverage`, which watches the draw calls or the pipelines created without changing anything).
+
+## 42.3 Rules for smooth orbiting
+
+- **One node graph for all materials.** three.js tells node programs apart by the ids of their nodes (`Node.customCacheKey`). A graph built anew per material (such as `vec4(...)` per body) gives every body its own program, generated on the main thread at its first frame (about 4 ms per object). So the vertex node of the depth slot (`three-depth-bias.ts`, `depthSlotVertex`) and the nodes of the silhouettes and of the per-segment opacity (`three-lines.ts`, `lineNodes`) are built once and shared by all materials; `materialReference` reads the per-body values from the material being drawn. A new node on a material must be shared the same way.
+- **The same renderer context in every frame.** The orbiting frames and the rest frames share their render objects (the screen target and the MSAA target have the same attachments, `RenderContexts`), and a render object is rebuilt whenever `renderer.contextNode` differs from the one it was built with (`RenderObject.getDynamicCacheKey`). With ambient occlusion on, `RestPipeline.renderScene` therefore draws every pass of the scene with the occlusion context, at strength 0 and without computing GTAO while orbiting (`RestGTAONode.updateBefore` then returns `false`, so a later pass in the same frame still computes the occlusion). Before, the first frame of every orbit and of every rest image rebuilt all programs.
+- **No allocations per point.** The dash phases of the silhouettes (`SilhouetteDashPhases`) project thousands of points in every moving frame; `screenProjector` (`camera.ts`) computes the same as `worldToScreen` without allocating, and `updateDashScales` works out the camera key, the viewer and the projector once per frame for all bodies.
+
+## 42.4 Silhouette candidates in a worker
+
+`silhouetteCandidates` (`silhouette.ts`) finds the edges a silhouette can lie on. Since 2026-12-12 with number hash tables instead of text keys (the same candidates in the same order, checked against the earlier search in `tests/unit/viewport/silhouette-fast.test.ts`), about three times faster.
+
+`silhouette-jobs.ts` (`silhouetteJobs`, one instance per window) decides where the search runs:
+
+- Bodies below `SILHOUETTE_WORKER_FROM` (5,000 triangles) at once on the main thread (the search costs about a millisecond there at most, the round trip through the worker more).
+- Larger ones in the module worker `silhouette.worker.ts`; the meshes are copied, the results come back without a copy. The body is drawn at once without its outline; `ThreeViewport.attachSilhouette` adds the lines as soon as the result is there, with the body's style, display style and translucency. Until then `whenIdle` does not report idle (`pendingSilhouettes`).
+- Every result is kept per mesh (its arrays): a body that comes again with the same arrays (a new colour, a rebuild that kept the mesh) costs nothing.
+- Without a worker (Node, a worker that fails to start) the search runs on the main thread, one body per task, so the view draws in between.
+
+For this the security policy (`config/security.ts`) allows `worker-src 'self'`: workers only from the bundle's own scripts, never from `blob:` or `data:` URLs. `vite.config.ts` builds workers as ES modules (`worker.format: "es"`).
+
+## 42.5 Clicks and window selection on large models
+
+Clicks and hover on large bodies (from 20,000 triangles) go through an own bounding-volume tree (`mesh-tree.ts`, `meshTrees`, built in time slices), see `pick-solid.ts`; no library is needed for it. The window selection (`region-targets.ts`) rasterises every visible triangle into a software depth buffer; it runs once per selection.
+
+## 42.6 Forcing WebGL2 in the real program
+
+The environment variable `HALFCUBE_RENDERER=webgl2` (read in `desktop/src/main.ts`, evaluated in `desktop/src/renderer-choice.ts`) appends `?renderer=webgl2` to the main window's address; `MainWindow.tsx` passes the value on to the view. Empty or `auto` = WebGPU when available; any other value is logged and ignored. It is deliberately not a setting: the switch is for testing on other hardware (roadmap 1.4, AMD and Intel) and for diagnosis.
+
+```powershell
+$env:HALFCUBE_RENDERER = "webgl2"
+.\scripts\dev.ps1
+```
+
+Which backend runs is shown in dev-channel builds in the console object `window.__halfcube.viewport.backend` (`backend`, `requested`).
+
+## 42.7 Tests
+
+- Unit: `tests/unit/viewport/silhouette-fast.test.ts` (new against earlier search, exactly equal), `silhouette-jobs.test.ts` (small at once, large in the worker, kept per mesh, shared request, without a worker and after a worker error on the main thread), `screen-projector.test.ts` (exactly like `worldToScreen`), `tests/unit/engine/renderer-choice.test.ts`.
+- E2E: `viewport-perf.spec.ts` (opt-in, above), `viewport-msaa.spec.ts`, `renderer-switch.spec.ts` (real program with `HALFCUBE_RENDERER=webgl2` and without).
+
+# 43 Engine: Sandbox (Windows)
+
+The engine reads files from elsewhere: project files, STL and OBJ meshes, later STEP. A bug in a reader (own code or OCCT) could be exploited with a crafted file. So that such a bug cannot reach the user's files, programs and network, the Windows program starts the engine in a sandbox. The engine needs nothing for that but its pipes: it opens no path itself; the main process reads and writes every file and passes the bytes in frames (chapter 3).
+
+## 43.1 Structure
+
+Next to `halfcube-engine.exe` lies `halfcube-engine-sandbox.exe` (the launcher, `engine/src/platform/sandbox_main.cpp`, rules in `engine/src/sandbox/`). The main process starts the launcher instead of the engine (`desktop/src/engine-path.ts`: `resolveEngineSandbox`, `desktop/src/native-transport.ts`: option `launcher`). The launcher
+
+1. makes sure the AppContainer profile exists (`HalfCube.Engine` in the installed program, `HalfCube.Engine.Dev` in development and tests, 43.4) and the engine folder can be read,
+2. finds the level with a **probe start** (`hc::sandbox::probe`, 43.2): the engine runs once with stdin, stdout and stderr on `NUL`, so it sees none of the main process's data, and ends with 0 at once at the end of its input,
+3. creates a job object for the real start (limits below) and starts the engine **at exactly the probed level** with `STARTUPINFOEX`: only the three standard handles are inherited (`PROC_THREAD_ATTRIBUTE_HANDLE_LIST`), the engine is in the job from its creation (`PROC_THREAD_ATTRIBUTE_JOB_LIST`), without a console (`DETACHED_PROCESS`),
+4. writes one line to stderr: `halfcube-engine-sandbox: level <level> pid <engine pid> memory-mb <limit> probe-ms <ms>`; `NativeTransport` reads it (`onSandbox`, `enginePid`), `EngineHost` logs it (a level below AppContainer as a warning) and sends it to the page (`{ kind: "sandbox" }`, 43.5),
+5. waits for the engine and ends with its exit code. Crash codes (for example `0xC0000005`) reach the main process unchanged; watchdog and restart (chapter 2.5) work as without the launcher.
+
+The pipes go straight from the main process to the engine; the launcher reads and writes nothing on them. When the main process ends the launcher (watchdog, `kill()`, program end), Windows closes the job and ends the engine with it (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`).
+
+**The launcher's DLL search:** the launcher compiles the sandbox sources itself with the static C/C++ runtime (`MSVC_RUNTIME_LIBRARY MultiThreaded`, `engine/CMakeLists.txt`) and is linked with `/DEPENDENTLOADFLAG:0x800` (`LOAD_LIBRARY_SEARCH_SYSTEM32`): Windows resolves its imports from `System32` only, never from its own folder. Checked with `dumpbin`: `/dependents` lists only `ADVAPI32.dll`, `USERENV.dll`, `ole32.dll`, `KERNEL32.dll`, `/loadconfig` shows "0800 Dependent Load Flag". With the shared runtime this would not work: the installed program ships the VC++ runtime next to the engine, not in `System32` (`scripts/build-installer.ps1`). The engine itself loads OCCT and that runtime from its folder.
+
+```mermaid
+flowchart LR
+  M["Main process<br/>(Electron)"] -->|"starts"| L["halfcube-engine-sandbox.exe<br/>user, medium integrity"]
+  L -->|"CreateProcess into job<br/>and AppContainer"| E["halfcube-engine.exe<br/>LPAC, low integrity"]
+  M <-->|"stdin/stdout frames<br/>(inherited pipes)"| E
+  L -.->|"engine's exit code"| M
+```
+
+*Figure 43.1: Launcher and engine.*
+
+## 43.2 Levels
+
+The probe start alone decides the level. It begins with the strongest level and only goes one level down when Windows cannot create the engine there (`CreateProcess` fails) or the probe dies while loading (`0xC0000022`, `0xC0000135`, `0xC0000142`); every level it drops is on stderr with its reason. Any other end of the probe (0, another code, or still running after 10 s, `kProbeTimeoutMs`) means Windows loaded the engine at that level. When the probe dies while loading at every level, the launcher ends with code 70.
+
+**Why a probe start (pentest 2026-12-12, finding H1):** before, the launcher started the real engine again one level weaker when it ended with a loader failure within 5 s, with the same pipes. An engine that a crafted file had taken over could trigger that itself: read a line of stdin, end with `0xC0000135`, and the next engine read the rest of the stream one level weaker; after three rounds it ran as `job-only` with the user's rights. Now:
+
+- The probe sees only `NUL`; nothing a file can influence decides the level.
+- The real start runs at exactly the probed level (`launch(..., afterProbe = true)`) and is **never** repeated weaker because of its exit code. A loader failure of the real start is a crash like any other: the main process reports it, restarts (with a probe again) and stops at the limit (chapter 2.5).
+- There is no attempt without mitigations any more; `job-only` always runs with the job, the child process rule and the mitigations.
+- The launcher closes its copy of stdin as soon as the real engine runs: when it ends, nobody reads the rest of the input.
+
+```mermaid
+sequenceDiagram
+  participant M as Main process
+  participant L as Launcher
+  participant P as Probe (stdin/stdout/stderr = NUL)
+  participant E as Engine
+  M->>L: starts (pipes)
+  L->>P: CreateProcess, strongest level first
+  P-->>L: ends with 0 (loaded) or loader failure: probe the next level
+  L->>E: CreateProcess at exactly the probed level
+  L-->>M: stderr: level ... probe-ms ...
+  M->>E: frames
+  E-->>L: exit code (a loader failure too)
+  L-->>M: the same exit code, no second start
+```
+
+*Figure 43.2: Probe start and real start.*
+
+| Level | How | What the engine cannot do |
+|---|---|---|
+| `lpac` | less privileged AppContainer (`PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY`), capability `registryRead` | read or write the user's files, start programs, network (loopback too), what Windows grants only to "ALL APPLICATION PACKAGES" |
+| `appcontainer` | AppContainer without capabilities | as above, but reads what Windows grants to "ALL APPLICATION PACKAGES" |
+| `low-integrity` | `CreateRestrictedToken` (`DISABLE_MAX_PRIVILEGE`) and low integrity level | write where the user may write (almost everywhere), start programs; it **reads** the user's files though |
+| `job-only` | only job and mitigations | start programs, use more than the memory limit |
+
+Every level runs in a job with the same limits. Every level gets these mitigations (`PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY`): ASLR (bottom-up, high entropy, forced relocation), strict handle checks, no extension points (AppInit DLLs), no dynamic code, no non-system fonts, no DLLs from network shares or with a low label, heap termination on corruption. Plus `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED`.
+
+**Why `registryRead`:** the OCCT libraries (`TK*.dll`) carry an embedded manifest (resource `RT_MANIFEST` #2, `asInvoker`). In an LPAC without capabilities, `LoadLibrary` of such DLLs fails with error 5 (measured on Windows 11 build 26300, not described by Microsoft); without the manifest or with `registryRead` they load. `registryRead` only allows reading registry keys that are granted for it; files and network stay closed.
+
+## 43.3 Job object
+
+- `JOB_OBJECT_LIMIT_ACTIVE_PROCESS` = 1: exactly one process, the engine. Together with the child process rule it starts nothing.
+- `JOB_OBJECT_LIMIT_PROCESS_MEMORY`: by default three quarters of the physical memory, at least 2 GiB (or all of it when there is less), never below 256 MiB (`defaultMemoryLimit`). A file that makes the engine allocate without end does not bring the computer to a halt; the engine ends, the main process reports the crash and restarts it.
+- `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION` (no error report window).
+- All UI limits (`JOBOBJECT_BASIC_UI_RESTRICTIONS`): no desktop switch, no display settings, no logoff, no global atoms, no handles of other windows, no clipboard, no system parameters. A `win32k` lockdown is not possible because `TKernel.dll` imports `USER32`.
+
+## 43.4 Folder right and AppContainer profile
+
+- **Read right on the engine folder:** an AppContainer reads only what is granted to it. The launcher gives the engine folder once the inherited right "read, execute" for "ALL RESTRICTED APPLICATION PACKAGES" (`S-1-15-2-2`), as the DLLs in `System32` carry it. A right for the container's own SID is not enough: a low-integrity process (the fallback level) cannot read a folder whose DACL names a package SID unless it also has one of these two entries (measured, build 26300). Files carrying their own non-inherited entries (a tool that rewrites a file in place leaves that) are set back to inheritance. When the right is there already, the launcher changes nothing (`folderAccessGranted`).
+- **Profile:** `CreateProcess` into an AppContainer fails with error 2 as long as the profile does not exist. The launcher creates it at the first start (a registry entry and a folder under `%LOCALAPPDATA%\Packages`). There are **two profiles**: the installed program passes `--installed` (`resolveEngineSandbox` when `packaged`) and uses `HalfCube.Engine`; development, Vitest, doctest and E2E pass nothing and use `HalfCube.Engine.Dev` (`containerName(installed)`). On uninstall, `installer/app/entry.cjs` deletes only the installed program's profile in the Velopack hook `onBeforeUninstallFastCallback` with `halfcube-engine-sandbox.exe --delete-profile --installed`; a test run on the same account keeps its own. The folder right (above) names no container and serves both profiles; the setup itself (`installer/setup/`) touches neither the profile nor the folder right.
+- **`CreateAppContainerProfile` under load:** when many launchers start at once (16 in parallel, reproduced), the function now and then returns unrelated errors (`0x8007000A`, `0x80070003`, `0x8000FFFF`), also when the profile exists already. So `ensureProfile` first checks whether the profile is there (`profileExists`) and otherwise tries to create it up to five times; the real start after the probe does not set up the profile and the folder right at all, it only derives the SID.
+- Installed (Velopack, `%LOCALAPPDATA%\HalfCube\current\resources\engine`), the folder belongs to the user; setting the right needs no administrator rights. After an update the first start sets it on the new folder.
+
+## 43.5 Switches
+
+| Where | What |
+|---|---|
+| `HALFCUBE_ENGINE_SANDBOX=0` or `off` | development only: start the engine directly (debugger, comparison). No effect in the installed program |
+| `HALFCUBE_ENGINE_SANDBOX=low` | development only: without AppContainer (`--no-appcontainer`, level `low-integrity`) |
+| `HALFCUBE_ENGINE_SANDBOX_MEMORY_MB=<MiB>` | development only: memory limit (256 to 1048576) |
+| `--memory-mb=<MiB>`, `--no-appcontainer`, `--installed`, `--delete-profile` | the launcher's arguments; anything else ends with code 64 and a line on stderr. `--delete-profile` only alone (development profile) or with `--installed` |
+| `HC_ENGINE_NO_SANDBOX=1` | Vitest: engine tests without the launcher |
+
+When the launcher is missing from the installed program, the engine does not start; the message names the expected path and advises a reinstall. In development, an engine without a launcher next to it starts directly (reason in the log). When the launcher cannot start the engine at any level, it ends with code 70.
+
+**A weaker level is visible:** when the engine runs weaker than in an AppContainer (`low-integrity`, `job-only` or an unknown name), the main process logs a warning and the window shows it: in the status bar, next to the version, the chip "Less protection" (`status-sandbox`, opens "About HalfCube"), there, below the early-access note, an explanation of what this means for the user's files and what to do (`about-sandbox-notice`), and in the technical details the line "Kernel isolation" (`about-sandbox`). "Copy version" includes the level (`sandbox <level>`). Path: `EngineHost` → `{ kind: "sandbox", level }` on the engine port (`app/src/engine/bridge.ts`) → `DesktopTransport` → `sandboxLevelStore` (`app/src/engine/sandbox-level.ts`, keeps the weakest level of the program run: the engine shares stderr with the launcher and could add a stronger line) → `app/src/about/sandbox-view.ts`. This holds in development too (`HALFCUBE_ENGINE_SANDBOX=low` shows the notice).
+
+## 43.6 Linux
+
+Not done yet (`TODO(sandbox-linux)` in `sandbox_policy.hpp` and `engine/CMakeLists.txt`). Planned: own namespaces (user, mount, network, PID) and a seccomp filter allowing only the system calls for pipes and memory. Until then the engine starts directly on Linux; the code builds there without the Windows part.
+
+## 43.7 Tests
+
+- doctest `engine/tests/unit/sandbox_test.cpp`: arguments (`--installed` too), memory limit, both container names, level order, loader failures; on Windows, with the probe program `halfcube-sandbox-probe-tests.exe`, every level (LPAC: reading, writing, starting, connecting refused; AppContainer reads only "ALL APPLICATION PACKAGES"; low integrity neither writes nor starts), job limits, folder right, creating and deleting the profile, the probe start on `NUL`, the launcher with the real engine (exactly one `level` line, with `probe-ms`).
+- doctest with the substitute engine `halfcube-sandbox-fake-engine-tests.exe` (`engine/tests/sandbox_fake_engine_main.cpp`), which the test puts as `halfcube-engine.exe` next to a copy of the real launcher: **H1** (`read-then-loader`: reads one byte, ends with `0xC0000135`) gives exactly one start at `lpac`, the exit code `0xC0000135`, no second start and no reader left for the rest of stdin; with `--no-appcontainer` exactly one start at `low-integrity` and no `job-only`. A level whose **probe** dies while loading (`loader-in-lpac`, `loader-in-appcontainer`) is skipped at probe time, and the real engine gets the next level and the whole input.
+- Vitest `tests/unit/engine/sandbox-native.test.ts`: level `lpac` and probe line with the real engine, crash codes through the launcher, ending the launcher ends the engine, code 64. Every other engine test runs through the launcher when it lies next to the engine (`launcherFor`). `engine-host.test.ts`: the level reaches the page; `sandbox-level.test.ts`, `desktop-transport.test.ts`: the weakest level stays; `engine-path.test.ts`: `--installed` only in the installed program.
+- E2E `tests/e2e/specs/engine-sandbox.spec.ts`: in the real program, the probe line for a folder in the user's home, a new engine after a crash in the sandbox again, no notice at `lpac`, the notice in the status bar and "About" with `HALFCUBE_ENGINE_SANDBOX=low`, the control run with `HALFCUBE_ENGINE_SANDBOX=0`.
+- Only an engine with test commands prints the probe line (`engine/src/sandbox/probe.hpp`), and only with `HALFCUBE_TEST_SANDBOX_PROBE`.
+
+## 43.8 Measurements
+
+Windows 11 build 26300, release build, 12 alternating runs each, median:
+
+| | direct | with launcher |
+|---|---|---|
+| Start to the first answer (`ping`) | 20.0 ms | 33.2 ms |
+| `diagnostics.kernelSelftest` | 5.4 ms | 5.3 ms |
+| 5 × 27 contract cases and 3 × 38 step kinds rebuilt | 1664 ms | 1670 ms |
+
+The first start after installing takes longer (creating the profile, setting the folder right; measured up to 143 ms).
+
+**Cost of the probe start** (2026-12-12, release build, launcher with stdin closed until it ends, 40 runs each, two rounds alternating old and new, script in the working folder, not in the repository):
+
+| | first measurement, median | first measurement, 90 % | final state, median | final state, 90 % |
+|---|---|---|---|---|
+| Engine directly | 19.9 ms | – | 17.9 ms | 19.0 ms |
+| Launcher without probe (before) | 33.8 / 34.0 ms | 36.4 to 139.8 ms | 32.1 / 32.2 ms | 34.7 to 130.9 ms |
+| Launcher with probe | 51.8 / 52.0 ms | 67.9 to 160.0 ms | 39.7 / 39.4 ms | 42.7 to 43.8 ms |
+| `probe-ms` from the launcher's line | 20 to 21 ms | – | 14 ms | – |
+
+"First measurement": build `windows-sandbox`; "final state": the finished launcher with the static runtime in `windows-release`. So an engine start costs about 7 to 18 ms more (one engine that loads every DLL and ends at once). The very first start with a new profile took 965 ms (profile `HalfCube.Engine.Dev` created, folder right checked). 16 launchers at once, 8 rounds: 128 of 128 at `lpac`, no failure.
+
+# 44 Meshes with a float64 origin per body (protocol 10)
+
+Roadmap 1.4: a float32 holds about seven digits. At 500 000 mm (`maxModelExtentMm`) its smallest step is 1/32 mm, at 5 000 000 mm 0.5 mm. Up to protocol 9 the engine sent meshes as float32 model coordinates; a body at the edge of the model space was then up to 1/64 mm off its geometry, and picking, measuring, silhouettes and analyses inherited the error. Since protocol 10 every mesh comes as float32 relative to a float64 origin.
+
+## 44.1 Protocol
+
+| Field | Applies to |
+|---|---|
+| `BodyMesh.origin` | `positions` and `edgePoints` of the body (one shared origin) |
+| `CurvatureMesh.origin` | `positions` of the mesh of `surfaceCurvatureResult` (surface analyses) |
+| `CombSamples.origin` | `points` of the curvature comb |
+| `InspectMesh.origin` | `positions` of an overlap body (`interferenceResult`) |
+| `IsocurveLines.origin` | `points` of the isocurves |
+| `AccessibilityMesh.origin` | `positions` of accessibility |
+| `MeshFaceGroupsResult.labelOrigin` | `labelPoints` of the face groups |
+
+All fields are required (`Vec3`, mm). Model coordinate = `origin` + value, computed in 64 bits. Directions (`normals`, `labelNormals`, `directions`) and scalars have no origin.
+
+**Rule (`localOriginFreeMm` = 16 384 = 2^14).** Per axis the origin is 0 as long as all points of the set lie within ±16 384 mm; there a float32 is finer than 0.5 um (half step 2^-11 mm). Otherwise it is the middle of the points' bounding box, rounded to whole mm. For a normal model everything stays as before: origin zero, the same bytes in the payload (the recorded meshes under `tests/fixtures/meshes/*.bin` stayed byte-identical).
+
+**Why version 10.** The meaning of `positions` changes: a user interface speaking protocol 9 would draw a far body in the wrong place. The document format is unchanged (`document.schema.json` without changes).
+
+**`FacePlane.point`** is described anew in the source the way `planeOfFace` really finds it (4, table of fields): the centroid; otherwise the cell centre of a 32 x 32 grid nearest to the centroid that lies on the face; for sliver faces a step across from the middle of an outer wire edge.
+
+## 44.2 Engine
+
+`engine/src/model/local_points.hpp` (`LocalPoints`) collects points in `double`, keeps the bounding box and rounds once when writing: `relativeTo(origin)` returns `float(p - origin)`. `LocalPoints::originOf({&a, &b})` gives one origin for several sets (body mesh and edge points). Used in `model/mesh.cpp` (`encodeMesh`), `mesh/mesh_body.cpp` (`describeMeshBody`), `model/analysis.cpp` (surface analyses, comb), `inspect/interference.cpp`, `inspect/isocurves.cpp`, `inspect/sight.cpp` with `inspect/accessibility.cpp`, and `inspect/mesh_groups.cpp`.
+
+Measured (`engine/tests/unit/mesh/local_origin_test.cpp`, distance of the sent mesh nodes from the exact cylinder surface R 40, h 30): at 499 900 mm before (float32 model coordinates) 0.0179 mm, now 1.66e-6 mm; at 5 000 000 mm before 0.302 mm, now 1.66e-6 mm. Through `model.sync` (disc R 25 at 499 000 / -499 000) 1.06e-6 mm instead of 0.0183 mm, and edges, curvature mesh, comb and isocurves below 1e-5 mm as well.
+
+## 44.3 App
+
+`app/src/viewport/render-origin.ts`:
+
+| Name | Task |
+|---|---|
+| `XyzArray` | `Float32Array \| Float64Array`: xyz triples in model coordinates |
+| `withOrigin(local, origin)` | origin zero: the float32 buffer itself (no copy). Otherwise a `Float64Array` of `origin + local` |
+| `xyzLike(like, n)`, `xyzFor(n, reach)`, `xyzFrom(values)` | new buffers of the same kind, or of the kind the coordinates need (`FLOAT32_EXACT_MM` = `LOCAL_ORIGIN_FREE_MM`) |
+
+`model/payload.ts` (`xyzWithOrigin`) reads bodies with it, `model/analysis-service.ts` the surface analyses and the comb, the analysis contents under `app/src/analyses/` (isocurves, accessibility, interference, face groups) their points.
+
+**Rule:** whatever is derived from a body buffer (edge segments, section lines, silhouette candidates, outlines, highlights, region selection, analysis lines) creates its buffer with `xyzLike`/`xyzFrom`, never with `new Float32Array` for model coordinates. Otherwise a far body would be rounded to the float32 grid again.
+
+The CPU paths (picking in `picking.ts` and `mesh-tree.ts`, section, silhouettes, region selection) compute on these 64-bit coordinates. The GPU still gets `rebase()` (anchor near the middle, local float32 data, camera-relative drawing from roadmap 1.2). The silhouette worker accepts `Float64Array`. Held meshes (`held-meshes.ts`): the same mesh key means the same origin; the app holds the reconstructed buffers, `releaseWaste` groups by the buffer of the normals (for far bodies the positions no longer live in the payload).
+
+**Not covered:** the regions of the sketch (`Region` loops and triangles in u, v of the sketch plane) stay float32 in plane coordinates. Their conversion to model coordinates (`profileWorldPositions` in `viewport/profiles.ts`) is 64-bit and does not round a second time. The origin of a sketch plane, however, is the model origin brought perpendicularly onto the plane (`faceSketchFrame` in `engine/src/model/sketch_plane.cpp`); a region far from it within the plane (such as on the top face of a far body) keeps the float32 grid of its plane coordinates. That would be a protocol step of its own (an origin per region).
+
+**Tests:** `engine/tests/unit/mesh/local_origin_test.cpp`, `tests/unit/viewport/local-origin.test.ts`, `tests/e2e/specs/far-bodies.spec.ts` (bodies at 499 000.37 mm: mesh, edges, picking and measuring exact).

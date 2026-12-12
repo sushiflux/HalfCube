@@ -1,5 +1,5 @@
 // The tools of the sketch tab (palette variant): the drawing tools, the dimension tool and the constraint tools, which all come from the sketch
-// tool registry (draw-registry.ts: their order, icon, key and group). They are drawn with the group component
+// tool registry (draw-registry.ts: their order, icon and group; their keys come from the key map, keys/). They are drawn with the group component
 // of the toolbar, so a group with more tools than fit shows its most used ones and holds the others in the menu under its name; a group
 // without a tool is not shown. Only tools live here; the status and the display switches are in the floating palette. A tool stays on
 // until Esc or a second click on its button.
@@ -8,7 +8,8 @@ import { ToolGroups } from "../main/Toolbar.tsx";
 import { layoutGroups, toolViews } from "../main/toolbar-registry.ts";
 import type { ToolbarWiring, ToolView } from "../main/toolbar-types.ts";
 import { drawTools } from "./draw-registry.ts";
-import { toolKeys } from "./tools.ts";
+import { useKeymap } from "../../keys/keymap-runtime.ts";
+import { sketchToolKeyLabel } from "./tools.ts";
 import type { ToolId } from "./tool.ts";
 import type { SketchSession } from "./session.ts";
 import { useSessionState } from "./use-session.ts";
@@ -16,9 +17,11 @@ import { useSessionState } from "./use-session.ts";
 export function SketchToolbar({ session, wiring }: { session: SketchSession | null; wiring?: ToolbarWiring }) {
   const t = useT();
   const state = useSessionState(session);
+  // The tooltips show the keys of the key map; a change on the settings page shows at once.
+  useKeymap();
   const off = session === null;
   const tip = (id: ToolId, name: string) => {
-    const key = toolKeys[id];
+    const key = sketchToolKeyLabel(id);
     return key ? t("sketch.tools.tip", { name, key }) : name;
   };
   const stateOf = (id: ToolId): ToolView["state"] => ({

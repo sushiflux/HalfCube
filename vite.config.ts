@@ -55,6 +55,8 @@ export default defineConfig({
     sourcemap: false,
     reportCompressedSize: true,
   },
+  // Module workers (viewport/silhouette.worker.ts): they share chunks with the window's bundle instead of carrying a copy.
+  worker: { format: "es" },
   server: {
     host: "127.0.0.1",
     port: ports["web-dev"],

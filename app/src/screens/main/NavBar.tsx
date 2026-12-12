@@ -11,6 +11,9 @@
 // list "Aufteilung" (LayoutMenu.tsx). While the active view is a coupled one, orbiting is switched off.
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useT } from "../../i18n/runtime.ts";
+import { tipWithKey } from "../../keys/chord-label.ts";
+import { SELECT_COMMANDS } from "../../keys/key-commands.ts";
+import { keyLabelOf, useKeymap } from "../../keys/keymap-runtime.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph, type GlyphName } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
@@ -136,6 +139,8 @@ function MenuRadioGroup<T extends string>({ group, first, onPicked }: { group: M
 
 export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelection, hasSelection, fitSelectionReason, display, onDisplay, projection, onProjection, grid, onGrid, select, views, opaque }: NavBarProps) {
   const t = useT();
+  // The selection tooltips show the keys of the key map; a change on the settings page shows at once.
+  useKeymap();
   const [open, setOpen] = useState<MenuId | null>(null);
   const menuId = useId();
   const orbitWrap = useRef<HTMLSpanElement>(null);
@@ -254,7 +259,7 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
               <MenuRadioGroup first onPicked={() => close("tool")} group={{ id: "select-tool", heading: t("main.select.toolLabel"), entries: selectToolEntries, current: select.tool, onPick: select.onTool }} />
             </div>
           ) : null}
-          <Tip label={off ? unavailableTip : t("main.select.toolTip", { tool: toolName, key: "W" })} side="top">
+          <Tip label={off ? unavailableTip : tipWithKey(t, t("main.select.toolTip", { tool: toolName }), keyLabelOf(SELECT_COMMANDS.nextTool))} side="top">
             <button
               type="button"
               aria-label={`${t("main.select.toolLabel")}: ${toolName}`}
@@ -286,7 +291,7 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
           </Tip>
         </span>
         <span ref={filterWrap} className="relative inline-flex">
-          <Tip label={open === "filter" ? "" : off ? unavailableTip : t("main.select.filterTip", { kinds, key: "Umschalt + F" })} side="top">
+          <Tip label={open === "filter" ? "" : off ? unavailableTip : tipWithKey(t, t("main.select.filterTip", { kinds }), keyLabelOf(SELECT_COMMANDS.openFilters))} side="top">
             <button
               type="button"
               aria-label={t("main.select.filterButton", { count: on })}
@@ -355,7 +360,7 @@ export function NavBar({ mode, onMode, orbitMode, onOrbitMode, onFit, onFitSelec
             </div>
           ) : null}
         </span>
-        <Tip label={off ? unavailableTip : select.through ? t("main.select.throughTipOn", { key: "Umschalt + X" }) : t("main.select.throughTipOff", { key: "Umschalt + X" })} side="top">
+        <Tip label={off ? unavailableTip : tipWithKey(t, select.through ? t("main.select.throughTipOn") : t("main.select.throughTipOff"), keyLabelOf(SELECT_COMMANDS.toggleThrough))} side="top">
           <button
             type="button"
             aria-label={t("main.select.throughLabel")}

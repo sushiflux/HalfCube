@@ -1,6 +1,7 @@
 // Desktop transport for the page: the native engine runs as a child process of the Electron main process; its frames
 // reach the page on a MessagePort that the main process creates and the preload script hands over (bridge.ts).
 import type { EngineBridge, EnginePortEnvelope, FromMain, ToMain } from "../bridge.ts";
+import { sandboxLevelStore, type SandboxLevelStore } from "../sandbox-level.ts";
 import type { EngineTransport, ExitInfo } from "../transport.ts";
 
 /** Ports that arrived before anyone asked for them, and askers that arrived before their port, by generation. */
@@ -56,10 +57,15 @@ export class DesktopTransport implements EngineTransport {
   private dead = false;
   private readonly bridge: EngineBridge;
   private readonly portSource: PortSource;
+  private readonly sandboxStore: Pick<SandboxLevelStore, "report">;
 
-  /** portSource: tests supply the port directly; the program uses the default hand-over by the preload script. */
-  constructor(bridge: EngineBridge, portSource?: PortSource) {
+  /**
+   * portSource: tests supply the port directly; the program uses the default hand-over by the preload script. sandboxStore:
+   * where the reported sandbox level goes (default: the window's store, sandbox-level.ts).
+   */
+  constructor(bridge: EngineBridge, portSource?: PortSource, sandboxStore: Pick<SandboxLevelStore, "report"> = sandboxLevelStore) {
     this.bridge = bridge;
+    this.sandboxStore = sandboxStore;
     this.portSource = portSource ?? ((generation) => portFor(generation, 10_000));
     if (!portSource) listenForPorts();
   }
@@ -78,6 +84,8 @@ export class DesktopTransport implements EngineTransport {
         this.dead = true;
         port.close();
         this.onExit?.(message.info);
+      } else if (message.kind === "sandbox" && typeof message.level === "string") {
+        this.sandboxStore.report(message.level);
       }
     };
     port.start();

@@ -9,6 +9,7 @@
 import { useSyncExternalStore } from "react";
 import { useT } from "../i18n/runtime.ts";
 import type { MessageKey } from "../i18n/types.ts";
+import { useViewTokens } from "../theme/line-styles-runtime.ts";
 import { useTheme } from "../theme/runtime.ts";
 import { getTheme } from "../theme/themes.ts";
 import type { SystemAxisKey, SystemMark } from "./coordinate-system-view.ts";
@@ -44,9 +45,10 @@ export interface CoordinateSystemLabelsProps {
 
 export function CoordinateSystemLabels({ viewport }: CoordinateSystemLabelsProps) {
   const t = useT();
-  const { theme, mode } = useTheme();
+  const { theme } = useTheme();
   const look = getTheme(theme);
-  const tokens = look.tokens[mode];
+  // The line colours with the user's own ones (axes, hover, selection).
+  const tokens = useViewTokens();
   const { systems } = useOverlayMarks(viewport);
   const axisToken: Record<SystemAxisKey, string> = { x: tokens.axisX, y: tokens.axisY, z: tokens.axisZ };
   const tagText = (mark: SystemMark): string => (mark.name === null ? "" : mark.part === null ? mark.name : `${mark.name} · ${t(PART_WORD[mark.part])}`);

@@ -4,22 +4,24 @@ using HalfCube.Setup.Ui;
 namespace HalfCube.Setup;
 
 /// <summary>
-/// The designed uninstaller (last three pages): says what is removed and what stays (cancel is preselected),
-/// removes with real progress and ends with what is still there. Velopack does the removal underneath; never a Windows message box.
+/// The designed uninstaller (last three pages): says what is removed and what stays (cancel is preselected), offers the box "Also remove
+/// settings" (unticked), removes with real progress and ends with what is still there. Velopack does the removal underneath; never a
+/// Windows message box.
 /// </summary>
 internal sealed class UninstallWindow : WizardWindow
 {
     private readonly UninstallState _state;
-    private readonly Func<IProgress<RemoveProgress>, Task> _run;
+    private readonly Func<bool, IProgress<RemoveProgress>, Task<SettingsRemoval?>> _run;
     private readonly RemovePage _remove;
     private bool _running;
 
-    public UninstallWindow(UninstallState state, Func<IProgress<RemoveProgress>, Task> run, float? forcedScale = null)
-        : this(state, run, new ConfirmPage(state), new RemovePage(), new DonePage(state), forcedScale)
+    /// <param name="run">Does the removal; gets whether the settings are to be removed too and returns what that did (null: not asked).</param>
+    public UninstallWindow(UninstallState state, Func<bool, IProgress<RemoveProgress>, Task<SettingsRemoval?>> run, float? forcedScale = null)
+        : this(state, run, new ConfirmPage(state), new RemovePage(state), new DonePage(state), forcedScale)
     {
     }
 
-    private UninstallWindow(UninstallState state, Func<IProgress<RemoveProgress>, Task> run, ConfirmPage confirm, RemovePage remove, DonePage done, float? forcedScale)
+    private UninstallWindow(UninstallState state, Func<bool, IProgress<RemoveProgress>, Task<SettingsRemoval?>> run, ConfirmPage confirm, RemovePage remove, DonePage done, float? forcedScale)
         : base(UninstallTexts.WindowTitle, UninstallTexts.Side, state.DisplayVersion, [confirm, remove, done], forcedScale)
     {
         _state = state;
@@ -88,7 +90,7 @@ internal sealed class UninstallWindow : WizardWindow
         var progress = new Progress<RemoveProgress>(p => _remove.Report(p));
         try
         {
-            await _run(progress);
+            _state.Settings = await _run(_state.RemoveSettings, progress);
             _state.Succeeded = true;
         }
         catch (InstallException ex)
@@ -121,7 +123,9 @@ internal sealed class UninstallWindow : WizardWindow
     /// <summary>Test states for the offscreen pictures.</summary>
     public IEnumerable<(string Name, Action Show)> TestStates()
     {
-        yield return ("confirm", () => { GoTo(0); UpdateButtons(); });
+        yield return ("confirm", () => { _state.RemoveSettings = false; _state.Settings = null; GoTo(0); UpdateButtons(); });
+        // The box ticked: the cards change their text, nothing moves
+        yield return ("confirm-ticked", () => Controls.Find("chkRemoveSettings", true).OfType<HcCheck>().Single().Checked = true);
         yield return ("removing", () =>
         {
             GoTo(1);
@@ -131,14 +135,35 @@ internal sealed class UninstallWindow : WizardWindow
         });
         yield return ("done", () =>
         {
+            _state.Settings = null;
             _running = false;
             _state.Failed = false;
             _state.Succeeded = true;
             GoTo(2);
             UpdateButtons();
         });
+        yield return ("done-settings", () =>
+        {
+            _state.Failed = false;
+            _state.Settings = new SettingsRemoval(3, [], false);
+            GoTo(2);
+            UpdateButtons();
+        });
+        yield return ("done-settings-recovery", () =>
+        {
+            _state.Settings = new SettingsRemoval(3, [], true);
+            GoTo(2);
+            UpdateButtons();
+        });
+        yield return ("done-settings-problem", () =>
+        {
+            _state.Settings = new SettingsRemoval(1, ["settings.sqlite", "settings.sqlite-wal", "settings.damaged-20261211-143005.sqlite", "setup-choices.json"], true);
+            GoTo(2);
+            UpdateButtons();
+        });
         yield return ("failed", () =>
         {
+            _state.Settings = null;
             _state.Failed = true;
             _state.Error = UninstallTexts.ErrFailed(1, $@"C:\Users\Name\AppData\Local\{ProductInfo.Name}", $@"C:\Users\Name\AppData\Local\Temp\{ProductInfo.Name}-Uninstall-0f3a.log",
                 string.Join('\n', Enumerable.Repeat($"[12:04:11] [ERROR] Unable to remove directory C:\\Users\\Name\\AppData\\Local\\{ProductInfo.Name}\\current: access denied", 4)));
@@ -153,6 +178,9 @@ internal sealed class UninstallWindow : WizardWindow
 
     private sealed class ConfirmPage(UninstallState state) : WizardPage
     {
+        private KeepCard? _removedCard;
+        private KeepCard? _keptCard;
+
         public override Msg StepLabel => UninstallTexts.StepConfirm;
         public override Msg Kicker => UninstallTexts.ConfirmKicker;
         public override Msg Title => UninstallTexts.ConfirmTitle;
@@ -160,12 +188,32 @@ internal sealed class UninstallWindow : WizardWindow
 
         public override void Build(PageCanvas c)
         {
-            c.Add(new KeepCard { Text = UninstallTexts.RemovedTitle, Description = UninstallTexts.RemovedText(state.SizeText), Removed = true }, 0, 0, PageCanvas.Width, 86, "cardRemoved");
-            c.Add(new KeepCard { Text = UninstallTexts.KeptTitle, Description = UninstallTexts.KeptText, Removed = false }, 0, 102, PageCanvas.Width, 86, "cardKept");
+            _removedCard = c.Add(new KeepCard { Text = UninstallTexts.RemovedTitle, Removed = true }, 0, 0, PageCanvas.Width, 86, "cardRemoved");
+            _keptCard = c.Add(new KeepCard { Text = UninstallTexts.KeptTitle, Removed = false }, 0, 102, PageCanvas.Width, 86, "cardKept");
+            ApplyCards();
+
+            // The box of the licence page's style; the hint under it has its slot from the start (it never changes, nothing moves)
+            var box = c.Add(new HcCheck { Text = UninstallTexts.RemoveSettingsLabel, Checked = state.RemoveSettings }, 0, 204, PageCanvas.Width, 32, "chkRemoveSettings");
+            c.Text(UninstallTexts.RemoveSettingsHint, 38, 238, PageCanvas.Width - 38, 64, 9.5f, color: p => p.Muted, name: "lblRemoveSettingsHint");
+            box.CheckedChanged += (_, _) =>
+            {
+                state.RemoveSettings = box.Checked;
+                ApplyCards();
+            };
+        }
+
+        /// <summary>The two cards say what goes and what stays for the current state of the box.</summary>
+        private void ApplyCards()
+        {
+            if (_removedCard is null || _keptCard is null) return;
+            _removedCard.Description = UninstallTexts.RemovedText(state.SizeText, state.RemoveSettings).ToString();
+            _keptCard.Description = UninstallTexts.KeptText(state.RemoveSettings).ToString();
+            _removedCard.Invalidate();
+            _keptCard.Invalidate();
         }
     }
 
-    private sealed class RemovePage : WizardPage
+    private sealed class RemovePage(UninstallState state) : WizardPage
     {
         private HcProgress? _bar;
         private HcText? _percent;
@@ -177,7 +225,7 @@ internal sealed class UninstallWindow : WizardWindow
         public override Msg StepLabel => UninstallTexts.StepRemove;
         public override Msg Kicker => UninstallTexts.RemoveKicker;
         public override Msg Title => UninstallTexts.RemoveTitle;
-        public override Msg Subtitle => UninstallTexts.RemoveSubtitle;
+        public override Msg Subtitle => UninstallTexts.RemoveSubtitle(state.RemoveSettings);
 
         public float LastValue => _last.Value;
 
@@ -242,7 +290,14 @@ internal sealed class UninstallWindow : WizardWindow
                 c.AddErrorBox(() => error, p => p.Text, 0, 0, PageCanvas.Width, 250, "txtUninstallError");
                 return;
             }
-            c.Add(new KeepCard { Text = UninstallTexts.StillThereTitle, Description = UninstallTexts.StillThereText, Removed = false }, 0, 0, PageCanvas.Width, 86, "cardStillThere");
+            var settings = state.Settings;
+            var still = settings is null ? UninstallTexts.StillThereText : UninstallTexts.StillThereAfterSettings(settings.RecoveryKept);
+            c.Add(new KeepCard { Text = UninstallTexts.StillThereTitle, Description = still.ToString(), Removed = false }, 0, 0, PageCanvas.Width, 86, "cardStillThere");
+            if (settings is null) return;
+            // What happened to the settings; a problem here never makes the uninstall a failure
+            var title = settings.Complete ? UninstallTexts.SettingsRemovedTitle : UninstallTexts.SettingsNotRemovedTitle;
+            var text = settings.Complete ? UninstallTexts.SettingsRemovedText(settings.RemovedCount) : UninstallTexts.SettingsNotRemovedText(settings.NotRemoved);
+            c.Add(new KeepCard { Text = title, Description = text.ToString(), Removed = true }, 0, 102, PageCanvas.Width, 86, "cardSettings");
         }
     }
 
@@ -289,8 +344,9 @@ internal sealed class UninstallWindow : WizardWindow
 
         public bool Removed { get; set; }
 
-        public int NeededHeight => (int)U(13) + TextRenderer.MeasureText("Ag", Fonts.Get(10.5f, S, FontStyle.Bold), Size.Empty, TextFormatFlags.NoPadding).Height
-            + (int)U(2) + Draw.Measure(Description, Fonts.Get(9.5f, S), Width - (int)U(16 + 36 + 12 + 16)).Height;
+        // The description is drawn into Height - title - 18 units (see OnPaint): the check must demand exactly that much room
+        public int NeededHeight => TextRenderer.MeasureText("Ag", Fonts.Get(10.5f, S, FontStyle.Bold), Size.Empty, TextFormatFlags.NoPadding).Height
+            + (int)U(18) + Draw.Measure(Description, Fonts.Get(9.5f, S), Width - (int)U(16 + 36 + 12 + 16)).Height;
 
         protected override void OnPaint(PaintEventArgs e)
         {
@@ -329,4 +385,10 @@ internal sealed class UninstallState
     public bool Failed { get; set; }
     public bool Succeeded { get; set; }
     public Msg? Error { get; set; }
+
+    /// <summary>The box "Also remove settings" (unticked by default).</summary>
+    public bool RemoveSettings { get; set; }
+
+    /// <summary>What the removal of the settings did; null while it was not asked for.</summary>
+    public SettingsRemoval? Settings { get; set; }
 }

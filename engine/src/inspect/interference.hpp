@@ -18,7 +18,8 @@ struct Shown {
     // Why the shape cannot be shown ("the kernel ..."); empty: it can, and the rest is filled.
     std::string failure;
     protocol::BoundingBox bbox;     // of the shape itself, not of its mesh, which sits inside a curved face by up to the deflection
-    std::vector<float> positions;   // x y z per vertex
+    protocol::Vec3 origin;          // what positions are relative to (InspectMesh.origin)
+    std::vector<float> positions;   // x y z per vertex, relative to origin
     std::vector<float> normals;     // unit normals, out of the material
     std::vector<std::uint32_t> indices;  // three per triangle, counter-clockwise seen from outside
 };

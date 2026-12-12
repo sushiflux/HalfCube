@@ -2,6 +2,7 @@
 // interface the rest of the app talks to. The implementation (three.js) stays behind it.
 import type { SectionHandle } from "./section-handle.ts";
 import type { Bounds, Vec3 } from "./math.ts";
+import type { XyzArray } from "./render-origin.ts";
 import type { AxisKey, OrbitMode, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
 import type { Modifiers, NavigationPreset, WheelZoomDirection } from "./navigation.ts";
 import type { LineKind, ViewportStyle } from "./style.ts";
@@ -83,8 +84,8 @@ export const refsEqual = (a: EntityRef | null, b: EntityRef | null): boolean => 
 
 /** The B-rep edges of a body as polylines. `offsets` has one entry more than `ids`: edge i uses vertices offsets[i] .. offsets[i + 1] - 1. */
 export interface BodyEdges {
-  /** xyz of all polyline vertices, mm. */
-  positions: Float32Array;
+  /** xyz of all polyline vertices, mm, model coordinates (float64 far from the origin, render-origin.ts XyzArray). */
+  positions: XyzArray;
   offsets: Uint32Array;
   /** Engine edge id of each polyline. */
   ids: Uint32Array;
@@ -94,13 +95,13 @@ export interface BodyEdges {
  * The corners of a body as the view picks them: xyz of every vertex, mm. The id of a vertex (EntityRef.vertexId) is its index here, which is
  * its index in the engine's BodyResult.vertices (the host maps it back to the persistent name, model/geom-ref.ts).
  */
-export type BodyVertices = Float32Array;
+export type BodyVertices = XyzArray;
 
 /** A body as the engine delivers it: typed arrays that are used as they are (no copy on the way to the GPU). */
 export interface BodyData {
   id: string;
-  /** xyz per vertex, mm. */
-  positions: Float32Array;
+  /** xyz per vertex, mm, model coordinates: float32 near the origin, float64 far from it (render-origin.ts XyzArray). */
+  positions: XyzArray;
   /** Unit normal per vertex. */
   normals: Float32Array;
   /** Three vertex indices per triangle. */
@@ -243,7 +244,8 @@ export interface AnalysisSurface {
   bodyId: string;
   /** Engine face ids of the display mesh (BodyData.faceIds) that this surface replaces; null = every face of the body. */
   replacesFaces: readonly number[] | null;
-  positions: Float32Array;
+  /** World mm (float64 far from the origin, render-origin.ts XyzArray). */
+  positions: XyzArray;
   normals: Float32Array;
   indices: Uint32Array;
   look: AnalysisLook;
@@ -256,8 +258,8 @@ export interface AnalysisComb {
   key: string;
   /** The body whose edges the comb stands on: a section cuts it with that body. Absent for a comb on a sketch, which no section cuts. */
   bodyId?: string;
-  teeth: Float32Array;
-  envelope: Float32Array | null;
+  teeth: XyzArray;
+  envelope: XyzArray | null;
 }
 
 /** Lines on the faces of a body in one of the looks of their kind (analysis-lines.ts), x0 y0 z0 x1 y1 z1 per segment, world mm. */
@@ -266,7 +268,7 @@ export interface AnalysisLines {
   bodyId: string;
   /** The two families of isocurves have a colour each. */
   look: "isocurveU" | "isocurveV";
-  segments: Float32Array;
+  segments: XyzArray;
 }
 
 /** A mark at a point that keeps its size on the screen (analysis-marker.ts). */
@@ -318,7 +320,8 @@ export interface AnalysisVolume {
   key: string;
   /** The ids of the two bodies. */
   bodies: readonly [string, string];
-  positions: Float32Array;
+  /** World mm (float64 far from the origin, render-origin.ts XyzArray). */
+  positions: XyzArray;
   normals: Float32Array;
   indices: Uint32Array;
   /** The pair that is chosen in the list stands out. */
@@ -465,6 +468,8 @@ export interface BackendInfo {
   /** True when the depth buffer is reversed float (WebGPU always; WebGL 2 with EXT_clip_control), see depth.ts. */
   reversedDepth: boolean;
   initMs: number;
+  /** True when GPU timestamps are recorded (ViewportOptions.gpuTiming asked for them and the device can). */
+  gpuTiming?: boolean;
 }
 
 export interface ViewportOptions {
@@ -489,6 +494,12 @@ export interface ViewportOptions {
    * loses the WebGL context on purpose). ViewportView sets it from the build channel; never in a public build.
    */
   testHooks?: boolean;
+  /**
+   * Performance tests only (the long test of the view, `viewport-perf.spec.ts`): the renderer records GPU timestamps of every render pass
+   * (three.js `trackTimestamp`; WebGPU feature "timestamp-query", WebGL 2 extension EXT_disjoint_timer_query_webgl2). Costs a little GPU
+   * time per pass, so the program never sets it. BackendInfo.gpuTiming says whether the device really records them.
+   */
+  gpuTiming?: boolean;
 }
 
 /** The part of the origin the pointer is on: one of the planes, or one of the axes. */
@@ -829,7 +840,8 @@ export interface Viewport {
   capture(maxSide: number): Promise<Uint8Array | null>;
 
   // picking and selection
-  pick(clientX: number, clientY: number): PickResult | null;
+  /** What a click at the point would pick. `withProfiles` false leaves the closed areas of sketches out (the question of the right button: which body lies there). */
+  pick(clientX: number, clientY: number, withProfiles?: boolean): PickResult | null;
   /** Where the pointer's ray meets a plane (an origin plane or any frame); null when it points away or is parallel. */
   pointOnPlane(clientX: number, clientY: number, plane: PlaneId | PlaneFrame): PlanePoint | null;
   /** The nearest body surface under the pointer (in the pane under it), or null over nothing; independent of the selection filters and the pick kinds. */

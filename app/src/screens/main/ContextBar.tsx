@@ -5,51 +5,102 @@
 // Where it sits: 8 px below the top and 12 px from the left edge of the body of view 0 (the top-left view). With several views (or one shown
 // alone) that is under the 30 px header of the view, and the badge is as wide as the view leaves room for beside its axis navigator; a longer
 // text wraps to a second row instead of being cut. Everything else that opens at the top left or the top centre (sketch prompt, extrude panel,
-// hints) starts under it: 40 px below the top of the view area, 56 px where the badge may wrap (the window sets --badge-clear).
-// Only the badge itself takes the pointer; the view around it keeps its mouse.
+// hints) starts under it (--badge-clear, set by the window on the view area): at least 40 px below the top of the view area (56 px under a view
+// header), and always 8 px under the badge's real lower edge, which this component reports, so a badge that wraps to two or three rows pushes
+// them down instead of lying over them. On the right it leaves room for the Home button and the axis navigator of its view: one row may reach
+// the navigator (--badge-reserve; the buttons beside it start 26 px lower, under a one-row badge), but a badge that wraps keeps clear of those
+// buttons as well (--badge-reserve-wrapped), so in the narrow cells of a layout with several views no row lies over Home or "Gegenseite".
+// Whatever the width, the full text stays: it wraps between the parts of the badge and, when one part is wider than the badge, inside it; it is
+// never cut off or shortened with an ellipsis. Only the badge itself takes the pointer; the view around it keeps its mouse.
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { useT } from "../../i18n/runtime.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
+
+/** The gap between the lower edge of the badge and what opens under it, in CSS pixels (the badge itself stands 8 px below the top of its view). */
+export const BADGE_GAP = 8;
+
+/** What the badge is wide at most while it is one row, and when it wraps (the window sets both on the view area). */
+const LIMIT_ONE_ROW = "calc(100% - var(--badge-reserve, 164px))";
+const LIMIT_WRAPPED = "calc(100% - max(var(--badge-reserve, 164px), var(--badge-reserve-wrapped, 0px)))";
+/** A row of the badge is 24 px high; anything above this is a wrapped badge. */
+const ONE_ROW_MAX_HEIGHT = 32;
 
 export interface ContextBarProps {
   componentName: string;
   /** Name of the sketch being edited and where it lies, as the whole phrase ("Ebene Oben (XY)", "auf Fläche von Körper1"). */
   sketch: { name: string; contextPlane: string } | null;
+  /**
+   * Told how far below the top of the view body what opens at the top must start to clear this badge (its lower edge plus the gap), whenever the
+   * badge changes its size, and 0 when it goes away.
+   */
+  onClearance?: (px: number) => void;
 }
 
-export function ContextBar({ componentName, sketch }: ContextBarProps) {
+export function ContextBar({ componentName, sketch, onClearance }: ContextBarProps) {
   const t = useT();
+  const ref = useRef<HTMLDivElement>(null);
+  // Chooses the width limit: the wide one while the text fits in one row, the narrower one as soon as it has to wrap.
+  const fit = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.maxWidth = LIMIT_ONE_ROW;
+    if (el.offsetHeight > ONE_ROW_MAX_HEIGHT) el.style.maxWidth = LIMIT_WRAPPED;
+  }, []);
+  // The text changed (another name, another language): the choice is made again before the next paint.
+  useLayoutEffect(fit);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // offsetTop is measured from the body of the view (the positioned parent), the same origin --badge-clear counts from.
+    const measure = () => onClearance?.(el.offsetTop + el.offsetHeight + BADGE_GAP);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    // A view that gets narrower or wider changes what fits in one row (the limit is chosen from the badge's parent, never from the badge itself, so
+    // changing it cannot start the observer again).
+    const parent = el.parentElement;
+    const parentObserver = new ResizeObserver(fit);
+    if (parent) parentObserver.observe(parent);
+    return () => {
+      observer.disconnect();
+      parentObserver.disconnect();
+      onClearance?.(0);
+    };
+  }, [fit, onClearance]);
   return (
     <div
+      ref={ref}
       data-overlay=""
       data-testid="context-bar"
-      // Room is left for the axis navigator (top right of the same view).
-      className="absolute top-2 left-3 z-[2] flex min-h-6 max-w-[calc(100%-164px)] flex-wrap items-center gap-x-2.5 gap-y-1 overflow-hidden rounded-ctl border border-muted bg-surface py-[3px] pr-2.5 pl-3.5 text-[12px] leading-none whitespace-nowrap"
+      // Room is left for the Home button and the axis navigator (top right of the same view); the width limit is set by fit() (max-width).
+      className="absolute top-2 left-3 z-[2] flex min-h-6 flex-wrap items-center gap-x-2.5 gap-y-1 overflow-hidden rounded-ctl border border-muted bg-surface py-[3px] pr-2.5 pl-3.5 text-[12px] leading-none [overflow-wrap:anywhere]"
+      style={{ maxWidth: LIMIT_ONE_ROW }}
     >
       <span aria-hidden="true" className="absolute top-0 bottom-0 left-0 w-[3px] bg-primary" />
-      <span className="font-medium text-muted">{sketch ? t("main.context.sketchEditing") : t("main.context.activeComponent")}</span>
-      <span className="flex items-center gap-1 text-[13px] font-medium" data-testid="context-path">
-        <span className="flex text-[15px] text-muted">
+      <span className="max-w-full font-medium text-muted">{sketch ? t("main.context.sketchEditing") : t("main.context.activeComponent")}</span>
+      <span className="flex max-w-full flex-wrap items-center gap-x-1 gap-y-0.5 text-[13px] leading-[1.2] font-medium" data-testid="context-path">
+        <span className="flex shrink-0 text-[15px] text-muted">
           <Glyph name="component" />
         </span>
         {sketch ? (
           <>
             <span>{componentName}</span>
-            <span className="flex text-[15px] text-muted">
+            <span className="flex shrink-0 text-[15px] text-muted">
               <Glyph name="chevronRight" />
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="flex text-[15px] text-primary">
+            <span className="inline-flex max-w-full items-center gap-1.5">
+              <span className="flex shrink-0 text-[15px] text-primary">
                 <Glyph name="pencil" />
               </span>
-              <b className="font-semibold">{sketch.name}</b>
+              <b className="min-w-0 font-semibold">{sketch.name}</b>
             </span>
           </>
         ) : (
-          <b className="font-semibold">{componentName}</b>
+          <b className="min-w-0 font-semibold">{componentName}</b>
         )}
       </span>
-      <span className="inline-flex items-center gap-1.5 font-medium text-muted" data-testid="context-plane">
-        <span className="flex text-[14px]">
+      <span className="inline-flex max-w-full items-center gap-1.5 leading-[1.2] font-medium text-muted" data-testid="context-plane">
+        <span className="flex shrink-0 text-[14px]">
           <Glyph name={sketch ? "plane" : "info"} />
         </span>
         {sketch ? sketch.contextPlane : t("main.context.single")}

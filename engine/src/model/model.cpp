@@ -15,15 +15,25 @@
 #include "sketch/sketch_freedom.hpp"
 
 #include <BRep_Tool.hxx>
+#include <Geom_BSplineCurve.hxx>
+#include <Geom_BSplineSurface.hxx>
+#include <Poly_Triangulation.hxx>
+#include <TopExp.hxx>
+#include <TopLoc_Location.hxx>
+#include <NCollection_IndexedMap.hxx>
+#include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS.hxx>
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cmath>
+#include <cstring>
+#include <iterator>
 #include <map>
 #include <numbers>
 #include <set>
+#include <string_view>
 #include <variant>
 
 namespace hc::model {
@@ -311,11 +321,14 @@ public:
     void at(std::size_t index) {
         path_ = "document.timeline[" + std::to_string(index) + "]";
         together_.clear();
+        inputs_.clear();
         inTurn_ = false;
     }
     void buildInTurn(bool inTurn) { inTurn_ = inTurn; }
     // CachedStep::together of everything the step at() read so far.
     const std::set<std::string>& togetherBefore() const { return together_; }
+    // CachedStep::serial of every cache entry the step at() read so far, sorted.
+    std::vector<std::uint64_t> inputs() const { return {inputs_.begin(), inputs_.end()}; }
 
     // Takes over what a step (built now or taken from the cache) left: its record for later steps, and unless it failed,
     // the bodies it created or changed and the ones it ended.
@@ -365,7 +378,10 @@ public:
     const std::vector<protocol::EndedBody>& ended() const { return ended_; }
 
 private:
-    void readFrom(const CachedStep& step) const { together_.insert(step.together.begin(), step.together.end()); }
+    void readFrom(const CachedStep& step) const {
+        together_.insert(step.together.begin(), step.together.end());
+        if (step.serial != 0) inputs_.insert(step.serial);
+    }
 
     const protocol::HalfCubeDocument& doc_;
     DisplayAccuracy accuracy_;
@@ -380,6 +396,7 @@ private:
     std::map<std::string, std::string> endedBy_;
     std::vector<protocol::EndedBody> ended_;
     mutable std::set<std::string> together_;
+    mutable std::set<std::uint64_t> inputs_;
     bool inTurn_ = false;
 };
 
@@ -446,6 +463,8 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
 
     // The whole timeline, or false as soon as `inTurn` has grown: then it starts again from the beginning.
     const auto walk = [&](Rebuild& rebuild) {
+        // Entries this walk settles are held (CachedStep::walk) until the next walk starts: the rebuild and the bodies point into them.
+        ++walks_;
         m.steps.clear();
         present.clear();
         crashedSteps.clear();
@@ -513,20 +532,24 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
             // The display accuracy is part of the key of a step with bodies: a cached mesh of another quality must never be
             // returned. Normal adds nothing, so the keys of existing documents stay as they were.
             if (kind.buildsBodies() && accuracy != DisplayAccuracy::Normal) key.text += std::string("\naccuracy ") + nameOf(accuracy);
-            const auto before = steps_.find(id);
-            // A step that had to combine its tools one after the other does so again while nothing it is made from changes.
+            // A step that had to combine its tools one after the other does so again while nothing it is made from changes: a cached
+            // result of it under the same inputs was built that way.
             const std::string inTurnKey = key.text + kInTurnKey;
-            if (inTurn_ == InTurn::WhereNeeded && (inTurn.count(id) > 0 || (before != steps_.end() && before->second.key == inTurnKey))) {
+            if (inTurn_ == InTurn::WhereNeeded && (inTurn.count(id) > 0 || hasKey(id, inTurnKey))) {
                 key.text = inTurnKey;
                 rebuild.buildInTurn(true);
             } else if (inTurn_ == InTurn::Always) {
                 rebuild.buildInTurn(true);
             }
-            if (const auto it = before; useCache && !again && it != steps_.end() && it->second.key == key.text && it->second.reportKey == key.reportOnly) {
-                it->second.status.cached = true;
-                it->second.status.ms = msSince(ts);
-                m.steps.push_back(it->second.status);
-                rebuild.settle(id, it->second);
+            // Any result the cache still holds under this key is the result of these inputs: the key holds the keys of everything the
+            // step read, so an input that changed since leads to another key. The entries the step read for it are remembered with the
+            // result (CachedStep::inputs), so the result goes when one of them goes.
+            std::vector<std::uint64_t> inputs = rebuild.inputs();
+            if (CachedStep* hit = useCache && !again ? cached(id, key.text, key.reportOnly, inputs) : nullptr) {
+                hit->status.cached = true;
+                hit->status.ms = msSince(ts);
+                m.steps.push_back(hit->status);
+                rebuild.settle(id, *hit);
                 continue;
             }
 
@@ -562,9 +585,10 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
             for (auto& [body, shape] : built.bodies) step.bodies.push_back(CachedBody{body, std::move(shape), std::nullopt, 0});
             step.ended = std::move(built.ended);
             step.together = std::move(together);
+            step.inputs = std::move(inputs);
             step.status.ms = msSince(ts);
             m.steps.push_back(step.status);
-            CachedStep& stored = steps_[id] = std::move(step);
+            CachedStep& stored = store(id, std::move(step));
             rebuild.settle(id, stored);
         }
         return true;
@@ -577,8 +601,9 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     }
     Rebuild& rebuild = *walked;
 
-    // One cache entry per step: steps that left the document (a cancelled preview, an undone step) are dropped.
-    std::erase_if(steps_, [&](const auto& e) { return !present.count(e.first); });
+    // Steps that left the document (a cancelled preview, an undone step) are dropped with all their results.
+    const bool left = std::erase_if(steps_, [&](const auto& e) { return e.second.empty() || !present.count(e.first); }) > 0;
+    evict(left);
 
     // Each body once, in the order the rebuild created it, as its last good state. Only that state is meshed; the mesh is
     // kept with the step, so an unchanged body comes back without meshing again.
@@ -602,7 +627,7 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
             b.meshedAt = command.revision;
         }
         const auto tp = Clock::now();
-        bodyStep_[bodyId] = live->stepId;
+        bodyStep_[bodyId] = live->step;
         protocol::BodyResult body = b.mesh->info;
         body.preview = std::any_of(live->chain.begin(), live->chain.end(), [&](const std::string& id) { return previewed.count(id) > 0; });
         const auto buffers = {&body.mesh.positions, &body.mesh.normals, &body.mesh.indices, &body.mesh.triangleFace, &body.mesh.edgePoints};
@@ -636,11 +661,179 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
 const CachedBody* Model::builtBody(const std::string& bodyId) const {
     const auto owner = bodyStep_.find(bodyId);
     if (owner == bodyStep_.end()) return nullptr;
-    const auto step = steps_.find(owner->second);
-    if (step == steps_.end()) return nullptr;
-    for (const CachedBody& b : step->second.bodies)
+    for (const CachedBody& b : owner->second->bodies)
         if (b.id == bodyId && b.mesh) return &b;
     return nullptr;
+}
+
+// ------------------------------------------------------------------------------------------------ the step cache
+
+std::size_t estimatedBytes(const CachedStep& step) {
+    // Rough sizes of what OCCT and our lists hold per part (read from the class layouts, rounded up): a face with its surface and
+    // wire, an edge with its curve and the curves on its faces, a vertex, a pole of spline geometry, a node of a triangulation (point,
+    // surface point, normal), a triangle, a name with its list entry.
+    constexpr std::size_t kEntry = 1024, kData = 16 * 1024, kFace = 640, kEdge = 384, kVertex = 128, kPole = 32, kNode = 52, kTriangle = 12, kName = 96;
+    std::size_t n = kEntry + step.key.size() + step.reportKey.size();
+    if (step.data) n += kData;
+    for (const CachedBody& b : step.bodies) {
+        const BodyShape& s = b.shape;
+        std::size_t names = 0;
+        for (const auto* list : {&s.faces, &s.edges, &s.vertices})
+            for (const Named& p : *list) {
+                names += kName + p.name.size();
+                for (const std::string& a : p.absorbed) names += 32 + a.size();
+            }
+        for (const OpHistory::Entry& e : s.history.entries) {
+            names += 64 + e.input.size();
+            for (const std::string& o : e.outputs) names += 32 + o.size();
+        }
+        n += names;
+        // The display mesh: its buffers exactly, its lists of faces and edges about as big as the names.
+        if (b.mesh) n += b.mesh->block.size() + names;
+        if (s.shape.IsNull()) continue;  // a mesh body: its triangles belong to the mesh store, not to the entry
+        NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> faces, edges, vertices;
+        TopExp::MapShapes(s.shape, TopAbs_FACE, faces);
+        TopExp::MapShapes(s.shape, TopAbs_EDGE, edges);
+        TopExp::MapShapes(s.shape, TopAbs_VERTEX, vertices);
+        for (int i = 1; i <= faces.Extent(); ++i) {
+            const TopoDS_Face& face = TopoDS::Face(faces(i));
+            n += kFace;
+            TopLoc_Location loc;
+            if (const Handle(Poly_Triangulation) t = BRep_Tool::Triangulation(face, loc); !t.IsNull())
+                n += static_cast<std::size_t>(t->NbNodes()) * kNode + static_cast<std::size_t>(t->NbTriangles()) * kTriangle;
+            if (const Handle(Geom_BSplineSurface) bs = Handle(Geom_BSplineSurface)::DownCast(BRep_Tool::Surface(face)); !bs.IsNull())
+                n += static_cast<std::size_t>(bs->NbUPoles()) * static_cast<std::size_t>(bs->NbVPoles()) * kPole;
+        }
+        for (int i = 1; i <= edges.Extent(); ++i) {
+            n += kEdge;
+            double first = 0.0, last = 0.0;
+            if (const Handle(Geom_BSplineCurve) bc = Handle(Geom_BSplineCurve)::DownCast(BRep_Tool::Curve(TopoDS::Edge(edges(i)), first, last)); !bc.IsNull())
+                n += static_cast<std::size_t>(bc->NbPoles()) * kPole;
+        }
+        n += static_cast<std::size_t>(vertices.Extent()) * kVertex;
+    }
+    return n;
+}
+
+namespace {
+// An entry the running (or last) walk settled: the rebuild, the bodies of the answer and bodyStep_ point into it.
+bool held(const CachedStep& e, std::uint64_t walk) { return walk != 0 && e.walk == walk; }
+} // namespace
+
+CachedStep* Model::cached(const std::string& id, const std::string& key, const std::string& reportKey, std::vector<std::uint64_t> inputs) {
+    const auto found = steps_.find(id);
+    if (found == steps_.end()) return nullptr;
+    std::list<CachedStep>& entries = found->second;
+    for (auto it = entries.begin(); it != entries.end(); ++it)
+        if (it->key == key && it->reportKey == reportKey) {
+            // A key that leaves an input out on purpose (a sketch on a face reads the body, but only the face's frame and edges count)
+            // is taken with another entry of that input than it was built from; it now lives as long as the entries it was taken with.
+            it->inputs = std::move(inputs);
+            use(entries, it);
+            return &*it;
+        }
+    return nullptr;
+}
+
+bool Model::hasKey(const std::string& id, const std::string& key) const {
+    const auto found = steps_.find(id);
+    return found != steps_.end() && std::any_of(found->second.begin(), found->second.end(), [&](const CachedStep& e) { return e.key == key; });
+}
+
+void Model::use(std::list<CachedStep>& entries, std::list<CachedStep>::iterator it) {
+    entries.splice(entries.begin(), entries, it);  // the node moves, its address stays
+    it->lastUse = ++uses_;
+    it->walk = walks_;
+    it->bytes = 0;  // the latest result does not count against the budget; estimated again once a newer one displaces it
+}
+
+CachedStep& Model::store(const std::string& id, CachedStep step) {
+    std::list<CachedStep>& entries = steps_[id];
+    // A result under the same key is replaced (built again: noCache, a second walk). A result built one tool after the other
+    // replaces the one built together under the same inputs: that one would give other names later on. None of them is held:
+    // the running walk settles a step only once.
+    const std::size_t suffix = std::strlen(kInTurnKey);
+    const bool inTurnKey = step.key.size() >= suffix && step.key.compare(step.key.size() - suffix, suffix, kInTurnKey) == 0;
+    const std::string_view base = inTurnKey ? std::string_view(step.key).substr(0, step.key.size() - suffix) : std::string_view{};
+    const bool replaced =
+        std::erase_if(entries, [&](const CachedStep& e) { return (e.key == step.key && e.reportKey == step.reportKey) || (inTurnKey && e.key == base); }) > 0;
+    step.serial = ++serials_;
+    entries.push_front(std::move(step));
+    use(entries, entries.begin());
+    CachedStep& stored = entries.front();
+    evict(replaced);
+    return stored;
+}
+
+void Model::evict(bool gone) {
+    const std::size_t perStep = std::max<std::size_t>(1, limits_.entriesPerStep);
+    for (auto& [id, entries] : steps_) {
+        if (entries.empty()) continue;
+        // Results per step: the oldest go first; the latest (front) always stays.
+        for (auto it = std::prev(entries.end()); entries.size() > perStep && it != entries.begin();) {
+            const auto older = it;
+            --it;
+            if (!held(*older, walks_)) {
+                entries.erase(older);
+                gone = true;
+            }
+        }
+    }
+    for (;;) {
+        // A result whose input is gone goes too, and with it what was built from it: the input may be built again under the same key,
+        // with other shapes. A held entry read only held entries, so it never goes here.
+        for (bool dropped = gone; dropped;) {
+            dropped = false;
+            std::set<std::uint64_t> live;
+            for (const auto& [id, entries] : steps_)
+                for (const CachedStep& e : entries) live.insert(e.serial);
+            for (auto& [id, entries] : steps_)
+                dropped |= std::erase_if(entries, [&](const CachedStep& e) {
+                               return !held(e, walks_) && std::any_of(e.inputs.begin(), e.inputs.end(), [&](std::uint64_t s) { return !live.count(s); });
+                           }) > 0;
+        }
+        gone = false;
+        // The memory budget of the earlier results: the least recently used one goes first, whichever step it belongs to.
+        std::size_t spare = 0;
+        std::list<CachedStep>* owner = nullptr;
+        std::list<CachedStep>::iterator victim;
+        for (auto& [id, entries] : steps_) {
+            if (entries.empty()) continue;
+            for (auto it = std::next(entries.begin()); it != entries.end(); ++it) {
+                if (it->bytes == 0) it->bytes = estimatedBytes(*it);
+                spare += it->bytes;
+                if (!held(*it, walks_) && (!owner || it->lastUse < victim->lastUse)) {
+                    owner = &entries;
+                    victim = it;
+                }
+            }
+        }
+        if (spare <= limits_.spareBytes || !owner) break;
+        owner->erase(victim);
+        gone = true;
+    }
+    // No list of a held entry is empty, so no list the running walk uses goes here.
+    std::erase_if(steps_, [](const auto& e) { return e.second.empty(); });
+}
+
+CacheStats Model::cacheStats() {
+    CacheStats s;
+    for (auto& [id, entries] : steps_) {
+        if (entries.empty()) continue;
+        ++s.steps;
+        s.entries += entries.size();
+        for (auto it = std::next(entries.begin()); it != entries.end(); ++it) {
+            if (it->bytes == 0) it->bytes = estimatedBytes(*it);
+            ++s.spareEntries;
+            s.spareBytes += it->bytes;
+        }
+    }
+    return s;
+}
+
+void Model::cacheLimits(CacheLimits limits) {
+    limits_ = limits;
+    evict(false);
 }
 
 inspect::InspectContext Model::inspectContext(std::string command, const CancelCheck& cancelled) const {

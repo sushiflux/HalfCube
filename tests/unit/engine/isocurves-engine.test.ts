@@ -27,7 +27,7 @@ describeUnless(skipUnlessNativeTesting, "the isocurves against the real engine",
   // The service as the entry sees it: it only needs the one method that sends a command and gives back the message with its payload.
   const service = (): AnalysisService => ({ request: (command: Parameters<AnalysisService["request"]>[0]) => engine.client.request(command).reply }) as unknown as AnalysisService;
 
-  const length = (s: Float32Array, i: number): number => Math.hypot(s[i * 6 + 3]! - s[i * 6]!, s[i * 6 + 4]! - s[i * 6 + 1]!, s[i * 6 + 5]! - s[i * 6 + 2]!);
+  const length = (s: ArrayLike<number>, i: number): number => Math.hypot(s[i * 6 + 3]! - s[i * 6]!, s[i * 6 + 4]! - s[i * 6 + 1]!, s[i * 6 + 5]! - s[i * 6 + 2]!);
 
   it("gives a box four straight lines in each direction on each of its six faces, and their lengths add up to the formula", async () => {
     const model = await sync(KIND_SAMPLES.box());

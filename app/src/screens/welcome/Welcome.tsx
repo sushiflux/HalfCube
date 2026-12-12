@@ -7,7 +7,8 @@ import { Button, IconButton } from "../../ui/Button.tsx";
 import { CreditLine, Logo, Wordmark } from "../../ui/Brand.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
 import { cx } from "../../ui/cx.ts";
-import { IconChevronRight, IconClose, IconCube, IconFree, IconOpen, IconPlus, IconSketch, IconTimeline, IconTour } from "../../ui/icons.tsx";
+import { IconChevronRight, IconFree, IconOpen, IconTimeline, IconTour } from "../../ui/icons.tsx";
+import { Glyph } from "../../ui/Glyph.tsx";
 import { Modal } from "../../ui/Modal.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { currentVersion } from "../../version.ts";
@@ -28,8 +29,8 @@ export interface WelcomeProps {
 }
 
 const points: readonly { icon: ReactNode; key: MessageKey }[] = [
-  { icon: <IconSketch />, key: "welcome.pointSketch" },
-  { icon: <IconCube />, key: "welcome.pointBodies" },
+  { icon: <Glyph name="pencil" strokeWidth={1.8} />, key: "welcome.pointSketch" },
+  { icon: <Glyph name="component" strokeWidth={1.8} />, key: "welcome.pointBodies" },
   { icon: <IconTimeline />, key: "welcome.pointTimeline" },
   { icon: <IconFree />, key: "welcome.pointFree" },
 ];
@@ -63,7 +64,7 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
   ];
 
   const actions: readonly { icon: ReactNode; title: string; hint: string; run: () => void; primary?: boolean; ref?: typeof firstActionRef }[] = [
-    { icon: <IconPlus />, title: t("welcome.newProject"), hint: t("welcome.newProjectHint"), run: onNewProject, primary: true, ref: firstActionRef },
+    { icon: <Glyph name="plus" strokeWidth={1.8} />, title: t("welcome.newProject"), hint: t("welcome.newProjectHint"), run: onNewProject, primary: true, ref: firstActionRef },
     { icon: <IconOpen />, title: t("welcome.openProject"), hint: t("welcome.openProjectHint"), run: onOpenProject },
     { icon: <IconTour />, title: t("welcome.tour"), hint: t("welcome.tourHint"), run: onTour },
   ];
@@ -115,7 +116,7 @@ export function Welcome({ open, onClose, onNewProject, onOpenProject, onTour, do
       <div className="flex min-h-0 min-w-0 flex-col bg-surface">
         <div className="flex h-11 flex-none justify-end pr-1">
           <IconButton label={t("common.close")} onClick={onClose} className="mt-0.5">
-            <IconClose />
+            <Glyph name="close" strokeWidth={1.6} />
           </IconButton>
         </div>
 

@@ -67,9 +67,12 @@ std::optional<protocol::Problem> checkResult(const kernel::ShapeFacts& facts, co
 TopoDS_Face faceInSolid(const BodyShape& body, const Named& named);
 
 // The plane of a face as it sits in its solid, or nothing for a face that is not planar (see FacePlane for the point).
-// `checkpoint`, when given, is called before every row of the grid search; it may throw to stop (a cancel). The search
-// classifies up to 32 x 32 points against every edge of the face: 1.5 s for a face with 625 holes whose centre lies in
-// a hole (measured 2026-11-30, Release build), so it must not run through a cancel.
+// The point is the centre of the face's area when that lies on the face; otherwise the cell centre of a 32 x 32 grid over the
+// parameter range that lies on the face and nearest to that centre, found with the face prepared once and the cells tried from
+// the nearest on (a plate with 625 holes takes milliseconds, not seconds). A sliver that no cell centre falls into gets a
+// point one step in from the middle of an edge of its outer wire. Only when both find nothing, the point stays the centre, off
+// the face. `checkpoint`, when given, is called before every row of 32 grid cells that is tested (at most 32 times) and before
+// every edge of the fallback (at most 32 times); it may throw to stop (a cancel).
 std::optional<protocol::FacePlane> planeOfFace(const TopoDS_Face& face, const std::function<void()>& checkpoint = {});
 
 // Persistent names of the parts of one kind of a body, by their index in TopExp::MapShapes order (filled into `all`).

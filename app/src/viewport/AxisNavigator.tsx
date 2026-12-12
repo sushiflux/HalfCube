@@ -5,6 +5,7 @@
 // are in NavigatorArrows.tsx.
 import { useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useI18n } from "../i18n/runtime.ts";
+import { useViewTokens } from "../theme/line-styles-runtime.ts";
 import { useTheme } from "../theme/runtime.ts";
 import { getTheme } from "../theme/themes.ts";
 import { axisKeys, oppositeAxis, standardViewOf, viewNameOfAxis, type AxisKey, type ViewState } from "./camera.ts";
@@ -53,8 +54,9 @@ const CLICK_SLOP = 4;
 
 export function AxisNavigator({ viewport, labels = "views", size = 128, className, locked = false }: AxisNavigatorProps) {
   const { t } = useI18n();
-  const { theme, mode } = useTheme();
-  const tokens = getTheme(theme).tokens[mode];
+  const { theme } = useTheme();
+  // The axis colours are the origin axes' line colours, the user's own where they changed them (settings page "Darstellung → Linien").
+  const tokens = useViewTokens();
   const highContrast = getTheme(theme).highContrast;
   const store = useMemo(() => createViewStore(viewport), [viewport]);
   const { view, goal } = useSyncExternalStore(store.subscribe, store.get);

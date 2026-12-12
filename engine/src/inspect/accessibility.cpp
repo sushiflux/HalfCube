@@ -300,6 +300,7 @@ model::Answer<protocol::AccessibilityResult> accessibility(const protocol::Analy
         answer = lookAlong(body->mesh, obstacles, settings, context.cancelled(), context.what());
 
         float farthest = 0.0f;
+        // The rounding of the positions: they go out relative to their origin, so their own size counts, not that of the model coordinates.
         for (const float c : answer.positions) farthest = std::max(farthest, std::abs(c));
         m.borderTolerance = answer.tolerance + static_cast<double>(farthest) * static_cast<double>(FLT_EPSILON) + (body->curved ? model::meshQuality(accuracy).deflection : 0.0) +
                             (curvedObstacle ? settings.obstacleQuality.deflection : 0.0);
@@ -310,6 +311,7 @@ model::Answer<protocol::AccessibilityResult> accessibility(const protocol::Analy
     model::PayloadWriter w;
     m.mesh.vertexCount = static_cast<std::int64_t>(answer.free.size());
     m.mesh.triangleCount = static_cast<std::int64_t>(answer.indices.size() / 3);
+    m.mesh.origin = answer.origin;
     m.mesh.positions = w.add(answer.positions);
     m.mesh.normals = w.add(answer.normals);
     m.mesh.indices = w.add(answer.indices);

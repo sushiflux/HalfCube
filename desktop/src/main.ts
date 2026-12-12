@@ -2,7 +2,8 @@
 //
 // Security baseline: context isolation on, Node integration off, sandboxed renderer, a preload script that exposes
 // static facts only, strict CSP, no remote content (built bundles come from the app:// scheme inside the build folder;
-// the optional dev server is only accepted on 127.0.0.1), navigation and new windows blocked, every permission
+// the optional dev server is only accepted on 127.0.0.1), navigation blocked, new windows blocked except the panel
+// windows the main page opens itself (about:blank, checked in panel-windows.ts), every permission
 // request denied except writing to the clipboard (copy buttons), one instance per user data folder. Links to outside
 // addresses are the one thing that leaves the window: the page asks over IPC and the main process opens plain https
 // addresses in the system browser (external-ipc.ts).
@@ -16,9 +17,12 @@
 //   HALFCUBE_WINDOW_DISPLAY  "secondary": open the window on the secondary display (landscape first, then the largest;
 //                        the primary one when there is only one display); "primary": on the primary display. Applied
 //                        before the window is shown, so it never appears elsewhere first. Unset: the system decides.
-//   HALFCUBE_USER_DATA  folder for the settings and caches of this run (default: Electron's per-user folder)
+//   HALFCUBE_USER_DATA  folder for the settings and caches of this run (default: Electron's per-user folder, %APPDATA%\HalfCube on
+//                        Windows; the settings file settings.sqlite and the autosave folder recovery live there)
 //   HALFCUBE_ENGINE_EXE path of another engine program (unpackaged only; default: see engine-path.ts)
 //   HALFCUBE_SETUP_CHOICES_FILE  another first-start file than the one in the roaming HalfCube folder (unpackaged only)
+//   HALFCUBE_RENDERER   "webgl2": the 3D view runs on the WebGL 2 fallback instead of WebGPU (tests and diagnosis on a given graphics
+//                        card, also in an installed build; renderer-choice.ts). Unset or "auto": WebGPU when available. No user setting.
 //   HALFCUBE_UPDATE_FEED  where the installed program looks for updates instead of the GitHub releases: an absolute path of
 //                        an existing local folder (Velopack release files) or http://127.0.0.1:<port>/; anything else is
 //                        logged and ignored. For local update tests across skipped versions.
@@ -29,11 +33,14 @@ import { dirname, extname, join, normalize, relative, resolve, sep } from "node:
 import { responseHeaders } from "../../config/security.ts";
 import { branding } from "../../app/src/branding.ts";
 import { currentVersion } from "../../app/src/version.ts";
+import { addressWithRenderer, parseRendererChoice, type RendererChoice } from "./renderer-choice.ts";
 import { chooseDisplay, parseDisplayTarget, sameRect, windowRectOn, type DisplayInfo, type DisplayTarget, type Rect } from "./display-choice.ts";
 import { installEngineIpc } from "./engine-ipc.ts";
 import { installExport } from "./files/export-main.ts";
 import { installFiles } from "./files/files-main.ts";
 import { installRecovery } from "./recovery/recovery-main.ts";
+import { installPanelWindows } from "./panel-windows.ts";
+import { installSettings } from "./settings/settings-main.ts";
 import { installExternalIpc } from "./external-ipc.ts";
 import { resolveEngineExecutable, sessionDataDir, setupChoicesPath } from "./engine-path.ts";
 import { showMinimizedNoActivate } from "./native-window.ts";
@@ -81,8 +88,20 @@ function readWindowDisplay(raw: string | undefined): DisplayTarget | undefined {
 }
 
 const windowMode = readWindowMode(process.env.HALFCUBE_WINDOW);
+// True while the main window runs in a background mode and the user has not restored it: panel windows are then created unfocusable
+// and stay on the main window's monitor (panel-windows.ts).
+let backgroundWindow = windowMode !== "normal";
 const windowDisplay = readWindowDisplay(process.env.HALFCUBE_WINDOW_DISPLAY);
 const devUrl = readDevUrl(process.env.HALFCUBE_DEV_URL);
+
+function readRendererChoice(raw: string | undefined): RendererChoice {
+  const choice = parseRendererChoice(raw);
+  if (choice !== null) return choice;
+  log(`HALFCUBE_RENDERER must be "webgl2" or "auto", got "${raw}"; it is ignored.`);
+  return "auto";
+}
+
+const rendererChoice = readRendererChoice(process.env.HALFCUBE_RENDERER);
 
 // The lock belongs to the user data folder, so set the folder first.
 app.setName(branding.name);
@@ -237,6 +256,7 @@ function createWindow(): BrowserWindow {
       // Only the user restores a minimized background window (taskbar, Alt+Tab, a normal second start): from then on it
       // is a normal window that can be activated, and it takes the activation the user asked for.
       win.once("restore", () => {
+        backgroundWindow = false;
         win.setFocusable(true);
         // The native minimized show above bypasses Chromium's own show path, so Chromium still treats the window as hidden and its
         // compositor presents no frames: the restored window would stay white. show() goes through Chromium and starts painting.
@@ -246,11 +266,12 @@ function createWindow(): BrowserWindow {
       });
     } else win.show();
   });
-  void win.loadURL(devUrl ?? `${appOrigin}/index.html`);
+  void win.loadURL(addressWithRenderer(devUrl ?? `${appOrigin}/index.html`, rendererChoice));
   return win;
 }
 
-// Every web contents, also ones created later: no navigation away, no new windows, no webviews.
+// Every web contents, also ones created later: no navigation away, no new windows, no webviews. The main window's own
+// open handler (panel-windows.ts) replaces "deny" for its contents only and still denies everything but a panel window.
 app.on("web-contents-created", (_event, contents) => {
   contents.setWindowOpenHandler(() => ({ action: "deny" }));
   contents.on("will-navigate", (event, url) => {
@@ -297,6 +318,15 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
 
     log(`electron ${process.versions.electron}, chrome ${process.versions.chrome}, node ${process.versions.node}`);
     log(`window mode: ${windowMode}${windowDisplay ? `; display: ${windowDisplay}` : ""}; source: ${devUrl ?? appOrigin}`);
+
+    // Program settings: an SQLite file in the data folder (outside the program folder, so uninstalling keeps it). Opened before the
+    // window, because the page reads it synchronously while it loads (first frame in the user's theme and language).
+    const settings = installSettings({
+      dataFolder: app.getPath("userData"),
+      isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
+      log,
+    });
+    app.on("will-quit", () => settings.close());
 
     // The native engine: the page asks for it through the preload bridge, the host starts it and hands over a port.
     const engines = installEngineIpc({
@@ -369,6 +399,15 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
     mainWindow = createWindow();
     files.attachWindow(mainWindow);
     recovery.attachWindow(mainWindow);
+    // Panels in their own windows (browser tree, sketch palette): the only windows the page may open.
+    installPanelWindows({
+      main: mainWindow,
+      isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url),
+      background: () => backgroundWindow,
+      icon: existsSync(iconFile) ? iconFile : undefined,
+      devTools: !app.isPackaged,
+      log,
+    });
   });
 
   app.on("window-all-closed", () => app.quit());

@@ -1,5 +1,10 @@
 // Starts the native engine as a child process and talks frames over its stdin/stdout (Node only: the Electron main
 // process and the tests). Anonymous pipes: no port and no name that another process could open.
+//
+// With a launcher (Windows: halfcube-engine-sandbox.exe next to the engine, engine-path.ts), the child process is the
+// launcher; it hands the same pipes to the engine it starts inside the sandbox, waits for it and ends with the engine's exit
+// code, so everything below (frames, exit codes, kill) works the same. The launcher's stderr lines name the sandbox level
+// and the engine's own process id; they are read here (the weakest level counts) and reported through onSandbox.
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { dirname } from "node:path";
 import { encodeFrame, FrameDecoder } from "../../app/src/engine/frame.ts";
@@ -9,8 +14,45 @@ export interface NativeTransportOptions {
   /** Path of halfcube-engine(.exe). The OCCT libraries lie next to it. */
   exe: string;
   args?: string[];
+  /** Start the engine through this sandbox launcher (it lies next to the engine and starts it itself). */
+  launcher?: { exe: string; args: string[] };
   /** Keep at most this many characters of stderr for problem reports. */
   diagnosticsChars?: number;
+}
+
+/** What the sandbox launcher reported about the engine it started. */
+export interface SandboxReport {
+  /** "lpac", "appcontainer", "low-integrity" or "job-only" (engine/src/sandbox/sandbox_policy.hpp). */
+  level: string;
+  /** Process id of the engine itself (the child process is the launcher). */
+  enginePid: number;
+}
+
+/** The launcher's line naming the level it started the engine at (it writes exactly one per run, after its probe start). */
+const SANDBOX_LINE = /^halfcube-engine-sandbox: level (\S+) pid (\d+)/gm;
+
+/** The levels from the strongest to the weakest (engine/src/sandbox/sandbox_policy.hpp); a name not in it counts as weaker than all. */
+const LEVEL_ORDER = ["lpac", "appcontainer", "low-integrity", "job-only"];
+
+function levelRank(level: string): number {
+  const rank = LEVEL_ORDER.indexOf(level);
+  return rank < 0 ? LEVEL_ORDER.length : rank;
+}
+
+/**
+ * The weakest level line in a piece of stderr, starting from an earlier report (null: none yet), or null when there is
+ * none. The engine shares stderr with the launcher, so a line in this form can also come from the engine itself; the
+ * launcher writes one level line per run and never starts the engine again weaker, so a line naming a stronger (or the
+ * same) level than one already seen changes nothing. A compromised engine can thus not hide a weaker level the launcher
+ * reported behind a forged "lpac"; it can only make the level look weaker than it is (a false warning, no lost protection).
+ */
+export function parseSandboxReport(stderr: string, previous: SandboxReport | null = null): SandboxReport | null {
+  let weakest = previous;
+  for (const m of stderr.matchAll(SANDBOX_LINE)) {
+    const report = { level: m[1]!, enginePid: Number(m[2]) };
+    if (weakest === null || levelRank(report.level) > levelRank(weakest.level)) weakest = report;
+  }
+  return weakest;
 }
 
 /** Windows exit codes the engine can end with, and what they mean. */
@@ -25,6 +67,7 @@ const knownExitCodes: Record<number, string> = {
   3: "abort()",
   2: "broken frame stream",
   64: "unknown command-line argument",
+  70: "the sandbox launcher could not start the engine at any level",
 };
 
 export function describeExit(code: number | null, signal: string | null): string {
@@ -39,7 +82,11 @@ export class NativeTransport implements EngineTransport {
   readonly kind = "native" as const;
   onMessage: ((header: string, payload: ArrayBuffer | null) => void) | null = null;
   onExit: ((info: ExitInfo) => void) | null = null;
+  /** Called when the sandbox launcher names the level it started the engine at. */
+  onSandbox: ((report: SandboxReport) => void) | null = null;
   private child: ChildProcessWithoutNullStreams | null = null;
+  private sandboxReport: SandboxReport | null = null;
+  private pendingLine = "";
   private stderr = "";
   private killed = false;
   private reported = false;
@@ -49,9 +96,19 @@ export class NativeTransport implements EngineTransport {
     this.opts = opts;
   }
 
-  /** Process id, for diagnostics and tests. */
+  /** Process id of the child process (the launcher when there is one), for diagnostics and tests. */
   get pid(): number | undefined {
     return this.child?.pid;
+  }
+
+  /** Process id of the engine itself: the one the launcher reported, else the child's. */
+  get enginePid(): number | undefined {
+    return this.sandboxReport?.enginePid ?? this.child?.pid;
+  }
+
+  /** The launcher's report, or null (no launcher, or not reported yet). */
+  get sandbox(): SandboxReport | null {
+    return this.sandboxReport;
   }
 
   get diagnostics(): string {
@@ -61,10 +118,12 @@ export class NativeTransport implements EngineTransport {
   start(): Promise<void> {
     return new Promise((resolve, reject) => {
       // cwd = the engine's folder, so its DLLs are found first; windowsHide: no console window.
-      const child = spawn(this.opts.exe, this.opts.args ?? [], {
+      const program = this.opts.launcher?.exe ?? this.opts.exe;
+      const args = this.opts.launcher ? this.opts.launcher.args : (this.opts.args ?? []);
+      const child = spawn(program, args, {
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
-        cwd: dirname(this.opts.exe),
+        cwd: dirname(program),
       });
       this.child = child;
       const decoder = new FrameDecoder();
@@ -84,6 +143,9 @@ export class NativeTransport implements EngineTransport {
       child.stderr.setEncoding("utf8");
       child.stderr.on("data", (text: string) => {
         this.stderr = (this.stderr + text).slice(-max);
+        // All of stderr, not only its start: after a loader failure the launcher reports a weaker level later, and the
+        // engine (which writes to the same pipe) must not push that line out of a scanned window.
+        if (this.opts.launcher) this.scanSandbox(text);
       });
       child.once("spawn", () => {
         spawned = true;
@@ -101,6 +163,23 @@ export class NativeTransport implements EngineTransport {
       // Writing to a dead process raises EPIPE on stdin; the exit event reports the cause.
       child.stdin.on("error", () => {});
     });
+  }
+
+  /** Looks for the launcher's level lines in complete lines of stderr; the weakest level reported so far counts. */
+  private scanSandbox(text: string): void {
+    this.pendingLine += text;
+    const lastBreak = this.pendingLine.lastIndexOf("\n");
+    if (lastBreak < 0) {
+      if (this.pendingLine.length > 4096) this.pendingLine = "";
+      return;
+    }
+    const complete = this.pendingLine.slice(0, lastBreak + 1);
+    this.pendingLine = this.pendingLine.slice(lastBreak + 1);
+    if (!complete.includes("halfcube-engine-sandbox: level ")) return;
+    const report = parseSandboxReport(complete, this.sandboxReport);
+    if (!report || report === this.sandboxReport) return;
+    this.sandboxReport = report;
+    this.onSandbox?.(report);
   }
 
   /** Reports the end of the engine once; nothing after a deliberate kill. */

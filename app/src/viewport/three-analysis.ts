@@ -21,7 +21,7 @@ import {
   abs, asin, attribute, cameraProjectionMatrix, clamp, dot, float, fract, fwidth, mix, min, normalize, normalView, positionView, select, smoothstep, texture, uniform, vec2, vec3,
 } from "three/tsl";
 import { scaleTable, SCALE_LUT_SIZE, ZEBRA_DARK, ZEBRA_LIGHT, zebraAxisForFrame } from "./analysis-math.ts";
-import { rebase } from "./render-origin.ts";
+import { rebase, type XyzArray } from "./render-origin.ts";
 import { FACE_OFFSET_FACTOR, FACE_OFFSET_UNITS, bodyDepthSlot } from "./depth.ts";
 import { setDepthSlot } from "./three-depth-bias.ts";
 import { LineLayer } from "./three-lines.ts";
@@ -275,7 +275,7 @@ export class AnalysisView {
 
   private makeComb(comb: AnalysisComb): CombItem {
     const styles = this.host.combStyles();
-    const make = (positions: Float32Array | null, style: LineStyle): LineLayer | null => {
+    const make = (positions: XyzArray | null, style: LineStyle): LineLayer | null => {
       if (!positions || positions.length < 6) return null;
       const layer = new LineLayer({ positions }, { renderOrder: 20, polygonOffset: true });
       layer.setReversedDepth(this.host.reversedDepth());

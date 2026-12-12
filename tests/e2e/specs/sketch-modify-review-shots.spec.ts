@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CDPSession, Page } from "@playwright/test";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
-import { capture, figureRunner, installSettings, settle, VIEWPORT, type Rect } from "../support/manual-shots.ts";
+import { capture, figureRunner, settle, VIEWPORT, type Rect } from "../support/manual-shots.ts";
 import { at, clickAt, command, readView, selectIds, sessionState, settled } from "../support/sketch-drive.ts";
 
 const requested = process.env.HALFCUBE_REVIEW_SHOTS;
@@ -20,8 +20,7 @@ type Lang = "de" | "en";
 
 async function freshSketch(app: AppUnderTest, cdp: CDPSession, lang: Lang, mode: Mode): Promise<Page> {
   const { page } = app;
-  await installSettings(page);
-  await app.open(`?screen=main&lang=${lang}&theme=praezision&mode=${mode}&updates-look=windows&e2e-set=${encodeURIComponent("updateCheck:manual")}`);
+  await app.open(`?screen=main&lang=${lang}&theme=praezision&mode=${mode}&updates-look=windows`, { "settings.updateCheck": "manual" });
   await cdp.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 2, mobile: false });
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });

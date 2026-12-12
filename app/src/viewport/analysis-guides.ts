@@ -9,6 +9,7 @@ import { isOrthographic, worldPerPixelAt } from "./camera.ts";
 import { add, cross, dot, length, normalize, scale, sub, type Vec3 } from "./math.ts";
 import type { ViewportStyle } from "./style.ts";
 import { LineLayer } from "./three-lines.ts";
+import { xyzFrom } from "./render-origin.ts";
 import type { AnalysisGuide, GuideVec } from "./types.ts";
 
 /** Sizes in CSS pixels. */
@@ -152,10 +153,10 @@ export function createGuidesPart(host: AnalysisHost): AnalysisPart<AnalysisGuide
     const parts = guideSegments(f, guides, { lengthPx: handle.headLengthPx, radiusPx: handle.headRadiusPx });
     const all: number[] = [];
     for (const kind of KINDS) {
-      layers[kind].replaceGeometry({ positions: Float32Array.from(parts[kind]) });
+      layers[kind].replaceGeometry({ positions: xyzFrom(parts[kind]) });
       all.push(...parts[kind]);
     }
-    rim.replaceGeometry({ positions: Float32Array.from(all) });
+    rim.replaceGeometry({ positions: xyzFrom(all) });
     group.visible = all.length > 0;
   };
 

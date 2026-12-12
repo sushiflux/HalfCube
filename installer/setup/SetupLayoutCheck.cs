@@ -22,6 +22,9 @@ internal static class SetupLayoutCheck
         if (!Fonts.HasGeist) failures++;
 
         failures += CheckAgreementBox(template, report);
+        failures += CheckSettingsCleanup(report);
+        failures += CheckFolderGoneWait(report);
+        failures += CheckRemoveSettingsBox(template, report);
         failures += CheckLicenceText(template, folder, report);
 
         foreach (var update in new[] { false, true })
@@ -49,7 +52,7 @@ internal static class SetupLayoutCheck
             }
             if (update) continue;
             var uninstall = new UninstallState { DisplayVersion = template.Info.DisplayVersion, SizeText = "480 MB" };
-            using (var window = new UninstallWindow(uninstall, _ => Task.CompletedTask, scale))
+            using (var window = new UninstallWindow(uninstall, (_, _) => Task.FromResult<SettingsRemoval?>(null), scale))
             {
                 var results = Capture(window, window.TestStates(), folder, $"uninstall-{language}-{(dark ? "dark" : "light")}-{scale * 100:0}");
                 pictures += results.Pictures;
@@ -153,6 +156,285 @@ internal static class SetupLayoutCheck
         return failures;
     }
 
+    /// <summary>
+    /// "Also remove settings" on the uninstall page: unticked by default, keyboard and screen reader like the agreement box, the state
+    /// goes to the removal, a removal that leaves a file behind is reported on the done page without turning the uninstall into a
+    /// failure, and the box's colours reach the same contrast as the agreement box (measured there, same control).
+    /// </summary>
+    private static int CheckRemoveSettingsBox(SetupState template, StringBuilder report)
+    {
+        var failures = 0;
+        void Fail(string text)
+        {
+            failures++;
+            report.AppendLine("FAIL remove-settings box: " + text);
+        }
+        UiLang.Current = UiLang.English;
+        ThemeMode.Set(false);
+        var asked = new List<bool>();
+        var state = new UninstallState { DisplayVersion = template.Info.DisplayVersion, SizeText = "480 MB" };
+        using var window = new UninstallWindow(state, (remove, _) =>
+        {
+            asked.Add(remove);
+            return Task.FromResult<SettingsRemoval?>(remove ? new SettingsRemoval(2, ["settings.sqlite"], true) : null);
+        }, 1f);
+        var check = Descendants(window).OfType<HcCheck>().SingleOrDefault();
+        if (check is null)
+        {
+            Fail("the confirm page has no box");
+            return failures;
+        }
+        if (check.Checked || state.RemoveSettings) Fail("the box is ticked by default (the settings must stay unless the user asks)");
+        if (!check.TabStop || check.AccessibleRole != AccessibleRole.CheckButton) Fail("the box is not in the tab order or not a check box for screen readers");
+        if (check.Text != UninstallTexts.RemoveSettingsLabel.En) Fail($"the label is \"{check.Text}\"");
+        var cardRemoved = () => Descendants(window).First(c => c.Name == "cardRemoved");
+        var cardKept = () => Descendants(window).First(c => c.Name == "cardKept");
+        var removedBefore = cardRemoved().GetType().GetProperty("Description")!.GetValue(cardRemoved()) as string;
+        void Press(HcCheck target, Keys key) =>
+            typeof(Control).GetMethod("OnKeyDown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(target, [new KeyEventArgs(key)]);
+        Press(check, Keys.Enter);
+        if (check.Checked) Fail("Enter toggled the box (only Space may)");
+        Press(check, Keys.Space);
+        if (!check.Checked || !state.RemoveSettings) Fail("Space did not tick the box");
+        var removedAfter = cardRemoved().GetType().GetProperty("Description")!.GetValue(cardRemoved()) as string;
+        var keptAfter = cardKept().GetType().GetProperty("Description")!.GetValue(cardKept()) as string;
+        if (removedAfter == removedBefore || removedAfter?.Contains("settings", StringComparison.Ordinal) != true) Fail("the \"Removed\" card does not name the settings after ticking");
+        if (keptAfter?.Contains("settings", StringComparison.Ordinal) != false) Fail("the \"Kept\" card still names the settings after ticking");
+        // A language switch keeps the choice
+        UiLang.Current = UiLang.German;
+        if (!Descendants(window).OfType<HcCheck>().Single().Checked) Fail("a language switch lost the choice");
+        UiLang.Current = UiLang.English;
+
+        window.RunUninstallAsync().GetAwaiter().GetResult();
+        if (asked.Count != 1 || !asked[0]) Fail("the removal was not told to remove the settings");
+        if (!state.Succeeded || state.Failed) Fail("a settings file left behind turned the uninstall into a failure");
+        if (state.Settings is not { Complete: false }) Fail("the done page does not know what was left behind");
+        var card = Descendants(window).FirstOrDefault(c => c.Name == "cardSettings");
+        if (card is null) Fail("the done page does not report the file that could not be removed");
+        else if ((card.GetType().GetProperty("Description")!.GetValue(card) as string)?.Contains("settings.sqlite", StringComparison.Ordinal) != true) Fail("the report does not name the file");
+        foreach (var finding in Measure(window, "done-settings-check")) Fail(finding);
+
+        // Not ticked: the removal is told not to touch the settings and the done page shows no settings card
+        var plain = new UninstallState { DisplayVersion = template.Info.DisplayVersion, SizeText = "480 MB" };
+        asked.Clear();
+        using var other = new UninstallWindow(plain, (remove, _) =>
+        {
+            asked.Add(remove);
+            return Task.FromResult<SettingsRemoval?>(null);
+        }, 1f);
+        other.RunUninstallAsync().GetAwaiter().GetResult();
+        if (asked.Count != 1 || asked[0]) Fail("an unticked box still asked for the settings to be removed");
+        if (Descendants(other).Any(c => c.Name == "cardSettings")) Fail("the done page reports settings that nobody asked to remove");
+        return failures;
+    }
+
+    /// <summary>
+    /// The removal of the settings on real files in a temporary data folder: only the known names go, a recovery folder with an entry
+    /// is left alone, one without an entry loses its housekeeping files, a locked file is reported and nothing is followed through a link.
+    /// </summary>
+    /// <summary>
+    /// The wait for Velopack's delayed folder deletion: a folder deleted after the normal time but inside the grace period is no error,
+    /// a folder that stays is reported, and the progress callback keeps being called while waiting.
+    /// </summary>
+    private static int CheckFolderGoneWait(StringBuilder report)
+    {
+        var failures = 0;
+        void Fail(string text)
+        {
+            failures++;
+            report.AppendLine("FAIL folder-gone wait: " + text);
+        }
+        var root = Path.Combine(Path.GetTempPath(), ProductInfo.Name + "-wait-check-" + Guid.NewGuid().ToString("N"));
+        var interval = TimeSpan.FromMilliseconds(20);
+        try
+        {
+            // 1. Already gone: immediately true, no tick
+            var ticks = 0;
+            Task Tick() { ticks++; return Task.CompletedTask; }
+            if (!UninstallEngine.WaitForFolderGoneAsync(Path.Combine(root, "none"), TimeSpan.FromSeconds(1), interval, Tick, CancellationToken.None).GetAwaiter().GetResult() || ticks != 0)
+                Fail("case 1: a missing folder is not taken as gone");
+
+            // 2. Deleted late (after the old 'normal' time, inside the total): no error, and the UI was kept moving meanwhile
+            var late = Path.Combine(root, "late");
+            Directory.CreateDirectory(late);
+            File.WriteAllText(Path.Combine(late, "Update.exe"), "x");
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(300);
+                Directory.Delete(late, recursive: true);
+            });
+            ticks = 0;
+            if (!UninstallEngine.WaitForFolderGoneAsync(late, TimeSpan.FromSeconds(5), interval, Tick, CancellationToken.None).GetAwaiter().GetResult())
+                Fail("case 2: a folder deleted late is reported as left over");
+            if (ticks < 3) Fail($"case 2: only {ticks} progress tick(s) while waiting");
+
+            // 3. A real leftover: false after the limit, not before it
+            var stay = Path.Combine(root, "stay");
+            Directory.CreateDirectory(stay);
+            File.WriteAllText(Path.Combine(stay, "Update.exe"), "x");
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            if (UninstallEngine.WaitForFolderGoneAsync(stay, TimeSpan.FromMilliseconds(400), interval, Tick, CancellationToken.None).GetAwaiter().GetResult())
+                Fail("case 3: a real leftover is taken as gone");
+            if (watch.ElapsedMilliseconds < 380) Fail($"case 3: gave up after {watch.ElapsedMilliseconds} ms, before the limit");
+
+            // 4. An empty folder counts as gone
+            var empty = Path.Combine(root, "empty");
+            Directory.CreateDirectory(empty);
+            if (!UninstallEngine.WaitForFolderGoneAsync(empty, TimeSpan.FromSeconds(1), interval, Tick, CancellationToken.None).GetAwaiter().GetResult())
+                Fail("case 4: an empty folder is reported as left over");
+
+            // 5. Defaults: 30 s normal plus 60 s grace = 90 s
+            var engine = new UninstallEngine(null!);
+            if (engine.FolderGone + engine.FolderGoneGrace != TimeSpan.FromSeconds(90)) Fail("case 5: the total wait is not 90 s");
+        }
+        finally
+        {
+            InstallEngine.TryDelete(root);
+        }
+        return failures;
+    }
+
+    private static int CheckSettingsCleanup(StringBuilder report)
+    {
+        var failures = 0;
+        void Fail(string text)
+        {
+            failures++;
+            report.AppendLine("FAIL settings removal: " + text);
+        }
+        var root = Path.Combine(Path.GetTempPath(), ProductInfo.Name + "-cleanup-check-" + Guid.NewGuid().ToString("N"));
+        string[] settingsFiles =
+        [
+            "settings.sqlite", "settings.sqlite-wal", "settings.sqlite-shm", "settings.sqlite-wal.before-check",
+            "settings.damaged-20261211-143005.sqlite", "settings.damaged-20261211-143005.sqlite-wal", "settings.damaged-20261211-143005-2.sqlite-shm",
+            "setup-choices.json", "setup-choices.json.tmp",
+        ];
+        string[] unrelated = ["notes.txt", "project.hcube", "Local State", "settings.sqlite.bak", "settings.damaged-x.sqlite", "setup-choices.json.old", "my-settings.sqlite"];
+        string[] notSettings = [.. unrelated, "recovery-copy.json"];
+        foreach (var name in settingsFiles) if (!SettingsCleanup.IsSettingsFile(name)) Fail($"\"{name}\" is not recognised as a settings file");
+        foreach (var name in notSettings) if (SettingsCleanup.IsSettingsFile(name)) Fail($"\"{name}\" is taken for a settings file");
+        if (SettingsCleanup.IsSettingsFile(@"..\settings.sqlite") || SettingsCleanup.IsSettingsFile("sub/settings.sqlite")) Fail("a path is taken for a file name");
+
+        try
+        {
+            // 1. Known files go, everything else stays (also in sub folders), the data folder stays because it is not empty
+            var data = Path.Combine(root, "case1");
+            Directory.CreateDirectory(Path.Combine(data, "other"));
+            foreach (var name in settingsFiles.Concat(unrelated)) File.WriteAllText(Path.Combine(data, name), "x");
+            File.WriteAllText(Path.Combine(data, "other", "settings.sqlite"), "x");
+            var recovery = Path.Combine(data, "recovery");
+            Directory.CreateDirectory(Path.Combine(recovery, "instances"));
+            File.WriteAllText(Path.Combine(recovery, "instances", new string('a', 32) + ".json"), "{}");
+            File.WriteAllText(Path.Combine(recovery, "~abcdefgh12.json.0a1b2c3d.tmp"), "x");
+            var result = SettingsCleanup.Remove(data);
+            if (!result.Complete || result.RecoveryKept) Fail($"case 1 reports a problem: [{string.Join(", ", result.NotRemoved)}] recoveryKept={result.RecoveryKept}");
+            if (result.RemovedCount != settingsFiles.Length + 2) Fail($"case 1 removed {result.RemovedCount} files, expected {settingsFiles.Length + 2}");
+            foreach (var name in settingsFiles) if (File.Exists(Path.Combine(data, name))) Fail($"case 1: \"{name}\" is still there");
+            foreach (var name in unrelated) if (!File.Exists(Path.Combine(data, name))) Fail($"case 1: \"{name}\" was deleted");
+            if (!File.Exists(Path.Combine(data, "other", "settings.sqlite"))) Fail("case 1: a file of the same name in a sub folder was deleted");
+            if (Directory.Exists(recovery)) Fail("case 1: an empty recovery folder (housekeeping only) is still there");
+
+            // 2. Autosave entries: the recovery folder stays completely as it is, the settings go
+            data = Path.Combine(root, "case2");
+            recovery = Path.Combine(data, "recovery");
+            Directory.CreateDirectory(Path.Combine(recovery, "instances"));
+            File.WriteAllText(Path.Combine(data, "settings.sqlite"), "x");
+            File.WriteAllText(Path.Combine(recovery, "AbCd1234Ef56.json"), "{}");
+            File.WriteAllText(Path.Combine(recovery, "AbCd1234Ef56.0a1b2c3d.hcube"), "x");
+            File.WriteAllText(Path.Combine(recovery, "instances", new string('b', 32) + ".json"), "{}");
+            File.WriteAllText(Path.Combine(recovery, "~abcdefgh12.json.0a1b2c3d.tmp"), "x");
+            result = SettingsCleanup.Remove(data);
+            if (!result.Complete || !result.RecoveryKept || result.RemovedCount != 1) Fail($"case 2: {result}");
+            if (Directory.EnumerateFileSystemEntries(recovery, "*", SearchOption.AllDirectories).Count() != 5) Fail("case 2: something in a recovery folder with entries was touched");
+            if (File.Exists(Path.Combine(data, "settings.sqlite"))) Fail("case 2: the settings file is still there");
+
+            // 3. A locked file is reported, the others still go, and the result says so (the uninstall does not fail because of it)
+            data = Path.Combine(root, "case3");
+            Directory.CreateDirectory(data);
+            File.WriteAllText(Path.Combine(data, "settings.sqlite"), "x");
+            File.WriteAllText(Path.Combine(data, "settings.sqlite-wal"), "x");
+            File.WriteAllText(Path.Combine(data, "setup-choices.json"), "x");
+            using (var held = new FileStream(Path.Combine(data, "settings.sqlite"), FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                result = SettingsCleanup.Remove(data);
+                if (result.Complete || !result.NotRemoved.SequenceEqual(["settings.sqlite"]) || result.RemovedCount != 2) Fail($"case 3: {result}, [{string.Join(", ", result.NotRemoved)}]");
+            }
+            if (File.Exists(Path.Combine(data, "settings.sqlite-wal")) || File.Exists(Path.Combine(data, "setup-choices.json"))) Fail("case 3: a free file was not removed because another one was locked");
+            if (!File.Exists(Path.Combine(data, "settings.sqlite"))) Fail("case 3: the locked file is gone");
+
+            // 4. Everything gone and nothing else there: the empty data folder goes too; a missing folder is no problem
+            data = Path.Combine(root, "case4");
+            Directory.CreateDirectory(data);
+            File.WriteAllText(Path.Combine(data, "settings.sqlite"), "x");
+            result = SettingsCleanup.Remove(data);
+            if (Directory.Exists(data) || !result.Complete) Fail("case 4: the empty data folder is still there");
+            result = SettingsCleanup.Remove(Path.Combine(root, "missing"));
+            if (!result.Complete || result.RemovedCount != 0) Fail("case 4: a missing data folder is reported as a problem");
+
+            // 5. A junction in place of the recovery folder is not followed: what lies behind it stays, and it is reported
+            data = Path.Combine(root, "case5");
+            var behind = Path.Combine(root, "case5-behind");
+            Directory.CreateDirectory(data);
+            Directory.CreateDirectory(behind);
+            File.WriteAllText(Path.Combine(behind, "~abcdefgh12.json.0a1b2c3d.tmp"), "x");
+            File.WriteAllText(Path.Combine(data, "settings.sqlite"), "x");
+            if (MakeJunction(Path.Combine(data, "recovery"), behind))
+            {
+                result = SettingsCleanup.Remove(data);
+                if (!File.Exists(Path.Combine(behind, "~abcdefgh12.json.0a1b2c3d.tmp"))) Fail("case 5: a file behind a junction was deleted");
+                if (!result.NotRemoved.SequenceEqual(["recovery"])) Fail($"case 5: the junction is not reported: [{string.Join(", ", result.NotRemoved)}]");
+                if (File.Exists(Path.Combine(data, "settings.sqlite"))) Fail("case 5: the settings file next to the junction is still there");
+                if (!Directory.Exists(Path.Combine(data, "recovery"))) Fail("case 5: the junction itself was deleted");
+                // The same for a data folder that is itself a junction: only known names go, the folder link stays
+                var link = Path.Combine(root, "case5-link");
+                File.WriteAllText(Path.Combine(behind, "notes.txt"), "x");
+                File.WriteAllText(Path.Combine(behind, "settings.sqlite"), "x");
+                if (MakeJunction(link, behind))
+                {
+                    result = SettingsCleanup.Remove(link);
+                    if (!File.Exists(Path.Combine(behind, "notes.txt")) || File.Exists(Path.Combine(behind, "settings.sqlite"))) Fail("case 5: a linked data folder lost another file or kept the settings");
+                    if (!Directory.Exists(link)) Fail("case 5: the link of the data folder was deleted");
+                }
+                else report.AppendLine("Settings removal: junction case 2 skipped (mklink failed)");
+            }
+            else report.AppendLine("Settings removal: junction cases skipped (mklink failed)");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Fail("the test itself failed: " + ex.Message);
+        }
+        finally
+        {
+            try
+            {
+                // Junctions first (a recursive delete must never see through them), then the rest
+                foreach (var dir in Directory.Exists(root) ? Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories).Where(d => new DirectoryInfo(d).Attributes.HasFlag(FileAttributes.ReparsePoint)).ToList() : [])
+                    Directory.Delete(dir, recursive: false);
+                if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                report.AppendLine("Settings removal: the temporary folder could not be cleaned up: " + root);
+            }
+        }
+        report.AppendLine($"Settings removal on real files: {(failures == 0 ? "ok" : failures + " failure(s)")}");
+        return failures;
+    }
+
+    private static bool MakeJunction(string link, string target)
+    {
+        var start = new System.Diagnostics.ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add("/c");
+        start.ArgumentList.Add("mklink");
+        start.ArgumentList.Add("/J");
+        start.ArgumentList.Add(link);
+        start.ArgumentList.Add(target);
+        using var process = System.Diagnostics.Process.Start(start);
+        if (process is null) return false;
+        process.WaitForExit(10000);
+        return process.HasExited && process.ExitCode == 0 && Directory.Exists(link);
+    }
+
     private static (int Pictures, int Failures, string Report) Capture(WizardWindow window, IEnumerable<(string Name, Action Show)> states, string folder, string tag)
     {
         var report = new StringBuilder();
@@ -161,6 +443,7 @@ internal static class SetupLayoutCheck
         List<(string Name, Rectangle Bounds)>? failedPage = null;
         List<(string Name, Rectangle Bounds)>? licencePage = null;
         List<Rectangle>? frame = null;
+        List<(string Name, Rectangle Bounds)>? confirmPage = null;
         foreach (var (name, show) in states)
         {
             show();
@@ -176,6 +459,13 @@ internal static class SetupLayoutCheck
             {
                 failures++;
                 report.AppendLine($"FAIL {tag}-{name}: the copy status moved or resized a control");
+            }
+            // Ticking "Also remove settings" (the cards change their words) must not move or resize anything on the confirm page
+            if (name == "confirm") confirmPage = Descendants(window).Select(c => (c.Name, c.Bounds)).ToList();
+            else if (name == "confirm-ticked" && confirmPage is not null && !Descendants(window).Select(c => (c.Name, c.Bounds)).SequenceEqual(confirmPage))
+            {
+                failures++;
+                report.AppendLine($"FAIL {tag}-{name}: the box \"Also remove settings\" moved or resized a control");
             }
             // Ticking the agreement box (and the hint going away) must not move or resize anything on the licence page, and "Next" follows the box
             if (name.StartsWith("licence", StringComparison.Ordinal) && window.CurrentPage.GetType().Name == "LicencePage")

@@ -10,6 +10,7 @@
 // surface are read.
 #include "inspect/commands.hpp"
 
+#include "model/local_points.hpp"
 #include "model/payload.hpp"
 
 #include <BRepAdaptor_Surface.hxx>
@@ -315,7 +316,7 @@ model::Answer<protocol::IsocurvesResult> isocurves(const protocol::AnalysisIsocu
     const std::vector<const model::Named*> faces = context.faces(built, command.faces ? &*command.faces : nullptr, m.missingFaces);
     const model::MeshQuality quality = model::meshQuality(context.accuracy());
 
-    std::vector<float> points;
+    model::LocalPoints points;  // relative to IsocurveLines.origin at the end
     std::vector<std::uint32_t> starts;
     for (const model::Named* named : faces) {
         context.stopIfCancelled();
@@ -334,23 +335,20 @@ model::Answer<protocol::IsocurvesResult> isocurves(const protocol::AnalysisIsocu
         if (lines.failed > 0) face.failedLines = lines.failed;
         for (const std::vector<Polyline>* family : {&lines.alongU, &lines.alongV}) {
             for (const Polyline& line : *family) {
-                starts.push_back(static_cast<std::uint32_t>(points.size() / 3));
-                for (const gp_Pnt& p : line) {
-                    points.push_back(static_cast<float>(p.X()));
-                    points.push_back(static_cast<float>(p.Y()));
-                    points.push_back(static_cast<float>(p.Z()));
-                }
+                starts.push_back(static_cast<std::uint32_t>(points.size()));
+                for (const gp_Pnt& p : line) points.add(p);
             }
         }
         m.faces.push_back(std::move(face));
     }
     const std::int64_t lineCount = static_cast<std::int64_t>(starts.size());
-    starts.push_back(static_cast<std::uint32_t>(points.size() / 3));
+    starts.push_back(static_cast<std::uint32_t>(points.size()));
 
     model::PayloadWriter payload;
     m.lines.lineCount = lineCount;
-    m.lines.pointCount = static_cast<std::int64_t>(points.size() / 3);
-    m.lines.points = payload.add(points);
+    m.lines.pointCount = static_cast<std::int64_t>(points.size());
+    m.lines.origin = points.origin();
+    m.lines.points = payload.add(points.relativeTo(m.lines.origin));
     m.lines.starts = payload.add(starts);
     answer.payload = std::move(payload.bytes());
     m.timeMs = msSince(t0);

@@ -6,6 +6,7 @@ import type { Ray } from "./camera.ts";
 import { boundsOfPositions, dot, sub, type Bounds, type Vec3 } from "./math.ts";
 import { planeNormal, planeToWorld } from "./geometry.ts";
 import { rayPlane } from "./picking.ts";
+import { xyzFor, type XyzArray } from "./render-origin.ts";
 import type { PlaneFrame, ProfileData, Vec2 } from "./types.ts";
 
 /** Checks the sizes of a profile; returns a message for the first problem or null. */
@@ -17,9 +18,14 @@ export function validateProfile(p: ProfileData): string | null {
 }
 
 /** The fill triangles in the world: xyz for every vertex, three vertices per triangle. */
-export function profileWorldPositions(plane: PlaneFrame, triangles: Float32Array): Float32Array {
+export function profileWorldPositions(plane: PlaneFrame, triangles: Float32Array): XyzArray {
   const n = triangles.length / 2;
-  const out = new Float32Array(n * 3);
+  // 64-bit model coordinates on a plane far out (a sketch on a face of a far body), see render-origin.ts.
+  let reach = 0;
+  for (let i = 0; i < triangles.length; i++) reach = Math.max(reach, Math.abs(triangles[i]!));
+  // u and v are unit vectors: a coordinate is at most |origin| + |u value| + |v value|.
+  reach = 2 * reach + Math.max(Math.abs(plane.origin[0]), Math.abs(plane.origin[1]), Math.abs(plane.origin[2]));
+  const out = xyzFor(n * 3, reach);
   for (let i = 0; i < n; i++) {
     const p = planeToWorld(plane, [triangles[i * 2]!, triangles[i * 2 + 1]!]);
     out[i * 3] = p[0];

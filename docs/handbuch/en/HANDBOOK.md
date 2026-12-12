@@ -48,7 +48,7 @@ The chapters follow your work: start first, then sketch, then build bodies, and 
 | 7 Changing parameters | Making and changing named values, favourites, comments |
 | 8 Sketches on body faces | Putting a sketch on a flat face of a body and projecting bodies into the sketch |
 | 9 Bodies: functions, timeline, transparency | Making bodies (extrude, revolve, hole and more), construction geometry and coordinate systems, changing bodies (fillet, chamfer, shell, combine, split, move and more), inserting STL and OBJ files as meshes, changing them later and editing the steps of the timeline |
-| 10 Moving and adjusting the view | Orbit, pan, zoom, opposite side, display, see-through, grid |
+| 10 Moving and adjusting the view | Orbit, pan, zoom, opposite side, display, see-through, grid, ring menu |
 | 11 Several and saved views | Up to four windows and views at a key press |
 | 12 Selecting | Window, freehand, paint, filter |
 | 13 Inspecting: measuring and analyses | Measure, section, find overlap, centre of mass, zebra, curvature, draft angle, minimum radius, isocurves, environment map, accessibility, mesh face groups |
@@ -146,7 +146,7 @@ Sketch mode is now on. You recognise it by these signs:
 - On the right of the view is the **sketch palette**. It shows the state of the sketch.
 - The status bar at the bottom says **Sketch1 is being edited**.
 
-With the Esc key you cancel the choice of the plane before you click one. A detailed description is in section 4.1 (see also Figure 8<!--abb:skizze-ebene-waehlen-->).
+With the Esc key you cancel the choice of the plane before you click one. A detailed description is in section 4.1 (see also Figure 11<!--abb:skizze-ebene-waehlen-->).
 
 ## 2.3 Drawing and dimensioning a rectangle
 
@@ -272,7 +272,7 @@ The main window has seven areas (see Figure 3<!--abb:fenster-ueberblick-->).
 
 Two small displays lie over the picture in the **view**:
 
-- At the top left there is a **badge**. Without an open sketch it names the active **component**. A component is a container for sketches and bodies that belong together, usually one part. This version knows exactly one component. It is called **Part**. The badge then says **Single part, no other components**. With an open sketch the badge shows **Sketch being edited**, the name of the sketch and its plane.
+- At the top left there is a **badge**. Without an open sketch it names the active **component**. A component is a container for sketches and bodies that belong together, usually one part. This version knows exactly one component. It is called **Part**. The badge then says **Single part, no other components**. With an open sketch the badge shows **Sketch being edited**, the name of the sketch and its plane. In a narrow view, for example with four views or in a narrow window, the badge wraps onto two or more lines. Its text always stays complete and is never shortened.
 - At the top right is the **axis navigator**. With it you align the view (see section 10.5).
 
 The dialog **Extrude** appears at the top left of the view. The windows **Settings**, **About HalfCube** and **What can HalfCube do?** open over the main window. While they are open you cannot use the window behind them.
@@ -384,7 +384,7 @@ After a mouse click on a tool of the toolbar the button does not keep the focus.
 
 ## 3.4 The browser
 
-The **browser** is the list to the left of the view. It shows all parts of your document as a tree: rows that can be expanded and collapsed. Figure 5<!--abb:fenster-browser--> shows it with all its areas.
+The **browser** is the list to the left of the view. You can put it at another place or let it float freely (see section 3.8). It shows all parts of your document as a tree: rows that can be expanded and collapsed. Figure 5<!--abb:fenster-browser--> shows it with all its areas.
 
 ![The browser with origin, sketches, bodies, analyses, views and document settings](bilder/fenster-browser.png)
 
@@ -428,8 +428,13 @@ The status bar is the narrow line at the very bottom. From left to right it show
 | **… problems in the timeline** | Appears only when a step has failed or has a warning. For one step it says “1 problem in the timeline”. A click on it opens a message with the reasons (see section 20.1). |
 | Message | Confirms an action or says why something did not work. It stays for a few seconds, for example after saving a view on a key or “Repeated: Extrude” after the Space bar (see section 3.3). More below the table. |
 | **Unit mm** | The unit of the document (see section 19.4). |
+| **Less protection** | Appears only when Windows could not start the geometry kernel in its isolated area. A click opens the window **About HalfCube** with the explanation (see section 3.7). |
 | **HalfCube v…** | The version. The sign in brackets names the channel: (α) for Nightly, (β) for Beta. A release version has no sign (see section 18.4). |
 | **Early access** | A click opens the window **About HalfCube**. |
+
+Figure 6<!--abb:statusleiste-weniger-schutz--> shows the notice **Less protection** at the right end of the status bar.
+
+![The notice “Less protection” at the right end of the status bar](bilder/statusleiste-weniger-schutz.png)
 
 **How messages behave:**
 
@@ -440,7 +445,7 @@ The status bar is the narrow line at the very bottom. From left to right it show
 
 ## 3.6 “What can HalfCube do?”
 
-The window **What can HalfCube do?** shows what your version can do. It is the overview of the functions and settings (see Figure 6<!--abb:fenster-funktionen-->).
+The window **What can HalfCube do?** shows what your version can do. It is the overview of the functions and settings (see Figure 7<!--abb:fenster-funktionen-->).
 
 ![The “What can HalfCube do?” window](bilder/fenster-funktionen.png)
 
@@ -463,7 +468,7 @@ At the bottom of the window is the link **Show all changes** (see section 18.9).
 
 ## 3.7 “About HalfCube”
 
-The window **About HalfCube** shows the version, the licence and the components of HalfCube. You open it with the “i” in the title bar or with **Early access** in the status bar. Figure 7<!--abb:fenster-ueber--> shows it.
+The window **About HalfCube** shows the version, the licence and the components of HalfCube. You open it with the “i” in the title bar or with **Early access** in the status bar. Figure 8<!--abb:fenster-ueber--> shows it.
 
 ![“About HalfCube”: version, licence and links](bilder/fenster-ueber.png)
 
@@ -476,11 +481,88 @@ The window **About HalfCube** shows the version, the licence and the components 
 - **Updates:** The card for checking for updates (see section 18.3). Below it are three links. The link **What can HalfCube do?** opens the overview of functions (see section 3.6). The link **Show what’s new** opens the news (see section 18.9). The link **Update settings** opens the settings on the tab **Updates**.
 - A note on the early stage: features are missing, the file format may still change, and updates come often.
 - **Licence:** A summary of the licence (see chapter 21). The button **Show licence text** and the link **View NOTICE file** open the texts. The link **Source code on GitHub** opens the page with the source code in the web browser.
-- **Technical details:** The version of Electron and the version of the geometry kernel. The geometry kernel is the component that calculates the bodies. The button **Copy version** puts the version on the clipboard. This helps you when you report a bug (see section 20.6).
+- **Technical details:** The version of Electron and the version of the geometry kernel. The geometry kernel is the component that calculates the bodies. The line **Kernel isolation** says how strictly Windows keeps it away from your files (below). The button **Copy version** puts the version on the clipboard, with the isolation. This helps you when you report a bug (see section 20.6).
+
+**When “The geometry kernel runs with less protection” appears:** The geometry kernel reads the files you open. So that a prepared file cannot reach your other files through a flaw in the kernel, HalfCube starts it on Windows in an isolated area (AppContainer). There it can neither read nor change your files, start programs nor reach the network. If that fails, HalfCube starts it with less protection and shows you: the notice **Less protection** in the status bar and a box with the explanation on the tab **Info**. With **Reduced: low integrity** the kernel cannot change your files, but it can read them. With **Reduced: memory limit only** it could read and change them. This only matters if a prepared file exploits a flaw in the kernel; you can keep working.
+
+Figure 9<!--abb:fenster-ueber-weniger-schutz--> shows the box on the tab **Info**.
+
+![“About HalfCube” with the box “The geometry kernel runs with less protection”](bilder/fenster-ueber-weniger-schutz.png)
+
+What to do:
+
+1. Until then, only open files from sources you trust.
+2. Reinstall HalfCube and restart Windows.
+3. If the notice stays, click **Copy version** and report it on GitHub (see section 20.6).
 
 **Tab “Licences”:** A list of all components that are inside HalfCube, with their licence. A click on a component shows its licence, copyright notice, source and the full licence text. With the search field **Search components** you find a component, and **All components** leads back to the list (see section 21.2).
 
 You close the window with Esc, with the red cross at the top right or with a click next to the window.
+
+## 3.8 Moving and docking panels
+
+You can put the **browser** and the **sketch palette** at another place in the window. Both panels have a header at the top with a grip of six dots and their name. You take hold of them by this header. Figure 10<!--abb:fenster-bereiche-andocken--> shows what you see while you drag.
+
+![The sketch palette dragged below the browser: symbols, preview with its size and the header at the pointer](bilder/fenster-bereiche-andocken.png)
+
+The numbers in the picture mean: 1 the symbols that show where the panel can land, 2 the preview with the size the panel gets, 3 the header that moves along with the pointer.
+
+**To move a panel:**
+
+1. Press the left mouse button on the header of the panel.
+2. Drag the mouse with the button held down. While you drag, nothing moves. The panel stays at its place and turns paler.
+3. Release the button when the preview is where the panel should go.
+
+**Where a panel can go:**
+
+| Where you drag | What happens |
+|---|---|
+| To the left or right edge of the view | The panel gets a column of its own at this edge. This works at an edge that has no column yet. |
+| Into the upper or lower quarter of another panel | The panel stands in the same column above or below the other one. Both share the height. |
+| Into the middle or onto the header of another panel | Both lie on top of each other as **tabs**. A click on a tab shows that panel. |
+| Anywhere else in the view | The panel floats freely over the view. An outline shows where it will lie. |
+
+The symbols at the edge and in the middle of a panel show the same targets. You can also drag the panel straight onto a symbol. The symbol under the pointer lights up. Below the preview it says what happens when you release, for example **Dock below “Browser” · 280 × 334 px**. Esc cancels the drag. Then everything stays as it was.
+
+**A floating panel:**
+
+- Drag its header to move it. It always stays inside the window.
+- Drag its right edge, its bottom edge or the corner at the bottom right to change its size.
+- The button with the pin on the right of the header docks it at its last place again.
+- A double-click on the header does the same. On a docked panel a double-click undocks it. It then floats at the place and in the size it last had while floating.
+
+**A panel in its own window:** You can also drag the browser and the sketch palette out of the program window, for example onto a second monitor.
+
+1. Drag the panel by its header past the edge of the program window.
+2. At the edge you drag across, a line appears with the hint **Own window** and the size, for example **Own window · 300 × 420 px**.
+3. Release the button. The panel opens in a small window of its own at the place where you released it.
+
+Without a mouse this works through the menu **Dock at …** with the entry **Own window**. The window then opens where the panel last was in a window of its own.
+
+The own window belongs to the program window: it has no button of its own in the taskbar, stays above the program window and closes with it. Theme, light or dark and language change in it at once. You move it and change its size like any other window.
+
+To bring the panel back into the program window:
+
+- Drag it by its header back over the program window. The same symbols and the same preview appear there as when you move it inside the window.
+- Choose a place in the menu **Dock at …**. The menu opens in the own window, with Enter or a right-click on the header.
+- Click the button with the pin or double-click the header.
+- Close the window. The panel then stands at its last docked place again. The sketch palette that was never docked stands below the axis navigator again.
+
+At the next start the window opens again at the same place, in the same size and on the same monitor. If that monitor is missing, it opens on the main monitor, entirely within the screen.
+
+Shortcuts such as Ctrl + Z work only while the program window is active. Click once into the program window for them.
+
+**The width of a column:** Between a column and the view there is a divider. Drag it to make the column wider or narrower. A column is between 220 and 480 pixels wide and never wider than a little under half the window. A double-click on the divider restores the width from the start.
+
+**With the keyboard:**
+
+- Go to the header of a panel with the Tab key and press Enter, Shift + F10 or the menu key. The menu **Dock at …** opens. A right-click on the header opens it too.
+- Choose a place with the up and down arrows and press Enter. The place where the panel is now has a tick. Esc closes the menu without a change.
+- On the divider of a column, the left and right arrows move the line by 8 pixels, with Shift held down by 32 pixels. Home makes the column as narrow as possible, End as wide as possible.
+
+**The sketch palette** has a place of its own: at the start it stands in the view below the axis navigator. In the menu this place is called **Home place under the axis navigator**. The palette appears only while a sketch is open. This also holds when you have docked it: its column appears with the sketch and goes away when you finish the sketch. The next sketch shows the palette at the same place again. If it lies as a tab next to the browser, a new sketch shows its tab.
+
+HalfCube remembers the arrangement and shows it again at the next start. You get back to the arrangement from the start with **Reset arrangement** in the settings (see section 15.7).
 
 # 4 Creating and drawing sketches
 
@@ -499,7 +581,7 @@ Every sketch lies on a **plane**. A plane is an infinitely thin, flat surface in
 To create a sketch:
 
 1. In the tab **Body**, in the group **Create**, click **Sketch**.
-2. A line appears over the view: “Choose a plane or a flat face for the sketch”. Next to it is the key Esc. The three planes are now drawn stronger (see Figure 8<!--abb:skizze-ebene-waehlen-->).
+2. A line appears over the view: “Choose a plane or a flat face for the sketch”. Next to it is the key Esc. The three planes are now drawn stronger (see Figure 11<!--abb:skizze-ebene-waehlen-->).
 3. Point at a plane with the mouse pointer. A hint names it, for example “XY plane · Top”.
 4. Click the plane in the view. You can also click the row of the plane in the browser.
 5. The view turns to the plane. The tab **Sketch** appears, and the sketch palette opens on the right of the view (see section 5.6).
@@ -548,7 +630,7 @@ Please note:
 
 ## 4.4 The tools of the sketch
 
-While a sketch is open, the toolbar shows the tab **Sketch**. Figure 9<!--abb:skizze-werkzeugleiste--> shows it.
+While a sketch is open, the toolbar shows the tab **Sketch**. Figure 12<!--abb:skizze-werkzeugleiste--> shows it.
 
 ![The toolbar in the “Sketch” tab](bilder/skizze-werkzeugleiste.png)
 
@@ -608,7 +690,7 @@ You do not have to hit the size with the mouse. Type it:
 
 **Click instead of Enter:** You can also click in the view while values are typed. The click works like Enter at the place you click. HalfCube creates the shape with your typed values. A value you did not type follows the click. If you type only the length of a line, for example, the place you click decides the angle. If a field holds wrong text, HalfCube does not accept the click, just as with Enter. If you cleared the text you typed, it is a plain click.
 
-Figure 10<!--abb:skizze-zeichnen-eingabe--> shows a line with “40” typed.
+Figure 13<!--abb:skizze-zeichnen-eingabe--> shows a line with “40” typed.
 
 ![Typing length and angle while drawing](bilder/skizze-zeichnen-eingabe.png)
 
@@ -630,7 +712,7 @@ What you type becomes a **dimension** of the shape (see chapter 5). **A dimensio
 
 **Error texts:** If a value does not fit, a red text appears under the field. It says what is wrong, for example: *“abc” is not a number. Examples: 40, 12.5 mm, 4 cm, 30°.* Enter and a click do nothing until the value is right. Lengths of lines, sides and diameters must be greater than 0.
 
-You set how the fields look in the settings: **Input fields** in the tab **Sketch** (see section 15.9). At the start the value sits on a dimension line.
+You set how the fields look in the settings: **Input fields** in the tab **Sketch** (see section 15.11). At the start the value sits on a dimension line.
 
 ## 4.6 Line
 
@@ -739,7 +821,7 @@ This is how the snap points show:
 1. Switch on a drawing tool, for example **Line**. Every drawing tool snaps to snap points.
 2. Move the pointer close to a curve, up to about 24 pixels.
 3. Exactly this curve shows its snap points as small dots. Other curves show nothing.
-4. If the pointer is close enough to a snap point, it gets larger. A click takes the larger dot (see Figure 11<!--abb:skizze-fangpunkte-->).
+4. If the pointer is close enough to a snap point, it gets larger. A click takes the larger dot (see Figure 14<!--abb:skizze-fangpunkte-->).
 
 ![Snap points: the larger dot is the one a click takes](bilder/skizze-fangpunkte.png)
 
@@ -785,7 +867,7 @@ Both cancel what was opened last first. This goes step by step:
 
 The difference between the two ways:
 
-- **Right-click** only cancels. The tool stays on, and the selection stays. If nothing is open, nothing happens.
+- **Right-click** only cancels. The tool stays on, and the selection stays. If nothing is open, nothing happens. This is for the **short** click. If you hold the right button for longer than a third of a second, the ring menu opens and nothing is cancelled (see section 10.12).
 - **Esc** also cancels. If nothing is open any more, it switches the tool off. If you press Esc once more, the selection is cleared.
 
 > [!NOTE]
@@ -834,7 +916,7 @@ With Ctrl + Z you get deleted things back.
 
 **How to open the group menu:**
 
-1. Under the buttons of the group **Create**, find the group name. To the right of the name there is a small arrow (see Figure 12<!--abb:skizze-erstellen-menue-->).
+1. Under the buttons of the group **Create**, find the group name. To the right of the name there is a small arrow (see Figure 15<!--abb:skizze-erstellen-menue-->).
 2. Click the group name. The menu opens.
 3. Click the tool. The menu closes and the tool is on.
 
@@ -904,7 +986,7 @@ A line and the constraint **Midpoint** are made: the centre stays in the middle 
 3. Click the end of the first edge. Or type the **Length** and press Enter. The end then lies that far from the start, in the direction of the pointer.
 4. Point to the side of the edge on which the rectangle should lie and click. Or type the **Width** and press Enter.
 
-Figure 13<!--abb:skizze-rechteck-3-punkte--> shows the example.
+Figure 16<!--abb:skizze-rechteck-3-punkte--> shows the example.
 
 ![Rectangle by 3 points: the first edge is set (1, length), the width (2) follows the pointer](bilder/skizze-rechteck-3-punkte.png)
 
@@ -995,7 +1077,7 @@ A **polygon** is a many-sided shape with sides of equal length, for example a he
 
 1. Choose **Polygon outside (around a circle)** or **Polygon inside (in a circle)**.
 2. Click the centre.
-3. Drag out the size and click. The pointer also decides how the polygon is turned. Or type the **Sides**, press Tab, type the **Diameter** and press Enter. The first field, the number of sides, is already selected. The fields carry no label: the first shows the number of sides, the second the diameter (see Figure 14<!--abb:skizze-polygon-innen-->).
+3. Drag out the size and click. The pointer also decides how the polygon is turned. Or type the **Sides**, press Tab, type the **Diameter** and press Enter. The first field, the number of sides, is already selected. The fields carry no label: the first shows the number of sides, the second the diameter (see Figure 17<!--abb:skizze-polygon-innen-->).
 
 ![Polygon inside: 6 sides (1) and diameter 44 mm (2); dashed, the auxiliary circle through the corners](bilder/skizze-polygon-innen.png)
 
@@ -1027,7 +1109,7 @@ A **slot** has two round ends and two straight sides, like a race track. Five to
 
 ![Slot by centres: both centres are set, the width (1) follows the pointer; dash-dot, the centre line](bilder/skizze-langloch.png)
 
-The preview shows the slot during the clicks, with the centre line between the centres of the ends dash-dot (see Figure 15<!--abb:skizze-langloch-->).
+The preview shows the slot during the clicks, with the centre line between the centres of the ends dash-dot (see Figure 18<!--abb:skizze-langloch-->).
 
 The **straight slot** consists of two arcs as ends and two lines as sides. The constraints hold it together: **Tangent** four times where sides and ends meet, and **Equal** for the two ends. A **centre line** lies between the two centres of the ends (see section 4.28). With the slot from the centre, an existing point on which you place the centre stays in the middle (constraint **Midpoint**).
 
@@ -1046,7 +1128,7 @@ An **ellipse** is an oval shape with a long and a short axis. HalfCube stores it
 
 If the second radius is larger than the first, the major axis turns: the first axis is then the short one. The radii are never equal. If the pointer stays near the first radius, HalfCube keeps a small gap. If you type two equal radii, HalfCube refuses the ellipse. The message “Ellipse not applied” says: “This change is not possible: The major and the minor radius must differ: equal radii make a circle, which you draw with the circle tool.” For equal radii there is the circle.
 
-Figure 16<!--abb:skizze-ellipse--> shows the example.
+Figure 19<!--abb:skizze-ellipse--> shows the example.
 
 ![Ellipse: the first radius is typed (1, 26 mm), the second (2) follows the pointer](bilder/skizze-ellipse.png)
 
@@ -1065,7 +1147,7 @@ A **spline** is a smooth, free curve. HalfCube knows two kinds.
 
 You need at least two points. A point that the spline uses already, and the place of the last point, cannot be placed again. **Esc** or the right-click throws all points away. Until the spline is finished, nothing is in the sketch.
 
-Figure 17<!--abb:skizze-spline-punkte--> shows the example.
+Figure 20<!--abb:skizze-spline-punkte--> shows the example.
 
 ![Fit point spline: four points are set, the fifth follows the pointer. The hint at the upper left says how the spline ends](bilder/skizze-spline-punkte.png)
 
@@ -1092,7 +1174,7 @@ A **conic** is a curve of the kind you get when a plane cuts a cone. Depending o
 4. Click the apex. It must not lie on the line from start to end. Otherwise the click does not count.
 5. Move the pointer. The curve shows how full it becomes. Click a point it should pass through.
 
-In the picture (see Figure 18<!--abb:skizze-kegelschnitt-->) the numbers give the meaning of the points: 1 start, 2 end, 3 apex. They are not the numbers of the steps above.
+In the picture (see Figure 21<!--abb:skizze-kegelschnitt-->) the numbers give the meaning of the points: 1 start, 2 end, 3 apex. They are not the numbers of the steps above.
 
 ![Conic: start (1), end (2) and apex (3) are set; the curve passes through the pointer](bilder/skizze-kegelschnitt.png)
 
@@ -1115,7 +1197,7 @@ With the tool **Text** you place a line of text in the sketch. The letters becom
 
 1. Choose **Text**.
 2. Click the start of the **baseline**. That is the line the letters stand on. If the text should stand turned, press the mouse button at this place, drag in the direction of the text and let go. Near the horizontal or vertical the direction snaps.
-3. The dialog **Insert text** opens (see Figure 19<!--abb:skizze-text-dialog-->). Type the **Text**. The letters appear at once as outlines in the sketch.
+3. The dialog **Insert text** opens (see Figure 22<!--abb:skizze-text-dialog-->). Type the **Text**. The letters appear at once as outlines in the sketch.
 4. Choose the **Font**, the **Font weight** and the **Text height** if you want to change them.
 5. Press Enter or click **OK**.
 
@@ -1172,7 +1254,7 @@ With **Mirror** you put the mirror image of points and curves on the other side 
 3. Click into empty space. This ends the choice.
 4. Click the line to mirror at.
 
-Figure 20<!--abb:skizze-spiegeln--> shows the example.
+Figure 23<!--abb:skizze-spiegeln--> shows the example.
 
 Esc or right-click takes back a choice you are still clicking. A finished choice stays. After the click on the mirror line nothing is open, so a right-click then changes nothing (see section 4.12).
 
@@ -1218,14 +1300,14 @@ A **pattern** puts copies of points and curves in a grid or round a centre. The 
 | **Count 2** | whole number from 1 | 1 |
 | **Spacing 2** | a length greater than 0, also a formula | the **Spacing** |
 
-While you type, the fields stand over the dimension lines. They can partly cover copies (see Figure 21<!--abb:skizze-anordnung-rechteckig-->). The second row stands a quarter turn (90°) on, counter-clockwise from the first direction. Esc or right-click sets the typed values back to their start. The chosen sources stay. Count and Count 2 together give the places. The field says so when they are too few or too many (see section 4.29). They are also too many when the copies would be too many values for the sketch (see “Limits” below).
+While you type, the fields stand over the dimension lines. They can partly cover copies (see Figure 24<!--abb:skizze-anordnung-rechteckig-->). The second row stands a quarter turn (90°) on, counter-clockwise from the first direction. Esc or right-click sets the typed values back to their start. The chosen sources stay. Count and Count 2 together give the places. The field says so when they are too few or too many (see section 4.29). They are also too many when the copies would be too many values for the sketch (see “Limits” below).
 
 **Circular pattern.**
 
 1. Select the sources as with the rectangular pattern.
 2. Choose **Circular pattern**.
 3. Click the centre the copies are turned about: an existing point, the origin or a free place. The centre must not be one of the copied points.
-4. Type the **Count** of the places round, the source counted (2 to 500, default 2). Tab changes to the **Angle**: the total angle (greater than 0 and at most 360°, default 360°). If you type more than 360°, the field turns red and says: “The angle may be at most 360°.” The field **Count** stands above the field **Angle** (see Figure 22<!--abb:skizze-anordnung-rund-->).
+4. Type the **Count** of the places round, the source counted (2 to 500, default 2). Tab changes to the **Angle**: the total angle (greater than 0 and at most 360°, default 360°). If you type more than 360°, the field turns red and says: “The angle may be at most 360°.” The field **Count** stands above the field **Angle** (see Figure 25<!--abb:skizze-anordnung-rund-->).
 5. Click, or press Enter.
 
 Esc or right-click takes back the centre and the typed values. The chosen sources stay. A new centre starts again at count 2 and 360°. If a field is open, the first Esc closes the field and the second takes back the centre.
@@ -1289,7 +1371,7 @@ A construction line or centre line stays in the sketch and can be dimensioned an
 
 1. Without a tool, select the elements. They can be lines, circles, arcs, ellipses, splines, conics and texts. Points have no line type.
 2. In the **sketch palette**, find the section **Line type** (see section 5.6).
-3. Click **Normal**, **Construction line** or **Centre line**. A small line pattern stands before each name: solid, dashed or dash-dot (see Figure 23<!--abb:skizze-linienart-->).
+3. Click **Normal**, **Construction line** or **Centre line**. A small line pattern stands before each name: solid, dashed or dash-dot (see Figure 26<!--abb:skizze-linienart-->).
 
 ![The section “Line type” of the sketch palette; with a line selected, “Normal” is on](bilder/skizze-linienart.png)
 
@@ -1368,7 +1450,7 @@ With the tool **Dimension** (key D) you fix a number. The dimension results from
 6. Type the new value. You can add a unit (see section 4.5). The sketch follows while you type.
 7. Press **Enter**. The dimension applies.
 
-Figure 24<!--abb:mass-eingabe--> shows the value field with “60” typed.
+Figure 27<!--abb:mass-eingabe--> shows the value field with “60” typed.
 
 ![Placing a dimension: click the line, type the value, press Enter](bilder/mass-eingabe.png)
 
@@ -1393,7 +1475,7 @@ Picture two straight lines from the centre of the arc to its two ends. The area 
 - If the number lies in the wedge but further out, HalfCube measures the **arc length**. That is the length of the arc along the curve. The dimension line is a second arc with arrows, laid round the outside of the first one, with extension lines to the ends. The number has no sign in front.
 - If the number lies on the side without the arc, that is outside the wedge, HalfCube measures the **diameter** of the circle the arc lies on. The number has a Ø in front.
 
-Figure 25<!--abb:mass-bogen--> shows two identical arcs. On the left one, the radius (mark 1) stands inside the wedge and the arc length (mark 2) beyond the rim. On the right one, the diameter (mark 3) stands on the side without the arc.
+Figure 28<!--abb:mass-bogen--> shows two identical arcs. On the left one, the radius (mark 1) stands inside the wedge and the arc length (mark 2) beyond the rim. On the right one, the diameter (mark 3) stands on the side without the arc.
 
 ![Dimensions on an arc: 1 radius, 2 arc length, 3 diameter](bilder/mass-bogen.png)
 
@@ -1410,7 +1492,7 @@ If you click a line, a point, or a circle or arc after the arc, HalfCube measure
 
 If your click is clearly nearer to the end of one semi-axis, HalfCube measures that one: the **major radius** on the long one, the **minor radius** on the short one. If it is about as far from both ends, the direction in which you hold the number decides. Seen from the centre: if the number is nearer to the major axis, HalfCube measures the major radius, otherwise the minor radius. The number has no sign in front.
 
-Figure 26<!--abb:mass-ellipse--> shows an ellipse with two dimension arrows from the centre to the ends of the semi-axes. Mark 1 is the major radius, mark 2 the minor radius.
+Figure 29<!--abb:mass-ellipse--> shows an ellipse with two dimension arrows from the centre to the ends of the semi-axes. Mark 1 is the major radius, mark 2 the minor radius.
 
 ![Dimensions on an ellipse: 1 major radius, 2 minor radius](bilder/mass-ellipse.png)
 
@@ -1485,7 +1567,7 @@ A reference dimension cannot be set to a value. You can delete it with **Delete*
 
 ## 5.5 Constraints
 
-A **constraint** sets a rule without naming a number. An example: “This line lies horizontally.” The tools for it are in the group **Constraints** of the toolbar. Figure 27<!--abb:mass-abhaengigkeiten--> shows the group and symbols in the sketch. The group and one symbol (Horizontal) are framed in orange.
+A **constraint** sets a rule without naming a number. An example: “This line lies horizontally.” The tools for it are in the group **Constraints** of the toolbar. Figure 30<!--abb:mass-abhaengigkeiten--> shows the group and symbols in the sketch. The group and one symbol (Horizontal) are framed in orange.
 
 ![The group Constraints and its symbols in the sketch](bilder/mass-abhaengigkeiten.png)
 
@@ -1501,7 +1583,7 @@ Six more tools and the menu entry **Add constraints automatically** are in the g
 **How to open the group menu:**
 
 1. Click the name of the group, **Constraints**. A small arrow stands to the right of it.
-2. The menu opens (see Figure 28<!--abb:skizze-abhaengigkeit-leiste-->). The group name is framed in orange there.
+2. The menu opens (see Figure 31<!--abb:skizze-abhaengigkeit-leiste-->). The group name is framed in orange there.
 3. Click the tool. The menu closes and the tool is on.
 
 ![The group menu of the constraints](bilder/skizze-abhaengigkeit-leiste.png)
@@ -1561,35 +1643,35 @@ The tool stays on. You can set the next constraint at once. Esc switches it off.
 
 The following figures show the constraints with examples. The orange numbers belong to the paragraphs.
 
-**Coincident.** Two lines meet at a point. The symbol (1) sits at that point (see Figure 29<!--abb:skizze-abhaengigkeit-koinzident-->).
+**Coincident.** Two lines meet at a point. The symbol (1) sits at that point (see Figure 32<!--abb:skizze-abhaengigkeit-koinzident-->).
 
 ![Coincident: two lines end at the same point](bilder/skizze-abhaengigkeit-koinzident.png)
 
-**Horizontal and Vertical.** The lower line is horizontal (1), the right one vertical (2). The symbol sits on the line (see Figure 30<!--abb:skizze-abhaengigkeit-waagerecht-senkrecht-->).
+**Horizontal and Vertical.** The lower line is horizontal (1), the right one vertical (2). The symbol sits on the line (see Figure 33<!--abb:skizze-abhaengigkeit-waagerecht-senkrecht-->).
 
 ![Horizontal (1) and Vertical (2)](bilder/skizze-abhaengigkeit-waagerecht-senkrecht.png)
 
-**Fix.** Both end points of a line are fixed (1 and 2). Each carries a padlock. Fix also works with a whole curve (see Figure 31<!--abb:skizze-abhaengigkeit-fest-->).
+**Fix.** Both end points of a line are fixed (1 and 2). Each carries a padlock. Fix also works with a whole curve (see Figure 34<!--abb:skizze-abhaengigkeit-fest-->).
 
 ![Fix: two fixed end points](bilder/skizze-abhaengigkeit-fest.png)
 
-**Tangent.** A line touches a circle (1). A line runs on from the end of an arc without a kink (2). The symbol sits at the point of contact (see Figure 32<!--abb:skizze-abhaengigkeit-tangential-->).
+**Tangent.** A line touches a circle (1). A line runs on from the end of an arc without a kink (2). The symbol sits at the point of contact (see Figure 35<!--abb:skizze-abhaengigkeit-tangential-->).
 
 ![Tangent: line at a circle (1) and line at the end of an arc (2)](bilder/skizze-abhaengigkeit-tangential.png)
 
-**Parallel and Perpendicular.** Two lines run parallel (1), two meet at a right angle (2). Each of the two lines carries a symbol (see Figure 33<!--abb:skizze-abhaengigkeit-parallel-senkrecht-->).
+**Parallel and Perpendicular.** Two lines run parallel (1), two meet at a right angle (2). Each of the two lines carries a symbol (see Figure 36<!--abb:skizze-abhaengigkeit-parallel-senkrecht-->).
 
 ![Parallel (1) and Perpendicular (2)](bilder/skizze-abhaengigkeit-parallel-senkrecht.png)
 
-**Equal.** Two arcs have the same radius (1), two lines are equally long (2). Here too each of the two elements carries a symbol (see Figure 34<!--abb:skizze-abhaengigkeit-gleich-->).
+**Equal.** Two arcs have the same radius (1), two lines are equally long (2). Here too each of the two elements carries a symbol (see Figure 37<!--abb:skizze-abhaengigkeit-gleich-->).
 
 ![Equal: two arcs (1) and two lines (2)](bilder/skizze-abhaengigkeit-gleich.png)
 
-**Point on curve and Midpoint.** A line starts on a circle (1) and ends in the middle of a second line (2). The symbol sits at the point (see Figure 35<!--abb:skizze-abhaengigkeit-punkt-auf-kurve-mitte-->).
+**Point on curve and Midpoint.** A line starts on a circle (1) and ends in the middle of a second line (2). The symbol sits at the point (see Figure 38<!--abb:skizze-abhaengigkeit-punkt-auf-kurve-mitte-->).
 
 ![Point on curve (1) and Midpoint (2)](bilder/skizze-abhaengigkeit-punkt-auf-kurve-mitte.png)
 
-**Concentric, Collinear and Symmetry.** Two arcs have the same centre (1). The symbol stands near that centre. Two lines lie in one line (2). Two points lie as mirror images about a line (3). With Collinear and Symmetry each of the two elements carries a symbol. The mirror line carries none (see Figure 36<!--abb:skizze-abhaengigkeit-konzentrisch-kollinear-symmetrisch-->).
+**Concentric, Collinear and Symmetry.** Two arcs have the same centre (1). The symbol stands near that centre. Two lines lie in one line (2). Two points lie as mirror images about a line (3). With Collinear and Symmetry each of the two elements carries a symbol. The mirror line carries none (see Figure 39<!--abb:skizze-abhaengigkeit-konzentrisch-kollinear-symmetrisch-->).
 
 ![Concentric (1), Collinear (2) and Symmetry (3)](bilder/skizze-abhaengigkeit-konzentrisch-kollinear-symmetrisch.png)
 
@@ -1616,7 +1698,7 @@ If you pick a pair that does not work, the hint at the top left says why.
 
 ### Curvature
 
-The **curvature** says how strongly a curve is bent at a place. A small circle is strongly curved, a line not at all. The constraint **Curvature** makes the transition between two curves as smooth as possible. At their shared end point both have the same direction and the same curvature. You see no kink and no jump in the bend. Figure 37<!--abb:skizze-abhaengigkeit-kruemmung--> shows an arc that a spline continues. The symbol (1) sits at the shared end point.
+The **curvature** says how strongly a curve is bent at a place. A small circle is strongly curved, a line not at all. The constraint **Curvature** makes the transition between two curves as smooth as possible. At their shared end point both have the same direction and the same curvature. You see no kink and no jump in the bend. Figure 40<!--abb:skizze-abhaengigkeit-kruemmung--> shows an arc that a spline continues. The symbol (1) sits at the shared end point.
 
 ![Curvature: an arc and a spline run smoothly into each other](bilder/skizze-abhaengigkeit-kruemmung.png)
 
@@ -1649,7 +1731,7 @@ At the geometry sits a small box with its symbol for every constraint. It stands
 
 **You work with the symbols only while selecting, with no tool on:**
 
-- **Point at a symbol.** The elements it is about light up. The symbol gets a dark frame (see Figure 38<!--abb:skizze-abhaengigkeit-symbol-hover-->).
+- **Point at a symbol.** The elements it is about light up. The symbol gets a dark frame (see Figure 41<!--abb:skizze-abhaengigkeit-symbol-hover-->).
 - **Click a symbol.** It is then selected and carries a ring.
 - **Press Delete.** The selected constraint is removed.
 - If you point at a curve or a point, its symbols get the dark frame too.
@@ -1660,7 +1742,7 @@ If a tool is on, your clicks go through the symbols to the geometry below. This 
 
 The checkbox **Constraints** in the sketch palette hides all symbols and shows them again (see section 5.6).
 
-**The states of a symbol.** The frame shows whether everything is fine with the constraint. You can tell the state without colours too (see Figure 39<!--abb:skizze-abhaengigkeit-zustaende-->). From left to right the figure shows these three states:
+**The states of a symbol.** The frame shows whether everything is fine with the constraint. You can tell the state without colours too (see Figure 42<!--abb:skizze-abhaengigkeit-zustaende-->). From left to right the figure shows these three states:
 
 | State | What the symbol looks like | Meaning |
 |---|---|---|
@@ -1684,9 +1766,9 @@ You have drawn a sketch loosely. The lines already look horizontal, vertical and
 
 **How to proceed:**
 
-1. Open the group menu **Constraints** and click **Add constraints automatically** (see Figure 40<!--abb:skizze-abhaengigkeit-automatisch-menue-->). The entry is framed in orange there.
+1. Open the group menu **Constraints** and click **Add constraints automatically** (see Figure 43<!--abb:skizze-abhaengigkeit-automatisch-menue-->). The entry is framed in orange there.
 2. You need do nothing more. The command works at once and then goes back to selecting.
-3. The hint at the top left names the result, for example “8 constraints added.” (see Figure 41<!--abb:skizze-abhaengigkeit-automatisch-->). It is framed in orange there.
+3. The hint at the top left names the result, for example “8 constraints added.” (see Figure 44<!--abb:skizze-abhaengigkeit-automatisch-->). It is framed in orange there.
 
 ![The menu entry “Add constraints automatically”](bilder/skizze-abhaengigkeit-automatisch-menue.png)
 
@@ -1723,7 +1805,7 @@ The figure shows the result on four loosely drawn lines. The four corners are jo
 - With a very large sketch the time may not be enough for all checks. The hint then also says “Not all checked, run the command again.” Run it once more then.
 - The **Space bar** repeats the command if it was your last tool.
 
-**Automatically when finishing:** You can also let HalfCube run the command when you finish every sketch. You switch this on in the settings (see section 15.9). At the start it is off.
+**Automatically when finishing:** You can also let HalfCube run the command when you finish every sketch. You switch this on in the settings (see section 15.11). At the start it is off.
 
 ### What does not work
 
@@ -1744,7 +1826,7 @@ The **sketch palette** is a panel on the right of the view, under the axis navig
 - The **line type** with the choices **Normal**, **Construction line** and **Centre line**. They act on what you selected (see section 4.28).
 - The button **Finish sketch**.
 
-The palette does not change its size when the status changes. Figure 42<!--abb:mass-zustand--> shows three states. It shows only the upper part of the palette: the name, the status with its field, the display and the line type. The button **Finish sketch** is cut off at the bottom.
+The palette does not change its size when the status changes. Figure 45<!--abb:mass-zustand--> shows three states. It shows only the upper part of the palette: the name, the status with its field, the display and the line type. The button **Finish sketch** is cut off at the bottom.
 
 ![The sketch palette shows the state of the sketch](bilder/mass-zustand.png)
 
@@ -1763,7 +1845,7 @@ You only see “Over-defined” and “Not solvable” briefly, while you type i
 
 The lines in the sketch have the same colours as the pattern. They apply to each element on its own: a line that is already fixed is green, even if another line is still movable. The shades depend on the colour theme (see section 15.2). The information above describes the standard theme “Precision”.
 
-**Partly determined already:** Sometimes a constraint fixes something that others already fix in part. An example: with an ellipse you fix the centre and both axis ends with **Fix**. The third fixing repeats a part of what the first two already determine. This is no error. HalfCube accepts the constraint and solves the sketch. It shows you two things (see Figure 43<!--abb:skizze-abhaengigkeit-teilweise-->). The figure shows only the lower part of the palette with **Display**, **Line type** and **Finish sketch**, and the note field below it. The upper part of the palette is cut off.
+**Partly determined already:** Sometimes a constraint fixes something that others already fix in part. An example: with an ellipse you fix the centre and both axis ends with **Fix**. The third fixing repeats a part of what the first two already determine. This is no error. HalfCube accepts the constraint and solves the sketch. It shows you two things (see Figure 46<!--abb:skizze-abhaengigkeit-teilweise-->). The figure shows only the lower part of the palette with **Display**, **Line type** and **Finish sketch**, and the note field below it. The upper part of the palette is cut off.
 
 1. The symbol of the constraint has a dashed frame in the notice colour.
 2. A small field under the sketch palette, below the button **Finish sketch**, says “Partly determined already:” and names the constraints and dimensions concerned. After that it says: “The sketch is still solved.”
@@ -1792,7 +1874,7 @@ The list knows all other shapes: points, lines, circles, arcs, ellipses and elli
 4. Click an entry to select these elements and bring them into view.
 5. Close the list with a click on the small field or with Esc.
 
-Figure 44<!--abb:mass-was-fehlt--> shows on the left the top of the sketch palette. In the line **Status** is the small field with the number 4, framed in orange. On the right stands the open list. The sketch has an arc and an ellipse that still lack dimensions. The list names four entries: Radius free, Arc length free, Major radius free and Minor radius free.
+Figure 47<!--abb:mass-was-fehlt--> shows on the left the top of the sketch palette. In the line **Status** is the small field with the number 4, framed in orange. On the right stands the open list. The sketch has an arc and an ellipse that still lack dimensions. The list names four entries: Radius free, Arc length free, Major radius free and Minor radius free.
 
 ![The field with the number of open items (left) and the opened list “What is still missing” (right)](bilder/mass-was-fehlt.png)
 
@@ -1835,7 +1917,7 @@ A **contradiction** arises when two requirements cannot hold at the same time. A
 **A dimension that contradicts the sketch**
 
 1. In a value field you type a value that contradicts the sketch. The palette shows **Over-defined**.
-2. You press **Enter**. The message **Dimension contradicts the sketch** opens (see Figure 45<!--abb:mass-widerspruch-->).
+2. You press **Enter**. The message **Dimension contradicts the sketch** opens (see Figure 48<!--abb:mass-widerspruch-->).
 3. The message names the dimension and the dimensions and constraints involved, for example “Contradicts: …”. It has two buttons:
    - **Add as reference dimension:** The sketch only displays the measured value, in brackets. The dimension fixes nothing (see section 5.4).
    - **Cancel:** The sketch stays as it is.
@@ -1849,7 +1931,7 @@ You can also press **Esc** instead. Then the old value comes back and no message
 An example: both end points of a sloping line are fixed with **Fix**. You want to make the line horizontal with **Horizontal**. This does not work, because the end points must not move.
 
 1. You choose **Horizontal** and click the line.
-2. The message **Constraint not applied** opens (see Figure 46<!--abb:skizze-abhaengigkeit-abgelehnt-->).
+2. The message **Constraint not applied** opens (see Figure 49<!--abb:skizze-abhaengigkeit-abgelehnt-->).
 3. The message names the constraints involved, here the two fixings of the same line. It appears once, with “(2×)” after it: “Fixed: Line 1 (2×)”. It has the button **Close**. The sketch stays as it was.
 
 ![A constraint that contradicts the sketch is not applied, and the ones involved are named](bilder/skizze-abhaengigkeit-abgelehnt.png)
@@ -1887,26 +1969,26 @@ For most refusals the reason stands after “This change is not possible:”. Th
 
 A row of lines that closes into a ring is a **closed area**. A circle is one too. From such an area you make a body with **Extrude** (see section 9.2).
 
-**Regions:** Where curves cross or touch, they split the area at those points into separate **regions**. Each region can be extruded on its own. An example: a circle that cuts a side of a rectangle divides the drawing into three regions (see Figure 47<!--abb:mass-bereiche-->). In the program and in the other chapters a region is called an **area**.
+**Regions:** Where curves cross or touch, they split the area at those points into separate **regions**. Each region can be extruded on its own. An example: a circle that cuts a side of a rectangle divides the drawing into three regions (see Figure 50<!--abb:mass-bereiche-->). In the program and in the other chapters a region is called an **area**.
 
 ![Closed, fully defined regions: inner band on the left, full fill on the right](bilder/mass-bereiche.png)
 
 HalfCube highlights closed areas in the sketch:
 
-- An area whose outline is **fully defined** gets the colour of the defined state, green at the start.
+- An area whose outline is **fully defined** gets the colour of the defined state, green at the start (blue in the light colour theme **Colour-safe**, see section 15.11).
 - A closed area in which something can still move gets the same highlight in the tone of the under-defined lines (muted red). It can still be extruded.
 - An open chain of lines gets no highlight.
 - Holes: a hole is the outline of the area inside it, and that area is a region of its own. A hole that is still movable does not take the highlight away from the area outside.
-- Arcs, polygons, slots, ellipses, splines, conics and the letters of a text make regions too. A letter is a region, a hole in it (like in the “o”) is another one. A line that runs through a letter splits it. Construction lines and centre lines make no regions (see section 4.28). You do not see the highlight under the pointer in the open sketch but in the finished sketch (see section 12.4 and Figure 48<!--abb:skizze-text-bereiche-->).
+- Arcs, polygons, slots, ellipses, splines, conics and the letters of a text make regions too. A letter is a region, a hole in it (like in the “o”) is another one. A line that runs through a letter splits it. Construction lines and centre lines make no regions (see section 4.28). You do not see the highlight under the pointer in the open sketch but in the finished sketch (see section 12.4 and Figure 51<!--abb:skizze-text-bereiche-->).
 
 ![A text as areas (finished sketch, seen from above): the pointer stands on the “o”, its ring is highlighted, the hole in it is an area of its own](bilder/skizze-text-bereiche.png)
 
-What the highlight shows and which colour it has, you set in the settings, in the tab **Sketch** (see section 15.9). The settings apply to sketching as soon as a sketch is open.
+What the highlight shows and which colour it has, you set in the settings, in the tab **Sketch** (see section 15.11). The settings apply to sketching as soon as a sketch is open.
 
 | Setting | Choices | Default |
 |---|---|---|
 | **Highlight of closed areas** | **Inner band**: a narrow strip inside the outline. **Full area**: the whole area, filled in a restrained way. | Inner band |
-| **Colour for fully constrained** | **Green** or **Blue** | Green |
+| **Colour for fully constrained** | **Green** or **Blue** | Green; blue in the light colour theme **Colour-safe** |
 
 A region in a visible sketch can also be chosen outside the command **Extrude** (see section 12.4). In the command **Extrude** it is called, for example, “Area 1 · Sketch2”. That is the number of the region and the name of the sketch.
 
@@ -1927,7 +2009,7 @@ A number such as “40 mm” is not a formula. HalfCube then stores only the num
 - In the value field of a dimension and in the dialog **Extrude**, the field shows the result in small type behind the formula, for example “= 20 mm”.
 - If the text is not a valid formula, the field turns red. A message under the field names the reason. Enter does nothing until the formula is right. An example of an unfinished formula is “d0 / ”: the message says “The formula is incomplete: a value is missing.”
 
-Figure 49<!--abb:mass-formel--> shows both side by side: on the left the formula “d0 / 2” with its result, on the right the unfinished formula “d0 / ” with its message.
+Figure 52<!--abb:mass-formel--> shows both side by side: on the left the formula “d0 / 2” with its result, on the right the unfinished formula “d0 / ” with its message.
 
 ![Left the formula d0 / 2 with the result “= 20 mm”, right an unfinished formula with its message](bilder/mass-formel.png)
 
@@ -2032,7 +2114,7 @@ You do not have to redraw a finished sketch when something changes. You round co
 
 **Your goal:** You are looking for the tool that changes your sketch the way you need.
 
-The tools are in the tab **Sketch**, in the group **Modify**. Three have a button of their own: **Fillet**, **Trim** and **Offset**. All others are in the **group menu**. Click the group name **Modify** with the small arrow (see Figure 50<!--abb:skizze-aendern-menue-->).
+The tools are in the tab **Sketch**, in the group **Modify**. Three have a button of their own: **Fillet**, **Trim** and **Offset**. All others are in the **group menu**. Click the group name **Modify** with the small arrow (see Figure 53<!--abb:skizze-aendern-menue-->).
 
 ![The menu of the group “Modify” in the tab “Sketch”](bilder/skizze-aendern-menue.png)
 
@@ -2090,7 +2172,7 @@ If an extrusion has used an area of this sketch, it can fail after the change. T
 **Your goal:** A piece of a curve should go, for example the end of a line that sticks out over another one.
 
 1. Switch on **Trim** (group **Modify**).
-2. Point at a piece of a curve. The piece that would go is dashed in red, and there is a gap in the curve (see Figure 51<!--abb:skizze-stutzen-->).
+2. Point at a piece of a curve. The piece that would go is dashed in red, and there is a gap in the curve (see Figure 54<!--abb:skizze-stutzen-->).
 3. Click. The piece disappears and the curve ends at the cut.
 4. The tool stays on. Click the next piece, or press Esc.
 
@@ -2133,7 +2215,7 @@ A click on a refused place opens the message **Trim not possible**.
 **Your goal:** A line, an arc or an elliptical arc should reach the next curve.
 
 1. Switch on **Extend** (menu of the group **Modify**).
-2. Point at the end that should get longer. The end nearer to the pointer counts. The preview shows the stretch up to the next curve and marks the point where the end lands (see Figure 52<!--abb:skizze-dehnen-->).
+2. Point at the end that should get longer. The end nearer to the pointer counts. The preview shows the stretch up to the next curve and marks the point where the end lands (see Figure 55<!--abb:skizze-dehnen-->).
 3. Click. The curve gets longer. Its new end lies on the curve it meets and is tied to it.
 4. The tool stays on. Click the next end, or press Esc.
 
@@ -2154,7 +2236,7 @@ The tool refuses projected edges, text and copies of a pattern like Trim. A clic
 **Your goal:** A curve should fall apart at its cuts into pieces of their own. You can then dimension, select and delete the pieces one by one.
 
 1. Switch on **Break** (menu of the group **Modify**).
-2. Point at a curve. The piece between the two cuts is marked, with small marks at its ends (see Figure 53<!--abb:skizze-unterbrechen-->).
+2. Point at a curve. The piece between the two cuts is marked, with small marks at its ends (see Figure 56<!--abb:skizze-unterbrechen-->).
 3. Click. HalfCube divides the curve at all its cuts. Nothing goes.
 4. The tool stays on.
 
@@ -2170,7 +2252,7 @@ The pieces of a line stay in line (constraint **Collinear**). The pieces of an a
 2. Choose the corner. You have two ways:
    - Click the point where two curves end.
    - Or click the two curves of the corner one after the other. The place of your click says which side of the curve stays.
-3. A preview shows the arc. The field **Corner radius** stands at it and starts at 10 mm. Type the radius. Your input replaces the start value (see Figure 54<!--abb:skizze-abrunden-->).
+3. A preview shows the arc. The field **Corner radius** stands at it and starts at 10 mm. Type the radius. Your input replaces the start value (see Figure 57<!--abb:skizze-abrunden-->).
 4. If you want several corners, click them too. A click on a chosen corner takes it out again. All chosen corners get the same radius.
 5. Press Enter, or click into empty space. HalfCube makes a fillet at all chosen corners.
 
@@ -2221,7 +2303,7 @@ The steps they share:
 
 ![Chamfer with two distances: The first (1) and the second distance (2)](bilder/skizze-fase-zwei-abstaende.png)
 
-Figure 55<!--abb:skizze-fase-gleich--> to Figure 57<!--abb:skizze-fase-zwei-abstaende--> show the three kinds at the same corner. The fields stand at the legs of the triangle the chamfer cuts off. The angle stands at the end of the first leg.
+Figure 58<!--abb:skizze-fase-gleich--> to Figure 60<!--abb:skizze-fase-zwei-abstaende--> show the three kinds at the same corner. The fields stand at the legs of the triangle the chamfer cuts off. The angle stands at the end of the first leg.
 
 **What is made and what happens to dimensions:**
 
@@ -2246,7 +2328,7 @@ The message after a click is called **Chamfer not possible**. A corner that is n
 
 1. Switch on **Blend curve** (menu of the group **Modify**).
 2. Click the first curve near the end that is to be joined. If the other end is meant, click nearer to that. The end your click is nearer to is marked.
-3. Move the pointer to the second curve. The preview already shows the blend curve (see Figure 58<!--abb:skizze-verschmelzkurve-->).
+3. Move the pointer to the second curve. The preview already shows the blend curve (see Figure 61<!--abb:skizze-verschmelzkurve-->).
 4. Click the second curve near its end. The curve is made at once.
 
 ![Blend curve: The first end (1) is chosen, the second (2) is under the pointer. The preview shows the curve](bilder/skizze-verschmelzkurve.png)
@@ -2274,7 +2356,7 @@ The message after the click is called **Blend curve not possible**. Esc and righ
 **Your goal:** You want a copy of a curve or a chain at a fixed distance, for example a wall round an outline.
 
 1. Switch on **Offset** (group **Modify**).
-2. Point at a curve. The whole chain that hangs on it lights up. Click the curve (see Figure 59<!--abb:skizze-versatz-->).
+2. Point at a curve. The whole chain that hangs on it lights up. Click the curve (see Figure 62<!--abb:skizze-versatz-->).
 3. Move the pointer to the side where the copy should lie. The field **Distance** stands at the geometry and starts at 10 mm. The copy follows the pointer.
 4. Type the distance. Your input replaces the start value. The copy follows while you type.
 5. Press Enter, or click. HalfCube makes the copy.
@@ -2315,7 +2397,7 @@ Text, projected arcs and copies of a pattern cannot be offset. The click on them
 1. First choose what should change. These can be points, curves, text and whole patterns. Choose beforehand in selecting (see section 4.13). Or start the tool and click the elements. A second click takes an element out again. A click into empty space ends the choice.
 2. Switch on **Move / Copy** (menu of the group **Modify**). A selection made beforehand stays.
 3. Click the base point. You move and turn from it.
-4. Point out the shift with the mouse, or type values (see Figure 60<!--abb:skizze-verschieben-->). With **Tab** you change between the fields.
+4. Point out the shift with the mouse, or type values (see Figure 63<!--abb:skizze-verschieben-->). With **Tab** you change between the fields.
 5. Click, or press Enter.
 
 ![Move with copy: Shift (1), direction (2) and turn (3). The checkbox “Make a copy” is ticked](bilder/skizze-verschieben.png)
@@ -2363,7 +2445,7 @@ A wrong value in the field, for example a length of 0 or a text, stands in red a
 1. Choose what should be scaled, as with moving (section 6.9).
 2. Switch on **Scale** (menu of the group **Modify**).
 3. Click the base point. It stays in its place.
-4. Point out the factor with the mouse, or type it (see Figure 61<!--abb:skizze-skalieren-->).
+4. Point out the factor with the mouse, or type it (see Figure 64<!--abb:skizze-skalieren-->).
 5. Click, or press Enter.
 
 ![Scale: The base point (1) stays, the factor (2) is typed](bilder/skizze-skalieren.png)
@@ -2397,7 +2479,7 @@ You know the pattern from section 4.27: sources, places and copies.
 
 1. Switch on **Edit pattern** (menu of the group **Modify**). If you have selected an element of a pattern beforehand, it opens at once.
 2. Click an element of the pattern: a source or a copy.
-3. The pattern opens with the same fields as when you drew it, filled with the current values (see Figure 62<!--abb:skizze-anordnung-bearbeiten-->). If a value holds a formula, you see it as text.
+3. The pattern opens with the same fields as when you drew it, filled with the current values (see Figure 65<!--abb:skizze-anordnung-bearbeiten-->). If a value holds a formula, you see it as text.
 4. Type new values. With **Tab** you change the field. The preview shows the copies with the new values.
 5. If you want to switch a place off or on, click its dot.
 6. Press Enter. The change is one step for undo.
@@ -2465,7 +2547,7 @@ The window lies over the program. It is **modal**: as long as it is open, the pr
 
 ## 7.2 How the window is built
 
-Figure 63<!--abb:parameter-aendern--> shows the window with an example.
+Figure 66<!--abb:parameter-aendern--> shows the window with an example.
 
 ![The window “Change parameters”: adding a parameter (1), the dimension “d0” of the sketch follows the parameter “width” (2), a favourite with its star (3)](bilder/parameter-aendern.png)
 
@@ -2576,7 +2658,7 @@ Model parameters are values that belong to a step: the dimensions of a sketch th
 
 - You change the **expression** as with a user parameter. Here too every change is one step for undo.
 - **Name**, **Comment**, star, copying and deleting exist only for user parameters.
-- A model value may also be a formula that uses a user parameter. In Figure 63<!--abb:parameter-aendern--> the dimension “d0” of “Sketch1” is the formula “width”.
+- A model value may also be a formula that uses a user parameter. In Figure 66<!--abb:parameter-aendern--> the dimension “d0” of “Sketch1” is the formula “width”.
 
 **If a sketch is open:** The sketch is yours until you finish it. Its dimensions can only be read in the window. The field **Expression** is then grey. If you point at it, the hint says: “The sketch is open: change the dimension in the sketch.” The message line says: “A sketch is open. Change its dimensions in the sketch, or finish it first.” You can make and change user parameters while a sketch is open too.
 
@@ -2625,7 +2707,7 @@ There are two ways. Both lead to the same result.
 
 You can cancel the choice at any time: press **Esc** or right-click into the view. A plain click on a face never starts a sketch unless you clicked **Sketch** before.
 
-After that the sketch opens like any other. The view turns to the face, the sketch palette appears and the tools of the tab **Sketch** are ready. At the top left of the view a badge shows where you are working: the name of the sketch and “on face of Body1”. Figure 64<!--abb:flaeche-skizze--> shows a sketch on the top of a plate. The edges of the face are already there (mark 1). The badge names the face (mark 2).
+After that the sketch opens like any other. The view turns to the face, the sketch palette appears and the tools of the tab **Sketch** are ready. At the top left of the view a badge shows where you are working: the name of the sketch and “on face of Body1”. Figure 67<!--abb:flaeche-skizze--> shows a sketch on the top of a plate. The edges of the face are already there (mark 1). The badge names the face (mark 2).
 
 ![A sketch on the top face: the edges of the face are already there](bilder/flaeche-skizze.png)
 
@@ -2717,7 +2799,7 @@ This works for **every** sketch, not only as a repair:
 
 1. First finish an open sketch, and confirm or cancel a running command such as extruding.
 2. Right-click the sketch, in the browser or in the timeline. With the keyboard, go to the sketch with the arrow keys and press the menu key or **Shift + F10**.
-3. Choose **Choose sketch plane again**. Figure 65<!--abb:flaeche-neu-waehlen--> shows the menu.
+3. Choose **Choose sketch plane again**. Figure 68<!--abb:flaeche-neu-waehlen--> shows the menu.
 4. A hint above the view now says “Choose a new face for Sketch2”. Click an origin plane or a flat body face. You can also click the plane in the browser.
 
 ![Choosing the plane of an existing sketch again](bilder/flaeche-neu-waehlen.png)
@@ -2753,7 +2835,7 @@ An earlier step removed the face or cut it into several pieces. Then:
 - The message at the step says which of the two cases it is. If the face is **gone**, it reads “The face, edge or corner this step refers to no longer exists at this point of the timeline because an earlier step removed it. …”. If it is **split**, it reads “An earlier step cut the chosen face, edge or corner into several pieces, so it is not clear which one is meant. …”.
 - Sometimes exactly one piece of a split face is left. The sketch then carries on working on that piece. If several pieces are left, you decide which one is meant.
 
-Figure 66<!--abb:flaeche-fehlt--> shows such a sketch in the timeline. The status bar counts it (“1 problem in the timeline”). If you point at the step in the timeline or in the browser, the reason appears in the hint text.
+Figure 69<!--abb:flaeche-fehlt--> shows such a sketch in the timeline. The status bar counts it (“1 problem in the timeline”). If you point at the step in the timeline or in the browser, the reason appears in the hint text.
 
 ![A sketch whose face was lost is marked](bilder/flaeche-fehlt.png)
 
@@ -2785,7 +2867,7 @@ You see warnings in the browser as a warning triangle next to the sketch. It has
 
 In section 8.3 the border edges of the face the sketch lies on appear by themselves. With the tools **Project** and **Intersect** you bring **any** part of a body into the sketch, also on an origin plane.
 
-The tools are in the tab **Sketch**, in the group menu of **Create**. You open the group menu with the small arrow under the group name (see section 3.3). They work only with the 3D view. Figure 67<!--abb:skizze-projizieren--> shows the tool **Project** with the tick box **Whole body**.
+The tools are in the tab **Sketch**, in the group menu of **Create**. You open the group menu with the small arrow under the group name (see section 3.3). They work only with the 3D view. Figure 70<!--abb:skizze-projizieren--> shows the tool **Project** with the tick box **Whole body**.
 
 ![A sketch with projected edges of a body and the tick box “Whole body”](bilder/skizze-projizieren.png)
 
@@ -2831,7 +2913,7 @@ The hint reads: “Intersect: click a face or an edge of a body that cuts the sk
 You can turn projected geometry into your own. It then no longer follows the body.
 
 1. Select the projected geometry with the tool **Select**.
-2. A small card with the button **Break link** appears under the hint line (see Figure 68<!--abb:skizze-verknuepfung-loesen-->).
+2. A small card with the button **Break link** appears under the hint line (see Figure 71<!--abb:skizze-verknuepfung-loesen-->).
 3. Click it.
 
 After that the geometry is yours. It stays where it is and is **fixed**. Constraints that referred to it now refer to the copy. If you selected geometry from several sources, everything is **one** undo step.
@@ -2867,7 +2949,7 @@ You can extrude two kinds of shapes:
 - an **area of a sketch**: a closed region in a sketch, for example the inside of a rectangle. The program calls it “Area 1 · Sketch1” (see section 8.2).
 - a **flat face of a body**. The program calls it “Face · Body1”. This is how you make a body thicker or put something on top of it.
 
-All settings are in a small window at the top left of the view, the **Extrude** dialog. Figure 69<!--abb:koerper-dialog--> shows it with all its fields. The marks show the order from top to bottom: 1 profile, 2 direction, 3 distance, 4 result, 5 OK. At mark 4 **Join** is chosen, so the row for the target body stands below it (see section 9.15). Here an area of a sketch is extruded, so the first field is called **Profile**. For a body face it is called **Face** (see section 9.2).
+All settings are in a small window at the top left of the view, the **Extrude** dialog. Figure 72<!--abb:koerper-dialog--> shows it with all its fields. The marks show the order from top to bottom: 1 profile, 2 direction, 3 distance, 4 result, 5 OK. At mark 4 **Join** is chosen, so the row for the target body stands below it (see section 9.15). Here an area of a sketch is extruded, so the first field is called **Profile**. For a body face it is called **Face** (see section 9.2).
 
 ![The “Extrude” dialog and its fields](bilder/koerper-dialog.png)
 
@@ -3064,7 +3146,7 @@ An extrusion starts from a **body face** or from an **area of a sketch**. If an 
 **How to choose again:**
 
 1. Double-click the red step in the timeline. You can also double-click the red body row in the browser. It opens the step that failed on that body. The other way, through the menu, is described in the next paragraphs.
-2. The dialog **Extrude** opens. The field **Face** is red, for an area of a sketch the field **Profile**. It shows a broken link. For a lost face it says **Reference lost**, for a split face for example **Ambiguous: 2 pieces** (see Figure 70<!--abb:koerper-bezug-zustaende-->). Next to it is the button **Choose again**. If you point at the field, the hint text names the reason, for example “The face “End face of Extrude1” no longer exists at this point of the timeline. HalfCube does not look for a replacement by itself.”
+2. The dialog **Extrude** opens. The field **Face** is red, for an area of a sketch the field **Profile**. It shows a broken link. For a lost face it says **Reference lost**, for a split face for example **Ambiguous: 2 pieces** (see Figure 73<!--abb:koerper-bezug-zustaende-->). Next to it is the button **Choose again**. If you point at the field, the hint text names the reason, for example “The face “End face of Extrude1” no longer exists at this point of the timeline. HalfCube does not look for a replacement by itself.”
 3. Under the dialog there is a box with the headline “No preview possible” and the code `HC-EXTRUDE-REFERENCE_LOST` or `HC-EXTRUDE-REFERENCE_AMBIGUOUS`. Under **Show details** the reason follows, for example “The face “End face of Extrude1” no longer exists”. For a split face it reads “… is cut into 2 pieces”. Further down you find the stored name of the face and, for a split face, the names of the pieces.
 4. For a split face, the pieces are highlighted in the view, like a selection. The highlight chooses nothing.
 5. In the view, click the face that is meant: for a split face one of the pieces, otherwise another flat face. It must belong to a body that an earlier step made. For an area, you click an area of the sketch. You can click **Choose again** first. The field is then empty and says “Choose in the view”. Under it says “Click the new face in the view.” **OK** stays off until you have chosen something.
@@ -3074,7 +3156,7 @@ An extrusion starts from a **body face** or from an **area of a sketch**. If an 
 
 With **Cancel** or Esc nothing changes. The step stays red.
 
-**The entry “Choose again” in the menu.** You can also start the choice directly: right-click the red step in the timeline or the red body row in the browser. With the keyboard, go to the step and press the menu key or **Shift + F10**. At the top of the menu is **Choose again**, set apart from **Rename** by a line (see Figure 71<!--abb:koerper-schritt-menue-neu-waehlen-->). The entry opens the dialog of the step straight in the state of choosing: the broken field is empty and waits for your click in the view, and **OK** is off. On a body row it acts on the step that failed on that body, just like the double-click.
+**The entry “Choose again” in the menu.** You can also start the choice directly: right-click the red step in the timeline or the red body row in the browser. With the keyboard, go to the step and press the menu key or **Shift + F10**. At the top of the menu is **Choose again**, set apart from **Rename** by a line (see Figure 74<!--abb:koerper-schritt-menue-neu-waehlen-->). The entry opens the dialog of the step straight in the state of choosing: the broken field is empty and waits for your click in the view, and **OK** is off. On a body row it acts on the step that failed on that body, just like the double-click.
 
 ![The menu of a red step with “Choose again” at the top](bilder/koerper-schritt-menue-neu-waehlen.png)
 
@@ -3088,7 +3170,7 @@ The message at the failed step (see section 9.12) names both ways: “… Choose
 
 The **timeline** is at the bottom edge of the window. It remembers **every step** you make. Everything stays changeable. If a sketch changes, the bodies built on it are recalculated.
 
-Figure 72<!--abb:koerper-zeitleiste--> shows the timeline of a part with four steps. The first sketch is open and shows its steps. The minus that closes it again is framed.
+Figure 75<!--abb:koerper-zeitleiste--> shows the timeline of a part with four steps. The first sketch is open and shows its steps. The minus that closes it again is framed.
 
 ![The timeline with an open sketch](bilder/koerper-zeitleiste.png)
 
@@ -3149,7 +3231,7 @@ This works in the **timeline** and in the **browser**. Every action is **one** s
 
 The menu of a **sketch** has **Choose sketch plane again** above these entries (see section 8.5). The menu of a **body row** in the browser has **Transparency** (see section 9.13) and below it **Rename**, **Suppress the step that makes it** (or **Stop suppressing its step**) and **Delete**. The marker belongs to the timeline, so its entries are missing on a body.
 
-**The lines in the menu:** A line separates the entries for editing from what stands above them. In the menu of a sketch it comes after **Choose sketch plane again** (see Figure 73<!--abb:koerper-schritt-menue-skizze-->), in the menu of a body row after **Transparency**. There is also a line before **Suppress** and before **Delete**, and a line separates **Choose again** from **Rename**.
+**The lines in the menu:** A line separates the entries for editing from what stands above them. In the menu of a sketch it comes after **Choose sketch plane again** (see Figure 76<!--abb:koerper-schritt-menue-skizze-->), in the menu of a body row after **Transparency**. There is also a line before **Suppress** and before **Delete**, and a line separates **Choose again** from **Rename**.
 
 ![The menu of a sketch in the browser: a line separates “Choose sketch plane again” from the editing entries](bilder/koerper-schritt-menue-skizze.png)
 
@@ -3165,7 +3247,7 @@ A good name helps you read the timeline, for example “Floor plan” instead of
 
 While a dialog such as **Extrude** is running, the field does not open, not even with **F2**. The status bar names the reason: “Confirm or cancel the running step first.” While a sketch is open, renaming still works.
 
-The name has to follow these rules. While you type, a red box next to the field shows what is wrong, and the field gets a red frame (see Figure 74<!--abb:koerper-umbenennen-fehler-->). These are the rules and messages:
+The name has to follow these rules. While you type, a red box next to the field shows what is wrong, and the field gets a red frame (see Figure 77<!--abb:koerper-umbenennen-fehler-->). These are the rules and messages:
 
 | Rule | Message |
 |---|---|
@@ -3186,7 +3268,7 @@ The names of the steps are unique, whether sketch or extrusion. Upper and lower 
 
 While a sketch is open or a dialog is running, the question does not appear at all. The status bar names the reason instead (see “When an action is not possible or does not work” further down).
 
-The headline of the question names the step and, if some build on it, their number, for example “Delete “Sketch1” and 3 steps that depend on it?” or, for exactly one, “Delete “Sketch1” and 1 step that depends on it?”. For a body it reads “Delete the body “Body2”?”. Below it, as far as they apply (see Figure 75<!--abb:koerper-loeschen-rueckfrage-->):
+The headline of the question names the step and, if some build on it, their number, for example “Delete “Sketch1” and 3 steps that depend on it?” or, for exactly one, “Delete “Sketch1” and 1 step that depends on it?”. For a body it reads “Delete the body “Body2”?”. Below it, as far as they apply (see Figure 78<!--abb:koerper-loeschen-rueckfrage-->):
 
 - “These steps build on it and are deleted with it:” with the list of the steps.
 - “These bodies are only made by the deleted steps and disappear:”
@@ -3223,7 +3305,7 @@ What then holds:
 
 The **rollback marker** is a thin vertical bar with a small head in the timeline. As long as you have not rolled anything back, it stands at the very end. Steps **before** the marker are calculated. Steps **behind** it are not. That way you see the part as it was after an earlier step.
 
-Figure 76<!--abb:koerper-zeitleiste-marke--> shows a timeline with suppressed steps and the marker. The numbers in the picture: 1 a suppressed step, 2 the step that follows it, 3 the rollback marker, 4 a step behind the marker, 5 the position.
+Figure 79<!--abb:koerper-zeitleiste-marke--> shows a timeline with suppressed steps and the marker. The numbers in the picture: 1 a suppressed step, 2 the step that follows it, 3 the rollback marker, 4 a step behind the marker, 5 the position.
 
 ![The timeline with a suppressed step, the step that follows it, and the rollback marker](bilder/koerper-zeitleiste-marke.png)
 
@@ -3261,7 +3343,7 @@ While a sketch is open or a dialog such as **Extrude** is running, HalfCube does
 - **Del** asks nothing and deletes nothing. The status bar names the reason, for example “Finish the open sketch first.” or “Confirm or cancel the running step first.”
 - The **rollback marker** cannot be dragged and cannot be moved with the arrow keys, Home or End. The mouse pointer shows a prohibition sign there. The hint text at the marker names the reason. An attempt to move it shows the reason in the status bar too.
 
-Figure 77<!--abb:koerper-aktion-nicht-moeglich--> shows this with a sketch open. The hint text at the marker and the status bar name the same reason. The prohibition sign next to the marker is the mouse pointer.
+Figure 80<!--abb:koerper-aktion-nicht-moeglich--> shows this with a sketch open. The hint text at the marker and the status bar name the same reason. The prohibition sign next to the marker is the mouse pointer.
 
 ![With a sketch open the status bar gives the reason, the marker shows the not-allowed sign and its hint](bilder/koerper-aktion-nicht-moeglich.png)
 
@@ -3275,7 +3357,7 @@ Sometimes a step cannot be calculated. This happens, for example, when you chang
 
 **How you see it:**
 
-- **In the timeline:** The symbol of the step is **red**, and a **red dot** sits at its corner. An extrusion also carries a **red frame**. Figure 66<!--abb:flaeche-fehlt--> in section 8.6 shows a marked sketch. If you point at the step with the mouse, the reason appears in the hint text. You also find it in the browser and in the status bar.
+- **In the timeline:** The symbol of the step is **red**, and a **red dot** sits at its corner. An extrusion also carries a **red frame**. Figure 69<!--abb:flaeche-fehlt--> in section 8.6 shows a marked sketch. If you point at the step with the mouse, the reason appears in the hint text. You also find it in the browser and in the status bar.
 - **In the browser:** A **red warning triangle** stands beside the row. If you point at it, the **reason** appears there. If the step builds on another failed step, the cause follows, for example “Cause: Extrude1”. That is the step you have to repair first.
 - **In the status bar:** At the bottom it says in red how many steps are affected, for example “1 problem in the timeline” or “2 problems in the timeline”. A click on it opens a list of all affected steps with reason, code and details.
 
@@ -3307,7 +3389,7 @@ Once you have removed the reason, HalfCube recalculates all steps. The mark disa
 **Your goal:** You want to look through a body, for example to check something behind it or inside it.
 
 1. **Right-click** the body, in the view (on the body, a face or an edge) or in the browser (on the row of the body or of the component).
-2. A small menu opens with the entry **Transparency** and the current value. Beside it stands the block with the slider (see Figure 78<!--abb:koerper-durchsichtig-->).
+2. A small menu opens with the entry **Transparency** and the current value. Beside it stands the block with the slider (see Figure 81<!--abb:koerper-durchsichtig-->).
 3. Drag the **slider**. The view shows the body at once as transparent as you set it. Or click a **quick step**: **0 %**, **25 %**, **50 %** or **75 %**.
 4. Take the value by closing the menu: with **Enter**, with a click beside it or with a quick step.
 
@@ -3349,7 +3431,7 @@ If no body is see-through, the entry is grey. The hint text then says “No body
 
 **Extrude** alone does not get you far. HalfCube can make and change bodies in many ways. This section shows what there is and where to find it.
 
-In the tab **Body**, the group **Create** has four buttons: **Sketch**, **Extrude**, **Revolve** and **Hole**. All other functions are in the **group menu**. That is the small arrow under the group name (see section 3.3). Figure 79<!--abb:erstellen-menue--> shows the opened menu.
+In the tab **Body**, the group **Create** has four buttons: **Sketch**, **Extrude**, **Revolve** and **Hole**. All other functions are in the **group menu**. That is the small arrow under the group name (see section 3.3). Figure 82<!--abb:erstellen-menue--> shows the opened menu.
 
 ![The menu of the group “Create” with the other functions](bilder/erstellen-menue.png)
 
@@ -3410,7 +3492,7 @@ The row **Result** has up to four choices:
 | **Cut** | The part is taken away from **one or more** chosen bodies, like a milling tool. |
 | **Intersect** | Of the chosen bodies only what lies in the part is left. |
 
-With **Join**, **Cut** and **Intersect** you choose below the bodies the part works on. In this manual they are called the **target body**. The row is called **Body to join to** with **Join** and **Bodies it acts on** with **Cut** and **Intersect**. Figure 80<!--abb:dialog-ergebnis--> shows the row **Result** with **Join** and below it the row **Body to join to**. You click the body in the view or in the browser. With **Cut** and **Intersect** further clicks add more bodies. A click on a chosen body takes it out again. Without a chosen body **OK** is off.
+With **Join**, **Cut** and **Intersect** you choose below the bodies the part works on. In this manual they are called the **target body**. The row is called **Body to join to** with **Join** and **Bodies it acts on** with **Cut** and **Intersect**. Figure 83<!--abb:dialog-ergebnis--> shows the row **Result** with **Join** and below it the row **Body to join to**. You click the body in the view or in the browser. With **Cut** and **Intersect** further clicks add more bodies. A click on a chosen body takes it out again. Without a chosen body **OK** is off.
 
 These functions have the row **Result**: **Extrude**, **Revolve**, **Sweep**, **Loft**, **Box**, **Cylinder**, **Sphere**, **Torus**, **Coil**, **Pipe**, **Pattern**, **Mirror** and **Thicken**. **Hole** and **Thread** always cut into a body. **Rib** and **Web** are always merged with the body.
 
@@ -3437,7 +3519,7 @@ Besides the fields from sections 9.1 to 9.5, the **Extrude** dialog has these op
 
 With **Up to object** you click the target in the view. As long as it is missing, the dialog says: “Choose the plane or face to extrude up to.”
 
-Figure 81<!--abb:dialog-extrudieren-zwei-seiten--> shows **Two sides** with two distances and two tapers.
+Figure 84<!--abb:dialog-extrudieren-zwei-seiten--> shows **Two sides** with two distances and two tapers.
 
 ![Extrude with “Two sides” and taper](bilder/dialog-extrudieren-zwei-seiten.png)
 
@@ -3465,7 +3547,7 @@ How to revolve:
 6. Choose in **Result** what the part becomes (see section 9.15).
 7. Click **OK**.
 
-Figure 82<!--abb:dialog-drehen--> shows the **Revolve** dialog.
+Figure 85<!--abb:dialog-drehen--> shows the **Revolve** dialog.
 
 ![The “Revolve” dialog with areas, axis and angle](bilder/dialog-drehen.png)
 
@@ -3498,7 +3580,7 @@ How to drill:
 5. Set the size, the **End** and the other fields (see the table).
 6. Click **OK**.
 
-Figure 83<!--abb:dialog-bohrung--> shows the **Hole** dialog.
+Figure 86<!--abb:dialog-bohrung--> shows the **Hole** dialog.
 
 ![The “Hole” dialog with placement, type and end](bilder/dialog-bohrung.png)
 
@@ -3529,7 +3611,7 @@ With **Sweep**, HalfCube pulls closed areas of a sketch along a **path**. The pa
 5. Set the fields (see the table).
 6. Choose in **Result** what the part becomes and click **OK**.
 
-Figure 84<!--abb:dialog-entlang-pfad--> shows the **Sweep** dialog.
+Figure 87<!--abb:dialog-entlang-pfad--> shows the **Sweep** dialog.
 
 ![The “Sweep” dialog with areas and path](bilder/dialog-entlang-pfad.png)
 
@@ -3552,7 +3634,7 @@ A **Loft** lays a body through several **sections** one after the other. A secti
 3. Click the sections **in order**. The order is shown in the dialog. You must choose at least two.
 4. Set the fields (see the table) and click **OK**.
 
-Figure 85<!--abb:dialog-erhebung--> shows the **Loft** dialog.
+Figure 88<!--abb:dialog-erhebung--> shows the **Loft** dialog.
 
 ![The “Loft” dialog with sections and guide](bilder/dialog-erhebung.png)
 
@@ -3576,7 +3658,7 @@ These four functions put a **basic body** on a **plane**. You do not have to dra
 3. Set the sizes. They all start at **10 mm**.
 4. Choose in **Result** what the body becomes and click **OK**.
 
-Figure 86<!--abb:dialog-quader--> shows the **Box** dialog.
+Figure 89<!--abb:dialog-quader--> shows the **Box** dialog.
 
 ![The “Box” dialog with plane, centre and sizes](bilder/dialog-quader.png)
 
@@ -3603,7 +3685,7 @@ A **Coil** is a wire that runs from a plane about an axis. The **Diameter** coun
 4. Choose the **Cross-section** and the **Wire size**.
 5. Choose in **Result** what the part becomes and click **OK**.
 
-Figure 87<!--abb:dialog-spirale--> shows the **Coil** dialog.
+Figure 90<!--abb:dialog-spirale--> shows the **Coil** dialog.
 
 ![The “Coil” dialog with type and cross-section](bilder/dialog-spirale.png)
 
@@ -3642,7 +3724,7 @@ A **Pipe** pulls a cross-section along a **path**. The path consists of curves o
 5. If needed, tick **Hollow** in the row **Inside**. The row **Wall thickness** then appears.
 6. Choose in **Result** what the part becomes and click **OK**.
 
-Figure 88<!--abb:dialog-leitung--> shows the **Pipe** dialog.
+Figure 91<!--abb:dialog-leitung--> shows the **Pipe** dialog.
 
 ![The “Pipe” dialog with path, cross-section and wall thickness](bilder/dialog-leitung.png)
 
@@ -3660,7 +3742,7 @@ A pipe uses no sketch areas. That is why it hides no sketch.
 4. Choose the direction, the axis or the path and set the **Count** and the spacing or angle.
 5. Choose in **Result** what the copies become and click **OK**.
 
-Figure 89<!--abb:dialog-muster--> shows the **Pattern** dialog.
+Figure 92<!--abb:dialog-muster--> shows the **Pattern** dialog.
 
 ![The “Pattern” dialog with layout, count and spacing](bilder/dialog-muster.png)
 
@@ -3703,7 +3785,7 @@ If the pattern with these values no longer fits the model, **OK** is off. The di
 5. In **Result**: **New body** makes a body of its own from every mirror image. With **Join**, **Cut** or **Intersect** the mirror image works on the chosen target body (see section 9.15).
 6. Click **OK**.
 
-Figure 90<!--abb:dialog-spiegeln--> shows the **Mirror** dialog.
+Figure 93<!--abb:dialog-spiegeln--> shows the **Mirror** dialog.
 
 ![The “Mirror” dialog with bodies and mirror plane](bilder/dialog-spiegeln.png)
 
@@ -3723,7 +3805,7 @@ Messages: “That does not fit here. Choose an origin plane, a construction plan
 3. In the row **Body to join to**, choose the body the wall is put on.
 4. Set the fields (see the table) and click **OK**.
 
-Figure 91<!--abb:dialog-rippe--> shows the **Rib** dialog.
+Figure 94<!--abb:dialog-rippe--> shows the **Rib** dialog.
 
 ![The “Rib” dialog with curves, thickness and side](bilder/dialog-rippe.png)
 
@@ -3747,7 +3829,7 @@ With **Emboss**, HalfCube puts closed areas of a sketch (also text) onto chosen 
 5. Set the **Depth**. The start value is 10 mm.
 6. If needed, choose the **Direction** and click **OK**.
 
-Figure 92<!--abb:dialog-praegen--> shows the **Emboss** dialog.
+Figure 95<!--abb:dialog-praegen--> shows the **Emboss** dialog.
 
 ![The “Emboss” dialog with sketch areas and body faces](bilder/dialog-praegen.png)
 
@@ -3766,7 +3848,7 @@ A **Thread** lies on a **cylindrical face**. If the face is a pin, an **external
 5. In **Execution** tick **Modelled** if HalfCube should cut the thread turns into the body. Without the tick the thread is **cosmetic**.
 6. Click **OK**.
 
-Figure 93<!--abb:dialog-gewinde--> shows the **Thread** dialog.
+Figure 96<!--abb:dialog-gewinde--> shows the **Thread** dialog.
 
 ![The “Thread” dialog with size, execution and extent](bilder/dialog-gewinde.png)
 
@@ -3793,7 +3875,7 @@ Messages: “Enter the size of the thread, for example M10.” – “The offset
 4. Choose the **Side**: **Outside** (along the face normal, away from the face), **Inside** (against the normal, into the body) or **Both sides** (the **Total thickness**, half on each side).
 5. Choose in **Result** what the part becomes and click **OK**.
 
-Figure 94<!--abb:dialog-verdicken--> shows the **Thicken** dialog.
+Figure 97<!--abb:dialog-verdicken--> shows the **Thicken** dialog.
 
 ![The “Thicken” dialog with faces, thickness and side](bilder/dialog-verdicken.png)
 
@@ -3809,7 +3891,7 @@ Figure 94<!--abb:dialog-verdicken--> shows the **Thicken** dialog.
 
 **Your goal:** You need an auxiliary plane, axis, point or a coordinate system of your own, for example a plane at a height of 20 mm for a sketch, or a plane across a path.
 
-**Construction geometry** consists of planes, axes and points. They are **no bodies**. They serve as a **reference**: as a sketch plane, a mirror plane, an axis of revolution, a direction or path, or the plane of a basic body or a coil. A **coordinate system** joins an origin, three axes and three planes into one reference. You find all tools in the tab **Body**, group **Construct**. The button **Offset plane** is directly in the group. All other tools are in the group menu (see Figure 95<!--abb:konstruktion-menue-->). They are ordered like this: the planes first, then the axes, then the points, and last the **Coordinate system**.
+**Construction geometry** consists of planes, axes and points. They are **no bodies**. They serve as a **reference**: as a sketch plane, a mirror plane, an axis of revolution, a direction or path, or the plane of a basic body or a coil. A **coordinate system** joins an origin, three axes and three planes into one reference. You find all tools in the tab **Body**, group **Construct**. The button **Offset plane** is directly in the group. All other tools are in the group menu (see Figure 98<!--abb:konstruktion-menue-->). They are ordered like this: the planes first, then the axes, then the points, and last the **Coordinate system**.
 
 ![The group menu “Construct” with the other tools](bilder/konstruktion-menue.png)
 
@@ -3858,7 +3940,7 @@ All tools except the coordinate system work alike. Here is an offset plane as an
 
 1. In the tab **Body**, group **Construct**, click **Offset plane**.
 2. Click an origin plane, a construction plane or a flat body face in the view. A click on another plane switches to it.
-3. Type the **Distance**. The preview shows the new plane. The dialog first says “Computing the plane …” and then “The plane is computed. Click OK to create it.” (see Figure 96<!--abb:dialog-ebene-versetzt-->)
+3. Type the **Distance**. The preview shows the new plane. The dialog first says “Computing the plane …” and then “The plane is computed. Click OK to create it.” (see Figure 99<!--abb:dialog-ebene-versetzt-->)
 4. Click **OK**.
 
 ![The “Offset plane” dialog with plane and distance](bilder/dialog-ebene-versetzt.png)
@@ -3894,7 +3976,7 @@ This is how HalfCube reads the position:
 
 If two curves cross more than once, **Point through two curves** has several possible points. The same goes for **Point at curve and plane** when the curve meets the plane several times. You choose the point in the field **Crossing**.
 
-The field shows two arrows and a note like “3 of 10” (see Figure 97<!--abb:dialog-punkt-zwei-kurven-->). The left arrow is called “Previous crossing”, the right one “Next crossing”. Paging runs in a circle: after the last crossing comes the first again.
+The field shows two arrows and a note like “3 of 10” (see Figure 100<!--abb:dialog-punkt-zwei-kurven-->). The left arrow is called “Previous crossing”, the right one “Next crossing”. Paging runs in a circle: after the last crossing comes the first again.
 
 ![The “Point through two curves” dialog with the field “Crossing”](bilder/dialog-punkt-zwei-kurven.png)
 
@@ -3918,7 +4000,7 @@ A **coordinate system** is a reference of its own with an **origin**, three axes
 3. Click the references (see below).
 4. When the dialog says “The coordinate system is computed. Click OK to apply it.”, click **OK**.
 
-Figure 98<!--abb:dialog-koordinatensystem--> shows the dialog.
+Figure 101<!--abb:dialog-koordinatensystem--> shows the dialog.
 
 ![The “Coordinate system” dialog with origin and two axes](bilder/dialog-koordinatensystem.png)
 
@@ -3981,7 +4063,7 @@ Sometimes the references give no plane, axis or point. Then **OK** stays off, an
 
 HalfCube puts the numbers and lengths in the sentences itself, in the unit of your document.
 
-**A warning instead of a refusal:** With **Plane normal to curve**, the point can lie beyond the end of the curve. There is no perpendicular there. HalfCube builds the plane anyway, at the end point of the curve, square to it. It then does **not** pass through your point. A box under the dialog says so, but it blocks nothing: **OK** stays possible. The headline reads “Plane built with a note:” and says how far the point lies beyond the end, for example “36 mm”. Behind **Show details** is the rest. If you want the plane to pass through the point, choose a point beside the curve (see Figure 99<!--abb:dialog-ebene-warnung-->).
+**A warning instead of a refusal:** With **Plane normal to curve**, the point can lie beyond the end of the curve. There is no perpendicular there. HalfCube builds the plane anyway, at the end point of the curve, square to it. It then does **not** pass through your point. A box under the dialog says so, but it blocks nothing: **OK** stays possible. The headline reads “Plane built with a note:” and says how far the point lies beyond the end, for example “36 mm”. Behind **Show details** is the rest. If you want the plane to pass through the point, choose a point beside the curve (see Figure 102<!--abb:dialog-ebene-warnung-->).
 
 ![The box “Plane built with a note” under the dialog “Plane normal to curve”](bilder/dialog-ebene-warnung.png)
 
@@ -4021,7 +4103,7 @@ Every function calculates with the geometry kernel. Sometimes there is no valid 
 
 These tools are in the tab **Body**, in the group **Modify**. Four tools have a button of their own: **Press/Pull**, **Fillet**, **Chamfer** and **Shell**. All others are in the **group menu**. That is the small arrow under the name of the group (see section 3.3). The group ends with four entries for material and appearance. They are at the bottom of the menu and are no timeline steps (see chapter 14).
 
-Figure 100<!--abb:aendern-menue--> shows the four buttons of the group and the upper part of the opened group menu. The menu is longer than the window and continues downward: scroll in the menu with the mouse wheel. Its end, with the entries for material and appearance, is shown in Figure 158<!--abb:material-menue--> in chapter 14.
+Figure 103<!--abb:aendern-menue--> shows the four buttons of the group and the upper part of the opened group menu. The menu is longer than the window and continues downward: scroll in the menu with the mouse wheel. Its end, with the entries for material and appearance, is shown in Figure 163<!--abb:material-menue--> in chapter 14.
 
 ![The upper part of the group menu “Modify”](bilder/aendern-menue.png)
 
@@ -4100,7 +4182,7 @@ This is how you go on:
 4. Alternatively, with a flat face you drag the **arrow** in the view. The distance in the field follows the arrow.
 5. Click **OK**.
 
-Figure 101<!--abb:dialog-druecken-ziehen--> shows the dialog **Press/Pull**. The number 1 marks the drag arrow at the face.
+Figure 104<!--abb:dialog-druecken-ziehen--> shows the dialog **Press/Pull**. The number 1 marks the drag arrow at the face.
 
 ![The dialog “Press/Pull” with a face and a distance](bilder/dialog-druecken-ziehen.png)
 
@@ -4138,7 +4220,7 @@ This is how you round:
 5. If you want another radius at other edges, click **Add another set**. The new set is called **Set 2**. You choose its edges as above. **Remove set** takes a set away again.
 6. Click **OK**.
 
-Figure 102<!--abb:dialog-abrunden--> shows the dialog **Fillet** with one set, a chosen edge and the radius.
+Figure 105<!--abb:dialog-abrunden--> shows the dialog **Fillet** with one set, a chosen edge and the radius.
 
 ![The dialog “Fillet” with an edge and a radius](bilder/dialog-abrunden.png)
 
@@ -4188,7 +4270,7 @@ Like **Fillet**, **Chamfer** works with **sets of edges** (see section 9.34). A 
 5. If you want other values at other edges, click **Add another set**.
 6. Click **OK**.
 
-Figure 103<!--abb:dialog-fase--> shows the dialog **Chamfer** with the kind **Two distances**.
+Figure 106<!--abb:dialog-fase--> shows the dialog **Chamfer** with the kind **Two distances**.
 
 ![The dialog “Chamfer” with two distances](bilder/dialog-fase.png)
 
@@ -4227,7 +4309,7 @@ Which face is the first, HalfCube decides by the name of the face. It stays the 
 4. Choose the **Side**.
 5. Click **OK**.
 
-Figure 104<!--abb:dialog-schale--> shows the dialog **Shell** with one open face and the wall thickness.
+Figure 107<!--abb:dialog-schale--> shows the dialog **Shell** with one open face and the wall thickness.
 
 ![The dialog “Shell” with an open face and a wall thickness](bilder/dialog-schale.png)
 
@@ -4266,7 +4348,7 @@ You need three things: the **faces** that are tilted, the **neutral plane** and 
 5. Type the **Angle**. It starts at 3°.
 6. Click **OK**.
 
-Figure 105<!--abb:dialog-formschraege--> shows the dialog **Draft**.
+Figure 108<!--abb:dialog-formschraege--> shows the dialog **Draft**.
 
 ![The dialog “Draft” with faces, neutral plane and angle](bilder/dialog-formschraege.png)
 
@@ -4307,7 +4389,7 @@ Figure 105<!--abb:dialog-formschraege--> shows the dialog **Draft**.
 5. Type the **Factor**. It starts at 2.
 6. Click **OK**.
 
-Figure 106<!--abb:dialog-skalieren--> shows the dialog **Scale** with the scaling **Uniform**.
+Figure 109<!--abb:dialog-skalieren--> shows the dialog **Scale** with the scaling **Uniform**.
 
 ![The dialog “Scale” with a reference point and a factor](bilder/dialog-skalieren.png)
 
@@ -4348,7 +4430,7 @@ The **target body** is the body that is changed. It keeps its name. The **tool b
 5. Under **Afterwards**, decide whether the tool bodies stay.
 6. Click **OK**.
 
-Figure 107<!--abb:dialog-kombinieren--> shows the dialog **Combine** with a target body and two tool bodies.
+Figure 110<!--abb:dialog-kombinieren--> shows the dialog **Combine** with a target body and two tool bodies.
 
 ![The dialog “Combine” with a target body and tool bodies](bilder/dialog-kombinieren.png)
 
@@ -4392,7 +4474,7 @@ Figure 107<!--abb:dialog-kombinieren--> shows the dialog **Combine** with a targ
 3. Type the **Distance**. It starts at 10 mm.
 4. Click **OK**.
 
-Figure 108<!--abb:dialog-flaeche-versetzen--> shows the dialog **Offset face**.
+Figure 111<!--abb:dialog-flaeche-versetzen--> shows the dialog **Offset face**.
 
 ![The dialog “Offset face” with a face and a distance](bilder/dialog-flaeche-versetzen.png)
 
@@ -4426,7 +4508,7 @@ The **target face** is the face up to which the body reaches. Along the normals 
 3. Click the **Target face**: a face of a body (a curved one, too), an origin plane or a construction plane.
 4. Click **OK**.
 
-Figure 109<!--abb:dialog-flaeche-ersetzen--> shows the dialog **Replace face**.
+Figure 112<!--abb:dialog-flaeche-ersetzen--> shows the dialog **Replace face**.
 
 ![The dialog “Replace face” with a face and a target face](bilder/dialog-flaeche-ersetzen.png)
 
@@ -4457,7 +4539,7 @@ The first piece keeps the name of the body. Each further piece becomes a body of
 5. If a tool face does not reach all the way through the body, switch on **Extend faces**.
 6. Click **OK**.
 
-Figure 110<!--abb:dialog-koerper-teilen--> shows the dialog **Split body** with the number of resulting bodies.
+Figure 113<!--abb:dialog-koerper-teilen--> shows the dialog **Split body** with the number of resulting bodies.
 
 ![The dialog “Split body” with a body and a plane](bilder/dialog-koerper-teilen.png)
 
@@ -4498,7 +4580,7 @@ A line in the dialog says how many bodies result, for example “Gives 3 bodies.
 5. With **Sketch curves**, click the curves of a finished sketch: lines, arcs, circles or splines. All curves come from **one** sketch. Under **Projection**, choose how they are laid onto the faces: **Normal** (on the shortest way) or **Along direction** (like a shadow). With **Along direction** you click the **Direction**: an axis, a straight edge or a sketch line.
 6. Click **OK**.
 
-Figure 111<!--abb:dialog-flaeche-teilen--> shows the dialog **Split face** with the tool **Sketch curves**.
+Figure 114<!--abb:dialog-flaeche-teilen--> shows the dialog **Split face** with the tool **Sketch curves**.
 
 ![The dialog “Split face” with sketch curves](bilder/dialog-flaeche-teilen.png)
 
@@ -4542,7 +4624,7 @@ The split runs exactly where the face, seen from the chosen direction, tilts acr
 4. Click the **View direction**: a plane (its normal), a flat face, an axis, a round face (its axis), a straight edge or a sketch line.
 5. Click **OK**.
 
-Figure 112<!--abb:dialog-silhouette-teilen--> shows the dialog **Split silhouette**.
+Figure 115<!--abb:dialog-silhouette-teilen--> shows the dialog **Split silhouette**.
 
 ![The dialog “Split silhouette” with a face and a view direction](bilder/dialog-silhouette-teilen.png)
 
@@ -4577,7 +4659,7 @@ Figure 112<!--abb:dialog-silhouette-teilen--> shows the dialog **Split silhouett
 5. If needed, switch on **Copy instead of move**.
 6. Click **OK**.
 
-Figure 113<!--abb:dialog-verschieben--> shows the dialog **Move/Copy** with the kind **Move**.
+Figure 116<!--abb:dialog-verschieben--> shows the dialog **Move/Copy** with the kind **Move**.
 
 ![The dialog “Move/Copy” with X, Y and Z](bilder/dialog-verschieben.png)
 
@@ -4593,7 +4675,7 @@ Figure 113<!--abb:dialog-verschieben--> shows the dialog **Move/Copy** with the 
 
 With the kind **Move** and with **Free**, the view shows handles at the chosen bodies. They sit at the centre of the box that encloses the chosen bodies. This point is called the **pivot**. The handles always have the same size on the screen.
 
-Figure 114<!--abb:verschieben-griffe--> shows the axis arrows on the left (1 to 3 for X, Y, Z) and the rotation rings on the right (4 to 6), which appear after the pivot is touched.
+Figure 117<!--abb:verschieben-griffe--> shows the axis arrows on the left (1 to 3 for X, Y, Z) and the rotation rings on the right (4 to 6), which appear after the pivot is touched.
 
 ![The handles at the pivot: arrows and rings](bilder/verschieben-griffe.png)
 
@@ -4635,7 +4717,7 @@ This is how you copy and paste:
 3. Move the pointer over the view to the place where the copy should sit.
 4. Press **Ctrl + V**. The copy appears at once. The status bar says “Pasted · Ctrl+Z: undo”.
 
-Figure 115<!--abb:einfuegen-ziel--> shows a pasted body on the face of another body. The number 1 marks the lightly tinted target face, the number 2 the anchor cross.
+Figure 118<!--abb:einfuegen-ziel--> shows a pasted body on the face of another body. The number 1 marks the lightly tinted target face, the number 2 the anchor cross.
 
 ![Pasting onto a face: target face and anchor cross](bilder/einfuegen-ziel.png)
 
@@ -4693,7 +4775,7 @@ The bodies turn and move only as far as needed.
 5. If needed, switch **Direction** (see the table) and switch on **Copy instead of move**.
 6. Click **OK**.
 
-Figure 116<!--abb:dialog-ausrichten--> shows the dialog **Align**. The number 1 belongs to the face **From**, the number 2 to the face **To**.
+Figure 119<!--abb:dialog-ausrichten--> shows the dialog **Align**. The number 1 belongs to the face **From**, the number 2 to the face **To**.
 
 ![The dialog “Align” with From and To](bilder/dialog-ausrichten.png)
 
@@ -4732,7 +4814,7 @@ With a point, the first point is moved onto the second. The bodies do not turn.
 2. Click the **Bodies** that are removed. A click on a chosen body takes it out again.
 3. Click **OK**.
 
-Figure 117<!--abb:dialog-entfernen--> shows the dialog **Remove** and, in the browser, the row of the removed body.
+Figure 120<!--abb:dialog-entfernen--> shows the dialog **Remove** and, in the browser, the row of the removed body.
 
 ![The dialog “Remove” with a chosen body](bilder/dialog-entfernen.png)
 
@@ -4764,7 +4846,7 @@ After you confirm, the status bar says, for example, “"Body2" removed”.
 3. A question says what will happen. For one body it reads “Delete the body “Body2”?”, for several “Delete 3 bodies?”. It has the same lists as when you delete a step (see section 9.11): the steps that build on it and are deleted with it, the bodies that vanish, and the bodies that stay and lose what the deleted steps did to them.
 4. Click **Delete**. **Cancel** has the focus. So Enter and Esc cancel.
 
-Figure 118<!--abb:loeschen-rueckfrage-koerper--> shows the question.
+Figure 121<!--abb:loeschen-rueckfrage-koerper--> shows the question.
 
 ![The question when deleting a body](bilder/loeschen-rueckfrage-koerper.png)
 
@@ -4821,7 +4903,7 @@ Very rarely, a step makes the geometry kernel crash so that the engine stops. Th
 
 1. **The engine restarts.** The window **Restarting the engine** names the step: “The engine crashed while computing the step “Fillet1”.” If the crash happened while displaying a body, it says “The engine crashed while displaying the body “Body2”, which the step “Fillet1” made.” Below it says what happens now: “It restarts by itself. The step “Fillet1” is then not computed again and shows as failed; everything else is built as usual. Change its values or suppress it; changed values are computed again.” You do not have to do anything.
 
-Figure 119<!--abb:engine-neustart-absturz--> shows the window with the step that crashed.
+Figure 122<!--abb:engine-neustart-absturz--> shows the window with the step that crashed.
 
 ![The window “Restarting the engine” after a crash](bilder/engine-neustart-absturz.png)
 
@@ -4855,7 +4937,7 @@ Inserting is a step of the timeline. You can change, suppress and delete it late
 4. In the window **Insert mesh**, check the details (see below). The mesh already appears as a preview in the view.
 5. Confirm with **OK**. With **Cancel** or Esc the document stays unchanged.
 
-The button works only in the installed program. Otherwise it says: “Files can only be inserted in the installed program.” Figure 120<!--abb:netz-dialog--> shows the window with a file, and the preview in the view.
+The button works only in the installed program. Otherwise it says: “Files can only be inserted in the installed program.” Figure 123<!--abb:netz-dialog--> shows the window with a file, and the preview in the view.
 
 ![The window “Insert mesh” with file, content, unit, size and offsets](bilder/netz-dialog.png)
 
@@ -4871,7 +4953,7 @@ The button works only in the installed program. Otherwise it says: “Files can 
 
 The mesh cannot be rotated when it is inserted.
 
-The step is called “Mesh1”, “Mesh2” and so on by default; the body gets the next free body name (“Body1”). In the browser the body carries the tag **Mesh body**. Figure 121<!--abb:netz-koerper--> shows two mesh bodies in the view and in the browser.
+The step is called “Mesh1”, “Mesh2” and so on by default; the body gets the next free body name (“Body1”). In the browser the body carries the tag **Mesh body**. Figure 124<!--abb:netz-koerper--> shows two mesh bodies in the view and in the browser.
 
 ![Two mesh bodies in the view; in the browser each carries the tag “Mesh body”](bilder/netz-koerper.png)
 
@@ -4930,7 +5012,7 @@ Imagine a **camera** looking at your part. When you move the view, you move the 
 
 ## 10.1 With the mouse
 
-This is the default. It applies when the input device **Mouse** is chosen in the settings (see section 15.8).
+This is the default. It applies when the input device **Mouse** is chosen in the settings (see section 15.10).
 
 | You want to | You do |
 |---|---|
@@ -4981,7 +5063,7 @@ The zoom direction of the mouse wheel does not affect the touchpad. Pinching and
 
 ## 10.3 The view bar at the bottom
 
-The **view bar** sits at the bottom centre of the view. Figure 122<!--abb:ansicht-leiste--> shows it. The numbers in the picture match the table.
+The **view bar** sits at the bottom centre of the view. Figure 125<!--abb:ansicht-leiste--> shows it. The numbers in the picture match the table.
 
 ![The view bar at the bottom of the view](bilder/ansicht-leiste.png)
 
@@ -5021,7 +5103,7 @@ The mode stays on until you end it. So you can drag several times in a row.
 **With the keyboard:** Tab reaches every button. Enter, Space or the Up or Down arrow opens a menu. The arrow keys move through the menu, Enter takes the entry. Esc or Tab closes the menu.
 
 > [!NOTE]
-> The buttons of the view bar switch only the **open window**. A window shows one document. Which display, projection, kind of orbit and grid a **new** window starts with is set in the settings (see sections 15.7 and 15.8).
+> The buttons of the view bar switch only the **open window**. A window shows one document. Which display, projection, kind of orbit and grid a **new** window starts with is set in the settings (see sections 15.9 and 15.10).
 
 ## 10.4 The kind of orbit
 
@@ -5036,7 +5118,7 @@ The **up axis** is the Z axis. In the model it points up.
 
 **How to change the kind:**
 
-1. In the view bar, click the small arrow beside **Orbit**. The menu “Orbit” opens. Figure 123<!--abb:ansicht-menues--> shows it on the left.
+1. In the view bar, click the small arrow beside **Orbit**. The menu “Orbit” opens. Figure 126<!--abb:ansicht-menues--> shows it on the left.
 2. Choose **Free orbit** or **Orbit with a fixed up axis**. The check mark shows the current kind.
 
 The symbol on the **Orbit** button shows which kind applies at the moment. If you switch to the fixed up axis, HalfCube straightens a tilted view again.
@@ -5050,11 +5132,11 @@ The symbol on the **Orbit** button shows which kind applies at the moment. If yo
 | **Kind of orbit** | Free orbit · Orbit with a fixed up axis | Orbit with a fixed up axis | start value for new windows |
 | **Orbit around the point under the pointer** | On · Off | On | applies at once |
 
-With **On** the orbit turns around the spot on the body you point at when you start. With **Off** it turns around the centre of the view. More about this is in section 15.8.
+With **On** the orbit turns around the spot on the body you point at when you start. With **Off** it turns around the centre of the view. More about this is in section 15.10.
 
 ## 10.5 The axis navigator and the opposite side
 
-The **axis navigator** sits at the top right of every view. It shows you how the view is currently lying. You use it to align the view to one side of the part. Figure 124<!--abb:ansicht-navigator--> shows it.
+The **axis navigator** sits at the top right of every view. It shows you how the view is currently lying. You use it to align the view to one side of the part. Figure 127<!--abb:ansicht-navigator--> shows it.
 
 ![The axis navigator: filled discs with letters, hollow rings for the opposite side](bilder/ansicht-navigator.png)
 
@@ -5096,7 +5178,7 @@ In the view from the top or from below, the curved arrows turn the picture on th
 
 The button **Opposite side** sits directly below the button **Start view**, to the left of the axis navigator. Its symbol shows two triangles mirrored about a vertical line. With several views, every view has its own button.
 
-Figure 125<!--abb:ansicht-navigator-gegenseite--> shows it. The numbers in the picture: 1 start view, 2 opposite side, 3 axis navigator.
+Figure 128<!--abb:ansicht-navigator-gegenseite--> shows it. The numbers in the picture: 1 start view, 2 opposite side, 3 axis navigator.
 
 ![The button “Opposite side” under the home view, left of the axis navigator](bilder/ansicht-navigator-gegenseite.png)
 
@@ -5129,13 +5211,13 @@ How the view “Top” lies on the screen depends on where you come from. It kee
 
 **Opposite side** keeps what is up in the picture. Only right and left in the picture swap sides. It looks like turning over a sheet of paper about its vertical edge. The standard view “Bottom” holds the picture the other way round: what is right in the picture is the same as in the view “Top” before it, but the other side is up in the picture. The two pictures are turned by 180° against each other. Take the way that suits your work better.
 
-Figure 126<!--abb:ansicht-gegenseite-vorher-nachher--> shows it coming from the view “Front”: on the left the view “Top”, on the right the picture after one click on **Opposite side**. Back stays up, and Right is now on the left. The boss sits on the top side and cannot be seen from below.
+Figure 129<!--abb:ansicht-gegenseite-vorher-nachher--> shows it coming from the view “Front”: on the left the view “Top”, on the right the picture after one click on **Opposite side**. Back stays up, and Right is now on the left. The boss sits on the top side and cannot be seen from below.
 
 ![The same part from above (left) and after one click on “Opposite side” (right)](bilder/ansicht-gegenseite-vorher-nachher.png)
 
 **Coupled views:** In a coupled view (see section 11.1) the viewing direction is held. The button **Opposite side** is dimmed there and does nothing. The hint text names the reason: “Opposite side. The viewing direction is held. Top, front and right are coupled. Turn the coupling off to orbit.” The button **Start view** is missing in a coupled view; **Opposite side** then stands alone in its place.
 
-Figure 127<!--abb:mehrfach-gekoppelt-gegenseite--> shows a coupled view. The numbers in the picture: 1 “coupled” in the header, 2 the navigator with a lock, 3 the dimmed button **Opposite side** with its hint text.
+Figure 130<!--abb:mehrfach-gekoppelt-gegenseite--> shows a coupled view. The numbers in the picture: 1 “coupled” in the header, 2 the navigator with a lock, 3 the dimmed button **Opposite side** with its hint text.
 
 ![In a coupled view “Opposite side” is dimmed and its hint gives the reason](bilder/mehrfach-gekoppelt-gegenseite.png)
 
@@ -5154,7 +5236,7 @@ The view turns to the start view and fits everything. With several views, every 
 **How to set a start view of your own:**
 
 1. Turn the view until you see the part the way you want it as a starting point.
-2. Right-click the button **Start view**. You can also click the small arrow to the right of it. The menu “Start view” opens. Figure 123<!--abb:ansicht-menues--> shows it on the right.
+2. Right-click the button **Start view**. You can also click the small arrow to the right of it. The menu “Start view” opens. Figure 126<!--abb:ansicht-menues--> shows it on the right.
 3. Choose **Set current view as start view**.
 
 HalfCube remembers only the **viewing direction**, not the zoom. The start view belongs to the document. It applies to all views and is saved with the file. Setting it is a step you can take back with **Undo**. When you open a file and with **New**, HalfCube shows the part from the start view.
@@ -5177,13 +5259,13 @@ With the **display** you decide how HalfCube draws your part. Three things belon
 - the **grid**: a line grid as orientation (see section 10.9),
 - the **projection**: how depth looks, perspective or orthographic (see section 10.10).
 
-You switch them in the view bar. Display style and projection are in the menu **Display** (no. 6 in Figure 122<!--abb:ansicht-leiste-->), the grid has its own button (no. 7). Their choice applies only to the open window. What a **new** window starts with is set on the tab **3D view** of the settings (see section 15.7).
+You switch them in the view bar. Display style and projection are in the menu **Display** (no. 6 in Figure 125<!--abb:ansicht-leiste-->), the grid has its own button (no. 7). Their choice applies only to the open window. What a **new** window starts with is set on the tab **3D view** of the settings (see section 15.9).
 
 With several views (see chapter 11), display style and grid apply to all views together. The projection belongs to each view on its own.
 
 ## 10.8 Display styles
 
-There are six display styles. Figure 128<!--abb:ansicht-darstellungsarten--> shows the same part in all six.
+There are six display styles. Figure 131<!--abb:ansicht-darstellungsarten--> shows the same part in all six.
 
 ![The six display styles of the same part](bilder/ansicht-darstellungsarten.png)
 
@@ -5200,7 +5282,7 @@ Edges also include the outlines of curved faces.
 
 **How to choose a display style:**
 
-1. In the view bar, click the button **Display**. The menu opens. Figure 123<!--abb:ansicht-menues--> shows it in the middle.
+1. In the view bar, click the button **Display**. The menu opens. Figure 126<!--abb:ansicht-menues--> shows it in the middle.
 2. Under **Display**, choose one of the six. The check mark shows the current one.
 
 The symbol on the button shows the chosen style. The hint text names style and projection, for example “Display · Shaded with visible edges, Perspective”.
@@ -5222,7 +5304,7 @@ At the very bottom of the menu is the entry **All opaque**. It is not part of th
 2. The view shows all bodies see-through for as long as you hold the key.
 3. Let go of the key. The view looks as before.
 
-Figure 129<!--abb:ansicht-durchsicht--> shows the same part normally and while the key is held.
+Figure 132<!--abb:ansicht-durchsicht--> shows the same part normally and while the key is held.
 
 ![The same part normally (left) and while the right Alt key is held (right)](bilder/ansicht-durchsicht.png)
 
@@ -5276,7 +5358,7 @@ The **projection** decides how HalfCube draws depth:
 
 **How to change the projection:**
 
-1. In the view bar, click **Display**. The menu opens (Figure 123<!--abb:ansicht-menues--> in the middle).
+1. In the view bar, click **Display**. The menu opens (Figure 126<!--abb:ansicht-menues--> in the middle).
 2. Under **Projection**, choose **Perspective** or **Orthographic**.
 
 When you switch, the part keeps its size on the screen.
@@ -5305,7 +5387,7 @@ The origin also serves to create a sketch: You click a plane in the view (see se
 2. Click the **eye** at the right edge of the row. The eye of the row **Origin** hides the whole origin. The eye of a plane or axis hides only that one.
 3. Click the eye again to show it again.
 
-Figure 130<!--abb:ansicht-ursprung--> shows the origin with the entry opened in the browser.
+Figure 133<!--abb:ansicht-ursprung--> shows the origin with the entry opened in the browser.
 
 ![The origin: point, three planes and three axes, each can be hidden](bilder/ansicht-ursprung.png)
 
@@ -5324,6 +5406,74 @@ What you have hidden belongs to the document. It is saved with the file. Every c
 |---|---|---|---|
 | **Origin** (eye in the browser) | Shown · Hidden, for the origin, each plane and each axis separately | everything shown | belongs to the document, applies at once |
 
+## 10.12 The ring menu
+
+The **ring menu** puts the most important tools in a circle around the mouse pointer. You open it with the right mouse button, in the middle of the view, without moving to the toolbar.
+
+**Opening:** Press and hold the right mouse button for about a third of a second, and keep holding it. The ring appears around the spot where you pressed (see Figure 134<!--abb:ansicht-ringmenue-->).
+
+![The ring menu: six tools in the ring (1), “Repeat last action” in the centre (2), the list for the body below it (3)](bilder/ansicht-ringmenue.png)
+
+The ring has three parts:
+
+1. **Six fields** with one tool each. In the view of a body they are **Extrude**, **Sketch**, **Press/Pull**, **Fillet**, **Hole** and **Measure**. In an open sketch they are **Line**, **Rectangle**, **Circle**, **Dimension**, **Trim** and **Coincident**. The name of the field under the pointer stands below the ring.
+2. **The centre** is **Repeat last action**. It does the same as the Space bar (see section 3.3).
+3. **A list** below the ring. If you point at a body or a component when you open it, the list shows its name with **Transparency**, **Physical material…** and **Appearance…**, the same as in the menu of a right-click (see section 9.13). In a sketch the list holds **Finish sketch**, **Construction line**, **Look at sketch** and **Undo**. If you point at empty space, the list holds only **Search all commands**. This entry stands at the end of every list and opens the command search (see section 10.13).
+
+**Choosing:** There are three ways.
+
+| You want | You do |
+|---|---|
+| Choose a field or an entry without letting go of the button | With the right button held, move onto the field or the entry and release there. |
+| Click with the mouse | Release the right button on the spot where the ring opened. The ring stays open. Then click the field or the entry. |
+| Choose with the keyboard | The arrow keys walk round the six fields, the centre and the list. Home and End jump to the first and the last entry. Enter or the Space bar chooses the marked entry. |
+
+**The quick stroke:** You do not have to wait for the ring. Press the right button, move straight away in the direction of a field and let go before the ring appears. You choose the field in that direction and the ring never opens. A thin line and the name of the field show what you would choose while you move. With a little practice you choose the tools without looking.
+
+**Closing:** Esc closes the ring without choosing anything. A click outside and the Tab key close it too. The focus then goes back to where it was.
+
+**What is not possible is greyed out:** An entry you cannot use now is grey. Its reason stands in its row or below the ring, in the same words as in the hint of the toolbar, for example “Select a sketch first.” If you choose it anyway, the ring stays open and names the reason.
+
+> [!NOTE]
+> A **short** right-click stays as it was: it opens the menu of a body (see section 9.13) and, in a sketch, cancels what is not confirmed yet (see section 4.12). The ring menu opens only when you hold the button. A short click that drifts a few pixels still counts as a click. If you move quickly further than about six millimetres (24 pixels), it is a stroke. A shorter pull picks nothing and counts as a short click.
+
+The ring menu opens with the **mouse** only. With the touchpad, a finger or a pen there is no ring menu in this version. It does not open over a dialog or an open menu either, nor while you drag with the left button. The hold time and the stroke length cannot be set in this version.
+
+## 10.13 Searching for commands
+
+The **command search** finds a command, a menu entry or a setting without you having to know which tab it is in. It shows a plain list and runs the entry you choose as if you had clicked the button of the toolbar.
+
+**Opening:** There are three ways.
+
+| You want | You do |
+|---|---|
+| Open the list at the mouse pointer | Press the key **S** while the pointer is over the window. The input line lies under the pointer, and the list stays entirely inside the window. |
+| Open the list under the search field | Click the field **Search** in the title bar, to the left of the buttons **Undo** and **Redo**. At rest it shows the key S, when open it shows Esc. The list stands under the field and ends flush with it on the right. |
+| Open the list from the ring menu | In the ring menu choose the entry **Search all commands** (see section 10.12). The list opens at the place of the ring. |
+
+The key S does not open the list while you type into a field, while a dialog is open or while a menu is open. Then the letter belongs to the field, the dialog or the menu. With Ctrl, Alt or Shift it is another shortcut (Ctrl + S saves).
+
+![The command search with the text “di”: the input line (1), an entry with icon, name, place, key and, grey, its reason (2), the name of a group (3)](bilder/ansicht-befehlssuche.png)
+
+**Searching:** Type the start of a word, for example “fil” for **Fillet**. You can find several words in any order: “mat phys” finds **Physical material**. Capitals and accents do not matter. Only the name in the language of the interface is searched, and only at the start of a word. The part that fits the text is bold and underlined in the name (see Figure 135<!--abb:ansicht-befehlssuche-->).
+
+Each entry shows an icon, the name, in small type the **place**, and on the right the **key** if it has one. The place says where you would find the command otherwise, for example “Body › Modify”, “Sketch › Create”, “File” or “Settings › Navigation”. The list has three groups in this order:
+
+- **Commands**: the tools of the toolbar, in the tab **Body** and in the tab **Sketch**, plus the drawing tools.
+- **Menu**: the entries of the menu **File**, **Undo** and **Redo**.
+- **Settings**: every row of the settings dialog.
+
+The search does not know objects of your document. You find bodies, sketches and components in the browser.
+
+**Recently used:** When the input line is empty, the list shows the entries you chose last, the newest first, with a small clock icon. There are at most ten. With a text, the recently used hits stand first in their group. HalfCube keeps only these names, only on your computer, in the settings file, and works nothing out from them.
+
+**Running:** The arrow keys walk round the list, Enter runs the marked entry, and the mouse chooses with a click. The list closes and the command runs exactly like a click on its button: it counts for **Repeat last action** (see section 3.3), and **Extrude** opens its dialog. An entry from the settings opens the settings dialog on the right page, scrolls to the row and marks it for a moment.
+
+**Closing:** Esc closes the list without doing anything. A click outside and the Tab key close it too. The focus then goes back to where it was.
+
+**What is not possible is grey:** An entry you cannot use now stays in the list, is grey and carries a lock icon. Its reason stands in its row, in the same words as in the hint of the toolbar, for example “Needs an open sketch.” Enter and a click on it do nothing. Whether an entry can be used does not change whether and where it stands in the list.
+
+
 # 11 Several and saved views
 
 So far you have used one view. HalfCube can do more: You split the view into up to four windows, each with its own camera. And you save camera positions so that you can jump back to them with one key.
@@ -5336,8 +5486,8 @@ The layout is a working aid. It does not belong to the document and is not saved
 
 ### Choosing the layout
 
-1. At the right end of the view bar, click the button **Layout of the views** (no. 11 in Figure 122<!--abb:ansicht-leiste-->). Its symbol shows the current layout.
-2. The list **Layout** opens. Figure 131<!--abb:mehrfach-aufteilung--> shows it.
+1. At the right end of the view bar, click the button **Layout of the views** (no. 11 in Figure 125<!--abb:ansicht-leiste-->). Its symbol shows the current layout.
+2. The list **Layout** opens. Figure 136<!--abb:mehrfach-aufteilung--> shows it.
 3. Choose one of the five layouts. The check mark shows the current one.
 
 ![Choosing the layout of the views](bilder/mehrfach-aufteilung.png)
@@ -5358,7 +5508,7 @@ In the symbol of the button, the **active view** is filled in. While you show on
 
 ### The header of every view
 
-As soon as there is more than one view, every view has a **header** at the top. Figure 132<!--abb:mehrfach-vier--> shows four views. The numbers in the picture belong to this list:
+As soon as there is more than one view, every view has a **header** at the top. Figure 137<!--abb:mehrfach-vier--> shows four views. The numbers in the picture belong to this list:
 
 1. **The name** of the view is in the header and is also a menu. Below it says whether the view is perspective or orthographic.
 2. **“coupled”** with a chain link appears when the view is coupled (see below).
@@ -5437,7 +5587,7 @@ A saved view remembers:
 
 It does **not** remember the display style or the grid.
 
-Saved views belong to the document. They are in the file, and you find them in the **browser** under **Views**. Figure 133<!--abb:mehrfach-gespeichert--> shows the entry with three views.
+Saved views belong to the document. They are in the file, and you find them in the **browser** under **Views**. Figure 138<!--abb:mehrfach-gespeichert--> shows the entry with three views.
 
 ![Saved views in the browser: the key cap shows the key](bilder/mehrfach-gespeichert.png)
 
@@ -5577,13 +5727,13 @@ With a click you select one thing. If you want many at once, you drag out an are
 **How to change the mode**
 
 - Click the button **Selection mode**. Each click jumps to the next mode: Window, Freehand, Paint, Window again. The key **W** does the same.
-- Or click the small arrow beside it (“Choose selection mode”). The menu shows the three modes with an explanation (see Figure 134<!--abb:auswahl-menues-->, left).
+- Or click the small arrow beside it (“Choose selection mode”). The menu shows the three modes with an explanation (see Figure 139<!--abb:auswahl-menues-->, left).
 
 ![The menus for selection mode and selection filter](bilder/auswahl-menues.png)
 
 **What you see while dragging**
 
-Figure 135<!--abb:auswahl-arten--> shows the modes in the middle of a drag.
+Figure 140<!--abb:auswahl-arten--> shows the modes in the middle of a drag.
 
 ![The selection modes while dragging: window (two directions), freehand and paint](bilder/auswahl-arten.png)
 
@@ -5622,7 +5772,7 @@ Default: **all five are on.**
 
 **How to change the filter**
 
-1. Click the button **Selection filter**, or press **Shift + F**. A menu with the heading “Selectable” opens (see Figure 134<!--abb:auswahl-menues-->, right).
+1. Click the button **Selection filter**, or press **Shift + F**. A menu with the heading “Selectable” opens (see Figure 139<!--abb:auswahl-menues-->, right).
 2. Set or remove the tick in front of a filter.
 3. With **Switch on all filters** you restore the starting state.
 
@@ -5639,7 +5789,7 @@ The hint text of the button **Selection filter** shows which kinds are on: “Se
 
 An **area** is a closed region in a sketch, for example the inside of a circle. You select it to extrude it (see section 9.1) or to start a new sketch on its plane (see section 8.2).
 
-1. Point into the area with the mouse. It is highlighted. There is no permanent fill. Figure 136<!--abb:auswahl-bereich--> shows the area under the pointer.
+1. Point into the area with the mouse. It is highlighted. There is no permanent fill. Figure 141<!--abb:auswahl-bereich--> shows the area under the pointer.
 2. Click. The area is selected and stays highlighted.
 
 ![A sketch area is highlighted under the pointer](bilder/auswahl-bereich.png)
@@ -5681,7 +5831,7 @@ The **see-through look on a key press** (right Alt key, see section 10.8) change
 
 ## 12.6 Cycling through hidden hits
 
-When **Select through** is on, a tag next to the pointer shows what lies under it (see Figure 137<!--abb:auswahl-treffer-->). It has these parts:
+When **Select through** is on, a tag next to the pointer shows what lies under it (see Figure 142<!--abb:auswahl-treffer-->). It has these parts:
 
 - the title, for example “Hit 2 of 3”,
 - below it the name of the hit, for example “Face · Body1 · hidden”,
@@ -5736,7 +5886,7 @@ The **curvature** says how strongly a curve or face bends at a spot. A straight 
 2. In the group **Inspect**, click the button **Analysis**. A menu opens. You can also click the **plus** at the entry **Analyses** in the browser. It opens the same menu.
 3. Choose an analysis. A short explanation stands under each name. The menu orders the analyses under three headings: **Faces** (Zebra, Curvature map, Environment map, Draft angle, Minimum radius, Accessibility), **Bodies** (Section, Find overlap, Centre of mass, Mesh face groups) and **Curves** (Curvature comb, Isocurves). If the window is too low, the menu stands in two columns.
 
-Figure 138<!--abb:analyse-menue--> shows the menu with its three groups.
+Figure 143<!--abb:analyse-menue--> shows the menu with its three groups.
 
 ![The menu “Analysis” with the groups Faces, Bodies and Curves](bilder/analyse-menue.png)
 
@@ -5755,7 +5905,7 @@ In the **browser** there is the entry **Analyses** with the number of analyses. 
 
 A **component** is a part of the document with its own sketches and bodies. If you have only a single part, there is one component. By default it is called “Part”.
 
-Click a row to select the analysis. Below it, the field **Properties** appears with the settings of the analysis. Figure 139<!--abb:analyse-eigenschaften--> shows it. The numbers belong to this list:
+Click a row to select the analysis. Below it, the field **Properties** appears with the settings of the analysis. Figure 144<!--abb:analyse-eigenschaften--> shows it. The numbers belong to this list:
 
 1. The **entry** of the analysis with the eye.
 2. The field **Properties**. At the top there is the symbol, the name and the word “Properties” (or “hidden”).
@@ -5792,7 +5942,7 @@ The analyses behave in one of three ways:
 - **A body of the target is not being computed right now.** Its step is suppressed, lies behind the rollback marker or has failed (see sections 9.11 and 9.12). The body then has no face and no edge for the analysis to work on. The note in the properties names the case, for example “The body “Body1” is not computed right now: its step “Extrude1” is suppressed.” For several bodies it says, for example, “2 bodies are not computed right now: their steps are suppressed.” In the same way it says “… their steps are behind the rollback marker.” or “… their steps failed.” If the reasons differ, the note reads “2 bodies are not computed right now (step suppressed, rolled back or failed).” This also holds for a curvature comb on the edges of such a body. When the body is computed again, the analysis shows it again.
 - **The calculation failed.** There is a warning sign in the row. The note names the error code and the message of the engine. The **engine** is the part of HalfCube that calculates the part.
 
-Figure 140<!--abb:analyse-nicht-berechnet--> shows the note in the properties of a zebra analysis whose body is not being computed.
+Figure 145<!--abb:analyse-nicht-berechnet--> shows the note in the properties of a zebra analysis whose body is not being computed.
 
 ![The properties of an analysis say why nothing is drawn](bilder/analyse-nicht-berechnet.png)
 
@@ -5801,7 +5951,7 @@ Figure 140<!--abb:analyse-nicht-berechnet--> shows the note in the properties of
 
 ## 13.2 Zebra
 
-The **zebra** lays stripes over your part, as if a striped environment were mirrored in it. You see how smoothly faces blend into each other. Figure 141<!--abb:analyse-zebra--> shows an example.
+The **zebra** lays stripes over your part, as if a striped environment were mirrored in it. You see how smoothly faces blend into each other. Figure 146<!--abb:analyse-zebra--> shows an example.
 
 ![Zebra: the stripes show how smoothly the faces blend into each other](bilder/analyse-zebra.png)
 
@@ -5836,7 +5986,7 @@ All properties apply at once. You see them on the zebra while you change them.
 
 ## 13.3 Curvature map
 
-The **curvature map** colours the faces by their curvature. This lets you see at a glance where a face bulges outwards or inwards and where it stays flat. Figure 142<!--abb:analyse-kruemmungskarte--> shows an example with the colour bar.
+The **curvature map** colours the faces by their curvature. This lets you see at a glance where a face bulges outwards or inwards and where it stays flat. Figure 147<!--abb:analyse-kruemmungskarte--> shows an example with the colour bar.
 
 ![Curvature map with colour bar](bilder/analyse-kruemmungskarte.png)
 
@@ -5894,7 +6044,7 @@ When you change the **Kind**, HalfCube looks at the range:
 
 ## 13.4 Curvature comb
 
-The **curvature comb** lays **teeth** on edges and sketch curves. The length of a tooth follows the curvature at that spot: Where the curve bends strongly, the tooth is long. Where it is straight, there is no tooth. Figure 143<!--abb:analyse-kamm--> shows the comb on the round edge of a boss.
+The **curvature comb** lays **teeth** on edges and sketch curves. The length of a tooth follows the curvature at that spot: Where the curve bends strongly, the tooth is long. Where it is straight, there is no tooth. Figure 148<!--abb:analyse-kamm--> shows the comb on the round edge of a boss.
 
 ![Curvature comb on the edge of the boss](bilder/analyse-kamm.png)
 
@@ -5953,7 +6103,7 @@ The first thing shows its values before you pick a second one. So you do not hav
 | **Sketch circle**, **sketch arc** | Radius, diameter, circumference or arc length, centre |
 | **Plane**, **straight line** | Normal or direction |
 
-The **mass** appears only for a whole body. It is volume times the density of the material, in the mass unit of the document (see section 14.6). If the body has no material, it says “–”, and the note reads “No material assigned”. HalfCube never assumes a density. Figure 144<!--abb:messen-masse--> shows the card for a plate made of aluminium.
+The **mass** appears only for a whole body. It is volume times the density of the material, in the mass unit of the document (see section 14.6). If the body has no material, it says “–”, and the note reads “No material assigned”. HalfCube never assumes a density. Figure 149<!--abb:messen-masse--> shows the card for a plate made of aluminium.
 
 ![Measuring a whole body: volume, mass and surface area](bilder/messen-masse.png)
 
@@ -5977,7 +6127,7 @@ HalfCube also draws in the view: the two **foot points** of the shortest distanc
 
 ### How the result looks
 
-How the tool shows its result is set in the settings, on the tab **3D view**, in the row **Measure: look** (see section 15.7). The setting applies at once.
+How the tool shows its result is set in the settings, on the tab **3D view**, in the row **Measure: look** (see section 15.9). The setting applies at once.
 
 | Look | What it looks like |
 |---|---|
@@ -5985,7 +6135,7 @@ How the tool shows its result is set in the settings, on the tab **3D view**, in
 | **Dimension line** | A narrow strip above the navigation bar. It shows the same in one line. It appears only once you have picked something. |
 | **Card on a leader line** | A card beside the measured place, with a line to it. It appears after the first click and looks for free room in the view. |
 
-The three figures show the same two picks, a face of the post and a face of the cube, 40 mm apart. Figure 145<!--abb:messen-lineal--> shows the ruler, Figure 146<!--abb:messen-bemassung--> the dimension line and Figure 147<!--abb:messen-karte--> the card.
+The three figures show the same two picks, a face of the post and a face of the cube, 40 mm apart. Figure 150<!--abb:messen-lineal--> shows the ruler, Figure 151<!--abb:messen-bemassung--> the dimension line and Figure 152<!--abb:messen-karte--> the card.
 
 ![Measure in the look “Ruler”: palette at the top right with two picks](bilder/messen-lineal.png)
 
@@ -6034,7 +6184,7 @@ The analysis **Section** cuts the **view** open at a plane and hides one side. T
 
 Esc or a right-click while dragging puts the plane back.
 
-Figure 148<!--abb:analyse-schnitt--> shows a section of three bodies: the cut faces are hatched, the frame of the plane carries the arrow, and the field with the offset stands beside it.
+Figure 153<!--abb:analyse-schnitt--> shows a section of three bodies: the cut faces are hatched, the frame of the plane carries the arrow, and the field with the offset stands beside it.
 
 ![A section with the frame of the plane, its arrow, the field for the offset and the closed cut faces](bilder/analyse-schnitt.png)
 
@@ -6067,7 +6217,7 @@ Figure 148<!--abb:analyse-schnitt--> shows a section of three bodies: the cut fa
 1. Click a row.
 2. In the view the place appears **hatched**. A label with the volume stands beside it, with a line to the place.
 
-Figure 149<!--abb:analyse-ueberlappung--> shows the list with the chosen pair and, in the view, the hatched place with its label.
+Figure 154<!--abb:analyse-ueberlappung--> shows the list with the chosen pair and, in the view, the hatched place with its label.
 
 ![Find overlap: the list in the browser and the hatched place of the chosen pair](bilder/analyse-ueberlappung.png)
 
@@ -6092,7 +6242,7 @@ The analysis **Centre of mass** puts a mark at the centre of the bodies: the poi
 
 Hidden bodies are not counted.
 
-**To add the analysis:** In the menu **Analysis**, choose **Centre of mass** (see section 13.1). Figure 150<!--abb:analyse-schwerpunkt--> shows two bodies without a material: each has its own mark, and the card beside the mark for all together names its coordinates and the volume. Figure 151<!--abb:analyse-schwerpunkt-masse--> shows the same part with a material on all three bodies: the card is called “Centre of mass, all · 3 bodies” and also names the mass.
+**To add the analysis:** In the menu **Analysis**, choose **Centre of mass** (see section 13.1). Figure 155<!--abb:analyse-schwerpunkt--> shows two bodies without a material: each has its own mark, and the card beside the mark for all together names its coordinates and the volume. Figure 156<!--abb:analyse-schwerpunkt-masse--> shows the same part with a material on all three bodies: the card is called “Centre of mass, all · 3 bodies” and also names the mass.
 
 ![Centre of mass of two bodies: a mark for each body and a card with the values for both together](bilder/analyse-schwerpunkt.png)
 
@@ -6138,7 +6288,7 @@ The analysis **Draft angle** shows whether a part can be pulled out of its mould
 | **Accuracy** | Fine · Very fine | Fine | How finely HalfCube computes the faces for the analysis. |
 | **Show edges** | On · Off (checkbox) | On | Whether the edges are drawn over the colouring. |
 
-In the view an **arrow** shows where the part is pulled out. The colour bar at the lower left has three steps: **Enough draft**, **Too little draft** and **Undercut**, with their angle ranges (“… to …”). The label names the limit: “a draft of … or more is enough”. Figure 152<!--abb:analyse-formschraege--> shows a bracket pulled upwards. The colour bar is framed in orange.
+In the view an **arrow** shows where the part is pulled out. The colour bar at the lower left has three steps: **Enough draft**, **Too little draft** and **Undercut**, with their angle ranges (“… to …”). The label names the limit: “a draft of … or more is enough”. Figure 157<!--abb:analyse-formschraege--> shows a bracket pulled upwards. The colour bar is framed in orange.
 
 ![Draft angle of a bracket with the arrow of the pull direction and the colour bar](bilder/analyse-formschraege.png)
 
@@ -6162,7 +6312,7 @@ The analysis **Minimum radius** shows where a rounding is so tight that a millin
 
 Under the settings stands the **Smallest radius** with its value, the kind of rounding (“raised” or “hollow”) and a sentence whether it is tighter than the limit (“That is tighter than the limit of …” or “Nothing is tighter than the limit of …”). It also says whether it is “calculated from the face” or was “searched and refined on the free-form face between the points of the mesh”. If there is no rounding on the chosen side, it says “There is no rounding on the chosen side here.”
 
-In the view a **ring** marks the place of the smallest radius. The button **Show place** brings it into the middle of the view. The colour bar tells **tighter** from **wide enough**. Figure 153<!--abb:analyse-mindestradius--> shows a ball, a ring and a post: only the ring has a tube radius of 6 mm, which is tighter than the limit of 10 mm, so it is coloured and carries the ring mark.
+In the view a **ring** marks the place of the smallest radius. The button **Show place** brings it into the middle of the view. The colour bar tells **tighter** from **wide enough**. Figure 158<!--abb:analyse-mindestradius--> shows a ball, a ring and a post: only the ring has a tube radius of 6 mm, which is tighter than the limit of 10 mm, so it is coloured and carries the ring mark.
 
 ![Minimum radius: the tightly rounded ring is coloured and carries the ring mark at its smallest radius](bilder/analyse-mindestradius.png)
 
@@ -6180,7 +6330,7 @@ In the view a **ring** marks the place of the smallest radius. The button **Show
 | **Lines per direction** | 1 to 100 | 10 | How many lines lie on every face in each direction. |
 | **Directions** | (display only) | | Shows which colour belongs to which direction: **First** and **Second**. |
 
-The colours and line weights of the two directions depend on the colour theme. They stand out clearly from the bodies (at least 3:1 contrast). Figure 154<!--abb:analyse-isokurven--> shows isocurves on a ball, a ring and a post.
+The colours and line weights of the two directions depend on the colour theme. They stand out clearly from the bodies (at least 3:1 contrast). Figure 159<!--abb:analyse-isokurven--> shows isocurves on a ball, a ring and a post.
 
 ![Isocurves in two colours on a ball, a ring and a post](bilder/analyse-isokurven.png)
 
@@ -6201,7 +6351,7 @@ The **Environment map** lets the faces **mirror a room** that stays where it is 
 | **Accuracy** | Fine · Very fine | Fine | How finely the faces are computed. |
 | **Show edges** | On · Off (checkbox) | On | Whether the edges are drawn over the picture. |
 
-The room is read in the first time in a session. That takes a moment. Figure 155<!--abb:analyse-umgebungskarte--> shows the same three bodies as the isocurves, now mirroring the room.
+The room is read in the first time in a session. That takes a moment. Figure 160<!--abb:analyse-umgebungskarte--> shows the same three bodies as the isocurves, now mirroring the room.
 
 ![Environment map: ball, ring and post mirror a room](bilder/analyse-umgebungskarte.png)
 
@@ -6225,7 +6375,7 @@ Only **straight lines** are traced. The thickness of the tool does not count.
 
 An **arrow** in the view shows the direction. The colour bar names in words and as a **share of the area** how much is reachable and how much is hidden (“… reachable, … hidden”). The border between the two colours lies where the straight line really ends. On flat faces it is off by at most about 0.0002 mm, on curved faces and at curved obstacles by a few hundredths of a millimetre.
 
-Figure 156<!--abb:analyse-zugaenglichkeit--> shows the bracket from above. The roof hides the plate below it and the inner side of the wall: they are coloured **Hidden**. The colour bar is framed in orange.
+Figure 161<!--abb:analyse-zugaenglichkeit--> shows the bracket from above. The roof hides the plate below it and the inner side of the wall: they are coloured **Hidden**. The colour bar is framed in orange.
 
 ![Accessibility from above: reachable and hidden places, the arrow of the direction and the colour bar](bilder/analyse-zugaenglichkeit.png)
 
@@ -6244,7 +6394,7 @@ The analysis **Mesh face groups** colours the faces of a **mesh body** (see sect
 | **Targets** | the name of the component · **All** · **Body** | the component | Which mesh bodies are coloured. Other bodies of the target stay uncoloured. If you pick a body that is no mesh body, it says: “That is no mesh body. Only mesh bodies have face groups.” |
 | **Crease angle** | 0° to 180° | 30° | If two triangles meet at a larger angle, they belong to different groups. |
 
-The list **Groups** names for every group its number in the group colour, with several mesh bodies the body, and the **area** of the group. With very many groups it shows the largest (“200 largest of …”). In the view the largest 100 groups carry their number. Figure 157<!--abb:analyse-netzgruppen--> shows two mesh bodies: the box has one group for each of its six faces, the smooth side of the roller is one group.
+The list **Groups** names for every group its number in the group colour, with several mesh bodies the body, and the **area** of the group. With very many groups it shows the largest (“200 largest of …”). In the view the largest 100 groups carry their number. Figure 162<!--abb:analyse-netzgruppen--> shows two mesh bodies: the box has one group for each of its six faces, the smooth side of the roller is one group.
 
 ![Mesh face groups: every group has its own colour and carries its number](bilder/analyse-netzgruppen.png)
 
@@ -6265,7 +6415,7 @@ HalfCube keeps two things apart that are often mixed up:
 
 A material can bring a matching appearance with it. If you assign a material from the library, the body gets both.
 
-The four tools of this chapter are in the tab **Body**, in the group **Modify**. They have no button of their own. You find them in the **group menu**, the small arrow under the name of the group (see section 3.3). Figure 158<!--abb:material-menue--> shows the end of the menu with the four entries.
+The four tools of this chapter are in the tab **Body**, in the group **Modify**. They have no button of their own. You find them in the **group menu**, the small arrow under the name of the group (see section 3.3). Figure 163<!--abb:material-menue--> shows the end of the menu with the four entries.
 
 ![The end of the group menu “Modify” with the four entries for material and appearance](bilder/material-menue.png)
 
@@ -6292,9 +6442,9 @@ The four tools of this chapter are in the tab **Body**, in the group **Modify**.
 2. In the group **Modify**, open the group menu and choose **Physical material**.
 3. In the view or in the browser, choose the body or the component. The field **Bodies** shows the name. **Clear** takes the choice back. You may also choose while the dialog is open: HalfCube reads the selection continuously. If you had already chosen something, it is in the field at once.
 4. At **List**, choose the list you want to take the material from: **In the document** (materials your document already has) or **Library** (the supplied materials from section 14.3). If your document has no material yet, HalfCube starts with **Library**.
-5. If you like, look for a material in the field **Search**. Figure 159<!--abb:material-liste--> shows the opened list.
+5. If you like, look for a material in the field **Search**. Figure 164<!--abb:material-liste--> shows the opened list.
 6. Open the list **Material** and choose an entry. In the list **In the document** there is also **No material** at the top: with it you take the material off a body again.
-7. Check **Density** and **Mass**. Figure 160<!--abb:material-dialog--> shows the dialog for a plate made of aluminium.
+7. Check **Density** and **Mass**. Figure 165<!--abb:material-dialog--> shows the dialog for a plate made of aluminium.
 8. Confirm with **OK**.
 
 ![The list “Material” in the dialog “Physical material”](bilder/material-liste.png)
@@ -6354,13 +6504,13 @@ The **transparency** is not part of it. You set it as before (see section 9.13).
 1. In the group menu **Modify**, open the entry **Appearance**.
 2. Choose bodies or components in the view or in the browser.
 3. Choose an appearance in the list. At the top the list has **No appearance of its own**, then the groups **In the document** and **Library**. Each row shows a small ball, the name, the values “Metallic … % · Roughness … %” and, for own entries, the tag **Own**.
-4. Look at the preview. It shows the appearance as a ball on a light and on a dark ground. Below it are **Base colour**, **Metallic** and **Roughness**. Figure 161<!--abb:darstellung-dialog--> shows the dialog.
+4. Look at the preview. It shows the appearance as a ball on a light and on a dark ground. Below it are **Base colour**, **Metallic** and **Roughness**. Figure 166<!--abb:darstellung-dialog--> shows the dialog.
 5. The view already shows your choice. The document changes only with **OK**.
 6. A short message stands at the bottom of the dialog, left of the buttons. It says, for example, “Pick a body or faces first.” When all is well, the line stays empty.
 
 ![The dialog “Appearance” for a plate: list, preview and the three values](bilder/darstellung-dialog.png)
 
-**Single faces only:** If you choose **faces** of a body in the view instead of the body, the first row of the dialog is called **Faces**. It shows, for example, “1 face · Cube”. The appearance then applies to these faces only. Figure 162<!--abb:darstellung-flaeche--> shows a blue top face. With **No appearance of its own** a face follows its body again. HalfCube remembers faces by their name. If a face no longer exists after a change to the part, HalfCube does not guess which one was meant.
+**Single faces only:** If you choose **faces** of a body in the view instead of the body, the first row of the dialog is called **Faces**. It shows, for example, “1 face · Cube”. The appearance then applies to these faces only. Figure 167<!--abb:darstellung-flaeche--> shows a blue top face. With **No appearance of its own** a face follows its body again. HalfCube remembers faces by their name. If a face no longer exists after a change to the part, HalfCube does not guess which one was meant.
 
 ![The appearance applies only to the chosen face of the cube](bilder/darstellung-flaeche.png)
 
@@ -6386,7 +6536,7 @@ A body with an appearance looks the same in all colour themes, light and dark. *
 4. On the left, choose an entry. On the right are its values.
 5. Close the window with **Done**.
 
-The list has two groups: **In document** (what your document contains) and **Library** (what HalfCube brings). Figure 163<!--abb:verwalten-darstellung--> shows the tab **Appearance** with a library entry, Figure 164<!--abb:verwalten-physisch--> the tab **Physical** with an own material.
+The list has two groups: **In document** (what your document contains) and **Library** (what HalfCube brings). Figure 168<!--abb:verwalten-darstellung--> shows the tab **Appearance** with a library entry, Figure 169<!--abb:verwalten-physisch--> the tab **Physical** with an own material.
 
 ![The window “Manage materials”, tab “Appearance”, with an entry of the library](bilder/verwalten-darstellung.png)
 
@@ -6414,15 +6564,15 @@ Every finished change is one step for **Undo**. If the density or the appearance
 
 ## 14.6 Colour dot, context menu, mass unit and inheriting
 
-**The colour dot in the browser.** If a body has an appearance, a small dot in that appearance stands before its name. Figure 165<!--abb:baum-farbpunkte--> shows three bodies: a plate made of aluminium, a cube and a pin made of brass. Point at the row: the tip names the material with its density, the appearance and the transparency.
+**The colour dot in the browser.** If a body has an appearance, a small dot in that appearance stands before its name. Figure 170<!--abb:baum-farbpunkte--> shows three bodies: a plate made of aluminium, a cube and a pin made of brass. Point at the row: the tip names the material with its density, the appearance and the transparency.
 
 ![The browser with colour dots before the body names and the row “Mass unit”](bilder/baum-farbpunkte.png)
 
-**The context menu.** A right-click on a body or a component, in the browser or in the view, opens the menu. It now has the entries **Physical material…** and **Appearance…**. They only open the two dialogs you already know. Figure 166<!--abb:kontextmenue-koerper--> shows the menu.
+**The context menu.** A right-click on a body or a component, in the browser or in the view, opens the menu. It now has the entries **Physical material…** and **Appearance…**. They only open the two dialogs you already know. Figure 171<!--abb:kontextmenue-koerper--> shows the menu.
 
 ![The context menu of a body with “Physical material…” and “Appearance…”](bilder/kontextmenue-koerper.png)
 
-**The mass unit.** HalfCube shows masses in the **mass unit** of the document. It is in the browser under **Document settings**, in the row **Mass unit** below the row **Units**. Figure 167<!--abb:baum-masseneinheit--> shows the opened list.
+**The mass unit.** HalfCube shows masses in the **mass unit** of the document. It is in the browser under **Document settings**, in the row **Mass unit** below the row **Units**. Figure 172<!--abb:baum-masseneinheit--> shows the opened list.
 
 1. In the **Browser** on the left, open the entry **Document settings** if it is closed.
 2. In the row **Mass unit**, click the selection field.
@@ -6439,7 +6589,7 @@ The unit applies to the mass in the dialog **Physical material**, in the **bill 
 **Your goal:** You want to see all bodies of your part with material, volume and mass at a glance.
 
 1. In the group menu **Modify**, open the entry **Bill of materials**.
-2. Read the table. Figure 168<!--abb:stueckliste--> shows it for three bodies.
+2. Read the table. Figure 173<!--abb:stueckliste--> shows it for three bodies.
 3. Close the window with **Close**.
 
 ![The bill of materials with three bodies, one of them hidden](bilder/stueckliste.png)
@@ -6466,7 +6616,7 @@ The list shows all bodies of the part, hidden ones too. A body that a step has t
 - A **double-click** on a row (or Enter) picks the body in the view and in the browser and closes the window.
 - **Export…** opens the export with the bill of materials as a table (see section 14.8).
 
-**When a total is missing:** If even one body has no material or no volume, the total stays empty. HalfCube says how many bodies are missing. This way an incomplete total never reads like a complete one. Figure 169<!--abb:stueckliste-ohne-material--> shows the list where the hidden pin has no material. “1 body without material” stands in the total row.
+**When a total is missing:** If even one body has no material or no volume, the total stays empty. HalfCube says how many bodies are missing. This way an incomplete total never reads like a complete one. Figure 174<!--abb:stueckliste-ohne-material--> shows the list where the hidden pin has no material. “1 body without material” stands in the total row.
 
 ![The bill of materials without a total because one body has no material](bilder/stueckliste-ohne-material.png)
 
@@ -6481,14 +6631,14 @@ The list shows all bodies of the part, hidden ones too. A body that a step has t
 
 **How to export:**
 
-1. Choose **File › Export…** (see Figure 193<!--abb:datei-menue-->) or click **Export…** in the bill of materials.
+1. Choose **File › Export…** (see Figure 200<!--abb:datei-menue-->) or click **Export…** in the bill of materials.
 2. Under **Format**, choose **Bill of materials (CSV)**.
 3. On the right, under **Bodies and components**, choose which bodies go into the file. **All** and **None** set all boxes at once. A box at a component applies to all its bodies. At the start all bodies are chosen. If none is chosen, the button **Export…** stays off.
-4. Under **Options for Bill of materials (CSV)**, set the **Separator** and decide about the box for Excel (see below). Figure 170<!--abb:export-dialog--> shows the dialog.
+4. Under **Options for Bill of materials (CSV)**, set the **Separator** and decide about the box for Excel (see below). Figure 175<!--abb:export-dialog--> shows the dialog.
 5. Check the **Suggested file name**. It is, for example, “Part-BOM.csv”.
 6. Click **Export…**. The save window of the system opens.
 7. There, choose folder and name and confirm.
-8. The dialog says “Saved: Part-BOM.csv” (see Figure 171<!--abb:export-gespeichert-->).
+8. The dialog says “Saved: Part-BOM.csv” (see Figure 176<!--abb:export-gespeichert-->).
 
 ![The dialog “Export” with format, choice of bodies and options](bilder/export-dialog.png)
 
@@ -6528,6 +6678,8 @@ This chapter goes through the window tab by tab. For every setting it says what 
 2. The “Settings” window opens on the tab **Display**. A **tab** is one page of the window that you choose by its name at the top.
 3. Click another tab name to switch pages.
 
+The tab **Display** has two pages, **Colour theme** and **Lines**, which you choose below the row of tabs. The window keeps one size on every tab and page; a longer page scrolls inside it.
+
 **To close the window:**
 
 - Click the **cross** at the top right of the window, or
@@ -6536,15 +6688,16 @@ This chapter goes through the window tab by tab. For every setting it says what 
 
 While the window is open, you cannot use the main window behind it.
 
-The window has six tabs:
+The window has seven tabs:
 
 | Tab | What it is for | Section |
 |---|---|---|
-| **Display** | Colour theme, light or dark, language, timeline, axis labels | 15.2 to 15.6 |
-| **3D view** | Start values for body display, projection and grid | 15.7 |
+| **Display** | Two pages: **Colour theme** (colour theme, light or dark, language, timeline, axis labels, arrangement of the panels) and **Lines** (colour, weight and dash style of every line type) | 15.2 to 15.8 |
+| **3D view** | Start values for body display, projection and grid | 15.9 |
 | **Graphics** | Quality level, light and shadow, smoothing, display accuracy | Chapter 16 |
-| **Navigation** | Input device, orbit point, kind of orbit, zoom direction | 15.8 |
-| **Sketch** | Highlight of closed areas, colour, input fields | 15.9 |
+| **Navigation** | Input device, orbit point, kind of orbit, zoom direction | 15.10 |
+| **Sketch** | Highlight of closed areas, colour, input fields | 15.11 |
+| **Keyboard** | Which key starts which command, preset “HalfCube” or “Fusion-like” | 15.13 |
 | **Updates** | How often HalfCube checks for updates, channel and version | Section 18.4 |
 
 **When a setting takes effect:**
@@ -6555,6 +6708,8 @@ The window has six tabs:
 
 > [!NOTE]
 > The settings belong to your HalfCube on this computer. They are not part of your documents. A project file that you pass on does not carry them. Only the unit of length (see section 19.4) and the mass unit (see section 14.6) belong to the document.
+>
+> HalfCube stores the settings in the file `settings.sqlite` in the data folder `%APPDATA%\HalfCube`. They stay on updates and also on uninstall, as long as you leave the box **Also remove settings** unticked there (see section 17.4). If you install HalfCube again, they are then back (see section 19.9).
 
 ## 15.2 Display: Colour theme
 
@@ -6566,7 +6721,7 @@ A **colour theme** sets the colours of the whole program: interface, view, sketc
 2. In the row **Colour theme**, click a name in the list.
 3. The whole program changes its colours at once.
 
-Figure 172<!--abb:einstellungen-darstellung--> shows the tab with the list of colour themes.
+Figure 177<!--abb:einstellungen-darstellung--> shows the tab with the list of colour themes.
 
 ![Settings, “Display” tab: choosing the colour theme](bilder/einstellungen-darstellung.png)
 
@@ -6646,7 +6801,89 @@ What you see for each choice:
 
 In the German version the view initials are O (Oben), H (Hinten) and R (Rechts), and the direction words are Rechts, Hinten and Oben.
 
-## 15.7 Tab “3D view” (body display, projection, grid)
+## 15.7 Display: Arrangement of the panels
+
+Where the browser and the sketch palette stand, you decide in the window itself by moving them (see section 3.8). In the settings you only reset this arrangement.
+
+**To reset the arrangement:**
+
+1. Open the settings, tab **Display**.
+2. In the row **Arrangement of the panels**, click **Reset arrangement**.
+
+Afterwards the browser stands on the left again at its width from the start, and the sketch palette stands below the axis navigator again. If a panel lies in a window of its own, that window closes and the panel comes back into the program window. While everything is at this place, the button is greyed out. The line below the button says whether the arrangement is changed.
+
+- **Default:** Browser on the left, sketch palette below the axis navigator.
+- **Effect:** applies at once.
+
+## 15.8 Display: Lines
+
+On the page **Lines** you set every line type of the 3D view and the sketch yourself: its **colour**, its **weight** and, where allowed, its **dash style**. What you set applies to the colour theme that is chosen now, and separately to **Light** and **Dark**. The other colour themes keep their values.
+
+**To open the page:**
+
+1. Open the settings, tab **Display**.
+2. Below the row of tabs there are two sub-tabs: **Colour theme** and **Lines**. Click **Lines**.
+
+Figure 178<!--abb:einstellungen-linien--> shows the page with the line type “Body edges” chosen.
+
+![Settings, tab “Display”, page “Lines”: on the left the list of line types, on the right the chosen line type with preview, light and dark, colour and line](bilder/einstellungen-linien.png)
+
+**What the page shows:**
+
+- **At the top** it says what you are editing, for example “You are editing Precision · Light”. Next to it you choose whether you edit the values for **Light** or **Dark**. The program window itself stays as you chose it in section 15.3. On the right it says whether all line types have enough contrast, and there is the button **Reset all**.
+- **On the left** is the list of line types in five groups. A small square before each name shows the colour. A line type you changed says **changed**. A line type with too little contrast has a warning sign. The up and down arrow keys move through the list.
+- **On the right** is everything about the chosen line type: a small sample scene and a sample sketch in which the chosen line type is drawn strongly and all others faintly, the values for **Light** and **Dark** side by side, the colour, the line and a note on the contrast.
+
+The line types of the list:
+
+| Group | Line types |
+|---|---|
+| **Bodies** | Body edges, Silhouette edges, Hidden edges, Isocurves U, Isocurves V |
+| **Grid and origin** | Grid, major lines; Grid, minor lines; Origin axis X, Y and Z; Origin planes |
+| **Construction geometry** | Planes, axes, points |
+| **Selection and messages** | Selection highlight, Hover highlight, Error |
+| **Sketch** | Sketch line under-constrained, fully constrained and over-constrained; Construction line; Centre line; Dimension line; Dimension text; Constraint symbols; Projected geometry; Profile fill |
+
+**To change a line type:**
+
+1. Click the line type on the left, for example **Body edges**.
+2. Choose **Light** or **Dark** at the top or on one of the two cards. The card you edit has a frame and says “being edited”.
+3. Choose the **colour**: click one of the theme's colour squares, or set it with the sliders for hue, saturation and brightness, or type it as a hex value, for example `#FF00FF`. The first square with the arrow takes the default colour.
+4. Set the **weight** with the slider or type it into the field next to it, from 0.5 to 6 pixels.
+5. If the line type has a fill (origin planes, planes, selection, hover, profile fill), you also set the **opacity**, from 0 to 100 percent.
+6. Choose the **dash style** if the line type has a choice.
+
+The 3D view behind the window and the preview change at once. HalfCube stores the values by itself shortly afterwards.
+
+**Dash style:**
+
+Only line types whose dash style means nothing else have a choice: Hidden edges, Isocurves, Construction line, Centre line and Projected geometry. For all others the page shows the dash style with a lock and says why it is fixed:
+
+- **Sketch lines** are always solid, because a dashed line reads as a construction line.
+- **Dimension lines** and the **edges of bodies** are always solid.
+- The **grid** is always drawn solid.
+- For **origin axes**, **origin planes**, **construction geometry**, **highlights** and **error** the colour theme sets the dash style. The theme **Colour-safe** uses it to tell axes and highlights apart without colour.
+- **Dimension text**, **constraint symbols** and **profile fill** have no dash style. Dimension text and profile fill have no weight either.
+
+**Contrast:**
+
+A line needs a contrast of at least **3 : 1** against the background of the view, otherwise it is hard to see. Below the line settings the page always says how high the contrast of the chosen colour is. Below 3 : 1 the note changes its colour, the line type gets a warning sign in the list, and the top says how many line types are affected. **Use the default** sets the colour back to the theme's. You may keep the colour all the same: the warning stops you from nothing.
+
+**Resetting:**
+
+- **One line type:** click the arrow at the top right next to its name. It is greyed out while the line type matches the default.
+- **All line types:** click **Reset all** at the top. HalfCube asks first. Only the line types of the colour theme and mode shown at the top are reset, for example “Precision · Light”. The values for the other mode and for the other colour themes stay. The reset cannot be undone.
+
+- **Default:** the values of the colour theme.
+- **Effect:** applies at once.
+
+> [!NOTE]
+> A colour of your own for **Sketch line, fully constrained** applies to both choices of the setting **Colour for fully constrained** (see section 15.11), green and blue. The band or the area of a closed area takes the colour of its sketch line.
+
+> [!TIP]
+> In the command search (see section 10.13) you find every line type by its name and by words such as “line”, “edge” or “grid”. A click opens this page with the line type.
+
+## 15.9 Tab “3D view” (body display, projection, grid)
 
 On this tab you set how the 3D view **begins**. The first three settings are **start values**: they apply to new windows and to the next start. The fourth, **Measure: look**, applies at once. They do not change the window you have open. You switch that with the view bar at the bottom of the view (see sections 10.7 to 10.10). A note under the settings reminds you of this.
 
@@ -6693,13 +6930,13 @@ Here you set how the tool **Measure** shows its result in the 3D view (see secti
 - **Default:** Ruler.
 - **Effect:** applies at once.
 
-Figure 173<!--abb:einstellungen-3d-ansicht--> shows the tab, scrolled down to its last row. The row **Measure: look** is framed in orange.
+Figure 179<!--abb:einstellungen-3d-ansicht--> shows the tab, scrolled down to its last row. The row **Measure: look** is framed in orange.
 
 ![Settings, tab “3D view”, scrolled down to the row “Measure: look” with its three choices](bilder/einstellungen-3d-ansicht.png)
 
-## 15.8 Tab “Navigation” (input device, orbit point, kind of orbit, zoom direction)
+## 15.10 Tab “Navigation” (input device, orbit point, kind of orbit, zoom direction)
 
-To **navigate** means to move the view: orbit, pan and zoom. On this tab you set how that works with your device. Figure 174<!--abb:einstellungen-navigation--> shows the tab.
+To **navigate** means to move the view: orbit, pan and zoom. On this tab you set how that works with your device. Figure 180<!--abb:einstellungen-navigation--> shows the tab.
 
 ![Settings, “Navigation” tab](bilder/einstellungen-navigation.png)
 
@@ -6751,7 +6988,7 @@ Here you choose how the view behaves while you orbit. The menu at the arrow next
 
 Under the settings stands the note: “The input device and the orbit point apply at once. The kind of orbit applies to new windows; the view bar only switches the open window.”
 
-## 15.9 Tab “Sketch” (highlighting areas, colour, input fields, constraints)
+## 15.11 Tab “Sketch” (highlighting areas, colour, input fields, constraints)
 
 These four settings change how sketches look, how you enter values in the sketch and whether HalfCube sets constraints when you finish. They take effect as soon as a sketch is open, and they apply **at once**.
 
@@ -6773,7 +7010,7 @@ This is the colour in which HalfCube shows a fully defined sketch: the lines and
 
 1. In the row **Colour for fully constrained**, click **Green** or **Blue**.
 
-- **Default:** Green.
+- **Default:** Green. In the light colour theme **Colour-safe** it is blue, because there green and the red of an under-constrained sketch look too much alike with red-green colour blindness. The row always shows the colour that applies right now. A choice you made yourself stays in every theme.
 - **Effect:** applies at once.
 
 > [!TIP]
@@ -6792,7 +7029,7 @@ When you type a value while drawing or dimensioning, it appears in a field at th
 
 **Add constraints automatically when finishing**
 
-If this setting is on, HalfCube runs the command **Add constraints automatically** whenever you finish a sketch (see section 5.5 and Figure 175<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). The row is framed in orange there.
+If this setting is on, HalfCube runs the command **Add constraints automatically** whenever you finish a sketch (see section 5.5 and Figure 181<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). The row is framed in orange there.
 
 1. In the row **Add constraints automatically when finishing**, click the switch. It shows **Off** or **On**.
 
@@ -6805,12 +7042,92 @@ If this setting is on, HalfCube runs the command **Add constraints automatically
 
 Under the settings stands the note: “Applies to sketching as soon as a sketch is open.”
 
-## 15.10 The tabs “Graphics” and “Updates”
+## 15.12 The tabs “Graphics” and “Updates”
 
 Two tabs have a chapter of their own:
 
 - The tab **Graphics** decides how nicely and how fast the 3D view is drawn. It is described in chapter 16.
 - The tab **Updates** decides how often HalfCube looks for new versions. It is described in section 18.4.
+
+## 15.13 The tab “Keyboard” (keys for commands, preset)
+
+On this tab you decide which key starts which command. Every command of the toolbar can get a key of its own, in the tab **Body** as well as in a sketch, and so can the keys of selecting and of the command search. A change applies **at once** and is stored, also across a restart.
+
+Figure 182<!--abb:einstellungen-tastatur--> shows the tab with the preset **Fusion-like**. Below **Hole** is the question that appears when the key you want already belongs to another command.
+
+![The tab “Keyboard” with the preset “Fusion-like” and the question for a key that is taken](bilder/einstellungen-tastatur.png)
+
+**The preset**
+
+At the top you choose one of two presets:
+
+- **HalfCube** (default): exactly the keys HalfCube has always had, for example E for **Extrude**, S for the command search and L, R, C, D in a sketch. All other commands have no key.
+- **Fusion-like:** the same keys plus keys that users of Autodesk Fusion know, for the commands HalfCube has:
+
+| Key | Command | Where |
+|---|---|---|
+| H | **Hole** | 3D |
+| Q | **Press/Pull** | 3D |
+| F | **Fillet** | 3D |
+| M | **Move/Copy** | 3D |
+| I | **Measure** | 3D |
+| T | **Trim** | Sketch |
+| O | **Offset** | Sketch |
+
+Your own changes stay when you switch the preset. If one of your own changes already uses a key that the new preset gives to another command, that key stays free for the other command. The line above the list then names the keys of the preset that stayed free.
+
+Below the choice is the notice: “Autodesk Fusion is a trademark of Autodesk, Inc. HalfCube is not affiliated with Autodesk.”
+
+**Searching and filtering**
+
+- Type the start of a word of the name into the search field, for example “cop” for **Move/Copy**, or a key, for example “Ctrl” or “E”.
+- **All** shows every command, **Changed** only the commands with an own change, **No key** only the commands without a key.
+
+Every row shows the symbol, the name, where the key works, and the key. **3D** means: in the 3D view while no sketch is open. **Sketch** means: while a sketch is open. **Everywhere** means: in both. A row with an own change carries the mark **changed**.
+
+**How to give a command a key:**
+
+1. Open the settings and change to the tab **Keyboard**.
+2. In the row of the command, click the key or **no key**. It now reads “Press a key …”.
+3. Press the key, alone or together with **Ctrl** or **Shift**. The key applies at once.
+
+- **Esc** cancels. The old key stays.
+- A key with **Shift** is a key of its own: **F** and **Shift + F** can start different commands.
+- A letter is the letter printed on the key. On a German keyboard, **Z** is the key with the Z on it.
+- If you press a fixed key, for example the Space bar, the line above the list says why it cannot be used. The recording goes on: press another key or **Esc**.
+- While the row waits for a key, no key starts a command.
+
+**When the key is already taken**
+
+If the key already belongs to another command that works in the same place, HalfCube overwrites nothing. A question with three buttons appears below the row:
+
+| Button | What happens |
+|---|---|
+| **Take key away** | The other command then has no key, your command gets it. |
+| **Swap** | The other command gets the key your command had. Only when your command has a key and that key does not clash with a third command. |
+| **Cancel** | Nothing changes. |
+
+A command in 3D and a command in a sketch may have the same key, because they never work at the same time.
+
+**Fixed keys**
+
+At the end of the list, with a lock, are the keys you cannot change, each with its reason:
+
+- the **Space bar** (repeats the last action, see section 3.3),
+- the digits **0 to 9** and **Ctrl + digit** (saved views, see section 11.2),
+- **Ctrl + N, O, S, Shift + S, Z, Y, C, V** (files, undo, copy and paste),
+- **Esc**, **Enter**, **Tab**, **Del**, **Backspace** and **F2**,
+- every key with **Alt**, because Alt belongs to the mouse and holding **AltGr** shows the see-through look (see section 10.8).
+
+The digits and the Ctrl shortcuts stay fixed.
+
+**Resetting**
+
+- The button with the backward arrow at the end of a row puts this command back on the key of the preset. If another command has that key by now, the same question as above appears.
+- **Reset all** takes back all your own changes after a confirmation. The chosen preset stays.
+
+- **Default:** preset **HalfCube**, no own changes.
+- **Effect:** applies at once; the hints on the buttons, the ring menu and the command search show the new key straight away.
 
 # 16 Graphics quality
 
@@ -6835,7 +7152,7 @@ A **quality level** is a ready-made combination of all graphics options. You cho
 1. Open the settings and switch to the tab **Graphics**.
 2. In the row **Quality level**, click **Standard**, **High**, **Maximum** or **Custom**.
 
-Figure 176<!--abb:grafik-einstellungen--> shows the tab with the level “High”.
+Figure 183<!--abb:grafik-einstellungen--> shows the tab with the level “High”.
 
 ![Settings, “Graphics” tab: choosing the quality level](bilder/grafik-einstellungen.png)
 
@@ -6847,7 +7164,7 @@ Under the choice stands a sentence about the chosen level. Below it follow the b
 
 **To open the individual switches:**
 
-1. Click **Adjust individually** at the very bottom. The section opens and shows the individual switches (Figure 177<!--abb:grafik-einzeln-->).
+1. Click **Adjust individually** at the very bottom. The section opens and shows the individual switches (Figure 184<!--abb:grafik-einzeln-->).
 2. A second click closes it again.
 
 ![The opened section “Adjust individually” with the first individual switches](bilder/grafik-einzeln.png)
@@ -6873,7 +7190,7 @@ What you can expect from the levels:
 - **High:** Like Standard, plus environment light, a sharper shadow and ambient occlusion. The cost is low.
 - **Maximum:** Like High, plus double the render resolution and the sharpest shadow. That is about four times the drawing work per frame. On weaker graphics cards, orbiting may stutter.
 
-The statements about the cost are partly estimates made by the program. Figure 178<!--abb:grafik-vergleich--> shows the same part at the three levels.
+The statements about the cost are partly estimates made by the program. Figure 185<!--abb:grafik-vergleich--> shows the same part at the three levels.
 
 ![The same part at the three quality levels](bilder/grafik-vergleich.png)
 
@@ -6992,7 +7309,7 @@ This setting changes only the display. The model itself, its checks and its volu
 3. Click **Normal**, **Fine** or **Very fine**.
 4. HalfCube rebuilds the model at once.
 
-Figure 179<!--abb:grafik-genauigkeit--> shows a small circular edge at the levels “Normal” and “Very fine”.
+Figure 186<!--abb:grafik-genauigkeit--> shows a small circular edge at the levels “Normal” and “Very fine”.
 
 ![Display accuracy: Normal on the left, Very fine on the right](bilder/grafik-genauigkeit.png)
 
@@ -7022,7 +7339,7 @@ The setup installs HalfCube only for your Windows user account. You do not need 
 1. Double-click the downloaded file. Start it normally, not with **Run as administrator**. As administrator, the program and its settings could end up in the account of the administrator instead of yours. The setup reports this with the code HC-SETUP-001.
 2. Windows may show a warning at the start because the setup is not digitally signed yet. For this reason, download the setup only from the page above.
 
-The setup does not have the usual Windows window frame but a window of its own. You drag it by the bar at the top. At the right end of the bar are three buttons (see Figure 180<!--abb:installation-willkommen-->):
+The setup does not have the usual Windows window frame but a window of its own. You drag it by the bar at the top. At the right end of the bar are three buttons (see Figure 187<!--abb:installation-willkommen-->):
 
 - the **sun** or the **moon**: The button switches between the light and the dark design. At the start the setup follows the Windows setting for apps.
 - **Minimize**,
@@ -7051,7 +7368,7 @@ Below the language cards there are three short lines about what HalfCube is: ske
 
 This page says which licence HalfCube is under. The short version: HalfCube is provided under the PolyForm Shield License 1.0.0. It permits free use, private and commercial, and changes for your own use. Offering products that compete with HalfCube is excluded. No warranty. More about it is in chapter 21.
 
-The page shows (see Figure 181<!--abb:installation-lizenz-->):
+The page shows (see Figure 188<!--abb:installation-lizenz-->):
 
 - a box with the **full licence text**. You can scroll it. The text is the English original. Below it, under the heading **Notices (file NOTICE)**, follow the required notices,
 - a line with a note on the source code of HalfCube,
@@ -7070,7 +7387,7 @@ As long as the tick is missing, **Next** is grey, and under the checkbox it says
 
 **The page “Location”:**
 
-Here you decide where HalfCube goes (see Figure 182<!--abb:installation-ort-->). The page is called **Where does HalfCube go?** and says: Installed just for you – no administrator rights.
+Here you decide where HalfCube goes (see Figure 189<!--abb:installation-ort-->). The page is called **Where does HalfCube go?** and says: Installed just for you – no administrator rights.
 
 ![The setup: the folder for HalfCube](bilder/installation-ort.png)
 
@@ -7081,7 +7398,7 @@ The page has these parts:
 - A line with the **space needed**, for example “Needs about … MB, … GB free”, and a small bar next to it. If the folder is not possible, the reason appears here in red.
 - **Start menu entry:** A switch. It is on at the start.
 - **Desktop shortcut:** A switch. It is on at the start.
-- A note: “Your projects (.hcube) stay on updates and uninstall. Settings are removed on uninstall.”
+- A note: “Your projects (.hcube) and your settings stay on updates and uninstall.”
 
 Not every folder is allowed. The setup refuses:
 
@@ -7146,23 +7463,27 @@ To uninstall, you use the same setup:
 2. Start the setup once more.
 3. On the first page, click **Uninstall**. The button is to the left of **Cancel**.
 
-Alternatively, Windows lists HalfCube in the list of installed apps. The way through the setup is described here.
+Alternatively, Windows lists HalfCube in the list of installed apps. The way through the setup is described here. If you uninstall from the list of apps, Windows removes only the program. Your projects and settings always stay then, because that route does not have the box **Also remove settings**.
 
-**The page “Uninstall HalfCube?”** shows two cards (see Figure 183<!--abb:installation-deinstallieren-->):
+**The page “Uninstall HalfCube?”** shows two cards (see Figure 190<!--abb:installation-deinstallieren-->):
 
-- **Removed:** The program with its size and its settings, the entry in the Start menu and the shortcut on the desktop.
-- **Kept:** Your projects (`.hcube`). The setup does not touch these files. They are where you saved them. The settings of the program are removed with the program.
+- **Removed:** The program with its size, the entry in the Start menu and the shortcut on the desktop.
+- **Kept:** Your projects (`.hcube`) and your settings. The setup does not touch the project files. They are where you saved them.
+
+Below the cards is the box **Also remove settings**. It is not ticked, so the settings stay if you do nothing. If you tick it, the cards change their text: the settings then appear under **Removed**.
 
 ![Uninstalling HalfCube](bilder/installation-deinstallieren.png)
 
 > [!NOTE]
-> The settings of the program, for example colour theme and language, are removed with the program. After a new installation you set them again. Your projects are kept.
+> The settings of the program, for example colour theme and language, are in the data folder `%APPDATA%\HalfCube` in the file `settings.sqlite`. Without the tick they stay, and after a new installation they are back. With the tick, the setup deletes the settings file with its extra files (`-wal`, `-shm`) and the copies of damaged files (`settings.damaged-…`) after the program has been removed, as well as the file `setup-choices.json`, in which the setup keeps your language and colour choice for the first start.
+>
+> **Unsaved work is kept:** The setup does not delete the automatic backups in the folder `recovery` (see section 19.9) while they hold work from a crash. HalfCube offers them for restoring after a new installation. The setup deletes exactly these files and no folder with its content. If you want to remove the data folder completely, delete it yourself after uninstalling.
 
 The button **Cancel** is preselected. So the Enter key cancels without deleting anything. To delete, click the red button **Uninstall**.
 
 **The removal:** The setup again shows a percentage and a bar with three steps: **Closing HalfCube**, **Removing program files** and **Removing shortcuts**. If HalfCube is still running, the setup closes it itself in the first step. You cannot close the window in the meantime.
 
-**The page “HalfCube was removed”:** It thanks you and shows once more what is kept (**Still there**): your projects. The settings are removed and start from scratch after a new installation. Click **Close**.
+**The page “HalfCube was removed”:** It thanks you and shows once more what is kept (**Still there**): your projects and your settings. After a new installation, your settings are back. If you ticked **Also remove settings**, **Still there** lists only what stayed (your projects and, if there is any, unsaved work from a crash), and a second card says that the settings were removed. If a file could not be deleted, for example because another program holds it, the second card names it. Delete it by hand in the folder `%APPDATA%\HalfCube` then. The uninstall still counts as done. Click **Close**.
 
 **If the removal does not work:** Then the page is called **Uninstall interrupted**. The reason is shown below it, with a code and the button **Copy**.
 
@@ -7183,7 +7504,7 @@ The setup installs HalfCube for your user account only, into the folder `%LOCALA
 
 ## 18.2 The dot on the “i”
 
-On the right of the title bar of HalfCube there is an “i”. It opens the window “About HalfCube”. When there is something to say about updates, the “i” shows a small mark at its top right corner. The “i” itself stays the same size. The hint text appears when you point at the “i” with the mouse. Figure 184<!--abb:update-info-punkt--> shows the “i” with the dot for “Update available”.
+On the right of the title bar of HalfCube there is an “i”. It opens the window “About HalfCube”. When there is something to say about updates, the “i” shows a small mark at its top right corner. The “i” itself stays the same size. The hint text appears when you point at the “i” with the mouse. Figure 191<!--abb:update-info-punkt--> shows the “i” with the dot for “Update available”.
 
 ![The dot on the “i” in the title bar](bilder/update-info-punkt.png)
 
@@ -7196,7 +7517,7 @@ On the right of the title bar of HalfCube there is an “i”. It opens the wind
 | Empty ring | The update installs when you quit HalfCube. | Info · Update installs when you quit |
 | Warning triangle | A manual check or the download failed. | Info · Update check failed or Info · Update failed |
 
-Figure 185<!--abb:update-info-zustaende--> shows the marks from left to right in the order of the table: dot, ring with dot, ring with check mark, empty ring, warning triangle.
+Figure 192<!--abb:update-info-zustaende--> shows the marks from left to right in the order of the table: dot, ring with dot, ring with check mark, empty ring, warning triangle.
 
 ![The marks on the “i” in all states](bilder/update-info-zustaende.png)
 
@@ -7216,7 +7537,7 @@ Afterwards the card shows what HalfCube found:
 - **Update available:** A newer version exists. The download starts by itself (see section 18.5).
 - **Update check failed:** See section 18.8.
 
-Below the card are three links: **Show what’s new**, **What can HalfCube do?** and **Update settings**. Figure 186<!--abb:update-karte-zustaende--> shows the card in four states: update available, downloading, update ready and failed.
+Below the card are three links: **Show what’s new**, **What can HalfCube do?** and **Update settings**. Figure 193<!--abb:update-karte-zustaende--> shows the card in four states: update available, downloading, update ready and failed.
 
 ![The card “Updates” in “About HalfCube”](bilder/update-karte-zustaende.png)
 
@@ -7235,7 +7556,7 @@ By default HalfCube checks at every start. To change this:
 | Once a week | Checks at start, but at most once a week. |
 | Manually only | Never checks by itself. |
 
-Figure 187<!--abb:update-einstellungen--> shows the tab with the default.
+Figure 194<!--abb:update-einstellungen--> shows the tab with the default.
 
 ![Settings, tab “Updates”](bilder/update-einstellungen.png)
 
@@ -7264,7 +7585,7 @@ You see the progress on the ring around the “i” and in the card “Updates�
 - under the heading “What’s new in …” with the version number, the **new features of the new version** as a list you can scroll, sorted by area,
 - below it the link **Show all changes** (see section 18.9).
 
-Figure 188<!--abb:update-fenster--> shows the window when the update is ready.
+Figure 195<!--abb:update-fenster--> shows the window when the update is ready.
 
 ![The window “Update”](bilder/update-fenster.png)
 
@@ -7281,7 +7602,7 @@ When the “i” shows the ring with a check mark, the update is ready. You have
 
 1. Click **Restart now** in the card “Updates”. You also find the button in the window “Update”.
 2. If the open document has unsaved changes, a warning appears. For an update HalfCube restarts without asking, and the changes would be lost. The warning names the document and the number of steps in the timeline. Save first (see chapter 19) if you want to keep them.
-3. In the warning (see Figure 189<!--abb:update-neustart-warnung-->), choose:
+3. In the warning (see Figure 196<!--abb:update-neustart-warnung-->), choose:
    - **Discard and restart:** HalfCube closes, installs the update and starts again. The unsaved changes are gone.
    - **Install on quit:** You keep working. The update is installed as soon as you quit HalfCube.
    - **Cancel:** Nothing happens. You keep working.
@@ -7306,7 +7627,7 @@ If you have not updated HalfCube for a while, that is no problem. You get the ne
 
 ## 18.8 When something goes wrong
 
-When an error occurs, HalfCube shows a message with an error code. The installed version stays unchanged and keeps working. Click **Details** in the card to see the complete message. **Copy** puts it on the clipboard, for example for a report to the developers. Figure 190<!--abb:update-fehler-details--> shows the message after a checksum error.
+When an error occurs, HalfCube shows a message with an error code. The installed version stays unchanged and keeps working. Click **Details** in the card to see the complete message. **Copy** puts it on the clipboard, for example for a report to the developers. Figure 197<!--abb:update-fehler-details--> shows the message after a checksum error.
 
 ![The complete error message with details](bilder/update-fehler-details.png)
 
@@ -7349,7 +7670,7 @@ In these cases HalfCube does not check. The tab “Updates” in the settings na
 
 The window “What’s new” shows what is new in the version you are running now. It shows only this one version. At the top are the version number, a badge for the channel (Nightly or Beta; a release version has no badge) and the date of the entry, for example 2026-11-27. Below, the changes are sorted by area, for example “Sketch” or “Bodies”. A coloured badge before each line names the kind of change: New, Changed, Fixed, Security, Removed or Deprecated. If the entry is long, you scroll inside the window.
 
-**By itself:** After an update, the window opens at the first start of the new version (see Figure 191<!--abb:update-was-ist-neu-->).
+**By itself:** After an update, the window opens at the first start of the new version (see Figure 198<!--abb:update-was-ist-neu-->).
 
 ![The window “What’s new”](bilder/update-was-ist-neu.png)
 
@@ -7371,7 +7692,7 @@ The window “All changes” shows older versions. You reach it like this:
 1. Open the window “What’s new” or the window “Update”.
 2. Click the link **Show all changes**.
 
-At the top, the window says how many versions it contains. Below, every version is listed, the **newest first**. Each has its version number, its date and its changes, sorted by area and with the coloured badges. Figure 192<!--abb:update-alle-aenderungen--> shows it. You scroll inside the window. The close button, the Esc key or a click next to the window closes it.
+At the top, the window says how many versions it contains. Below, every version is listed, the **newest first**. Each has its version number, its date and its changes, sorted by area and with the coloured badges. Figure 199<!--abb:update-alle-aenderungen--> shows it. You scroll inside the window. The close button, the Esc key or a click next to the window closes it.
 
 ![The window “All changes”](bilder/update-alle-aenderungen.png)
 
@@ -7391,7 +7712,7 @@ A **document** is what you work on in HalfCube: sketches, bodies, dimensions and
 
 ## 19.2 The “File” menu
 
-Click **File** in the title bar, to the right of the name HalfCube. Figure 193<!--abb:datei-menue--> shows the menu.
+Click **File** in the title bar, to the right of the name HalfCube. Figure 200<!--abb:datei-menue--> shows the menu.
 
 ![The “File” menu](bilder/datei-menue.png)
 
@@ -7424,7 +7745,7 @@ HalfCube recognises its files by their content, not by their extension. A rename
 
 ## 19.3 The dot on the document tab
 
-The document tab shows the file name. A document without a file is called “Untitled”. A **dot** appears after the name as soon as you have changed something that is not saved yet. It disappears after saving. Figure 194<!--abb:datei-tab-punkt--> shows the tab with the dot. If you point at it with the mouse, you read “Unsaved changes”.
+The document tab shows the file name. A document without a file is called “Untitled”. A **dot** appears after the name as soon as you have changed something that is not saved yet. It disappears after saving. Figure 201<!--abb:datei-tab-punkt--> shows the tab with the dot. If you point at it with the mouse, you read “Unsaved changes”.
 
 ![The document tab with the dot for unsaved changes](bilder/datei-tab-punkt.png)
 
@@ -7435,7 +7756,7 @@ Every document has a **length unit**: millimetres, centimetres, metres, inches o
 To change it:
 
 1. In the **Browser** on the left, open the entry **Document settings** if it is closed.
-2. In the row **Units**, click the selection field. Figure 195<!--abb:datei-einheiten--> shows the open list.
+2. In the row **Units**, click the selection field. Figure 202<!--abb:datei-einheiten--> shows the open list.
 3. Choose a unit. The tick marks the chosen one.
 
 ![The unit of the document in the browser](bilder/datei-einheiten.png)
@@ -7463,7 +7784,7 @@ Lengths and coordinates go up to 500 metres. If you enter a larger value, the fi
 
 ## 19.5 “Save changes?”
 
-HalfCube asks before unsaved changes could be lost: with **New**, with **Open…** and when you close the window. Figure 196<!--abb:datei-speichern-fragen--> shows the question.
+HalfCube asks before unsaved changes could be lost: with **New**, with **Open…** and when you close the window. Figure 203<!--abb:datei-speichern-fragen--> shows the question.
 
 ![The question “Save changes?”](bilder/datei-speichern-fragen.png)
 
@@ -7477,7 +7798,9 @@ The question names the document and says what happens next: a new document, the 
 
 When you open a file, HalfCube creates a small, hidden **lock file** next to it. It is named like the project file, with `~$` in front and `.lock` at the end. It tells other HalfCube sessions: this file is open right now. HalfCube removes it again when you close the file.
 
-The lock **prevents nothing**. It only warns. If you want to open a file that someone else has open, you see the message in Figure 197<!--abb:datei-bereits-geoeffnet-->. It names the file, the user, the computer and the time.
+The lock **prevents nothing**. It only warns. If you want to open a file that someone else has open, you see the message in Figure 204<!--abb:datei-bereits-geoeffnet-->. It names the file, who has it open and since when.
+
+The lock file gives away no names. So the message only says whether it is **you** (in another HalfCube program on this computer) or **someone else, or another computer**. Lock files of older HalfCube versions still hold the user and the computer; then the message names both.
 
 ![The warning “File is already open”](bilder/datei-bereits-geoeffnet.png)
 
@@ -7501,7 +7824,7 @@ While you work, HalfCube backs up your document **automatically**:
 - Your project file stays untouched. The backup lies in the HalfCube data folder on your computer.
 - When you save or discard the changes, HalfCube deletes the backup.
 
-If you close HalfCube normally, no backup stays behind. If HalfCube crashes or is ended abruptly, for example by a power cut, it shows the window in Figure 198<!--abb:datei-wiederherstellung--> at the next start.
+If you close HalfCube normally, no backup stays behind. If HalfCube crashes or is ended abruptly, for example by a power cut, it shows the window in Figure 205<!--abb:datei-wiederherstellung--> at the next start.
 
 ![The window “HalfCube did not close properly”](bilder/datei-wiederherstellung.png)
 
@@ -7526,7 +7849,7 @@ If HalfCube cannot back up, for example because there is no space, the notice �
 
 ## 19.8 Error messages when saving, opening and exporting
 
-Each message names the file and an error code. **Copy** puts the whole text on the clipboard so that you can pass it on. A failure **never** leaves a file half overwritten: the existing file stays unchanged, and your changes stay in the program. Figure 199<!--abb:datei-fehler-neuere-version--> shows the message for a file from a newer version as an example.
+Each message names the file and an error code. **Copy** puts the whole text on the clipboard so that you can pass it on. A failure **never** leaves a file half overwritten: the existing file stays unchanged, and your changes stay in the program. Figure 206<!--abb:datei-fehler-neuere-version--> shows the message for a file from a newer version as an example.
 
 ![Message for a file from a newer HalfCube version](bilder/datei-fehler-neuere-version.png)
 
@@ -7586,8 +7909,13 @@ In each of these cases the file on the drive stays unchanged. Except for the thi
 - **Project files** lie where you save them, also on a network drive. HalfCube stores them nowhere else and sends them nowhere.
 - An STL or OBJ file inserted with **Insert mesh** is **saved inside the project file**. You do not need the original afterwards. Its former name and place are not saved.
 - An **exported table** lies where you choose it in the save window. HalfCube stores it nowhere else and sends it nowhere.
-- The **lock file** lies next to the project file. It holds your user name, the name of your computer and the time of opening. It disappears when you close the file.
-- The **automatic backups** lie in the HalfCube data folder on your computer and do not leave it.
+- The **lock file** lies next to the project file. It holds the program name, a process number, the time of opening and a check mark. It does not hold your user name or the name of your computer; only your own HalfCube recognises from the check mark that the lock is yours. It disappears when you close the file.
+- HalfCube creates the key for the check mark as `lock-key` in the data folder (`%APPDATA%\HalfCube`) the first time you open a file. It does not leave your computer. If you delete it, HalfCube creates a new one; a lock left behind by a crash is then once no longer recognised as yours, and HalfCube asks.
+- The engine runs sealed off: it cannot read or change your files, start programs or go online. For that, Windows creates the folder `%LOCALAPPDATA%\Packages\halfcube.engine` at the first start. Uninstalling removes it.
+- The **automatic backups** lie in the HalfCube data folder on your computer (`%APPDATA%\HalfCube\recovery`) and do not leave it.
+- The **settings** lie in the file `settings.sqlite` in the same data folder (`%APPDATA%\HalfCube`). Updates leave them in place, and so does uninstalling as long as you leave **Also remove settings** unticked there (see section 17.4). To reset all settings to the defaults, quit HalfCube and delete the file.
+- If the settings file is damaged, HalfCube puts it aside under the name `settings.damaged-<date>-<time>.sqlite` in the same folder and starts with the defaults. Nothing is deleted. After the start you see the notice “The settings could not be read” (HC-SETTINGS-001) once.
+- If HalfCube cannot open or write the file, for example because the disk is full, the notice “Settings are not being saved” (HC-SETTINGS-002) appears. Your settings then apply until you quit. Changes are lost after that. Make room or check that you may write to the folder, and start HalfCube again.
 - HalfCube does not send documents to the internet.
 
 # 20 When something goes wrong
@@ -7605,7 +7933,7 @@ When there is a problem, HalfCube tells you what happened. Every message is buil
 
 Some messages have more buttons, for example **Try again**.
 
-Figure 190<!--abb:update-fehler-details--> shows a message with its details unfolded as an example.
+Figure 197<!--abb:update-fehler-details--> shows a message with its details unfolded as an example.
 
 There are two kinds of messages:
 
@@ -7656,7 +7984,7 @@ Other messages of this kind are “The engine could not be started” (`engine_s
 
 **When a calculation takes long**
 
-Most calculations are done in a moment. If one takes longer than 2 seconds, a notice appears at the bottom of the 3D view, above the navigation bar. It counts the seconds and has the button **Cancel**. A second line says what **Cancel** does. Figure 200<!--abb:engine-beschaeftigt--> shows the notice while the model is being calculated. It tells you what is running:
+Most calculations are done in a moment. If one takes longer than 2 seconds, a notice appears at the bottom of the 3D view, above the navigation bar. It counts the seconds and has the button **Cancel**. A second line says what **Cancel** does. Figure 207<!--abb:engine-beschaeftigt--> shows the notice while the model is being calculated. It tells you what is running:
 
 ![The notice during a long calculation](bilder/engine-beschaeftigt.png)
 
@@ -7724,7 +8052,7 @@ These tables show the most common messages in the words HalfCube uses. In a mess
 
 ### Sketches
 
-If a change in the sketch is refused, the sketch stays unchanged. Figure 45<!--abb:mass-widerspruch--> in section 5.8 shows an example.
+If a change in the sketch is refused, the sketch stays unchanged. Figure 48<!--abb:mass-widerspruch--> in section 5.8 shows an example.
 
 | Message | What it means | What you can do |
 |---|---|---|
@@ -7804,11 +8132,12 @@ The error codes `HC-FILE-001` to `HC-FILE-040`, `HC-EXPORT-001` to `HC-EXPORT-00
 
 | Where the message appears | Where to find more |
 |---|---|
-| A file cannot be opened (`HC-FILE-001` to `-007`, `-016`), for example because it comes from a newer version (Figure 199<!--abb:datei-fehler-neuere-version-->) | Section 19.8 |
+| A file cannot be opened (`HC-FILE-001` to `-007`, `-016`), for example because it comes from a newer version (Figure 206<!--abb:datei-fehler-neuere-version-->) | Section 19.8 |
 | An STL or OBJ file cannot be inserted (`HC-FILE-008`, messages of the window “Insert mesh”) | Sections 19.8 and 9.51 |
 | Saving fails (`HC-FILE-010` to `-015`), also because a mesh file is missing | Section 19.8 |
 | Exporting fails (`HC-EXPORT-001` to `-006`) | Section 19.8 |
 | Notices in the background: backup, lock file, file command (`HC-FILE-020`, `-021`, `-030`, `-040`) | Section 19.8 |
+| The settings could not be read or are not being saved (`HC-SETTINGS-001`, `-002`) | Section 19.9 |
 | “File is already open” | Section 19.6 |
 | “HalfCube did not close properly” | Section 19.7 |
 | Checking for or downloading an update fails (`HC-UPDATE-001` to `-004`) | Section 18.8 |
@@ -7817,18 +8146,22 @@ The error codes `HC-FILE-001` to `HC-FILE-040`, `HC-EXPORT-001` to `HC-EXPORT-00
 
 If an action in the main window does not work, HalfCube shows a message with a code `HC-MAIN-…`. The headline names the action, for example “The unit could not be changed”, “Sketch could not be finished”, “View 1 could not be saved”, “The transparency could not be changed” or “The analysis could not be added”. The document stays as it was. Wait a moment until a running change has finished and try again. The details are under the technical details.
 
-Six messages of this group have a fixed cause:
+Ten messages of this group have a fixed cause:
 
 | Message | What you can do |
 |---|---|
 | The view could not be saved: the document already has 100 views | 100 views is the most a document holds. Delete a view, then another one can be saved. |
 | The analysis could not be added: the document already has 200 analyses | 200 analyses are the most it can hold. Delete one, then you can add another. |
 | The sketch could not be started | The sketch is in the document, but the engine did not open it. Open it with a double-click in the timeline once the engine is ready. |
+| Sketch could not be finished (`HC-MAIN-003`) | An error occurred while finishing the sketch. Check in the timeline whether your drawing is still complete (a double-click on the sketch opens it), and finish it again if needed. Ctrl + Z takes back the last change. |
+| Extrude could not be started (`HC-MAIN-004`) | No extrusion was made. Choose the face or the sketch area again and start the extrusion again. |
+| The extrusion could not be opened (`HC-MAIN-005`) | The extrusion is unchanged. Select it in the timeline again and open it again. |
+| The analysis could not be calculated (`HC-MAIN-022`) | The engine did not calculate the analysis and the document is unchanged. The message appears under the properties of the analysis. The analysis is asked for again by itself as soon as the model changes. If that does not help, add the analysis again. The note “The engine does not know the body yet” is no error: the analysis goes on by itself as soon as the model is ready. |
 | Line type not changed (`HC-MAIN-031`) | The line type of the selected elements could not be changed. The sketch is unchanged, the details name the reason. Wait a moment and choose the line type again (see section 4.28). |
 | Change not computed: its computation does not finish (`HC-MAIN-026`) | The engine got stuck or crashed twice at this state. With a change to the model, undo the last change or change it. With a change to a sketch, try it another way; it was not applied (see section 20.2). |
 | Sketch not opened: its computation does not finish (`HC-MAIN-026`) | The engine got stuck or crashed twice at this state of the sketch. Undo the last changes to the sketch or open an older backup of the file (see section 20.2). |
 
-Every other error when opening a sketch is called “The sketch could not be opened” (`HC-MAIN-002`). The advice at the start of this section applies to it.
+Every other error when opening a sketch is called “The sketch could not be opened” (`HC-MAIN-002`). The message says that the sketch was not opened and the document is unchanged: wait a moment until the engine is ready, and open the sketch again with a double-click in the timeline.
 
 **Editing the steps of the timeline.** These four codes belong to deleting, suppressing, rolling back and renaming steps (see section 9.11). They appear only when an action really fails. A sketch that is open or a dialog that is running is no error. Then the status bar says what to do, and there is no code:
 
@@ -7989,6 +8322,7 @@ How to read the tables:
 - **Ctrl** is the control key, **Shift** is the key for capital letters, **Del** is the delete key and **Backspace** is the key above the Enter key that deletes backwards. A plus between keys means: hold the first key and press the second.
 - The letter and digit keys only work when no input field, dialog or menu is already using the keyboard. When you type into a field, the keys belong to the field.
 - The shortcuts are also shown in the window “What can HalfCube do?” (see section 3.6) and in the hints on the buttons.
+- The keys for commands (sketch, bodies, command search, selecting) are those of the preset **HalfCube**. On the tab **Keyboard** of the settings you can change them and give every command of the toolbar a key of its own (see section 15.13). The fixed keys (Space bar, digits, Ctrl shortcuts, Esc, Enter, Tab, Del, F2 and Alt) always stay the same.
 
 ### Files
 
@@ -8065,6 +8399,25 @@ These keys work while a sketch is open.
 | Enter or Space | Aligns the view to the axis end that has the focus. | Keyboard use of the axis navigator (see section 10.5). |
 | Enter or Space on the button **Opposite side** | Shows the part from the opposite side. | Reach it with Tab. Without effect in a coupled view (see section 10.5). |
 
+### Searching for commands
+
+| Key | What happens | Note |
+|---|---|---|
+| S | Opens the **command search** at the mouse pointer. | Not while you type into a field and not while a dialog or a menu is open (see section 10.13). With Ctrl, Alt or Shift, S is another shortcut. |
+| Arrow up or down | Walks round the list of the command search. | Only while the list is open. |
+| Enter | Runs the marked entry. | A grey entry does nothing. |
+| Esc or Tab | Closes the list without doing anything. | The focus goes back to where it was. |
+
+### Ring menu (holding the right mouse button)
+
+| Key | What happens | Note |
+|---|---|---|
+| Hold the right mouse button | Opens the ring menu at the pointer. | Only in the 3D view and only with the mouse (see section 10.12). A short click does not open it. |
+| Arrow keys | Walk through the six fields, the centre and the list of the ring menu. | Only while the ring menu is open. |
+| Home or End | Jumps to the first or the last entry. | Only in the open ring menu. |
+| Enter or Space bar | Chooses the marked entry. | Only in the open ring menu. The Space bar then does not repeat the last action. |
+| Esc or Tab | Closes the ring menu without choosing. | The focus goes back to where it was. |
+
 ### Selecting
 
 These keys work while no sketch and no dialog “Extrude” is open and no plane is being chosen.
@@ -8076,6 +8429,20 @@ These keys work while no sketch and no dialog “Extrude” is open and no plane
 | Shift + X | Switches **Select through** on or off. | See section 12.5. |
 | [ and ] | Makes the brush of the selection mode **Paint** smaller or bigger. | See section 12.2. |
 | Esc | Cancels dragging a selection frame. Without dragging, it clears the selection. | Not while you type into a field. |
+
+### Additional keys of the preset “Fusion-like”
+
+These keys only work when you chose the preset **Fusion-like** on the tab **Keyboard** (see section 15.13).
+
+| Key | What happens | Note |
+|---|---|---|
+| H | Starts **Hole**. | In 3D, without an open sketch. |
+| Q | Starts **Press/Pull**. | Like H. |
+| F | Starts **Fillet**. | Like H. |
+| M | Starts **Move/Copy**. | Like H. |
+| I | Starts **Measure**. | Like H. |
+| T | Chooses the tool **Trim**. | In an open sketch. |
+| O | Chooses the tool **Offset**. | In an open sketch. |
 
 ### Browser and lists
 
@@ -8092,6 +8459,17 @@ These keys work when a row in the **browser** has the focus (for example after y
 | Menu key or Shift + F10 | Opens the context menu of the row. | Like a right-click. |
 
 In menus, the arrow keys move through the entries, Enter chooses an entry and Esc closes the menu.
+
+### Moving and docking panels
+
+These keys apply when the header of the **browser** or the **sketch palette** or a divider has the focus. You reach both with Tab (see section 3.8).
+
+| Key | What happens | Note |
+|---|---|---|
+| Enter, menu key or Shift + F10 | Opens the panel's menu **Dock at …**. | On the header. Like a right-click. |
+| Left or right arrow | Moves the divider by 8 pixels. | With Shift by 32 pixels. |
+| Home or End | Makes the column as narrow or as wide as possible. | On the divider. |
+| Esc | Cancels dragging a panel. | Everything stays as it was. |
 
 ### Timeline
 
@@ -8117,4 +8495,4 @@ These three keys have a fixed meaning depending on the situation.
 | Tab | While drawing, it moves to the next field (for example from **Length** to **Angle**). In windows and menus it jumps to the next control. |
 
 > [!NOTE]
-> In the sketch, a right-click works like Esc: it cancels what is not confirmed yet (see section 4.12).
+> In the sketch, a short right-click works like Esc: it cancels what is not confirmed yet (see section 4.12). If you hold the right button, the ring menu opens (see section 10.12).

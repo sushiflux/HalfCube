@@ -223,7 +223,7 @@ export class ModelSync {
    */
   private loaded: HalfCubeDocument | null;
   private readonly engineListeners = new Set<(event: ModelEngineEvent) => void>();
-  /** Fingerprints of refused states already reported, so a refusal is told once and not at every resend. */
+  /** Fingerprints of refused states already reported, so a refusal is told once and not at every resend; emptied when a committed state is computed. */
   private readonly refusalsTold = new Set<string>();
   /** Steps that ended the engine in this program run: listed in model.sync crashedSteps as long as they are unchanged. */
   private readonly crashed = new CrashedSteps();
@@ -623,6 +623,9 @@ export class ModelSync {
     }
     const m: ModelResult = r.value.message;
     if (m.revision < this.view.revision) return; // never show an older state
+    // A committed state was computed again: a refusal told before is told again when the user comes back to that state (undo, redo, the same change
+    // once more). Only the resends of one unchanged state stay quiet; without this the second refusal of a state came without any message.
+    if (m.purpose === "commit") this.refusalsTold.clear();
     let bodies: ModelView["bodies"];
     try {
       bodies = this.held.take(m, r.value.payload);

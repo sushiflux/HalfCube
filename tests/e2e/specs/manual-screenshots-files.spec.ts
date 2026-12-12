@@ -15,6 +15,7 @@ import {
   expect,
   extrudeWithDialog,
   fileMenu,
+  lockV2,
   makeHarness,
   makeSketchWithRectangle,
   newerFormatFile,
@@ -120,8 +121,8 @@ test.describe("manual figures: files", () => {
         await expect(page.getByTestId("document-tab")).toHaveAttribute("data-unsaved", "false");
         await expect.poll(async () => page.getByTestId("document-name").textContent()).not.toBe(FILE_NAME[lang]);
 
-        // Figure: the project is open elsewhere (a lock file of a colleague).
-        writeLock(project, { user: "Anna Beispiel", host: "BUERO-PC", pid: 4242, since: new Date(Date.now() - 2 * 3600 * 1000).toISOString(), app: "HalfCube" });
+        // Figure: the project is open elsewhere (a lock file of a colleague: made with another key, it names nobody).
+        writeLock(project, lockV2(new Uint8Array(32).fill(5), { user: "colleague", host: "OTHER-PC", pid: 4242, since: new Date(Date.now() - 2 * 3600 * 1000) }));
         await files.answerOpen(project);
         await page.keyboard.press("Control+o");
         await expect(page.getByTestId("lock-dialog")).toBeVisible();

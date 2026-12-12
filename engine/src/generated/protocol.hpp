@@ -24,7 +24,7 @@ namespace hc::protocol {
 using Json = nlohmann::ordered_json;
 
 // Protocol version; hello must name exactly this one.
-inline constexpr int kVersion = 9;
+inline constexpr int kVersion = 10;
 
 // First four bytes of every stdio frame: 'H' 'C' 'E' '1' (frame format 1), read as a little-endian u32.
 inline constexpr std::uint32_t kFrameMagic = 0x31454348u;
@@ -78,6 +78,8 @@ inline constexpr std::uint32_t kMaxJsonDepth = 64u;
 inline constexpr std::uint32_t kMaxEntryNameBytes = 255u;
 // Largest absolute value in mm of every length and coordinate of the model (500 m, the owner's decision of 2026-11-29): sketch point coordinates, circle radii, length dimensions, extrusion distances, length parameters, drag targets, and every point of a solved sketch and of a built body. Projected geometry of a sketch on a body face is exempt in sketch coordinates: it comes from a body within the extent, but the frame origin is the model origin moved onto the face, so a point of the face lies up to sqrt(3) times the extent from it; it is only held to maxProjectedReachMm. A stored or sent value beyond it is refused with limit_exceeded (modelExtent) before any solver or kernel call; a solved sketch or a built body that reaches beyond it fails with the problem extent_exceeded. Bodies keep the absolute chord deviation of the display accuracy, so their mesh time grows with their size: a cylinder of 500 m radius and height took about 3 s (normal), 8 s (fine) and 34 s (veryFine) to mesh on 2026-11-29.
 inline constexpr std::uint32_t kMaxModelExtentMm = 500000u;
+// Float32 buffers of model coordinates (BodyMesh, CurvatureMesh, CombSamples, InspectMesh, IsocurveLines, AccessibilityMesh, meshFaceGroupsResult.labelPoints) hold their points relative to an origin sent beside them in the header as Float64 numbers: model coordinate = origin + buffer value, added in 64-bit floats. Per axis the origin is 0 when every point of the buffer lies within this many mm of the model origin on that axis (2^14: a Float32 there is exact to half of 2^-10 mm, below 0.5 um), otherwise the centre of the points' bounding box on that axis rounded to a whole mm. A Float32 holds about seven digits: at 500000 mm (maxModelExtentMm) a model coordinate would keep only 1/32 mm, relative to the centre of a part of 30 m the point keeps half of 2^-10 mm or better. The engine computes the buffer values in 64-bit floats and rounds each once to Float32. Near the model origin the origin is the zero vector and the buffers are model coordinates as they are.
+inline constexpr std::uint32_t kLocalOriginFreeMm = 16384u;
 // Largest number of constraints and dimensions (reference dimensions included) of one sketch (the owner's decision of 2026-11-29), where an offset dimension counts once per reference (2 per pair of source and copy) plus 2 for every copy that is a line or an arc (the most rows the solver gives such a pair: parallel or concentric, the value, a normal of the source at each end of the copy), plus the equations of its patterns: per pattern 2 for every point of its sources (a point 1, a line 2, a circle 1, an arc 3, an ellipse 3, an ellipse arc 5, a spline its poles, a conic 3, a text 2: anchor and direction) times its instances that are not suppressed; a polygon constraint counts 2n - 1 for its n lines (its rows: n corners on the circle, n - 1 equal sides) and a curvature constraint 2 (the tangent and the curvature row); more is refused with limit_exceeded (sketchConstraints) before the solver runs.
 inline constexpr std::uint32_t kMaxSketchConstraints = 10000u;
 // Largest number of points and curves (lines, circles, arcs, ellipses, ellipse arcs, splines, conics) together of one sketch, plus per text the number of segments of its outlines (codes 1, 2 and 3 of TextContour.path), its own elements only (the projected geometry of a sketch on a body face is counted apart, maxProjectedGeometry); more is refused with limit_exceeded (sketchGeometry) before the solver runs. Finding the closed regions compares every pair of curves, so its time grows with the square of the curve count; at this count it stays within a few seconds.
@@ -2963,7 +2965,7 @@ struct StepCheck {
     std::int64_t solids = 0;
 };
 
-// The plane of a planar body face. point lies on the face itself (inside its boundary, never in a hole or beyond a notch): the centre of the face area when that lies on the face, otherwise the point inside the face nearest to that centre on a 32 x 32 grid over the face's parameter range. normal is the outward unit normal, pointing out of the material; an extrusion of the face with a positive distance grows along it.
+// The plane of a planar body face. point lies on the face itself (inside its boundary, never in a hole or beyond a notch): the centre of the face area when that lies on the face; otherwise, of the centres of the cells of a 32 x 32 grid over the face's parameter range, the one inside the face that is nearest to that centre (in model space; cells at the same distance in grid order); for a face too thin for any cell centre (a sliver), a point one step across from the middle of an edge of its outer wire, to either side (at most 32 edges spread over the wire, steps from an eighth of the face's parameter size down to 100 times the face tolerance, each a quarter of the one before; the first that ends inside). Only when none of these lies inside the face the point stays the centre of the face area, off the face. normal is the outward unit normal, pointing out of the material; an extrusion of the face with a positive distance grows along it.
 struct FacePlane {
     Vec3 point;
     Vec3 normal;
@@ -3035,11 +3037,13 @@ struct BodyEdge {
     std::int64_t pointCount = 0;
 };
 
-// Triangle mesh of a body in the payload. Vertices are not shared between faces (sharp edges). positions, normals, edgePoints: Float32 x, y, z; indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces.
+// Triangle mesh of a body in the payload. Vertices are not shared between faces (sharp edges). positions, normals, edgePoints: Float32 x, y, z; positions and edgePoints relative to origin (localOriginFreeMm); indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces.
 struct BodyMesh {
     std::int64_t vertexCount = 0;
     std::int64_t triangleCount = 0;
     std::int64_t edgePointCount = 0;
+    // mm, model coordinates: what positions and edgePoints are relative to (localOriginFreeMm), one origin for both; computed from the points of both. The zero vector near the model origin. With held, the origin of the held buffers (the same mesh has the same origin).
+    Vec3 origin;
     BufferRef positions;
     BufferRef normals;
     BufferRef indices;
@@ -3136,10 +3140,12 @@ struct CurvatureFace {
     std::int64_t estimatedVertices = 0;
 };
 
-// Triangle mesh of the analysed faces in the payload, in model coordinates. positions, normals: Float32 x, y, z per vertex; normals are unit vectors pointing out of the material, taken from the surface at each vertex exactly like the body mesh of model.sync. k1, k2: Float32 per vertex, the principal curvatures in 1/mm with k1 >= k2, positive where the face is convex seen from outside (the centre of curvature lies inside the material, like on a ball), negative where it is concave (a hole); a plane has 0 and 0. Never NaN or infinite. indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces. No parameter-space data of the faces is sent.
+// Triangle mesh of the analysed faces in the payload, in model coordinates. positions, normals: Float32 x, y, z per vertex, positions relative to origin (localOriginFreeMm); normals are unit vectors pointing out of the material, taken from the surface at each vertex exactly like the body mesh of model.sync. k1, k2: Float32 per vertex, the principal curvatures in 1/mm with k1 >= k2, positive where the face is convex seen from outside (the centre of curvature lies inside the material, like on a ball), negative where it is concave (a hole); a plane has 0 and 0. Never NaN or infinite. indices: Uint32, three per triangle, counter-clockwise seen from outside; triangleFace: Uint32 per triangle, index into faces. No parameter-space data of the faces is sent.
 struct CurvatureMesh {
     std::int64_t vertexCount = 0;
     std::int64_t triangleCount = 0;
+    // mm, model coordinates: what positions are relative to (localOriginFreeMm).
+    Vec3 origin;
     BufferRef positions;
     BufferRef normals;
     BufferRef indices;
@@ -3167,9 +3173,11 @@ struct CombCurve {
     std::int64_t estimatedSamples = 0;
 };
 
-// Samples of a curvature comb in the payload. points: Float32 x, y, z on the curve; directions: Float32 x, y, z, the unit vector from the point towards the centre of curvature, or 0, 0, 0 where the curve is straight; curvature: Float32 per sample, 1/mm, never negative (a space curve has no sign; the direction says where the centre is). Never NaN or infinite.
+// Samples of a curvature comb in the payload. points: Float32 x, y, z on the curve, relative to origin (localOriginFreeMm); directions: Float32 x, y, z, the unit vector from the point towards the centre of curvature, or 0, 0, 0 where the curve is straight; curvature: Float32 per sample, 1/mm, never negative (a space curve has no sign; the direction says where the centre is). Never NaN or infinite.
 struct CombSamples {
     std::int64_t sampleCount = 0;
+    // mm, model coordinates: what points are relative to (localOriginFreeMm), one origin for the samples of all curves.
+    Vec3 origin;
     BufferRef points;
     BufferRef directions;
     BufferRef curvature;
@@ -3198,10 +3206,12 @@ struct BodyStamp {
     std::string meshKey;
 };
 
-// Triangle mesh of a computed shape in the payload. positions, normals: Float32 x, y, z per vertex (unit normals pointing out of the material); indices: Uint32, three per triangle, counter-clockwise seen from outside. Vertices are not shared between faces (sharp edges).
+// Triangle mesh of a computed shape in the payload. positions, normals: Float32 x, y, z per vertex (positions relative to origin, localOriginFreeMm; unit normals pointing out of the material); indices: Uint32, three per triangle, counter-clockwise seen from outside. Vertices are not shared between faces (sharp edges).
 struct InspectMesh {
     std::int64_t vertexCount = 0;
     std::int64_t triangleCount = 0;
+    // mm, model coordinates: what positions are relative to (localOriginFreeMm).
+    Vec3 origin;
     BufferRef positions;
     BufferRef normals;
     BufferRef indices;
@@ -3388,18 +3398,22 @@ struct IsocurveFace {
     std::optional<std::int64_t> failedLines;
 };
 
-// Polylines in the payload. points: Float32 x, y, z in model coordinates; starts: Uint32, lineCount + 1 entries: line i has the points from starts[i] up to but not including starts[i + 1].
+// Polylines in the payload. points: Float32 x, y, z in model coordinates relative to origin (localOriginFreeMm); starts: Uint32, lineCount + 1 entries: line i has the points from starts[i] up to but not including starts[i + 1].
 struct IsocurveLines {
     std::int64_t lineCount = 0;
     std::int64_t pointCount = 0;
+    // mm, model coordinates: what points are relative to (localOriginFreeMm), one origin for all lines.
+    Vec3 origin;
     BufferRef points;
     BufferRef starts;
 };
 
-// The asked faces as triangles in the payload, in model coordinates, cut where the answer changes, so every triangle is free or covered as a whole. positions, normals: Float32 x, y, z per vertex; normals are unit vectors out of the material. indices: Uint32, three per triangle, counter-clockwise seen from outside. free: Uint8 per vertex, 1 = free, 0 = covered; the three vertices of a triangle carry the same value (a border has its points twice).
+// The asked faces as triangles in the payload, in model coordinates, cut where the answer changes, so every triangle is free or covered as a whole. positions, normals: Float32 x, y, z per vertex, positions relative to origin (localOriginFreeMm); normals are unit vectors out of the material. indices: Uint32, three per triangle, counter-clockwise seen from outside. free: Uint8 per vertex, 1 = free, 0 = covered; the three vertices of a triangle carry the same value (a border has its points twice).
 struct AccessibilityMesh {
     std::int64_t vertexCount = 0;
     std::int64_t triangleCount = 0;
+    // mm, model coordinates: what positions are relative to (localOriginFreeMm).
+    Vec3 origin;
     BufferRef positions;
     BufferRef normals;
     BufferRef indices;
@@ -4044,7 +4058,9 @@ struct MeshFaceGroupsResult {
     BufferRef groups;
     // Float32 per group: the area of its triangles together, mm^2.
     BufferRef areas;
-    // Float32 x, y, z per group: a place on the group for its number, the centre of its largest triangle, in model coordinates.
+    // mm, model coordinates: what labelPoints are relative to (localOriginFreeMm).
+    Vec3 labelOrigin;
+    // Float32 x, y, z per group: a place on the group for its number, the centre of its largest triangle, in model coordinates relative to labelOrigin.
     BufferRef labelPoints;
     // Float32 x, y, z per group: the unit normal of that triangle, pointing out of the body; the zero vector when no triangle of the group has an area.
     BufferRef labelNormals;
@@ -7071,6 +7087,7 @@ inline void writeFields(Json& j, const BodyMesh& v) {
     j["vertexCount"] = toJsonValue(v.vertexCount);
     j["triangleCount"] = toJsonValue(v.triangleCount);
     j["edgePointCount"] = toJsonValue(v.edgePointCount);
+    j["origin"] = toJsonValue(v.origin);
     j["positions"] = toJsonValue(v.positions);
     j["normals"] = toJsonValue(v.normals);
     j["indices"] = toJsonValue(v.indices);
@@ -7190,6 +7207,7 @@ inline Json toJsonValue(const CurvatureFace& v) {
 inline void writeFields(Json& j, const CurvatureMesh& v) {
     j["vertexCount"] = toJsonValue(v.vertexCount);
     j["triangleCount"] = toJsonValue(v.triangleCount);
+    j["origin"] = toJsonValue(v.origin);
     j["positions"] = toJsonValue(v.positions);
     j["normals"] = toJsonValue(v.normals);
     j["indices"] = toJsonValue(v.indices);
@@ -7223,6 +7241,7 @@ inline Json toJsonValue(const CombCurve& v) {
 
 inline void writeFields(Json& j, const CombSamples& v) {
     j["sampleCount"] = toJsonValue(v.sampleCount);
+    j["origin"] = toJsonValue(v.origin);
     j["points"] = toJsonValue(v.points);
     j["directions"] = toJsonValue(v.directions);
     j["curvature"] = toJsonValue(v.curvature);
@@ -7266,6 +7285,7 @@ inline Json toJsonValue(const BodyStamp& v) {
 inline void writeFields(Json& j, const InspectMesh& v) {
     j["vertexCount"] = toJsonValue(v.vertexCount);
     j["triangleCount"] = toJsonValue(v.triangleCount);
+    j["origin"] = toJsonValue(v.origin);
     j["positions"] = toJsonValue(v.positions);
     j["normals"] = toJsonValue(v.normals);
     j["indices"] = toJsonValue(v.indices);
@@ -7464,6 +7484,7 @@ inline Json toJsonValue(const IsocurveFace& v) {
 inline void writeFields(Json& j, const IsocurveLines& v) {
     j["lineCount"] = toJsonValue(v.lineCount);
     j["pointCount"] = toJsonValue(v.pointCount);
+    j["origin"] = toJsonValue(v.origin);
     j["points"] = toJsonValue(v.points);
     j["starts"] = toJsonValue(v.starts);
 }
@@ -7476,6 +7497,7 @@ inline Json toJsonValue(const IsocurveLines& v) {
 inline void writeFields(Json& j, const AccessibilityMesh& v) {
     j["vertexCount"] = toJsonValue(v.vertexCount);
     j["triangleCount"] = toJsonValue(v.triangleCount);
+    j["origin"] = toJsonValue(v.origin);
     j["positions"] = toJsonValue(v.positions);
     j["normals"] = toJsonValue(v.normals);
     j["indices"] = toJsonValue(v.indices);
@@ -7697,6 +7719,7 @@ inline void writeFields(Json& j, const MeshFaceGroupsResult& v) {
     j["triangleCount"] = toJsonValue(v.triangleCount);
     j["groups"] = toJsonValue(v.groups);
     j["areas"] = toJsonValue(v.areas);
+    j["labelOrigin"] = toJsonValue(v.labelOrigin);
     j["labelPoints"] = toJsonValue(v.labelPoints);
     j["labelNormals"] = toJsonValue(v.labelNormals);
     j["timeMs"] = toJsonValue(v.timeMs);
@@ -16130,7 +16153,7 @@ inline void read(const Json& v, BodyEdge& out, std::string_view cmd, const std::
 
 inline void read(const Json& v, BodyMesh& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"vertexCount", "triangleCount", "edgePointCount", "positions", "normals", "indices", "triangleFace", "edgePoints", "held"});
+    rejectUnknownMembers(v, cmd, path, {"vertexCount", "triangleCount", "edgePointCount", "origin", "positions", "normals", "indices", "triangleFace", "edgePoints", "held"});
     if (const Json* p = findField(v, "vertexCount")) {
         out.vertexCount = readInteger((*p), cmd, path + ".vertexCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
@@ -16145,6 +16168,11 @@ inline void read(const Json& v, BodyMesh& out, std::string_view cmd, const std::
         out.edgePointCount = readInteger((*p), cmd, path + ".edgePointCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
         throw FieldError(fieldWhat(cmd, path + ".edgePointCount") + " is missing.", path + ".edgePointCount");
+    }
+    if (const Json* p = findField(v, "origin")) {
+        read((*p), out.origin, cmd, path + ".origin");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".origin") + " is missing.", path + ".origin");
     }
     if (const Json* p = findField(v, "positions")) {
         read((*p), out.positions, cmd, path + ".positions");
@@ -16428,7 +16456,7 @@ inline void read(const Json& v, CurvatureFace& out, std::string_view cmd, const 
 
 inline void read(const Json& v, CurvatureMesh& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"vertexCount", "triangleCount", "positions", "normals", "indices", "triangleFace", "k1", "k2"});
+    rejectUnknownMembers(v, cmd, path, {"vertexCount", "triangleCount", "origin", "positions", "normals", "indices", "triangleFace", "k1", "k2"});
     if (const Json* p = findField(v, "vertexCount")) {
         out.vertexCount = readInteger((*p), cmd, path + ".vertexCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
@@ -16438,6 +16466,11 @@ inline void read(const Json& v, CurvatureMesh& out, std::string_view cmd, const 
         out.triangleCount = readInteger((*p), cmd, path + ".triangleCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
         throw FieldError(fieldWhat(cmd, path + ".triangleCount") + " is missing.", path + ".triangleCount");
+    }
+    if (const Json* p = findField(v, "origin")) {
+        read((*p), out.origin, cmd, path + ".origin");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".origin") + " is missing.", path + ".origin");
     }
     if (const Json* p = findField(v, "positions")) {
         read((*p), out.positions, cmd, path + ".positions");
@@ -16528,11 +16561,16 @@ inline void read(const Json& v, CombCurve& out, std::string_view cmd, const std:
 
 inline void read(const Json& v, CombSamples& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"sampleCount", "points", "directions", "curvature"});
+    rejectUnknownMembers(v, cmd, path, {"sampleCount", "origin", "points", "directions", "curvature"});
     if (const Json* p = findField(v, "sampleCount")) {
         out.sampleCount = readInteger((*p), cmd, path + ".sampleCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
         throw FieldError(fieldWhat(cmd, path + ".sampleCount") + " is missing.", path + ".sampleCount");
+    }
+    if (const Json* p = findField(v, "origin")) {
+        read((*p), out.origin, cmd, path + ".origin");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".origin") + " is missing.", path + ".origin");
     }
     if (const Json* p = findField(v, "points")) {
         read((*p), out.points, cmd, path + ".points");
@@ -16598,7 +16636,7 @@ inline void read(const Json& v, BodyStamp& out, std::string_view cmd, const std:
 
 inline void read(const Json& v, InspectMesh& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"vertexCount", "triangleCount", "positions", "normals", "indices"});
+    rejectUnknownMembers(v, cmd, path, {"vertexCount", "triangleCount", "origin", "positions", "normals", "indices"});
     if (const Json* p = findField(v, "vertexCount")) {
         out.vertexCount = readInteger((*p), cmd, path + ".vertexCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
@@ -16608,6 +16646,11 @@ inline void read(const Json& v, InspectMesh& out, std::string_view cmd, const st
         out.triangleCount = readInteger((*p), cmd, path + ".triangleCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
         throw FieldError(fieldWhat(cmd, path + ".triangleCount") + " is missing.", path + ".triangleCount");
+    }
+    if (const Json* p = findField(v, "origin")) {
+        read((*p), out.origin, cmd, path + ".origin");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".origin") + " is missing.", path + ".origin");
     }
     if (const Json* p = findField(v, "positions")) {
         read((*p), out.positions, cmd, path + ".positions");
@@ -17058,7 +17101,7 @@ inline void read(const Json& v, IsocurveFace& out, std::string_view cmd, const s
 
 inline void read(const Json& v, IsocurveLines& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"lineCount", "pointCount", "points", "starts"});
+    rejectUnknownMembers(v, cmd, path, {"lineCount", "pointCount", "origin", "points", "starts"});
     if (const Json* p = findField(v, "lineCount")) {
         out.lineCount = readInteger((*p), cmd, path + ".lineCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
@@ -17068,6 +17111,11 @@ inline void read(const Json& v, IsocurveLines& out, std::string_view cmd, const 
         out.pointCount = readInteger((*p), cmd, path + ".pointCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
         throw FieldError(fieldWhat(cmd, path + ".pointCount") + " is missing.", path + ".pointCount");
+    }
+    if (const Json* p = findField(v, "origin")) {
+        read((*p), out.origin, cmd, path + ".origin");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".origin") + " is missing.", path + ".origin");
     }
     if (const Json* p = findField(v, "points")) {
         read((*p), out.points, cmd, path + ".points");
@@ -17083,7 +17131,7 @@ inline void read(const Json& v, IsocurveLines& out, std::string_view cmd, const 
 
 inline void read(const Json& v, AccessibilityMesh& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"vertexCount", "triangleCount", "positions", "normals", "indices", "free"});
+    rejectUnknownMembers(v, cmd, path, {"vertexCount", "triangleCount", "origin", "positions", "normals", "indices", "free"});
     if (const Json* p = findField(v, "vertexCount")) {
         out.vertexCount = readInteger((*p), cmd, path + ".vertexCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
@@ -17093,6 +17141,11 @@ inline void read(const Json& v, AccessibilityMesh& out, std::string_view cmd, co
         out.triangleCount = readInteger((*p), cmd, path + ".triangleCount", 0, std::numeric_limits<std::int64_t>::max());
     } else {
         throw FieldError(fieldWhat(cmd, path + ".triangleCount") + " is missing.", path + ".triangleCount");
+    }
+    if (const Json* p = findField(v, "origin")) {
+        read((*p), out.origin, cmd, path + ".origin");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".origin") + " is missing.", path + ".origin");
     }
     if (const Json* p = findField(v, "positions")) {
         read((*p), out.positions, cmd, path + ".positions");

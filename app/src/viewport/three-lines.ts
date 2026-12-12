@@ -13,14 +13,14 @@ import * as THREE from "three/webgpu";
 import { attribute, cameraProjectionMatrix, cameraProjectionMatrixInverse, clamp, float, min, modelViewMatrix, modelViewProjection, normalize, positionGeometry, positionLocal, select, step, vec3, vec4 } from "three/tsl";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineSegments2 } from "three/addons/lines/webgpu/LineSegments2.js";
-import { rebase } from "./render-origin.ts";
+import { rebase, type XyzArray } from "./render-origin.ts";
 import { OUTLINE_PULL_FACET, OUTLINE_PULL_SHARE, OUTLINE_PUSH_SHARE } from "./depth.ts";
 import { setDepthSlot } from "./three-depth-bias.ts";
 import { dashPasses, type LineStyle } from "./style.ts";
 
 export interface LayerGeometry {
-  /** x0 y0 z0 x1 y1 z1 per segment. */
-  positions: Float32Array;
+  /** x0 y0 z0 x1 y1 z1 per segment, world mm (float64 far from the origin, render-origin.ts XyzArray; the layer rebases them for the GPU). */
+  positions: XyzArray;
   /** Dash phase at the start and end of each segment, mm. Without it, dashes cannot be drawn. */
   distanceStart?: Float32Array;
   distanceEnd?: Float32Array;
@@ -126,8 +126,19 @@ function silhouetteClip(): THREE.Node<"vec4"> {
   return select(valid, vec4(clip.x, clip.y, moved.z.div(moved.w).mul(clip.w), clip.w), clip);
 }
 
-/** Builds the segment geometry of a layer; `positions` replaces g.positions (the segments relative to the layer's anchor). */
-export function buildLineGeometry(g: LayerGeometry, positions: Float32Array = g.positions): LineSegmentsGeometry {
+/**
+ * The node graphs a line material gets beyond the fat-line material's own: made once and shared by every layer, because three.js tells
+ * node programs apart by the ids of their nodes (Node.customCacheKey) and builds one per distinct graph on the main thread.
+ */
+let sharedNodes: { position: THREE.Node<"vec3">; clip: THREE.Node<"vec4">; opacity: THREE.Node<"float"> } | null = null;
+
+function lineNodes(): { position: THREE.Node<"vec3">; clip: THREE.Node<"vec4">; opacity: THREE.Node<"float"> } {
+  sharedNodes ??= { position: silhouettePosition(), clip: silhouetteClip(), opacity: attribute<"float">("instanceOpacity", "float") };
+  return sharedNodes;
+}
+
+/** Builds the segment geometry of a layer from `positions`, the segments relative to the layer's anchor (g gives everything else). */
+export function buildLineGeometry(g: LayerGeometry, positions: Float32Array): LineSegmentsGeometry {
   const geometry = new LineSegmentsGeometry();
   geometry.setPositions(positions);
   if (g.colors) geometry.setColors(g.colors);
@@ -200,7 +211,7 @@ export class LineLayer {
   constructor(geometry: LayerGeometry, options: LayerOptions) {
     this.options = options;
     this.hasContent = geometry.positions.length >= 6;
-    this.geometry = this.hasContent ? this.buildAnchored(geometry) : buildLineGeometry({ positions: EMPTY_POSITIONS });
+    this.geometry = this.hasContent ? this.buildAnchored(geometry) : buildLineGeometry({ positions: EMPTY_POSITIONS }, EMPTY_POSITIONS);
     this.hasColors = geometry.colors !== undefined;
     this.hasDistances = geometry.distanceStart !== undefined;
     this.hasOpacities = geometry.opacities !== undefined;
@@ -298,10 +309,10 @@ export class LineLayer {
           material.transparent = true;
         }
         if (this.options.silhouette) {
-          material.positionNode = silhouettePosition();
-          material.vertexNode = silhouetteClip();
+          material.positionNode = lineNodes().position;
+          material.vertexNode = lineNodes().clip;
         }
-        if (this.hasOpacities) material.opacityNode = attribute<"float">("instanceOpacity", "float");
+        if (this.hasOpacities) material.opacityNode = lineNodes().opacity;
         if (this.options.depthSlot !== undefined) setDepthSlot(material, this.options.depthSlot, this.reversedDepth);
         entry = { material, dashed: dashedNow };
         this.materials.push(entry);

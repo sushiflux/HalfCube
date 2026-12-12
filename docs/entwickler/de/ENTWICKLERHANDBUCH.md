@@ -26,8 +26,16 @@ HalfCube befindet sich in früher Entwicklung. Dieses Handbuch ist noch unvollst
 - Block 7 (Prüfen): das Werkzeug Messen, acht neue Analysearten, Netzkörper aus STL- und OBJ-Dateien, gehaltene Netze, die Korrektur des Zip-Lesers, der Schnitt an den Schattenrändern und die Namen mit `combine_many` und `absorbed` (Kapitel 34),
 - Block 8 (Material, Darstellung, Stückliste, Export): die optionalen Dokumentfelder für Material und Darstellung, die Masse mit dem Steiner-Satz, die Stückliste mit CSV-Datei, der Export mit seinen Sicherheitsregeln, die Vorschaukugel und die Umgebung für Metall und die Vererbung (Kapitel 35),
 - Kopieren und Einfügen mit Strg + C und Strg + V: die Befehle `clipboard.copy` und `clipboard.paste` und ihre Regeln (Kapitel 32).
+- die Programm-Einstellungen: die SQLite-Datei im Datenordner, die schmale IPC-Schnittstelle, Schäden an der Datei und die einmalige Übernahme aus dem früheren localStorage (Kapitel 36),
+- die verschiebbaren Bereiche: Zustand der Anordnung, Ziehen mit Vorschau, Andocken per Tastatur und das Speichern unter `panels.layout` (Kapitel 37),
+- das Ringmenü der rechten Maustaste: die Regeln für kurzer Klick, Strich und gehaltene Taste, die Dateien, die Anbindung und die Tests (Kapitel 38).
+- die Befehlssuche der Taste S und des Suchfelds der Titelleiste: der Katalog aus den Registern der Werkzeugleiste, die Suchregeln, die Zuletzt-benutzt-Liste und der Patentblick (Kapitel 39),
+- die Linienstile der Einstellungsseite „Darstellung → Linien“: die eine Quelle aus Thema und Einstellung, der Speicher je Thema und Modus, die Strichart-Regeln und der Dialog mit fester Größe (Kapitel 40),
+- die Tastaturbelegung der Einstellungsseite „Tastatur“: eine Quelle für alle Tastengriffe, was eine Taste ist, Geltungsbereiche und Konflikte, die Aufnahme in der Zeile, die Vorlagen und der Speicher (Kapitel 41),
+- die Sandbox der Engine unter Windows: Starter, Stufen von LPAC bis Job, Job-Grenzen, Ordnerrecht, AppContainer-Profil, Schalter und Messwerte (Kapitel 43),
+- Netze mit Float64-Ursprung je Körper (Protokoll 10): die Ursprungsregel, die Engine-Seite und die 64-Bit-Modellkoordinaten der App (Kapitel 44).
 
-Die Protokollversion, von der dieses Handbuch ausgeht, ist 9.
+Die Protokollversion, von der dieses Handbuch ausgeht, ist 10.
 
 # 2 Update-Funktion (Windows-Programm)
 
@@ -103,6 +111,27 @@ Test eines Updates über mehrere Versionen hinweg:
 Entwicklungsstand: Der Parameter `?updates-demo=…` der Seite zeigt alle Zustände mit erfundenen Daten (`none`, `uptodate`, `found`, `dl`, `ready`, `exit`, `failed`, `faildl`, `newerfail`, `news`). `?updates-demo=newerfail` zeigt ein bereites Update, dessen neueres Update nicht geladen werden konnte (Fehlercode `HC-UPDATE-003`); der Knopf „Erneut versuchen“ gelingt dort. Das Demo-Modul gehört nur zum Kanal `dev` und fehlt in jedem ausgelieferten Bündel (`__HC_UPDATES_DEMO__`).
 
 Tests: `tests/unit/updates/`, `tests/unit/ci/`, `tests/e2e/specs/updates.spec.ts`.
+
+### Dauertest der Absturzsicherheit der Engine
+
+`tests/e2e/specs/engine-soak.spec.ts` stellt die Engine über viele Durchläufe auf die Probe (Roadmap 1.4). Der Test ist **opt-in**: ohne `HALFCUBE_SOAK=1` wird er übersprungen, ein normaler `npm run test:e2e` läuft ihn nicht mit. Er braucht eine Engine mit Testbefehlen (`diagnostics.crash`, `diagnostics.hang`); ohne sie überspringt er sich.
+
+1. **Engine mit Testbefehlen bauen** (einmal, danach wiederverwenden): `engine/scripts/build-windows.ps1 -TestCommands` baut nach `engine/_build/windows-release-testing/bin/halfcube-engine.exe`. Wer an der Engine arbeitet und den gemeinsamen Ordner nicht überschreiben will, nimmt `-BuildName <name>`.
+2. **Starten** (PowerShell):
+
+```
+$env:HALFCUBE_SOAK = "1"
+$env:HALFCUBE_SOAK_CYCLES = "30"                # Durchläufe, Standard 30
+$env:HALFCUBE_SOAK_SEED = "12345"               # Startwert; ohne ihn wird einer gezogen und ausgegeben
+$env:HALFCUBE_E2E_ENGINE_EXE = "<Pfad der Testengine>"
+node tests/e2e/run.mjs engine-soak
+```
+
+Jeder Durchlauf macht echte Arbeit (Quader, Verrundung, ab und zu eine gezeichnete Skizze mit Extrusion über die echten Dialoge, Rückgängig und Wiederholen, Speichern, Neu und Öffnen) und verletzt dann die Engine an einer zufälligen Stelle: von außen beendet (im Leerlauf, mitten in einem langen Befehl, mitten in einer Modelländerung, mitten im Speichern, mitten im Öffnen), von selbst abgestürzt (`abort`, Aufruf über einen Nullzeiger, Ganzzahldivision durch null), eingefroren bis die Lebendprüfung sie ersetzt, hängend und mit „Abbrechen“ gestoppt (mit und ohne Neustart), und dieselbe Arbeit zweimal hängend, bis der Client sie ablehnt (`HC-MAIN-026` / `HC-FILE-007` sind die Anzeigen dazu).
+
+Nach jeder Verletzung prüft der Test: die Sitzung ist wieder bereit und genau ein Engine-Prozess des Programms läuft; das Dokument ist wie vorher (bei einer Änderung, die mit der Verletzung wettlief: vorher oder vorher plus genau dieser Schritt), die Körper der Engine sind genau die des Dokuments, kein Schritt ist als fehlgeschlagen markiert, die Markierung „ungespeichert“ hat sich nicht geändert; ein nicht erfolgtes Speichern lässt die Arbeit ungespeichert und gelingt beim zweiten Versuch; kein Engine-Prozess eines früheren Lebens ist übrig. Am Ende dürfen der Speicher des Hauptprozesses und der Seite nicht unbegrenzt gewachsen sein (Median des letzten Drittels gegen das erste Drittel nach dem Anlauf), und das Programm endet ohne zurückgebliebene Engine.
+
+Der Bericht jedes Laufs (Startwert, je Durchlauf Art, Dauer und Speicherwerte) hängt als `soak-report.json` am Testergebnis (`_build/e2e/test-results/…`). **Grenzen:** Der Hänge-Wächter zählt Abstürze und Hänger je Befehlsinhalt und lehnt denselben Inhalt nach zweien ab; `diagnostics.crash` wird darum je Art höchstens zweimal pro Programmlauf gesendet, alle übrigen Verletzungen tragen je Durchlauf einen eigenen Inhalt. Die Startwerte wiederholen die Wahl von Arbeit und Verletzung, nicht ihr Zeitverhältnis zur Engine.
 
 ## 2.6 Release-Weg (CI)
 
@@ -425,7 +454,9 @@ Bekannte Grenzen: Eine temporäre Datei, die bei hartem Absturz übrig bleibt, r
 Beim Öffnen und beim ersten Speichern legt der Dienst neben der Projektdatei eine Sperrdatei an. Sie verhindert nichts, sie warnt.
 
 - **Name:** `~$<Projektdatei>.lock` im selben Ordner, also `~$Teil.hcube.lock`. Unter Windows setzt der Dienst das Attribut „versteckt“ (`attrib +h`); scheitert das, ist es kein Fehler.
-- **Inhalt:** ein JSON-Objekt in einer Zeile mit `user` (Benutzername), `host` (Rechnername), `pid` (Prozess-Id, ganze Zahl), `since` (ISO 8601, UTC, Beginn der Sperre) und `app` (Programmname). Höchstens 4096 Bytes, Texte höchstens 256 Zeichen, gültiges UTF-8; sonst gilt die Sperrdatei als nicht lesbar.
+- **Inhalt (Format 2, seit 2026-12):** ein JSON-Objekt in einer Zeile mit `v` (2), `app` (Programmname), `pid` (Prozess-Id, ganze Zahl), `since` (ISO 8601, UTC, Beginn der Sperre) und `owner` (Inhabermarke, 43 Zeichen base64url). Kein Benutzer- und kein Rechnername: Projektordner liegen oft auf Freigaben, in Cloud-Ordnern oder auf USB-Sticks, und jeder, der den Ordner sieht, hätte lesen können, wer an was auf welchem Rechner arbeitet. Höchstens 4096 Bytes, Texte höchstens 256 Zeichen, gültiges UTF-8; sonst gilt die Sperrdatei als nicht lesbar. Ein unbekanntes späteres `v` gilt als Sperre unbekannter Herkunft.
+- **Inhabermarke** (`desktop/src/files/lock-owner.ts`): HMAC-SHA256 über Benutzername, Rechnername (klein geschrieben), Prozess-Id und `since`, mit einem zufälligen 256-Bit-Schlüssel aus der Datei `lock-key` im Benutzerdatenordner (beim ersten Sperren exklusiv angelegt, unter Linux nur für den Besitzer lesbar). Nur wer den Schlüssel hat, kann die Marke berechnen: Das eigene Programm erkennt seine Sperren, niemand sonst kann einen Namen raten und prüfen, und zwei Sperren derselben Person lassen sich nicht verbinden (die Zeit steckt in jeder Marke). Fehlt die Schlüsseldatei oder ist sie nicht lesbar, gilt ein Schlüssel nur für diesen Lauf (Zeile im Protokoll); dann wird eine nach einem Absturz liegengebliebene eigene Sperre nach dem Neustart nicht mehr erkannt, und der Dialog fragt.
+- **Format 1** (vor 2026-12): `user`, `host`, `pid`, `since`, `app` im Klartext. Es wird weiter gelesen: Eine solche Sperre warnt wie bisher und zeigt die Namen, die sie trägt; eine eigene verwaiste wird still übernommen. Geschrieben wird nur noch Format 2.
 - **Anlegen:** exklusiv (`O_EXCL`). Das ist die Gewähr gegen zwei gleichzeitige Öffner.
 
 ```mermaid
@@ -444,11 +475,11 @@ flowchart TD
 
 *Abbildung 3.5: Entscheidung beim Anlegen der Sperre (höchstens 3 Durchläufe).*
 
-- **Verwaiste eigene Sperre** (`isOwnStale`): gleiches Programm (`app`), gleicher Rechnername (Groß- und Kleinschreibung egal), gleicher Benutzer, andere Prozess-Id als die laufende, und der Prozess läuft nicht mehr (`process.kill(pid, 0)`; `EPERM` zählt als „läuft“). Sie wird still übernommen: Datei löschen, neu anlegen (das Löschen ist nötig, weil das Versteckt-Attribut unter Windows ein Überschreiben verhindert). Eine Sperre eines anderen Rechners kann nie verwaist sein, weil dessen Prozess hier nicht prüfbar ist. Eine wiederverwendete Prozess-Id lässt eine verwaiste Sperre als lebendig erscheinen; dann fragt der Dialog einmal zu viel.
-- **Fremde Sperre:** ohne `force` antwortet `open` oder `save` mit `locked` (Inhaber `user`, `host`, `since`). Die Seite zeigt „Trotzdem öffnen“ / „Abbrechen“. „Trotzdem öffnen“ ruft `open({ token, force: true })`, „Abbrechen“ ruft `release(token)`. Der Eintrag bleibt bis dahin ungebunden im Token-Tisch.
+- **Verwaiste eigene Sperre** (`isOwnStale`): gleiches Programm (`app`), eigene Sperre (Format 2: die mit dem eigenen Schlüssel, Benutzer und Rechner neu berechnete Marke stimmt; Format 1: gleicher Rechnername, Groß- und Kleinschreibung egal, und gleicher Benutzer), andere Prozess-Id als die laufende, und der Prozess läuft nicht mehr (`process.kill(pid, 0)`; `EPERM` zählt als „läuft“). Sie wird still übernommen: Datei löschen, neu anlegen (das Löschen ist nötig, weil das Versteckt-Attribut unter Windows ein Überschreiben verhindert). Eine Sperre eines anderen Rechners kann nie verwaist sein, weil dessen Prozess hier nicht prüfbar ist. Eine wiederverwendete Prozess-Id lässt eine verwaiste Sperre als lebendig erscheinen; dann fragt der Dialog einmal zu viel.
+- **Fremde Sperre:** ohne `force` antwortet `open` oder `save` mit `locked` (Inhaber `LockHolder`: `who` ist `self` = eigene Sperre eines anderen, noch laufenden HalfCube dieses Benutzers auf diesem Rechner, `other` = jemand anderes oder ein anderer Rechner, `named` = Format 1 mit `user` und `host`, `unknown` = nicht lesbar; dazu `since`). Der Dialog zeigt bei `self` und `other` keinen Rechner. Die Seite zeigt „Trotzdem öffnen“ / „Abbrechen“. „Trotzdem öffnen“ ruft `open({ token, force: true })`, „Abbrechen“ ruft `release(token)`. Der Eintrag bleibt bis dahin ungebunden im Token-Tisch.
 - **Nicht anlegbar** (Nur-Lesen-Freigabe, keine Berechtigung, Löschen der alten Sperre scheitert): `lock: "unavailable"`. Öffnen und Speichern laufen weiter; andere Personen werden dann nicht gewarnt. Das Ergebnis trägt den Zustand (`LockState`), damit die Seite es sagen kann.
 - **Mehrere Token auf dieselbe Datei im selben Programm** teilen eine Sperre (Zähler); sie wird mit dem letzten Token freigegeben.
-- **Freigeben:** `release`, Schließen des Fensters (`releaseOwner`) und Programmende (`releaseAllSync`, am `will-quit`, synchron). Die Datei wird nur entfernt, wenn ihr Inhalt noch unserer ist (`pid`, `host`, `user`, `since` gleich); hat jemand sie per „Trotzdem öffnen“ übernommen, bleibt sie.
+- **Freigeben:** `release`, Schließen des Fensters (`releaseOwner`) und Programmende (`releaseAllSync`, am `will-quit`, synchron). Die Datei wird nur entfernt, wenn ihr Inhalt noch unserer ist (`pid`, `since` und Marke gleich); hat jemand sie per „Trotzdem öffnen“ übernommen, bleibt sie.
 - **Absturz:** Die Sperrdatei bleibt liegen; der nächste Start desselben Benutzers auf demselben Rechner übernimmt sie still.
 - Scheitert das Öffnen nach dem Anlegen der Sperre (Lesefehler, zu große Datei), wird die Sperre wieder freigegeben. Ebenso, wenn das Speichern scheitert und die Sperre in diesem Aufruf entstanden ist.
 
@@ -647,7 +678,7 @@ Quelle: `protocol/engine-protocol.json` und `protocol/parts/solid/extrude.json` 
 | Feld | Typ | Bedeutung |
 |---|---|---|
 | `BodyFace.plane` | `FacePlane`, optional | Bei einer ebenen Fläche (`surface` = `plane`) ihre Ebene, für Vorschau und Griffe; bei jeder anderen Fläche fehlt das Feld. |
-| `FacePlane.point` | `Vec3` | Ein Punkt auf der Fläche selbst (der Flächenschwerpunkt, wenn er auf der Fläche liegt, sonst der nächste Punkt der Fläche auf einem 32 × 32-Raster; `planeOfFace`). |
+| `FacePlane.point` | `Vec3` | Ein Punkt auf der Fläche selbst (der Flächenschwerpunkt, wenn er auf der Fläche liegt, sonst der Mittelpunkt der dem Schwerpunkt nächsten Zelle eines 32 × 32-Rasters, die auf der Fläche liegt; bei einer Fläche, in die keine Zelle fällt, ein Punkt einen Schritt neben der Mitte einer Kante des Außenrands; `planeOfFace`). |
 | `FacePlane.normal` | `Vec3` | Einheitsnormale, aus dem Material heraus. Eine positive `distance` wächst in diese Richtung. |
 | `StepStatus.inputPlane` | `FacePlane`, optional | Bei einer Flächen-Extrusion die Ebene der Eingangsfläche so, wie der Körper unmittelbar vor dem Schritt war (ein Verbinden verbraucht die Fläche meist). Vorhanden, sobald die Fläche gefunden und eben war, auch wenn der Schritt später scheitert; fehlt bei Skizzeneingang, `reference_lost`, `reference_ambiguous`, `face_not_planar` und `upstream_failed`. Unabhängig von Distanz, Ausdehnung und Operation des Schritts. |
 
@@ -842,7 +873,7 @@ Die Bereiche einer Skizze (`sketchSolveResult.profiles`, `Region`) bestimmt `fin
 
 # 6 Protokoll in Teilen
 
-Das Protokoll (die Nachrichten der Engine und das gespeicherte Dokument) hat eine Quelle. Aus ihr erzeugt `protocol/generate.mjs` den TypeScript- und den C++-Code und die JSON-Schemas. Jede Schrittart steht in einer eigenen Datei, damit eine neue Art keine gemeinsame Datei ändert. Die Protokollversion ist **9**. Protokoll 7 brachte den Wächter für hängende Engine-Befehle, Protokoll 8 Formeln, Unterdrücken und die Zurückroll-Marke (6.3), Protokoll 9 die Kurvenarten der Skizze (6.4 und Kapitel 18).
+Das Protokoll (die Nachrichten der Engine und das gespeicherte Dokument) hat eine Quelle. Aus ihr erzeugt `protocol/generate.mjs` den TypeScript- und den C++-Code und die JSON-Schemas. Jede Schrittart steht in einer eigenen Datei, damit eine neue Art keine gemeinsame Datei ändert. Die Protokollversion ist **10**. Protokoll 7 brachte den Wächter für hängende Engine-Befehle, Protokoll 8 Formeln, Unterdrücken und die Zurückroll-Marke (6.3), Protokoll 9 die Kurvenarten der Skizze (6.4 und Kapitel 18), Protokoll 10 die Netze mit Float64-Ursprung je Körper (6.5 und Kapitel 44).
 
 ## 6.1 Quellen und erzeugte Dateien
 
@@ -930,6 +961,10 @@ Für die Abhängigkeiten der Skizze (Block 3) wurde Protokoll 9 noch einmal erg�
 
 Für die Körperschritte (Block 4) wurde Protokoll 9 ein drittes Mal ergänzt, ohne die Versionsnummer zu ändern: zwanzig Schrittarten (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), die Feldgruppe `BodyOperation`, die Bezüge `GeomRef`, die neuen Felder von `extrude` und `SketchFeature.projections`. Alles steht in Kapitel 29; die Engine in Kapitel 30, die App in Kapitel 31. Die Arten gehören zu `documentFormat` 3 (3.14).
 
+## 6.5 Neu in Protokoll 10
+
+Jedes Netz und jede Punktmenge in Modellkoordinaten kommt als Float32 relativ zu einem Pflichtfeld `origin` (`labelOrigin` bei den Flächengruppen), die Konstante `localOriginFreeMm` legt fest, wann er null ist. Die Versionsnummer steigt, weil sich die Bedeutung von `positions` ändert. Das Dokumentformat bleibt. Dazu ist die Beschreibung von `FacePlane.point` berichtigt. Alles steht in Kapitel 44.
+
 # 7 Engine: Register der Schrittarten
 
 Jede Schrittart der Zeitleiste (`sketch`, `extrude`, jede spätere) ist ein Modul unter `engine/src/features/`. `Model::sync` (`engine/src/model/model.cpp`) kennt keine Art mehr: Es baut die Zeitleiste der Reihe nach und fragt bei jedem Schritt die Art, die zu seinem `type` gehört.
@@ -973,7 +1008,21 @@ Eine neue Art ändert damit **keine** gemeinsame Datei der Engine. Die Testdatei
 
 - **Zurückrollen:** Ab `HalfCubeDocument.rollbackBefore` wird nichts gebaut; der Zustand ist `rolledBack`.
 - **Unterdrücken:** Ein Schritt mit `suppressed` oder mit einem unterdrückten Schritt in `needs` ist `suppressed` und wird nicht gebaut; abhängige Schritte bekommen das Problem `upstream_suppressed` mit dem Schritt, bei dem die Kette beginnt.
-- **Zwischenspeicher:** ein Eintrag je Schritt aus dem vorigen Neuaufbau; `noCache` ignoriert ihn. Vor dem Schreiben in den Zwischenspeicher prüft `Model::sync` noch einmal die Abbruchprüfung (Kapitel 9).
+- **Zwischenspeicher:** einige Ergebnisse je Schritt, nicht nur das des vorigen Neuaufbaus; `noCache` ignoriert ihn. Vor dem Schreiben in den Zwischenspeicher prüft `Model::sync` noch einmal die Abbruchprüfung (Kapitel 9). Einzelheiten in 7.3.1.
+
+### 7.3.1 Der Schritt-Zwischenspeicher
+
+`Model` (`engine/src/model/model.hpp`, `model.cpp`) hält je Schritt eine Liste von `CachedStep`, das zuletzt benutzte Ergebnis vorn. So kommt ein Schritt auch dann aus dem Zwischenspeicher, wenn ein Wert auf einen früheren Stand zurückgeht (Rückgängig, ein Regler hin und zurück); vorher wurde dann neu gerechnet.
+
+- **Treffer:** Ein Ergebnis wird genommen, wenn sein Schlüssel (`StepKey::text` und `reportOnly`) gleich ist. Der Schlüssel enthält die Schlüssel alles Gelesenen, also führt jede Änderung davor zu einem anderen Schlüssel und nie zu einem veralteten Ergebnis.
+- **Abhängigkeiten:** Jedes Ergebnis merkt sich die Einträge, die der Schritt für seinen Schlüssel gelesen hat, als er gebaut oder zuletzt genommen wurde (`CachedStep::serial` und `inputs`; `Rebuild` merkt sich jeden Eintrag, den `step()` oder `body()` liefert). Ein Ergebnis überlebt diese Einträge nie: Wird einer verdrängt oder ersetzt, geht es mit (und was aus ihm gebaut wurde). Sonst könnte ein unter demselben Schlüssel neu gebauter Eingang (andere Formen) auf ein Ergebnis treffen, das Teilformen mit dem alten Eingang teilt. Ein Schlüssel, der einen Eingang absichtlich auslässt (eine Skizze auf einer Fläche liest den Körper, zählt aber nur Rahmen und Randkanten), trifft weiter, wenn sich nur der Körper ändert; das Ergebnis hängt danach an den Einträgen, mit denen es zuletzt genommen wurde. Ein zweiter Durchgang durch die Zeitleiste (Namen nach der Reihenfolge der Listen, Abschnitt 34.5) baut jeden Schritt neu und ersetzt damit auch die Einträge davor: die früheren Ergebnisse der Schritte danach fallen dann weg.
+- **Grenzen** (`CacheLimits`, `Model::cacheLimits`): höchstens 4 Ergebnisse je Schritt (das neueste mitgezählt) und ein Speicherbudget von 256 MiB für alle früheren Ergebnisse zusammen; darüber geht das am längsten nicht benutzte zuerst, gleich welcher Schritt. Das neueste Ergebnis jedes Schritts zählt nicht mit und wird für die Grenzen nie verdrängt; mit Budget 0 verhält sich der Zwischenspeicher wie früher (ein Eintrag je Schritt).
+- **Größe** (`estimatedBytes`): Anzeigenetze genau (ihre Puffer), Formen geschätzt aus Flächen, Kanten, Ecken, den Polen von Spline-Geometrie und den auf Flächen gespeicherten Triangulierungen, dazu Namen, Schlüssel und Status, die veröffentlichten Daten eines Schritts (`StepData`) pauschal 16 KiB. Teilformen, die ein Eintrag mit anderen teilt, zählen bei jedem; die Summe ist also eher zu hoch.
+- **Gehaltene Einträge:** Was der laufende Durchgang durch die Zeitleiste übernommen hat, wird nie verdrängt (`CachedStep::walk`): der Neuaufbau, die Körper der Antwort und `bodyStep_` (Analysen und Messen nach dem Sync) zeigen hinein. Die Einträge liegen in `std::list`, damit ihre Adressen bleiben, wenn andere kommen und gehen.
+- **Abbruch und Absturz:** Ein Schritt kommt erst nach der Abbruchprüfung hinter `build` in den Zwischenspeicher (wie bisher); ein abgebrochener Sync lässt nur fertige Ergebnisse zurück, und die Grenzen gelten auch dann, weil sie beim Speichern jedes Ergebnisses durchgesetzt werden. Ein Neustart der Engine (Wächter, Absturz) leert den Zwischenspeicher; die App schickt das Dokument neu.
+- **Gemessen** (Release, Entwicklungs-PC, 2026-12-12, `engine/tests/unit/features/step_cache_test.cpp`): Platte mit 20 Löchern, Verrundung der Außenkanten mit Radius 2 → 3 → 2 → 3 → 2 vor zwei schweren Schritten (Verrundung und Fase an den 20 Löchern): 524 bis 595 ms je Schritt zurück vorher, 3,0 bis 3,3 ms nachher (je drei Läufe nacheinander, alter und neuer Bau im Wechsel); geschätzt 2,4 MiB für die drei früheren Ergebnisse dieses Modells.
+
+Tests: `engine/tests/unit/features/step_cache_test.cpp` (zurück zum früheren Wert byte-gleich aus dem Zwischenspeicher, Änderung davor verfehlt und gibt das Ergebnis einer frischen Engine, Grenze je Schritt, Budget mit Verdrängung des ältesten und seiner Folgen, Namen nach der Reihenfolge der Listen bei einem Treffer, Abbruch an jeder Stelle, Zeitmessung).
 - **Körperzustand:** Die Körper kommen aus den `components` des Dokuments, nicht mehr aus den `newBody`-Extrusionen. Jeder Schritt liest jeden Körper so, wie die Schritte davor ihn hinterlassen haben. Körper, die ein Schritt beendet, stehen in `ModelResult.endedBodies`.
 - **Anzeige:** das Netz jedes Körpers, der am Ende noch da ist, und das Ergebnis.
 
@@ -1071,7 +1120,7 @@ Ein Abbruch (`cancel`) wirkt auf den laufenden Befehl über die Abbruchprüfung 
 ## 9.2 Wo er benutzt wird
 
 - **Boole'sche Operationen** (`combine` in `features/combine_ops.cpp`): `BRepAlgoAPI…::Build(range)`.
-- **Netz** (`model/mesh.cpp`): `BRepMesh_IncrementalMesh::Perform(range)`; dazu je Fläche, in der Rastersuche für den Punkt einer Fläche (`planeOfFace`, vor jeder Zeile) und alle 256 Kanten eine Abfrage.
+- **Netz** (`model/mesh.cpp`): `BRepMesh_IncrementalMesh::Perform(range)`; dazu je Fläche, in der Suche nach dem Punkt einer Fläche (`planeOfFace`, vor jeder Zeile aus 32 Rasterzellen und vor jeder Kante der Ausweichsuche) und alle 256 Kanten eine Abfrage.
 - **`Model::sync`:** zusätzliche Abfrage vor dem Schreiben in den Zwischenspeicher.
 
 Nach **jedem** OCCT-Aufruf mit Bereich fragt der Aufrufer `throwIfStopped`, bevor er das Ergebnis liest. Ein abgebrochener Aufruf liefert ein unfertiges Ergebnis (eine Boole'sche Operation mit Fehlern statt einer Form, ein Netz mit einigen fertigen Flächen), das OCCT wie einen gewöhnlichen Fehler meldet. So wird ein abgebrochener Aufruf nie ein `kernel_failed`, nie ein Schrittergebnis und nie ein Eintrag im Zwischenspeicher: Der Befehl endet mit dem Fehler `cancelled`.
@@ -1084,7 +1133,7 @@ Nach **jedem** OCCT-Aufruf mit Bereich fragt der Aufrufer `throwIfStopped`, bevo
 
 Gemessen am Entwicklungs-PC (Testfall `kernel cancel: a cancel that reaches the engine …`, der die Zeiten als Meldung ausgibt; Einzelwerte hier nicht nachgemessen): ein Abbruch in einer Verbindung oder im Netz kommt typisch nach 18 bis 160 ms an, der schlechteste Fall war 1,86 s bei einer Platte mit 625 Löchern. Die Frist von 3 s bleibt.
 
-Die Rastersuche in `planeOfFace` (bis zu 32 × 32 Punkte gegen jede Kante der Fläche) braucht bei einer Fläche mit vielen Löchern Sekunden (1,5 s bei 625 Löchern). Sie ist abbrechbar, aber teuer und läuft bei jedem neuen Netz und jeder Flächen-Extrusion.
+Die Suche in `planeOfFace` läuft bei jedem neuen Netz und jeder Flächen-Extrusion. Sie bereitet die Fläche einmal vor (`BRepTopAdaptor_FClass2d`: jeder Rand als Vieleck mit eigenem Kasten), prüft die Zellen des 32 × 32-Rasters vom Schwerpunkt aus nach Abstand geordnet und hört bei der ersten Zelle auf der Fläche auf (bestätigt durch den genauen `BRepClass_FaceClassifier`); früher wurde jede der 1024 Zellen gegen jede Kante geprüft (2,7 s bei 625 Löchern auf dem Entwicklungs-PC, gemessen 2026-12-12; jetzt 21 ms, derselbe Punkt). Eine Fläche, in die keine Zelle fällt (ein dünner Streifen), bekommt einen Punkt einen Schritt neben der Mitte einer Kante des Außenrands (höchstens 32 Kanten, Schritte von einem Achtel der Flächengröße, jeweils ein Viertel, bis 100 × Toleranz); früher blieb dort der Schwerpunkt neben der Fläche. Die Suche ist abbrechbar (vor jeder Zeile aus 32 Zellen und vor jeder Kante der Ausweichsuche); Messung und Vergleich mit dem alten Verfahren: `engine/tests/unit/plane_of_face_test.cpp`. Ein Zwischenspeicher je Fläche ist nicht gebaut: Das Modell hat keinen Schlüssel, der Flächenform und Lage sicher festhält, und die Suche ist jetzt so schnell, dass er sich nicht lohnt.
 
 # 10 App: Register der Schrittarten
 
@@ -1170,7 +1219,7 @@ Eine **Form** sagt, welche Punkte, Kurven und Abhängigkeiten eine gezeichnete F
 ## 11.2 Zeichenwerkzeuge
 
 - Ordner: `app/src/screens/sketch/draw/<werkzeug>.ts`, Register `screens/sketch/draw-registry.ts`.
-- Eine Datei default-exportiert ein `DrawToolModule`: `id`, `key` (ein Großbuchstabe oder eine Ziffer, eindeutig unter den Werkzeugen), `glyph`, `draws` (zeichnet es Geometrie: dann bekommt es den quadratischen Zeiger mit Symbol und rastet auf die Fangpunkte von Kurven ein), `order` (Reihenfolge in Werkzeugleiste und Menüs), `toolbar` (Gruppe und ob ein eigener Knopf), `repeatable` (ob die Leertaste das Werkzeug wieder einschaltet, Kapitel 16; **Pflicht**, das Register bricht beim Laden ab, wenn ein Modul es nicht als `true` oder `false` sagt) und `create(ctx)`, das die Zustandsmaschine des Werkzeugs (`Tool`) liefert.
+- Eine Datei default-exportiert ein `DrawToolModule`: `id`, `glyph`, `draws` (zeichnet es Geometrie: dann bekommt es den quadratischen Zeiger mit Symbol und rastet auf die Fangpunkte von Kurven ein), `order` (Reihenfolge in Werkzeugleiste und Menüs), `toolbar` (Gruppe und ob ein eigener Knopf), `repeatable` (ob die Leertaste das Werkzeug wieder einschaltet, Kapitel 16; **Pflicht**, das Register bricht beim Laden ab, wenn ein Modul es nicht als `true` oder `false` sagt) und `create(ctx)`, das die Zustandsmaschine des Werkzeugs (`Tool`) liefert. Die Taste eines Werkzeugs steht nicht im Modul, sondern in der Tastaturbelegung (Kapitel 41).
 - Die Id kommt in den Typ `DrawToolId` aus der eigenen Datei (`declare module "../tool.ts" { interface DrawToolIds { circle: true } }`), ebenso die Hinweise (`DrawPromptIds`).
 - Die Werkzeugleiste des Reiters „Skizze“ (`SketchToolbar.tsx`) baut ihre Gruppen aus diesem Register, mit denselben Regeln wie die des Reiters „Körper“ (Kapitel 12). Die Abhängigkeiten sind noch eingebaute Werkzeuge (`BuiltinToolId`).
 - Der Test `tests/unit/sketch/sketch-cursor-session.test.ts` erwartet genau die heutigen Zeichenwerkzeuge; mit einem neuen ist er bewusst anzupassen.
@@ -3034,3 +3083,599 @@ Die Werkzeuge der Gruppe „Ändern“ (Physisches Material, Darstellung, Materi
 - E2E: `materials.spec.ts`, `bom.spec.ts` und die Bildspezifikationen `manual-screenshots-material.spec.ts` (Handbuchbilder) und `block8-review-shots.spec.ts`.
 - **Nicht geprüft:** das Verhalten einer älteren Engine bei einem Dokument mit den neuen Feldern.
 - **Offen:** Die Anzahl in der Stückliste ist 1, bis es Komponentenvorkommen gibt. Weitere Exportformate (Geometrie) fehlen. Füllgrad und Hohlräume gehen nicht in die Masse ein.
+
+# 36 Programm-Einstellungen (SQLite im Datenordner)
+
+Die Einstellungen des Programms (Farbthema, Hell/Dunkel, Sprache, alle Einträge des Einstellungsdialogs, „Begrüßung nicht mehr zeigen“, Zeitpunkt der letzten Update-Suche, zuletzt gezeigtes „Was ist neu“) liegen in einer SQLite-Datei, die der Hauptprozess besitzt. Sie überleben Updates, das Deinstallieren (außer der Nutzer kreuzt im Setup **Einstellungen auch entfernen** an, Abschnitt 36.7) und eine Neuinstallation.
+
+## 36.1 Ort und Anbindung
+
+- **Datei:** `<userData>\settings.sqlite`. `userData` ist im installierten Programm `%APPDATA%\HalfCube` (Electron, `app.setName`), daneben liegen `recovery\` (Kapitel 3.15) und `setup-choices.json`. Velopack löscht beim Deinstallieren nur `%LOCALAPPDATA%\HalfCube` (Programmordner und Chromium-Daten unter `session\`) und lässt `%APPDATA%\HalfCube` stehen; das Setup löscht dort auf Wunsch die Einstellungsdateien (36.7).
+- `HALFCUBE_USER_DATA` lenkt den Ordner um: `scripts/dev.ps1` nimmt `_build\dev-data`, die E2E-Tests je Programm einen Temp-Ordner. Entwicklung und Tests berühren die Datei des installierten Programms nie.
+- **Anbindung:** `node:sqlite` (`DatabaseSync`) aus dem Node von Electron, kein natives Fremdmodul. Electron 45.5 bringt Node 24.22 mit SQLite 3.54; ab Node 24.15 ist das Modul ohne Schalter nutzbar („Stability: 1.2 – Release candidate“, https://nodejs.org/docs/latest-v24.x/api/sqlite.html). Die Unit-Tests laufen mit dem System-Node und echten Dateien.
+
+## 36.2 Schema
+
+| Tabelle | Spalten | Inhalt |
+|---|---|---|
+| `settings` | `key TEXT PRIMARY KEY`, `value TEXT` | ein Text je Schlüssel; was er bedeutet, prüft der Speicher der Seite beim Lesen |
+| `meta` | `key TEXT PRIMARY KEY`, `value TEXT` | `legacyImported = "1"`, sobald localStorage übernommen ist |
+
+Beide `STRICT, WITHOUT ROWID`. `PRAGMA application_id = 0x48437562` („HCub“), `PRAGMA user_version = 1`, `journal_mode = WAL`, `synchronous = NORMAL`, `busy_timeout` 2 s. Jede Anfrage ist eine Transaktion (`BEGIN IMMEDIATE`). Die Tabelle `settings` ist ein fester Vertrag: Spätere Versionen dürfen Tabellen ergänzen, sie aber nicht unverträglich ändern. Eine Datei mit höherer `user_version` wird so benutzt, wie sie ist; Schlüssel, die diese Version nicht kennt, bleiben in der Datei und gehen nicht an die Seite.
+
+## 36.3 IPC-Vertrag
+
+Kanäle (`app/src/prefs/settings-bridge.ts`), Präfix `halfcube:`:
+
+| Kanal | Art | Inhalt |
+|---|---|---|
+| `settings-load` | `sendSync` beim Laden der Seite | `{ values, legacyImported, problem }` |
+| `settings-write` | `invoke` | `{ set: {Schlüssel: Text}, remove: [Schlüssel] }` → `SettingsWriteResult` |
+| `settings-import` | `invoke` | `{Schlüssel: Text}` aus localStorage → `SettingsWriteResult` |
+| `settings-problem-seen` | `send` | die Seite hat den Startbefund gezeigt |
+
+- `desktop/src/settings/settings-ipc.ts` lässt nur den Hauptframe der eigenen Seite zu und prüft jede Anfrage erneut: nur bekannte Felder, nur Schlüssel aus `app/src/prefs/setting-keys.ts`, Werte als Text mit 1 bis 1024 Zeichen ohne Steuerzeichen (die Anordnung der Bereiche `panels.layout` bis 4096 Zeichen und nur als gültige Anordnung, Kapitel 37.3; die Linienstile `lines.<thema>.<modus>` bis 2048 Zeichen und nur als gültige Linienstile, Kapitel 40.3; die Tastaturbelegung `keys.preset` und `keys.overrides` nur als gültige Vorlage und gültige eigene Tasten, Kapitel 41.6), höchstens ein Eintrag je Schlüssel, kein Schlüssel zugleich gesetzt und entfernt. Abgelehnte Anfragen werden geloggt, nichts davon wird geschrieben. Die Seite nennt nie einen Pfad.
+- **Synchron beim Start:** Der Preload liest die Werte mit `sendSync`, bevor die Skripte der Seite laufen. `theme/runtime.ts` und `i18n/runtime.ts` lesen beim Import, also hat schon das erste Bild Thema und Sprache aus der Datei.
+- **Preload** (`app/src/prefs/settings-client.ts`): hält die Werte der Seite, `get` antwortet synchron, `set`/`remove` ändern sie sofort und sammeln alle Änderungen einer Aufgabe zu einer Anfrage (Microtask). So wird `setMany` des Einstellungsdialogs eine Transaktion.
+- **Seite** (`app/src/prefs/preferences.ts`): Mit Desktop-Brücke laufen alle Speicher über `bridge.settings` (Schlüssel ohne Präfix), ohne Brücke (nackte Dev-Seite, Unit-Tests) über localStorage mit Präfix `halfcube.` wie bisher.
+- **Ein neuer Schlüssel** braucht seinen Eintrag in `setting-keys.ts`. `tests/unit/prefs/setting-keys.test.ts` vergleicht die Liste mit den Schlüsseln, die die Speicher wirklich benutzen.
+
+## 36.4 Schäden und Fehler
+
+| Fall | Verhalten | Code |
+|---|---|---|
+| SQLite meldet `SQLITE_CORRUPT` oder `SQLITE_NOTADB`, `quick_check` ≠ ok, fremde `application_id`, Tabelle `settings` mit anderer Form | Datei samt `-wal`/`-shm` wird zu `settings.damaged-JJJJMMTT-hhmmss.sqlite` umbenannt, neue Datei, Standardwerte | HC-SETTINGS-001 |
+| Datei oder Ordner nicht nutzbar (Rechte, Platte voll, gesperrt) oder das Umbenennen scheitert | Datenbank `:memory:` mit demselben Schema für diesen Lauf, die Datei bleibt unberührt | HC-SETTINGS-002 |
+| Schreiben scheitert im Betrieb | Antwort `{ ok: false, problem }`, der Wert gilt in der Seite bis zum Beenden | HC-SETTINGS-002 |
+
+- SQLite löscht beim Schließen einer beschädigten Datei ein WAL, das es nicht nutzen kann. Darum kopiert `SettingsDb.open` ein vorhandenes, nicht leeres `-wal` vor der Prüfung (`settings.sqlite-wal.before-check`) und legt die Kopie bei einem Schaden mit beiseite; sonst wird sie gelöscht.
+- Den Startbefund liefert `settings-load` bei jedem Laden, bis die Seite `settings-problem-seen` schickt. Gezeigt wird er mit `useReportFailure` nach Ladebildschirm und Begrüßung (`app/src/prefs/use-settings-problems.tsx`), jeder Code höchstens einmal je Seite.
+
+## 36.5 Übernahme aus localStorage
+
+Steht `legacyImported` nicht in der Datei, liest die Seite beim Start die `halfcube.*`-Einträge aus localStorage, behält erlaubte Schlüssel mit gültigem Text und schickt sie an `settings-import`. Der Hauptprozess schreibt sie nur, wo die Datei noch keinen Wert hat (`INSERT OR IGNORE`), und setzt `legacyImported` in derselben Transaktion. Erst wenn die Antwort `persisted: true` lautet, löscht die Seite die übernommenen Einträge aus localStorage: Nach einer beschädigten oder gelöschten Datei sollen die angekündigten Standardwerte gelten und keine alten Werte zurückkommen. Läuft das Programm nur im Speicher, bleibt localStorage, und die Übernahme wiederholt sich beim nächsten Start.
+
+## 36.6 Tests
+
+- Unit: `tests/unit/prefs/settings-db.test.ts` (echte Dateien: Anlegen, Neustart, Transaktion, Übernahme, neuere Version, Schaden mit WAL, fremde Datei, Speicherbetrieb), `settings-ipc.test.ts` (Frames, Form, Grenzen, Startbefund), `settings-client.test.ts` (Preload, Übernahme, Hinweise), `setting-keys.test.ts`.
+- E2E: `settings-store.spec.ts` (Neustart, erstes Bild, Datenordner, Übernahme, beschädigte Datei). Die Fixture leert vor jedem Test die Tabelle `settings` des Testprogramms; Helfer und Specs lesen und schreiben die Datei aus dem Testprozess (`tests/e2e/support/settings.ts`, `app.open(search, settings, session)`).
+- **Nicht geprüft:** ein echter Durchlauf Installieren – Deinstallieren – Neu installieren mit dieser Version; ein Datenordner auf einem umgeleiteten Roaming-Profil (Netzlaufwerk, WAL ist dort nicht vorgesehen).
+
+## 36.7 Deinstallieren: das Kästchen „Einstellungen auch entfernen“
+
+Entscheidung des Besitzers (2026-12-11): Das Deinstallationsfenster des Setups (`installer/setup/UninstallWindow.cs`) hat ein Kästchen **Einstellungen auch entfernen**, **standardmäßig nicht angekreuzt**. Ohne Häkchen bleibt alles wie in 36.1.
+
+- **Was das Häkchen entfernt** (`installer/setup/SettingsCleanup.cs`, nur bekannte Dateinamen, nie ein Ordner samt Inhalt): `settings.sqlite` mit `-wal`, `-shm`, `-journal` und `-wal.before-check`, die Kopien `settings.damaged-<Datum>-<Zeit>[-<n>].sqlite` (mit `-wal`/`-shm`) und `setup-choices.json` (mit `.tmp`). Der Datenordner `%APPDATA%\HalfCube` wird nur gelöscht, wenn er danach leer ist.
+- **`recovery\` bleibt unberührt, solange ein Eintrag darin liegt** (`<id>.json` oder `<id>.<8 hex>.hcube`, Kapitel 3.15): Das ist nicht gespeicherte Arbeit nach einem Absturz, und HalfCube bietet sie nach einer Neuinstallation wieder an. Das Häkchen löscht sie nicht (Hinweistext des Kästchens nennt das). Liegt kein Eintrag darin, gehen nur die Betriebsdateien (Instanzmarken `instances\<32 hex>.json`, unterbrochene `~*.tmp`) und danach die leeren Ordner.
+- **Reihenfolge und Fehler:** `UninstallEngine.RunAsync(…, removeSettings)` räumt erst, nachdem Velopacks `Update.exe --uninstall --silent` mit Code 0 geendet hat und der Programmordner weg ist. Scheitert Velopack, bleiben die Einstellungen liegen. Eine Datei, die sich nicht löschen lässt (gesperrt, schreibgeschützt ohne Recht), kommt in `SettingsRemoval.NotRemoved`; die Fertig-Seite nennt sie in einer zweiten Karte, die Deinstallation gilt trotzdem als gelungen (Exitcode 0).
+- **Links:** Eine Verknüpfung oder Junction an der Stelle von `recovery\`, `instances\` oder einer der Dateien wird nicht betreten und nicht gelöscht, sondern gemeldet. Ist der Datenordner selbst eine Junction (der Nutzer hat ihn umgelegt), werden darin nur die bekannten Namen gelöscht und die Junction bleibt.
+- **Deinstallieren über „Apps“ in Windows:** Velopack trägt `UninstallString` = `"<Programmordner>\Update.exe" --uninstall` und `QuietUninstallString` = `… --uninstall --silent` ein (Velopack 1.2.161, `src/bins/src/windows/registry.rs`, `commands/uninstall.rs`). Dieser Weg führt direkt in Velopack, nicht durch unser Fenster: Velopacks eigener Systemdialog, kein Kästchen, die Einstellungen bleiben immer. Das steht im Handbuch (Abschnitt 17.4).
+- **Prüfung:** `HalfCube-Setup.exe --test-layout <Ordner>` prüft das Kästchen (Standard aus, Tastatur, Farben, beide Sprachen, hell und dunkel, 100/150/200 %), das Entfernen an echten Dateien in einem Temp-Ordner (bekannte Namen, `recovery` mit und ohne Eintrag, gesperrte Datei, Junction) und das Zusammenspiel mit dem Fenster (Wert geht an die Engine, ein Rest macht die Deinstallation nicht zum Fehler). `--selftest-gui <Ordner> --uninstall --remove-settings` fährt dieselbe Strecke mit der echten Engine und macht Bilder; `--headless --uninstall --remove-settings` ohne Fenster.
+- **Mehrere Fenster:** Bereiche in eigenen Fenstern (Kapitel 37.5) laufen in derselben Seite und demselben Renderer wie das Hauptfenster (React-Portal), ohne eigenen Preload. Ein zweiter Stand der Einstellungen entsteht nicht, eine Änderungsmeldung an andere Fenster ist nicht nötig.
+
+# 37 App: Bereiche verschieben und andocken
+
+Der Browser und die Skizzen-Palette lassen sich an ihrer Kopfzeile herausziehen, frei schweben lassen und in Seitenspalten andocken (Roadmap 1.3, Stufe 1: innerhalb des Programmfensters). Stufe 2 legt einen Bereich in ein eigenes Fenster außerhalb des Programmfensters, auch auf einen anderen Monitor (Abschnitt 37.5; nur im Desktop-Programm). Der Code liegt in `app/src/screens/main/panels/`, der Teil im Hauptprozess in `desktop/src/panel-windows.ts`.
+
+## 37.1 Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `panel-layout-schema.ts` | Form der Anordnung, Grenzen, Standard, strenge Prüfung `parsePanelLayout` und `formatPanelLayout`. Ohne Imports: `prefs/setting-keys.ts` nutzt die Prüfung, und diese Liste wird in Preload und Hauptprozess gebündelt. |
+| `panel-layout.ts` | reine Operationen: `placePanel` (Ablegen an einer Zone), `togglePanel` (Doppelklick), `setColumnWidth`, `setActiveTab`, `setFloatRect`, `visibleArrangement`, `columnWidth`, `isDefaultArrangement` |
+| `dock-zones.ts` | Geometrie beim Ziehen: Spalten und Gruppen, die Symbole (Variante 4 „Mischung“ des Mockups), `hitTest` und das Vorschaurechteck `previewRect` |
+| `panel-store.ts`, `panel-runtime.ts` | Speicher über den Einstellungen (`createPanelLayoutStore`, `usePanelLayout`) und seine eine Instanz |
+| `PanelDock.tsx` | Arbeitsbereich mit Spalten, Trennlinien, schwebenden Rahmen, Vorschau, Kopfzeile `PanelHead`, Tabs und dem Menü „Andocken an …“; Ziehen über Fenstergrenzen, Hinweis „Eigenes Fenster“ am Rand |
+| `PanelWindow.tsx` | ein Bereich im eigenen Fenster: `window.open`, React-Portal, gespiegelte Stile und `<html>`-Attribute, Register der offenen Fenster (`panelWindowOf`, `panelWindowDocuments`) |
+| `panel-window-bridge.ts` | ohne React und DOM, auch im Hauptprozess gebündelt: IPC-Kanäle, Fenstername, `panelWindowFeatures` (Seite) und die strenge Prüfung `parsePanelWindowRequest` (Hauptprozess) |
+| `ui/host-window.tsx` | `HostWindowProvider`, `useHostWindow`, `windowOf`: Menüs und Popover öffnen im Fenster des Bereichs, aus dem sie kommen |
+| `desktop/src/panel-windows.ts` | Hauptprozess: Open-Handler des Hauptfensters, Optionen und Platz der Kindfenster, Meldungen „bounds“ und „closed“ an die Seite, Inhaltsrechteck des Hauptfensters (`IPC_PANEL_MAIN_BOUNDS`) |
+| `desktop/src/panel-window-place.ts` | rein: `placePanelWindow` (gespeicherter Monitor, sonst Rückfall-Monitor; Rechteck in dessen Arbeitsbereich) |
+
+`MainWindow.tsx` beschreibt die Bereiche als `PanelSpec` (Name, Titel, `present`, `render(head)`). Die Palette wird an ihrem Stammplatz von `SketchMode` gezeichnet (`SketchColumn` mit `placement: "home"`), sonst im Rahmen des Docks (`placement: "panel"`).
+
+## 37.2 Der Zustand
+
+```ts
+interface PanelLayout {
+  left: DockGroup[];            // Gruppen der linken Spalte, oben nach unten
+  right: DockGroup[];
+  widths: { left: number | null; right: number | null }; // null = Standardbreite
+  floating: Partial<Record<PanelId, FloatRect>>;          // Pixel im Arbeitsbereich
+  lastDock: Partial<Record<PanelId, DockSpot>>;           // für Doppelklick und Stecknadel
+  lastFloat: Partial<Record<PanelId, FloatRect>>;
+  windows: Partial<Record<PanelId, WindowRect>>;          // Stufe 2: Bildschirm-DIP, Monitor-ID
+  lastWindow: Partial<Record<PanelId, WindowRect>>;       // für „Eigenes Fenster“ im Menü
+}
+interface WindowRect { x: number; y: number; w: number; h: number; display?: string }
+```
+
+- Ein Bereich steht an genau einem Ort: in einer Gruppe (`DockGroup { tabs, active }`), schwebend, in einem eigenen Fenster oder am Stammplatz. Nur die Palette hat einen Stammplatz; ein Bereich, der weder angedockt noch schwebend ist, steht dort. Der Browser muss immer einen Ort haben.
+- Gruppen einer Spalte teilen sich die Höhe gleich. Eine leer gewordene Spalte verschwindet und vergisst ihre Breite.
+- Breite: Standard 252 px, ab 1100 px Fensterbreite 280 px für eine Spalte mit dem Browser (wie die frühere feste Spalte). Gespeichert 220 bis 480 px, gezeichnet nie breiter als 45 % des Arbeitsbereichs.
+- Schwebende Rechtecke werden in ganzen Pixeln gespeichert, mindestens 220 × 150, und beim Zeichnen in den Arbeitsbereich geschoben (`fitRect`).
+- Fensterrechtecke: x und y in ±32768, Breite und Höhe 220 × 150 bis 16384, Monitor-ID 1 bis 32 Zeichen `[A-Za-z0-9_-]`. `windowRectOf` nimmt `lastWindow`, sonst das Rechteck des Ablegens, sonst eines neben dem Bereich. Ohne Desktop-Brücke (Entwicklungsseite im Browser) zeigt `windowsAsFloating` Fensterbereiche schwebend.
+- Ohne offene Skizze ist die Palette nicht da: `visibleArrangement` lässt sie beim Zeichnen weg, die gespeicherte Anordnung bleibt. Öffnet eine Skizze, wird der Tab der Palette gezeigt.
+
+## 37.3 Speichern
+
+- Schlüssel `panels.layout` in `settings.sqlite` (Kapitel 36), Wert als JSON mit `"v": 2`. Version 1 (Stufe 1, ohne `windows` und `lastWindow`) wird weiter gelesen; geschrieben wird immer Version 2. Die Grenze von 4096 Zeichen reicht auch mit zwei Fenstern (volle Anordnung rund 700 Zeichen).
+- Die Prüfung der Seite (`parsePanelLayout`) und des Hauptprozesses sind dieselbe Funktion: `setting-keys.ts` hat für diesen Schlüssel eine eigene Regel (`isSettingValue(value, key)`): höchstens 4096 Zeichen und eine gültige Anordnung. Alle anderen Schlüssel bleiben bei 1 bis 1024 Zeichen. Abgelehnt werden unbekannte Felder, unbekannte oder doppelte Bereiche, Werte außerhalb der Grenzen, Nicht-Ganzzahlen und eine Anordnung ohne Browser.
+- Ein nicht lesbarer gespeicherter Wert gilt als nicht da: Es gilt der Standard.
+- Gesten (Trennlinie, schwebend verschieben und Größe ändern) ändern den Zustand mit `persist: false` und speichern erst mit `commit()` beim Loslassen. Ablegen, Menü und Doppelklick speichern sofort. Gleiche Werte werden nicht erneut geschrieben.
+- „Anordnung zurücksetzen“ im Einstellungsdialog (Reiter „Darstellung“) ruft `reset()`: Standard und der Schlüssel wird entfernt. Eigene Fenster schließen sich dabei, weil ihr `PanelWindow` nicht mehr gezeichnet wird.
+
+## 37.4 Ziehen, Vorschau, Tastatur
+
+- Ziehen beginnt nach 4 px auf dem Griff (`panel-handle-<id>`) oder einem Tab, mit Pointer-Capture. Bis zum Loslassen ändert sich nichts außer der Vorschau. Esc bricht ab.
+- Zonen (`hitTest`): Randband 72 px an einem freien Rand → neue Spalte; in einer Gruppe Kopfzeile oder Mitte (25 bis 75 %) → Tab, oberes/unteres Viertel → darüber/darunter; sonst schwebend. Die Symbole (38 px) liefern dieselben Zonen. Die eigene Einzelgruppe des gezogenen Bereichs hat kein Kreuz; über ihr bleibt alles, wie es ist (`none`).
+- Die Vorschau berechnet das Rechteck, indem sie die Anordnung mit der Zone durchspielt (`previewRect`), die Größe darunter ist also die echte. Beim Ziehen öffnet sich kein Menü und nichts klappt auf; nur Zonen und Symbole in Zonen.
+- Tastatur: Enter, Leertaste, Menütaste oder Umschalt+F10 auf dem Griff öffnet „Andocken an …“ (`menuitemradio`, aktueller Ort angehakt); danach geht der Fokus auf den Griff zurück. Trennlinie: `role="separator"`, Pfeile ±8 px, Umschalt ±32 px, Pos1/Ende, Doppelklick = Standardbreite.
+- Kontrast: Paar `u23` in `theme/contrast.ts` (Rahmen der Vorschau auf ihrer Tönung über Fläche und Ansicht), dazu `tests/e2e/specs/panels-dock.spec.ts` mit gemessenen Farben.
+
+## 37.5 Stufe 2: Bereiche in eigenen Fenstern
+
+- **Ein Renderer, ein React-Baum.** `PanelWindow` öffnet `window.open("about:blank", "halfcube-panel-<id>-<page>", features)` und zeichnet den Bereich mit `createPortal` hinein. Ein gleich-originiges `about:blank`-Kindfenster läuft im Renderer des Öffners und erbt dessen Origin und CSP (Electron-Doku `docs/api/window-open.md`, Quelle `lib/browser/guest-window-manager.ts` in 45.5.0). Zustand, Stores, Sprache und Einstellungen sind dieselben, es gibt keine Meldungen zwischen Fenstern. `<page>` ist eine Zufallskennung der Seite: Eine neu geladene Seite erreicht ein noch schließendes Fenster der alten Seite nie über dessen Namen.
+- **Stile und Farbschema:** `mirrorDocument` kopiert `link[rel=stylesheet]` (mit absoluter Adresse), `<style>` und `meta[name=color-scheme]` und die Attribute `lang`, `dir`, `class`, `data-theme`, `data-mode` von `<html>`; MutationObserver halten sie gleich, auch beim Wechsel im Einstellungsdialog und bei Stilen, die der Dev-Server tauscht. Die Hintergrundfarbe des Fensters (`bg` in den Features) ist `--c-surface` beim Öffnen.
+- **Hauptprozess** (`installPanelWindows` in `main.ts`): `setWindowOpenHandler` des Hauptfensters erlaubt nur, was `parsePanelWindowRequest` annimmt (nur `about:blank`, Name eines Bereichs mit Seitenkennung, nur die Schlüssel `popup,left,top,width,height,display,bg`, jeder höchstens einmal, ganze Zahlen in Grenzen, höchstens 200 Zeichen), `disposition` `new-window`, kein zweites Fenster desselben Bereichs und keine Anfrage, während das Hauptfenster navigiert. Alle anderen Web-Contents behalten „deny“. Optionen: `parent` = Hauptfenster (bleibt darüber, schließt mit ihm), `skipTaskbar`, nicht minimierbar, maximierbar oder Vollbild, `show: false` und `showInactive()`, `focusable: false` in den Hintergrundmodi, dieselben Web-Preferences wie das Hauptfenster (Kontext-Isolation, Sandbox, keine Node-Integration, `webSecurity`). Den Preload erbt ein `window.open`-Kind nicht (geprüft mit 45.5.0: `getLastWebPreferences().preload` leer, Brücke im Kind `undefined`).
+- **Platz:** `placePanelWindow` legt das Rechteck auf den gespeicherten Monitor (in dessen Arbeitsbereich geschoben). Fehlt er, mittig auf den Hauptmonitor; in den Hintergrundmodi der Tests ist Rückfall und einzig erlaubter Monitor der des Hauptfensters, damit kein Testfenster auf den Hauptmonitor kommt. Bei gemischten Skalierungen setzt `applyRect` das Rechteck bis zu dreimal nach.
+- **Meldungen:** „move“ und „resize“ werden 250 ms beruhigt und als `{kind: "bounds", id, rect}` mit `screen.getDisplayMatching(...).id` an die Seite geschickt (`setWindowRect`). „close“ (Schließknopf, Alt+F4) schickt `{kind: "closed"}`, die Seite dockt mit `closePanelWindow` am letzten Platz an, die nie angedockte Palette geht an ihren Stammplatz. Kein „closed“ beim Beenden (`before-quit`) und wenn Electron Kinder mit dem Hauptfenster schließt (`CloseImmediately` sendet kein „close“, `shell/browser/api/electron_api_browser_window.cc`): Dann bleibt der Bereich im Fenster gespeichert und öffnet beim nächsten Start wieder.
+- **Neu laden:** Die Seite schließt ihre Fenster bei `pagehide`; der Hauptprozess lehnt zwischen `did-start-navigation` und `did-navigate` neue Fenster ab und räumt danach übrige Fenster ab. Ein `window.open` der alten Seite in dieser Lücke ließ den Renderer abstürzen (Electron 45.5.0, Exitcode -36861). Eine Ablehnung legt den Bereich erst nach 1 s zurück und nur, wenn die Seite noch da ist.
+- **Ziehen über Fenstergrenzen:** Der Zeiger wird in Bildschirmkoordinaten gerechnet, mit dem Inhaltsrechteck des Hauptfensters aus `IPC_PANEL_MAIN_BOUNDS` (nicht mit `screenX` des Ereignisses). Außerhalb des Hauptfensters ist die Zone `window`: Linie am Rand, über den gezogen wird, und Karte `dock-window-hint` „Eigenes Fenster · B × H px“; ein Rahmen auf dem Desktop wird nicht gezeichnet. Aus dem Kindfenster zurück über das Hauptfenster gelten die Zonen und die Vorschau von Stufe 1. Ein Bereich, der schon im Fenster ist, wird außerhalb nur verschoben (`moveTo`).
+- **Menüs im Kindfenster:** `FloatingMenu` und die Popover der Bereiche (Einheiten, Masse, Durchsichtigkeit, Skizzenebene, Analysen, Zeitleiste, Ansichten) nehmen Fenster und Dokument aus `useHostWindow`; Menüs aus einem Bereich geben `windowOf(event.currentTarget)` mit. Modale Dialoge (zum Beispiel eine Löschfrage) öffnen im Hauptfenster.
+- **Grenzen:** Globale Tastenkürzel hören nur auf das Hauptfenster. Ein echter zweiter Monitor und gemischte Skalierungen sind nur über `placePanelWindow` in Unit-Tests und über den Monitor des Testlaufs geprüft.## 37.6 Tests
+
+- Unit: `tests/unit/screens/panels/panel-layout.test.ts` (Form, Prüfung, Version 1 und 2, Operationen mit Fenstern, Speicher), `dock-zones.test.ts` (Symbole, Zonen, Vorschau), `panel-window-bridge.test.ts` (Fenstername, Features, abgelehnte Anfragen), `tests/unit/engine/panel-window-place.test.ts` (Monitorwahl und Rückfall), `tests/unit/prefs/setting-keys.test.ts` und `settings-ipc.test.ts` (eigene Grenze des Schlüssels, Ablehnung im Hauptprozess).
+- E2E: `tests/e2e/specs/panels-dock.spec.ts` (Herausziehen, Andocken an jeder Stelle, Esc, Tastatur, Trennlinie, Neustart, Zurücksetzen, Kontrast in Präzision und Kontrast, hell und dunkel), `panels-window.spec.ts` (Herausziehen ins eigene Fenster mit Hinweis, Menü im Fenster, Zurückziehen mit Vorschau, Farbschema und Sprache live, Schließen, Neustart mit Platz und Monitor, fehlender Monitor, Zurücksetzen; jedes Fenster ohne Fokus). Handbuchbild: `manual-screenshots-panels.spec.ts`.
+
+# 38 App: Ringmenü (rechte Maustaste halten)
+
+Hält man in der 3D-Ansicht die rechte Maustaste, öffnet sich ein Ring mit sechs Werkzeugen, der Mitte „Letzte Aktion wiederholen“ und einer Liste darunter (Roadmap 1.3). Der Code liegt in `app/src/screens/main/ring/`. Ein **kurzer** Rechtsklick bleibt unverändert: Er öffnet am Körper das Menü der Durchsichtigkeit und bricht in der Skizze ab, was nicht bestätigt ist.
+
+## 38.1 Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `ring-model.ts` | rein, ohne React und DOM: die Konstanten (`RING_HOLD_MS` 300 ms, `RING_SLOP_PX` 24 px, Maße des Rings), die Zustandsmaschine `stepMachine` (Aufnahme, Strich, Ring), die Geometrie (`sectorOf`, `hitRing`, `strokeField`), die Platzierung `placeRing` (Ring und Liste im Fenster) und die Tastenfolge `stepTarget` |
+| `ring-content.ts` | was Ring und Liste enthalten und was eine Wahl auslöst: `buildBodyRing` (die Werkzeuge der Werkzeugleiste über `toolViews`, die Liste des Körpermenüs) und `buildSketchRing` (die Skizzenwerkzeuge über `session.setTool`, die Liste der Skizze); `repeatEntry` für die Mitte |
+| `RingMenu.tsx` | nur Darstellung: `RingMenu` (Ring als SVG, Namensschild, Liste) und `RingStroke` (Strich mit Namensschild beim schnellen Ziehen) |
+| `use-ring-menu.tsx` | die Anbindung: die Hörer, die Zeitgeber, das Öffnen und Schließen, die Tastatur, der Fokus |
+| `app/src/ui/glyphs/ring.ts` | die Symbole `repeat`, `focusCentered`, `circleDashed` |
+| `app/src/i18n/{de,en}/main/ring.ts` | die Texte (`main.ring.*`) |
+
+Das Fenster (`MainWindow.tsx`) setzt `useRingMenu({ area, viewport, inSketch, build, t, show })` ein; `area` ist das Element `[data-view-area]`. Die Mitte benutzt `RepeatControl` (`peek`, `run`) aus `use-repeat-last.ts`, dieselbe Entscheidung `decideRepeat` wie die Leertaste. Die Liste am Körper benutzt `BodyTransparency.targetOfView`, `openForView` und `dialogForView` (`use-body-transparency.tsx`).
+
+## 38.2 Die Regeln für die rechte Taste
+
+Vorher hatte die rechte Taste in der Ansicht nur das Ereignis `contextmenu`. Unter Windows kommt es beim **Loslassen**; darauf baut alles Bisherige (E97 und E101). Der Hörer von `use-ring-menu.tsx` fasst deshalb weder das Drücken noch das `contextmenu` eines kurzen Klicks an:
+
+| Ablauf | Wirkung |
+|---|---|
+| Drücken, Loslassen vor 300 ms, Weg unter 24 px | Klick: nichts von uns, `contextmenu` läuft wie bisher |
+| Drücken, Weg ab 24 px, Loslassen vor 300 ms | Strich: wählt das Feld in Strichrichtung (`strokeField`), der Ring öffnet sich nicht; das folgende `contextmenu` wird verschluckt |
+| Drücken, 300 ms halten | Der Ring öffnet sich am Druckpunkt (an den Fensterrand verschoben, wenn nötig) |
+| Ring offen, Loslassen über Feld oder Eintrag nach einer Bewegung ab 24 px | wählt ihn |
+| Ring offen, Loslassen über der Mitte, über nichts oder ohne Bewegung | der Ring bleibt offen (Klick und Tastatur); `contextmenu` wird verschluckt |
+
+Gehört wird in der **Aufnahmephase** am Element `[data-view-area]`, ein Vorfahr von Zelle und Zeichenfläche. So läuft der Hörer vor dem der Skizze (`useSketchInput` in `SketchMode.tsx`, Aufnahmephase für `contextmenu`) und vor dem der Ansicht. Bewegen, Loslassen und Zeitgeber laufen am `window`, **ohne Zeigerfang**: Ein Fang an einem Vorfahr würde das `contextmenu` der Zeichenfläche entziehen. Das Drücken gilt nur für eine Maus (`pointerType === "mouse"`), allein mit der rechten Taste (`buttons === 2`, damit das Abbrechen eines Ziehens mit der linken Taste (E101) bleibt), über einer `canvas`, bei nicht gesperrtem `#root` und ohne offenes Menü. Esc, ein Druck außerhalb, ein zweiter Druck, `blur`, die Fenstergröße und der Wechsel zwischen Körper und Skizze schließen den Ring; Esc und `blur` bei noch gehaltener Taste verschlucken auch das spätere `contextmenu` (`swallowRelease`).
+
+**Plattformen:** Unter Linux und macOS kommt `contextmenu` schon beim Drücken. Dort ist das Verschlucken nicht gebaut; das Ringmenü ist bisher nur für Windows geprüft.
+
+**Einstellungen:** Haltezeit und Strichlänge sind Konstanten in `ring-model.ts`, keine Einstellung. Wäre eine nötig, gehört sie in den Einstellungsdialog (`prefs/setting-keys.ts`, `desktop/src/settings/settings-ipc.ts`).
+
+## 38.3 Tastatur und Zugänglichkeit
+
+Der Ring ist ein `role="menu"` mit `tabIndex=-1` und bekommt beim Öffnen den Fokus; die Einträge sind `role="menuitem"` mit `aria-activedescendant`. Ein nicht nutzbarer Eintrag bleibt im Baum, trägt `aria-disabled` und im Namen den Grund (`main.ring.unavailableName`); der Grund ist derselbe Text wie im Hinweis der Werkzeugleiste (`state.unavailable`) oder der Entscheidung der Wiederholung. Ein Hörer am `document` (Aufnahmephase) bedient Esc, Tab, die Pfeile, Pos1, Ende, Enter und die Leertaste, solange der Ring offen ist. Weil der Fokus in einem `role="menu"` liegt, bleiben die Skizzentasten (`keysBelongToTarget`) und die Leertaste der Wiederholung (`menuIsOpen`) draußen. Beim Schließen geht der Fokus an das Element zurück, das ihn vor dem Öffnen hatte, sonst bleibt er auf der Seite (dann wirkt die Leertaste wieder). Die Farben sind die Token des Themes (`--c-surface`, `--c-line-strong`, `--c-primary`, `--c-primary-soft`, `--c-muted`) und folgen den Kontrastregeln von `theme/contrast.ts`.
+
+## 38.4 Tests
+
+- Unit: `tests/unit/screens/ring/ring-model.test.ts` (Zustandsmaschine, Geometrie, Platzierung, Tastenfolge) und `ring-content.test.ts` (Inhalte und Wirkung der Wahl beider Ringe, Gründe, die Mitte).
+- E2E: `tests/e2e/specs/ring-menu.spec.ts` (Halten öffnet, kurzer Klick öffnet weiter das Körpermenü und bricht in der Skizze ab, Wahl mit Loslassen, Klick und Tastatur, Esc und Fokus, die Mitte, ausgegraute Einträge, der schnelle Strich, Kontrast in Präzision und Kontrast, hell und dunkel). Handbuchbild: `manual-screenshots-ring.spec.ts`.
+
+# 39 App: Befehlssuche (Taste S und Feld in der Titelleiste)
+
+Die Befehlssuche (Roadmap 1.3, Entscheidung E139) ist eine einfache Liste, die die Taste S am Mauszeiger öffnet und ein Klick in das Suchfeld der Titelleiste unter dem Feld. Sie findet Befehle der Werkzeugleiste, Einträge des Menüs Datei samt Rückgängig und Wiederholen sowie Zeilen der Einstellungen, nie Objekte des Dokuments. Der Code liegt in `app/src/screens/main/search/`.
+
+## 39.1 Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `search-model.ts` | rein, ohne React und DOM: `matchName` (Wortanfang, jedes Wort der Eingabe ist der Anfang eines eigenen Worts des Namens, ohne Groß- und Kleinschreibung und ohne Akzente, mit Zurücksetzen), `markParts` (der markierte Teil des Namens), `searchList` (Gruppen und Reihenfolge), `stepSelection`, `isSearchKey` (das Tor der Taste S) und die Platzierung `placeAtPointer` und `placeAtField` |
+| `search-catalog.ts` | `buildCatalog`: macht aus den Registern der Werkzeugleiste (`toolViews("body")` und `toolViews("sketch")`), den Zeichenwerkzeugen (`drawTools`), `FILE_MENU` und `SETTINGS_INDEX` die Liste der Einträge `SearchEntry` (Name, Ort „Reiter › Gruppe“, Symbol, Taste, Grund, `run`) |
+| `settings-index.ts` | die Zeilen des Einstellungsdialogs: Seite, `testId` der Zeile, Name; die Grafikoptionen kommen aus `graphicsOptionRows` |
+| `search-store.ts` | der Zustand (offen am Zeiger oder am Feld, Text, Auswahl) als externer Speicher |
+| `CommandSearch.tsx`, `CommandSearchField.tsx` | die Darstellung: die Liste (Portal am `body`) und das Feld der Titelleiste |
+| `recents-schema.ts`, `recents.ts`, `recents-runtime.ts` | die zuletzt benutzten Befehle: Schlüssel, Prüfung, Speicher |
+| `app/src/ui/glyphs/search.ts`, `app/src/i18n/{de,en}/main/search.ts` | Symbole und Texte (`main.search.*`) |
+
+Das Fenster (`MainWindow.tsx`) baut den Katalog bei jedem Öffnen frisch (`buildSearch`), damit die Gründe zum Stand von jetzt gehören, und gibt dem Ring beider Kontexte den Eintrag „Alle Befehle suchen“ (`actions.search`), der die Liste an der Stelle des Rings öffnet.
+
+## 39.2 Eine Quelle für Ort, Symbol und Taste
+
+Es gibt keine von Hand gepflegte zweite Liste. Der Ort „Reiter › Gruppe“, das Symbol, der Name und der Grund kommen aus derselben `ToolView` wie der Knopf der Werkzeugleiste; die Taste aus der Tastaturbelegung (`keyLabelOf`, Kapitel 41), für die Werkzeuge des Reiters Körper über das Feld `key` von `ToolView`. Ein Werkzeug der Körperleiste ist in einer offenen Skizze grau mit dem Grund „Beende zuerst die Skizze“ (`main.toolbar.finishFirst`), außer der Parameterdialog, den auch der Reiter Skizze hat. Ein Skizzenwerkzeug außerhalb einer Skizze ist grau mit „Braucht eine offene Skizze.“ Der Test `search-catalog.test.ts` stellt sicher, dass jedes Werkzeug der Leiste und jedes Zeichenwerkzeug in beiden Sprachen mit seinem Namensanfang gefunden wird; ein neues Werkzeug braucht darum nichts in der Suche.
+
+Eine Wahl läuft wie ein Klick auf den Knopf: `state.run(anchor)` der Ansicht (schon mit `onToolStarted` für die Wiederholung umhüllt), `session.setTool(id)` für Skizzenwerkzeuge, `files.run(FILE_COMMAND[key])` für das Menü. Parametrierte Befehle der `CommandRegistry` ohne Knopf oder Menüeintrag stehen nicht in der Suche; sie haben keinen Ort und keinen Text für Menschen.
+
+Einstellungen öffnen den Einstellungsdialog auf der Seite der Zeile (`openSettingsFor` in `MainWindow.tsx`); eine Grafikoption in der eingeklappten Gruppe klappt sie über `individualOptionsMemory` auf. `SettingsDialog` bekommt `focusRow` und markiert die Zeile 2,4 s lang mit dem Attribut `data-found` (`useFoundRow`); `SettingsRow.tsx` zeichnet Tönung und eine 3 px Linie links, innen. Der Test `settings-index.test.ts` liest die `testId`s der Dialogdateien und prüft, dass der Index genau diese Zeilen enthält.
+
+## 39.3 Eine Abfrage, kein Lernmodell (Patentblick)
+
+E139 und `intern/recherche/fusion-oberflaeche-recht.md` (E.3) verlangen: eine Abfrage, und nichts, das zu einer zweiten selbsttätigen Abfrage verschmolzen wird. Gebaut ist so:
+
+- Die Liste ist das Ergebnis **einer** Abfrage (`searchList`): Treffer des Texts im Namen in der Sprache der Oberfläche. Ob ein Eintrag jetzt nutzbar ist, **filtert und graut nur**; er ändert weder Platz noch Auswahl (der Test `search-model.test.ts` vergleicht die Reihenfolge mit und ohne grau). Die Regel „was zum Zustand passt, steht oben“ aus dem Mockup ist nicht gebaut.
+- „Zuletzt benutzt“ sind nur die Ids der zuletzt gewählten Einträge (höchstens zehn), lokal in der Einstellungsdatei unter `search.recents`, als ein Text aus Ids mit Komma. Keine Zählung, kein Modell, keine Gewichtung außer „zuletzt zuerst“. Bei leerem Feld ist das die ganze Liste, mit Text stehen sie nur in ihrer Gruppe vorn.
+- Der Schlüssel steht in `prefs/setting-keys.ts` (`OTHER_KEYS`) mit eigener Regel in `VALUE_RULES` (`isRecentsText`, höchstens `MAX_RECENTS_LENGTH` Zeichen). Weil `desktop/src/settings/settings-ipc.ts` dieselben Regeln aus `setting-keys.ts` liest, braucht der Hauptprozess keine eigene Änderung. Ein beschädigter Wert wird beim Lesen ignoriert (`parseRecents`), nie repariert.
+
+## 39.4 Taste, Fokus, Tastatur
+
+`isSearchKey` gilt für die Taste, die die Tastaturbelegung der Suche gibt (Voreinstellung S, nach dem Zeichen, Kapitel 41), ohne weitere Modifikatoren, nicht beim Halten, nicht beim Tippen mit Eingabemethode, nicht wenn das Ereignis schon behandelt ist, nicht wenn `#root` `inert` ist (ein Dialog ist offen), nicht in Feldern und Menüs (`keysBelongToTarget`, `menuIsOpen` aus `ui/typing-target.ts`, dieselben Tore wie Leertaste und Zifferntasten). Die Liste merkt sich das Element mit dem Fokus; Esc, Tab oder eine Wahl geben den Fokus zurück. Pfeile bewegen die Auswahl reihum, Enter führt aus. Ein nicht nutzbarer Eintrag bleibt im Baum mit `aria-disabled` und dem Grund im Namen (`main.search.unavailableName`); Enter und Klick darauf tun nichts, und der Grund steht vollständig in der Zeile. Die Liste ist ein `listbox` mit `aria-activedescendant` am Eingabefeld; ein verstecktes `role="status"` meldet die Zahl der Treffer.
+
+## 39.5 Tests
+
+- Unit: `tests/unit/screens/search/search-model.test.ts` (Treffer, Markierung, Reihenfolge, Gruppen, nur grauen statt umordnen, Taste S, Platzierung), `search-catalog.test.ts` (jedes Werkzeug der Leiste in beiden Sprachen findbar, Orte, Tasten, Gründe, Wirkung), `settings-index.test.ts`, `recents.test.ts` (Prüfung, Grenzen, Einstellungsdatei) und `tests/unit/screens/ring/ring-content.test.ts` (der Eintrag im Ring).
+- E2E: `tests/e2e/specs/command-search.spec.ts` (S am Zeiger und im Fenster gehalten, nicht in Feldern und Dialogen, das Feld der Titelleiste, Filtern und Markieren, graue Einträge ohne Wirkung, Enter öffnet den Dialog Extrudieren, Einstellungszeile, Zuletzt benutzt nach dem Neuladen, der Eintrag im Ring, Kontrast in Präzision und Kontrast, hell und dunkel; alle sieben Themen mit `HALFCUBE_CONTRAST_ALL=1`). Handbuchbild: `manual-screenshots-search.spec.ts`.
+
+# 40 App: Linienstile (Einstellungen „Darstellung → Linien“)
+
+Die Seite „Linien“ des Einstellungsdialogs (Konzept 2.6.1, Entscheidung E140, Mockup 44 Variante 2) lässt Farbe, Stärke, Strichart und Deckkraft von 25 Linienarten je Farbthema und je Hell und Dunkel ändern. Alles, was eine dieser Linien zeichnet, liest aus **einer Quelle**: dem Wert des Farbthemas, überschrieben von der Einstellung des Nutzers.
+
+## 40.1 Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `app/src/prefs/line-styles-schema.ts` | ohne Importe (Preload und Hauptprozess bündeln es): die 25 Linienarten `LINE_STYLE_IDS`, ihre Fähigkeiten `LINE_CAPABILITIES` (Gruppe, Stärke ja/nein, erlaubte Stricharten, Deckkraft-Schlüssel), die Schlüssel `lines.<thema>.<modus>` (`LINE_STYLES_KEYS`, 14 Stück), die strenge Prüfung `parseLineOverrides` und `formatLineOverrides` |
+| `app/src/theme/line-styles.ts` | die Quelle, rein: `lineDefaults` (Wert des Themas), `lineValues` (mit Überschreibung), `normaliseOverride` (Felder gleich dem Thema fallen weg), `themeLook` (Farben, Stärken, Strichmuster und Deckkräfte des Themas mit allen Überschreibungen), `lineCssVars` (die CSS-Variablen der geänderten Linienarten), `lineContrast` (schlechterer Wert gegen `viewport` und `viewport2`) |
+| `app/src/prefs/line-styles-store.ts` | der Speicher: liest beim Start alle 14 Schlüssel, eine Änderung gilt sofort (Zuhörer), geschrieben wird nach 250 ms Ruhe oder mit `flush` |
+| `app/src/theme/line-styles-runtime.ts` | der Speicher auf den Einstellungen des Programms, die Hooks `useLineOverrides`, `useViewTokens`, `useViewAreaLineVars`; schreibt die CSS-Variablen der geänderten Linienarten auf `<html>` (beim Import, also vor dem ersten Bild) |
+| `app/src/screens/main/LinesSettings.tsx`, `LinesPreview.tsx`, `lines-settings-model.ts` | die Seite, ihre Beispielszenen (SVG) und ihre reinen Regeln (Gruppen, Kontrastwarnung, Farbfelder, Gründe der festen Strichart, Eingaben) |
+| `app/src/i18n/{de,en}/main/lines.ts` | Texte `main.lines.*` |
+
+## 40.2 Eine Quelle
+
+- **Renderer:** `styleFromTheme(theme, mode, overrides?)` (`app/src/viewport/style.ts`) nimmt Farben, Stärken, Strichmuster und Deckkräfte aus `themeLook`. Davon abgeleitet folgen auch die Bänder der Skizze (aus den Farben der Skizzenlinien), die Profilfüllung (`profileFill`), der Maßtext und aus den Analysen die Kante eines geschlossenen Schnitts (Körperkante) und der Rahmen der Schnittebene (Ebene, Überfahren). `ViewportView` liest die Überschreibungen mit `useLineOverrides` und ruft bei jeder Änderung `group.setStyle`; neue Ansichten bekommen sie in `options()`.
+- **HTML über der Ansicht:** Maßtexte, Abhängigkeits-Symbole, die Messebene und die Zustandsmuster der Palette lesen `var(--c-…)`. Geänderte Linienarten stehen darum als Variablen auf `<html>`. Ausnahme **Fehler**: `--c-error` ist auch die Farbe von Fehlertexten in Panels und Dialogen; die geänderte Fehlerlinie gilt deshalb nur am Element `data-view-area` (`useViewAreaLineVars` in `MainWindow.tsx`).
+- **Komponenten mit eigenen Farben:** Achsen-Navigator, Beschriftung des Koordinatensystems und die Kreuzungsmarken nehmen `useViewTokens()` statt `getTheme(theme).tokens[mode]`.
+- Eine eigene Farbe für „vollständig bestimmt“ gilt für beide Wahlen der Skizzen-Einstellung (Grün und Blau): `themeLook` und `lineCssVars` setzen dann auch `sketchFullBlue`.
+- **Nicht über diese Quelle:** die Farben der Analysen selbst (Zebra, Krümmung, Entformung, eigene recherchierte Werte, `analysis-style.ts`) und die Strichstärke der Messebene (eigene Darstellung je Einstellung „Messen: Darstellung“, Farbe aber aus `--c-dim-line`).
+
+## 40.3 Speicher und Prüfung
+
+- Ein Schlüssel je Thema und Modus, `lines.<thema>.<modus>`, Wert ein JSON-Objekt nur mit den geänderten Linienarten, je Linienart nur die geänderten Felder: `c` (`#rrggbb`, klein), `w` (0,5 bis 6 im Raster 0,1), `d` (`solid`, `dashed`, `dotted`, `dashdot`, nur die für die Linienart erlaubten), `o` (Deckkraft in ganzen Prozent, nur bei Linienarten mit Füllung). Ohne Änderung wird der Schlüssel entfernt.
+- `setting-keys.ts` führt die Schlüssel in `OTHER_KEYS` mit eigener Regel in `VALUE_RULES` (`isLineStylesText`, höchstens `MAX_LINE_STYLES_LENGTH` = 2048 Zeichen). `desktop/src/settings/settings-ipc.ts` prüft über `isSettingValue` dieselbe Regel; eine unbekannte Linienart, ein Feld, das die Linienart nicht nimmt, oder ein Wert außerhalb der Grenzen lehnt den ganzen Text ab. Beim Lesen wird ein ungültiger Wert ignoriert, nie repariert.
+- `LINE_THEME_KEYS` ist eine Kopie von `themeKeys` (das Schema darf nichts importieren); `line-styles-schema.test.ts` vergleicht beide.
+
+## 40.4 Strichart
+
+Nur Linienarten, deren Strichart nichts anderes bedeutet, haben eine Wahl: verdeckte Kanten, Isokurven, Konstruktionslinie, Mittellinie, projizierte Geometrie. Skizzenlinien sind immer durchgezogen (E60), ebenso Maßlinien und Körperkanten. Das Raster hat keine Strichart (der Shader in `three-grid.ts` kennt nur Farbe und Breite). Bei Achsen, Ebenen, Konstruktionsgeometrie, Hervorhebungen und Fehler bleibt die Strichart des Themas: „Farbsicher“ unterscheidet damit Achsen und Hervorhebungen ohne Farbe. Wählt der Nutzer die Art, die das Thema schon hat, bleibt das Muster des Themas (`dashPatternOf`), sonst gilt `DASH_PATTERNS`.
+
+## 40.5 Der Dialog
+
+- Der Einstellungsdialog hat eine feste Größe für alle Seiten (`Dialog size="page"`: bis 1000 × 800 px, kleiner nur im kleineren Fenster); der Inhalt einer normalen Seite rollt in einer eigenen `ScrollArea`, die Seite „Linien“ hat zwei (Liste und Einzelheiten).
+- Reiter und Seiten stehen in `SETTINGS_AREAS` (`SettingsDialog.tsx`): ein Bereich mit mehr als einer Seite zeigt Unterreiter. Ein neuer Reiter ist ein Eintrag dort, sein Text und sein Wert in `settingsTabs` (`url-state.ts`). Die Seite „Linien“ ist `settings=lines`, die gewählte Linienart `line=<id>`.
+- Die Befehlssuche findet die Seite und jede Linienart (`settings-index.ts`); jede Linienart hat zusätzliche Suchwörter (`main.lines.alias.*`, Feld `alias` von `SearchEntry`), damit „Kante“ auch „Körperkanten“ findet. Ein Treffer über diese Wörter markiert nichts und steht hinter den Treffern im Namen.
+
+## 40.6 Tests
+
+- Unit: `tests/unit/prefs/line-styles-schema.test.ts`, `line-styles-store.test.ts`, `setting-keys.test.ts`, `tests/unit/theme/line-styles.test.ts` (Quelle, Voreinstellungen ab 3 : 1, `styleFromTheme` mit Überschreibungen), `tests/unit/screens/lines-settings-model.test.ts`, `url-state.test.ts`, `search/search-model.test.ts`, `search/settings-index.test.ts`.
+- E2E: `tests/e2e/specs/settings-lines.spec.ts` (Farbe und Stärke ändern die Linie in der Ansicht, Kontrastwarnung, Zurücksetzen je Linienart und alle mit Rückfrage, Hell und Dunkel getrennt, Skizzenlinien fest durchgezogen, feste Größe des Dialogs, Neustart). Handbuchbild: `manual-screenshots-settings.spec.ts` (`einstellungen-linien`).
+
+# 41 App: Tastaturbelegung (Einstellungen „Tastatur“)
+
+Die Seite „Tastatur“ des Einstellungsdialogs (Entscheidung E141, Mockup 45 Variante 1 „Liste mit Aufnahme in der Zeile“) legt fest, welche Taste welchen Befehl startet. Jeder Tastengriff, der einen Befehl mit einer einzelnen Taste startet, liest aus **einer Quelle**, der Tastaturbelegung in `app/src/keys/`. Ohne Änderung verhält sich das Programm wie vorher (Vorlage „HalfCube“).
+
+## 41.1 Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `app/src/keys/chord.ts` | ohne Importe: was ein Tastendruck ist (`readChord`, `chordOf`), die Textform (`parseChord`, `formatChord`, „Ctrl+Shift+S“) |
+| `app/src/keys/keymap-schema.ts` | ohne Importe außer `chord.ts` (Hauptprozess und Preload bündeln es): die Schlüssel `keys.preset` und `keys.overrides`, die Vorlagen-Ids, die festen Tasten (`reservedOf`, `FIXED_CHORD`), die strenge Prüfung `parseKeyOverrides` |
+| `app/src/keys/presets.ts` | die zwei Vorlagen als feste Tabellen von Befehls-Id zu Taste |
+| `app/src/keys/keymap.ts` | das reine Modell: `keyOf`, `bindingsOf`, `commandAt`, `checkKey`, `setKey`, `resolveConflict` (wegnehmen, tauschen), `resetKey`, `switchPreset`, `droppedPresetKeys` |
+| `app/src/keys/keymap-store.ts`, `keymap-runtime.ts` | der Speicher auf den Programm-Einstellungen; `keymap` (`commandOf`, `chordOf`) für die Tastengriffe, `keyLabelOf`, `useKeymap` |
+| `app/src/keys/key-commands.ts` | die Liste der Befehle (`keyCommands()`, faul gebaut aus `toolbarTools()` und `drawTools`) und der festen Tasten (`FIXED_KEYS`) |
+| `app/src/keys/key-recording.ts` | die Aufnahme: ein Zuhörer am `window` in der Capture-Phase, vor allen anderen (`installKeyRecording` in `main.tsx` vor dem ersten Rendern) |
+| `app/src/keys/chord-label.ts`, `app/src/ui/KeyCap.tsx` | Wörter der Tasten je Sprache („Strg“, „Umschalt“), Tastenkappen, `tipWithKey` („… · Taste E“) |
+| `app/src/screens/main/body-tool-keys.ts` | der Tastengriff aller Werkzeuge des Reiters Körper außer Extrudieren |
+| `app/src/screens/main/KeysSettings.tsx`, `keys-settings-model.ts` | die Seite und ihre reinen Regeln (Suche nach Wortanfang und Taste, Filter, Gruppen) |
+| `app/src/i18n/{de,en}/main/keys.ts` | Texte `main.keys.*` |
+
+## 41.2 Was eine Taste ist
+
+- **Buchstaben nach dem Zeichen** (`event.key`, groß): Die Taste heißt so, wie sie beschriftet ist. Auf der deutschen QWERTZ-Tastatur ist „Strg+Z“ darum die Taste mit dem Z (Code `KeyY`), und die Tastenkappe auf der Seite stimmt. Ä, Ö und Ü sind Tasten. Tippt die Belegung keinen lateinischen Buchstaben (kyrillisch), zählt die Lage (`KeyE` → „E“).
+- **Ziffern nach der Lage** (`Digit3`, `Numpad3`): Umschalt tippt auf der deutschen Tastatur dort ein Zeichen; die gespeicherten Ansichten (`view-keys.ts`) bleiben unverändert bei `event.code`.
+- **Satzzeichen nach dem Zeichen**, auch mit AltGr getippt: Chromium meldet AltGr als Strg und Alt zusammen; ein so getipptes Satzzeichen („[“ auf der deutschen Tastatur) gilt ohne Modifikatoren.
+- **Modifikatoren** in fester Reihenfolge Ctrl, Shift, Alt; Meta zählt als Ctrl. Eine Taste mit Umschalt ist eine eigene Taste: In der Skizze startet Umschalt+L die Linie nicht mehr (vorher wurde Umschalt übergangen).
+- Die Leertaste (`repeat-last-model.ts`), die Ziffern, AltGr gehalten (`see-through-key.ts`) und die Strg-Kürzel bleiben feste Tasten mit eigenem Code; Datei, Rückgängig und Kopieren/Einfügen vergleichen aber jetzt `chordOf` mit `FIXED_CHORD`. Strg+Umschalt+Y wiederholt darum nicht mehr (nur noch Strg+Y und Strg+Umschalt+Z).
+
+## 41.3 Befehle und Geltungsbereiche
+
+- Befehls-Ids: `body:<Werkzeug-Id>`, `sketch:<Werkzeug-Id>`, `select:<Aktion>`, `search:open`. Jedes gebaute Werkzeug des Reiters Körper (ohne geplante) und jedes Skizzenwerkzeug der Registrierung kann eine Taste bekommen; ein neues Werkzeug braucht dafür nichts.
+- Bereiche: `body` (3D-Ansicht ohne offene Skizze), `sketch` (offene Skizze), `global` (beides). Extrudieren und die Befehlssuche sind `global` (E beendet aus der Skizze heraus die Skizze und extrudiert, E101), die Auswahltasten `body`.
+- Ein Konflikt besteht nur zwischen eigenen Befehlen mit überlappendem Bereich (`scopesOverlap`); 3D und Skizze dürfen dieselbe Taste haben. Es gibt keinen Abgleich mit anderen Programmen oder dem System und keine selbsttätige Belegung nach Menüs oder Regeln.
+- Eigene Änderungen liegen über der Vorlage (`overrides`: Id → Taste, `""` = keine Taste). Eine Änderung gleich der Vorlage fällt weg. Nimmt eine eigene Änderung eine Taste, die die Vorlage einem anderen Befehl gibt, bleibt sie dort frei (`keyOf`); die Seite nennt das nach einem Vorlagenwechsel (`droppedPresetKeys`).
+
+## 41.4 Wer die Belegung liest
+
+| Tastengriff | Datei | Bereich |
+|---|---|---|
+| Extrudieren | `steps/extrude/extrude-key.ts` (`isExtrudeKey`) | `body` (die Skizze reicht E selbst weiter) |
+| andere Werkzeuge des Reiters Körper | `screens/main/body-tool-keys.ts` (`useBodyToolKeys` in `MainWindow.tsx`) | `body`; startet `state.run` wie ein Klick, Anker am Mauszeiger, sonst Warnung in der Statuszeile |
+| Skizzenwerkzeuge | `screens/sketch/session.ts` (`toolKey`), `tools.ts` (`sketchToolOfKey`) | `sketch` |
+| Auswahl (W, Umschalt+F, Umschalt+X, [ und ]) | `screens/main/select-bar-model.ts` (`selectKeyAction`) | `body` |
+| Befehlssuche | `screens/main/search/search-model.ts` (`isSearchKey`) | `body` (aus der Skizze heraus wie bisher nicht) |
+
+Die Tasten in den Hinweisen der Werkzeugleiste (`toolbar-registry.ts`, `SketchToolbar.tsx`, `NavBar.tsx`), im Ringmenü (`ring-content.ts`) und in der Befehlssuche (`search-catalog.ts`, `CommandSearchField.tsx`) kommen aus `keyLabelOf`; `useKeymap()` zeichnet sie nach einer Änderung neu. Die Module der Skizzenwerkzeuge und `ToolbarSlot` haben kein Feld `key` mehr.
+
+## 41.5 Aufnahme
+
+`recordKeys(onKey)` leitet jeden Tastendruck an die Seite, bis die zurückgegebene Funktion läuft. Der Zuhörer in der Capture-Phase am `window` ruft `preventDefault` und `stopImmediatePropagation`: Kein Befehl startet, Esc schließt den Dialog nicht, die Leertaste drückt keinen Knopf, und der zugehörige `keyup` wird auch nach dem Ende der Aufnahme geschluckt. Eine feste Taste wird mit Grund abgelehnt, die Aufnahme läuft weiter; ein Modifikator allein wird übergangen; Esc bricht ab; ein Klick außerhalb beendet sie.
+
+## 41.6 Speicher und Prüfung
+
+- `keys.preset` (`standard` oder `fusion`) und `keys.overrides` (JSON-Objekt, sortiert, höchstens 300 Einträge; ohne Änderung wird der Schlüssel entfernt) stehen in `setting-keys.ts` (`OTHER_KEYS`, `VALUE_RULES` mit `isKeyPresetText` und `isKeyOverridesText`, höchstens `MAX_KEY_OVERRIDES_LENGTH` Zeichen). `settings-ipc.ts` prüft über `isSettingValue` dieselbe Regel; eine feste Taste, eine unbekannte Art von Id oder ein kaputter Text lehnt den ganzen Wert ab. Beim Lesen wird ein ungültiger Wert ignoriert, nie repariert.
+- Die Belegung bleibt in der lokalen Einstellungsdatei. Es gibt kein Konto, keinen Server und keine Übersetzung von Tastentabellen aus dem Netz.
+
+## 41.7 Die Vorlage „Fusion-ähnlich“
+
+Sie ergänzt die Vorlage „HalfCube“ um H (Bohrung), Q (Drücken/Ziehen), F (Abrunden), M (Verschieben/Kopieren), I (Messen), in der Skizze T (Stutzen) und O (Versatz), nur für Befehle, die HalfCube hat, unter eigenen Namen. Welche Tasten Fusion wirklich ab Werk nutzt, ist **nicht aus einer Quelle geprüft**; der Inhaber bestätigt die Liste aus der normalen Nutzung, nie durch Abschreiben von Hilfeseiten. Unter der Wahl steht der Markenhinweis (`main.keys.brandNotice`). Eine neue Taste einer Vorlage ist eine Zeile in `presets.ts`; der Test `keymap.test.ts` prüft, dass jede Vorlage nur echte Befehle nennt, keine feste Taste nutzt und keinen Konflikt hat.
+
+## 41.8 Tests
+
+- Unit: `tests/unit/keys/chord.test.ts` (QWERTZ, AltGr, kyrillisch, Ziffern nach Lage, Modifikator allein), `keymap.test.ts` (Vorlagen, Konflikte je Bereich, wegnehmen und tauschen, Zurücksetzen mit Rückfrage, Vorlagenwechsel behält eigene Änderungen, feste Tasten), `keymap-store.test.ts`, `key-recording.test.ts`, `tests/unit/screens/keys-settings-model.test.ts` (Suche, Filter, Werkzeugtasten des Reiters Körper), `prefs/setting-keys.test.ts`, `search/settings-index.test.ts`.
+- E2E: `tests/e2e/specs/settings-keys.spec.ts` (Aufnahme, Leertaste abgelehnt, Esc, wegnehmen, tauschen, Zurücksetzen je Zeile und alle mit Rückfrage, Vorlagenwechsel, neue Taste startet den Befehl und steht im Hinweis, Neustart). Handbuchbild: `manual-screenshots-settings.spec.ts` (`einstellungen-tastatur`).
+
+# 42 App: Leistung der 3D-Ansicht
+
+Roadmap 1.4 „Flüssige Ansicht“: wie die Ansicht gemessen wird, was beim Drehen und bei der Übergabe der Körper Zeit kostet und welche Regeln daraus folgen.
+
+## 42.1 Messung (opt-in)
+
+`tests/e2e/specs/viewport-perf.spec.ts` dreht die Referenzszenen der Demo-Seite auf einem festen Pfad (eine volle Umdrehung, die Höhe schwingt zweimal), mit WebGPU und mit dem erzwungenen WebGL2-Ersatzweg. Ohne `HALFCUBE_PERF=1` wird der Test übersprungen; er läuft immer in einem Worker, weil kein anderes Testprogramm die Grafikkarte teilen darf.
+
+```powershell
+$env:HALFCUBE_PERF = "1"
+node tests/e2e/run.mjs viewport-perf --workers=1
+```
+
+| Variable | Wirkung |
+|---|---|
+| `HALFCUBE_PERF_FRAMES` | Bilder des Pfads, Standard 360 |
+| `HALFCUBE_PERF_RUN` | Name des Ausgabeordners unter `_build/perf/` (Standard: Datum und Uhrzeit) |
+| `HALFCUBE_PERF_GRAPHICS` | Grafikstufe (`standard`, `high`, `maximum`), Standard `high` wie im Programm |
+| `HALFCUBE_PERF_PROFILE=1` | zusätzlich ein CPU-Profil (DevTools-Protokoll) je Drehung, Übergabe und Stilwechsel als `.cpuprofile` und die 25 Funktionen mit der meisten Eigenzeit im JSON |
+| `HALFCUBE_E2E_NO_MINIFY=1` | baut die Web-Oberfläche für die Tests ohne Minifizierung (`tests/e2e/support/prepare.ts`), damit die Profile lesbare Namen haben |
+
+Die Referenzszenen liegen in `app/src/dev/viewport-sample.ts` (`referenceScene`): 96 Körper in 12 farbigen Komponenten (Quader, Zylinder, Tori, Platten, Ringe), zwei durchsichtige Körper, eine zweite Flächenfarbe mit Metallanteil, die Skizzen der Demo mit allen Linienarten; zusammen 174 000 Dreiecke. `reference-heavy` fügt zwei Tori mit je 500 000 Dreiecken hinzu. Die Demo-Seite öffnet sie mit `?demo=viewport&bodies=reference` bzw. `reference-heavy`; `&gputime=1` schaltet die GPU-Zeitstempel ein, `&display=<Stil>` den Darstellungsstil, `&graphics=<Stufe>` die Grafikstufe. `window.__viewportDemo.perf` (`makePerfHandle` in `viewport-demo.tsx`) enthält die Messgriffe.
+
+Gemessen wird je Szene, Backend und Darstellungsstil (`shadedEdges`, `shadedHidden`):
+
+- **Arbeit je Bild:** `Viewport.perfFrames(path)` (`three-viewport.ts`) zeichnet jedes Bild des Pfads einzeln, wartet auf die GPU (`device.queue.onSubmittedWorkDone()`, unter WebGL2 ein Lesen von einem Pixel) und liefert CPU-Zeit, Zeit bis zur Rückmeldung und die GPU-Zeit der Renderpässe. „Arbeit“ ist CPU plus GPU des Bildes, ohne Überlappung; die Spalten „> 16,7 / 8,3 / 6,9 ms“ zählen die Bilder über dem Budget von 60, 120 und 144 Hz. Solange `perfFrames` läuft, zeichnet die Ansicht keine eigenen Bilder.
+- **GPU-Zeit:** `ViewportOptions.gpuTiming` (nur für Tests) erzeugt den Renderer mit `trackTimestamp`; `perfFrames` liest nach jedem Bild `renderer.resolveTimestampsAsync("render")` und summiert die Werte des Bildes. WebGL2 braucht dafür `EXT_disjoint_timer_query_webgl2`; `BackendInfo.gpuTiming` sagt, ob Zeitstempel da sind.
+- **Bildschirm:** derselbe Pfad, ein Schritt je `requestAnimationFrame`; Abstände und verpasste Takte (über das 1,5-Fache des Medians). Der Takt des Monitors begrenzt diese Messung (60 Hz am Entwicklungs-PC); 120 und 144 Hz kommen nur aus der Arbeit je Bild.
+- **Einmalige Kosten:** Übergabe der Körper als neue Arrays (Zeit im Hauptthread, erstes Bild, bis zur Ruhe), Farbwechsel aller Komponenten, erstes Bild nach einem Stilwechsel, 200 Klicks (`pick`), Fensterauswahl in beide Richtungen, die Silhouettensuche aller Körper als reine Funktion.
+
+Ausgabe: `_build/perf/<Lauf>/<Szene>-<Backend>.json` je Test und `summary.md` (deutsche Tabellen) sowie `summary.json` je Lauf. Jede Datei nennt das Gerät: „NVIDIA“ ist die echte Grafikkarte, „SwiftShader“, „Basic Render Driver“ oder „llvmpipe“ ist Software-Rendering und zeigt nur die Prozessorseite. Die Prüfungen im Test sind Plausibilitätsgrenzen (alle Bilder gemessen, Median unter 100 ms, keine Fehler in der Konsole); zusätzlich gilt das verbindliche Budget des Inhabers (E146, „60 Hz, 120 als Ziel“). Der Monitor bestimmt die angezeigte Bildrate; das Budget ist die Testgrenze für die Rechenzeit je Bild. Auf der Szene `reference`, in den Darstellungen „Mit Kanten“ und „Verdeckte Kanten“, mit beiden Backends und nur auf einer erkannten echten Grafikkarte (sonst werden die Werte nur aufgezeichnet) verlangt der Test: Arbeit je Bild p95 unter 16,7 ms, kein Bild über 33 ms, erstes Bild nach Farbwechsel unter 100 ms. Nur berichtet, nie fehlschlagend: das erste Bild nach einem Darstellungswechsel und nach einer Übergabe neuer Körper-Arrays (gegen 100 ms) und 120 Hz (p95 unter 8,3 ms), in `summary.md` als „Ziel erreicht / nicht erreicht“.
+
+## 42.2 Kantenglättung der Linien
+
+Die Linien (Kanten, Silhouetten, verdeckte Kanten: `Line2NodeMaterial` in `three-lines.ts`) glätten ihre runden Enden über Alpha-to-Coverage. Das wirkt nur, wenn in ein Ziel mit mehreren Abtastwerten gezeichnet wird: unter WebGPU setzt three.js `alphaToCoverageEnabled` nur bei `sampleCount > 1` (`WebGPUPipelineUtils.js`), unter WebGL2 `SAMPLE_ALPHA_TO_COVERAGE` nur bei `renderer.currentSamples > 0` (`WebGLState.js`). Beides ist erfüllt: Ohne Ruhebild zeichnet der Renderer in sein MSAA-4x-Zwischenziel (Farbraumumwandlung, `Renderer._getFrameBufferTarget`), mit Ruhebild in das MSAA-4x-Ziel von `RestPipeline`. Eine durchscheinende Linie (Achsen jenseits der Ursprungsebenen) wird absichtlich gemischt statt über Alpha-to-Coverage. Die Prüfung steht in `tests/e2e/specs/viewport-msaa.spec.ts` (beide Backends, mit und ohne Ruhebild; Griff `perf.coverage` der Demo, der die Zeichenaufrufe bzw. die erzeugten Pipelines beobachtet, ohne etwas zu ändern).
+
+## 42.3 Regeln für flüssiges Drehen
+
+- **Ein Knotengraph für alle Materialien.** three.js unterscheidet Knotenprogramme an den Ids ihrer Knoten (`Node.customCacheKey`). Ein je Material neu gebauter Graph (etwa `vec4(...)` je Körper) gibt jedem Körper ein eigenes Programm, das beim ersten Bild im Hauptthread erzeugt wird (etwa 4 ms je Objekt). Darum sind der Scheitelknoten der Tiefenschicht (`three-depth-bias.ts`, `depthSlotVertex`) und die Knoten der Silhouetten und der Deckkraft je Segment (`three-lines.ts`, `lineNodes`) einmal gebaut und von allen Materialien geteilt; die Werte je Körper liest `materialReference` vom gerade gezeichneten Material. Ein neuer Knoten an einem Material gehört genauso geteilt.
+- **Derselbe Renderer-Kontext in jedem Bild.** Das Bild beim Drehen und die Ruhebilder teilen sich die Render-Objekte (Bildschirmziel und MSAA-Ziel haben dieselben Anhänge, `RenderContexts`), und ein Render-Objekt wird neu gebaut, sobald `renderer.contextNode` anders ist als beim Bau (`RenderObject.getDynamicCacheKey`). Mit Umgebungsverdeckung zeichnet `RestPipeline.renderScene` darum jeden Durchgang der Szene mit dem Verdeckungskontext, beim Drehen mit Stärke 0 und ohne GTAO zu rechnen (`RestGTAONode.updateBefore` gibt dann `false` zurück, damit ein späterer Durchgang im selben Bild die Verdeckung noch rechnet). Vorher wurden beim ersten Bild jeder Drehung und jedes Ruhebildes alle Programme neu gebaut.
+- **Keine Speicherblöcke je Punkt.** Die Strichphasen der Silhouetten (`SilhouetteDashPhases`) projizieren in jedem bewegten Bild Tausende Punkte; `screenProjector` (`camera.ts`) rechnet dasselbe wie `worldToScreen` ohne Allokation, und `updateDashScales` bestimmt Kameraschlüssel, Blickpunkt und Projektor einmal je Bild für alle Körper.
+
+## 42.4 Silhouetten-Kandidaten im Worker
+
+`silhouetteCandidates` (`silhouette.ts`) sucht die Kanten, an denen eine Silhouette liegen kann. Seit 2026-12-12 mit Zahlen-Hashtabellen statt Textschlüsseln (gleiche Kandidaten in gleicher Reihenfolge, geprüft gegen die alte Suche in `tests/unit/viewport/silhouette-fast.test.ts`), etwa dreimal schneller.
+
+`silhouette-jobs.ts` (`silhouetteJobs`, eine Instanz je Fenster) entscheidet, wo gesucht wird:
+
+- Körper unter `SILHOUETTE_WORKER_FROM` (5 000 Dreiecke) sofort im Hauptthread (die Suche kostet dort höchstens etwa eine Millisekunde, der Weg über den Worker mehr).
+- Größere im Modul-Worker `silhouette.worker.ts`; die Netze werden kopiert, die Ergebnisse ohne Kopie zurückgegeben. Der Körper wird sofort ohne Umriss gezeichnet, `ThreeViewport.attachSilhouette` hängt die Linien an, sobald das Ergebnis da ist, mit Stil, Darstellungsstil und Durchsichtigkeit des Körpers. Bis dahin meldet `whenIdle` nicht „fertig“ (`pendingSilhouettes`).
+- Jedes Ergebnis bleibt je Netz (seine Arrays) gemerkt: Ein Körper, der mit denselben Arrays wiederkommt (neue Farbe, ein Neubau, der das Netz behalten hat), kostet nichts.
+- Ohne Worker (Node, ein Worker, der nicht startet) wird im Hauptthread gesucht, ein Körper je Task, damit die Ansicht dazwischen zeichnet.
+
+Die Sicherheitsrichtlinie (`config/security.ts`) erlaubt dafür `worker-src 'self'`: Worker nur aus den eigenen Skripten des Bündels, nie aus `blob:`- oder `data:`-Adressen. `vite.config.ts` baut Worker als ES-Module (`worker.format: "es"`).
+
+## 42.5 Klicken und Fensterauswahl auf großen Modellen
+
+Klicken und Hover laufen auf großen Körpern (ab 20 000 Dreiecken) über einen eigenen Hüllkörperbaum (`mesh-tree.ts`, `meshTrees`, in Zeitscheiben gebaut), siehe `pick-solid.ts`; eine Bibliothek ist dafür nicht nötig. Die Fensterauswahl (`region-targets.ts`) rastert alle sichtbaren Dreiecke in einen Software-Tiefenpuffer; sie läuft einmal je Auswahl.
+
+## 42.6 WebGL2 im echten Programm erzwingen
+
+Die Umgebungsvariable `HALFCUBE_RENDERER=webgl2` (gelesen in `desktop/src/main.ts`, ausgewertet in `desktop/src/renderer-choice.ts`) hängt `?renderer=webgl2` an die Adresse des Hauptfensters; `MainWindow.tsx` gibt den Wert an die Ansicht weiter. Leer oder `auto` = WebGPU, wenn verfügbar; jeder andere Wert wird ins Log geschrieben und ignoriert. Es ist bewusst keine Einstellung: Der Schalter dient der Prüfung auf fremder Hardware (Roadmap 1.4, AMD und Intel) und der Fehlersuche.
+
+```powershell
+$env:HALFCUBE_RENDERER = "webgl2"
+.\scripts\dev.ps1
+```
+
+Welches Backend läuft, steht in Builds des Dev-Kanals im Konsolenobjekt `window.__halfcube.viewport.backend` (`backend`, `requested`).
+
+## 42.7 Tests
+
+- Unit: `tests/unit/viewport/silhouette-fast.test.ts` (neue gegen alte Suche, genau gleich), `silhouette-jobs.test.ts` (klein sofort, groß im Worker, gemerkt je Netz, gemeinsame Anfrage, ohne Worker und nach einem Fehler des Workers im Hauptthread), `screen-projector.test.ts` (genau wie `worldToScreen`), `tests/unit/engine/renderer-choice.test.ts`.
+- E2E: `viewport-perf.spec.ts` (opt-in, oben), `viewport-msaa.spec.ts`, `renderer-switch.spec.ts` (echtes Programm mit `HALFCUBE_RENDERER=webgl2` und ohne).
+
+# 43 Engine: Sandbox (Windows)
+
+Die Engine liest fremde Dateien: Projektdateien, STL- und OBJ-Netze, später STEP. Ein Fehler in einem Leser (eigener Code oder OCCT) könnte mit einer präparierten Datei ausgenutzt werden. Damit ein solcher Fehler nicht an die Dateien, Programme und das Netz des Benutzers kommt, startet das Windows-Programm die Engine in einer Sandbox. Die Engine braucht dafür nichts außer ihren Pipes: Sie öffnet keinen Pfad selbst, der Hauptprozess liest und schreibt alle Dateien und reicht die Bytes in Frames durch (Kapitel 3).
+
+## 43.1 Aufbau
+
+Neben `halfcube-engine.exe` liegt `halfcube-engine-sandbox.exe` (der Starter, `engine/src/platform/sandbox_main.cpp`, Regeln in `engine/src/sandbox/`). Der Hauptprozess startet den Starter statt der Engine (`desktop/src/engine-path.ts`: `resolveEngineSandbox`, `desktop/src/native-transport.ts`: Option `launcher`). Der Starter
+
+1. sorgt für das AppContainer-Profil (`HalfCube.Engine` im installierten Programm, `HalfCube.Engine.Dev` in Entwicklung und Tests, 43.4) und das Leserecht auf den Engine-Ordner,
+2. bestimmt die Stufe mit einem **Probestart** (`hc::sandbox::probe`, 43.2): die Engine läuft einmal mit stdin, stdout und stderr auf `NUL`, sieht also keine Daten des Hauptprozesses, und endet am Ende ihrer Eingabe sofort mit 0,
+3. legt für den echten Start ein Job-Objekt an (Grenzen unten) und startet die Engine **genau in der geprobten Stufe** mit `STARTUPINFOEX`: nur die drei Standard-Handles werden vererbt (`PROC_THREAD_ATTRIBUTE_HANDLE_LIST`), die Engine kommt schon beim Anlegen in den Job (`PROC_THREAD_ATTRIBUTE_JOB_LIST`), ohne Konsole (`DETACHED_PROCESS`),
+4. schreibt eine Zeile auf stderr: `halfcube-engine-sandbox: level <Stufe> pid <Engine-Pid> memory-mb <Grenze> probe-ms <ms>`; `NativeTransport` liest sie (`onSandbox`, `enginePid`), `EngineHost` protokolliert sie (eine Stufe unter AppContainer als Warnung) und schickt sie der Seite (`{ kind: "sandbox" }`, 43.5),
+5. wartet auf die Engine und endet mit deren Exit-Code. Absturzcodes (zum Beispiel `0xC0000005`) kommen unverändert beim Hauptprozess an, Wächter und Neustart (Kapitel 2.5) arbeiten wie ohne Starter.
+
+Die Pipes gehen direkt vom Hauptprozess zur Engine; der Starter liest und schreibt nichts darauf. Beendet der Hauptprozess den Starter (Wächter, `kill()`, Programmende), schließt Windows den Job und beendet die Engine mit (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`).
+
+**DLL-Suche des Starters:** Der Starter übersetzt die Sandbox-Quellen selbst mit statischer C/C++-Laufzeit (`MSVC_RUNTIME_LIBRARY MultiThreaded`, `engine/CMakeLists.txt`) und ist mit `/DEPENDENTLOADFLAG:0x800` (`LOAD_LIBRARY_SEARCH_SYSTEM32`) gelinkt: Windows löst seine Importe nur aus `System32` auf, nie aus seinem eigenen Ordner. Geprüft mit `dumpbin`: `/dependents` nennt nur `ADVAPI32.dll`, `USERENV.dll`, `ole32.dll`, `KERNEL32.dll`, `/loadconfig` zeigt „0800 Dependent Load Flag“. Mit der geteilten Laufzeit ginge das nicht: Das installierte Programm bringt die VC++-Laufzeit neben der Engine mit, nicht in `System32` (`scripts/build-installer.ps1`). Die Engine selbst lädt OCCT und diese Laufzeit aus ihrem Ordner.
+
+```mermaid
+flowchart LR
+  M["Hauptprozess<br/>(Electron)"] -->|"startet"| L["halfcube-engine-sandbox.exe<br/>Benutzer, mittlere Integrität"]
+  L -->|"CreateProcess in Job<br/>und AppContainer"| E["halfcube-engine.exe<br/>LPAC, niedrige Integrität"]
+  M <-->|"stdin/stdout-Frames<br/>(vererbte Pipes)"| E
+  L -.->|"Exit-Code der Engine"| M
+```
+
+*Abbildung 43.1: Starter und Engine.*
+
+## 43.2 Stufen
+
+Die Stufe bestimmt allein der Probestart. Er beginnt mit der stärksten Stufe und geht nur eine Stufe tiefer, wenn Windows die Engine dort nicht anlegen kann (`CreateProcess` scheitert) oder die Probe beim Laden stirbt (`0xC0000022`, `0xC0000135`, `0xC0000142`); jede verworfene Stufe steht mit Grund auf stderr. Jedes andere Ende der Probe (0, ein anderer Code, oder nach 10 s noch am Laufen, `kProbeTimeoutMs`) heißt: Windows hat die Engine in dieser Stufe geladen. Stirbt die Probe in jeder Stufe beim Laden, endet der Starter mit Code 70.
+
+**Warum ein Probestart (Pentest 2026-12-12, Befund H1):** Vorher startete der Starter die echte Engine eine Stufe schwächer neu, wenn sie binnen 5 s mit einem Ladefehler endete, mit denselben Pipes. Eine Engine, die eine präparierte Datei übernommen hat, konnte das selbst auslösen: eine Zeile von stdin lesen, mit `0xC0000135` enden, und die nächste Engine las den Rest des Datenstroms eine Stufe schwächer; nach drei Runden lief sie als `job-only` mit den Rechten des Benutzers. Jetzt gilt:
+
+- Die Probe sieht nur `NUL`, nichts, was eine Datei beeinflussen kann, bestimmt die Stufe.
+- Der echte Start läuft genau in der geprobten Stufe (`launch(..., afterProbe = true)`) und wird **nie** wegen seines Exit-Codes schwächer wiederholt. Ein Ladefehler des echten Starts ist ein Absturz wie jeder andere: Der Hauptprozess meldet ihn, startet neu (wieder mit Probe) und hört nach der Grenze auf (Kapitel 2.5).
+- Es gibt keinen Versuch ohne Mitigations mehr; `job-only` läuft immer mit Job, Kindprozess-Regel und Mitigations.
+- Der Starter schließt seine Kopie von stdin, sobald die echte Engine läuft: Endet sie, liest niemand mehr den Rest der Eingabe.
+
+```mermaid
+sequenceDiagram
+  participant M as Hauptprozess
+  participant L as Starter
+  participant P as Probe (stdin/stdout/stderr = NUL)
+  participant E as Engine
+  M->>L: startet (Pipes)
+  L->>P: CreateProcess, stärkste Stufe zuerst
+  P-->>L: Ende 0 (geladen) oder Ladefehler: nächste Stufe proben
+  L->>E: CreateProcess genau in der geprobten Stufe
+  L-->>M: stderr: level ... probe-ms ...
+  M->>E: Frames
+  E-->>L: Exit-Code (auch ein Ladefehler)
+  L-->>M: derselbe Exit-Code, kein zweiter Start
+```
+
+*Abbildung 43.2: Probestart und echter Start.*
+
+| Stufe | Wie | Was die Engine nicht kann |
+|---|---|---|
+| `lpac` | AppContainer mit „less privileged“ (`PROC_THREAD_ATTRIBUTE_ALL_APPLICATION_PACKAGES_POLICY`), Fähigkeit `registryRead` | Dateien des Benutzers lesen oder schreiben, Programme starten, Netz (auch Loopback), was Windows nur „ALL APPLICATION PACKAGES“ freigibt |
+| `appcontainer` | AppContainer ohne Fähigkeiten | wie oben, liest aber, was Windows „ALL APPLICATION PACKAGES“ freigibt |
+| `low-integrity` | `CreateRestrictedToken` (`DISABLE_MAX_PRIVILEGE`) und niedrige Integritätsstufe | schreiben, wo der Benutzer schreiben darf (fast überall), Programme starten; **liest** aber die Dateien des Benutzers |
+| `job-only` | nur Job und Mitigations | Programme starten, mehr als die Speichergrenze belegen |
+
+Alle Stufen laufen in einem Job mit denselben Grenzen. In allen Stufen gelten diese Mitigations (`PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY`): ASLR (bottom-up, hohe Entropie, erzwungenes Verschieben), strenge Handle-Prüfung, keine Erweiterungspunkte (AppInit-DLLs), kein dynamischer Code, keine Fremdschriften, keine DLLs von Netzlaufwerken oder mit niedrigem Label, Heap-Abbruch bei Beschädigung. Dazu `PROCESS_CREATION_CHILD_PROCESS_RESTRICTED`.
+
+**Warum `registryRead`:** Die OCCT-Bibliotheken (`TK*.dll`) tragen ein eingebettetes Manifest (Ressource `RT_MANIFEST` #2, `asInvoker`). In einem LPAC ohne Fähigkeit scheitert `LoadLibrary` solcher DLLs mit Fehler 5 (gemessen auf Windows 11 Build 26300, nicht von Microsoft beschrieben); ohne Manifest oder mit `registryRead` lädt sie. `registryRead` erlaubt nur das Lesen von Registry-Zweigen, die dafür freigegeben sind; Dateien und Netz bleiben zu.
+
+## 43.3 Job-Objekt
+
+- `JOB_OBJECT_LIMIT_ACTIVE_PROCESS` = 1: genau ein Prozess, die Engine. Zusammen mit der Kindprozess-Regel startet sie nichts.
+- `JOB_OBJECT_LIMIT_PROCESS_MEMORY`: Standard drei Viertel des Arbeitsspeichers, mindestens 2 GiB (oder der ganze Speicher, wenn weniger), nie unter 256 MiB (`defaultMemoryLimit`). Eine Datei, die die Engine zum Belegen von beliebig viel Speicher bringt, bringt den Rechner so nicht zum Stillstand; die Engine endet, der Hauptprozess meldet den Absturz und startet sie neu.
+- `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION` (kein Fehlerberichtsfenster).
+- Alle UI-Grenzen (`JOBOBJECT_BASIC_UI_RESTRICTIONS`): kein Desktop-Wechsel, keine Anzeigeeinstellungen, kein Abmelden, keine globalen Atome, keine fremden Fenster-Handles, keine Zwischenablage, keine Systemparameter. Eine Sperre von `win32k` ist nicht möglich, weil `TKernel.dll` `USER32` importiert.
+
+## 43.4 Ordnerrecht und AppContainer-Profil
+
+- **Leserecht auf den Engine-Ordner:** Ein AppContainer liest nur, was ihm freigegeben ist. Der Starter gibt dem Engine-Ordner einmal das vererbte Recht „Lesen, Ausführen“ für „ALL RESTRICTED APPLICATION PACKAGES“ (`S-1-15-2-2`), wie es die DLLs in `System32` tragen. Ein Recht für die SID des Containers selbst reicht nicht: Ein Prozess mit niedriger Integrität (die Ausweichstufe) kann einen Ordner, dessen DACL eine Paket-SID nennt, ohne einen dieser beiden Einträge nicht lesen (gemessen, Build 26300). Dateien, die eigene Einträge ohne Vererbung tragen (ein Werkzeug, das eine Datei an Ort und Stelle neu schreibt, hinterlässt das), werden wieder auf Vererbung gestellt. Gilt das Recht schon, ändert der Starter nichts (`folderAccessGranted`).
+- **Profil:** `CreateProcess` in einen AppContainer scheitert mit Fehler 2, solange das Profil nicht angelegt ist. Der Starter legt es beim ersten Start an (ein Registry-Eintrag und ein Ordner unter `%LOCALAPPDATA%\Packages`). Es gibt **zwei Profile**: Das installierte Programm übergibt `--installed` (`resolveEngineSandbox` bei `packaged`) und nutzt `HalfCube.Engine`; Entwicklung, Vitest, doctest und E2E übergeben nichts und nutzen `HalfCube.Engine.Dev` (`containerName(installed)`). Beim Deinstallieren löscht `installer/app/entry.cjs` im Velopack-Hook `onBeforeUninstallFastCallback` mit `halfcube-engine-sandbox.exe --delete-profile --installed` nur das Profil des installierten Programms; ein Testlauf auf demselben Konto behält seins. Das Ordnerrecht (oben) nennt keinen Container und gilt für beide Profile; das Setup selbst (`installer/setup/`) fasst weder Profil noch Ordnerrecht an.
+- **`CreateAppContainerProfile` unter Last:** Starten viele Starter gleichzeitig (16 parallel nachgestellt), liefert die Funktion ab und zu fremde Fehler (`0x8007000A`, `0x80070003`, `0x8000FFFF`), auch wenn das Profil längst da ist. `ensureProfile` prüft deshalb zuerst, ob es das Profil gibt (`profileExists`), und versucht das Anlegen sonst bis zu fünfmal; der echte Start nach der Probe legt Profil und Ordnerrecht gar nicht mehr an, er leitet nur die SID ab.
+- Installiert (Velopack, `%LOCALAPPDATA%\HalfCube\current\resources\engine`) gehört der Ordner dem Benutzer, das Setzen des Rechts braucht keine Administratorrechte. Nach einem Update setzt der erste Start es im neuen Ordner.
+
+## 43.5 Schalter
+
+| Wo | Was |
+|---|---|
+| `HALFCUBE_ENGINE_SANDBOX=0` oder `off` | nur Entwicklung: Engine direkt starten (Debugger, Vergleichsmessung). Im installierten Programm ohne Wirkung |
+| `HALFCUBE_ENGINE_SANDBOX=low` | nur Entwicklung: ohne AppContainer (`--no-appcontainer`, Stufe `low-integrity`) |
+| `HALFCUBE_ENGINE_SANDBOX_MEMORY_MB=<MiB>` | nur Entwicklung: Speichergrenze (256 bis 1048576) |
+| `--memory-mb=<MiB>`, `--no-appcontainer`, `--installed`, `--delete-profile` | Argumente des Starters; alles andere endet mit Code 64 und einer Zeile auf stderr. `--delete-profile` nur allein (Entwicklungsprofil) oder mit `--installed` |
+| `HC_ENGINE_NO_SANDBOX=1` | Vitest: Engine-Tests ohne Starter |
+
+Fehlt der Starter im installierten Programm, startet die Engine nicht; die Meldung nennt den erwarteten Pfad und rät zur Neuinstallation. In der Entwicklung startet eine Engine ohne Starter daneben direkt (Grund im Protokoll). Kann der Starter die Engine in keiner Stufe starten, endet er mit Code 70.
+
+**Schwächere Stufe sichtbar:** Läuft die Engine schwächer als in einem AppContainer (`low-integrity`, `job-only` oder ein unbekannter Name), steht das im Protokoll des Hauptprozesses als Warnung, und das Fenster zeigt es: in der Statusleiste neben der Version der Chip „Weniger Schutz“ (`status-sandbox`, öffnet „Über HalfCube“), dort unter dem Frühphasen-Hinweis eine Erklärung, was das für die Dateien heißt und was zu tun ist (`about-sandbox-notice`), und in den technischen Angaben die Zeile „Abschottung des Kerns“ (`about-sandbox`). „Version kopieren“ nimmt die Stufe mit (`sandbox <Stufe>`). Weg: `EngineHost` → `{ kind: "sandbox", level }` auf dem Engine-Port (`app/src/engine/bridge.ts`) → `DesktopTransport` → `sandboxLevelStore` (`app/src/engine/sandbox-level.ts`, hält die schwächste Stufe des Programmlaufs: die Engine teilt stderr mit dem Starter und könnte eine stärkere Zeile nachschieben) → `app/src/about/sandbox-view.ts`. Das gilt auch in der Entwicklung (`HALFCUBE_ENGINE_SANDBOX=low` zeigt den Hinweis).
+
+## 43.6 Linux
+
+Noch nicht umgesetzt (`TODO(sandbox-linux)` in `sandbox_policy.hpp` und `engine/CMakeLists.txt`). Vorgesehen: eigene Namensräume (Benutzer, Mount, Netz, PID) und ein seccomp-Filter, der nur die Systemaufrufe für Pipes und Speicher erlaubt. Bis dahin startet die Engine unter Linux direkt; der Code baut dort ohne den Windows-Teil.
+
+## 43.7 Tests
+
+- doctest `engine/tests/unit/sandbox_test.cpp`: Argumente (auch `--installed`), Speichergrenze, beide Containernamen, Stufenfolge, Ladefehler; unter Windows mit dem Prüfprogramm `halfcube-sandbox-probe-tests.exe` jede Stufe (LPAC: Lesen, Schreiben, Starten, Verbinden verweigert; AppContainer liest nur „ALL APPLICATION PACKAGES“; niedrige Integrität schreibt und startet nicht), Job-Grenzen, Ordnerrecht, Profil anlegen und löschen, der Probestart auf `NUL`, der Starter mit der echten Engine (genau eine `level`-Zeile mit `probe-ms`).
+- doctest mit der Ersatz-Engine `halfcube-sandbox-fake-engine-tests.exe` (`engine/tests/sandbox_fake_engine_main.cpp`), die der Test als `halfcube-engine.exe` neben eine Kopie des echten Starters legt: **H1** (`read-then-loader`: liest ein Byte, endet mit `0xC0000135`) ergibt genau einen Start in `lpac`, den Exit-Code `0xC0000135`, keinen zweiten Start und keinen Leser mehr für den Rest von stdin, mit `--no-appcontainer` genau einen Start in `low-integrity` und kein `job-only`; eine Stufe, deren **Probe** beim Laden stirbt (`loader-in-lpac`, `loader-in-appcontainer`), wird beim Proben übersprungen, und die echte Engine bekommt die nächste Stufe und die ganze Eingabe.
+- Vitest `tests/unit/engine/sandbox-native.test.ts`: Stufe `lpac` und Prüfzeile mit der echten Engine, Absturzcodes durch den Starter, Beenden des Starters beendet die Engine, Code 64. Alle anderen Engine-Tests laufen durch den Starter, wenn er neben der Engine liegt (`launcherFor`). `engine-host.test.ts`: die Stufe erreicht die Seite; `sandbox-level.test.ts`, `desktop-transport.test.ts`: die schwächste Stufe bleibt; `engine-path.test.ts`: `--installed` nur im installierten Programm.
+- E2E `tests/e2e/specs/engine-sandbox.spec.ts`: im echten Programm Prüfzeile in einem Ordner im Benutzerverzeichnis, neue Engine nach Absturz wieder in der Sandbox, kein Hinweis bei `lpac`, Hinweis in Statusleiste und „Über“ mit `HALFCUBE_ENGINE_SANDBOX=low`, Gegenprobe mit `HALFCUBE_ENGINE_SANDBOX=0`.
+- Die Prüfzeile (`engine/src/sandbox/probe.hpp`) gibt nur eine Engine mit Testbefehlen aus, und nur mit `HALFCUBE_TEST_SANDBOX_PROBE`.
+
+## 43.8 Messwerte
+
+Windows 11 Build 26300, Release-Build, je 12 Läufe abwechselnd, Median:
+
+| | direkt | mit Starter |
+|---|---|---|
+| Start bis zur ersten Antwort (`ping`) | 20,0 ms | 33,2 ms |
+| `diagnostics.kernelSelftest` | 5,4 ms | 5,3 ms |
+| 5 × 27 Vertragsfälle und 3 × 38 Schrittarten neu aufgebaut | 1664 ms | 1670 ms |
+
+Der erste Start nach der Installation dauert länger (Profil anlegen, Ordnerrecht setzen; gemessen bis 143 ms).
+
+**Kosten des Probestarts** (2026-12-12, Release-Build, Starter mit geschlossenem stdin bis zum Ende, je 40 Läufe, zwei Runden abwechselnd alt und neu, Skript im Arbeitsordner, nicht im Repository):
+
+| | erste Messung, Median | erste Messung, 90 % | Endstand, Median | Endstand, 90 % |
+|---|---|---|---|---|
+| Engine direkt | 19,9 ms | – | 17,9 ms | 19,0 ms |
+| Starter ohne Probe (vorher) | 33,8 / 34,0 ms | 36,4 bis 139,8 ms | 32,1 / 32,2 ms | 34,7 bis 130,9 ms |
+| Starter mit Probe | 51,8 / 52,0 ms | 67,9 bis 160,0 ms | 39,7 / 39,4 ms | 42,7 bis 43,8 ms |
+| `probe-ms` aus der Zeile des Starters | 20 bis 21 ms | – | 14 ms | – |
+
+„Erste Messung“: Build `windows-sandbox`, „Endstand“: der fertige Starter mit statischer Laufzeit in `windows-release`. Ein Engine-Start kostet also etwa 7 bis 18 ms mehr (eine Engine, die alle DLLs lädt und gleich wieder endet). Der allererste Start mit einem neuen Profil dauerte 965 ms (Profil `HalfCube.Engine.Dev` angelegt, Ordnerrecht geprüft). 16 Starter gleichzeitig, 8 Runden: 128 von 128 in `lpac`, kein Fehler.
+
+# 44 Netze mit Float64-Ursprung je Körper (Protokoll 10)
+
+Roadmap 1.4: Ein Float32 hält etwa sieben Stellen. Bei 500 000 mm (`maxModelExtentMm`) ist sein kleinster Schritt 1/32 mm, bei 5 000 000 mm 0,5 mm. Bis Protokoll 9 schickte die Engine Netze als Float32-Modellkoordinaten; ein Körper am Rand des Modellraums lag damit bis zu 1/64 mm neben seiner Geometrie, und Picken, Messen, Silhouetten und Analysen erbten den Fehler. Seit Protokoll 10 kommt jedes Netz als Float32 relativ zu einem Float64-Ursprung.
+
+## 44.1 Protokoll
+
+| Feld | Gilt für |
+|---|---|
+| `BodyMesh.origin` | `positions` und `edgePoints` des Körpers (ein gemeinsamer Ursprung) |
+| `CurvatureMesh.origin` | `positions` des Netzes von `surfaceCurvatureResult` (Flächenanalysen) |
+| `CombSamples.origin` | `points` des Krümmungskamms |
+| `InspectMesh.origin` | `positions` eines Überlappungskörpers (`interferenceResult`) |
+| `IsocurveLines.origin` | `points` der Isolinien |
+| `AccessibilityMesh.origin` | `positions` der Zugänglichkeit |
+| `MeshFaceGroupsResult.labelOrigin` | `labelPoints` der Flächengruppen |
+
+Alle Felder sind Pflicht (`Vec3`, mm). Modellkoordinate = `origin` + Wert, in 64 Bit gerechnet. Richtungen (`normals`, `labelNormals`, `directions`) und Skalare haben keinen Ursprung.
+
+**Regel (`localOriginFreeMm` = 16 384 = 2^14).** Je Achse ist der Ursprung 0, solange alle Punkte der Menge innerhalb von ±16 384 mm liegen; dort ist ein Float32 genauer als 0,5 µm (halber Schritt 2^-11 mm). Sonst ist er die auf ganze mm gerundete Mitte der Bounding-Box der Punkte. Für ein normales Modell bleibt also alles wie vorher: Ursprung null, dieselben Bytes in der Nutzlast (die aufgenommenen Netze unter `tests/fixtures/meshes/*.bin` sind byte-gleich geblieben).
+
+**Warum Version 10.** Die Bedeutung von `positions` ändert sich: Eine Oberfläche mit Protokoll 9 würde einen fernen Körper an die falsche Stelle zeichnen. Das Dokumentformat bleibt unverändert (`document.schema.json` ohne Änderung).
+
+**`FacePlane.point`** ist in der Quelle neu beschrieben, wie `planeOfFace` ihn wirklich sucht (4, Tabelle der Felder): Schwerpunkt; sonst die dem Schwerpunkt nächste Zellmitte eines 32 × 32-Rasters, die auf der Fläche liegt; bei Splitterflächen ein Schritt quer von der Mitte einer Außendrahtkante.
+
+## 44.2 Engine
+
+`engine/src/model/local_points.hpp` (`LocalPoints`) sammelt Punkte in `double`, merkt die Bounding-Box und rundet erst beim Schreiben einmal: `relativeTo(origin)` gibt `float(p - origin)` zurück. `LocalPoints::originOf({&a, &b})` bildet einen Ursprung für mehrere Mengen (Körpernetz und Kantenpunkte). Benutzt in `model/mesh.cpp` (`encodeMesh`), `mesh/mesh_body.cpp` (`describeMeshBody`), `model/analysis.cpp` (Flächenanalysen, Kamm), `inspect/interference.cpp`, `inspect/isocurves.cpp`, `inspect/sight.cpp` mit `inspect/accessibility.cpp` und `inspect/mesh_groups.cpp`.
+
+Gemessen (`engine/tests/unit/mesh/local_origin_test.cpp`, Abstand der gesendeten Netzknoten von der exakten Zylinderoberfläche R 40, h 30): bei 499 900 mm vorher (Float32-Modellkoordinaten) 0,0179 mm, jetzt 1,66e-6 mm; bei 5 000 000 mm vorher 0,302 mm, jetzt 1,66e-6 mm. Über `model.sync` (Scheibe R 25 bei 499 000 / -499 000) 1,06e-6 mm statt 0,0183 mm, ebenso Kanten, Krümmungsnetz, Kamm und Isolinien unter 1e-5 mm.
+
+## 44.3 App
+
+`app/src/viewport/render-origin.ts`:
+
+| Name | Aufgabe |
+|---|---|
+| `XyzArray` | `Float32Array \| Float64Array`: xyz-Tripel in Modellkoordinaten |
+| `withOrigin(local, origin)` | Ursprung null: der Float32-Puffer selbst (keine Kopie). Sonst ein `Float64Array` mit `origin + local` |
+| `xyzLike(like, n)`, `xyzFor(n, reach)`, `xyzFrom(values)` | neue Puffer derselben Art bzw. der Art, die die Koordinaten brauchen (`FLOAT32_EXACT_MM` = `LOCAL_ORIGIN_FREE_MM`) |
+
+`model/payload.ts` (`xyzWithOrigin`) liest damit Körper, `model/analysis-service.ts` die Flächenanalysen und den Kamm, die Analyse-Inhalte unter `app/src/analyses/` (Isolinien, Zugänglichkeit, Überlappung, Flächengruppen) ihre Punkte.
+
+**Regel:** Was aus einem Körperpuffer abgeleitet wird (Kantensegmente, Schnittlinien, Silhouetten-Kandidaten, Umrisse, Hervorhebungen, Bereichsauswahl, Analyselinien), legt seinen Puffer mit `xyzLike`/`xyzFrom` an, nie mit `new Float32Array` für Modellkoordinaten. Sonst würde ein ferner Körper wieder auf das Float32-Raster gerundet.
+
+Die CPU-Wege (Picken in `picking.ts` und `mesh-tree.ts`, Schnitt, Silhouetten, Bereichsauswahl) rechnen auf diesen 64-Bit-Koordinaten. Die GPU bekommt weiter `rebase()` (Anker nahe der Mitte, lokale Float32-Daten, kamerarelatives Zeichnen aus Roadmap 1.2). Der Silhouetten-Worker nimmt `Float64Array` an. Gehaltene Netze (`held-meshes.ts`): gleicher Netzschlüssel heißt gleicher Ursprung; die App hält die rekonstruierten Puffer, `releaseWaste` gruppiert nach dem Puffer der Normalen (bei fernen Körpern liegen die Positionen nicht mehr in der Nutzlast).
+
+**Nicht abgedeckt:** Die Bereiche der Skizze (`Region`-Schleifen und Dreiecke in u, v der Skizzenebene) bleiben Float32 in Ebenenkoordinaten. Ihre Umrechnung in Modellkoordinaten (`profileWorldPositions` in `viewport/profiles.ts`) ist 64-bittig und rundet nicht ein zweites Mal. Der Ursprung einer Skizzenebene ist aber der Modellursprung, lotrecht auf die Ebene gebracht (`faceSketchFrame` in `engine/src/model/sketch_plane.cpp`); ein Bereich weit von ihm in der Ebene (etwa auf der Oberseite eines fernen Körpers) behält das Float32-Raster seiner Ebenenkoordinaten. Das wäre ein eigener Protokollschritt (Ursprung je Bereich).
+
+**Tests:** `engine/tests/unit/mesh/local_origin_test.cpp`, `tests/unit/viewport/local-origin.test.ts`, `tests/e2e/specs/far-bodies.spec.ts` (Körper bei 499 000,37 mm: Netz, Kanten, Picken und Messen exakt).

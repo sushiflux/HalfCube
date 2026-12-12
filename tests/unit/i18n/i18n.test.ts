@@ -81,6 +81,8 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "about.channelBeta",
       "about.copyright",
       "about.techElectron",
+      // The engine's sandbox level "AppContainer" is the Windows term in both languages.
+      "about.sandboxAppContainer",
       // The update views: tab and section name, the link "Details", the date line of a check, the channel names and the label "Download" read the same in both.
       "main.settings.tabUpdates",
       "main.settings.tabNavigation",
@@ -174,6 +176,12 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "steps.appearance.dot.material",
       // The export dialog: the heading "Format" is the same word in both languages.
       "steps.export.formatHeading",
+      // The command search's key caps: "Enter" is the name of the key on both keyboards.
+      "main.search.keyEnter",
+      // The keyboard page: the standard preset is named by the product, "Filter" is the same word in both languages, and AltGr is the name of the key.
+      "main.keys.presetStandard",
+      "main.keys.filter",
+      "main.keys.fixed.seeThroughKeys",
     ]);
     const unexpected = same.map(([key]) => key).filter((key) => !allowed.has(key));
     expect(unexpected).toEqual([]);

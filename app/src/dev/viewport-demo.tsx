@@ -7,6 +7,9 @@
 // &bodies=coplanar puts two boxes with coplanar faces (and a sketch line on them) in place of the bodies (z-fighting checks).
 // &offset=<mm>[,<mm>,<mm>] moves the whole scene that far from the origin (precision far out, e.g. 500000).
 // &graphics=standard|high|maximum starts with the graphics options of that quality level (graphics.ts).
+// &bodies=reference|reference-heavy puts the reference scene of the performance long test in place of the bodies (viewport-sample.ts,
+// referenceScene: 96 bodies in 12 coloured components, line kinds, and with "heavy" two tori of 500 000 triangles); &gputime=1 has the
+// renderer record GPU timestamps (ViewportOptions.gpuTiming). window.__viewportDemo.perf has the hooks of viewport-perf.spec.ts.
 //
 // Extrude mode (&extrude=1[&distance=15]): the two sample bodies, two pickable profiles on the top face of the box (setProfiles, the pick
 // kind "profile" only), the drag arrow (setExtrudeHandle) and a translucent preview body that follows the distance, which the arrow
@@ -29,7 +32,9 @@ import { OriginHoverTip } from "../viewport/OriginHoverTip.tsx";
 import { ViewportView } from "../viewport/ViewportView.tsx";
 import { originPlaneFrame, planeToWorld } from "../viewport/geometry.ts";
 import type { ScreenAnchor, SketchFullColour, SketchHighlight, SketchHit, SketchLayer, SketchLayerOptions } from "../viewport/index.ts";
-import { boxBody, coplanarScene, demoScene, extrudeSample, offsetScene, prismBody, torusBody, type DemoScene } from "./viewport-sample.ts";
+import { boxBody, coplanarScene, demoScene, extrudeSample, freshBody, offsetScene, prismBody, referenceScene, torusBody, type DemoScene, type ReferenceScene } from "./viewport-sample.ts";
+import { silhouetteCandidates } from "../viewport/silhouette.ts";
+import type { Region } from "../viewport/region-select.ts";
 import { getTheme } from "../theme/themes.ts";
 import { graphicsForQuality, graphicsQualities, type GraphicsQuality } from "../viewport/graphics.ts";
 import { gallerySketch, statesSketch, stressSketch, type DemoPlane, type SketchDemo } from "./viewport-sketch-sample.ts";
@@ -98,8 +103,56 @@ export interface ExtrudeDemoHandle {
   regionIds: string[];
 }
 
+/** One timed frame series of perfFrames (ms per frame). */
+export interface PerfFrames {
+  cpuMs: number[];
+  wallMs: number[];
+  gpuMs: (number | null)[];
+}
+
+/** The hooks of the performance long test (viewport-perf.spec.ts). */
+export interface CoverageReport {
+  /** WebGL2: instanced draws, of them with SAMPLE_ALPHA_TO_COVERAGE on, and the sample counts of the targets they drew into. */
+  draws: number;
+  drawsWithCoverage: number;
+  drawSamples: number[];
+  /** WebGPU: render pipelines with per-instance vertex buffers (the fat lines), of them with alphaToCoverageEnabled, and their sample counts. */
+  pipelines: number;
+  pipelinesWithCoverage: number;
+  pipelineSamples: number[];
+}
+
+export interface PerfHandle {
+  /** The reference scene: bodies, triangles, components. */
+  info(): { bodies: number; triangles: number; components: number; candidates: number };
+  /** The fixed orbit path (one full turn, the elevation swinging twice) drawn frame by frame, each finished on the GPU (Viewport.perfFrames). */
+  orbitCost(frames: number): Promise<PerfFrames>;
+  /** The same path, one step per animation frame (what the screen shows): rAF intervals and the CPU time of the drawn frames. */
+  orbitScreen(frames: number): Promise<{ intervals: number[]; cpuMs: number[] }>;
+  /** Hands the scene's bodies over again as new arrays (a rebuild): time on the main thread, then the cost of the first frame. */
+  handOver(): Promise<{ setBodiesMs: number; firstFrame: PerfFrames; silhouetteMs: number }>;
+  /** New colours for every component (setBodyLooks): time on the main thread and the first frame. */
+  lookChange(round: number): Promise<{ setLooksMs: number; firstFrame: PerfFrames }>;
+  /** Switches the display style: the first frame after it (shaders of styles not drawn before). */
+  displayChange(style: DisplayStyle): Promise<{ firstFrame: PerfFrames }>;
+  /** `count` picks spread over the view: time per pick. */
+  pick(count: number): Promise<{ ms: number[]; hits: number }>;
+  /** Window selection over the middle of the view, left to right (inside) and right to left (touching): time and number of refs. */
+  region(): { insideMs: number; inside: number; touchingMs: number; touching: number };
+  /**
+   * Whether the lines are drawn with alpha to coverage into a multisampled target: switches to `style` and watches the first frame.
+   * WebGL2: every instanced draw (the fat lines) with the state it ran in. WebGPU: every render pipeline made for it (the style's new
+   * line passes) with its multisample state. Nothing of this is changed, only looked at.
+   */
+  coverage(style: DisplayStyle): Promise<CoverageReport>;
+  /** The silhouette candidates of every body of the scene computed once on the main thread (the pure function), ms. */
+  silhouetteMs(): number;
+}
+
 export interface ViewportDemoHandle {
   viewport: Viewport;
+  /** Reference scenes only (&bodies=reference...). */
+  perf?: PerfHandle;
   /** Extrude mode only. */
   extrude?: ExtrudeDemoHandle;
   scene: DemoScene;
@@ -185,6 +238,148 @@ const refText = (ref: EntityRef | null): string => {
   }
 };
 
+/** The test hooks of the reference scene (PerfHandle). The orbit path is fixed by the scene's fitted start view, so every run draws the same frames. */
+function makePerfHandle(viewport: Viewport, scene: ReferenceScene): PerfHandle {
+  const hooks = viewport as unknown as { perfFrames(path: readonly ViewState[]): Promise<PerfFrames>; recentCpuTimes(count: number): number[] };
+  const start = viewport.fittedView({ target: [0, 0, 0], azimuth: -Math.PI / 4, elevation: 0.55, distance: 500 });
+  const path = (frames: number): ViewState[] =>
+    Array.from({ length: frames }, (_, i) => {
+      const t = i / frames;
+      return { ...start, azimuth: start.azimuth + 2 * Math.PI * t, elevation: 0.5 + 0.3 * Math.sin(4 * Math.PI * t), distance: start.distance * 0.9 };
+    });
+  const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+  const looksOf = (round: number) =>
+    new Map([...scene.looks].map(([id, look]) => {
+      const shift = (n: string) => `#${((parseInt(n.slice(1), 16) + round * 0x101010) & 0xffffff).toString(16).padStart(6, "0")}`;
+      return [id, { body: { ...look.body, color: shift(look.body.color) }, faces: new Map([...look.faces].map(([f, l]) => [f, { ...l, color: shift(l.color) }])) }];
+    }));
+  const one = () => hooks.perfFrames([viewport.getView()]);
+  return {
+    info: () => ({ bodies: scene.bodies.length, triangles: scene.triangles, components: scene.components, candidates: scene.bodies.reduce((n, b) => n + silhouetteCandidates(b).count, 0) }),
+    orbitCost: async (frames) => {
+      await viewport.whenIdle();
+      const result = await hooks.perfFrames(path(frames));
+      viewport.setView(start, false);
+      return result;
+    },
+    orbitScreen: async (frames) => {
+      await viewport.whenIdle();
+      viewport.resetFrameStats();
+      const views = path(frames);
+      const intervals: number[] = [];
+      let last = await nextFrame();
+      for (const v of views) {
+        viewport.setView(v, false);
+        const now = await nextFrame();
+        intervals.push(now - last);
+        last = now;
+      }
+      await viewport.whenIdle();
+      const cpu = hooks.recentCpuTimes(frames);
+      viewport.setView(start, false);
+      return { intervals, cpuMs: cpu };
+    },
+    handOver: async () => {
+      await viewport.whenIdle();
+      const fresh = scene.bodies.map(freshBody);
+      const t0 = performance.now();
+      viewport.setBodies(fresh);
+      viewport.setBodyLooks(scene.looks);
+      const setBodiesMs = performance.now() - t0;
+      const firstFrame = await one();
+      // The silhouette candidates may follow later (worker): wait until the view has nothing more to do.
+      const t1 = performance.now();
+      await viewport.whenIdle();
+      return { setBodiesMs, firstFrame, silhouetteMs: performance.now() - t1 };
+    },
+    lookChange: async (round) => {
+      await viewport.whenIdle();
+      const looks = looksOf(round);
+      const t0 = performance.now();
+      viewport.setBodyLooks(looks);
+      const setLooksMs = performance.now() - t0;
+      return { setLooksMs, firstFrame: await one() };
+    },
+    displayChange: async (style) => {
+      await viewport.whenIdle();
+      viewport.setDisplayStyle(style);
+      return { firstFrame: await one() };
+    },
+    pick: async (count) => {
+      await viewport.whenIdle();
+      const rect = viewport.canvas.getBoundingClientRect();
+      const ms: number[] = [];
+      let hits = 0;
+      for (let i = 0; i < count; i++) {
+        // A fixed scatter over the middle 80 % of the view (golden-ratio steps).
+        const x = rect.left + rect.width * (0.1 + 0.8 * ((i * 0.6180339887) % 1));
+        const y = rect.top + rect.height * (0.1 + 0.8 * ((i * 0.7548776662) % 1));
+        const t0 = performance.now();
+        if (viewport.pick(x, y)) hits++;
+        ms.push(performance.now() - t0);
+      }
+      return { ms, hits };
+    },
+    region: () => {
+      const rect = viewport.canvas.getBoundingClientRect();
+      const box = (mode: "inside" | "touching"): Region => ({ kind: "rect", minX: rect.width * 0.2, minY: rect.height * 0.2, maxX: rect.width * 0.8, maxY: rect.height * 0.8, mode });
+      let t0 = performance.now();
+      const inside = viewport.selectRegion(box("inside")).length;
+      const insideMs = performance.now() - t0;
+      t0 = performance.now();
+      const touching = viewport.selectRegion(box("touching")).length;
+      return { insideMs, inside, touchingMs: performance.now() - t0, touching };
+    },
+    coverage: async (style) => {
+      await viewport.whenIdle();
+      const report: CoverageReport = { draws: 0, drawsWithCoverage: 0, drawSamples: [], pipelines: 0, pipelinesWithCoverage: 0, pipelineSamples: [] };
+      const restore: (() => void)[] = [];
+      type Method = (this: unknown, ...args: unknown[]) => unknown;
+      const wrap = (proto: Record<string, Method> | undefined, name: string, look: (self: unknown, args: unknown[]) => void) => {
+        const original = proto?.[name];
+        if (!proto || !original) return;
+        proto[name] = function (this: unknown, ...args: unknown[]) {
+          look(this, args);
+          return original.apply(this, args);
+        };
+        restore.push(() => { proto[name] = original; });
+      };
+      const globals = globalThis as unknown as { WebGL2RenderingContext?: { prototype: Record<string, Method> }; GPUDevice?: { prototype: Record<string, Method> } };
+      for (const name of ["drawArraysInstanced", "drawElementsInstanced"]) {
+        wrap(globals.WebGL2RenderingContext?.prototype, name, (self) => {
+          const gl = self as WebGL2RenderingContext;
+          report.draws++;
+          if (gl.isEnabled(gl.SAMPLE_ALPHA_TO_COVERAGE)) report.drawsWithCoverage++;
+          const samples = gl.getParameter(gl.SAMPLES) as number;
+          if (!report.drawSamples.includes(samples)) report.drawSamples.push(samples);
+        });
+      }
+      for (const name of ["createRenderPipeline", "createRenderPipelineAsync"]) {
+        wrap(globals.GPUDevice?.prototype, name, (_self, args) => {
+          const d = args[0] as { vertex?: { buffers?: ({ stepMode?: string } | null)[] }; multisample?: { count?: number; alphaToCoverageEnabled?: boolean } };
+          if (!(d.vertex?.buffers ?? []).some((b) => b?.stepMode === "instance")) return;
+          report.pipelines++;
+          if (d.multisample?.alphaToCoverageEnabled === true) report.pipelinesWithCoverage++;
+          const samples = d.multisample?.count ?? 1;
+          if (!report.pipelineSamples.includes(samples)) report.pipelineSamples.push(samples);
+        });
+      }
+      try {
+        viewport.setDisplayStyle(style);
+        await one();
+      } finally {
+        for (const r of restore) r();
+      }
+      return report;
+    },
+    silhouetteMs: () => {
+      const t0 = performance.now();
+      for (const b of scene.bodies) silhouetteCandidates(b);
+      return performance.now() - t0;
+    },
+  };
+}
+
 function percentile(sorted: number[], p: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0;
 }
@@ -194,6 +389,7 @@ export function DemoViewport() {
   const { language } = useI18n();
   const query = useMemo(() => new URLSearchParams(location.search), []);
   const renderer = query.get("renderer") === "webgl2" ? "webgl2" : "auto";
+  const gpuTiming = query.get("gputime") === "1";
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const [preset, setPreset] = useState<NavigationPreset>(query.get("preset") === "touchpad" ? "touchpad" : "mouse");
   const [labels, setLabels] = useState<AxisLabelMode>(query.get("labels") === "xyz" ? "xyz" : "views");
@@ -219,7 +415,8 @@ export function DemoViewport() {
     (() => {
       const base = demoScene();
       const accents = getTheme(themeStore.getState().theme).tokens[themeStore.getState().mode];
-      const bodies = query.get("heavy") === "1" ? { ...base, bodies: [torusBody("torus", [0, 0, 20], 40, 15, 500, 500)] } : query.get("bodies") === "coplanar" ? coplanarScene(accents.accent1, accents.accent2) : base;
+      const which = query.get("bodies");
+      const bodies = query.get("heavy") === "1" ? { ...base, bodies: [torusBody("torus", [0, 0, 20], 40, 15, 500, 500)] } : which === "coplanar" ? coplanarScene(accents.accent1, accents.accent2) : which === "reference" || which === "reference-heavy" ? referenceScene(which === "reference-heavy") : base;
       return offset.some((v) => v !== 0) ? offsetScene(bodies, offset) : bodies;
     })(),
   );
@@ -255,8 +452,10 @@ export function DemoViewport() {
   useEffect(() => {
     if (!viewport) return;
     const s = scene.current;
+    const reference = "looks" in s ? (s as ReferenceScene) : null;
     if (!sketchMode) {
       viewport.setBodies(s.bodies);
+      if (reference) viewport.setBodyLooks(reference.looks);
       viewport.setSketches(extrudeMode ? [] : s.sketches);
     }
     const offHover = viewport.on("hover", (p) => setHoverRef(p?.ref ?? null));
@@ -503,7 +702,9 @@ export function DemoViewport() {
       const r = viewport.canvas.getBoundingClientRect();
       return { png: btoa(binary), width: viewport.canvas.width, height: viewport.canvas.height, rect: { left: r.left, top: r.top, width: r.width, height: r.height } };
     };
+    const perf: PerfHandle | undefined = reference ? makePerfHandle(viewport, reference) : undefined;
     window.__viewportDemo = {
+      ...(perf ? { perf } : {}),
       viewport, scene: s, clientPointOf, measureOrbit, measureWheel, cycle, countViewEvents, contentCorners, planePoint, arcLevel, reloadBodiesMs, graphicsInfo, offset, setBoxes, setLighting, benchmarkFrames, restInfo, restTransition, setTheme, canvasPng,
       ...(sketchMode ? { sketchLayer: layer, sketch: sketchDemo, sketchPoint, measureSketchHover } : {}),
     };
@@ -646,7 +847,7 @@ export function DemoViewport() {
   return (
     <div className="relative h-full w-full bg-bg text-fg">
       <div className="absolute inset-0">
-        <ViewportView className="h-full w-full" navigationPreset={preset} axisLabels={labels} renderer={renderer} onViewport={setViewport} {...(graphics ? { graphics } : {})} />
+        <ViewportView className="h-full w-full" navigationPreset={preset} axisLabels={labels} renderer={renderer} gpuTiming={gpuTiming} onViewport={setViewport} {...(graphics ? { graphics } : {})} {...(query.get("display") ? { displayStyle: display } : {})} />
         {viewport ? <OriginHoverTip viewport={viewport} /> : null}
       </div>
       <div className={`absolute top-3 left-3 flex max-w-[60%] flex-wrap items-center gap-1.5 rounded-card border border-line bg-surface/90 p-2${showPanel ? "" : " hidden"}`} data-testid="viewport-controls">

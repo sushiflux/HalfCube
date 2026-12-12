@@ -1,15 +1,17 @@
 // The Electron engine host (supervision, forwarding, cleanup) against the real native engine, with the page side
 // played by the real DesktopTransport, client and session. Only the Electron MessageChannelMain is replaced by a
 // Node MessageChannel (see engine-ipc.ts for the Electron adapter).
+import { spawnSync } from "node:child_process";
 import { MessageChannel, type MessagePort as NodeMessagePort } from "node:worker_threads";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EngineBridge, FromMain } from "../../../app/src/engine/bridge.ts";
 import { EngineCrashedError, EngineUserCancelledError } from "../../../app/src/engine/errors.ts";
+import { createSandboxLevelStore } from "../../../app/src/engine/sandbox-level.ts";
 import { EngineSession } from "../../../app/src/engine/session.ts";
 import { DesktopTransport } from "../../../app/src/engine/transports/desktop-transport.ts";
 import { EngineHost, type EngineHostOptions, type UiChannel } from "../../../desktop/src/engine-host.ts";
 import { document, rectangle } from "../../fixtures/engine/cases.ts";
-import { describeUnless, nativeTestingExe, skipUnlessNativeTesting } from "./helpers/builds.ts";
+import { describeUnless, launcherFor, nativeTestingExe, skipUnlessNativeTesting, skipUnlessSandbox } from "./helpers/builds.ts";
 import { delay, processAlive } from "./helpers/harness.ts";
 
 interface Rig {
@@ -43,7 +45,11 @@ function rig(options: Partial<EngineHostOptions> = {}, exe: string = nativeTesti
     };
   };
   const host = new EngineHost({
-    locate: () => ({ ok: true, exe }),
+    // Through the sandbox launcher when the build has one, as the program starts the engine.
+    locate: () => {
+      const launcher = launcherFor(exe);
+      return { ok: true, exe, ...(launcher ? { sandbox: { kind: "on" as const, launcher: launcher.exe, args: launcher.args } } : {}) };
+    },
     createChannel,
     log: (l) => logs.push(l),
     closeDelayMs: 20,
@@ -184,6 +190,8 @@ describeUnless(skipUnlessNativeTesting, "EngineHost with the real native engine"
     r.pagePorts.get(1)!.close();
     await vi.waitFor(() => expect(processAlive(pid)).toBe(false), { timeout: 3000 });
     expect(r.host.isRunning).toBe(false);
+    // The log says why a deliberate stop happened (a stop without a restart in the log is otherwise a puzzle).
+    expect(r.logs).toContain("engine 1 stopped (the page closed its end of the channel (reload or window closed))");
   }, 20_000);
 
   it("kills the previous engine when the page asks for a new one", async () => {
@@ -218,6 +226,7 @@ describeUnless(skipUnlessNativeTesting, "EngineHost with the real native engine"
     await r.host.stop();
     expect(processAlive(pid)).toBe(false);
     expect(r.host.isRunning).toBe(false);
+    expect(r.logs).toContain("engine 1 stopped (program exit)");
   }, 20_000);
 });
 
@@ -344,4 +353,42 @@ describe("EngineHost start failures", () => {
       details: "Looked for: X",
     });
   });
+});
+
+describeUnless(skipUnlessSandbox, "EngineHost and the sandbox level", () => {
+  it("tells the page the level the launcher reports, so the window can show a weaker one (forced to low integrity here)", async () => {
+    const launcher = launcherFor(nativeTestingExe)!;
+    const r = rig({ locate: () => ({ ok: true, exe: nativeTestingExe, sandbox: { kind: "on", launcher: launcher.exe, args: ["--no-appcontainer"] } }) });
+    const store = createSandboxLevelStore();
+    const s = new EngineSession({
+      createTransport: () => new DesktopTransport(r.bridge, async (g) => r.pagePorts.get(g) as unknown as MessagePort, store),
+      restartDelayMs: 10,
+    });
+    sessions.push(s);
+    expect((await s.start()).phase).toBe("ready");
+    await vi.waitFor(() => expect(store.get()).toEqual({ level: "low-integrity", contained: false }));
+    expect(r.logs.some((l) => l.includes("at level low-integrity") && l.includes("WARNING: weaker than an AppContainer"))).toBe(true);
+  }, 20_000);
+
+  // The first start after the AppContainer profile was created (installation, or a profile that was removed) takes about a
+  // second longer: the launcher's probe start creates the profile. The start must neither be given up on nor stopped.
+  it("reaches ready on the first start with a fresh AppContainer profile, and keeps the engine running", async () => {
+    const launcher = launcherFor(nativeTestingExe)!;
+    for (let round = 1; round <= 3; round++) {
+      const deleted = spawnSync(launcher.exe, ["--delete-profile"], { encoding: "utf8", windowsHide: true });
+      expect({ round, status: deleted.status, stderr: deleted.stderr }).toMatchObject({ round, status: 0 });
+      const r = rig();
+      const s = r.session();
+      const status = await s.start();
+      expect({ round, phase: status.phase, problem: status.problem?.message }).toEqual({ round, phase: "ready", problem: undefined });
+      expect(r.logs.some((l) => l.includes("at level lpac"))).toBe(true);
+      // The engine stays up after the slow start: answers a request and shows no stop in the host's log.
+      await delay(1500);
+      expect((await s.client.request({ type: "ping" }).reply).message.type).toBeDefined();
+      expect(s.getStatus().phase).toBe("ready");
+      expect(r.host.isRunning).toBe(true);
+      expect(r.logs.filter((l) => /stopped|ended|could not be started/.test(l))).toEqual([]);
+      await s.stop();
+    }
+  }, 90_000);
 });

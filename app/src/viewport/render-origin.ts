@@ -107,6 +107,62 @@ export function naiveEyeRelative(world: Vec3, eye: Vec3): Vec3 {
   return [Math.fround(Math.fround(world[0]) - Math.fround(eye[0])), Math.fround(Math.fround(world[1]) - Math.fround(eye[1])), Math.fround(Math.fround(world[2]) - Math.fround(eye[2]))];
 }
 
+// --- model coordinates on the CPU ------------------------------------------------------------------------------------------------
+//
+// The engine sends its float32 buffers relative to a float64 origin near their points (BodyMesh.origin and the like, protocol
+// constant localOriginFreeMm). The application adds the origin back once, in 64 bits, so picking, measuring, section cuts and every
+// other computation on the CPU see the engine's points to well below a micrometre wherever the part lies. Near the model origin the
+// origin is zero and the float32 buffer is used as it is (no copy, nothing changes); beyond, the model coordinates live in a
+// Float64Array. Everything derived from such a buffer keeps its kind (xyzLike), so a far body never goes through float32 model
+// coordinates again; the GPU gets it rebased to an anchor near it (rebase above).
+
+/** xyz triples in model coordinates (mm): float32 near the origin, float64 where float32 would round them coarser than 0.5 um. */
+export type XyzArray = Float32Array | Float64Array;
+
+/**
+ * Within this distance from the model origin (mm, per coordinate) float32 model coordinates are exact to half of 2^-10 mm, below 0.5 um;
+ * the engine's localOriginFreeMm (2^14). Beyond it buffers of model coordinates are Float64Array.
+ */
+export const FLOAT32_EXACT_MM = 16384;
+
+/** A new xyz buffer of `length` numbers for coordinates up to `reach` mm from the origin (largest absolute coordinate). */
+export function xyzFor(length: number, reach: number): XyzArray {
+  return reach > FLOAT32_EXACT_MM ? new Float64Array(length) : new Float32Array(length);
+}
+
+/** A new buffer of `length` numbers of the same kind as `like` (a copy of part of a body keeps its precision). */
+export function xyzLike(like: ArrayLike<number>, length: number): XyzArray {
+  return like instanceof Float64Array ? new Float64Array(length) : new Float32Array(length);
+}
+
+/** xyz numbers as an XyzArray of the kind their largest coordinate needs. */
+export function xyzFrom(values: ArrayLike<number>): XyzArray {
+  let reach = 0;
+  for (let i = 0; i < values.length; i++) {
+    const a = Math.abs(values[i]!);
+    if (a > reach) reach = a;
+  }
+  const out = xyzFor(values.length, reach);
+  for (let i = 0; i < values.length; i++) out[i] = values[i]!;
+  return out;
+}
+
+/**
+ * A float32 buffer sent relative to `origin` as model coordinates: the buffer itself when the origin is zero, otherwise a Float64Array
+ * of origin + value, added in 64 bits (exact: both are far finer than the result's last bit).
+ */
+export function withOrigin(local: Float32Array, origin: { x: number; y: number; z: number }): XyzArray {
+  const { x, y, z } = origin;
+  if (x === 0 && y === 0 && z === 0) return local;
+  const out = new Float64Array(local.length);
+  for (let i = 0; i + 2 < local.length; i += 3) {
+    out[i] = x + local[i]!;
+    out[i + 1] = y + local[i + 1]!;
+    out[i + 2] = z + local[i + 2]!;
+  }
+  return out;
+}
+
 /** Size of the last bit of a float32 near |v| (mm): how finely float32 world coordinates can describe geometry there. */
 export function float32Step(v: number): number {
   const a = Math.abs(v);

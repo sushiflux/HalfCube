@@ -1476,7 +1476,7 @@
   --c-dim-text: #2f4f6f;
   --c-constraint: #4f5864;
   --c-constraint-accent: #a24d80;
-  --c-projected: #007a5a;
+  --c-projected: #004d3a;
   --c-profile-fill: #0072b2;
   --c-body-edge: #1a1a1a;
   --c-silhouette: #1a1a1a;
@@ -1492,7 +1492,7 @@
   --c-datum: #b0229a;
   --c-selection: #10557c;
   --c-hover: #b37c00;
-  --c-error: #8a1f1f;
+  --c-error: #7a1010;
   --c-warning: #7a5800;
   --w-sketch-under: 2;
   --d-sketch-under: none;
@@ -1582,7 +1582,7 @@
   --c-face-left: #3c4654;
   --c-face-right: #2e3642;
   --c-sketch-under: #e8742a;
-  --c-sketch-full: #2fd0a0;
+  --c-sketch-full: #52ffc5;
   --c-sketch-full-blue: #4f81f8;
   --c-sketch-over: #d070ff;
   --c-construction: #9aa6b5;
@@ -1591,7 +1591,7 @@
   --c-dim-text: #b9c4d2;
   --c-constraint: #a3adba;
   --c-constraint-accent: #cc79a7;
-  --c-projected: #2fd0a0;
+  --c-projected: #1f9f7a;
   --c-profile-fill: #56b4e9;
   --c-body-edge: #e6ebf0;
   --c-silhouette: #e6ebf0;
@@ -1601,7 +1601,7 @@
   --c-grid-major: #6b7888;
   --c-grid-minor: #6b7888;
   --c-axis-x: #ffb81a;
-  --c-axis-y: #8ecdf0;
+  --c-axis-y: #2f9bdc;
   --c-axis-z: #ba4b89;
   --c-plane: #88caef;
   --c-datum: #f27fd9;

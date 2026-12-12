@@ -20,7 +20,6 @@ declare module "../tool.ts" {
 
 const dimension: DrawToolModule<"dimension"> = {
   id: "dimension",
-  key: "D",
   glyph: "toolDim",
   // It measures; it draws no geometry, so it has no square pointer and no snap points of curves.
   draws: false,

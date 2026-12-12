@@ -5,6 +5,7 @@
 #include "inspect/inspect_geometry.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
+#include "model/local_points.hpp"
 #include "model/payload.hpp"
 #include "model/shape_tools.hpp"
 #include "naming/resolve.hpp"
@@ -182,7 +183,9 @@ namespace {
 void encodeMesh(const BodyShape& body, const kernel::Interrupt& interrupt, const std::string& what, MeshedBody& out) {
     const auto stopHere = [&] { interrupt.throwIfStopped(what); };
 
-    std::vector<float> pos, nrm, edgePts;
+    // Positions and edge points in 64-bit floats until the end, where they go out relative to one origin near the body (BodyMesh.origin).
+    LocalPoints pos, edgePts;
+    std::vector<float> nrm;
     std::vector<std::uint32_t> idx, triFace;
     protocol::BodyResult& info = out.info;
     // The named faces come from the prism builder; their orientation inside the solid (which decides which side is
@@ -212,7 +215,7 @@ void encodeMesh(const BodyShape& body, const kernel::Interrupt& interrupt, const
             BRepLib_ToolTriangulatedShape::ComputeNormals(face, tri);
             const gp_Trsf tr = loc.Transformation();
             const bool rev = face.Orientation() == TopAbs_REVERSED;
-            const auto base = static_cast<std::uint32_t>(pos.size() / 3);
+            const auto base = static_cast<std::uint32_t>(pos.size());
             for (int k = 1; k <= tri->NbNodes(); ++k) {
                 gp_Pnt pt = tri->Node(k);
                 gp_Dir nd = tri->Normal(k);
@@ -221,7 +224,7 @@ void encodeMesh(const BodyShape& body, const kernel::Interrupt& interrupt, const
                     nd.Transform(tr);
                 }
                 if (rev) nd.Reverse();
-                for (double c : {pt.X(), pt.Y(), pt.Z()}) pos.push_back(static_cast<float>(c));
+                pos.add(pt);
                 for (double c : {nd.X(), nd.Y(), nd.Z()}) nrm.push_back(static_cast<float>(c));
             }
             const auto faceIndex = static_cast<std::uint32_t>(info.faces.size());
@@ -274,14 +277,14 @@ void encodeMesh(const BodyShape& body, const kernel::Interrupt& interrupt, const
         if (std::string shortest = edgeNames.shortestName(n); shortest != n.name) be.refName = std::move(shortest);
         if (const int chain = chains[static_cast<std::size_t>(&n - body.edges.data())]; chain > 0) be.chain = chain;
         be.curve = curveKind(edge);
-        be.pointStart = static_cast<std::int64_t>(edgePts.size() / 3);
+        be.pointStart = static_cast<std::int64_t>(edgePts.size());
         const auto& nodes = poly->Nodes();
         for (int j = nodes.Lower(); j <= nodes.Upper(); ++j) {
             gp_Pnt pt = tri->Node(nodes(j));
             if (!loc.IsIdentity()) pt.Transform(tr);
-            for (double c : {pt.X(), pt.Y(), pt.Z()}) edgePts.push_back(static_cast<float>(c));
+            edgePts.add(pt);
         }
-        be.pointCount = static_cast<std::int64_t>(edgePts.size() / 3) - be.pointStart;
+        be.pointCount = static_cast<std::int64_t>(edgePts.size()) - be.pointStart;
         info.edges.push_back(be);
         shownEdges.Add(edge);
     }
@@ -316,14 +319,15 @@ void encodeMesh(const BodyShape& body, const kernel::Interrupt& interrupt, const
     info.vertices = std::move(corners);
 
     PayloadWriter w;
-    info.mesh.vertexCount = static_cast<std::int64_t>(pos.size() / 3);
+    info.mesh.vertexCount = static_cast<std::int64_t>(pos.size());
     info.mesh.triangleCount = static_cast<std::int64_t>(triFace.size());
-    info.mesh.edgePointCount = static_cast<std::int64_t>(edgePts.size() / 3);
-    info.mesh.positions = w.add(pos);
+    info.mesh.edgePointCount = static_cast<std::int64_t>(edgePts.size());
+    info.mesh.origin = LocalPoints::originOf({&pos, &edgePts});
+    info.mesh.positions = w.add(pos.relativeTo(info.mesh.origin));
     info.mesh.normals = w.add(nrm);
     info.mesh.indices = w.add(idx);
     info.mesh.triangleFace = w.add(triFace);
-    info.mesh.edgePoints = w.add(edgePts);
+    info.mesh.edgePoints = w.add(edgePts.relativeTo(info.mesh.origin));
     out.block = std::move(w.bytes());
 
     stopHere();

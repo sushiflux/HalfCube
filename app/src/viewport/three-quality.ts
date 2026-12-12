@@ -1,7 +1,8 @@
 // The rest pipeline of the 3D view (E91, E92): the view is drawn into its own MSAA 4x target and shown from there, so that at rest
 // the frames can be averaged into a rest image (accumulation.ts) and ambient occlusion and reflections can be added.
 //
-// A moving frame is drawn straight to the screen as without this pipeline. One rest frame, at the full render resolution every time:
+// A moving frame is drawn straight to the screen as without this pipeline (with the same renderer context as the rest frames, see
+// renderScene). One rest frame, at the full render resolution every time:
 //  1. only for the effects: a depth and normal pass of the opaque bodies (and, for reflections, the ground) without MSAA; the
 //     normal target's alpha holds how strongly the surface reflects;
 //  2. the scene into the MSAA 4x target; with ambient occlusion on, the soft light of every lit body is multiplied by GTAO's result
@@ -31,8 +32,9 @@ class RestGTAONode extends GTAONode {
   sample = 0;
 
   override updateBefore(frame: THREE.NodeFrame): boolean | undefined {
-    // Off (camera moving): the old result stays in the target and is multiplied away (strength 0), nothing is drawn.
-    if (!this.active) return undefined;
+    // Off (camera moving, the held picture): the old result stays in the target and is multiplied away (strength 0), nothing is drawn.
+    // False leaves the frame unmarked (NodeFrame.updateBeforeNode), so a pass with occlusion later in the same frame still computes it.
+    if (!this.active) return false;
     // GTAO varies its directions by frame number for temporal filtering; the rest sample index makes that deterministic, so the
     // equal-weight average of the rest frames smooths its noise the same way every time.
     return super.updateBefore({ renderer: frame.renderer, frameId: this.sample } as unknown as THREE.NodeFrame);
@@ -246,7 +248,7 @@ export class RestPipeline {
     last.prepass = last.ao = last.scene = last.ssr = last.accumulate = false;
     if (f.kind === "motion") {
       this.held = -1;
-      r.render(this.scene, f.camera);
+      this.renderScene(f, false);
       last.scene = true;
       return;
     }
@@ -262,26 +264,19 @@ export class RestPipeline {
       if (f.sample === 0) this.held = -1;
       if (f.holdPrevious && (ao || ssr)) {
         // The picture of the last moving frame: no shift (sample 0), no effects, weight 1.
-        e.ao.active = false;
-        this.aoMix.value = 0;
         r.setRenderTarget(this.sceneTarget);
-        r.render(this.scene, f.camera);
+        this.renderScene(f, false);
         this.held = this.nextBuffer();
         this.accumulateInto(this.accumulateFor(e, false), this.held, 1);
       }
 
-      e.ao.active = ao;
       e.ao.sample = f.sample;
       e.ao.radius.value = f.aoRadiusMm;
       e.ao.thickness.value = f.aoRadiusMm;
-      this.aoMix.value = ao ? f.aoStrength : 0;
       last.ao = ao;
 
-      const context = r.contextNode;
       r.setRenderTarget(this.sceneTarget);
-      if (ao) r.contextNode = this.aoContextFor(e);
-      r.render(this.scene, f.camera);
-      r.contextNode = context;
+      this.renderScene(f, ao);
       last.scene = true;
 
       if (ssr) {
@@ -305,6 +300,33 @@ export class RestPipeline {
     this.currentIndex.value = this.current;
     this.fade.value = fading ? f.fade : 1;
     this.output.render();
+  }
+
+  /**
+   * The scene with the renderer's context of this pipeline: while ambient occlusion is on, every pass of the scene (moving frames, the
+   * held picture and the rest samples) is drawn with the occlusion context, at strength 0 and without computing GTAO where the frame
+   * takes none. The moving frames and the rest samples share their render objects (the screen target and the MSAA target have the same
+   * attachments, three.js RenderContexts), and a render object is built again whenever the renderer's context differs from the one it
+   * was built with (RenderObject.getDynamicCacheKey): switching the context between the moving and the resting frames rebuilt the shader
+   * of every object at the first frame of each, about half a second with a hundred bodies.
+   */
+  private renderScene(f: PipelineFrame, withOcclusion: boolean): void {
+    const r = this.renderer;
+    if (!f.ambientOcclusion) {
+      r.render(this.scene, f.camera);
+      return;
+    }
+    const e = this.effectsFor(f.camera);
+    e.ao.active = withOcclusion;
+    this.aoMix.value = withOcclusion ? f.aoStrength : 0;
+    const context = r.contextNode;
+    r.contextNode = this.aoContextFor(e);
+    try {
+      r.render(this.scene, f.camera);
+    } finally {
+      r.contextNode = context;
+      e.ao.active = false;
+    }
   }
 
   /** The accumulation buffer after the current one that is not held. */

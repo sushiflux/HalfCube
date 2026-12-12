@@ -10,7 +10,7 @@ import type { LiveDimension, LiveDimensionItem, SketchHit, SketchLayer, SketchLa
 import type { ValueNames } from "../../ui/value-field-model.ts";
 import { applyConstraint, constraintMadeFromSelection, constraintSpecs } from "./constraint-tool.ts";
 import { formatNumber, type P } from "./geometry.ts";
-import { createTool, hoverHit, isConstraintTool, snapsToFractions, toolKeys } from "./tools.ts";
+import { createTool, hoverHit, isConstraintTool, sketchToolOfKey, snapsToFractions } from "./tools.ts";
 import type { BodyPicker } from "./project/body-pick.ts";
 import { unlinkSelection } from "./project/unlink.ts";
 import type { DimensionEdit, EditAction, FieldNote, Ghost, Notice, PendingDimension, Pointer, PromptId, Tool, ToolContext, ToolId, ToolOptionId } from "./tool.ts";
@@ -824,8 +824,12 @@ export class SketchSession {
     });
   }
 
-  /** Keys that reach the session from the page. Returns true when the key was used. */
-  key(event: { key: string; ctrl: boolean; alt: boolean; meta: boolean; shift: boolean }): boolean {
+  /**
+   * Keys that reach the session from the page. Returns true when the key was used. Which key starts which tool is the key map's (keys/: L, R, C and D in
+   * both presets, T and O more in "Fusion-ähnlich", any chord the user gave a tool); `code` is the key's place, which names letters of layouts
+   * that type no Latin letter (keys/chord.ts).
+   */
+  key(event: { key: string; code?: string; ctrl: boolean; alt: boolean; meta: boolean; shift: boolean }): boolean {
     // Any real key takes the notice away, also one that nothing else uses (the keys below return false for it, so nothing would publish
     // the change). A pure modifier does not: Shift, Alt and Ctrl are held while the pointer works (constrain, cycle hits, undo), and
     // pressing one must not wipe a message the user is still reading.
@@ -834,7 +838,7 @@ export class SketchSession {
       this.publish();
     }
     if (event.key === "Escape") return this.escape();
-    if (event.ctrl || event.meta || event.alt) return false;
+    if (event.ctrl || event.meta || event.alt) return this.toolKey(event);
     if (event.key === "Delete" || event.key === "Backspace") {
       if (this.edit || this.tool.typed?.isOpen) return false;
       // Nothing is selected, but a click that still waits may select something.
@@ -846,13 +850,15 @@ export class SketchSession {
     if (event.key === "Enter") return this.finishTool();
     if (startsTyping(event.key) && this.typeStart(event.key)) return true;
     if (event.key === "Tab" && !event.shift && this.selectNextField()) return true;
-    const upper = event.key.toUpperCase();
-    const tool = (Object.keys(toolKeys) as ToolId[]).find((id) => toolKeys[id] === upper);
-    if (tool && !this.edit && !this.tool.typed?.isOpen && event.key.length === 1) {
-      this.setTool(tool);
-      return true;
-    }
-    return false;
+    return this.toolKey(event);
+  }
+
+  /** The tool the key map gives the key in a sketch, started like its button starts it; never while a value is being typed or edited. */
+  private toolKey(event: { key: string; code?: string; ctrl: boolean; alt: boolean; meta: boolean; shift: boolean }): boolean {
+    const tool = sketchToolOfKey({ key: event.key, code: event.code, ctrlKey: event.ctrl, altKey: event.alt, metaKey: event.meta, shiftKey: event.shift });
+    if (tool === null || this.edit || this.tool.typed?.isOpen) return false;
+    this.setTool(tool);
+    return true;
   }
 
   /**

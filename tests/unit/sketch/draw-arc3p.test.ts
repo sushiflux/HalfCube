@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Arc3PTool } from "../../../app/src/screens/sketch/draw/arc3p.ts";
 import { harness, onPoint, pointer } from "./arc-harness.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 const setup = (seed?: Parameters<typeof harness>[1], options?: Parameters<typeof harness>[2]) => harness<Arc3PTool>("arc3p", seed, options);
 
@@ -102,6 +103,6 @@ describe("arc3p", () => {
   it("has the toolbar entry of the arc family without a key", async () => {
     const { default: module } = await import("../../../app/src/screens/sketch/draw/arc3p.ts");
     expect(module).toMatchObject({ id: "arc3p", glyph: "toolArc3P", draws: true, order: 40, repeatable: true, toolbar: { group: "create", family: "arc" } });
-    expect(module.key).toBeUndefined();
+    expect(PRESETS.standard[`sketch:${module.id}`]).toBeUndefined();
   });
 });

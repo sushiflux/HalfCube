@@ -1,4 +1,6 @@
-// Icons (Tabler-style outlines, 24 px grid, drawn inline so nothing is loaded and everything follows currentColor).
+// Icons that exist only here (Tabler-style outlines, 24 px grid, drawn inline so nothing is loaded and everything follows currentColor).
+// A symbol the toolbar and the other glyph users share (check, close, plus, info, settings, pencil, component) is a glyph in glyph-data.ts and
+// drawn with <Glyph>; it is never repeated here.
 import type { ReactNode, SVGProps } from "react";
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & { size?: number | string };
@@ -32,27 +34,12 @@ export const IconCopy = outline(
     <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
   </>,
 );
-export const IconCheck = outline(<path d="M5 12.5l4.5 4.5L19 7.5" />, 2);
 export const IconRetry = outline(<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />, 1.9);
 export const IconChevronRight = outline(<path d="M9 6l6 6-6 6" />, 2);
-export const IconClose = outline(<path d="M6 6l12 12M18 6L6 18" />, 1.6);
-export const IconPlus = outline(<path d="M12 5v14M5 12h14" />);
-export const IconInfo = outline(
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 11v5M12 8h.01" />
-  </>,
-);
 export const IconAlert = outline(
   <>
     <circle cx="12" cy="12" r="9" />
     <path d="M12 8v5M12 16h.01" />
-  </>,
-);
-export const IconSketch = outline(
-  <>
-    <path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4" />
-    <path d="M13.5 6.5l4 4" />
   </>,
 );
 export const IconTimeline = outline(
@@ -61,12 +48,6 @@ export const IconTimeline = outline(
     <circle cx="7" cy="12" r="2" />
     <circle cx="13" cy="12" r="2" />
     <path d="M19 8v8" />
-  </>,
-);
-export const IconCube = outline(
-  <>
-    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
-    <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
   </>,
 );
 export const IconFree = outline(
@@ -247,10 +228,3 @@ export const IconCopyPlus = outline(
 );
 export const IconArrowRight = outline(<path d="M5 12h14m-6 6l6-6m-6-6l6 6" />, 2);
 export const IconArrowDown = outline(<path d="M12 5v14m6-6l-6 6m-6-6l6 6" />, 2);
-export const IconSettings = outline(
-  <>
-    <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065" />
-    <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0" />
-  </>,
-  2,
-);

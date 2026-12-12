@@ -9,6 +9,7 @@ import { SketchSession } from "../../../app/src/screens/sketch/session.ts";
 import { drawTools } from "../../../app/src/screens/sketch/draw-registry.ts";
 import { isConstraintTool } from "../../../app/src/screens/sketch/tools.ts";
 import { FakeEditor, FakeLayer } from "./fakes.ts";
+import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 class ProposingEditor extends FakeEditor {
   proposals: ConstraintProposal[][] = [];
@@ -42,7 +43,7 @@ describe("the tool auto", () => {
   it("is the last tool of the group (in its menu), without a key, repeatable and not drawing", () => {
     const module = drawTools.find((m) => m.id === "auto")!;
     expect(module).toMatchObject({ glyph: "cAuto", draws: false, repeatable: true, toolbar: { group: "constraints", family: "auto" } });
-    expect(module.key).toBeUndefined();
+    expect(PRESETS.standard[`sketch:${module.id}`]).toBeUndefined();
     expect(isConstraintTool("auto")).toBe(true);
     const group = drawTools.filter((m) => m.toolbar.group === "constraints").sort((a, b) => a.order - b.order);
     expect(group.at(-1)!.id).toBe("auto");

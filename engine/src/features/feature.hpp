@@ -16,7 +16,7 @@
 //
 // What the rebuild does around that, the same for every kind: rollback (steps from HalfCubeDocument.rollbackBefore on
 // are not built, state rolledBack), suppression (state suppressed, problem upstream_suppressed for dependants), the
-// cache (one entry per step, model.sync noCache ignores it), the display accuracy in the key of kinds that build bodies,
+// cache (a few results per step, model/model.hpp CacheLimits; model.sync noCache ignores it), the display accuracy in the key of kinds that build bodies,
 // the body states (a step reads every body as the steps before it left it), the mesh of each body that is left at the
 // end, and the outcome.
 #pragma once

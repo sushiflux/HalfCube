@@ -227,6 +227,29 @@ export function worldToScreen(view: ViewState, lens: Lens, p: Vec3, basis: Camer
   return { x: ((ndcX + 1) / 2) * lens.width, y: ((1 - ndcY) / 2) * lens.height, depth };
 }
 
+/**
+ * worldToScreen for many points of one view without allocating anything per point (the dash phases of the outlines project thousands
+ * of points in every frame of an orbit). Writes x and y to `out` and returns false where worldToScreen returns null; same numbers.
+ */
+export function screenProjector(view: ViewState, lens: Lens, basis: CameraBasis = cameraBasis(view)): (x: number, y: number, z: number, out: Float64Array) => boolean {
+  const [ex, ey, ez] = basis.eye, [fx, fy, fz] = basis.forward, [rx, ry, rz] = basis.right, [ux, uy, uz] = basis.up;
+  const tanY = tanHalfFov(lens);
+  const aspect = lens.width / Math.max(1, lens.height);
+  const ortho = isOrthographic(view);
+  const w = lens.width, h = lens.height, orthoHalf = view.distance * tanY;
+  return (x, y, z, out) => {
+    const dx = x - ex, dy = y - ey, dz = z - ez;
+    const depth = dx * fx + dy * fy + dz * fz;
+    if (depth <= 1e-9) return false;
+    const half = ortho ? orthoHalf : depth * tanY;
+    const ndcX = (dx * rx + dy * ry + dz * rz) / (half * aspect);
+    const ndcY = (dx * ux + dy * uy + dz * uz) / half;
+    out[0] = ((ndcX + 1) / 2) * w;
+    out[1] = ((1 - ndcY) / 2) * h;
+    return true;
+  };
+}
+
 /** The ray through a pixel of the view: from the eye in perspective; parallel to the viewing direction in orthographic. */
 export function screenRay(view: ViewState, lens: Lens, x: number, y: number, basis: CameraBasis = cameraBasis(view)): Ray {
   const tanY = tanHalfFov(lens);

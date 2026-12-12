@@ -13,6 +13,8 @@
 
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
+#include <BRepBuilderAPI_MakeFace.hxx>
+#include <BRepBuilderAPI_MakePolygon.hxx>
 #include <BRepGProp.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <BRepPrimAPI_MakeCylinder.hxx>
@@ -30,6 +32,7 @@
 #include <TopoDS.hxx>
 #include <TopoDS_Compound.hxx>
 #include <gp_Ax2.hxx>
+#include <gp_Pln.hxx>
 
 #include <doctest/doctest.h>
 
@@ -317,7 +320,7 @@ TEST_CASE("kernel cancel: Interrupt stops a boolean from inside, and a range wit
     CHECK(repeated.second == whole.second);
 }
 
-TEST_CASE("kernel cancel: the grid search for a face's plane point is asked before every row and stops there") {
+TEST_CASE("kernel cancel: the search for a face's plane point is asked per row of its grid and stops there") {
     // The cap of a plate whose centre lies in a hole (odd hole count) needs the grid search; with an even count it does not.
     const auto cap = [](int holes) {
         const TopoDS_Shape plate = holedPlate(100, 0, 10, holes, 3, 0);
@@ -329,10 +332,13 @@ TEST_CASE("kernel cancel: the grid search for a face's plane point is asked befo
         FAIL("no cap");
         return TopoDS_Face();
     };
+    // The grid search tests the cells nearest to the centre first and ends at the first one inside, so a plate with holes asks
+    // once (before its first row) and a cancel at that ask stops it.
     const TopoDS_Face searched = cap(5);
     int rows = 0;
     const auto withRows = model::detail::planeOfFace(searched, [&rows] { ++rows; });
-    CHECK(rows == 32);
+    CHECK(rows >= 1);
+    CHECK(rows <= 32);
     const auto plain = model::detail::planeOfFace(searched);
     REQUIRE(withRows);
     REQUIRE(plain);
@@ -342,13 +348,33 @@ TEST_CASE("kernel cancel: the grid search for a face's plane point is asked befo
     int asked = 0;
     CHECK_THROWS_WITH_AS(model::detail::planeOfFace(searched,
                                                     [&asked] {
-                                                        if (++asked == 3) throw EngineError(protocol::err::kCancelled, "The test search was cancelled.");
+                                                        ++asked;
+                                                        throw EngineError(protocol::err::kCancelled, "The test search was cancelled.");
                                                     }),
                          "The test search was cancelled.", EngineError);
-    CHECK(asked == 3);
+    CHECK(asked == 1);
     int none = 0;
     (void)model::detail::planeOfFace(cap(4), [&none] { ++none; });
     CHECK(none == 0);
+
+    // A thin L (arms 0.02 wide, centre off the face) has no cell centre inside: the whole grid is asked row by row (32 asks), then
+    // the search steps in from the edges of the outline, one ask per edge.
+    BRepBuilderAPI_MakePolygon outline;
+    for (const gp_Pnt& p : {gp_Pnt(0, 0, 0), gp_Pnt(100, 0, 0), gp_Pnt(100, 0.02, 0), gp_Pnt(0.02, 0.02, 0), gp_Pnt(0.02, 100, 0), gp_Pnt(0, 100, 0)}) outline.Add(p);
+    outline.Close();
+    const TopoDS_Face sliver = BRepBuilderAPI_MakeFace(gp_Pln(gp::XOY()), outline.Wire()).Face();
+    int sliverRows = 0;
+    const auto thin = model::detail::planeOfFace(sliver, [&sliverRows] { ++sliverRows; });
+    REQUIRE(thin);
+    CHECK(sliverRows > 32);
+    CHECK(sliverRows <= 32 + 6);
+    int stoppedAt = 0;
+    CHECK_THROWS_WITH_AS(model::detail::planeOfFace(sliver,
+                                                    [&stoppedAt] {
+                                                        if (++stoppedAt == 3) throw EngineError(protocol::err::kCancelled, "The test search was cancelled.");
+                                                    }),
+                         "The test search was cancelled.", EngineError);
+    CHECK(stoppedAt == 3);
 }
 
 TEST_CASE("kernel cancel: a mesh stopped at any poll leaves the shape as it was, and the next mesh gives the same bytes") {

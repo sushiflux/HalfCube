@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CDPSession, Page } from "@playwright/test";
 import { expect, test, type AppUnderTest } from "../support/fixtures.ts";
-import { capture, composeGrid, figureRunner, installSettings, padded, settle, VIEWPORT, type Rect } from "../support/manual-shots.ts";
+import { capture, composeGrid, figureRunner, padded, settle, VIEWPORT, type Rect } from "../support/manual-shots.ts";
 import { repoRoot } from "../support/paths.ts";
 import { at, chooseTool, clickAt, command, readView, selectIds, settled } from "../support/sketch-drive.ts";
 
@@ -22,8 +22,7 @@ type Lang = "de" | "en";
 /** Opens the main window in the look of the review (theme Präzision) with the 1280 x 800 viewport at scale 2, and a sketch on the top plane. */
 async function freshSketch(app: AppUnderTest, cdp: CDPSession, lang: Lang, mode: Mode): Promise<Page> {
   const { page } = app;
-  await installSettings(page);
-  await app.open(`?screen=main&lang=${lang}&theme=praezision&mode=${mode}&updates-look=windows&e2e-set=${encodeURIComponent("updateCheck:manual")}`);
+  await app.open(`?screen=main&lang=${lang}&theme=praezision&mode=${mode}&updates-look=windows`, { "settings.updateCheck": "manual" });
   await cdp.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 2, mobile: false });
   await expect(page.getByTestId("loading-screen")).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("tool-sketch")).toBeEnabled({ timeout: 60_000 });

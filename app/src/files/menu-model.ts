@@ -1,6 +1,8 @@
 // The "Datei" menu as data, the keyboard shortcuts of its commands and the arrow-key movement inside it. Pure, so the
 // menu component only draws. One "Exportieren…" entry opens the export dialog, which holds the format choice; there is never one entry per format.
 import type { MessageKey } from "../i18n/types.ts";
+import { chordOf } from "../keys/chord.ts";
+import { FIXED_CHORD } from "../keys/keymap-schema.ts";
 
 export type FileCommandKey = "new" | "open" | "save" | "saveAs" | "export";
 
@@ -45,28 +47,22 @@ export function entryEnabled(key: FileCommandKey, availability: MenuAvailability
 
 export interface KeyLike {
   key: string;
+  code?: string;
   ctrlKey: boolean;
   metaKey: boolean;
   shiftKey: boolean;
   altKey: boolean;
 }
 
+const FILE_CHORDS: Readonly<Record<string, FileCommandKey>> = { [FIXED_CHORD.new]: "new", [FIXED_CHORD.open]: "open", [FIXED_CHORD.save]: "save", [FIXED_CHORD.saveAs]: "saveAs" };
+
 /**
- * The file command a key press stands for: Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S (Cmd on a Mac). Alt means AltGr on many
- * keyboards and never counts.
+ * The file command a key press stands for: the fixed keys Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S (Cmd on a Mac; keys/keymap-schema.ts, read as a chord
+ * like every key of the program, keys/chord.ts). Alt means AltGr on many keyboards and never counts.
  */
 export function fileShortcut(event: KeyLike): FileCommandKey | null {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return null;
-  switch (event.key.toLowerCase()) {
-    case "n":
-      return event.shiftKey ? null : "new";
-    case "o":
-      return event.shiftKey ? null : "open";
-    case "s":
-      return event.shiftKey ? "saveAs" : "save";
-    default:
-      return null;
-  }
+  const chord = chordOf(event);
+  return chord === null ? null : (FILE_CHORDS[chord] ?? null);
 }
 
 /** Which keys of the shortcut leave a text field alone: only Save (also Save as) works while one has the focus. */

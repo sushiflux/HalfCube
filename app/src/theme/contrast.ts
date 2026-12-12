@@ -32,6 +32,9 @@ export const FIELD_TINT_ERROR_SHARE = 0.12;
 /** The share of the muted colour in the track of progress bars and rings (index.css: --c-progress-track). */
 export const PROGRESS_TRACK_SHARE = 0.18;
 
+/** The share of the primary colour in the ghost rectangle of the dock preview (screens/main/panels/PanelDock.tsx: bg-primary/[0.15]). */
+export const DOCK_TINT_SHARE = 0.15;
+
 /** A colour mixed over the surface as index.css's color-mix does it (srgb, rounded per channel). */
 export function mixOverSurface(colour: string, surface: string, share: number): string {
   const [pr, pg, pb] = parseHex(colour);
@@ -43,7 +46,7 @@ export function mixOverSurface(colour: string, surface: string, share: number): 
 export type PairKind = "text" | "brand" | "ui" | "line";
 
 /** Colours that are mixed in the stylesheet, not stored in a theme: the tints behind the value field (index.css). */
-export type DerivedColourName = "fieldTint" | "fieldTintError" | "progressTrack";
+export type DerivedColourName = "fieldTint" | "fieldTintError" | "progressTrack" | "dockTint" | "dockTintView";
 
 /** Foreground: a theme token, a derived tint, or a fixed brand colour per mode (the wordmark). */
 export type PairColour = ColourTokenName | DerivedColourName | { fixed: Record<Mode, string> };
@@ -61,6 +64,9 @@ function resolveColour(tokens: Theme["tokens"][Mode], name: ColourTokenName | De
   if (name === "fieldTint") return mixOverSurface(tokens.primary, tokens.surface, FIELD_TINT_SHARE);
   if (name === "fieldTintError") return mixOverSurface(tokens.error, tokens.surface, FIELD_TINT_ERROR_SHARE);
   if (name === "progressTrack") return mixOverSurface(tokens.muted, tokens.surface, PROGRESS_TRACK_SHARE);
+  // The ghost rectangle lies over a panel (surface) or over the 3D view (its lighter end, viewport).
+  if (name === "dockTint") return mixOverSurface(tokens.primary, tokens.surface, DOCK_TINT_SHARE);
+  if (name === "dockTintView") return mixOverSurface(tokens.primary, tokens.viewport, DOCK_TINT_SHARE);
   return tokens[name];
 }
 
@@ -125,8 +131,15 @@ export const contrastPairs: readonly ContrastPair[] = [
     bgs: ["surface"],
   },
   { id: "u1", label: "Input border on surface", kind: "ui", fg: "lineStrong", bgs: ["surface"] },
-  // The context badge floats over the 3D view: its frame (the muted line, as the solo tag's) and its fill (surface) must stand out from the view.
+  // The context badge (ContextBar.tsx) floats over the 3D view with its own surface (bg-surface), frame (border-muted), words (text, muted) and marks (primary).
+  // Its boundary against the view is the frame (u17); the fill itself only differs slightly from the view and carries no boundary of its own. On its surface:
+  // the frame (u24), the words (t27, t28) and the accent strip and the pencil of a sketch (primary, t8 and u5 hold that for the surface at large; u25 names it).
+  // The solo tag of a single shown view has the same frame and fill.
   { id: "u17", label: "Frame of the context badge over the view: muted line on the view", kind: "ui", fg: "muted", bgs: view },
+  { id: "u24", label: "Context badge: its frame (muted line) on its own surface", kind: "ui", fg: "muted", bgs: ["surface"] },
+  { id: "t27", label: "Context badge: its words (the text colour) on its own surface", kind: "text", fg: "text", bgs: ["surface"] },
+  { id: "t28", label: "Context badge: its muted words (label, plane, icons) on its own surface", kind: "text", fg: "muted", bgs: ["surface"] },
+  { id: "u25", label: "Context badge: its accent strip and the sketch pencil (primary) on its own surface", kind: "ui", fg: "primary", bgs: ["surface"] },
   { id: "u2", label: "Primary on selected surface", kind: "ui", fg: "primary", bgs: ["primarySoft"] },
   { id: "u3", label: "Toggle on, on surface", kind: "ui", fg: "toggleOn", bgs: ["surface"] },
   { id: "u4", label: "Toggle off, on surface", kind: "ui", fg: "toggleOff", bgs: ["surface"] },
@@ -155,6 +168,9 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "u21", label: "Rim of the green paint dab on the toolbar, its hover and selected surfaces and the background", kind: "ui", fg: symbolColour("palGreenRim"), bgs: ["surface", "surface2", "bg", "primarySoft"] },
   { id: "u22", label: "Rim of the blue paint dab on the toolbar, its hover and selected surfaces and the background", kind: "ui", fg: symbolColour("palBlueRim"), bgs: ["surface", "surface2", "bg", "primarySoft"] },
   { id: "u7", label: "Failed-step icon on the tree band and surface", kind: "ui", fg: "error", bgs: ["surface", "primarySoft", "surface2"] },
+  // The drop preview while a panel is dragged (Konzept E66): the ghost rectangle's frame and the edge line on their primary tint over a panel and over
+  // the view; the lit compass symbol (primary on the selected surface) is u2, the pale ones (the strong line on the surface) u1, the size label t2 and u5.
+  { id: "u23", label: "Dock preview: primary frame of the ghost rectangle on its tint over a panel and over the view", kind: "ui", fg: "primary", bgs: ["dockTint", "dockTintView", "viewport2"] },
   { id: "l1", label: "Sketch line, under-constrained", kind: "line", fg: "sketchUnder", bgs: view },
   { id: "l2", label: "Sketch line, fully constrained", kind: "line", fg: "sketchFull", bgs: view },
   { id: "l2b", label: "Sketch line, fully constrained, blue (setting)", kind: "line", fg: "sketchFullBlue", bgs: view },

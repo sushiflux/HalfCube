@@ -9,14 +9,15 @@ import { requestAppearanceDialog } from "../../commands/builtin-appearance.ts";
 import { requestMaterialDialog } from "../../commands/builtin-material.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
-import type { EntityRef, Viewport } from "../../viewport/index.ts";
+import type { EntityRef, PickResult, Viewport } from "../../viewport/index.ts";
 import type { Failure } from "./report.tsx";
 import { MaterialMenuEntries, type MaterialDialogKind } from "./MaterialMenuEntries.tsx";
 import { TransparencyMenu } from "./TransparencyMenu.tsx";
 import { refusalLine } from "./toolbar-dialog.ts";
-import { bodiesOfRef, bodiesOfSelection, chooseTargets, namedValues, summaryOfBodies, type TransparencyRequest } from "./transparency-model.ts";
+import { bodiesOfRef, bodiesOfSelection, chooseTargets, namedValues, percentText, summaryOfBodies, type TransparencyRequest } from "./transparency-model.ts";
 import type { TreeRow } from "./tree-model.ts";
 import type { StatusMessage } from "./use-status-line.ts";
+import { HostWindowProvider } from "../../ui/host-window.tsx";
 
 export interface BodyTransparencyOptions {
   model: HalfCubeModelImpl;
@@ -36,11 +37,26 @@ export interface BodyTransparencyOptions {
   report: (failure: Failure) => Promise<void>;
 }
 
+/** What a right-click or a held right button at a pick acts on, for the ring menu: the name and the kind to show in its list, and the value now. */
+export interface ViewTarget {
+  name: string;
+  kind: "body" | "bodies" | "component";
+  count: number;
+  /** The value of the see-through setting as text ("50 %", "gemischt"). */
+  value: string;
+}
+
 export interface BodyTransparency {
   /** The menu (it draws into the page's body, so it can stand anywhere in the window), or null while it is closed. */
   menu: ReactNode;
   /** The menu of a body row or component row of the tree. */
-  openForRow: (row: TreeRow, at: { x: number; y: number }) => void;
+  openForRow: (row: TreeRow, at: { x: number; y: number; host?: Window | undefined }) => void;
+  /** What the menu of a right-click in the view at this pick would be about, or null (nothing of a body there, or the view's mouse belongs to something else). */
+  targetOfView: (pick: PickResult | null) => ViewTarget | null;
+  /** The menu of a right-click at this pick, opened at the place (what the click does itself, for the ring menu's row "Durchsichtigkeit"). */
+  openForView: (pick: PickResult | null, at: { x: number; y: number }) => void;
+  /** "Physisches Material…" or "Darstellung…" for the thing at this pick (the same as the entries of the context menu). */
+  dialogForView: (kind: MaterialDialogKind, pick: PickResult | null) => void;
   /** At least one body of the document is see-through (the quick option "Alle undurchsichtig" is only on then). */
   anyTransparent: boolean;
   /** Sets every see-through body to 0 % as one undo step. */
@@ -82,7 +98,7 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
   }, []);
 
   const openForRow = useCallback(
-    (row: TreeRow, at: { x: number; y: number }) => {
+    (row: TreeRow, at: { x: number; y: number; host?: Window | undefined }) => {
       const { doc: current, selection: selected } = latest.current;
       if (row.kind === "component" && row.componentId) {
         const component = current.components.find((c) => c.id === row.componentId);
@@ -97,21 +113,51 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
 
   // A right-click on a body, a face or an edge of it, or a component in the view. What is under the pointer wins: when it is part of a
   // selection of several bodies the menu is for the whole selection, otherwise the thing is selected and the menu is for it alone.
+  /** What a pick in the view is for: the bodies the menu acts on (the whole selection when the pick is part of it) and the component, or null. */
+  const resolveView = useCallback((pick: PickResult | null) => {
+    const { doc: current, selection: selected, enabled: on } = latest.current;
+    if (!on || !pick) return null;
+    const clicked = bodiesOfRef(current, pick.ref);
+    if (clicked.length === 0) return null;
+    const targets = chooseTargets(clicked, bodiesOfSelection(current, selected));
+    const wholeSelection = targets.length !== clicked.length || targets.some((id, i) => id !== clicked[i]);
+    const componentId = !wholeSelection && pick.ref.kind === "component" ? pick.ref.componentId : null;
+    const component = componentId === null ? undefined : current.components.find((c) => c.id === componentId);
+    return { pick, bodies: targets, wholeSelection, component: component ? { id: component.id, name: component.name } : null };
+  }, []);
+
+  /** Opens the menu for a pick: what is under the pointer wins; a thing outside a selection is selected alone first. */
+  const openForView = useCallback(
+    (pick: PickResult | null, at: { x: number; y: number }) => {
+      const target = resolveView(pick);
+      if (!target) return;
+      if (!target.wholeSelection) select([target.pick.ref]);
+      open({ ...at, bodies: target.bodies, component: target.component, source: { kind: "view" } });
+    },
+    [resolveView, open, select],
+  );
+
+  const targetOfView = useCallback(
+    (pick: PickResult | null): ViewTarget | null => {
+      const target = resolveView(pick);
+      if (!target) return null;
+      const values = namedValues(latest.current.doc, target.bodies);
+      const summary = summaryOfBodies(latest.current.doc, target.bodies);
+      const single = values.length === 1 ? values[0]!.name : null;
+      return {
+        name: target.component ? target.component.name : (single ?? t("main.transparency.targetBodies", { count: values.length })),
+        kind: target.component ? "component" : values.length > 1 ? "bodies" : "body",
+        count: values.length,
+        value: summary.kind === "single" ? percentText(summary.value) : t("main.transparency.mixed"),
+      };
+    },
+    [resolveView, t],
+  );
+
   useEffect(() => {
     if (!viewport) return;
-    return viewport.on("contextMenu", (pick, at) => {
-      const { doc: current, selection: selected, enabled: on } = latest.current;
-      if (!on || !pick) return;
-      const clicked = bodiesOfRef(current, pick.ref);
-      if (clicked.length === 0) return;
-      const targets = chooseTargets(clicked, bodiesOfSelection(current, selected));
-      const wholeSelection = targets.length !== clicked.length || targets.some((id, i) => id !== clicked[i]);
-      if (!wholeSelection) select([pick.ref]);
-      const componentId = !wholeSelection && pick.ref.kind === "component" ? pick.ref.componentId : null;
-      const component = componentId === null ? undefined : current.components.find((c) => c.id === componentId);
-      open({ ...at, bodies: targets, component: component ? { id: component.id, name: component.name } : null, source: { kind: "view" } });
-    });
-  }, [viewport, open, select]);
+    return viewport.on("contextMenu", (pick, at) => openForView(pick, at));
+  }, [viewport, openForView]);
 
   // The menu goes with the mode: when something else takes the view's mouse (a sketch opens) it closes without taking anything.
   useEffect(() => {
@@ -200,6 +246,16 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
     },
     [select, show, t],
   );
+  const dialogForView = useCallback(
+    (kind: MaterialDialogKind, pick: PickResult | null) => {
+      const target = resolveView(pick);
+      if (!target) return;
+      // The dialogs work on the selection: what is under the pointer becomes it, as a click on the thing would have made it.
+      if (!target.wholeSelection) select([target.pick.ref]);
+      openDialog(kind, { x: 0, y: 0, bodies: target.bodies, component: target.component, source: { kind: "view" } });
+    },
+    [resolveView, select, openDialog],
+  );
   const extra = request
     ? (done: () => void) => (
         <>
@@ -214,7 +270,7 @@ export function useBodyTransparency({ model, doc, viewport, modelRevision, enabl
       )
     : undefined;
   const menu = request ? <TransparencyMenuHost request={request} doc={doc} onPreview={onPreview} onClose={(v) => void onClose(v)} extra={extra} /> : null;
-  return { menu, openForRow, anyTransparent: allBodies(doc).some((b) => transparencyOf(b) > 0), makeAllOpaque };
+  return { menu, openForRow, targetOfView, openForView, dialogForView, anyTransparent: allBodies(doc).some((b) => transparencyOf(b) > 0), makeAllOpaque };
 }
 
 function TransparencyMenuHost({ request, doc, onPreview, onClose, extra }: { request: TransparencyRequest; doc: HalfCubeDocument; onPreview: (value: number | null) => void; onClose: (value: number | null) => void; extra: ((done: () => void) => ReactNode) | undefined }) {
@@ -224,5 +280,9 @@ function TransparencyMenuHost({ request, doc, onPreview, onClose, extra }: { req
   const single = values.length === 1 ? values[0]!.name : null;
   const name = request.component ? request.component.name : (single ?? t("main.transparency.targetBodies", { count: values.length }));
   const target = request.component ? t("main.transparency.targetComponent", { name: request.component.name }) : name;
-  return <TransparencyMenu at={{ x: request.x, y: request.y }} summary={summary} values={values} name={name} target={target} componentName={request.component?.name ?? null} onPreview={onPreview} onClose={onClose} extra={extra} />;
+  return (
+    <HostWindowProvider host={request.host}>
+      <TransparencyMenu at={{ x: request.x, y: request.y }} summary={summary} values={values} name={name} target={target} componentName={request.component?.name ?? null} onPreview={onPreview} onClose={onClose} extra={extra} />
+    </HostWindowProvider>
+  );
 }

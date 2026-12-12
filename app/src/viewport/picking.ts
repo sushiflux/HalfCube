@@ -6,6 +6,7 @@ import { cameraBasis, isOrthographic, worldToScreen, type CameraBasis, type Lens
 import type { SegmentBuffers } from "./geometry.ts";
 import { add, dot, scale, sub, type Bounds, type Vec3 } from "./math.ts";
 import type { EntityRef } from "./types.ts";
+import type { XyzArray } from "./render-origin.ts";
 
 // --- rays -------------------------------------------------------------------------------------------------------
 
@@ -76,7 +77,7 @@ export interface RayRange {
 export const WHOLE_RAY: RayRange = { from: 0, to: Infinity };
 
 /** The nearest triangle of an indexed mesh the ray meets. Linear in the triangle count; callers test the box first, and a large mesh has a tree (mesh-tree.ts). */
-export function rayMesh(ray: Ray, positions: Float32Array, indices: Uint32Array, range: RayRange = WHOLE_RAY): MeshHit | null {
+export function rayMesh(ray: Ray, positions: XyzArray, indices: Uint32Array, range: RayRange = WHOLE_RAY): MeshHit | null {
   let best: MeshHit | null = null;
   const triangles = indices.length / 3;
   for (let t = 0; t < triangles; t++) {
@@ -88,7 +89,7 @@ export function rayMesh(ray: Ray, positions: Float32Array, indices: Uint32Array,
 }
 
 /** Every triangle of an indexed mesh the ray meets, nearest first (the hits of "Durch auswählen"). Linear in the triangle count. */
-export function rayMeshAll(ray: Ray, positions: Float32Array, indices: Uint32Array, range: RayRange = WHOLE_RAY): MeshHit[] {
+export function rayMeshAll(ray: Ray, positions: XyzArray, indices: Uint32Array, range: RayRange = WHOLE_RAY): MeshHit[] {
   const hits: MeshHit[] = [];
   const triangles = indices.length / 3;
   for (let t = 0; t < triangles; t++) {
@@ -197,7 +198,7 @@ export interface PointHit {
 }
 
 /** Every point of an xyz buffer within `tolerancePx` of the pointer, nearest on the screen first. Points on or behind the camera plane are skipped. */
-export function nearPoints(view: ViewState, lens: Lens, points: Float32Array, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): PointHit[] {
+export function nearPoints(view: ViewState, lens: Lens, points: XyzArray, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): PointHit[] {
   const hits: PointHit[] = [];
   for (let i = 0; i + 2 < points.length; i += 3) {
     const point: Vec3 = [points[i]!, points[i + 1]!, points[i + 2]!];
@@ -211,7 +212,7 @@ export function nearPoints(view: ViewState, lens: Lens, points: Float32Array, px
 }
 
 /** The point of an xyz buffer closest to the pointer on the screen, if one is within `tolerancePx`. */
-export function nearestPoint(view: ViewState, lens: Lens, points: Float32Array, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): PointHit | null {
+export function nearestPoint(view: ViewState, lens: Lens, points: XyzArray, px: number, py: number, tolerancePx: number, basis: CameraBasis = cameraBasis(view)): PointHit | null {
   return nearPoints(view, lens, points, px, py, tolerancePx, basis)[0] ?? null;
 }
 

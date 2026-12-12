@@ -5,7 +5,7 @@ import type { Vec3 } from "../../document/types.ts";
 import type { AccessibilityResult, BufferRef } from "../../engine/generated/protocol.ts";
 import type { SurfaceAnalysis } from "../../model/analysis-service.ts";
 import type { BodyView } from "../../model/index.ts";
-import { floats, uints } from "../../model/payload.ts";
+import { floats, uints, xyzWithOrigin } from "../../model/payload.ts";
 import type { AnalysisWant, PlanContext } from "../content.ts";
 import { directionOfRef } from "../common/geometry.ts";
 import { committedBody, type SurfaceAsk, type SurfaceEntry } from "../common/surfaces.ts";
@@ -59,7 +59,7 @@ function bytes(payload: ArrayBuffer | null, ref: BufferRef): Uint8Array {
 /** The typed arrays of an accessibilityResult. Throws when a buffer does not fit the payload or there is not one value per point. */
 export function accessAnswer(m: AccessibilityResult, payload: ArrayBuffer | null): AccessAnswer {
   const what = (name: string) => `${name} of the accessibility of body ${m.body}`;
-  const positions = floats(payload, m.mesh.positions, what("positions"));
+  const positions = xyzWithOrigin(payload, m.mesh.positions, m.mesh.origin, what("positions"));
   const free = bytes(payload, m.mesh.free);
   if (free.length * 3 !== positions.length) throw new Error(`The engine answer for body ${m.body} has ${free.length} accessibility values for ${positions.length / 3} points.`);
   return {

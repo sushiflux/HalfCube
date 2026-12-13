@@ -27,7 +27,7 @@ const shape = {
     object({ sketch: string({ minLength: 1, description: "Id of the sketch step." }), region: string({ minLength: 1, description: "Key of the closed area, as the engine names it." }) }),
     { minItems: 1, description: "The closed areas to revolve; all of one sketch." },
   ),
-  axis: geomRef("axis", { description: "The axis to revolve about: a sketch line, an origin axis, a construction axis or a straight body edge. It lies in the plane of the areas." }),
+  axis: geomRef("axis", { description: "The axis to revolve about: a sketch line, an origin axis, a construction axis or a straight body edge. It lies in the plane of the areas or runs parallel to it." }),
   extent: optional(oneOf(EXTENTS, { description: "angle (default): from the sketch plane by angle; full: 360 degrees; symmetric: angle in total, half on each side; twoSides: angle one way and angle2 the other." })),
   angle: optional(quantity("angle", { sign: "nonZero", description: "Degrees, not 0, at most 360 in absolute value; the sign is the direction (right-hand rule about the axis). Default 360°. symmetric: the total, positive." })),
   angle2: optional(quantity("angle", { sign: "positive", description: "twoSides only: degrees against the direction of angle." })),

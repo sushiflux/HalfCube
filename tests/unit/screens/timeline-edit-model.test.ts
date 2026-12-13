@@ -7,7 +7,7 @@ import { planDelete } from "../../../app/src/model/timeline-edit.ts";
 import { buildTimeline, type TimelineText } from "../../../app/src/screens/main/timeline-model.ts";
 import { catalogues, formatMessage, lookup } from "../../../app/src/i18n/core.ts";
 import type { Language, MessageKey } from "../../../app/src/i18n/types.ts";
-import { bodyIsBuilt, deleteSummary, dependentsText, editBlockReason, editEntries, hasLostInput, lineAboveEntry, markerIndexAt, markerKey, markerPosition, markerStepAt, renameBlockReason, stepLook, type DependentsText, type RepairInfo } from "../../../app/src/screens/main/timeline-edit-model.ts";
+import { bodyIsBuilt, deleteSummary, dependentsText, editBlockReason, editEntries, hasLostInput, isGroupKey, lineAboveEntry, markerIndexAt, markerKey, markerPosition, markerStepAt, renameBlockReason, stepLook, type DependentsText, type RepairInfo } from "../../../app/src/screens/main/timeline-edit-model.ts";
 import { buildTree, type TreeText } from "../../../app/src/screens/main/tree-model.ts";
 import { fixture } from "../model/timeline-fixture.ts";
 
@@ -165,24 +165,24 @@ describe("the repair entry “Neu wählen”", () => {
   });
   const lost = (over: Partial<RepairInfo> = {}): RepairInfo => ({ status: failed("reference_lost"), repickable: true, ...over });
 
-  it("is the first entry of a step whose face is lost or ambiguous, apart from the rest by a line", () => {
+  it("comes right after the error entry for a step whose face is lost or ambiguous, apart from the rest by a line", () => {
     for (const code of ["reference_lost", "reference_ambiguous"] as const) {
       const entries = editEntries(fixture(), { kind: "step", stepId: "f7" }, idle, lost({ status: failed(code) }));
-      expect(entries.map((e) => e.action)).toEqual(["repick", "rename", "suppress", "rollBefore", "rollEnd", "delete"]);
-      expect(entries.map((e) => e.separatorAbove)).toEqual([false, true, true, false, false, true]);
-      expect(entries[0]).toEqual({ action: "repick", reason: null, destructive: false, separatorAbove: false });
+      expect(entries.map((e) => e.action)).toEqual(["showError", "repick", "rename", "suppress", "rollBefore", "rollEnd", "delete"]);
+      expect(entries.map((e) => e.separatorAbove)).toEqual([false, false, true, true, false, false, true]);
+      expect(entries[1]).toEqual({ action: "repick", reason: null, destructive: false, separatorAbove: false });
     }
   });
 
   it("also covers the older face_not_found and an area the sketch lost (profile_not_found), the two cases the dialog offers the same button for", () => {
     for (const code of ["face_not_found", "profile_not_found"] as const) {
-      expect(editEntries(fixture(), { kind: "step", stepId: "f2" }, idle, lost({ status: failed(code) }))[0]?.action).toBe("repick");
+      expect(editEntries(fixture(), { kind: "step", stepId: "f2" }, idle, lost({ status: failed(code) })).map((e) => e.action)).toContain("repick");
     }
   });
 
   it("also covers a body an earlier step took out of the result (body_ended): the dialog of the step chooses another body", () => {
     expect(hasLostInput(failed("body_ended"))).toBe(true);
-    expect(editEntries(fixture(), { kind: "step", stepId: "f7" }, idle, lost({ status: failed("body_ended") }))[0]?.action).toBe("repick");
+    expect(editEntries(fixture(), { kind: "step", stepId: "f7" }, idle, lost({ status: failed("body_ended") })).map((e) => e.action)).toContain("repick");
   });
 
     it("is not there for any other state: a step that works, one that failed for another reason, one that only builds on a failed step, a step that is not built", () => {
@@ -204,20 +204,48 @@ describe("the repair entry “Neu wählen”", () => {
   });
 
   it("is not there for a kind of step that cannot choose again, and the menu is the old one without repair information", () => {
-    expect(editEntries(fixture(), { kind: "step", stepId: "f3" }, idle, lost({ repickable: false })).map((e) => e.action)).toEqual(["rename", "suppress", "rollBefore", "rollEnd", "delete"]);
+    expect(editEntries(fixture(), { kind: "step", stepId: "f3" }, idle, lost({ repickable: false })).map((e) => e.action)).toEqual(["showError", "rename", "suppress", "rollBefore", "rollEnd", "delete"]);
     expect(editEntries(fixture(), { kind: "step", stepId: "f7" }, idle)).toEqual(editEntries(fixture(), { kind: "step", stepId: "f7" }, idle, undefined));
     expect(editEntries(fixture(), { kind: "step", stepId: "f7" }, idle)[0]?.action).toBe("rename");
   });
 
   it("stays in the menu but does nothing while a sketch is open or a step runs, and says why", () => {
-    expect(editEntries(fixture(), { kind: "step", stepId: "f7" }, { sketchOpen: true, commandRunning: false }, lost())[0]).toMatchObject({ action: "repick", reason: "SketchOpen" });
-    expect(editEntries(fixture(), { kind: "step", stepId: "f7" }, { sketchOpen: false, commandRunning: true }, lost())[0]).toMatchObject({ action: "repick", reason: "StepRunning" });
+    expect(editEntries(fixture(), { kind: "step", stepId: "f7" }, { sketchOpen: true, commandRunning: false }, lost()).find((e) => e.action === "repick")).toMatchObject({ reason: "SketchOpen" });
+    expect(editEntries(fixture(), { kind: "step", stepId: "f7" }, { sketchOpen: false, commandRunning: true }, lost()).find((e) => e.action === "repick")).toMatchObject({ reason: "StepRunning" });
   });
 
   it("a body row gets it for the step that failed on the body, first, without the marker entries", () => {
     const entries = editEntries(fixture(), { kind: "body", bodyId: "b2", stepId: "f6" }, idle, lost());
-    expect(entries.map((e) => e.action)).toEqual(["repick", "rename", "suppress", "delete"]);
-    expect(entries.map((e) => e.separatorAbove)).toEqual([false, true, true, true]);
+    expect(entries.map((e) => e.action)).toEqual(["showError", "repick", "rename", "suppress", "delete"]);
+    expect(entries.map((e) => e.separatorAbove)).toEqual([false, false, true, true, true]);
+  });
+});
+
+describe("the entry “Fehler anzeigen”", () => {
+  const status = (state: StepStatus["state"], code: Problem["code"] = "kernel_failed"): Pick<StepStatus, "state" | "problem"> => ({ state, problem: { code, message: "x" } });
+  const actions = (stepId: string, repair?: RepairInfo) => editEntries(fixture(), { kind: "step", stepId }, idle, repair).map((e) => e.action);
+
+  it("is the first entry of a step that failed, whatever the reason, and apart from the rest by a line", () => {
+    for (const code of ["kernel_failed", "join_disjoint", "upstream_failed", "result_invalid"] as const) {
+      const entries = editEntries(fixture(), { kind: "step", stepId: "f7" }, idle, { status: status("error", code), repickable: false });
+      expect(entries.map((e) => e.action)).toEqual(["showError", "rename", "suppress", "rollBefore", "rollEnd", "delete"]);
+      expect(entries.map((e) => e.separatorAbove)).toEqual([false, true, true, false, false, true]);
+      expect(entries[0]).toEqual({ action: "showError", reason: null, destructive: false, separatorAbove: false });
+    }
+  });
+
+  it("is there for a body row too (for the step that failed on the body), and not for a step that works, only warns or is not built", () => {
+    expect(editEntries(fixture(), { kind: "body", bodyId: "b2", stepId: "f6" }, idle, { status: status("error"), repickable: false }).map((e) => e.action)).toEqual(["showError", "rename", "suppress", "delete"]);
+    for (const state of ["ok", "warning", "suppressed", "rolledBack", "skipped"] as const) expect(actions("f7", { status: status(state), repickable: true })).not.toContain("showError");
+    // An error without a problem has nothing to show.
+    expect(actions("f7", { status: { state: "error" }, repickable: true })).not.toContain("showError");
+    expect(actions("f7")).not.toContain("showError");
+  });
+
+  it("is never off: it works while a sketch is open or a step runs, because it changes nothing", () => {
+    for (const block of [{ sketchOpen: true, commandRunning: false }, { sketchOpen: false, commandRunning: true }]) {
+      expect(editEntries(fixture(), { kind: "step", stepId: "f7" }, block, { status: status("error"), repickable: false })[0]).toMatchObject({ action: "showError", reason: null });
+    }
   });
 });
 
@@ -234,11 +262,11 @@ describe("the lines between the entries of a menu", () => {
     expect(linesOf(plain, true)).toEqual([0, 1, 4]);
   });
 
-  it("also above the repair entry that comes first, and above the rest that follows it", () => {
+  it("also above the error entry that comes first, and above the rest that follows the repair", () => {
     const repair: RepairInfo = { status: { state: "error", problem: { code: "reference_lost", message: "x" } }, repickable: true };
     const entries = entriesOf("f7", repair);
-    expect(entries[0]?.action).toBe("repick");
-    expect(linesOf(entries, true)).toEqual([0, 1, 2, 5]);
+    expect(entries.slice(0, 2).map((e) => e.action)).toEqual(["showError", "repick"]);
+    expect(linesOf(entries, true)).toEqual([0, 2, 3, 6]);
   });
 
   it("a menu of its own (the step menu of an extrusion) has no line above its first entry", () => {
@@ -362,5 +390,24 @@ describe("the rows", () => {
     expect(suppressed.filter((r) => r.kind === "body").map((r) => r.bodyId)).toEqual(["b2"]);
     expect(suppressed.find((r) => r.id === "sketch:f1")?.look).toEqual({ kind: "suppressed", own: false, origin: null });
     expect(suppressed.find((r) => r.id === "sketch:f3")).not.toHaveProperty("look");
+  });
+});
+
+describe("the grouping key", () => {
+  const key = (over: Partial<Parameters<typeof isGroupKey>[0]> = {}): Parameters<typeof isGroupKey>[0] => ({ key: "g", ctrlKey: true, metaKey: false, shiftKey: false, altKey: false, defaultPrevented: false, ...over });
+
+  it("is Ctrl + G (or Cmd + G), nothing else", () => {
+    expect(isGroupKey(key(), false)).toBe(true);
+    expect(isGroupKey(key({ key: "G" }), false)).toBe(true);
+    expect(isGroupKey(key({ ctrlKey: false, metaKey: true }), false)).toBe(true);
+    expect(isGroupKey(key({ ctrlKey: false }), false)).toBe(false);
+    expect(isGroupKey(key({ shiftKey: true }), false)).toBe(false);
+    expect(isGroupKey(key({ altKey: true }), false)).toBe(false);
+    expect(isGroupKey(key({ key: "h" }), false)).toBe(false);
+    expect(isGroupKey(key({ defaultPrevented: true }), false)).toBe(false);
+  });
+
+  it("is not Ctrl + G typed into a field (the rename field of a step, an input, a textarea or an editable element)", () => {
+    expect(isGroupKey(key(), true)).toBe(false);
   });
 });

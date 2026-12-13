@@ -39,7 +39,7 @@ const constructionPlane = {
   ready: "Die Ebene ist berechnet. Mit OK legst du sie an.",
   pending: "Die Ebene wird berechnet …",
   notBefore: "Ein gewählter Bezug entsteht erst in diesem oder einem späteren Schritt. Wähle etwas aus einem früheren Schritt.",
-  faceUnsuitable: "Diese Fläche ist weder eben noch rund um eine Achse. Wähle eine ebene Fläche als Ebene.",
+  faceUnsuitable: "Diese Fläche ist weder eben noch ein Zylinder, Kegel oder Torus. Wähle eine ebene Fläche als Ebene.",
   edgeNotStraight: "Diese Kante ist nicht gerade. Nur eine gerade Kante kann Achse sein.",
   wrongKind: "Das lässt sich für diese Ebene nicht als Bezug wählen.",
   notAPoint: "Das ist kein Punkt. Wähle eine Ecke eines Körpers oder einen Konstruktionspunkt.",

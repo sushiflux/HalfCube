@@ -7,8 +7,11 @@ import type { Translate } from "../../i18n/core.ts";
 import type { MessageKey } from "../../i18n/types.ts";
 import { markerOf, type DeleteImpact } from "../../model/timeline-edit.ts";
 
-/** What can be done to a step or a body row. "repick" is the repair of a step whose stored face or area is not found any more. */
-export type EditAction = "repick" | "rename" | "suppress" | "unsuppress" | "rollBefore" | "rollEnd" | "delete";
+/**
+ * What can be done to a step or a body row. "showError" opens the full, copyable message of a step that failed (the tooltip shows the same
+ * words but cannot be copied); "repick" is the repair of a step whose stored face or area is not found any more.
+ */
+export type EditAction = "showError" | "repick" | "rename" | "suppress" | "unsuppress" | "rollBefore" | "rollEnd" | "delete";
 
 /** Why an entry is off: the text key's last part (steps.timeline.menuReason<Reason>). */
 export type EditReason = "SketchOpen" | "StepRunning" | "MarkerHere" | "MarkerEnd";
@@ -85,7 +88,9 @@ export function lineAboveEntry(index: number, entry: Pick<EditEntry, "separatorA
 /**
  * The entries of the menu of a step or a body row. A step has all of them; a body has the rename of the body, the switch of its step and the
  * delete (the marker belongs to the timeline). "Unterdrücken" turns into "Unterdrückung aufheben" for a step that is switched off itself.
- * A step whose input is lost has "Neu wählen" first, as the repair, apart from the rest by a line (only when its kind can do it, see RepairInfo).
+ * A step that failed has "Fehler anzeigen" first (for a body row: the step that failed on the body); then, when its input is lost, "Neu wählen" as
+ * the repair (only when its kind can do it, see RepairInfo); both stand apart from the rest by a line. Showing an error needs nothing built, so it
+ * is never off.
  */
 export function editEntries(doc: HalfCubeDocument, target: EditTarget, block: EditBlock, repair?: RepairInfo): EditEntry[] {
   const feature = doc.timeline.find((f) => f.id === target.stepId);
@@ -94,9 +99,11 @@ export function editEntries(doc: HalfCubeDocument, target: EditTarget, block: Ed
   const marker = markerOf(doc);
   const entry = (action: EditAction, reason: EditReason | null, separatorAbove = false): EditEntry => ({ action, reason, destructive: action === "delete", separatorAbove });
   const out: EditEntry[] = [];
+  const failed = repair?.status?.state === "error" && repair.status.problem !== undefined;
   const repairable = repair !== undefined && repair.repickable && hasLostInput(repair.status);
+  if (failed) out.push(entry("showError", null));
   if (repairable) out.push(entry("repick", changes));
-  out.push(entry("rename", renameBlockReason(block), repairable));
+  out.push(entry("rename", renameBlockReason(block), failed || repairable));
   out.push(entry(feature.suppressed === true ? "unsuppress" : "suppress", changes, true));
   if (target.kind === "step") {
     out.push(entry("rollBefore", changes ?? (marker === target.stepId ? "MarkerHere" : null)));
@@ -169,6 +176,25 @@ export function markerKey(key: string, position: number, count: number): number 
     default:
       return null;
   }
+}
+
+/** The part of a key event the grouping key reads. */
+export interface GroupKeyEvent {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  defaultPrevented: boolean;
+}
+
+/**
+ * Whether a key event is Ctrl + G (the fixed key of grouping): not one that was handled already, not with Shift or Alt, and not one for a field the keys belong to
+ * (the rename field of a step: Ctrl + G typed there is the field's, and must neither group nor lose the focus).
+ */
+export function isGroupKey(event: GroupKeyEvent, keysBelongToTarget: boolean): boolean {
+  if (keysBelongToTarget || event.defaultPrevented) return false;
+  return (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "g";
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -1,7 +1,8 @@
 // Turns what the model layer delivers (ModelView, finished sketches) into what the 3D view draws (BodyData, SketchData). Pure
 // functions, no React, no DOM. The sketch that is open is drawn by the sketch layer, not here.
 import type { HalfCubeDocument, SketchFeature } from "../../document/types.ts";
-import type { PlaneFrame as EngineFrame, StepStatus } from "../../engine/generated/protocol.ts";
+import type { PlaneFrame as EngineFrame, ProjectedGeometry, StepStatus } from "../../engine/generated/protocol.ts";
+import { projectedCurves } from "../../model/projected-curves.ts";
 import { vertexPositions } from "../../model/body-vertices.ts";
 import type { ModelView, BodyView } from "../../model/index.ts";
 import { isOriginPlane } from "../../document/sketch-plane.ts";
@@ -44,11 +45,11 @@ export function bodyData(body: BodyView): BodyData {
 /**
  * Bodies of the committed model; previews of a running command go through the viewport's preview channel (step U3). `componentOf` names the
  * component a body belongs to, so the filter "Komponente" can select by it. `opacityOf` gives the opacity the document says (a see-through body
- * starts with it, so a view that is made later never shows it opaque for a moment).
+ * starts with it, so a view that is made later never shows it opaque for a moment). `hidden` holds the bodies whose eye is off: they are left out.
  */
-export function committedBodies(view: ModelView, componentOf?: ReadonlyMap<string, string>, opacityOf?: (bodyId: string) => number | undefined): BodyData[] {
+export function committedBodies(view: ModelView, componentOf?: ReadonlyMap<string, string>, opacityOf?: (bodyId: string) => number | undefined, hidden?: ReadonlySet<string>): BodyData[] {
   return view.bodies
-    .filter((b) => !b.preview)
+    .filter((b) => !b.preview && !hidden?.has(b.id))
     .map((b) => {
       const data = bodyData(b);
       const component = componentOf?.get(b.id);
@@ -66,12 +67,14 @@ export function viewFrameOf(frame: EngineFrame): PlaneFrame {
 /**
  * The finished sketches the view draws: the visible ones except the open sketch, each on its frame. A sketch on a body face is
  * drawn on the frame of the shown model's last rebuild and left out while it has none (its face is lost, or not rebuilt yet).
+ * withProjected: the curves the sketch's projections bring in are drawn and can be picked too (while a rib or a web is chosen: such a wall may
+ * run along one); otherwise only the sketch's own curves are there.
  */
-export function finishedSketchData(features: readonly SketchFeature[], steps: readonly StepStatus[]): SketchData[] {
+export function finishedSketchData(features: readonly SketchFeature[], steps: readonly StepStatus[], withProjected = false): SketchData[] {
   const out: SketchData[] = [];
   for (const f of features) {
     const state = sketchPlaneState(f, steps);
-    if (state.state === "resolved") out.push(featureSketchData(f, state.frame));
+    if (state.state === "resolved") out.push(featureSketchData(f, state.frame, withProjected ? steps.find((s) => s.featureId === f.id)?.projected : undefined));
   }
   return out;
 }
@@ -81,7 +84,7 @@ export function finishedSketchData(features: readonly SketchFeature[], steps: re
  * is known for it, so it must not claim to be under- or fully constrained. The plane is the origin plane's own frame, or for a
  * sketch on a body face the frame the engine resolved (required there).
  */
-export function featureSketchData(feature: SketchFeature, frame?: EngineFrame): SketchData {
+export function featureSketchData(feature: SketchFeature, frame?: EngineFrame, projected?: ProjectedGeometry): SketchData {
   const pos = new Map(feature.sketch.points.map((p) => [p.id, [p.x, p.y] as const]));
   const entities: SketchEntity[] = [];
   // Every point of the sketch can be picked by a dialog that asks for a point (line ends, centres of arcs and circles, the others).
@@ -141,6 +144,8 @@ export function featureSketchData(feature: SketchFeature, frame?: EngineFrame): 
       entities.push({ id: entityNumber(tx.id), kind: tx.construction ? "construction" : "bodyEdge", geometry: { type: "polyline", points } });
     }
   }
+  // What the sketch's projections bring in: drawn in the line kind "projected", numbered for the view by model/projected-curves.ts.
+  for (const c of projectedCurves(projected)) entities.push({ id: c.number, kind: "projected", geometry: c.geometry });
   let plane: PlaneFrame;
   if (frame) plane = viewFrameOf(frame);
   else if (isOriginPlane(feature.plane)) plane = originPlaneFrame(feature.plane.plane);

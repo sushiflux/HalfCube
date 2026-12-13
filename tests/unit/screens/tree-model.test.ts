@@ -244,3 +244,23 @@ describe("rowMenuOf", () => {
     expect(rowMenuOf({ id: "sketch:x", kind: "sketch", label: "x", depth: 2, hasChildren: false, expanded: false })).toBeNull();
   });
 });
+
+describe("the eye of a body row", () => {
+  const body = (id: string, visible: boolean) => ({ id, name: `Körper ${id}`, createdBy: "f2", visible });
+  const doc = {
+    ...docWith([sketch("f1")]),
+    components: [{ id: "root", name: "Teil", bodies: [body("b1", true), body("b2", false), body("b3", true)] }],
+  };
+  const rows = buildTree({ doc, steps: [], endedBodies: [{ body: "b3", step: "f1" }], expanded: new Set([...open, "folder:bodies"]), text });
+
+  it("shows whether the body is shown (the document's visible); the folder and the component have no eye", () => {
+    expect(rows.find((r) => r.id === "body:b1")?.eye).toEqual({ shown: true, covered: false });
+    expect(rows.find((r) => r.id === "body:b2")?.eye).toEqual({ shown: false, covered: false });
+    expect(rows.find((r) => r.id === "folder:bodies")?.eye).toBeUndefined();
+    expect(rows.find((r) => r.id === "component:root")?.eye).toBeUndefined();
+  });
+
+  it("leaves a body that a step used up without an eye: it is not in the model any more", () => {
+    expect(rows.find((r) => r.id === "body:b3")?.eye).toBeUndefined();
+  });
+});

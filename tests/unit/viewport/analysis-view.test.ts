@@ -121,6 +121,68 @@ describe("the colours of an analysis", () => {
   });
 });
 
+describe("a body the view does not have", () => {
+  /** What is drawn of the analyses: the meshes and line groups that are visible all the way up to the view's group. */
+  const shownMeshes = (view: AnalysisView): number => {
+    let n = 0;
+    const walk = (o: THREE.Object3D): void => {
+      if (!o.visible) return;
+      if ((o as THREE.Mesh).isMesh) n++;
+      o.children.forEach(walk);
+    };
+    walk(view.group);
+    walk(view.cutGroup);
+    return n;
+  };
+  const surfacesAndCombs = (): AnalysisContent => ({
+    surfaces: ["a", "b"].map((id) => surface(id, looks[0]!)),
+    combs: [{ key: "comb:a", bodyId: "a", teeth: line, envelope: null }, { key: "comb:b", bodyId: "b", teeth: line, envelope: null }, { key: "comb:sketch", teeth: line, envelope: null }],
+  });
+
+  it("gets nothing drawn on it: its surface and its comb stay out, what lies on no body (a comb on a sketch) stays", () => {
+    const { state, host } = testHost({ bodies: [meshBody("a"), meshBody("b")] });
+    const view = new AnalysisView(host);
+    view.set(surfacesAndCombs());
+    view.refreshDepthSlots();
+    const all = shownMeshes(view);
+    // The eye of b goes off: the view has no b any more, the content for it is still there (the answer of the engine has not changed).
+    state.bodies = [meshBody("a")];
+    view.refreshDepthSlots();
+    const without = shownMeshes(view);
+    expect(without).toBeLessThan(all);
+    // The same as a view that never had b or anything for it.
+    const alone = new AnalysisView(testHost({ bodies: [meshBody("a")] }).host);
+    alone.set({ surfaces: [surface("a", looks[0]!)], combs: [{ key: "comb:a", bodyId: "a", teeth: line, envelope: null }, { key: "comb:sketch", teeth: line, envelope: null }] });
+    alone.refreshDepthSlots();
+    expect(without).toBe(shownMeshes(alone));
+    alone.dispose();
+    expect(view.info().surfaces).toBe(2);
+    // The content is replaced while b is out: the new surface for it is not drawn either.
+    view.set(surfacesAndCombs());
+    view.setSurfacesVisible(true);
+    expect(shownMeshes(view)).toBe(without);
+    // b comes back: it is drawn again, with nothing made again.
+    state.bodies = [meshBody("a"), meshBody("b")];
+    view.refreshDepthSlots();
+    expect(shownMeshes(view)).toBe(all);
+    view.dispose();
+  });
+
+  it("keeps the faces switched off when they are, also when the body comes back", () => {
+    const { state, host } = testHost({ bodies: [meshBody("a")] });
+    const view = new AnalysisView(host);
+    view.set(surfacesAndCombs());
+    view.setSurfacesVisible(false);
+    state.bodies = [meshBody("a"), meshBody("b")];
+    view.refreshDepthSlots();
+    const surfaces: THREE.Mesh[] = [];
+    view.group.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).geometry.getAttribute("normal")) surfaces.push(o as THREE.Mesh); });
+    expect(surfaces.length).toBeGreaterThan(0);
+    expect(surfaces.every((m) => !m.visible)).toBe(true);
+    view.dispose();
+  });
+});
+
 describe("another monitor", () => {
   it("gives the lines of the triangles the width of its pixels with the next frame", () => {
     const { state, host } = testHost({ bodies: [meshBody("a")], pixelRatio: 1 });

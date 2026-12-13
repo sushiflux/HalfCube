@@ -6,6 +6,7 @@
 // the model is asked once more before the sketch opens (ModelSync.waitPlaneSteps). That happens before the sketch holds the rebuilds
 // back: while a sketch is open, nothing sends a model.sync.
 import { AnalysisService } from "./analysis-service.ts";
+import { MaxValueService } from "./max-value.ts";
 import { createCommands } from "../commands/index.ts";
 import type { DisplayAccuracySource } from "./display-accuracy.ts";
 import type { CommandRegistry } from "../commands/registry.ts";
@@ -61,6 +62,8 @@ export class HalfCubeModelImpl implements HalfCubeModel {
   readonly meshes: ModelMeshes;
   /** Asks the engine for the meshes and comb samples of the analysis displays. */
   readonly analysis: AnalysisService;
+  /** Asks the engine for the largest value of a step's number while its dialog is open (model.maxValue). */
+  readonly maxValues: MaxValueService;
   private readonly link: EngineLink;
   private readonly opts: HalfCubeModelOptions;
   private commandRegistry: CommandRegistry | null = null;
@@ -79,6 +82,7 @@ export class HalfCubeModelImpl implements HalfCubeModel {
       ...(options.clock ? { clock: options.clock } : {}),
       ...(options.displayAccuracy ? { displayAccuracy: options.displayAccuracy } : {}),
     });
+    this.maxValues = new MaxValueService(link, { document: () => this.sync.shownDocument(), accuracy: () => this.sync.displayAccuracy }, options.clock);
   }
 
   /**
@@ -190,6 +194,7 @@ export class HalfCubeModelImpl implements HalfCubeModel {
 
   dispose(): void {
     this.commandRegistry?.dispose();
+    this.maxValues.dispose();
     this.sync.dispose();
     this.meshes.dispose();
   }

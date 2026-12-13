@@ -92,6 +92,9 @@ private:
     std::chrono::steady_clock::time_point runningSince_;  // when it started
     std::chrono::steady_clock::time_point cancelledAt_;   // when a cancel for it arrived (valid while cancelTarget_ names it)
     std::atomic<std::int64_t> cancelTarget_{0};
+    // How many commands wait in queue_ (kept with it under m_, read without the lock): work that gives way to every newer command
+    // (model.maxValue) stops as soon as one waits.
+    std::atomic<std::size_t> queued_{0};
     std::atomic<bool> stop_{false};
     std::atomic<bool> hello_{false};
 

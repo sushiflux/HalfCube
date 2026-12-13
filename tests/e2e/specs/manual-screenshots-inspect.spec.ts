@@ -126,8 +126,14 @@ test.describe("manual figures: inspect", () => {
           await openDocument(sectionScene(), 3);
           await look(page, [10, 0, 15], [0.5, -0.8, 0.45], 190);
           await addSection(page);
+          // The pointer on the hollow arrow (towards the hidden side): the value stands at its tip, and the arrow in use is the heavier one.
+          const middle = await clientOf(page, [10, 0, 20]), front = await clientOf(page, [10, -5, 20]);
+          const length = Math.hypot(front.x - middle.x, front.y - middle.y);
+          await page.mouse.move(middle.x + ((front.x - middle.x) / length) * 70, middle.y + ((front.y - middle.y) / length) * 70, { steps: 3 });
+          await expect(page.getByTestId("section-value")).toBeVisible();
+          // Not shootView: it takes the pointer away, and with it the value.
           await restImageDone(page);
-          await shootView("analyse-schnitt");
+          save("analyse-schnitt", await capture(cdp, await viewBox()));
         });
 
         // Chapter 13.7: find overlap, a pair chosen in the list, hatched in the view.

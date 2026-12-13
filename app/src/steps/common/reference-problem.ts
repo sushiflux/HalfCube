@@ -7,12 +7,17 @@
 // An earlier step that ended a body (body_ended: a remove took it out, or a combine used it up as a tool) takes away everything that stands on that
 // body: the objects chosen as bodies and the faces, edges and points on it. Those fields are lost as well, and the engine names the body and the step
 // that ended it (refs: the body, then the step) rather than a field, so the field is found by the body it stands on.
-// The engine's reasons for "unsuitable" live only in its English message text; the dialogs read the code and the fields of the problem,
-// never that text, so their words say what the reference must be rather than claim a reason the fields do not prove.
+// The engine names the cause of an "unsuitable" in the problem's `reason` (protocol Problem.reason, model/problem-variants.ts REFERENCE_REASONS) where it
+// knows one: an axis turned out of the plane, a path with a gap or a branch, curves that make no wall. A dialog says that reason's sentence
+// (unsuitableWords); for a cause the engine does not name it says its own general words about what the reference must be. The dialogs never read the
+// English message text.
 import { geomRefBodies, geomRefNeeds } from "../../document/kinds/geom-ref.ts";
 import { creatorLookup } from "../../document/kinds/refs.ts";
 import type { GeomRef, HalfCubeDocument } from "../../document/types.ts";
 import type { Problem } from "../../engine/generated/protocol.ts";
+import type { Translate } from "../../i18n/core.ts";
+import { problemText, type TextFormat } from "../../model/index.ts";
+import { referenceReasonOf, REFERENCE_REASONS } from "../../model/problem-variants.ts";
 
 export type ReferenceProblem = "lost" | "ambiguous" | "unsuitable";
 
@@ -74,4 +79,18 @@ export function namesReferenceSteps(problem: Pick<Problem, "code" | "refs"> | nu
   const creatorOf = creatorLookup(doc.components);
   const steps = new Set(refs.flatMap((ref) => (ref ? geomRefNeeds(ref, creatorOf) : [])).filter((s): s is string => s !== undefined));
   return (problem.refs ?? []).some((r) => steps.has(r));
+}
+
+/**
+ * The words of a reference that is there but does not fit, from the reason the engine named; `fallback` (the dialog's own general words) when the
+ * problem names none or a cause this version does not know. Only a reference_unsuitable is worded here.
+ */
+export function unsuitableWords(t: Translate, problem: Problem | null, fallback: string, format: TextFormat = {}): string {
+  if (problem === null || referenceReasonOf(problem) === null) return fallback;
+  return problemText(t, problem, (id) => id, format);
+}
+
+/** Every sentence unsuitableWords can say, for the room a message line keeps (FeatureDialog `messageReserve`); the number of an angle is a stand-in. */
+export function unsuitableReserve(t: Translate, only: readonly (typeof REFERENCE_REASONS)[number][] = REFERENCE_REASONS): string[] {
+  return only.map((reason) => t(`model.problem.reference_unsuitable_${reason}`, { angle: "90" }));
 }

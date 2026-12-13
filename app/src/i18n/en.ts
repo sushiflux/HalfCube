@@ -1711,6 +1711,29 @@ export const en: CoreMessages = {
       none: "There is no body yet that this could be applied to.",
       invalidNone: "Choose at least one body.",
     },
+    // The rows under a value field that say how far the value can go (feature-dialog/LimitField.tsx, steps/common/max-value-texts.ts).
+    limit: {
+      computing: "Computing the maximum …",
+      open: "max. not known yet",
+      unknown: "max. not determined",
+      timeLimit: "time limit reached",
+      none: "no value builds the step",
+      unbounded: "No maximum up to {bound}",
+      max: "max. {value}",
+      min: "min. {value}",
+      maxTip: "Sets the largest value the geometry allows ({value}), rounded down to the display precision, never up.",
+      minTip: "Sets the smallest value the geometry allows ({value}), rounded to the display precision, never beyond it.",
+      edge: "Edge {n} limits",
+      face: "Face {n} limits",
+      anyEdge: "an edge limits",
+      anyFace: "a face limits",
+      markHere: "the limit is here",
+      markOver: "this is where it fails",
+      tooLarge: "Too large: {value}, at most {max} possible.",
+      tooSmall: "Too small: {value}, at least {min} possible.",
+      inSet: "Set {n}: {text}",
+      slider: "Set {name} with the slider",
+    },
     sets: {
       add: "Add another set",
       remove: "Remove set",
@@ -1746,7 +1769,7 @@ export const en: CoreMessages = {
       upstream_failed: "This step builds on a step that failed ({refs}).",
       face_not_found:
         "The chosen face no longer exists on the body at this point of the timeline because an earlier step changed it. Choose the face again: for a sketch with “Choose sketch plane again”, for an extrusion in the step itself.",
-      face_not_planar: "The chosen face is not flat. Sketches and extrusions only work on flat faces.",
+      face_not_planar: "The chosen face is not flat. This step needs a flat face, for example for a sketch, an extrusion or a mirror plane. Choose a flat face.",
       sketch_plane_turned: "The face of the sketch has turned so far that its axes were aligned again. Choose the sketch plane again to keep this alignment.",
       projected_lost: "Constraints or dimensions refer to edges of the face that no longer exist. They are left out ({refs}).",
       projected_too_many:
@@ -1792,7 +1815,7 @@ export const en: CoreMessages = {
       rib_no_contact:
         "The rib or web does not meet the body anywhere and cannot be joined to it ({refs}). Extend the curve to the body.",
       emboss_outside_face:
-        "A profile lies entirely outside the chosen faces, seen along the emboss direction ({refs}). Move the profile or choose other faces.",
+        "A sketch area lies entirely outside the chosen body faces, seen along the emboss direction ({refs}). Move the sketch area or choose other body faces.",
       pattern_overlap_none:
         "The copy at the place ({refs}) touches neither the target body nor a copy before it. Reduce the spacing of the copies.",
       // The pattern step.
@@ -1923,6 +1946,7 @@ export const en: CoreMessages = {
     body: {
       rename: "Rename body",
       setTransparency: "Change the transparency of a body",
+      setVisible: "Show or hide body",
     },
     document: {
       new: "New document",
@@ -2022,9 +2046,13 @@ export const en: CoreMessages = {
     },
     timeline: {
       delete: "Delete step",
+      group: "Group steps",
+      move: "Move step",
       rename: "Rename step",
+      renameGroup: "Rename group",
       rollTo: "Roll back the timeline",
       setSuppressed: "Suppress or unsuppress step",
+      ungroup: "Ungroup",
     },
     view: {
       add: "Add view",

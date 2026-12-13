@@ -110,7 +110,9 @@ const ROUND_CURVE: readonly CurveList[] = ["circles", "arcs", "ellipses", "ellip
 /**
  * An id of a sketch's fixed references (@origin, @axisU, @axisV) or of its projected geometry (@edge:, @vertex:, @center:). The engine works
  * these out at every rebuild; they are in none of the sketch's own lists, and a step refers only to those (engine/src/features/geom_ref.cpp
- * checkGeomRef refuses anything else with bad_document, which stops the whole rebuild). So a step never names one.
+ * checkGeomRef refuses anything else with bad_document, which stops the whole rebuild). So a step never names one, except where it is told to
+ * (allowProjected: the curves of a rib or a web, which the engine reads from the solved sketch; it answers reference_unsuitable with the reason
+ * projected_curve_gone for one the sketch no longer projects).
  */
 const isFixedReference = (id: string): boolean => id.startsWith("@");
 
@@ -123,7 +125,7 @@ const sketchHas = (sketch: SketchData, lists: readonly CurveList[], id: string):
  * What is wrong with a reference in the document, one text per problem: a kind that can never serve the field, a construction step,
  * sketch or body that does not come earlier, a sketch element that is not there. `at` names the field ("document.timeline[4].axis").
  */
-export function geomRefProblems(ref: GeomRef, want: GeomWant, at: string, step: string, check: StepCheck): string[] {
+export function geomRefProblems(ref: GeomRef, want: GeomWant, at: string, step: string, check: StepCheck, allowProjected = false): string[] {
   const where = `${at} (${step})`;
   if (!geomRefFits(ref, want)) {
     return [`${where} is ${KIND_WORD[ref.kind]}, which is never ${WANT_WORD[want]}; this field needs ${WANT_WORD[want]}.`];
@@ -164,6 +166,7 @@ export function geomRefProblems(ref: GeomRef, want: GeomWant, at: string, step: 
     case "sketchCurve": {
       const sketch = sketchOf(ref.sketch);
       if (!sketch) break;
+      if (allowProjected && want === "curve" && isFixedReference(ref.curve)) break;
       if (isFixedReference(ref.curve)) {
         out.push(fixedReferenceText(where, ref.curve, ref.sketch, want === "point" ? "a circle, arc, ellipse or ellipse arc of the sketch itself (its centre) or a corner of a body" : `a ${want === "axis" ? "line" : "curve"} of the sketch itself or an edge of a body`));
         break;

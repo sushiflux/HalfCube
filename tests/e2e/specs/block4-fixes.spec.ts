@@ -14,10 +14,11 @@ type Words = Record<Lang, string>;
 const REFERENCE_LOST: Words = { en: "Reference lost", de: "Bezug verloren" };
 const REPICK: Words = { en: "Choose again", de: "Neu wählen" };
 const AXIS_LOST: Words = { en: "The chosen axis is no longer in the model. Choose the axis again.", de: "Die gewählte Achse gibt es im Modell nicht mehr. Wähle die Achse neu." };
-const AXIS_NOT_IN_PLANE: Words = {
-  en: "The axis must lie in the plane of the areas. Choose a line of the sketch or a straight edge or axis in that plane.",
-  de: "Die Achse muss in der Ebene der Flächen liegen. Wähle eine Linie der Skizze oder eine gerade Kante oder Achse in dieser Ebene.",
-};
+/** An axis turned out of the plane of the areas (reason revolve_axis_tilted); an axis beside the plane and parallel to it is fine since 3.1. */
+const AXIS_TILTED = (angle: string): Words => ({
+  en: `The axis is turned ${angle}° out of the plane of the areas. An axis of revolution lies in that plane or runs parallel to it. Choose another axis.`,
+  de: `Die Achse ist um ${angle}° aus der Ebene der Flächen herausgedreht. Eine Drehachse liegt in dieser Ebene oder verläuft parallel zu ihr. Wähle eine andere Achse.`,
+});
 const DIRECTION_LOST: Words = { en: "The chosen direction no longer exists. Choose it again.", de: "Die gewählte Richtung gibt es nicht mehr. Wähle sie neu." };
 const OBJECTS_LOST: Words = {
   en: "A chosen object does not exist at this point of the timeline because its step failed. Choose the objects again.",
@@ -93,7 +94,7 @@ test.describe("a lost axis of a revolution, and an axis that does not fit", () =
       expect(await dialogLayout(page, "revolve-panel", /^revolve-axis/)).toEqual(lostLayout);
     });
 
-    test(`an axis across the plane of the areas, and one beside it, get their own sentence once and the field stays as it is (${lang})`, async ({ app }) => {
+    test(`an axis across the plane of the areas gets its own sentence once, one beside it is accepted, and the field stays as it is (${lang})`, async ({ app }) => {
       test.setTimeout(150_000);
       await revolveDocument(await openMain(app, lang));
       const lostPage = await withAxis(app, lang, (feature, body) => ({ kind: "bodyEdge", edge: { body, edge: `${feature}:edge:gone` } }));
@@ -101,26 +102,34 @@ test.describe("a lost axis of a revolution, and an axis that does not fit", () =
       await expect(lostPage.getByTestId("revolve-hint")).toHaveText(AXIS_LOST[lang]);
       const reference = await dialogLayout(lostPage, "revolve-panel", /^revolve-axis/);
 
-      const cases: { name: string; axis: EdgeOf }[] = [
-        // The Z axis stands across the plane of the areas (the XY plane).
-        { name: "across", axis: () => ({ kind: "originAxis", axis: "z" }) },
-        // The top front edge of the box is parallel to that plane, 10 mm above it.
-        { name: "beside", axis: (feature, body) => ({ kind: "bodyEdge", edge: { body, edge: `${feature}:edge:top-front` } }) },
+      const cases: { name: string; axis: EdgeOf; fits: boolean }[] = [
+        // The Z axis stands across the plane of the areas (the XY plane): turned 90 degrees out of it.
+        { name: "across", axis: () => ({ kind: "originAxis", axis: "z" }), fits: false },
+        // The top front edge of the box is parallel to that plane, 10 mm above it: an axis of revolution beside the plane is allowed.
+        { name: "beside", axis: (feature, body) => ({ kind: "bodyEdge", edge: { body, edge: `${feature}:edge:top-front` } }), fits: true },
       ];
       for (const c of cases) {
         const page = await withAxis(app, lang, c.axis);
         await openStep(page, "revolve", "revolve");
         const hint = page.getByTestId("revolve-hint");
-        await expect(hint, c.name).toHaveText(AXIS_NOT_IN_PLANE[lang], { timeout: 30_000 });
-        await expect(hint, c.name).toHaveAttribute("data-invalid", "true");
+        const axis = page.getByTestId("revolve-axis");
+        if (c.fits) {
+          // Nothing to say: the axis is chosen, the line is the dialog's own hint (no problem), the step can be confirmed.
+          await expect(axis, c.name).toHaveAttribute("data-chosen", "true", { timeout: 30_000 });
+          await expect(page.getByTestId("revolve-ok"), c.name).toBeEnabled({ timeout: 30_000 });
+          await expect(hint, c.name).not.toHaveAttribute("data-invalid", "true");
+          expect(await page.getByTestId("revolve-panel").innerText(), c.name).not.toMatch(/out of the plane|aus der Ebene/);
+        } else {
+          await expect(hint, c.name).toHaveText(AXIS_TILTED("90")[lang], { timeout: 30_000 });
+          await expect(hint, c.name).toHaveAttribute("data-invalid", "true");
+          expect(occurrences(await page.getByTestId("revolve-panel").innerText(), AXIS_TILTED("90")[lang]), c.name).toBe(1);
+        }
         // Not "lost": the line is not the lost line and the field keeps its normal look.
         await expect(hint, c.name).not.toHaveAttribute("data-source", "lost");
-        const axis = page.getByTestId("revolve-axis");
         await expect(axis, c.name).not.toHaveAttribute("data-lost", "true");
         await expect(axis, c.name).toHaveAttribute("data-chosen", "true");
         await expect(axis, c.name).not.toContainText(REFERENCE_LOST[lang]);
         await expect(page.getByTestId("revolve-axis-repick"), c.name).toHaveCount(0);
-        expect(occurrences(await page.getByTestId("revolve-panel").innerText(), AXIS_NOT_IN_PLANE[lang]), c.name).toBe(1);
         expect(await dialogLayout(page, "revolve-panel", /^revolve-axis/), `${c.name}: nothing moves against the lost state`).toEqual(reference);
       }
     });

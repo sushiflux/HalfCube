@@ -411,7 +411,7 @@ for (const renderer of renderers) {
       await openScene(app, await page.context().newCDPSession(page), twoComponents(), 6, { renderer });
       await page.getByTestId("tool-analysis").click();
       await page.getByTestId("analysis-new-section").click();
-      await expect(page.getByTestId("section-value")).toBeVisible();
+      await expect(page.getByTestId("section-layer")).toHaveAttribute("data-placed", "true");
       const entry = () => page.evaluate(() => (window as unknown as Hooks).__halfcube.model.document.getSnapshot().analyses!.find((a) => a.kind === "section")!);
       const { id } = await entry();
       await command(page, "analysis.setTarget", { id, target: all });

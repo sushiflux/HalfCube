@@ -2,7 +2,8 @@
 // engine works them out at every rebuild, they are in none of the sketch's own lists, and the engine refuses a step naming one with
 // bad_document for the whole rebuild (engine/src/features/geom_ref.cpp checkGeomRef, sketch curve and sketch point). The document check
 // names each such reference with a text of its own, every pick of the 3D view turns only the sketch's own curves into references, and a
-// command that names one is refused before anything changes.
+// command that names one is refused before anything changes. The one exception is the curves of a rib and a web: the engine reads them from
+// the solved sketch, so a curve a sketch projects is a curve for them (and the rebuild says projected_curve_gone when it is no longer there).
 import { describe, expect, it } from "vitest";
 import type { Feature, GeomRef, HalfCubeDocument, SketchFeature } from "../../../app/src/document/types.ts";
 import { stepProblems } from "../../../app/src/document/step-problems.ts";
@@ -35,9 +36,9 @@ const ROUND = "a circle, arc, ellipse or ellipse arc of the sketch itself (its c
 const POINT = "a point of the sketch itself or a corner of a body";
 
 describe("the document check", () => {
-  it("names a projected curve in every field that takes a curve: the curves of a rib and a web, the path of a sweep, a pipe and a pattern, the guides of a loft", () => {
-    expect(problemsWith("rib", { curves: [edge] })).toEqual([text("curves[0]", "@edge:b1/f2:end:l1", CURVE)]);
-    expect(problemsWith("web", { curves: [own, edge] })).toEqual([text("curves[1]", "@edge:b1/f2:end:l1", CURVE)]);
+  it("takes a projected curve for a curve of a rib and a web, and still names it in every other field that takes a curve: the path of a sweep, a pipe and a pattern, the guides of a loft", () => {
+    expect(problemsWith("rib", { curves: [edge] })).toEqual([]);
+    expect(problemsWith("web", { curves: [own, edge] })).toEqual([]);
     expect(problemsWith("sweep", { path: [edge] })).toEqual([text("path[0]", "@edge:b1/f2:end:l1", CURVE)]);
     expect(problemsWith("pipe", { path: [own, edge] })).toEqual([text("path[1]", "@edge:b1/f2:end:l1", CURVE)]);
     expect(problemsWith("pattern", { layout: "path", path: [edge] })).toContain(text("path[0]", "@edge:b1/f2:end:l1", CURVE));
@@ -58,6 +59,11 @@ describe("the document check", () => {
       text("definition.point1", "@vertex:b1/f2:end:p1", POINT),
     ]);
     expect(problemsWith("loft", { sections: [{ profile: { sketch: "f1", region: "l1,l2,l3,l4" } }, { point: vertex }] })).toEqual([text("sections[1].point", "@vertex:b1/f2:end:p1", POINT)]);
+  });
+
+  it("takes a projected curve for a wall only as a curve, never as a point or an axis, and only of a sketch that comes earlier", () => {
+    expect(problemsWith("rib", { curves: [{ ...edge, sketch: "f99" }] })[0]).toContain(`refers to "f99", which is no sketch earlier in the timeline`);
+    expect(problemsWith("rib", { curves: [vertex] })[0]).toContain("a sketch point, which is never a curve");
   });
 
   it("keeps the own curves and points of the sketch, and the other texts for an id the sketch does not have", () => {
@@ -88,10 +94,19 @@ describe("the picks of the 3D view", () => {
 });
 
 describe("the commands", () => {
-  it("refuse a projected curve before anything changes", async () => {
+  it("take a projected curve for a rib and a web: the step is made, the engine says at the rebuild whether the sketch projects it", async () => {
+    for (const id of ["rib.create", "web.create"]) {
+      const { commands, store } = setup();
+      store.commit(faceJoinDocument());
+      const r = await commands.run(id, { sketch: "f1", curves: ["@edge:b1/f2:end:l1"], body: "b1" });
+      expect(r).toMatchObject({ ok: true });
+      const made = store.getSnapshot().timeline.find((f) => f.type === id.slice(0, 3));
+      expect(made).toMatchObject({ curves: [{ kind: "sketchCurve", sketch: "f1", curve: "@edge:b1/f2:end:l1" }] });
+    }
+  });
+
+  it("refuse a projected curve before anything changes where only own curves are read", async () => {
     const calls: [string, Record<string, unknown>, string][] = [
-      ["rib.create", { sketch: "f1", curves: ["@edge:b1/f2:end:l1"], body: "b1" }, "curves[0]"],
-      ["web.create", { sketch: "f1", curves: ["@edge:b1/f2:end:l1"], body: "b1" }, "curves[0]"],
       ["sweep.create", { profiles: [{ sketch: "f1", region: "l1,l2,l3,l4" }], path: [edge] }, "path[0]"],
       ["revolve.create", { profiles: [{ sketch: "f1", region: "l1,l2,l3,l4" }], axis: edge }, "axis"],
     ];

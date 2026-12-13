@@ -19,7 +19,7 @@ import { FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, t
 import { stepGeomWords } from "../common/geom-words.ts";
 import { chainOf, chainTexts } from "../common/chain-pick.ts";
 import { endedBodyReserve, endedBodyWords } from "../common/ended-body.ts";
-import { bodiesOfRefs, failedProblem, referenceProblemOf } from "../common/reference-problem.ts";
+import { bodiesOfRefs, failedProblem, referenceProblemOf, unsuitableReserve, unsuitableWords } from "../common/reference-problem.ts";
 import type { PipeCommand, PipeFailure, PipeState } from "./pipe-command.ts";
 import type { PipeInvalid } from "./pipe-editor.ts";
 import { PIPE_SECTIONS, type PipeFieldId, type PipeSection } from "./pipe-form.ts";
@@ -88,6 +88,7 @@ export function messageReserve(t: Translate, decimalComma: boolean): string[] {
     t("steps.pipe.hint"),
     t("steps.pipe.hintHollow"),
     t("steps.pipe.pathUnsuitable"),
+    ...unsuitableReserve(t, ["chain_empty", "chain_gap", "chain_branch", "chain_curve_twice", "chain_closed_with_others", "chain_join_failed", "curve_no_length"]),
     ...namedTexts(t, "steps.pipe.errorZero", names),
     ...namedTexts(t, "steps.pipe.errorPositive", names),
     t("steps.pipe.wallLimit", { max: decimalComma ? "1000,25" : "1000.25", unit: "mm" }),
@@ -151,7 +152,7 @@ export function PipePanel({ command, state, doc }: PipePanelProps) {
   const pathProblem = referenceProblemOf(failedProblem(failure), undefined, bodiesOfRefs(form.path));
   const pathLost = pathProblem === "lost" || pathProblem === "ambiguous";
   // A path that is there but makes no chain the section can follow is said once, in the message line; its field stays as it is.
-  const pathMisfit = pathProblem === "unsuitable" ? t("steps.pipe.pathUnsuitable") : null;
+  const pathMisfit = pathProblem === "unsuitable" ? unsuitableWords(t, failedProblem(failure), t("steps.pipe.pathUnsuitable")) : null;
   const message: DialogMessage = {
     // A lost path is said once, at its field.
     text: errorText ?? why ?? pathMisfit ?? (form.hollow ? t("steps.pipe.hintHollow") : t("steps.pipe.hint")),

@@ -5,6 +5,7 @@ import { settingsStore } from "../prefs/settings-runtime.ts";
 import { defineAnalysisCommands } from "./builtin-analysis.ts";
 import { defineAppearanceCommands } from "./builtin-appearance.ts";
 import { defineBodyCommands } from "./builtin-body.ts";
+import { defineBrokenReferenceCommands } from "./builtin-broken-references.ts";
 import { defineClipboardCommands } from "./builtin-clipboard.ts";
 import { defineConstructionCommands } from "./builtin-construction.ts";
 import { defineDocumentCommands } from "./builtin-document.ts";
@@ -13,6 +14,7 @@ import { defineMaterialCommands } from "./builtin-material.ts";
 import { defineOriginCommands } from "./builtin-origin.ts";
 import { defineParameterTableCommands } from "./builtin-parameter-table.ts";
 import { defineParameterCommands } from "./builtin-parameters.ts";
+import { defineSelectionSetCommands } from "./builtin-selection-set.ts";
 import { defineTimelineCommands } from "./builtin-timeline.ts";
 import { defineViewCommands } from "./builtin-view.ts";
 import { allSteps } from "../steps/registry.ts";
@@ -27,6 +29,7 @@ export function createCommands(model: HalfCubeModel): CommandRegistry {
   const registry = new CommandRegistry({ model, store: model.document, workspace });
   defineDocumentCommands(registry);
   defineParameterCommands(registry);
+  defineBrokenReferenceCommands(registry);
   defineParameterTableCommands(registry);
   defineExportCommands(registry);
   // The commands of every step kind (steps/<kind>/), found through the step register.
@@ -36,6 +39,7 @@ export function createCommands(model: HalfCubeModel): CommandRegistry {
   defineOriginCommands(registry);
   defineConstructionCommands(registry);
   defineBodyCommands(registry);
+  defineSelectionSetCommands(registry);
   defineMaterialCommands(registry);
   defineAppearanceCommands(registry);
   defineClipboardCommands(registry);
@@ -58,6 +62,6 @@ export type {
   Unavailable,
 } from "./registry.ts";
 export { CommandWorkspace } from "./workspace.ts";
-export type { CameraService, FileService, WorkspaceState } from "./workspace.ts";
+export type { CameraService, FileService, IsolationTarget, ViewStateService, WorkspaceState } from "./workspace.ts";
 export * as param from "./params.ts";
 export type { Infer, JsonSchema, JsonValue, ObjectOf, Param, ParamIssue, ParseEnv, QuantityInput, QuantityUnit } from "./params.ts";

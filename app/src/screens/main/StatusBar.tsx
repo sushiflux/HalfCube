@@ -14,6 +14,7 @@ import { useT } from "../../i18n/runtime.ts";
 import { useCopy } from "../../ui/clipboard.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
+import { Tip } from "../../ui/Tip.tsx";
 import { currentVersion } from "../../version.ts";
 import type { StatusMessage } from "./use-view-keys.ts";
 
@@ -32,6 +33,9 @@ export interface StatusBarProps {
   onHoldMessage?: (held: boolean) => void;
   problemCount: number;
   onProblems: () => void;
+  /** How many steps have a lost or ambiguous reference: the button "N defekte Bezüge" opens their list (only shown above 0). */
+  brokenCount: number;
+  onBroken: () => void;
   /** The document unit as the interface says it ("mm", "Zoll"). */
   unit: string;
 }
@@ -67,7 +71,7 @@ function CopyLine({ text }: { text: string }) {
   );
 }
 
-export function StatusBar({ view, selection, selectNote, editing, message, onHoldMessage, problemCount, onProblems, unit }: StatusBarProps) {
+export function StatusBar({ view, selection, selectNote, editing, message, onHoldMessage, problemCount, onProblems, brokenCount, onBroken, unit }: StatusBarProps) {
   const t = useT();
   const open = Boolean(message?.text);
   const warning = message?.tone === "warning";
@@ -106,6 +110,16 @@ export function StatusBar({ view, selection, selectNote, editing, message, onHol
             </span>
             {problemCount === 1 ? t("main.status.problemsOne") : t("main.status.problems", { count: problemCount })}
           </button>
+        ) : null}
+        {brokenCount > 0 ? (
+          <Tip label={t("main.brokenReferences.statusTip")} fixed side="top" align="start">
+            <button type="button" onClick={onBroken} data-testid="status-broken" className="inline-flex cursor-pointer items-center gap-[5px] font-semibold text-error">
+              <span className="text-[14px]">
+                <Glyph name="linkOff" />
+              </span>
+              {brokenCount === 1 ? t("main.brokenReferences.statusOne") : t("main.brokenReferences.status", { count: brokenCount })}
+            </button>
+          </Tip>
         ) : null}
         {/* The message is laid over the whole left side (its left edge reaches the window padding), so it comes and goes without anything moving, and it is never cut: it takes
             the room it needs, and a text longer than the side wraps and grows upward over the view (the bar keeps its 22 px). The element is always there (empty and see-through

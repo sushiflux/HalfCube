@@ -1,7 +1,7 @@
 // The small parts of timeline editing that are drawn: the entries of the menu of a step or a body row, the menu of an extrusion step, the
 // field a name is typed in, and the marks of a step that is switched off or lies behind the rollback marker. What they do is decided in
 // timeline-edit-model.ts and run by use-timeline-edit.tsx; these only draw it.
-import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../../i18n/runtime.ts";
 import { cx } from "../../ui/cx.ts";
@@ -11,6 +11,7 @@ import { lineAboveEntry, type EditAction, type EditEntry, type EditReason, type 
 import { useHostWindow } from "../../ui/host-window.tsx";
 
 const ACTION_GLYPH: Record<EditAction, GlyphName> = {
+  showError: "warning",
   repick: "pointer",
   rename: "pencil",
   suppress: "eyeOff",
@@ -28,6 +29,8 @@ export function reasonText(t: ReturnType<typeof useT>, reason: EditReason): stri
 function labelOf(t: ReturnType<typeof useT>, action: EditAction, target: EditTarget): string {
   const body = target.kind === "body";
   switch (action) {
+    case "showError":
+      return t("steps.timeline.menuShowError");
     // The same words as the button of the same name in the step's dialog (one source, so the two never differ).
     case "repick":
       return t("featureDialog.repick");
@@ -108,11 +111,13 @@ export function EditEntries({ entries, target, onRun, separatorFirst = false }: 
 export interface StepMenuProps extends EditEntriesProps {
   at: { x: number; y: number };
   name: string;
+  /** Entries after the editing ones (the entry "Gruppieren"). */
+  extra?: ReactNode;
   onClose: (focusBack: boolean) => void;
 }
 
 /** The menu of a step that has no menu of its own (an extrusion): the editing entries alone, opened where the pointer is. */
-export function StepMenu({ at, name, entries, target, onRun, onClose }: StepMenuProps) {
+export function StepMenu({ at, name, entries, target, onRun, onClose, extra }: StepMenuProps) {
   const t = useT();
   return (
     <FloatingMenu anchor={at} label={t("steps.timeline.menuLabel", { name })} width={280} testId="step-menu" onClose={onClose}>
@@ -124,6 +129,7 @@ export function StepMenu({ at, name, entries, target, onRun, onClose }: StepMenu
           onRun(action);
         }}
       />
+      {extra}
     </FloatingMenu>
   );
 }

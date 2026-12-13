@@ -301,6 +301,56 @@ export interface ValueRowSpec extends FieldBase {
   testId?: string;
 }
 
+/** The slider of a `limit` row: from `min` to `max` (the largest value the geometry allows), in the unit of the field above it. */
+export interface LimitSlider {
+  value: number;
+  min: number;
+  max: number;
+  /** The step of the arrow keys and of the values the pointer lands on (one digit of the shown precision). */
+  step: number;
+  /** The accessible name of the knob ("Radius"). */
+  ariaLabel: string;
+  /** The value as words for a screen reader ("17,07 mm"). */
+  valueText: string;
+  /** Every move of the knob (pointer or keys): the field above takes the value, the preview follows. */
+  onChange: (value: number) => void;
+  /** The track waits (dashed, no knob): the end is not known yet, or not at all. */
+  disabled?: boolean;
+  /** The warning-coloured stop at the right end marks the largest possible value; absent where the end is only a sensible bound. */
+  maxStop?: boolean;
+}
+
+/** A value of a `limit` row the user can take with a click ("max. 17,07 mm"): its words, its tooltip and what the click does. */
+export interface LimitValue {
+  text: string;
+  tip: string;
+  onTake: () => void;
+  testId?: string;
+}
+
+/**
+ * The two rows under a value field that tell how far the value can go (roadmap 3.4): the slider row and the text row with "max. 17,07 mm ·
+ * Kante 3 begrenzt", both in the column of the fields (the column of the names stays empty). The rows keep the same room in every state (the
+ * maximum being computed, known, not determined), so nothing moves when the answer comes. Without `slider` only the text row is drawn (a pair of
+ * fields shares one maximum and gets no slider).
+ */
+export interface LimitFieldSpec extends FieldBase {
+  type: "limit";
+  slider?: LimitSlider;
+  /** The largest value (a button that takes it), the smallest where the value can go below zero ("min. −6,20 mm"). */
+  max?: LimitValue;
+  min?: LimitValue;
+  /** Muted words in place of the values ("Maximum wird berechnet …", "max. nicht ermittelt"). */
+  note?: string;
+  /** After the values or the note, behind a dot: the place that sets the limit ("Kante 3 begrenzt") or why there is none ("Zeitgrenze erreicht"). */
+  detail?: string;
+  /** The detail is the place that sets the limit: hovering it marks the place in the view. */
+  onDetailHover?: (hover: boolean) => void;
+  /** The detail stands out (the place is marked in the view right now). */
+  detailHot?: boolean;
+  testId?: string;
+}
+
 /** A check box with its text, in its own row. */
 export interface CheckFieldSpec extends FieldBase {
   type: "check";
@@ -400,7 +450,7 @@ export interface SetsFieldSpec extends FieldBase {
 /** The fields a set may hold: every kind of field but a list of sets. */
 export type SetRowSpec = Exclude<FieldSpec, SetsFieldSpec>;
 
-export type FieldSpec = SetsFieldSpec | NumberFieldSpec | PairFieldSpec | ColumnsSpec | HeadingSpec | TextFieldSpec | PickFieldSpec | ChoiceFieldSpec | SelectFieldSpec | BrowseFieldSpec | ValueRowSpec | CheckFieldSpec | OperationFieldSpec | TargetsFieldSpec;
+export type FieldSpec = SetsFieldSpec | LimitFieldSpec | NumberFieldSpec | PairFieldSpec | ColumnsSpec | HeadingSpec | TextFieldSpec | PickFieldSpec | ChoiceFieldSpec | SelectFieldSpec | BrowseFieldSpec | ValueRowSpec | CheckFieldSpec | OperationFieldSpec | TargetsFieldSpec;
 
 /** The message of the dialog: it has two lines of room from the start, so a hint, a problem or nothing never moves a row. */
 export interface DialogMessage {

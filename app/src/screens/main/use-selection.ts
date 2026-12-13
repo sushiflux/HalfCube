@@ -82,12 +82,17 @@ export interface UseSelectionOptions {
   enabled: boolean;
   /** Changes whenever the bodies or sketches of the view are replaced, so the selection can follow what vanished. */
   content: unknown;
+  /**
+   * What Esc does before it clears the selection: asked when nothing else owns the key (no drag, no field, no dialog or menu). It answers true when it used the key
+   * (the isolation was ended), then the selection stays.
+   */
+  onEscape?: () => boolean;
 }
 
 /** A pending live evaluation is skipped when the last one was slow: it waits twice as long as it took. */
 const SLOW_FACTOR = 2;
 
-export function useSelection({ viewport, enabled, content }: UseSelectionOptions): SelectionApi {
+export function useSelection({ viewport, enabled, content, onEscape }: UseSelectionOptions): SelectionApi {
   const [tool, setToolState] = useState<SelectTool>("window");
   const [filter, setFilter] = useState<SelectFilter>(ALL_SELECT_FILTERS);
   const [through, setThroughState] = useState(false);
@@ -104,6 +109,10 @@ export function useSelection({ viewport, enabled, content }: UseSelectionOptions
   const brushRef = useRef(brush);
   const dragRef = useRef<{ view: RegionDragView; before: readonly EntityRef[] } | null>(null);
   const selectionRef = useRef<readonly EntityRef[]>([]);
+  const escapeRef = useRef(onEscape);
+  useEffect(() => {
+    escapeRef.current = onEscape;
+  });
   useEffect(() => {
     toolRef.current = tool;
     brushRef.current = brush;
@@ -293,6 +302,9 @@ export function useSelection({ viewport, enabled, content }: UseSelectionOptions
         if (dragRef.current) {
           event.preventDefault();
           viewport.cancelRegionDrag();
+        } else if (!keysBelongToTarget(event.target) && escapeRef.current?.()) {
+          // The isolation was ended by this Esc; the selection stays for the next one.
+          event.preventDefault();
         } else if (viewport.getSelection().length > 0 && !keysBelongToTarget(event.target)) {
           event.preventDefault();
           commit([]);

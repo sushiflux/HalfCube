@@ -39,7 +39,6 @@ const pattern = {
   axisUnsuitable: "Der gewählte Bezug taugt nicht als Achse. Wähle eine Linie der Skizze, eine gerade Kante oder eine Konstruktionsachse.",
   path: "Pfad",
   pathNone: "Kein Pfad gewählt",
-  pathChosen: "{n} Kurven",
   pathTip: "Die Kurven des Pfads der Reihe nach anklicken (Linien der Skizze oder Kanten). Ein Klick auf eine gewählte Kurve nimmt sie wieder heraus.",
   pathLost: "Eine Kurve des Pfads gibt es an dieser Stelle der Zeitleiste nicht mehr. Wähle den Pfad neu.",
   pathUnsuitable:

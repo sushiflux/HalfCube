@@ -26,6 +26,7 @@ import { EXTRA_KIND, type ExtraKey } from "./extrude-extras.ts";
 import { hasDirection } from "./extrude-form.ts";
 import { invalidText, joinTargets } from "./extrude-operation.ts";
 import { messageReserve } from "./extrude-messages.ts";
+import { limitProblem, limitReserve, limitRow, type FieldLimit } from "../common/max-value-texts.ts";
 import { inputReference, referenceFieldText, referenceHint, referenceTip } from "./extrude-reference.ts";
 
 export interface ExtrudeDialogProps {
@@ -45,6 +46,8 @@ export interface ExtrudeDialogProps {
   scopeFor?: ((key: ExtraKey) => NameScope | undefined) | undefined;
   /** The document: the bodies a join may go into, and the words for why OK is off. */
   doc: Pick<HalfCubeDocument, "timeline" | "components">;
+  /** How far the taper can lean in (max.) and out (min.) for the chosen area (roadmap 3.4) and what its field reads to; absent: no limit row. */
+  limit?: FieldLimit;
 }
 
 const OPERATIONS: readonly FeatureOperation[] = ["newBody", "join", "cut", "intersect"];
@@ -54,7 +57,7 @@ const EXTENTS: readonly ExtrudeExtent[] = ["oneSide", "symmetric", "twoSides", "
 const EXTENT_KEY = { oneSide: "oneSide", symmetric: "symmetric", twoSides: "twoSides", toObject: "toObject" } as const satisfies Readonly<Record<ExtrudeExtent, string>>;
 const EXTENT_TEST_ID: Readonly<Record<ExtrudeExtent, string>> = { oneSide: "extrude-one-side", symmetric: "extrude-symmetric", twoSides: "extrude-two-sides", toObject: "extrude-to-object" };
 
-export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [], faceLabel = null, settings, scope, scopeFor, doc }: ExtrudeDialogProps) {
+export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [], faceLabel = null, settings, scope, scopeFor, doc, limit }: ExtrudeDialogProps) {
   const { t, language } = useI18n();
   const comma = language === "de";
   const { form, distance } = state;
@@ -89,7 +92,10 @@ export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [],
   const repicking = state.repicking;
   const refHint = referenceHint(t, reference, repicking, doc);
   const fieldText = reference ? referenceFieldText(t, reference) : undefined;
-  const problem = invalid || quietWhy !== null || extraText !== null || (refHint?.problem ?? false);
+  // A taper beyond what the area allows: said while typing, OK waits.
+  const limitFormat = { kind: "angle" as const, settings, decimalComma: comma };
+  const tooLarge = limit ? limitProblem(t, limit.value, limit.answers, limitFormat) : null;
+  const problem = invalid || quietWhy !== null || extraText !== null || tooLarge !== null || (refHint?.problem ?? false);
   const text =
     invalid && !distance.ok
       ? distance.error === "zero"
@@ -97,11 +103,11 @@ export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [],
         : distance.error === "notPositive"
           ? t("steps.extrude.distanceRule")
           : quantityErrorText(t, distance, "length", language === "de")
-      : (extraText ?? quietWhy ?? refHint?.text ?? extentHint(t, form.extent));
+      : (extraText ?? tooLarge ?? quietWhy ?? refHint?.text ?? extentHint(t, form.extent));
   const message: DialogMessage = { text, problem };
   const hasInput = state.profile !== null || state.face !== null;
   // Up to an object only the direction of the distance counts, and its row is not shown: its text is not a reason to keep OK off.
-  const canConfirm = hasInput && reference === null && !repicking && (distance.ok || toObjectExtent) && state.extraErrors.length === 0 && state.invalid === null && !state.confirming;
+  const canConfirm = hasInput && reference === null && !repicking && (distance.ok || toObjectExtent) && state.extraErrors.length === 0 && tooLarge === null && state.invalid === null && !state.confirming;
   // The distance has the keyboard from the first moment, and again when another area or face is chosen (the click in the view took it away).
   const focusKey = state.profile ? `p:${state.profile.sketchId}:${state.profile.regionId}` : state.face ? `f:${state.face.body}:${state.face.face}` : "";
 
@@ -266,6 +272,25 @@ export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [],
     },
     // A face input has neither: that is known when the dialog opens and never changes, so the rows are not drawn.
     { type: "pair", id: "taper", label: extraName("taper"), first: extraCell("taper"), second: extraCell("taper2"), secondHidden: !twoSides, hidden: faceInput, collapse: true },
+    // How far the taper of side 1 can go (roadmap 3.4): the slider while it is the only taper, the line alone under the two of two sides.
+    ...(limit
+      ? [
+          limitRow(t, {
+            id: "taper-limit",
+            testId: "extrude-taper-limit",
+            name: extraName("taper"),
+            answers: limit.answers,
+            format: limitFormat,
+            value: limit.value,
+            setText: (text: string) => command.setExtra("taper", text),
+            slider: !twoSides,
+            hot: limit.hot,
+            onHover: limit.onHover,
+            hidden: faceInput,
+            collapse: true,
+          }),
+        ]
+      : []),
     { id: "startOffset", label: extraName("startOffset"), ...extraCell("startOffset"), hidden: faceInput, collapse: true },
     {
       type: "operation",
@@ -302,7 +327,7 @@ export function ExtrudeDialog({ command, state, profileLabel, regionLabels = [],
       fields={fields}
       message={message}
       messageAfter="startOffset"
-      messageReserve={messageReserve(t, comma)}
+      messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["angle"], true)]}
       focusKey={focusKey}
       canConfirm={canConfirm}
       confirming={state.confirming}

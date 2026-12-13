@@ -2,6 +2,7 @@
 
 #include "features/combine_ops.hpp"
 #include "features/feature.hpp"
+#include "features/problem_reason.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
 #include "model/shape_tools.hpp"
@@ -52,8 +53,9 @@ namespace {
 constexpr double kRadiansPerDegree = std::numbers::pi / 180.0;
 // A sweep this close to a full turn (or beyond) is a full revolution.
 constexpr double kFullTurnSlackDeg = 1e-9;
-// The axis may be this far out of the plane of the profile (mm, and radians): the plane of a body face and an edge of the same body
-// agree to the kernel's tolerance, not exactly.
+// The axis may be this far turned out of the plane of the profile (radians): the plane of a body face and an edge of the same body
+// agree to the kernel's tolerance, not exactly. An axis parallel to the plane but at a distance from it is allowed (see the head of
+// revolve_ops.hpp), so no distance is held against it.
 constexpr double kPlaneSlack = 1e-6;
 // A profile region may stick out over the axis by this share of its area before the axis counts as crossing it.
 constexpr double kCrossingShare = 1e-7;
@@ -81,6 +83,14 @@ bool edgeOnAxis(const TopoDS_Edge& edge, const gp_Ax1& axis) {
         if (line.Distance(curve.Value(t)) > Precision::Confusion()) return false;
     }
     return true;
+}
+
+// The axis seen from above the profile plane: its line moved along the normal into the plane. For an axis in the plane it is the axis
+// itself. The profile lies on one side of it or the other, and the distance of the centroid from it is what the volume is made of.
+gp_Ax1 axisInPlane(const gp_Ax1& axis, const model::Frame& plane) {
+    const gp_Vec normal(dir(plane.normal));
+    const gp_Vec away = gp_Vec(pnt(plane.origin), axis.Location()).Dot(normal) * normal;
+    return gp_Ax1(axis.Location().Translated(away.Reversed()), axis.Direction());
 }
 
 // The farthest any point of the shape is from the line (the corners of its bounding box bound it).
@@ -212,19 +222,22 @@ RevolveOutcome revolveProfiles(const std::vector<SketchProfile>& profiles, const
     const gp_Ax1 axis = range.flipped ? p.axis.Reversed() : p.axis;
     const double sweepRad = range.sweep * kRadiansPerDegree;
 
-    // The axis lies in the plane of the profiles (they are on one frame): its direction is perpendicular to the normal and its
-    // point on the plane.
+    // The axis runs in the plane of the profiles (they are on one frame) or parallel to it: its direction is perpendicular to the normal,
+    // its point may be anywhere. At a distance d from the plane every point of the profile keeps its distance sqrt(d^2 + s^2) from the axis
+    // (s: the distance in the plane from the axis seen from above), so as long as the profile stays on one side of that line the sweep covers
+    // every place once and the volume is the angle times the area times the distance of the centroid from that line (the theorem of Pappus
+    // with the line in the plane). An axis turned out of the plane would sweep the profile into a cone-like twist; that is refused.
     const model::Frame& frame = profiles.front().frame;
     const gp_Dir normal = dir(frame.normal);
     const double tilt = std::asin(std::min(1.0, std::abs(normal.Dot(axis.Direction()))));
-    const double offset = std::abs(gp_Vec(pnt(frame.origin), axis.Location()).Dot(gp_Vec(normal)));
-    if (tilt > kPlaneSlack || offset > kPlaneSlack) {
+    if (tilt > kPlaneSlack) {
         std::vector<std::string> refs;
         for (const SketchProfile& profile : profiles) refs.push_back(profile.region.key);
-        out.problem = makeProblem(protocol::problem::kReferenceUnsuitable,
-                                  what + ": the axis does not lie in the plane of the profile (it is turned out of it by " + exactText(tilt / kRadiansPerDegree) +
-                                      " degrees and " + exactText(offset) + " mm away from it); choose an axis in the sketch plane.",
-                                  refs);
+        out.problem = withReason(makeProblem(protocol::problem::kReferenceUnsuitable,
+                                             what + ": the axis does not run in the plane of the profile or parallel to it (it is turned out of the plane by " +
+                                                 exactText(tilt / kRadiansPerDegree) + " degrees); choose an axis in the sketch plane or parallel to it.",
+                                             refs),
+                                 "revolve_axis_tilted", {{"angle", tilt / kRadiansPerDegree}});
         return out;
     }
 
@@ -243,6 +256,8 @@ RevolveOutcome revolveProfiles(const std::vector<SketchProfile>& profiles, const
                 return out;
             }
             const model::ProfileFace& pf = *checked.face;
+            // The axis in the plane of this profile (the axis itself when it lies in the plane).
+            const gp_Ax1 flat = axisInPlane(axis, start);
             GProp_GProps whole;
             if (kernel::hasFreeForm(pf.face)) BRepGProp::SurfaceProperties(pf.face, whole, 1e-9);
             else BRepGProp::SurfaceProperties(pf.face, whole);
@@ -258,12 +273,12 @@ RevolveOutcome revolveProfiles(const std::vector<SketchProfile>& profiles, const
             // Both sides of the axis hold area: the axis runs through the inside of the profile.
             Bnd_Box box;
             BRepBndLib::Add(pf.face, box);
-            box.Add(axis.Location());
+            box.Add(flat.Location());
             const double reach = 2.0 * std::sqrt(box.SquareExtent()) + 10.0;
             try {
                 const gp_Dir startNormal = dir(start.normal);
-                const double left = areaOnSide(pf.face, axis, startNormal, reach, true, interrupt, what);
-                const double right = areaOnSide(pf.face, axis, startNormal, reach, false, interrupt, what);
+                const double left = areaOnSide(pf.face, flat, startNormal, reach, true, interrupt, what);
+                const double right = areaOnSide(pf.face, flat, startNormal, reach, false, interrupt, what);
                 if (std::min(left, right) > kCrossingShare * area) {
                     crossed.push_back(profile.region.key);
                     continue;
@@ -395,14 +410,14 @@ RevolveOutcome revolveProfiles(const std::vector<SketchProfile>& profiles, const
 
             Revolved part;
             part.body = std::move(book.body);
-            part.volume = sweepRad * area * gp_Lin(axis).Distance(whole.CentreOfMass());
+            part.volume = sweepRad * area * gp_Lin(flat).Distance(whole.CentreOfMass());
             part.faces = offAxis + (range.full ? 0 : 2);
             parts.push_back(std::move(part));
         }
         if (!crossed.empty()) {
             out.problem = makeProblem(protocol::problem::kRevolveAxisCrosses,
                                       what + ": the axis runs through the profile " + joined(crossed) +
-                                          ", so its two sides would be swept into each other; move the axis to the edge of the profile or outside of it.",
+                                          " (for an axis beside the profile plane: the line in the plane straight above or below it does), so its two sides would be swept into each other; move the axis to the edge of the profile or outside of it.",
                                       crossed);
             return out;
         }

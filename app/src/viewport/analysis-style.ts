@@ -84,6 +84,19 @@ export function colourDistance(a: string, b: string): number {
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
+/**
+ * The colour of the hatching on a closed cut: the edge colour of the theme over the tint of the cut, as pale as it can be while it keeps 3:1 against the tint (a
+ * drawing's hatching is read at once). The edge colour itself keeps 3:1 against every tint (capFills), so there is always such a share.
+ */
+export function hatchColour(edge: string, fill: string): string {
+  let share: number = SECTION_SHARES.hatch;
+  while (share < 1 && contrastRatio(mixOverSurface(edge, fill, share), fill) < HATCH_CONTRAST) share = Math.min(1, share + 0.02);
+  return mixOverSurface(edge, fill, share);
+}
+
+/** What the hatching keeps against the tint of the cut: 3:1 and a little more, as the lines are thin and soften at their edges. */
+const HATCH_CONTRAST = 3.1;
+
 export function analysisStyle(themeKey: ThemeKey, mode: Mode): AnalysisStyle {
   const theme = getTheme(themeKey);
   const t = theme.tokens[mode];
@@ -95,7 +108,7 @@ export function analysisStyle(themeKey: ThemeKey, mode: Mode): AnalysisStyle {
     groups: groupColours(themeKey, mode),
     marker: { ink: theme.tokens[mode].text, muted: theme.tokens[mode].muted, ground: theme.tokens[mode].viewport },
     section: {
-      caps: capFills(themeKey, mode).map((fill) => ({ fill, hatch: mixOverSurface(t.bodyEdge, fill, SECTION_SHARES.hatch) })),
+      caps: capFills(themeKey, mode).map((fill) => ({ fill, hatch: hatchColour(t.bodyEdge, fill) })),
       edge: { color: t.bodyEdge, width, dash: [] },
       frame: { color: t.plane, width: 1.4, dash: [] },
       frameHover: { color: t.hover, width: 2.4, dash: [] },

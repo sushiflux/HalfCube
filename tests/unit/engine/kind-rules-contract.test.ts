@@ -113,8 +113,7 @@ const WRONG: readonly (readonly [Feature["type"], string, Record<string, unknown
   ["revolve", "the same region twice", { profiles: [profile, profile] }],
   ["sweep", "the same region twice", { profiles: [profile, profile] }],
   ["emboss", "the same region twice", { profiles: [profile, profile] }],
-  ["rib", "a projected curve", { curves: [{ kind: "sketchCurve", sketch: "f1", curve: "@edge:b1/f2:end:l1" }] }],
-  ["web", "a projected curve", { curves: [{ kind: "sketchCurve", sketch: "f1", curve: "@edge:b1/f2:end:l1" }] }],
+  // A rib and a web take a projected curve (they read their curves from the solved sketch); see "takes a projected curve" below.
   ["sweep", "a projected curve as the path", { path: [{ kind: "sketchCurve", sketch: "f1", curve: "@edge:b1/f2:end:l1" }] }],
   ["pipe", "a projected curve as the path", { path: [{ kind: "sketchCurve", sketch: "f1", curve: "@edge:b1/f2:end:l1" }] }],
   ["revolve", "a sketch axis as the axis", { axis: { kind: "sketchCurve", sketch: "f1", curve: "@axisU" } }],
@@ -252,6 +251,17 @@ describeUnless(skipUnlessNativeRelease, "the rules of the step kinds against the
     // The engine's refusal is a command error that names the path of the step; the app's first problem names the same step.
     await expect(sync(broken)).rejects.toThrow(`document.timeline[${doc.timeline.findIndex((f) => f.id === id)}`);
     expect(problems[0]).toContain(`(${id})`);
+  });
+
+  it.each(["rib", "web"] as const)("takes a projected curve for a curve of a %s, as the app does; the rebuild says the sketch projects none", async (type) => {
+    const doc = KIND_SAMPLES[type]();
+    const id = sampleStep(type).id;
+    const changed = { ...doc, timeline: doc.timeline.map((f) => (f.id === id ? { ...f, curves: [{ kind: "sketchCurve", sketch: "f1", curve: "@edge:b1/f2:end:l1" }] } : f)) };
+    expect(documentProblems(changed as never)).toEqual([]);
+    const reply = await sync(changed);
+    expect(reply.message.type).toBe("modelResult");
+    const status = (reply.message as unknown as { steps: { featureId: string; problem?: { code: string; reason?: string } }[] }).steps.find((x) => x.featureId === id);
+    expect(status?.problem).toMatchObject({ code: "reference_unsuitable", reason: "projected_curve_gone" });
   });
 
   it("sent and received nothing that breaks the schema of the protocol", () => {

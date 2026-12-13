@@ -1,6 +1,6 @@
 // Public types of the 3D view: the scene content the document side hands in, what picking returns, and the Viewport
 // interface the rest of the app talks to. The implementation (three.js) stays behind it.
-import type { SectionHandle } from "./section-handle.ts";
+import type { SectionHandle, SectionSide } from "./section-handle.ts";
 import type { Bounds, Vec3 } from "./math.ts";
 import type { XyzArray } from "./render-origin.ts";
 import type { AxisKey, OrbitMode, Projection, StandardViewName, StartDirection, TipDirection, TurnDirection, ViewState } from "./camera.ts";
@@ -328,7 +328,7 @@ export interface AnalysisVolume {
   emphasized: boolean;
 }
 
-export type { SectionHandle } from "./section-handle.ts";
+export type { SectionHandle, SectionSide } from "./section-handle.ts";
 
 /** The plane the view is cut at (section-clip.ts) and the closed cut (section-cap.ts). The side the normal points to is hidden. */
 export interface AnalysisSection {
@@ -570,10 +570,13 @@ export interface ViewportEvents {
    */
   extrudeHandle: (distance: number, phase: "start" | "move" | "end") => void;
   /**
-   * The user drags the arrow of the section (setSectionHandle): `offset` is the new distance from the plane's own place along its normal, mm. The phases are those
-   * of `extrudeHandle`; "cancel" (Esc or the right button during the drag) means the host puts the value back, it carries the value from before.
+   * The user drags one of the two arrows of the section (setSectionHandle): `offset` is the new distance from the plane's own place along its normal, mm, and `side`
+   * the arrow that is dragged (the solid one towards the shown side or the hollow one towards the hidden side). The phases are those of `extrudeHandle`; "cancel" (Esc or
+   * the right button during the drag) means the host puts the value back, it carries the value from before.
    */
-  sectionHandle: (offset: number, phase: "start" | "move" | "end" | "cancel") => void;
+  sectionHandle: (offset: number, phase: "start" | "move" | "end" | "cancel", side: SectionSide) => void;
+  /** The pointer is on an arrow of the section's plane (or leaves it: null). It stays on it while that arrow is dragged. */
+  sectionArrow: (side: SectionSide | null) => void;
   /**
    * The arrows and rings of the move command (setMoveHandles): what the pointer is on ("hover"), and a drag of an arrow or a ring ("start", "move" at most
    * once per frame and only when the value changed, "end"). A change carries total values (the offset of the pivot, the angle since the drag started). While

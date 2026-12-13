@@ -58,7 +58,9 @@ function withLaidPatterns(doc: HalfCubeDocument): HalfCubeDocument {
  * patterns where the patterns' numbers put them, the others as they are.
  */
 export function forEngine<C extends CommandInput>(command: C): C {
-  if (command.type === "model.sync") return { ...command, document: withoutFormulas(withLaidPatterns(command.document)) };
+  // model.maxValue builds steps of the document the shown answer was built for, and the engine finds the steps before in its cache by what
+  // model.sync sent: it has to get the very same cleaned document, or no cache key matches and the search finds nothing cached.
+  if (command.type === "model.sync" || command.type === "model.maxValue") return { ...command, document: withoutFormulas(withLaidPatterns(command.document)) };
   // sketch.curveOps describes the geometry of a sketch like sketch.solve does: the same numbers, the same copies of patterns.
   if (command.type === "sketch.solve" || command.type === "sketch.curveOps") return { ...command, sketch: withoutFormulas(layPatternCopies(command.sketch)) };
   return command;

@@ -4,11 +4,12 @@ import type * as THREE from "three/webgpu";
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "../../../app/src/theme/contrast.ts";
 import { themes, type Mode } from "../../../app/src/theme/themes.ts";
-import { analysisStyle, colourDistance } from "../../../app/src/viewport/analysis-style.ts";
+import { analysisStyle, colourDistance, hatchColour } from "../../../app/src/viewport/analysis-style.ts";
 import { DEFAULT_FOV_Y, worldToScreen, type Lens, type ViewState } from "../../../app/src/viewport/camera.ts";
 import { axisParameterAtPointer } from "../../../app/src/viewport/extrude-handle.ts";
 import { distance, dot, sub, type Vec3 } from "../../../app/src/viewport/math.ts";
-import { onSectionArrow, sectionArrow, SECTION_ARROW_PX, sectionCentre, sectionFrame, sectionHandleValid, settledOffset, type SectionHandle } from "../../../app/src/viewport/section-handle.ts";
+import { onSectionArrow, sectionArrow, sectionArrowAt, sectionArrows, SECTION_ARROW_PX, SECTION_SYMBOL_PX, sectionCentre, sectionFrame, sectionHandleValid, sectionSign, settledOffset, type SectionHandle, type SectionSide } from "../../../app/src/viewport/section-handle.ts";
+import { outlineOf } from "../../../app/src/viewport/section-clip.ts";
 import { CapView, hatchSpacing } from "../../../app/src/viewport/three-section.ts";
 import { styleFromTheme } from "../../../app/src/viewport/style.ts";
 
@@ -37,6 +38,63 @@ describe("the frame of the plane", () => {
   });
 });
 
+describe("the two arrows of the plane", () => {
+  const SIDES = ["hidden", "shown"] as const satisfies readonly SectionSide[];
+  const shownFirst: SectionHandle = { ...handle, hidden: -1 };
+
+  it("start together in the middle of the frame and point to opposite sides: the hollow one to the hidden side, the solid one to the shown side", () => {
+    for (const h of [handle, shownFirst]) {
+      expect(sectionSign(h, "hidden")).toBe(h.hidden ?? 1);
+      expect(sectionSign(h, "shown")).toBe(-(h.hidden ?? 1));
+      for (const view of views) {
+        const [hidden, shown] = sectionArrows(view, lens, h);
+        expect([hidden!.side, shown!.side]).toEqual(["hidden", "shown"]);
+        expect(hidden!.from).toEqual(sectionCentre(h));
+        expect(shown!.from).toEqual(sectionCentre(h));
+        for (const a of [hidden!, shown!]) {
+          const way = sub(a.tip, a.from);
+          expect(dot(way, h.normal) / Math.hypot(...way)).toBeCloseTo(a.sign, 9);
+        }
+        expect(hidden!.sign).toBe(-shown!.sign);
+        // The hollow arrow has the larger head, so there is room for its dashed line.
+        expect(distance(hidden!.armA, hidden!.armB)).toBeGreaterThan(distance(shown!.armA, shown!.armB));
+      }
+    }
+  });
+
+  it("are each hit along their whole length and not beside it, and the pointer on one is not on the other", () => {
+    for (const view of views) {
+      for (const side of SIDES) {
+        const a = sectionArrow(view, lens, handle, 1, undefined, side)!;
+        const from = worldToScreen(view, lens, a.from)!, tip = worldToScreen(view, lens, a.tip)!;
+        const px = Math.hypot(tip.x - from.x, tip.y - from.y);
+        const side2 = { x: -(tip.y - from.y) / px, y: (tip.x - from.x) / px };
+        // Not at the very middle, where the two start.
+        for (const t of [0.25, 0.5, 1]) expect(sectionArrowAt(view, lens, handle, from.x + (tip.x - from.x) * t, from.y + (tip.y - from.y) * t), `${side} ${t} ${view.distance} ${view.projection}`).toBe(side);
+        const off = (side === "hidden" ? SECTION_ARROW_PX.hollowHeadGrow * SECTION_ARROW_PX.head : SECTION_ARROW_PX.head) + SECTION_ARROW_PX.hit + 4;
+        expect(sectionArrowAt(view, lens, handle, (from.x + tip.x) / 2 + side2.x * off, (from.y + tip.y) / 2 + side2.y * off)).toBeNull();
+      }
+    }
+  });
+
+  it("are signs when the view looks along the normal: a dot towards the eye and a cross away from it, side by side, each hit on its own", () => {
+    // The camera looks at the plane from the side the normal [0, -1, 0] points to: from -y.
+    const along: ViewState = { target: [0, 0, 10], azimuth: 0, elevation: 0, distance: 200, projection: "orthographic" };
+    const [hidden, shown] = sectionArrows(along, lens, handle);
+    for (const a of [hidden!, shown!]) expect(a.endOn).not.toBeNull();
+    // The normal of handle points to -y, the eye is at -y (azimuth 0, elevation 0): the arrow along the normal points at the eye.
+    expect(hidden!.endOn!.toward).toBe(true);
+    expect(shown!.endOn!.toward).toBe(false);
+    const at = [hidden!, shown!].map((a) => worldToScreen(along, lens, a.endOn!.at)!);
+    expect(at[1]!.x - at[0]!.x).toBeCloseTo(2 * SECTION_SYMBOL_PX.apart, 3);
+    expect(sectionArrowAt(along, lens, handle, at[0]!.x, at[0]!.y)).toBe("hidden");
+    expect(sectionArrowAt(along, lens, handle, at[1]!.x, at[1]!.y)).toBe("shown");
+    expect(sectionArrowAt(along, lens, handle, (at[0]!.x + at[1]!.x) / 2 + 0.1, at[0]!.y + SECTION_SYMBOL_PX.hit + 30)).toBeNull();
+    // Turned away a little, they are arrows again.
+    for (const a of sectionArrows({ ...along, azimuth: 0.5 }, lens, handle)) expect(a.endOn).toBeNull();
+  });
+});
+
 describe("the arrow of the plane", () => {
   it("starts in the middle of the frame, points along the normal and is hit along its whole length at every zoom, not beside it", () => {
     for (const view of views) {
@@ -49,7 +107,7 @@ describe("the arrow of the plane", () => {
       const px = Math.hypot(tip.x - from.x, tip.y - from.y);
       const side = { x: -(tip.y - from.y) / px, y: (tip.x - from.x) / px };
       const off = SECTION_ARROW_PX.hit + 4;
-      expect(onSectionArrow(view, lens, handle, (from.x + tip.x) / 2 + side.x * off, (from.y + tip.y) / 2 + side.y * off)).toBe(false);
+      expect(onSectionArrow(view, lens, handle, (from.x + tip.x) / 2 + side.x * off * 1.9, (from.y + tip.y) / 2 + side.y * off * 1.9)).toBe(false);
     }
   });
 
@@ -117,6 +175,45 @@ describe("the hatching", () => {
   });
 });
 
+describe("the colours of the two arrows in every theme", () => {
+  for (const theme of themes) {
+    for (const mode of ["light", "dark"] as const satisfies readonly Mode[]) {
+      it(`${theme.key}, ${mode}: the axis colours the arrows take, the colour of the handles and of the arrow in use keep 3:1 against the view`, () => {
+        const style = styleFromTheme(theme.key, mode);
+        for (const colour of [style.lines.axisX.color, style.lines.axisY.color, style.lines.axisZ.color, style.handle.color, style.lines.hover.color]) expect(contrastRatio(colour, style.background)).toBeGreaterThanOrEqual(3);
+      });
+    }
+  }
+});
+
+describe("the hatching of a cut", () => {
+  // A cube of 10 mm; the plane z = 5 + offset hides the side above it.
+  const cube = (() => {
+    const c = [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0], [0, 0, 10], [10, 0, 10], [10, 10, 10], [0, 10, 10]];
+    const quads = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
+    return { positions: Float32Array.from(c.flat()), indices: Uint32Array.from(quads.flatMap(([a, b, d, e]) => [a!, b!, d!, a!, d!, e!])) };
+  })();
+  const bounds = { min: [0, 0, 0] as Vec3, max: [10, 10, 10] as Vec3 };
+  const plane = (z: number) => ({ point: [0, 0, z] as Vec3, normal: [0, 0, 1] as Vec3 });
+
+  it("is on where the plane goes through the material and off where it only lies on a face", () => {
+    // On the top face, the material behind it: the cut is the face itself.
+    const onTop = outlineOf(cube, bounds, plane(10), true)!;
+    expect(onTop.fill.length).toBeGreaterThan(0);
+    expect(onTop.onFace).toBe(true);
+    // A hair into the body, and in the middle: really cut.
+    expect(outlineOf(cube, bounds, plane(9.99), true)!.onFace).toBe(false);
+    expect(outlineOf(cube, bounds, plane(5), true)!.onFace).toBe(false);
+  });
+
+  it("takes the pale colour that still keeps 3:1 and never a paler one", () => {
+    const fill = "#84b2d1";
+    const hatch = hatchColour("#1d2a33", fill);
+    expect(contrastRatio(hatch, fill)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(hatchColour("#1d2a33", fill), fill)).toBeLessThan(4.2);
+  });
+});
+
 describe("the closed cut of a faded body", () => {
   it("is faded with its faces: its colours go towards the view by the same share, and come back", () => {
     const style = styleFromTheme(themes[0]!.key, "light");
@@ -149,6 +246,8 @@ describe("the look of a closed cut in every theme", () => {
           for (const face of [t.faceTop, t.faceLeft, t.faceRight]) expect(cap.fill).not.toBe(face);
         }
         expect(colourDistance(caps[0]!.fill, caps[1]!.fill)).toBeGreaterThanOrEqual(25);
+        // The hatching is read at once: 3:1 against the tint it lies on.
+        for (const cap of caps) expect(contrastRatio(cap.hatch, cap.fill), `${theme.key} ${mode}`).toBeGreaterThanOrEqual(3);
       });
     }
   }

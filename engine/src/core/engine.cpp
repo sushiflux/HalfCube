@@ -1,11 +1,13 @@
 #include "core/engine.hpp"
 
 #include "core/errors.hpp"
+#include "core/thread_priority.hpp"
 #include "diagnostics/test_commands.hpp"
 #include "file/project_file.hpp"
 #include "generated/branding.hpp"
 #include "inspect/commands.hpp"
 #include "kernel/kernel_selftest.hpp"
+#include "model/max_value.hpp"
 #include "model/model.hpp"
 #include "model/payload.hpp"
 #include "halfcube/build_info.hpp"
@@ -60,7 +62,7 @@ const char* fieldErrorCode(const std::string& type, const protocol::FieldError& 
     const auto under = [&](std::string_view root) {
         return path.compare(0, root.size(), root) == 0 && (path.size() == root.size() || path[root.size()] == '.' || path[root.size()] == '[');
     };
-    if (type == cmd::kModelSync && under("document")) return err::kBadDocument;
+    if ((type == cmd::kModelSync || type == cmd::kModelMaxValue) && under("document")) return err::kBadDocument;
     if (type == cmd::kSketchSolve && under("sketch")) return err::kBadDocument;
     if (type == cmd::kSketchCurveOps && under("sketch")) return err::kBadDocument;
     return err::kBadMessage;
@@ -69,7 +71,7 @@ const char* fieldErrorCode(const std::string& type, const protocol::FieldError& 
 // A document from a newer version of the program is refused before its fields are read, so the user learns the real reason
 // instead of a field error about something this engine does not know yet.
 void checkDocumentFormat(const std::string& type, const Json& msg) {
-    if (type != cmd::kModelSync) return;
+    if (type != cmd::kModelSync && type != cmd::kModelMaxValue) return;
     const Json* doc = protocol::findField(msg, "document");
     if (!doc || !doc->is_object()) return;
     const Json* format = protocol::findField(*doc, "format");
@@ -234,6 +236,7 @@ void Engine::receive(std::string_view header, std::vector<std::uint8_t> payload)
     {
         std::lock_guard<std::mutex> lk(m_);
         queue_.push_back(Pending{id, type, std::move(msg), false, std::move(payload)});
+        queued_ = queue_.size();
     }
     cv_.notify_one();
 }
@@ -331,6 +334,7 @@ void Engine::requestStop() {
     {
         std::lock_guard<std::mutex> lk(m_);
         queue_.clear();
+        queued_ = 0;
     }
     cv_.notify_all();
 }
@@ -343,6 +347,7 @@ bool Engine::runNext(bool wait) {
         if (stop_ || queue_.empty()) return false;
         p = std::move(queue_.front());
         queue_.pop_front();
+        queued_ = queue_.size();
         runningId_ = p.id;
         runningType_ = p.type;
         runningSince_ = std::chrono::steady_clock::now();
@@ -419,6 +424,20 @@ void Engine::execute(const Pending& p) {
         lastRevision_ = c.revision;
         const auto answer = model_.sync(c, cancelled);
         replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kModelMaxValue) {
+        protocol::ModelMaxValueCommand c;
+        protocol::parse(p.msg, c);
+        // The raw step, so the search can set its value at any path (parse has checked the document already).
+        const Json* step = nullptr;
+        for (const Json& s : p.msg["document"]["timeline"])
+            if (const Json* sid = protocol::findField(s, "id"); sid && sid->is_string() && sid->get<std::string>() == c.step) step = &s;
+        if (!step) throw EngineError(err::kBadMessage, "The document has no step \"" + c.step + "\" in its timeline.");
+        // Nobody waits for the search: it runs below the normal priority and gives way to every command that comes after it.
+        const LowerPriority lower;
+        const CancelCheck newer = [this] { return queued_.load() > 0; };
+        reply(id, model::maxValue(model_, c, *step, cancelled, newer));
         return;
     }
     if (p.type == cmd::kAnalysisSurfaceCurvature) {

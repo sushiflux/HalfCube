@@ -57,6 +57,11 @@ export interface Outline {
   readonly pieces: Float64Array;
   /** u v of three corners per triangle (fillOutline); empty for an outline without an area. */
   readonly fill: Float64Array;
+  /**
+   * True when the plane only lies on a face of the body and goes through no material: no point of the body is on the hidden side beyond the tolerance. The closed
+   * cut is the face itself then, and it is not hatched; as soon as the plane goes into the body it is.
+   */
+  readonly onFace: boolean;
 }
 
 /** The distance of every vertex from the plane, positive on the hidden side; 0 for a vertex within the tolerance. */
@@ -121,8 +126,9 @@ export function outlineOf(body: Pick<BodyData, "positions" | "indices">, bounds:
   const { u, v } = planeAxes(plane.normal);
   const middle = boundsCenter(bounds);
   const anchor = sub(middle, scale(plane.normal, dot(sub(middle, plane.point), plane.normal)));
-  const pieces = outlinePieces(body.positions, body.indices, heightsOf(body.positions, plane, tolerance), anchor, u, v);
-  return pieces.length === 0 ? null : { anchor, u, v, pieces, fill: withFill ? fillOutline(pieces) : new Float64Array(0) };
+  const heights = heightsOf(body.positions, plane, tolerance);
+  const pieces = outlinePieces(body.positions, body.indices, heights, anchor, u, v);
+  return pieces.length === 0 ? null : { anchor, u, v, pieces, fill: withFill ? fillOutline(pieces) : new Float64Array(0), onFace: heights.every((h) => h <= 0) };
 }
 
 /** The outline as segments in the world, x0 y0 z0 x1 y1 z1 each, and the way along each from its start (mm, the phase of a dashed line). */

@@ -15,10 +15,11 @@ const revolve: StepTexts<"revolve"> = {
   profileLost: "A chosen area is no longer in the sketch. Choose the areas again.",
   axis: "Axis",
   axisNone: "No axis chosen",
-  axisTip: "Click a line of the sketch, a straight edge or a construction axis in the view. The axis lies in the plane of the sketch.",
+  axisTip: "Click a line of the sketch, a straight edge or a construction axis in the view. The axis lies in the plane of the sketch or runs parallel to it.",
   axisLost: "The chosen axis is no longer in the model. Choose the axis again.",
   axisAmbiguous: "The chosen axis can no longer be told apart in the model. Choose the axis again.",
-  axisNotInPlane: "The axis must lie in the plane of the areas. Choose a line of the sketch or a straight edge or axis in that plane.",
+  axisNotInPlane:
+    "The axis must lie in the plane of the areas or run parallel to it. Choose a line of the sketch or a straight edge or axis in that plane or parallel to it.",
   axisUnsuitable: "The chosen axis cannot serve as an axis of revolution. Choose a line of the sketch, a straight edge or a construction axis.",
   originAxis: "Origin axis",
   extent: "Revolution",

@@ -13,6 +13,7 @@ import { quantityErrorText } from "../../model/index.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
 import { FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, type FieldSpec, type SelectOption } from "../../ui/feature-dialog/index.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
+import { limitProblem, limitReserve, limitRow, type FieldLimit } from "../common/max-value-texts.ts";
 import { bodyNameOf } from "../common/geom-words.ts";
 import { failedProblem, namesEndedBody, referenceProblemOf } from "../common/reference-problem.ts";
 import type { ShellCommand, ShellState } from "./command.ts";
@@ -23,14 +24,19 @@ export interface ShellPanelProps {
   command: ShellCommand;
   state: ShellState;
   doc: HalfCubeDocument;
+  /** The largest thickness the geometry allows (roadmap 3.4) and the value the field reads to; absent: no limit row. */
+  limit?: FieldLimit;
 }
 
 const SIDE_KEY: Readonly<Record<ShellSide, "sideInside" | "sideOutside" | "sideBoth">> = { inside: "sideInside", outside: "sideOutside", both: "sideBoth" };
 const SIDE_TIP_KEY: Readonly<Record<ShellSide, "sideInsideTip" | "sideOutsideTip" | "sideBothTip">> = { inside: "sideInsideTip", outside: "sideOutsideTip", both: "sideBothTip" };
 
-export function ShellPanel({ command, state, doc }: ShellPanelProps) {
+export function ShellPanel({ command, state, doc, limit }: ShellPanelProps) {
   const { t, language } = useI18n();
   const comma = language === "de";
+  const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
+  // Too thick for the geometry: said while typing, OK waits. The kernel's own failure of that preview stays under the dialog (no preview).
+  const tooLarge = limit ? limitProblem(t, limit.value, limit.answers, format) : null;
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;
@@ -62,8 +68,8 @@ export function ShellPanel({ command, state, doc }: ShellPanelProps) {
   const closed = state.body !== null && state.openFaces.length === 0;
   const message: DialogMessage = {
     // Lost faces are said once, at their field.
-    text: errorText ?? quietWhy ?? facesMisfit ?? (bodyOnlyEnded ? ended : null) ?? t(closed ? "steps.shell.closedTip" : `steps.shell.${SIDE_TIP_KEY[state.side]}`),
-    problem: errorText !== null || quietWhy !== null || facesMisfit !== null || bodyOnlyEnded,
+    text: errorText ?? tooLarge ?? quietWhy ?? facesMisfit ?? (bodyOnlyEnded ? ended : null) ?? t(closed ? "steps.shell.closedTip" : `steps.shell.${SIDE_TIP_KEY[state.side]}`),
+    problem: errorText !== null || tooLarge !== null || quietWhy !== null || facesMisfit !== null || bodyOnlyEnded,
   };
 
   const offered = bodiesBefore(doc, state.mode === "edit" ? featureId : null);
@@ -113,6 +119,9 @@ export function ShellPanel({ command, state, doc }: ShellPanelProps) {
       testId: "shell-thickness",
       decimal: comma ? ("comma" as const) : ("point" as const),
     },
+    ...(limit
+      ? [limitRow(t, { id: "thickness-limit", testId: "shell-limit", name, answers: limit.answers, format, value: limit.value, setText: (text: string) => command.setText(text), slider: true, hot: limit.hot, onHover: limit.onHover })]
+      : []),
     {
       type: "choice",
       id: "side",
@@ -124,7 +133,7 @@ export function ShellPanel({ command, state, doc }: ShellPanelProps) {
     },
   ];
 
-  const canConfirm = state.body !== null && state.error === null && state.invalid === null && !state.confirming;
+  const canConfirm = state.body !== null && state.error === null && tooLarge === null && state.invalid === null && !state.confirming;
   const focusKey = `${state.body ?? ""}|${state.openFaces.map((f) => f.face).join("|")}`;
 
   return (
@@ -137,7 +146,7 @@ export function ShellPanel({ command, state, doc }: ShellPanelProps) {
         closeLabel={t("steps.shell.close")}
         fields={fields}
         message={message}
-        messageReserve={messageReserve(t, comma)}
+        messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["length"], false)]}
         messageAfter="side"
         focusKey={focusKey}
         canConfirm={canConfirm}

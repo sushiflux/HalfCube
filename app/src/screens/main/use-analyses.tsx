@@ -24,6 +24,7 @@ import { combSketches, defaultTargetFor, summarizeTarget, type PickMode } from "
 import type { AnalysesNodeProps, AnalysisMenuState, AnalysisOutcome, AnalysisPropertiesProps } from "./analyses-node-props.ts";
 import type { Failure } from "./report.tsx";
 import type { StatusMessage } from "./use-status-line.ts";
+import { docShownUnder, type Isolation } from "./isolation-model.ts";
 
 export interface AnalysesOptions {
   model: HalfCubeModelImpl;
@@ -40,6 +41,8 @@ export interface AnalysesOptions {
   selectionRef?: RefObject<readonly EntityRef[]>;
   /** Asked before something is chosen in the view for an entry: ends what takes the clicks now; false (said in the status line) when that cannot be ended. */
   beginPick?: () => boolean;
+  /** What the window isolates, or null: an analysis draws on the bodies the 3D view shows (the eyes and the isolation), never on the others. */
+  isolation?: Isolation | null;
 }
 
 /** What the legend shows: the colour bar of the entry that is selected, or else of the first one that is shown and has one. */
@@ -74,7 +77,7 @@ export interface AnalysesState {
 
 const EMPTY: BuiltAnalysis = { content: { surfaces: [], combs: [] }, statuses: new Map(), ranges: new Map() };
 
-export function useAnalyses({ model, doc, modelView, viewport, display, onDisplay, show, report, selectedSketchId, selectionRef, beginPick }: AnalysesOptions): AnalysesState {
+export function useAnalyses({ model, doc, modelView, viewport, display, onDisplay, show, report, selectedSketchId, selectionRef, beginPick, isolation = null }: AnalysesOptions): AnalysesState {
   const { t, language } = useI18n();
   const confirm = useConfirm();
   const commands = model.commands;
@@ -105,9 +108,11 @@ export function useAnalyses({ model, doc, modelView, viewport, display, onDispla
 
   // ---- what the 3D view draws -------------------------------------------------------------------------------------------------
   const shaded = displayLook(display).faces === "shaded";
+  // The bodies as the view has them: what the isolation hides is off here too, so the entries are resolved against the visible bodies only.
+  const viewDoc = useMemo(() => docShownUnder(isolation, doc), [isolation, doc]);
   const shownDoc = useMemo<HalfCubeDocument>(
-    () => (preview && analysesOf(doc).includes(preview.entry) ? { ...doc, analyses: analysesOf(doc).map((a) => (a === preview.entry ? { ...a, ...preview.patch } : a)) } : doc),
-    [doc, preview],
+    () => (preview && analysesOf(viewDoc).includes(preview.entry) ? { ...viewDoc, analyses: analysesOf(viewDoc).map((a) => (a === preview.entry ? { ...a, ...preview.patch } : a)) } : viewDoc),
+    [viewDoc, preview],
   );
   // `version` is not read inside: it makes the memo run again when an answer has come in (the store is one object that changes inside).
   // What a kind writes into what it draws (a card beside a mark) follows the language of the window.

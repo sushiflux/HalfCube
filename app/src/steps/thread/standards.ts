@@ -1,7 +1,7 @@
 // The thread standards the thread dialog offers, and the rules around them: which size fits a cylindrical face, which pitch and tolerance
 // class go with it. Pure data and functions, no React, run in Node.
 //
-// This offers one standard (decision): ISO metric threads with coarse pitch, M1.6 to M24
+// This offers one standard (decision): ISO metric threads with coarse pitch, M1.6 to M36
 // (ISO 261 sizes of the first and second choice in that range), with the tolerance class 6g for an outer and 6H for an inner thread. Fine
 // pitches and inch threads come later. The numbers are facts of the standard taken from a public table; the
 // text of the standard is not used. A step stores the size's name, pitch and nominal diameter itself, so a thread does
@@ -10,8 +10,10 @@
 // Every thread has the 60 degree basic profile (ISO 68-1): H = sqrt(3)/2 x pitch; the thread is 5/8 H deep, so the minor diameter is the
 // nominal (major) one minus 5 sqrt(3)/8 x pitch (1.082532 x pitch). The engine works with the same profile (engine/src/features/thread_ops.hpp).
 //
-// The table of the hole step (steps/hole/standards.ts) did not exist when this was written; when it does, the two share these
-// numbers (an integration point: one table, read by both).
+// The hole step has a table of its own (steps/hole/standards.ts, M1.6 to M36, which also holds the clearance holes and counterbores). The two
+// tables carry the same nominal diameters and pitches wherever they overlap, and this one reaches as far as that one, so a hole made for an M30
+// screw can be given an M30 thread; tests/unit/steps/thread.test.ts holds the two together. This table has three sizes more (M1.8, M7 and M33 of the
+// second choice of ISO 261) because a thread on a face needs no screw to go with it.
 
 /** One size of a standard, in mm. */
 export interface ThreadSize {
@@ -34,7 +36,7 @@ export interface ThreadStandard {
 
 const metric = (diameter: number, pitch: number): ThreadSize => ({ name: `M${diameter}`, diameter, pitch });
 
-/** ISO metric coarse threads M1.6 to M24 (ISO 261, coarse pitch). */
+/** ISO metric coarse threads M1.6 to M36 (ISO 261, coarse pitch). */
 export const ISO_METRIC_COARSE: readonly ThreadSize[] = [
   metric(1.6, 0.35),
   metric(1.8, 0.35),
@@ -55,6 +57,10 @@ export const ISO_METRIC_COARSE: readonly ThreadSize[] = [
   metric(20, 2.5),
   metric(22, 2.5),
   metric(24, 3),
+  metric(27, 3),
+  metric(30, 3.5),
+  metric(33, 3.5),
+  metric(36, 4),
 ];
 
 export const THREAD_STANDARDS: Readonly<Record<ThreadStandardId, ThreadStandard>> = {

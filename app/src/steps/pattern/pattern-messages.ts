@@ -11,6 +11,7 @@ import type { CommandFailure } from "./pattern-command.ts";
 import type { InvalidReason } from "./pattern-editor.ts";
 import { PATTERN_COUNT_RULE } from "./pattern-form.ts";
 import { endedBodyReserve } from "../common/ended-body.ts";
+import { unsuitableReserve } from "../common/reference-problem.ts";
 
 /** The problems whose references are the indices of places ("2", "1"), not ids of the document: they are shown as they are. */
 const PLACE_REFS = new Set(["pattern_overlap_none"]);
@@ -141,6 +142,7 @@ export function patternMessageReserve(t: Translate, decimalComma: boolean): stri
     t("steps.pattern.directionUnsuitable"),
     t("steps.pattern.axisUnsuitable"),
     t("steps.pattern.pathUnsuitable"),
+    ...unsuitableReserve(t, ["chain_empty", "chain_gap", "chain_branch", "chain_curve_twice", "chain_closed_with_others", "chain_join_failed", "curve_no_length"]),
     t("steps.pattern.invalidTooMany", tooMany),
     inUseText(t, "steps.pattern.invalidInUse"),
     t("steps.pattern.invalidNoCopyLeft"),

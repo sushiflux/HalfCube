@@ -18,10 +18,11 @@ import { sketchElementName, stepGeomWords, stepNameOf } from "../common/geom-wor
 import { FeatureDialog, FeatureDialogPanel, geomPickField, geomRefText, type DialogMessage, type FeatureFailure, type FieldSpec, type PickFieldSpec } from "../../ui/feature-dialog/index.ts";
 import type { HoleCommand, HoleFailure, HoleState } from "./hole-command.ts";
 import type { HoleInvalid } from "./hole-editor.ts";
-import { fieldsOf, HOLE_TYPES, type FieldError, type HoleFieldId, type HoleFormProblem, type HoleType } from "./hole-form.ts";
+import { fieldsOf, HOLE_START, HOLE_TYPES, type FieldError, type HoleFieldId, type HoleFormProblem, type HoleType } from "./hole-form.ts";
 import { CLEARANCE_FITS, type ClearanceFit } from "./standards.ts";
 import { failureReserve, namedTexts, quantityReserve } from "../common/message-reserve.ts";
 import { endedBodyWords, endedBodyReserve } from "../common/ended-body.ts";
+import { boundSlider } from "../common/max-value-texts.ts";
 import { endedBodyOf, referenceProblemOf } from "../common/reference-problem.ts";
 
 export interface HolePanelProps {
@@ -360,6 +361,22 @@ export function HolePanel({ command, state, doc }: HolePanelProps) {
     },
     { type: "check", id: "threaded", label: t("steps.hole.thread"), text: t("steps.hole.threaded"), checked: form.threaded, onChange: (on) => command.setThreaded(on), testId: "hole-threaded" },
     lengthField("diameter", true),
+    // The slider of the diameter (Konzept E151): the hole has no largest value the engine searches, so it runs from 0 to a round bound over the
+    // value the dialog opened with, without the warning stop and without a text row.
+    {
+      type: "limit",
+      id: "diameter-slider",
+      label: "",
+      testId: "hole-diameter-limit",
+      slider: boundSlider(t, {
+        name: nameOf("diameter"),
+        value: reading.values.diameter?.value ?? null,
+        format: { kind: "length", settings, decimalComma: comma },
+        setText: (text: string) => command.setText("diameter", text),
+        min: 0,
+        start: HOLE_START.diameterMm,
+      }),
+    },
     ...(form.holeType === "counterbore" ? [lengthField("counterboreDiameter", false), lengthField("counterboreDepth", false)] : []),
     ...(form.holeType === "countersink" ? [lengthField("countersinkDiameter", false), lengthField("countersinkAngle", false)] : []),
     {

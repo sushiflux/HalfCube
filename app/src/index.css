@@ -135,6 +135,9 @@
     --c-progress-track: color-mix(in srgb, var(--c-muted) 18%, var(--c-surface));
     /* The name of a parameter marked in a formula of the panel "Wird benutzt von" (parameter dialog): the selection accent pulled 25 % toward the text colour so it keeps 4.5:1 on the surface; the share is USAGE_MARK_SHARE in theme/contrast.ts. */
     --c-usage-mark: color-mix(in srgb, var(--c-primary) 75%, var(--c-text));
+    /* The track of the slider under a value field (feature-dialog/LimitField.tsx): the strong line pulled toward the text colour, so the 4 px track
+       stands out from the surface of the dialog in every theme. */
+    --hc-limit-track: color-mix(in srgb, var(--c-line-strong) 78%, var(--c-text));
   }
 
   html,
@@ -232,4 +235,10 @@
 [data-sketch-cursor] [data-overlay],
 [data-sketch-cursor] [data-testid="axis-navigator"] {
   cursor: default;
+}
+
+/* While a "Zurück zu ..." control stands over the view (ViewBack.tsx: after the parameter dialog or the list of broken references sent the user somewhere), the dialog of a step opens
+   below it, so nothing lies over the control. FeatureDialog adds --back-clear to its top; the control is 32 px high and keeps 8 px of air. */
+[data-view-area]:has([data-back-control]) {
+  --back-clear: 2.5rem;
 }

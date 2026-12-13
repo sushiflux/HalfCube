@@ -1534,6 +1534,212 @@
         }
       }
     },
+    "SelectionSetBody": {
+      "description": "A whole body in a selection set.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "body"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "body"
+        },
+        "body": {
+          "description": "Id of the body.",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetComponent": {
+      "description": "A component in a selection set: selecting the set marks every body of it, with all its occurrences.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "component"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "component"
+        },
+        "component": {
+          "description": "Id of the component.",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetFace": {
+      "description": "A face of a body in a selection set, by its persistent name (like BodyFaceRef).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "body",
+        "face"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "face"
+        },
+        "body": {
+          "description": "Id of the body.",
+          "type": "string"
+        },
+        "face": {
+          "description": "Persistent face name (BodyFace.name, e.g. f12:side:l7).",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetEdge": {
+      "description": "An edge of a body in a selection set, by its persistent name (like BodyEdgeRef).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "body",
+        "edge"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "edge"
+        },
+        "body": {
+          "description": "Id of the body.",
+          "type": "string"
+        },
+        "edge": {
+          "description": "Persistent edge name (BodyEdge.name, e.g. f12:start:c3).",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetVertex": {
+      "description": "A corner of a body in a selection set, by its persistent name (like BodyVertexRef).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "body",
+        "vertex"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "vertex"
+        },
+        "body": {
+          "description": "Id of the body.",
+          "type": "string"
+        },
+        "vertex": {
+          "description": "Persistent vertex name (BodyVertex.name, e.g. f12:start:p3).",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetSketch": {
+      "description": "A whole sketch in a selection set: selecting the set marks every curve of the sketch (a curve, a point or an area of it picked in the view is stored as its sketch).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "sketch"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "sketch"
+        },
+        "sketch": {
+          "description": "Id of the sketch step of the timeline.",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetMember": {
+      "description": "One thing in a selection set, told apart by kind. A set may mix kinds. Whether the thing still exists is not stored: a member that is gone stays in the list and the app shows it as missing.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SelectionSetBody"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetComponent"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetFace"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetEdge"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetVertex"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetSketch"
+        }
+      ]
+    },
+    "SelectionSet": {
+      "description": "A named selection set of the document (the folder Auswahlsätze of the browser tree). It stores references to the things, never copies, and it never changes by itself: when a member is gone the set keeps it and says so, until the user replaces or deletes the set. The engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "members"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter w plus a number from the document counter nextId (w12); unique, never reused.",
+          "type": "string"
+        },
+        "name": {
+          "description": "As the user sees it (not empty, at most 80 characters; the app checks it, the schema cannot count).",
+          "type": "string"
+        },
+        "members": {
+          "description": "What the set selects, in the order it was picked, each thing once. At most 10000.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SelectionSetMember"
+          }
+        }
+      }
+    },
+    "TimelineGroup": {
+      "description": "A group of steps of the timeline, shown as one named strip that can be folded. It is only order and a name: the steps in it are built exactly as without the group, so putting steps in a group or taking them out never changes the result. The app keeps it consistent in the same change that edits the timeline (a deleted step leaves its group, a group without steps goes, a step added inside the span of a group joins it); a document that breaks the rules is refused by the app's check. The engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "steps"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter g plus a number from the document counter nextId (g12); unique in the whole document (also against step, body and component ids), never reused.",
+          "type": "string"
+        },
+        "name": {
+          "description": "As the user sees it: not empty after trimming, at most 64 characters, no control character, and different (ignoring case) from every other group name. It may equal the name of a step (step names are made by the steps themselves, and a collision there must not make a document unsavable); the editors refuse such a name when it is typed.",
+          "type": "string"
+        },
+        "steps": {
+          "description": "Ids of the member steps, in timeline order, directly next to each other in the timeline (no other step between two of them). At least one; a step is in at most one group.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "AccessibilityAnalysis": {
       "description": "Accessibility: the target faces are coloured by whether a point can be seen from a direction or is covered by a body. Only a picture of what is visible from there. Stored in the document; the engine does not read it.",
       "type": "object",
@@ -4989,7 +5195,7 @@
           }
         },
         "axis": {
-          "description": "The axis: a sketch line, an origin axis, a construction axis or a straight body edge (GeomRef as an axis). It lies in the plane of the profiles and does not cross them.",
+          "description": "The axis: a sketch line, an origin axis, a construction axis or a straight body edge (GeomRef as an axis). It lies in the plane of the profiles or runs parallel to that plane at a distance from it (an axis turned out of the plane is reference_unsuitable with the reason revolve_axis_tilted). Seen from above the profile plane it does not cross the profiles.",
           "$ref": "#/$defs/GeomRef"
         },
         "extent": {
@@ -5068,7 +5274,7 @@
           "type": "string"
         },
         "curves": {
-          "description": "Open curves, a chain in any order: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef), mixed; not empty. The wall stands in the plane of the sketch curves; edges alone must lie in one plane that is not a line (a straight edge alone gives no plane).",
+          "description": "Open curves, a chain in any order: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef), mixed; not empty. A sketch curve may also be one the sketch projects from a body (an id with the '@' of projected geometry, e.g. @edge:b2/f4:start:t2, as StepStatus.projected lists it): the document check takes it without looking in the sketch's lists and the rebuild reads it from the solved sketch, answering reference_unsuitable with the reason projected_curve_gone when the sketch no longer projects it. The wall stands in the plane of the sketch curves; edges alone must lie in one plane that is not a line (a straight edge alone gives no plane).",
           "type": "array",
           "items": {
             "$ref": "#/$defs/GeomRef"
@@ -5140,7 +5346,7 @@
           "type": "string"
         },
         "curves": {
-          "description": "Open curves: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef); not empty. Each curve stands in the plane of the sketch, an edge off it in its own plane (not for a straight edge).",
+          "description": "Open curves: curves of one sketch (SketchCurveGeomRef, also a projected one as for the rib) and edges of bodies (BodyEdgeGeomRef); not empty. Each curve stands in the plane of the sketch, an edge off it in its own plane (not for a straight edge).",
           "type": "array",
           "items": {
             "$ref": "#/$defs/GeomRef"
@@ -6814,6 +7020,13 @@
           "description": "Id of a timeline step: the rollback marker stands just before it, the steps from it on are not built (StepStatus.state rolledBack) and a new step is inserted at the marker. Absent: no rollback, every step is built. An id that is no step of the timeline is bad_document.",
           "type": "string"
         },
+        "stepGroups": {
+          "description": "Groups of steps of the timeline (TimelineGroup), in timeline order: a named strip in the timeline that holds steps standing next to each other. A group is pure order and a name, it changes nothing about how the steps are built. Absent: no groups. The app checks them (known steps, each step in at most one group, neighbours in the timeline, unique names); the engine does not read them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TimelineGroup"
+          }
+        },
         "views": {
           "description": "Saved camera views (the digit keys and, later, named views), in the order they were first saved. Absent: none. The engine does not read them.",
           "type": "array",
@@ -6849,6 +7062,13 @@
         "startView": {
           "description": "The start view of the 3D view (StartView): the direction the Home button returns to. Absent: the standard isometric direction. The engine does not read it.",
           "$ref": "#/$defs/StartView"
+        },
+        "selectionSets": {
+          "description": "The selection sets of the browser folder Auswahlsätze (SelectionSet), in the order they were made. At most 100; the names are not unique-checked, the ids are. Absent: none. Optional, so a document of this format version without it stays valid and a program that does not know the field only fails on reading it, not on the rest. The engine does not read them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SelectionSet"
+          }
         }
       }
     }

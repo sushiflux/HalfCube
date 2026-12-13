@@ -508,7 +508,7 @@ test("rename in the tree: a sketch row with F2, a body row through the menu of t
 
 // ---- repairing a lost reference ------------------------------------------------------------------------------------------------
 
-test("repair entry: a step whose face is lost has “Choose again” first in its menu (timeline and tree), no other step has it, and it waits while a dialog runs", async ({ app }) => {
+test("repair entry: a step whose face is lost has “Choose again” after “Show error” in its menu (timeline and tree), no other step has it, and it waits while a dialog runs", async ({ app }) => {
   const page = await openWithDocument(app, lostFaceDocument(), "?screen=main&lang=en", 1);
   await expect(step(page, "f3")).toHaveAttribute("data-state", "error", { timeout: 30_000 });
   await expect(step(page, "f3")).toHaveAttribute("aria-label", /context menu of the step/);
@@ -518,13 +518,15 @@ test("repair entry: a step whose face is lost has “Choose again” first in it
   await step(page, "f3").click({ button: "right" });
   const menu = page.getByTestId("step-menu");
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole("menuitem")).toHaveCount(6);
-  await expect(menu.getByRole("menuitem").first()).toHaveAttribute("data-testid", "edit-menu-repick");
+  // The menu of a step of the timeline ends with "Group" (below a line of its own): 7 editing entries and that one.
+  await expect(menu.getByRole("menuitem")).toHaveCount(8);
+  await expect(menu.getByRole("menuitem").first()).toHaveAttribute("data-testid", "edit-menu-showError");
+  await expect(menu.getByRole("menuitem").nth(1)).toHaveAttribute("data-testid", "edit-menu-repick");
   await expect(repick).toHaveText("Choose again");
   await expect(repick).not.toHaveAttribute("aria-disabled", /.*/);
-  await expect(repick).toBeFocused();
-  await expect(menu.getByRole("menuitem").nth(1)).toHaveAttribute("data-testid", "edit-menu-rename");
-  await expect(menu.getByRole("separator")).toHaveCount(3);
+  await expect(menu.getByRole("menuitem").first()).toBeFocused();
+  await expect(menu.getByRole("menuitem").nth(2)).toHaveAttribute("data-testid", "edit-menu-rename");
+  await expect(menu.getByRole("separator")).toHaveCount(4);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
 
@@ -532,7 +534,7 @@ test("repair entry: a step whose face is lost has “Choose again” first in it
   await step(page, "f2").click({ button: "right" });
   await expect(page.getByTestId("step-menu")).toBeVisible();
   await expect(repick).toHaveCount(0);
-  await expect(page.getByTestId("step-menu").getByRole("menuitem")).toHaveCount(5);
+  await expect(page.getByTestId("step-menu").getByRole("menuitem")).toHaveCount(6);
   await page.keyboard.press("Escape");
   await row(page, "sketch:f1").click({ button: "right" });
   await expect(page.getByTestId("sketch-plane-menu")).toBeVisible();
@@ -546,11 +548,12 @@ test("repair entry: a step whose face is lost has “Choose again” first in it
   await expect(row(page, "body:b1")).toHaveAttribute("data-state", "error");
   await row(page, "body:b1").click({ button: "right" });
   await expect(page.getByTestId("transparency-menu")).toBeVisible();
-  await expect(page.locator("[data-edit-item]").first()).toHaveAttribute("data-testid", "edit-menu-repick");
-  await expect(page.locator("[data-edit-item]").nth(1)).toHaveAttribute("data-testid", "edit-menu-rename");
+  await expect(page.locator("[data-edit-item]").first()).toHaveAttribute("data-testid", "edit-menu-showError");
+  await expect(page.locator("[data-edit-item]").nth(1)).toHaveAttribute("data-testid", "edit-menu-repick");
+  await expect(page.locator("[data-edit-item]").nth(2)).toHaveAttribute("data-testid", "edit-menu-rename");
   await expect(repick).toHaveText("Choose again");
-  // The see-through entry comes first: a line lies between it and the repair, and between the repair and the rest.
-  await expectLineBetween(page, "transparency-entry", "edit-menu-line-repick", "edit-menu-repick");
+  // The see-through entry comes first: a line lies between it and the error entry, and between the repair and the rest.
+  await expectLineBetween(page, "transparency-entry", "edit-menu-line-showError", "edit-menu-showError");
   await expectLineBetween(page, "edit-menu-repick", "edit-menu-line-rename", "edit-menu-rename");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("transparency-menu")).toHaveCount(0);

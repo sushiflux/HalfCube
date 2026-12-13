@@ -1538,6 +1538,212 @@
         }
       }
     },
+    "SelectionSetBody": {
+      "description": "A whole body in a selection set.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "body"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "body"
+        },
+        "body": {
+          "description": "Id of the body.",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetComponent": {
+      "description": "A component in a selection set: selecting the set marks every body of it, with all its occurrences.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "component"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "component"
+        },
+        "component": {
+          "description": "Id of the component.",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetFace": {
+      "description": "A face of a body in a selection set, by its persistent name (like BodyFaceRef).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "body",
+        "face"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "face"
+        },
+        "body": {
+          "description": "Id of the body.",
+          "type": "string"
+        },
+        "face": {
+          "description": "Persistent face name (BodyFace.name, e.g. f12:side:l7).",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetEdge": {
+      "description": "An edge of a body in a selection set, by its persistent name (like BodyEdgeRef).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "body",
+        "edge"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "edge"
+        },
+        "body": {
+          "description": "Id of the body.",
+          "type": "string"
+        },
+        "edge": {
+          "description": "Persistent edge name (BodyEdge.name, e.g. f12:start:c3).",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetVertex": {
+      "description": "A corner of a body in a selection set, by its persistent name (like BodyVertexRef).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "body",
+        "vertex"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "vertex"
+        },
+        "body": {
+          "description": "Id of the body.",
+          "type": "string"
+        },
+        "vertex": {
+          "description": "Persistent vertex name (BodyVertex.name, e.g. f12:start:p3).",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetSketch": {
+      "description": "A whole sketch in a selection set: selecting the set marks every curve of the sketch (a curve, a point or an area of it picked in the view is stored as its sketch).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "sketch"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "sketch"
+        },
+        "sketch": {
+          "description": "Id of the sketch step of the timeline.",
+          "type": "string"
+        }
+      }
+    },
+    "SelectionSetMember": {
+      "description": "One thing in a selection set, told apart by kind. A set may mix kinds. Whether the thing still exists is not stored: a member that is gone stays in the list and the app shows it as missing.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SelectionSetBody"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetComponent"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetFace"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetEdge"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetVertex"
+        },
+        {
+          "$ref": "#/$defs/SelectionSetSketch"
+        }
+      ]
+    },
+    "SelectionSet": {
+      "description": "A named selection set of the document (the folder Auswahlsätze of the browser tree). It stores references to the things, never copies, and it never changes by itself: when a member is gone the set keeps it and says so, until the user replaces or deletes the set. The engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "members"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter w plus a number from the document counter nextId (w12); unique, never reused.",
+          "type": "string"
+        },
+        "name": {
+          "description": "As the user sees it (not empty, at most 80 characters; the app checks it, the schema cannot count).",
+          "type": "string"
+        },
+        "members": {
+          "description": "What the set selects, in the order it was picked, each thing once. At most 10000.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SelectionSetMember"
+          }
+        }
+      }
+    },
+    "TimelineGroup": {
+      "description": "A group of steps of the timeline, shown as one named strip that can be folded. It is only order and a name: the steps in it are built exactly as without the group, so putting steps in a group or taking them out never changes the result. The app keeps it consistent in the same change that edits the timeline (a deleted step leaves its group, a group without steps goes, a step added inside the span of a group joins it); a document that breaks the rules is refused by the app's check. The engine does not read it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "steps"
+      ],
+      "properties": {
+        "id": {
+          "description": "Kind letter g plus a number from the document counter nextId (g12); unique in the whole document (also against step, body and component ids), never reused.",
+          "type": "string"
+        },
+        "name": {
+          "description": "As the user sees it: not empty after trimming, at most 64 characters, no control character, and different (ignoring case) from every other group name. It may equal the name of a step (step names are made by the steps themselves, and a collision there must not make a document unsavable); the editors refuse such a name when it is typed.",
+          "type": "string"
+        },
+        "steps": {
+          "description": "Ids of the member steps, in timeline order, directly next to each other in the timeline (no other step between two of them). At least one; a step is in at most one group.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "AccessibilityAnalysis": {
       "description": "Accessibility: the target faces are coloured by whether a point can be seen from a direction or is covered by a body. Only a picture of what is visible from there. Stored in the document; the engine does not read it.",
       "type": "object",
@@ -4993,7 +5199,7 @@
           }
         },
         "axis": {
-          "description": "The axis: a sketch line, an origin axis, a construction axis or a straight body edge (GeomRef as an axis). It lies in the plane of the profiles and does not cross them.",
+          "description": "The axis: a sketch line, an origin axis, a construction axis or a straight body edge (GeomRef as an axis). It lies in the plane of the profiles or runs parallel to that plane at a distance from it (an axis turned out of the plane is reference_unsuitable with the reason revolve_axis_tilted). Seen from above the profile plane it does not cross the profiles.",
           "$ref": "#/$defs/GeomRef"
         },
         "extent": {
@@ -5072,7 +5278,7 @@
           "type": "string"
         },
         "curves": {
-          "description": "Open curves, a chain in any order: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef), mixed; not empty. The wall stands in the plane of the sketch curves; edges alone must lie in one plane that is not a line (a straight edge alone gives no plane).",
+          "description": "Open curves, a chain in any order: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef), mixed; not empty. A sketch curve may also be one the sketch projects from a body (an id with the '@' of projected geometry, e.g. @edge:b2/f4:start:t2, as StepStatus.projected lists it): the document check takes it without looking in the sketch's lists and the rebuild reads it from the solved sketch, answering reference_unsuitable with the reason projected_curve_gone when the sketch no longer projects it. The wall stands in the plane of the sketch curves; edges alone must lie in one plane that is not a line (a straight edge alone gives no plane).",
           "type": "array",
           "items": {
             "$ref": "#/$defs/GeomRef"
@@ -5144,7 +5350,7 @@
           "type": "string"
         },
         "curves": {
-          "description": "Open curves: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef); not empty. Each curve stands in the plane of the sketch, an edge off it in its own plane (not for a straight edge).",
+          "description": "Open curves: curves of one sketch (SketchCurveGeomRef, also a projected one as for the rib) and edges of bodies (BodyEdgeGeomRef); not empty. Each curve stands in the plane of the sketch, an edge off it in its own plane (not for a straight edge).",
           "type": "array",
           "items": {
             "$ref": "#/$defs/GeomRef"
@@ -6818,6 +7024,13 @@
           "description": "Id of a timeline step: the rollback marker stands just before it, the steps from it on are not built (StepStatus.state rolledBack) and a new step is inserted at the marker. Absent: no rollback, every step is built. An id that is no step of the timeline is bad_document.",
           "type": "string"
         },
+        "stepGroups": {
+          "description": "Groups of steps of the timeline (TimelineGroup), in timeline order: a named strip in the timeline that holds steps standing next to each other. A group is pure order and a name, it changes nothing about how the steps are built. Absent: no groups. The app checks them (known steps, each step in at most one group, neighbours in the timeline, unique names); the engine does not read them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TimelineGroup"
+          }
+        },
         "views": {
           "description": "Saved camera views (the digit keys and, later, named views), in the order they were first saved. Absent: none. The engine does not read them.",
           "type": "array",
@@ -6853,6 +7066,13 @@
         "startView": {
           "description": "The start view of the 3D view (StartView): the direction the Home button returns to. Absent: the standard isometric direction. The engine does not read it.",
           "$ref": "#/$defs/StartView"
+        },
+        "selectionSets": {
+          "description": "The selection sets of the browser folder Auswahlsätze (SelectionSet), in the order they were made. At most 100; the names are not unique-checked, the ids are. Absent: none. Optional, so a document of this format version without it stays valid and a program that does not know the field only fails on reading it, not on the rest. The engine does not read them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SelectionSet"
+          }
         }
       }
     },
@@ -7679,7 +7899,7 @@
           "$ref": "#/$defs/ReferenceIssue"
         },
         "reason": {
-          "description": "The cause, for a code that has several (datum_degenerate: why the references give no plane, axis or point), as a stable name the UI picks its sentence by, never the English message. Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values.",
+          "description": "The cause, for a code that has several, as a stable name the UI picks its sentence by, never the English message. datum_degenerate: why the references give no plane, axis or point (the first values of the list, up to axes_nearly_parallel). reference_unsuitable: why a reference that was found does not fit what the step needs (revolve_axis_tilted: the axis is turned out of the plane of the areas, its angle in values; chain_*: a path or chain of curves that does not join up, refs name the curves involved; curve_no_length: a curve or edge without a length; curves_not_planar, curves_in_line, curves_two_sketches: the curves of a rib or web; projected_curve_gone: a projected curve of a sketch that the sketch does not project any more). Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values.",
           "type": "string",
           "enum": [
             "axis_tilted_out_of_plane",
@@ -7709,7 +7929,21 @@
             "curves_miss",
             "lines_skew",
             "lines_identical",
-            "axes_nearly_parallel"
+            "axes_nearly_parallel",
+            "revolve_axis_tilted",
+            "chain_empty",
+            "chain_gap",
+            "chain_branch",
+            "chain_curve_twice",
+            "chain_closed_with_others",
+            "chain_closed",
+            "chain_not_connected",
+            "chain_join_failed",
+            "curve_no_length",
+            "curves_not_planar",
+            "curves_in_line",
+            "curves_two_sketches",
+            "projected_curve_gone"
           ]
         }
       }
@@ -9585,6 +9819,123 @@
         }
       }
     },
+    "MaxValueLimit": {
+      "description": "What sets the largest value of model.maxValue: the problem the step reported at the smallest value found failing, and, where it can be told, the one place that fails (an edge or face of the body the step reads). A place is found from the problem itself (a face it names) or by trying the step with each entry of the request's isolate list alone at that value; the first entry that fails alone is the place. Nothing of place, element and point when no single place fails alone (several places together set the limit).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "problem"
+      ],
+      "properties": {
+        "problem": {
+          "description": "The problem code of the step at the failing value.",
+          "type": "string",
+          "enum": [
+            "sketch_unsolvable",
+            "sketch_conflicting",
+            "sketch_redundant",
+            "profile_not_found",
+            "profile_open",
+            "extrude_zero_distance",
+            "kernel_failed",
+            "result_invalid",
+            "result_implausible",
+            "upstream_failed",
+            "face_not_found",
+            "face_not_planar",
+            "sketch_plane_turned",
+            "projected_lost",
+            "join_disjoint",
+            "extent_exceeded",
+            "projected_too_many",
+            "join_adds_nothing",
+            "reference_lost",
+            "reference_ambiguous",
+            "step_crashed",
+            "upstream_suppressed",
+            "datum_point_beyond_curve",
+            "sketch_unsupported",
+            "offset_too_large",
+            "curve_not_found",
+            "projection_empty",
+            "unsupported_feature",
+            "cut_misses",
+            "intersect_empty",
+            "taper_closes",
+            "taper_unsupported",
+            "to_object_misses",
+            "chamfer_failed",
+            "chamfer_chain_shared",
+            "draft_failed",
+            "draft_unsupported",
+            "emboss_outside_face",
+            "emboss_trimmed",
+            "fillet_failed",
+            "fillet_sets_failed",
+            "fillet_chain_shared",
+            "fillet_loop_radius",
+            "fillet_edge_unsuitable",
+            "reference_unsuitable",
+            "datum_degenerate",
+            "loft_incompatible",
+            "rail_off_section",
+            "mesh_missing",
+            "mirror_overlap_none",
+            "align_degenerate",
+            "offset_face_failed",
+            "offset_face_through",
+            "offset_face_tangent",
+            "pattern_overlap_none",
+            "pattern_too_many",
+            "pattern_path_too_short",
+            "pattern_centre_on_axis",
+            "pattern_directions_parallel",
+            "body_ended",
+            "replace_face_misses",
+            "replace_face_unsupported",
+            "revolve_zero_angle",
+            "revolve_axis_crosses",
+            "rib_no_contact",
+            "shell_failed",
+            "shell_too_thick",
+            "shell_splits",
+            "split_misses",
+            "split_pieces_changed",
+            "silhouette_none",
+            "sweep_self_intersects",
+            "thicken_failed",
+            "thread_not_cylinder",
+            "thread_size_mismatch",
+            "thread_too_long"
+          ]
+        },
+        "element": {
+          "description": "0-based index of the entry of the isolate list that fails alone. Absent when the place came from the problem or no entry fails alone.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "body": {
+          "description": "The body of the place.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What the place is.",
+          "type": "string",
+          "enum": [
+            "edge",
+            "face"
+          ]
+        },
+        "name": {
+          "description": "Persistent name of the edge or face, as the body before the step has it.",
+          "type": "string"
+        },
+        "point": {
+          "description": "A point on the place in model coordinates (mm), for a mark in the view: the middle of an edge (by length), a point inside a face.",
+          "$ref": "#/$defs/Vec3"
+        }
+      }
+    },
     "HelloCommand": {
       "description": "First command of every connection. Compares the protocol version; every other command is refused before it.",
       "type": "object",
@@ -10282,6 +10633,92 @@
         "checksum": {
           "description": "SHA-256 of the file bytes the caller expects, 64 lowercase hex characters; other bytes are mesh_unreadable (reason checksum). Absent: the engine works it out (meshLoadResult.checksum).",
           "type": "string"
+        }
+      }
+    },
+    "ModelMaxValueCommand": {
+      "description": "Finds the largest value of one number of one step that still builds, by halving the interval between a value that builds and one that fails (bisection), each try built and checked exactly like the step in model.sync. The steps before it are taken from the cache of the last model.sync and never built here: send this after the model.sync of the same document has answered (a step that is not in the cache makes the answer none with no limit). Nothing is stored and nothing is meshed; the cache and the bodies of the last model.sync stay as they are. The search runs at a lower thread priority and gives way to every newer command: as soon as one is queued it stops (also inside a kernel call) and answers interrupted with what it knows, so the preview is never held up by it. Cancelling it answers cancelled as for every command.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "document",
+        "step",
+        "field",
+        "tolerance"
+      ],
+      "properties": {
+        "type": {
+          "const": "model.maxValue"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "document": {
+          "description": "The document as the last model.sync had it (a preview included); the value of the field itself does not matter.",
+          "$ref": "#/$defs/HalfCubeDocument"
+        },
+        "displayAccuracy": {
+          "description": "As in that model.sync: it is part of the cache keys of the steps before.",
+          "type": "string",
+          "enum": [
+            "normal",
+            "fine",
+            "veryFine"
+          ],
+          "default": "normal"
+        },
+        "step": {
+          "description": "Id of the step whose value is searched; a step of the timeline that is built (not suppressed, not behind the rollback marker), otherwise bad_message.",
+          "type": "string"
+        },
+        "field": {
+          "description": "Where the number is inside the step: a path of field names and 0-based indexes, e.g. \"radius\", \"sets[0].radius\", \"sets[1].variable.end\", \"thickness\", \"angle\", \"taper\". It must name a quantity (an object with value and unit); otherwise bad_message.",
+          "type": "string"
+        },
+        "direction": {
+          "description": "up: positive values, down: negative values (an offset inward, a taper outward). The magnitude is searched from 0.",
+          "type": "string",
+          "enum": [
+            "up",
+            "down"
+          ],
+          "default": "up"
+        },
+        "isolate": {
+          "description": "A path in the step to a list of body edges or faces ({ body, edge } or { body, face }), e.g. \"sets[0].edges\" or \"faces\": when the step fails, it is tried with each entry alone to find the one place that sets the limit (MaxValueLimit.element). Absent: only a place the problem names.",
+          "type": "string"
+        },
+        "knownValid": {
+          "description": "A magnitude known to build (the value the preview showed without a problem, or valid of an interrupted answer).",
+          "type": "number",
+          "minimum": 0
+        },
+        "knownInvalid": {
+          "description": "A magnitude known to fail (invalid of an interrupted answer).",
+          "type": "number",
+          "minimum": 0
+        },
+        "tolerance": {
+          "description": "The search ends when the failing and the building magnitude are at most this far apart (mm or degrees).",
+          "type": "number",
+          "minimum": 0.000001,
+          "maximum": 10
+        },
+        "maxTries": {
+          "description": "At most this many builds for the bisection (24 halve the diagonal of a part 100 m long down to 0.01 mm); the trials of single places come on top, at most as many as the isolate list has entries (up to 16).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "default": 24
+        },
+        "timeLimitMs": {
+          "description": "The search ends with timeLimit after this time, also inside a kernel call.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000,
+          "default": 2000
         }
       }
     },
@@ -11414,6 +11851,90 @@
         }
       }
     },
+    "MaxValueResult": {
+      "description": "Answer to model.maxValue. Values are magnitudes (mm or degrees, as the unit of the quantity) in the direction of the request: the value tried is direction times the magnitude. A result is only as true as the step's failures grow with the value (a larger value never fails where a smaller one did); the search never claims more than it checked.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "step",
+        "field",
+        "direction",
+        "state",
+        "valid",
+        "bound",
+        "tries",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "maxValueResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "step": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "state": {
+          "description": "found: valid is the largest value checked to build and invalid a value at most tolerance above it that fails. unbounded: the step builds even at bound, there is no limit below it. none: the step fails at every value tried, also at the smallest (another value or input is wrong, see limit). interrupted: a newer command arrived and the search gave way to it; valid and invalid are what is known so far, send them back as knownValid and knownInvalid to go on. timeLimit: the time or the number of tries ran out first; valid and invalid as far as they are known.",
+          "type": "string",
+          "enum": [
+            "found",
+            "unbounded",
+            "none",
+            "interrupted",
+            "timeLimit"
+          ]
+        },
+        "valid": {
+          "description": "The largest magnitude checked to build (0: none, or none yet).",
+          "type": "number",
+          "minimum": 0
+        },
+        "invalid": {
+          "description": "The smallest magnitude checked to fail; absent while none was found.",
+          "type": "number",
+          "minimum": 0
+        },
+        "bound": {
+          "description": "The upper end of the search: from the geometry (the diagonal of the bodies the step can read for a length, just under 90 degrees for an angle) or from the problem a failing try reported (offset_face_through: allowed; shell_too_thick: radius).",
+          "type": "number",
+          "minimum": 0
+        },
+        "limit": {
+          "description": "What fails at invalid (state found, none, and when known for interrupted and timeLimit).",
+          "$ref": "#/$defs/MaxValueLimit"
+        },
+        "tries": {
+          "description": "How often the step was built in this request (the search and the trials of single places).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
     "IsocurvesResult": {
       "description": "Answer to analysis.isocurves. The lines are in the payload.",
       "type": "object",
@@ -11908,6 +12429,9 @@
           "$ref": "#/$defs/MeshLoadCommand"
         },
         {
+          "$ref": "#/$defs/ModelMaxValueCommand"
+        },
+        {
           "$ref": "#/$defs/SketchCurveOpsCommand"
         }
       ]
@@ -11964,6 +12488,9 @@
         },
         {
           "$ref": "#/$defs/MinRadiusResult"
+        },
+        {
+          "$ref": "#/$defs/MaxValueResult"
         },
         {
           "$ref": "#/$defs/IsocurvesResult"

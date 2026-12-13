@@ -11,6 +11,10 @@ import type { SketchFeature } from "../../document/types.ts";
 import { datumPick } from "../construction-common/pick.ts";
 import { entityOfGeom } from "../construction-common/use-datum-step.tsx";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
+import type { LimitFormat } from "../common/max-value-texts.ts";
+import { useFieldLimit } from "../common/use-limit-ui.tsx";
+import { readExtras } from "./extrude-extras.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import type { CommittedStep } from "./extrude-command.ts";
 import { ExtrudePanel, PickProfileHint } from "./ExtrudePanel.tsx";
@@ -330,10 +334,34 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
 
   const isActive = useCallback(() => extrude.active, [extrude]);
   const dialog = extrudeState.phase === "dialog";
+  // How far the taper can lean in and out for the chosen area (roadmap 3.4); a face input has no taper.
+  const taperFormat: LimitFormat = useMemo(() => ({ kind: "angle", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
+  const taperRead = dialog && extrudeState.face === null
+    ? readExtras(extrudeState.form.extras ?? { texts: {}, written: {} }, extrudeState.form.extent, false, {
+        settings: doc.settings,
+        decimalComma,
+        scope: (key) => documentScope(doc, extrudeState.featureId === null ? undefined : fieldSlotId(extrudeState.featureId, [key])),
+      })
+    : null;
+  const taper = useFieldLimit({
+    service: model.maxValues,
+    view: modelView,
+    featureId: extrudeState.featureId,
+    active: dialog && extrudeState.face === null && extrudeState.profile !== null && extrudeState.form.extent !== "toObject",
+    field: "taper",
+    absentUnit: "deg",
+    down: "always",
+    format: taperFormat,
+    value: taperRead?.ok ? (taperRead.values.taper?.value ?? 0) : null,
+    viewport,
+    t,
+    testId: "extrude-limit-mark",
+  });
   const overlay = (
     <>
       {extrudeState.phase === "pick" ? <PickProfileHint /> : null}
-      {dialog ? <ExtrudePanel command={extrude} state={extrudeState} profileLabel={profileLabel} regionLabels={regionLabels} faceLabel={faceLabel} doc={doc} /> : null}
+      {dialog ? <ExtrudePanel command={extrude} state={extrudeState} profileLabel={profileLabel} regionLabels={regionLabels} faceLabel={faceLabel} doc={doc} {...(extrudeState.face === null ? { limit: taper.limit } : {})} /> : null}
+      {dialog ? taper.mark : null}
     </>
   );
 

@@ -20,6 +20,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <list>
 #include <map>
 #include <memory>
@@ -116,6 +117,16 @@ public:
     // The bodies of the last sync, for the commands that only look at them (inspect/commands.hpp). Valid until the next sync.
     // command: the name of the running command, for messages.
     inspect::InspectContext inspectContext(std::string command, const CancelCheck& cancelled) const;
+
+    // For model.maxValue (model/max_value.hpp), which tries one step with other values: walks the timeline of `doc` up to the step `stepId`
+    // and takes every step before it from the cache only, under the key the last sync gave it (nothing is built, stored, evicted or meshed,
+    // so the cache and the bodies of the last sync stay exactly as they are). Then `at` is called once with the step and the rebuild placed
+    // at it, which the caller may build as often as it likes (it never settles). `cancelled` is what the step kinds see as
+    // StepContext::cancelled. Returns false when a step before it is not in the cache (the sync of this document has not run, or the step
+    // crashed the engine and was never built). Throws EngineError(bad_message) when `stepId` is no step of the timeline or is not built
+    // (behind the rollback marker, suppressed, or in need of a suppressed step).
+    using ProbeAt = std::function<void(const protocol::Feature& step, std::size_t index, const features::FeatureKind& kind, const features::StepContext& ctx)>;
+    bool probe(const protocol::HalfCubeDocument& doc, DisplayAccuracy accuracy, const std::string& stepId, const CancelCheck& cancelled, const ProbeAt& at);
 
     // The mesh files the engine was given (mesh.load), for the meshImport steps of every later sync.
     mesh::MeshStore& meshes() { return meshes_; }

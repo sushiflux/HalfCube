@@ -87,7 +87,7 @@ function shapeOf(forEdit: boolean): Shape {
   const common: Shape = {
     body: optional(string({ minLength: 1, description: "Id of the body whose cylindrical face carries the thread (with face)." })),
     face: optional(string({ minLength: 1, description: "Persistent name of the cylindrical face (the outside of a shaft or the wall of a hole)." })),
-    standard: optional(oneOf(STANDARD_IDS, { description: "The standard the size comes from (default isoMetric: ISO metric coarse threads M1.6 to M24)." })),
+    standard: optional(oneOf(STANDARD_IDS, { description: "The standard the size comes from (default isoMetric: ISO metric coarse threads M1.6 to M36)." })),
     size: optional(string({ minLength: 1, description: "The size by its name (M10; 10 and M1,6 are read too). Default: the size that fits the face, else M10." })),
     internal: optional(boolean({ description: "An inner thread (the face is the wall of a hole). Default: what the shown model tells about the face; needed when it does not have the face." })),
     full: optional(boolean({ description: "Over the whole face (default when no length, offset or reversed is named)." })),

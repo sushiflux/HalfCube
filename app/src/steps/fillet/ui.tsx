@@ -9,11 +9,15 @@ import type { BodyView } from "../../model/editors.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { edgesOfSelection, type ChainBody } from "../common/edge-chain.ts";
+import { limitTolerance, type LimitFormat } from "../common/max-value-texts.ts";
+import { useSetLimitUi } from "../common/use-limit-ui.tsx";
+import { useMaxValues } from "../common/use-max-value.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { FilletCommand, type CommittedStep } from "./command.ts";
 import { subscribeFilletEditRequests, takeFilletEditRequest } from "./describe.ts";
 import { FilletPanel } from "./Dialog.tsx";
-import { fieldPath, type FieldKey } from "./form.ts";
+import { fieldPath, readRadius, type FieldKey } from "./form.ts";
+import type { SetState } from "./command.ts";
 import { pickRefusalKey } from "./messages.ts";
 import { chainHover, setMarks } from "./pick-world.ts";
 import { FILLET_GLYPH } from "./spec.ts";
@@ -131,6 +135,39 @@ function useFilletStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(world ? setMarks(sets, modelView.bodies, world) : []);
   }, [viewportRef, running, sets, baseReady, modelView.bodies, command]);
 
+  // The largest radius of every set for its edges (roadmap 3.4): one search per set. The same radius everywhere: that radius. Linear: the larger of
+  // the two ends (the one that reaches the limit first), with the other end as it is. Support points: no search (the radius of each point would
+  // need its own).
+  const format: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
+  const tolerance = limitTolerance(format);
+  const radiusOf = (s: SetState, i: number, key: "radius" | "end") => {
+    const read = readRadius(key === "radius" ? s.form.radius : s.form.end, { settings: doc.settings, decimalComma, scope: scope(state.featureId, i, key) });
+    return read.ok ? read.value.value : null;
+  };
+  const limitKeys = state.sets.map((s, i): "radius" | "end" | null => {
+    if (s.mode === "points") return null;
+    if (s.mode === "constant") return "radius";
+    return (radiusOf(s, i, "end") ?? 0) > (radiusOf(s, i, "radius") ?? 0) ? "end" : "radius";
+  });
+  const answers = useMaxValues(
+    model.maxValues,
+    modelView,
+    running ? state.featureId : null,
+    state.sets.map((s, i) => {
+      const key = limitKeys[i];
+      if (!running || s.edges.length === 0 || !key) return null;
+      return { field: key === "end" ? `sets[${i}].variable.end` : `sets[${i}].radius`, isolate: `sets[${i}].edges`, direction: "up" as const, tolerance };
+    }),
+  );
+  const limits = {
+    answers: state.sets.map((_, i) => ({ up: answers[i] ?? null })),
+    values: state.sets.map((s, i) => {
+      const key = limitKeys[i];
+      return key ? radiusOf(s, i, key) : null;
+    }),
+  };
+  const limitUi = useSetLimitUi({ viewport, t, limits, format, testId: "fillet-limit-mark" });
+
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);
   useEffect(() => {
@@ -142,7 +179,16 @@ function useFilletStep(ctx: StepUiContext): StepCommandUi {
   const overlay = running ? (
     <>
       {noEdge ? <PickHint testId="fillet-pick-hint" glyph={FILLET_GLYPH} text={t("steps.fillet.pickHint")} keyLabel={t("steps.fillet.pickHintKey")} /> : null}
-      <FilletPanel command={command} state={state} doc={doc} />
+      <FilletPanel
+        command={command}
+        state={state}
+        doc={doc}
+        limits={state.sets.map((_, i) => {
+          const key = limitKeys[i];
+          return key ? { key, answers: limits.answers[i] ?? { up: null }, value: limits.values[i] ?? null, hot: limitUi.hot(i), onHover: (on: boolean) => limitUi.onHover(i, on) } : null;
+        })}
+      />
+      {limitUi.mark}
     </>
   ) : null;
 

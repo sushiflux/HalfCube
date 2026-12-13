@@ -8,6 +8,9 @@ import { faceByName } from "../../screens/main/profile-bridge.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import type { LimitFormat } from "../common/max-value-texts.ts";
+import { useFieldLimit } from "../common/use-limit-ui.tsx";
+import { readForm } from "./form.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { OffsetFaceCommand, type CommittedStep } from "./command.ts";
 import { OffsetFacePanel } from "./Dialog.tsx";
@@ -104,6 +107,24 @@ function useOffsetFaceStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(marked);
   }, [viewportRef, running, faces, modelView.bodies]);
 
+  // How far the faces can go out and in (roadmap 3.4): both searches, the slider runs from the smallest to the largest distance.
+  const format: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
+  const read = running ? readForm(state.form, { settings: doc.settings, decimalComma, scope: () => scope(state.featureId) }) : null;
+  const { limit, mark } = useFieldLimit({
+    service: model.maxValues,
+    view: modelView,
+    featureId: state.featureId,
+    active: running && state.faces.length > 0,
+    field: "distance",
+    isolate: "faces",
+    down: "always",
+    format,
+    value: read?.ok ? read.distance.value : null,
+    viewport,
+    t,
+    testId: "offset-face-limit-mark",
+  });
+
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);
   useEffect(() => {
@@ -116,7 +137,8 @@ function useOffsetFaceStep(ctx: StepUiContext): StepCommandUi {
       {state.faces.length === 0 ? (
         <PickHint testId="offset-face-pick-hint" glyph={glyphOfTool(state.tool)} text={t("steps.offsetFace.pickHint")} keyLabel={t("steps.offsetFace.pickHintKey")} />
       ) : null}
-      <OffsetFacePanel command={command} state={state} doc={doc} />
+      <OffsetFacePanel command={command} state={state} doc={doc} limit={limit} />
+      {mark}
     </>
   ) : null;
 

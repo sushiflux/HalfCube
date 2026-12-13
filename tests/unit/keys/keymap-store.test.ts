@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { formatKeyOverrides, KEY_OVERRIDES_KEY, KEY_PRESET_KEY, MAX_KEY_OVERRIDES, parseKeyOverrides } from "../../../app/src/keys/keymap-schema.ts";
 import { setKey, switchPreset } from "../../../app/src/keys/keymap.ts";
 import { createKeymapStore } from "../../../app/src/keys/keymap-store.ts";
+import { isSettingValue } from "../../../app/src/prefs/setting-keys.ts";
 
 function fakePreferences(start: Record<string, string> = {}) {
   const values = new Map(Object.entries(start));
@@ -27,6 +28,23 @@ describe("the stored own changes", () => {
       expect([text, parseKeyOverrides(text)]).toEqual([text, null]);
     const tooMany = Object.fromEntries(Array.from({ length: MAX_KEY_OVERRIDES + 1 }, (_, i) => [`body:t${i}`, "H"]));
     expect(parseKeyOverrides(JSON.stringify(tooMany))).toBeNull();
+  });
+});
+
+describe("a stored key that has become a fixed key", () => {
+  it("is left out alone: the other own changes stay (Ctrl+G was free before it became the fixed key of grouping)", () => {
+    expect(parseKeyOverrides('{"body:hole":"H","body:extrude":"Ctrl+G","sketch:line":"","sketch:circle":"Space"}')).toEqual({ "body:hole": "H", "sketch:line": "" });
+    expect(parseKeyOverrides('{"body:extrude":"Ctrl+G","body:hole":"H"}')).toEqual({ "body:hole": "H" });
+    // Nothing left of a text that held only fixed keys: as before, no own changes.
+    expect(parseKeyOverrides('{"body:extrude":"Ctrl+G"}')).toBeNull();
+    // Damage elsewhere in the same text still ends the whole of it.
+    expect(parseKeyOverrides('{"body:hole":"H","body:extrude":"Ctrl+G","hole":"X"}')).toBeNull();
+  });
+
+  it("is what the store and the settings file take: one fixed key in the file does not cost the user the rest", () => {
+    const text = '{"body:extrude":"Ctrl+G","body:hole":"X"}';
+    expect(isSettingValue(text, KEY_OVERRIDES_KEY)).toBe(true);
+    expect(createKeymapStore(fakePreferences({ [KEY_OVERRIDES_KEY]: text })).getState()).toEqual({ preset: "standard", overrides: { "body:hole": "X" } });
   });
 });
 

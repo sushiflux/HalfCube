@@ -14,6 +14,8 @@
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { Feature, GeomRef } from "../../document/types.ts";
 import type { BodyView } from "../../model/editors.ts";
+import { projectedCurveOfNumber, projectedNumberOfId } from "../../model/projected-curves.ts";
+import type { ProjectedGeometry } from "../../engine/generated/protocol.ts";
 import type { GeomWords } from "../../ui/feature-dialog/geom-pick.ts";
 import { geomRefText } from "../../ui/feature-dialog/geom-pick.ts";
 import type { EntityRef } from "../../viewport/types.ts";
@@ -28,6 +30,11 @@ export const CHAIN_PICK_KINDS = ["sketch", "edge"] as const satisfies readonly E
 export interface ChainWorld {
   bodies: readonly BodyView[];
   timeline: readonly Feature[];
+  /**
+   * The projected geometry of a finished sketch as the engine reported it, for a step that may name a projected curve (a rib, a web: the engine reads
+   * its curves from the solved sketch). Absent: a curve a sketch projects is no link (the sketch's own curves only), so every other chain keeps to them.
+   */
+  projected?: (sketchId: string) => ProjectedGeometry | undefined;
 }
 
 /** Why a click does not change the chain: no link (a face, a text, a thing the model does not have), or a closed curve that cannot be combined. */
@@ -71,6 +78,8 @@ export function chainElementOf(ref: EntityRef, world: ChainWorld): ChainElement 
   if (ref.kind === "sketch") {
     const step = sketchStepOf(world.timeline, ref.sketchId);
     if (!step) return { refusal: "notUsable" };
+    const shown = world.projected ? projectedCurveOfNumber(world.projected(step.id), ref.entityId) : undefined;
+    if (shown) return { geom: { kind: "sketchCurve", sketch: step.id, curve: shown.id }, closed: shown.closed };
     const curve = curveElements(step.sketch).find((c) => numberOf(c.id) === ref.entityId);
     if (!curve || curve.kind === "text") return { refusal: "notUsable" };
     return { geom: { kind: "sketchCurve", sketch: step.id, curve: curve.id }, closed: curve.kind === "circle" || curve.kind === "ellipse" };
@@ -99,7 +108,7 @@ export const isChainRef = (g: GeomRef): g is ChainRef => g.kind === "sketchCurve
 
 /** A stored link is a closed curve, as far as the shown model tells; a link the model does not show is taken as open. */
 export function chainRefClosed(geom: ChainRef, world: ChainWorld): boolean {
-  const ref = entityOfChainRef(geom, world.bodies);
+  const ref = entityOfChainRef(geom, world.bodies, world.projected);
   if (!ref) return false;
   const element = chainElementOf(ref, world);
   return "geom" in element && element.closed;
@@ -137,8 +146,13 @@ export function chainMove(chain: readonly ChainRef[], from: number, to: number):
 export const chainOf = (refs: readonly GeomRef[]): ChainRef[] => refs.filter(isChainRef);
 
 /** The view's entity of a stored link (to mark it as chosen); null when the shown model does not have it. */
-export function entityOfChainRef(geom: ChainRef, bodies: readonly BodyView[]): EntityRef | null {
+export function entityOfChainRef(geom: ChainRef, bodies: readonly BodyView[], projected?: ChainWorld["projected"]): EntityRef | null {
   if (geom.kind === "sketchCurve") {
+    // A projected curve (the '@' of the engine's fixed geometry) has the number the view gave it in this answer of the engine.
+    if (geom.curve.startsWith("@")) {
+      const shown = projected ? projectedNumberOfId(projected(geom.sketch), geom.curve) : undefined;
+      return shown === undefined ? null : { kind: "sketch", sketchId: geom.sketch, entityId: shown };
+    }
     const n = numberOf(geom.curve);
     return n >= 0 ? { kind: "sketch", sketchId: geom.sketch, entityId: n } : null;
   }

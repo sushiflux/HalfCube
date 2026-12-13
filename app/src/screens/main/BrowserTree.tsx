@@ -11,7 +11,11 @@ import { Tip } from "../../ui/Tip.tsx";
 import { MassUnitBadge, MassUnitChip } from "./MassUnitChip.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import type { OriginPlane } from "../../document/types.ts";
-import { analysisRowId, analysisRows, rowMenuOf, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
+import { analysisRowId, analysisRows, rowMenuOf, selectionSetRows, settingsRows, viewRows, type TreeRow, type TreeRowKind } from "./tree-model.ts";
+import type { IsolationNodeProps } from "./isolation-node-props.ts";
+import { IsolateButton, IsolationBar } from "./IsolationBar.tsx";
+import { SelectionSetRow, SelectionSetsNodeRow, SetContextMenu } from "./SelectionSetsNode.tsx";
+import type { SelectionSetsNodeProps } from "./selection-sets-node-props.ts";
 import type { AnalysesNodeProps, AnalysisPropertiesProps } from "./analyses-node-props.ts";
 import { AnalysesNodeRow, AnalysisContextMenu, AnalysisRow } from "./AnalysisTree.tsx";
 import { AnalysisProperties } from "./AnalysisProperties.tsx";
@@ -56,6 +60,8 @@ const rowGlyph: Record<TreeRowKind, GlyphName> = {
   view: "camera",
   analyses: "fnAnalysis",
   analysis: "fnZebra",
+  selectionSets: "selectionSet",
+  selectionSet: "selectionSet",
 };
 
 /** The node "Dokumenteinstellungen" above the component: the document units are chosen in its rows "Einheiten" and "Masseneinheit" (E86). */
@@ -102,6 +108,10 @@ export interface BrowserTreeProps {
   views?: ViewsNodeProps | undefined;
   /** The node "Analysen" with the analysis entries; absent: the tree has none. */
   analyses?: AnalysesNodeProps | undefined;
+  /** The folder "Auswahlsätze" with the selection sets; absent: the tree has none. */
+  sets?: SelectionSetsNodeProps | undefined;
+  /** Isolating (E152): the isolate button of the body, sketch and component rows, the bar under the heading and the pale rows; absent: the tree cannot isolate. */
+  isolation?: IsolationNodeProps | undefined;
   /** The properties of the selected analysis entry, shown under the tree; absent or null: none. */
   properties?: AnalysisPropertiesProps | null | undefined;
   /** Editing the steps behind the rows (renaming in the row, F2 and Delete, the marks of a step that is switched off); absent: the tree only shows them. */
@@ -115,7 +125,7 @@ export interface BrowserTreeProps {
   fill?: boolean;
 }
 
-export function BrowserTree({ rows: documentRows, documentSettings, views, analyses, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, onSketchMenu, hoveredId, edit, head, fill = false }: BrowserTreeProps) {
+export function BrowserTree({ rows: documentRows, documentSettings, views, analyses, sets, isolation, properties, selectedId, pickingPlane, editingFeatureId, onToggle, onSelect, onPickPlane, onOpenSketch, onOpenBody, onHoverPlane, onToggleEye, onTransparencyMenu, onSketchMenu, hoveredId, edit, head, fill = false }: BrowserTreeProps) {
   const t = useT();
   const container = useRef<HTMLDivElement>(null);
   // The settings rows stand above the document's own rows; keys and focus treat them as rows of the same list.
@@ -123,14 +133,16 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
   // The saved views belong to the document, not to a component: their node stands below the component rows, outside its band.
   const viewList = views ? viewRows(views.views, views.expanded, { views: t("main.tree.views") }) : [];
   const analysisList = analyses ? analysisRows(analyses.entries, analyses.expanded, { analyses: t("main.tree.analyses") }, analyses.detailOf) : [];
-  const rows = [...settings, ...documentRows, ...viewList, ...analysisList];
+  // The selection sets close the tree (after the saved views and the analyses); the row of a set that is about to be made stands at the end of them.
+  const setList = sets ? selectionSetRows(sets.sets, sets.expanded, { sets: t("main.sets.node"), newSet: t("main.sets.newSet") }, sets.open?.kind === "new") : [];
+  const rows = [...settings, ...documentRows, ...viewList, ...analysisList, ...setList];
   /** The menu a row has: the see-through value of a body or component, the plane of a sketch. */
   const openMenu = (row: TreeRow, at: MenuAt) => {
     const menu = rowMenuOf(row);
     if (menu === "sketchPlane") onSketchMenu?.(row.featureId!, at);
     else if (menu === "transparency") onTransparencyMenu?.(row, at);
   };
-  const toggleRow = (row: TreeRow) => (row.kind === "views" ? views?.onToggle() : row.kind === "analyses" ? analyses?.onToggle() : onToggle(row.id));
+  const toggleRow = (row: TreeRow) => (row.kind === "views" ? views?.onToggle() : row.kind === "analyses" ? analyses?.onToggle() : row.kind === "selectionSets" ? sets?.onToggle() : onToggle(row.id));
 
   // The entry that was made or chosen shows in the tree whatever the properties under it left of the height: its row, with its eye, is scrolled into view
   // (the tree shrinks when the properties appear, so it is done again whenever its height changes).
@@ -180,6 +192,14 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
     }
     if (row.kind === "analysis") {
       if (row.analysisId) analyses?.onSelect(row.analysisId);
+      return;
+    }
+    if (row.kind === "selectionSets") {
+      sets?.onToggle();
+      return;
+    }
+    if (row.kind === "selectionSet") {
+      if (row.setId) sets?.onSelect(row.setId);
       return;
     }
     if (row.kind === "units" || row.kind === "massUnits") {
@@ -265,6 +285,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
       data-testid="browser-tree"
     >
       {head === undefined ? <div className="flex h-[38px] flex-none items-center border-b border-line px-3.5 text-[13px] font-semibold">{t("main.tree.label")}</div> : head}
+      {isolation?.target && isolation.label !== null ? <IsolationBar label={isolation.label} onEnd={isolation.onEnd} /> : null}
       {/* The tree gives way first (a huge shrink factor against the properties'), but never below a few rows: 96 px, and in a low window (the smallest is 561 px high) 120 px, which is four rows with the padding; then the properties shrink and scroll inside themselves. */}
       <ScrollArea className="min-h-[96px] [@media(max-height:700px)]:min-h-[120px] flex-[1_100000_auto]" viewportClassName="py-1">
         <div ref={container} role="tree" aria-label={t("main.tree.label")}>
@@ -302,6 +323,17 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                 </div>
               );
             }
+            if (row.kind === "selectionSets" && sets) {
+              return (
+                <div key={row.id}>
+                  <div aria-hidden="true" className="my-1 h-px bg-line" />
+                  <SelectionSetsNodeRow row={row} node={sets} onKeyDown={(e) => onKeyDown(e, row, index)} onActivate={() => activate(row)} />
+                </div>
+              );
+            }
+            if (row.kind === "selectionSet" && sets) {
+              return <SelectionSetRow key={row.id} row={row} node={sets} tabbable={false} onKeyDown={(e) => onKeyDown(e, row, index)} />;
+            }
             if (row.kind === "analysis" && analyses) {
               return <AnalysisRow key={row.id} row={row} node={analyses} tabbable={false} onKeyDown={(e) => onKeyDown(e, row, index)} onToggleEye={() => onToggleEye?.(row)} />;
             }
@@ -309,6 +341,9 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
             const editing = row.featureId !== undefined && row.featureId === editingFeatureId && (row.kind === "sketch" || row.kind === "body");
             const pickable = pickingPlane && row.kind === "plane";
             const marked = hoveredId === row.id;
+            const pale = isolation?.isPale(row) ?? false;
+            const isolateTarget = isolation?.available ? isolation.targetOf(row) : null;
+            const isolated = isolateTarget !== null && isolation?.target?.kind === isolateTarget.kind && isolation.target.id === isolateTarget.id;
             return (
               <div
                 key={row.id}
@@ -322,6 +357,8 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                 data-state={row.state}
                 data-look={row.look?.kind}
                 data-transparency={row.transparency}
+                data-pale={pale ? "true" : undefined}
+                data-isolated={isolated ? "true" : undefined}
                 onClick={() => activate(row)}
                 onDoubleClick={() => {
                   if (row.kind === "sketch" && row.featureId) onOpenSketch(row.featureId);
@@ -341,7 +378,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                 onPointerLeave={() => row.kind === "plane" && onHoverPlane(null)}
                 style={{ paddingLeft: 10 + row.depth * 18 }}
                 className={cx(
-                  "relative flex cursor-pointer items-center gap-1.5 pr-2 text-[13px] whitespace-nowrap",
+                  "group relative flex cursor-pointer items-center gap-1.5 pr-2 text-[13px] whitespace-nowrap",
                   row.endedBy ? "min-h-7 py-[3px]" : "h-7",
                   "before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[3px] before:bg-primary before:content-['']",
                   pickable ? "bg-surface hover:shadow-[inset_0_0_0_1px_var(--c-primary)]" : marked ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-primary)]" : selected ? "bg-surface shadow-[inset_0_0_0_1px_var(--c-line-strong)]" : "bg-primary-soft hover:bg-surface-2",
@@ -375,7 +412,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                     className="grid size-3 flex-none place-items-center rounded-full border-[1.5px] border-primary after:size-1.5 after:rounded-full after:bg-primary after:content-['']"
                   />
                 ) : null}
-                <span className={cx("text-[16px]", editing ? "text-primary" : "text-muted")}>
+                <span className={cx("text-[16px]", editing ? "text-primary" : "text-muted", pale && "opacity-55")}>
                   <Glyph name={row.datum ?? (row.mesh ? "bodyMesh" : rowGlyph[row.kind])} />
                 </span>
                 {row.kind === "body" ? <AppearanceDot row={row} /> : null}
@@ -390,7 +427,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                     onCancel={edit.onCancelRename}
                   />
                 ) : (
-                  <span className={cx("min-w-0 flex-1", !row.endedBy && "overflow-hidden", row.eye?.covered && "opacity-55", (row.look || row.endedBy) && "text-muted")}>
+                  <span className={cx("min-w-0 flex-1", !row.endedBy && "overflow-hidden", (row.eye?.covered || pale) && "opacity-55", (row.look || row.endedBy) && "text-muted")}>
                     {row.label}
                     {/* What ended the body stands under its name, whole: beside the name it did not fit the width of the tree and cut the name. */}
                     {row.endedBy ? (
@@ -425,6 +462,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
                   </Tip>
                 ) : null}
                 <TransparencyMark row={row} />
+                {isolateTarget && isolation ? <IsolateButton row={row} isolated={isolated} tabbable={selected} onToggle={() => isolation.onToggle(row)} /> : null}
                 {row.eye ? <RowEyeButton row={row} onToggle={() => onToggleEye?.(row)} /> : null}
               </div>
             );
@@ -433,6 +471,7 @@ export function BrowserTree({ rows: documentRows, documentSettings, views, analy
       </ScrollArea>
       {properties ? <AnalysisProperties {...properties} /> : null}
       {views?.menu ? <ViewMenuHost node={views} /> : null}
+      {sets?.menu ? <SetContextMenu node={sets} setId={sets.menu.id} /> : null}
       {analyses?.menu ? <AnalysisMenuHost node={analyses} /> : null}
       {views?.open?.kind === "key" ? <ViewPickerHost node={views} /> : null}
     </aside>

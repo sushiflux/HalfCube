@@ -24,7 +24,7 @@ import { PATTERN_MIN_SIZE } from "../../document/kinds/pattern.ts";
 import { formCopies, hasProgression, type CountKey, type FieldError, type FieldKey, type QuantityKey, type SizeKey } from "./pattern-form.ts";
 import { PATTERN_GLYPH } from "./glyphs.ts";
 import { failureReserve } from "../common/message-reserve.ts";
-import { failedProblem, namesEndedBody, namesObjectSteps, namesReferenceSteps, referenceProblemOf } from "../common/reference-problem.ts";
+import { failedProblem, namesEndedBody, namesObjectSteps, namesReferenceSteps, referenceProblemOf, unsuitableWords } from "../common/reference-problem.ts";
 import { failureText, invalidFailure, invalidWords, isNotChosenYet, patternMessageReserve } from "./pattern-messages.ts";
 
 export interface PatternPanelProps {
@@ -131,7 +131,7 @@ export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelP
   const referenceMisfit =
     referenceProblem !== "unsuitable"
       ? null
-      : t(layout === "circular" ? "steps.pattern.axisUnsuitable" : layout === "path" ? "steps.pattern.pathUnsuitable" : "steps.pattern.directionUnsuitable");
+      : unsuitableWords(t, problem ?? null, t(layout === "circular" ? "steps.pattern.axisUnsuitable" : layout === "path" ? "steps.pattern.pathUnsuitable" : "steps.pattern.directionUnsuitable"));
   const misfit = objectsMisfit ?? referenceMisfit;
   const hint = layout === "circular" ? t("steps.pattern.hintCircular") : layout === "path" ? t("steps.pattern.hintPath") : t("steps.pattern.hintRectangular");
   const copies = formCopies(state.form, rows, state.skipped.length, { decimalComma: comma, scope: scopeOf });

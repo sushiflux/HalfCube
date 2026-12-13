@@ -59,6 +59,17 @@ const crashOn = (step: string, body: string | null = null): EngineCrashedError =
   const crashedStep: CrashedStep = { id: step, body };
   return new EngineCrashedError({ kind: "exit", message: "The engine process ended with exit code 3221225477.", code: 0xc0000005, crashedStep });
 };
+/** The engine ended on a step while it worked for the request `culprit` (EngineClient.fail: every pending request gets this error). */
+const crashWhileServing = (step: string, culprit: number): EngineCrashedError => {
+  const crashedStep: CrashedStep = { id: step, body: null };
+  return new EngineCrashedError({
+    kind: "exit",
+    message: "The engine process ended with exit code 3221225477.",
+    code: 0xc0000005,
+    crashedStep,
+    culprit: { id: culprit, type: "model.maxValue", fingerprint: "x", strikes: 1, userCancelled: false },
+  });
+};
 /** The engine ended without a note. */
 const crashPlain = (): EngineCrashedError => new EngineCrashedError({ kind: "exit", message: "The engine process ended with exit code 3221225477.", code: 0xc0000005 });
 
@@ -93,6 +104,35 @@ describe("ModelSync and a step that ends the engine", () => {
     await flush();
     expect(sync.getView().error).toBeUndefined();
     sync.dispose();
+  });
+
+  it("does not list a step that a search of the largest value crashed on: the culprit is another request than the sync", async () => {
+    const f = link();
+    const sync = new ModelSync(f.link, new DocumentStore(twoBodies()));
+    expect(f.sent).toHaveLength(1);
+    // The sync (request 1) was pending behind a model.maxValue (request 50) that tried f4 at another value and crashed.
+    f.sent[0]!.reject(crashWhileServing("f4", 50));
+    await flush();
+    f.restart();
+    await flush();
+    expect(f.sent).toHaveLength(2);
+    expect("crashedSteps" in f.sent[1]!.command, "the committed state builds f4 at its own value: not locked").toBe(false);
+    f.sent[1]!.reject(crashWhileServing("f4", 50));
+    await flush();
+    f.restart();
+    await flush();
+    expect("crashedSteps" in f.sent[2]!.command).toBe(false);
+    sync.dispose();
+
+    // The same crash with the sync itself as the culprit lists the step.
+    const g = link();
+    const own = new ModelSync(g.link, new DocumentStore(twoBodies()));
+    g.sent[0]!.reject(crashWhileServing("f4", 1));
+    await flush();
+    g.restart();
+    await flush();
+    expect(g.sent[1]!.command.crashedSteps).toEqual(["f4"]);
+    own.dispose();
   });
 
   it("lists nothing when the crash names no step (the old behaviour), or a step the document does not have", async () => {

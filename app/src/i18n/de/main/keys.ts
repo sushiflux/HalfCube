@@ -97,6 +97,7 @@ const texts = {
       saveViewKeys: "Strg+0–9",
       copy: "Kopieren",
       paste: "Einfügen",
+      group: "Schritte in der Zeitleiste gruppieren",
       escape: "Abbrechen, Auswahl aufheben, Fenster schließen",
       enter: "Eingabe bestätigen, Linienzug beenden",
       tab: "Zum nächsten Feld",

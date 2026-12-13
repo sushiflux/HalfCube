@@ -13,12 +13,14 @@ import { faceByName } from "../../screens/main/profile-bridge.ts";
 import { DIRECTION_PICK_KINDS, entityKindsOf, PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import type { LimitFormat } from "../common/max-value-texts.ts";
+import { useFieldLimit } from "../common/use-limit-ui.tsx";
 import { datumPick } from "../construction-common/pick.ts";
 import { entityOfGeom } from "../construction-common/use-datum-step.tsx";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { DraftCommand, type CommittedStep } from "./command.ts";
 import { DraftPanel } from "./Dialog.tsx";
-import { fieldPath, type AngleKey } from "./form.ts";
+import { fieldPath, readForm, type AngleKey } from "./form.ts";
 import { DRAFT_GLYPH, type DraftTarget } from "./spec.ts";
 import { hostOf } from "./start.ts";
 
@@ -155,6 +157,24 @@ function useDraftStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(marked);
   }, [viewportRef, running, faces, neutral, pull, modelView.bodies]);
 
+  // The largest angle for the chosen faces (roadmap 3.4), of the first angle; below zero also the largest tilt outward.
+  const format: LimitFormat = useMemo(() => ({ kind: "angle", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
+  const read = running ? readForm(state.form, false, { settings: doc.settings, decimalComma, scope: (key: AngleKey) => scope(state.featureId, key) }) : null;
+  const { limit, mark } = useFieldLimit({
+    service: model.maxValues,
+    view: modelView,
+    featureId: state.featureId,
+    active: running && state.faces.length > 0 && state.neutral !== null,
+    field: "angle",
+    isolate: "faces",
+    down: "whenNegative",
+    format,
+    value: read?.ok ? read.angle.value : null,
+    viewport,
+    t,
+    testId: "draft-limit-mark",
+  });
+
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);
   useEffect(() => {
@@ -166,7 +186,8 @@ function useDraftStep(ctx: StepUiContext): StepCommandUi {
   const overlay = running ? (
     <>
       {hint ? <PickHint testId="draft-pick-hint" glyph={DRAFT_GLYPH} text={t(hint)} keyLabel={t("steps.draft.pickHintKey")} /> : null}
-      <DraftPanel command={command} state={state} doc={doc} />
+      <DraftPanel command={command} state={state} doc={doc} limit={limit} />
+      {mark}
     </>
   ) : null;
 

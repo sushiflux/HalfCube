@@ -176,6 +176,8 @@ export class AnalysisView {
   private readonly parts: readonly Hooked[];
   /** The size of a pixel the painted textures were made for. */
   private pixelRatio: number;
+  /** Whether the shaded faces are shown (setSurfacesVisible): the coloured surfaces stand in for them. */
+  private surfacesShown = true;
 
   constructor(host: AnalysisHost) {
     this.host = host;
@@ -188,6 +190,14 @@ export class AnalysisView {
   }
 
   /** Where something that lies on this body hangs; what lies on none (a comb on a sketch) is never cut. */
+  /**
+   * Whether the view has this body (a body the eye or an isolation leaves out is not in its list): what lies on a body the view does not show is not
+   * drawn, whatever content came with it. What lies on no body (a comb on a sketch) is always there.
+   */
+  private hasBody(bodyId: string | undefined): boolean {
+    return bodyId === undefined || this.host.bodyIndex(bodyId) >= 0;
+  }
+
   private home(bodyId: string | undefined): THREE.Group {
     return bodyId !== undefined && this.host.isCut(bodyId) ? this.cutGroup : this.group;
   }
@@ -236,6 +246,7 @@ export class AnalysisView {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(local.anchor[0], local.anchor[1], local.anchor[2]);
     mesh.frustumCulled = false;
+    mesh.visible = this.surfacesShown && this.hasBody(surface.bodyId);
     // The surface stands in for the faces of its body in the depth and normal pass too: other bodies are still occluded by it (ambient
     // occlusion), but it reflects nothing and is itself never darkened (plainMaterial).
     mesh.layers.enable(PREPASS_LAYER);
@@ -281,6 +292,7 @@ export class AnalysisView {
       layer.setReversedDepth(this.host.reversedDepth());
       layer.applyStyle(style);
       this.home(comb.bodyId).add(layer.group);
+      layer.visible = this.hasBody(comb.bodyId);
       return layer;
     };
     return { comb, teeth: make(comb.teeth, styles.tooth), envelope: make(comb.envelope, styles.envelope) };
@@ -307,12 +319,16 @@ export class AnalysisView {
 
   /** Shows or hides the coloured surfaces (they need shaded faces); the comb lines do not depend on it. */
   setSurfacesVisible(visible: boolean): void {
-    for (const s of this.surfaces) s.mesh.visible = visible;
+    this.surfacesShown = visible;
+    for (const s of this.surfaces) s.mesh.visible = visible && this.hasBody(s.surface.bodyId);
   }
 
   /** The depth slot of a surface follows the body it belongs to (bodies come and go). */
   refreshDepthSlots(): void {
     for (const { part } of this.parts) part.bodiesChanged();
+    // The content may have come before the bodies it lies on, or the bodies go while it stays: it is drawn exactly where the view has the body.
+    for (const s of this.surfaces) s.mesh.visible = this.surfacesShown && this.hasBody(s.surface.bodyId);
+    for (const c of this.combs) for (const layer of [c.teeth, c.envelope]) if (layer) layer.visible = this.hasBody(c.comb.bodyId);
     for (const s of this.surfaces) setDepthSlot(s.material, bodyDepthSlot(Math.max(0, this.host.bodyIndex(s.surface.bodyId))), this.host.reversedDepth());
   }
 

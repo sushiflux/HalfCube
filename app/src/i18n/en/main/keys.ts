@@ -91,6 +91,7 @@ const texts: MainTexts<"keys"> = {
       saveViewKeys: "Ctrl+0–9",
       copy: "Copy",
       paste: "Paste",
+      group: "Group steps in the timeline",
       escape: "Cancel, clear selection, close window",
       enter: "Confirm entry, end line chain",
       tab: "Next field",

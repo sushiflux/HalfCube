@@ -98,6 +98,7 @@ export const FIXED_KEYS: readonly FixedKey[] = [
   { id: "redo", chords: ["Ctrl+Y", "Ctrl+Shift+Z"], label: "main.title.redo", reason: "ctrl" },
   { id: "copy", chords: ["Ctrl+C"], label: "main.keys.fixed.copy", reason: "ctrl" },
   { id: "paste", chords: ["Ctrl+V"], label: "main.keys.fixed.paste", reason: "ctrl" },
+  { id: "group", chords: ["Ctrl+G"], label: "main.keys.fixed.group", reason: "ctrl" },
   { id: "escape", chords: ["Escape"], label: "main.keys.fixed.escape", reason: "escape" },
   { id: "enter", chords: ["Enter"], label: "main.keys.fixed.enter", reason: "enter" },
   { id: "tab", chords: ["Tab"], label: "main.keys.fixed.tab", reason: "tab" },

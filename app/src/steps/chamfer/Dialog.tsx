@@ -11,6 +11,7 @@ import { useI18n } from "../../i18n/runtime.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
 import { FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, type FieldSpec, type SetRowSpec, type SetSpec } from "../../ui/feature-dialog/index.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
+import { limitProblem, limitReserve, limitRow, type FieldLimit } from "../common/max-value-texts.ts";
 import { failedProblem, namesEndedBody, referenceProblemOf } from "../common/reference-problem.ts";
 import type { ChamferCommand, ChamferState, SetState } from "./command.ts";
 import type { SetForm } from "./form.ts";
@@ -21,6 +22,8 @@ export interface ChamferPanelProps {
   command: ChamferCommand;
   state: ChamferState;
   doc: HalfCubeDocument;
+  /** Per set: the largest first distance the geometry allows (roadmap 3.4) and what the field reads to; absent: no limit rows. */
+  limits?: readonly FieldLimit[];
 }
 
 const KIND_KEY: Readonly<Record<ChamferKind, "kindEqual" | "kindTwo" | "kindAngle">> = { equal: "kindEqual", twoDistances: "kindTwo", distanceAngle: "kindAngle" };
@@ -33,9 +36,18 @@ function setOfReference(field: string | undefined): number | null {
   return m ? Number(m[1]) : null;
 }
 
-export function ChamferPanel({ command, state, doc }: ChamferPanelProps) {
+export function ChamferPanel({ command, state, doc, limits }: ChamferPanelProps) {
   const { t, language } = useI18n();
   const comma = language === "de";
+  const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
+  // The first set whose distance is too large for its edges: said while typing, OK waits. The kernel's failure of that preview stays under the dialog (no preview).
+  const tooLarge = (() => {
+    for (const [i, limit] of (limits ?? []).entries()) {
+      const text = limitProblem(t, limit.value, limit.answers, format);
+      if (text !== null) return state.sets.length > 1 ? t("featureDialog.limit.inSet", { n: i + 1, text }) : text;
+    }
+    return null;
+  })();
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;
@@ -71,7 +83,7 @@ export function ChamferPanel({ command, state, doc }: ChamferPanelProps) {
   const misfit = reference === "unsuitable" ? t("steps.chamfer.edgesUnsuitable") : null;
   const active = state.sets[state.active] ?? state.sets[0];
   const hint = t(`steps.chamfer.${HINT_KEY[active?.kind ?? "equal"]}`);
-  const message: DialogMessage = { text: errorText ?? quietWhy ?? misfit ?? hint, problem: errorText !== null || quietWhy !== null || misfit !== null };
+  const message: DialogMessage = { text: errorText ?? tooLarge ?? quietWhy ?? misfit ?? hint, problem: errorText !== null || tooLarge !== null || quietWhy !== null || misfit !== null };
 
   const scopeOf = (i: number, field: keyof SetForm) => documentScope(doc, featureId === null ? undefined : fieldSlotId(featureId, ["sets", String(i), field]));
 
@@ -127,6 +139,22 @@ export function ChamferPanel({ command, state, doc }: ChamferPanelProps) {
         vertical: true,
       },
       numberRow(set, i, "distance"),
+      ...(limits?.[i]
+        ? [
+            limitRow(t, {
+              id: `distance-limit-${set.key}`,
+              testId: `chamfer-limit-${set.key}`,
+              name: fieldName(t, "distance", set.kind === "twoDistances"),
+              answers: limits[i].answers,
+              format,
+              value: limits[i].value,
+              setText: (text: string) => command.setText(i, "distance", text),
+              slider: true,
+              hot: limits[i].hot,
+              onHover: limits[i].onHover,
+            }),
+          ]
+        : []),
       numberRow(set, i, "distance2"),
       numberRow(set, i, "angle"),
       {
@@ -145,7 +173,7 @@ export function ChamferPanel({ command, state, doc }: ChamferPanelProps) {
 
   const fields: FieldSpec[] = [{ type: "sets", id: "sets", label: t("steps.chamfer.setsLabel"), sets, add: { onAdd: () => command.addSet() }, testId: "chamfer-sets" }];
 
-  const canConfirm = state.sets.some((s) => s.edges.length > 0) && !command.hasErrors() && state.invalid === null && !state.confirming;
+  const canConfirm = state.sets.some((s) => s.edges.length > 0) && !command.hasErrors() && tooLarge === null && state.invalid === null && !state.confirming;
   const focusKey = state.sets.map((s) => s.edges.map((e) => `${e.body}:${e.edge}`).join(",")).join("|");
 
   return (
@@ -158,7 +186,7 @@ export function ChamferPanel({ command, state, doc }: ChamferPanelProps) {
         closeLabel={t("steps.chamfer.close")}
         fields={fields}
         message={message}
-        messageReserve={messageReserve(t, comma)}
+        messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["length"], false, true)]}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

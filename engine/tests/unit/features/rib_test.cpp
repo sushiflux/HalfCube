@@ -617,23 +617,100 @@ TEST_CASE("web naming: a piece of a split body edge is written with '~' in the w
     CHECK(stateOf(on, "f9") != "error");
 }
 
-TEST_CASE("rib naming: a projected sketch curve is no curve a rib may name; the document check refuses it by its path") {
-    Client c;
-    // The sketch f7 on the xz plane projects the hypotenuse t2 of b2 (it lies in that plane) as "@edge:b2/f4:start:t2". Projected
-    // geometry is worked out at every rebuild and is no element of the sketch's lists, so a rib on it never reaches the names.
-    Json projecting = sketchStep("f7", Json{{"points", Json::array()}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}}, "xz");
+namespace {
+
+// A sketch f7 on the xz plane (no curves of its own) that projects the hypotenuse t2 of the triangle body b2 (it lies in that plane) as
+// "@edge:b2/f4:start:t2". Projected geometry is worked out at every rebuild and is no element of the sketch's lists.
+Json projectingSketch(const std::string& id = "f7", const std::string& edge = "f4:start:t2") {
+    Json projecting = sketchStep(id, Json{{"points", Json::array()}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}}, "xz");
     projecting["projections"] =
-        Json::array({{{"mode", "project"}, {"sources", Json::array({{{"kind", "bodyEdge"}, {"edge", {{"body", "b2"}, {"edge", "f4:start:t2"}}}}})}, {"linked", true}}});
-    const Reply probe = c.sync(triangleBody(Json::array({projecting})));
+        Json::array({{{"mode", "project"}, {"sources", Json::array({{{"kind", "bodyEdge"}, {"edge", {{"body", "b2"}, {"edge", edge}}}}})}, {"linked", true}}});
+    return projecting;
+}
+
+constexpr const char* kProjectedHypotenuse = "@edge:b2/f4:start:t2";
+
+} // namespace
+
+TEST_CASE("rib naming: a projected sketch curve is a curve a rib may name; its wall is named after it and found again") {
+    Client c;
+    const Reply probe = c.sync(triangleBody(Json::array({projectingSketch()})));
     REQUIRE_MESSAGE(stateOf(probe, "f7") == "ok", stepResult(probe, "f7").dump());
     const Json& lines = stepResult(probe, "f7")["projected"]["lines"];
     REQUIRE(lines.size() == 1);
     const std::string projected = lines[0]["id"].get<std::string>();
-    CHECK(projected == "@edge:b2/f4:start:t2");
-    const Reply r = c.sync(triangleBody(Json::array({projecting, ribStep("f8", "f7", projected)})));
+    CHECK(projected == kProjectedHypotenuse);
+
+    // The hypotenuse (40,20)-(30,30) grows along its tangent to the wall (x = 5) and the floor (z = 5): the triangle (5,5) (55,5) (5,55), 50 * 50 / 2 mm2.
+    const Json rib = ribStep("f8", "f7", projected);
+    const Reply r = c.sync(triangleBody(Json::array({projectingSketch(), rib})));
+    INFO(r.header.dump());
+    INFO(stepResult(r, "f8").dump());
+    REQUIRE(r.header["type"] == "modelResult");
+    REQUIRE(stateOf(r, "f8") == "ok");
+    CHECK(added(r) == doctest::Approx(50.0 * 50.0 / 2.0 * kThickness).epsilon(1e-9));
+    CHECK(stepResult(r, "f8")["check"]["valid"] == true);
+    // The face of the curve is named after it, with the characters of the name grammar replaced (rib::curveToken); no name of the wall holds a '@'
+    // that would be read as a copy, or a '#' that would be read as a piece number.
+    const std::string token = features::rib::curveToken(projected);
+    std::string top;
+    for (const std::string& n : faceNames(r, "b1")) {
+        INFO("face " << n);
+        if (n.rfind("f8:", 0) == 0) {
+            CHECK(n.find('@') == std::string::npos);
+            CHECK(n.find('#') == std::string::npos);
+        }
+        if (n == "f8:top:" + token) top = n;
+    }
+    REQUIRE_MESSAGE(!top.empty(), "no face f8:top:" << token);
+    // A later step finds the face again, also after a rebuild of everything.
+    Json steps = Json::array({projectingSketch(), rib, faceExtrude("f9", "b1", top, 2)});
+    const Reply on = c.sync(triangleBody(steps));
+    INFO(stepResult(on, "f9").dump());
+    CHECK(stateOf(on, "f9") == "ok");
+    const Reply again = c.sync(triangleBody(steps));
+    CHECK(faceNames(again, "b1") == faceNames(on, "b1"));
+    CHECK(volumeOf(again, "b1") == doctest::Approx(volumeOf(on, "b1")).epsilon(1e-12));
+}
+
+TEST_CASE("web naming: a projected sketch curve and a sketch line of the same sketch are two walls of one web") {
+    Client c;
+    // The sketch has its own line (5,40)-(40,5) beside the projected hypotenuse: the second wall holds the first, the union is the larger triangle.
+    Json sketch = lineSketch("f7", 5, 40, 40, 5, "s");
+    sketch["projections"] = projectingSketch()["projections"];
+    Json web = wallStep("f8", "web", "f7", {"sl1"}, kThickness, "other", "inPlane");
+    web["curves"].push_back(curveRef("f7", kProjectedHypotenuse));
+    const Reply r = c.sync(triangleBody(Json::array({sketch, web})));
+    INFO(r.header.dump());
+    INFO(stepResult(r, "f8").dump());
+    REQUIRE(r.header["type"] == "modelResult");
+    REQUIRE(stateOf(r, "f8") == "ok");
+    CHECK(added(r) == doctest::Approx(50.0 * 50.0 / 2.0 * kThickness).epsilon(1e-9));
+    // The wall of the projected curve holds the smaller wall of the sketch line, so the top face of the projected curve carries the name.
+    CHECK(faceNames(r, "b1").count("f8:top:" + features::rib::curveToken(kProjectedHypotenuse)) == 1);
+}
+
+TEST_CASE("rib: a projected sketch curve the sketch no longer projects is a reference problem with the reason projected_curve_gone, not a document error") {
+    Client c;
+    // The rib names the curve of the edge t2, but the sketch projects t1: the id does not exist at this rebuild.
+    const Reply r = c.sync(triangleBody(Json::array({projectingSketch("f7", "f4:start:t1"), ribStep("f8", "f7", kProjectedHypotenuse)})));
+    INFO(r.header.dump());
+    REQUIRE(r.header["type"] == "modelResult");
+    CHECK(codeOf(r, "f8") == "reference_unsuitable");
+    CHECK(stepResult(r, "f8")["problem"]["reason"] == "projected_curve_gone");
+    CHECK(volumeOf(r, "b1") == doctest::Approx(kBracket));
+}
+
+TEST_CASE("rib: next to a projected curve a curve that is none is still refused by the document check, by its path") {
+    Client c;
+    // Only an id with the '@' of projected geometry is taken without a look into the sketch's lists.
+    Json bad = ribStep("f8", "f7", "nothing");
+    bad["curves"] = Json::array({curveRef("f7", "@edge:b2/f4:start:t2"), curveRef("f7", "plain")});
+    const Reply r = c.sync(triangleBody(Json::array({projectingSketch(), bad})));
+    // The second curve, a plain id the sketch does not have, is still refused by the document check, with its path.
     CHECK(r.header["type"] == "error");
     CHECK(r.header["code"] == "bad_document");
-    CHECK(r.header["message"].get<std::string>().find("names \"@edge:b2/f4:start:t2\", which is no line, circle, arc") != std::string::npos);
+    CHECK(r.header["message"].get<std::string>().find("names \"plain\", which is no line, circle, arc") != std::string::npos);
 }
 
 TEST_CASE("web naming: an edge of a copy (<name>@<step>.<place>) is written without '@'; its wall's faces are found again, also after a rebuild") {

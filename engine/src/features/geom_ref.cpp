@@ -1,6 +1,7 @@
 #include "features/geom_ref.hpp"
 
 #include "features/construction_data.hpp"
+#include "features/problem_reason.hpp"
 #include "features/sketch.hpp"
 #include "features/sketch_input.hpp"
 #include "model/document.hpp"
@@ -366,7 +367,8 @@ const char* wantWord(GeomWant want) {
     return "a point";
 }
 
-void checkGeomRef(const protocol::GeomRef& ref, GeomWant want, const DocumentScan& scan, const std::string& where, const std::string& step) {
+void checkGeomRef(const protocol::GeomRef& ref, GeomWant want, const DocumentScan& scan, const std::string& where, const std::string& step,
+                  bool allowProjected) {
     const std::string at = where + " (" + step + ")";
     const auto wrongKind = [&](const char* kind) {
         scan.bad(at + " is " + kind + ", which is never " + wantWord(want) + "; this field needs " + wantWord(want) + ".");
@@ -410,6 +412,7 @@ void checkGeomRef(const protocol::GeomRef& ref, GeomWant want, const DocumentSca
                 const protocol::SketchData& sd = needSketch(r.sketch).sketch;
                 if (want == GeomWant::Axis && !listHas(sd.lines, r.curve))
                     scan.bad(at + " names \"" + r.curve + "\", which is no line of sketch " + r.sketch + "; only a line is an axis.");
+                if (want == GeomWant::Curve && allowProjected && sketch::isReserved(r.curve)) return;
                 if (want == GeomWant::Curve && !listHas(sd.lines, r.curve) && !listHas(sd.circles, r.curve) && !listHas(sd.arcs, r.curve) &&
                     !listHas(sd.ellipses, r.curve) && !listHas(sd.ellipseArcs, r.curve) && !listHas(sd.splines, r.curve) && !listHas(sd.conics, r.curve))
                     scan.bad(at + " names \"" + r.curve + "\", which is no line, circle, arc, ellipse, ellipse arc, spline or conic of sketch " + r.sketch + ".");
@@ -598,8 +601,16 @@ ResolvedCurve resolveSketchCurveEdge(const protocol::SketchCurveGeomRef& r, cons
     const std::optional<SketchEdge> edge = sketchCurveEdge(*data, r.curve);
     if (!edge) {
         // The problem first: the order in which call arguments are evaluated is unspecified, and out is moved into one.
-        protocol::Problem p = makeProblem(protocol::problem::kReferenceUnsuitable,
-                                          site.what + ": " + curveLabel(out) + " has no length, so it is no curve for " + site.field + ".", {r.sketch, r.curve});
+        // A projected curve (an id with the '@' of the sketch's fixed geometry) is worked out at every rebuild, so it can be gone: the face or the
+        // sketch it came from changed, or the sketch stopped projecting it.
+        protocol::Problem p =
+            sketch::isReserved(r.curve)
+                ? withReason(makeProblem(protocol::problem::kReferenceUnsuitable,
+                                         site.what + ": sketch " + r.sketch + " projects no curve " + r.curve + " any more, so it is no curve for " + site.field + ".", {r.sketch, r.curve}),
+                             "projected_curve_gone")
+                : withReason(makeProblem(protocol::problem::kReferenceUnsuitable,
+                                         site.what + ": " + curveLabel(out) + " has no length, so it is no curve for " + site.field + ".", {r.sketch, r.curve}),
+                             "curve_no_length");
         return curveFailed(std::move(out), std::move(p));
     }
     out.edge = edge->edge;
@@ -615,9 +626,10 @@ ResolvedCurve resolveBodyEdge(const protocol::BodyEdgeGeomRef& r, const StepCont
     // The direction it keeps under its name, so a single edge as a path runs the same way after a change elsewhere on the body.
     const TopoDS_Edge edge = naming::directed(*found.part);
     if (BRep_Tool::Degenerated(edge) || !endsOf(edge)) {
-        protocol::Problem p = partProblem(protocol::problem::kReferenceUnsuitable,
-                                          site.what + ": " + curveLabel(out) + " has no length, so it is no curve for " + site.field + ".", site,
-                                          naming::RefKind::Edge, r.edge.body, r.edge.edge);
+        protocol::Problem p = withReason(partProblem(protocol::problem::kReferenceUnsuitable,
+                                                     site.what + ": " + curveLabel(out) + " has no length, so it is no curve for " + site.field + ".", site,
+                                                     naming::RefKind::Edge, r.edge.body, r.edge.edge),
+                                         "curve_no_length");
         return curveFailed(std::move(out), std::move(p));
     }
     out.edge = edge;
@@ -668,10 +680,10 @@ ResolvedCurves resolveCurves(const std::vector<protocol::GeomRef>& refs, const S
 
 ResolvedChain resolveChain(const std::vector<protocol::GeomRef>& refs, const StepContext& ctx, const GeomSite& site) {
     throwIfCancelled(ctx, site);
-    const auto unsuitable = [&](const std::string& message, std::vector<std::string> names) {
-        return chainFailed(makeProblem(protocol::problem::kReferenceUnsuitable, site.what + ": " + message, std::move(names)));
+    const auto unsuitable = [&](const char* reason, const std::string& message, std::vector<std::string> names) {
+        return chainFailed(withReason(makeProblem(protocol::problem::kReferenceUnsuitable, site.what + ": " + message, std::move(names)), reason));
     };
-    if (refs.empty()) return unsuitable(site.field + " names no curve; it needs at least one.", {});
+    if (refs.empty()) return unsuitable("chain_empty", site.field + " names no curve; it needs at least one.", {});
 
     std::vector<ResolvedCurve> curves;
     for (std::size_t i = 0; i < refs.size(); ++i) {
@@ -686,7 +698,7 @@ ResolvedChain resolveChain(const std::vector<protocol::GeomRef>& refs, const Ste
             for (std::size_t j = i + 1; j < n; ++j)
                 if ((curves[i].name == curves[j].name && curves[i].body == curves[j].body && curves[i].sketch == curves[j].sketch) ||
                     curves[i].edge->IsSame(*curves[j].edge))
-                    return unsuitable(site.field + " names " + curveLabel(curves[j]) + " twice; a chain takes every curve once.", {curves[j].name});
+                    return unsuitable("chain_curve_twice", site.field + " names " + curveLabel(curves[j]) + " twice; a chain takes every curve once.", {curves[j].name});
 
         // Ends meet within the largest vertex tolerance: the same tolerance BRepBuilderAPI_MakeWire joins them with, so a chain
         // that passes these checks is one the kernel can build.
@@ -707,8 +719,8 @@ ResolvedChain resolveChain(const std::vector<protocol::GeomRef>& refs, const Ste
         } else {
             for (std::size_t i = 0; i < n; ++i)
                 if (meets(ends[i].start, ends[i].end))
-                    return unsuitable(curveLabel(curves[i]) + " is closed; a closed curve is a chain on its own, so " + site.field +
-                                          " cannot take it together with other curves.",
+                    return unsuitable("chain_closed_with_others",
+                                      curveLabel(curves[i]) + " is closed; a closed curve is a chain on its own, so " + site.field + " cannot take it together with other curves.",
                                       {curves[i].name});
 
             // A branch: three or more curve ends at one point. Checked before the order, so the message names the branch
@@ -726,12 +738,13 @@ ResolvedChain resolveChain(const std::vector<protocol::GeomRef>& refs, const Ste
                     labels += (names.empty() ? "" : ", ") + curveLabel(curves[k]);
                     names.push_back(curves[k].name);
                 }
-                return unsuitable(labels + " meet at one point, so " + site.field + " branches there; it needs one chain without branches.",
+                return unsuitable("chain_branch", labels + " meet at one point, so " + site.field + " branches there; it needs one chain without branches.",
                                   std::move(names));
             }
 
             const auto gap = [&](std::size_t before, std::size_t next) {
-                return unsuitable(curveLabel(curves[next]) + " does not continue where " + curveLabel(curves[before]) + " ends; " + site.field +
+                return unsuitable("chain_gap",
+                                  curveLabel(curves[next]) + " does not continue where " + curveLabel(curves[before]) + " ends; " + site.field +
                                       " needs one connected chain in the order of its curves.",
                                   {curves[before].name, curves[next].name});
             };
@@ -764,7 +777,7 @@ ResolvedChain resolveChain(const std::vector<protocol::GeomRef>& refs, const Ste
             c.edge = reversed[i] ? TopoDS::Edge(curves[i].edge->Reversed()) : *curves[i].edge;
             wire.Add(c.edge);
             if (!wire.IsDone())
-                return unsuitable("the kernel could not join " + curveLabel(c) + " to the chain of " + site.field + ".", {c.name});
+                return unsuitable("chain_join_failed", "the kernel could not join " + curveLabel(c) + " to the chain of " + site.field + ".", {c.name});
             out.key += "; " + curves[i].key + (c.reversed ? " reversed" : "");
             out.curves.push_back(std::move(c));
         }

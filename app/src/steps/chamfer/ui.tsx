@@ -7,6 +7,10 @@ import { documentScope, fieldSlotId } from "../../document/expression-bindings.t
 import { i18n } from "../../i18n/runtime.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import { chainSize, type ChainBody } from "../common/edge-chain.ts";
+import { limitTolerance, type LimitFormat } from "../common/max-value-texts.ts";
+import { useSetLimitUi } from "../common/use-limit-ui.tsx";
+import { useMaxValues } from "../common/use-max-value.ts";
+import { readField } from "./form.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { ChamferCommand, type CommittedStep, type EdgePick } from "./command.ts";
 import { ChamferPanel } from "./Dialog.tsx";
@@ -121,6 +125,24 @@ function useChamferStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(world ? setMarks(sets, modelView.bodies, world) : []);
   }, [viewportRef, running, command, sets, baseReady, modelView.bodies]);
 
+  // The largest distance of every set for its edges (roadmap 3.4): one search per set, on the first distance (the one every kind has).
+  const format: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
+  const tolerance = limitTolerance(format);
+  const answers = useMaxValues(
+    model.maxValues,
+    modelView,
+    running ? state.featureId : null,
+    state.sets.map((s, i) => (running && s.edges.length > 0 ? { field: `sets[${i}].distance`, isolate: `sets[${i}].edges`, direction: "up" as const, tolerance } : null)),
+  );
+  const limits = {
+    answers: state.sets.map((_, i) => ({ up: answers[i] ?? null })),
+    values: state.sets.map((s, i) => {
+      const read = readField(s.form.distance, "length", { settings: doc.settings, decimalComma, scope: () => scope(state.featureId, i, "distance") });
+      return read.ok ? read.quantity.value : null;
+    }),
+  };
+  const limitUi = useSetLimitUi({ viewport, t, limits, format, testId: "chamfer-limit-mark" });
+
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);
   useEffect(() => {
@@ -132,7 +154,13 @@ function useChamferStep(ctx: StepUiContext): StepCommandUi {
   const overlay = running ? (
     <>
       {nothingChosen ? <PickHint testId="chamfer-pick-hint" glyph={CHAMFER_GLYPH} text={t("steps.chamfer.pickHint")} keyLabel={t("steps.chamfer.pickHintKey")} /> : null}
-      <ChamferPanel command={command} state={state} doc={doc} />
+      <ChamferPanel
+        command={command}
+        state={state}
+        doc={doc}
+        limits={state.sets.map((_, i) => ({ answers: limits.answers[i] ?? { up: null }, value: limits.values[i] ?? null, hot: limitUi.hot(i), onHover: (on: boolean) => limitUi.onHover(i, on) }))}
+      />
+      {limitUi.mark}
     </>
   ) : null;
 

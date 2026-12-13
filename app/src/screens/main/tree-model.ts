@@ -3,7 +3,7 @@
 // slot in later. Origin planes and axes are fixed (they are always there); only whether they are shown is stored in the document
 // (OriginHidden), and a row says so with its eye.
 import type { EndedBody, StepStatus } from "../../engine/generated/protocol.ts";
-import type { Analysis, Body, HalfCubeDocument, NamedView, OriginPlane } from "../../document/types.ts";
+import type { Analysis, Body, HalfCubeDocument, NamedView, OriginPlane, SelectionSet } from "../../document/types.ts";
 import { meshBodyIds } from "../../document/analysis-resolve.ts";
 import { isConstructionFeature } from "../../document/construction-visible.ts";
 import { originVisibilityOf } from "../../document/origin-hidden.ts";
@@ -16,12 +16,12 @@ import { COORDINATE_SYSTEM_GLYPH } from "../../steps/coordinateSystem/glyph.ts";
 import { COORDINATE_SYSTEM_PARTS, coordinateSystemPartId, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
 import type { EntityRef, FitTarget } from "../../viewport/types.ts";
 
-export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "settings" | "units" | "massUnits" | "views" | "view" | "analyses" | "analysis";
+export type TreeRowKind = "component" | "origin" | "plane" | "axis" | "folder" | "datum" | "sketch" | "body" | "settings" | "units" | "massUnits" | "views" | "view" | "analyses" | "analysis" | "selectionSets" | "selectionSet";
 export type StepState = StepStatus["state"];
 
 /**
  * The eye of a row: whether the thing is shown in the 3D view. A row has it only where hiding is possible (the origin and its planes and
- * axes, the sketches; bodies follow with roadmap 3.7, by setting this field in buildTree and nothing else).
+ * axes, the sketches, the construction geometry and the bodies that are in the model).
  */
 export interface RowEye {
   /** The row's own eye: on = shown. */
@@ -61,6 +61,8 @@ export interface TreeRow {
   viewId?: string;
   /** The number of views, on the "views" node, or of analysis entries, on the "analyses" node. */
   count?: number;
+  /** The selection set behind a "selectionSet" row (absent on the row that is the name field of a set that is about to be made). */
+  setId?: string;
   /** The analysis entry behind an "analysis" row, its kind, and the small text after its name (what it points at). */
   analysisId?: string;
   analysisKind?: Analysis["kind"];
@@ -210,6 +212,24 @@ export function analysisRows(entries: readonly Analysis[], expanded: boolean, te
     for (const e of entries) {
       rows.push({ id: analysisRowId(e.id), kind: "analysis", label: e.name, depth: 1, hasChildren: false, expanded: false, analysisId: e.id, analysisKind: e.kind, detail: detailOf(e), eye: { shown: e.visible, covered: false } });
     }
+  }
+  return rows;
+}
+
+/** The row ids of the folder "Auswahlsätze" (the selection sets of the document), of one set in it and of the row that is the name field of a set that is about to be made. */
+export const SELECTION_SETS_ROW_ID = "selectionSets";
+export const selectionSetRowId = (id: string): string => `set:${id}`;
+export const NEW_SELECTION_SET_ROW_ID = "set:new";
+
+/**
+ * The folder "Auswahlsätze" and, when it is open, one row per set in the order they were made, then the row of a set that is about to be made. Like the views
+ * the folder belongs to the document, not to a component, so it stands at the end of the tree, outside the active component's band.
+ */
+export function selectionSetRows(sets: readonly SelectionSet[], expanded: boolean, text: { sets: string; newSet: string }, creating: boolean): TreeRow[] {
+  const rows: TreeRow[] = [{ id: SELECTION_SETS_ROW_ID, kind: "selectionSets", label: text.sets, depth: 0, hasChildren: true, expanded, count: sets.length }];
+  if (expanded) {
+    for (const s of sets) rows.push({ id: selectionSetRowId(s.id), kind: "selectionSet", label: s.name, depth: 1, hasChildren: false, expanded: false, setId: s.id, count: s.members.length });
+    if (creating) rows.push({ id: NEW_SELECTION_SET_ROW_ID, kind: "selectionSet", label: text.newSet, depth: 1, hasChildren: false, expanded: false });
   }
   return rows;
 }
@@ -372,7 +392,8 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
           ...(failedStepId ? { failedStepId } : {}),
           ...(ender ? { endedBy: { stepId: ender.id, stepName: ender.name, how: ender.type === "remove" ? ("removed" as const) : ("usedUp" as const) } } : {}),
           ...(percent > 0 ? { transparency: percent } : {}),
-          ...(ender ? {} : appearanceOfRow(doc, b)),
+          // A body a step used up is not in the model any more: there is nothing to show or hide.
+          ...(ender ? {} : { eye: { shown: b.visible, covered: false }, ...appearanceOfRow(doc, b) }),
         });
       }
     }

@@ -2,8 +2,9 @@
 // the counterbore for a cylinder-head screw with hexagon socket, the 90 degree countersink for a countersunk screw, the hole a thread is cut
 // into, and the point angle of a twist drill. Pure data and small functions, no React and no engine.
 //
-// This file is the one place these numbers live. The hole dialog takes its start values from it, and the thread step reads it (read only) for
-// the same sizes, so a screw size means the same in both. The shape of what it exports is stable: the tables are lists of rows with the
+// This file is the one place these numbers live for the hole dialog, which takes its start values from it. The thread step has a table of its own
+// (steps/thread/standards.ts) with the same nominal diameters and pitches for every size of this one (tests/unit/steps/thread.test.ts holds the two
+// together), so a screw size means the same in both. The shape of what it exports is stable: the tables are lists of rows with the
 // numbers in mm, the lookups take a size as written in the standards ("M6", "M2.5") and give back a number or nothing for a size the table
 // does not have. Every table says which standard its numbers come from; the places where each source was read are kept by the project, not here.
 //

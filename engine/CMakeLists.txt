@@ -98,6 +98,7 @@ add_library(halfcube_engine_core STATIC
     src/core/engine.cpp
     src/core/errors.cpp
     src/core/frame.cpp
+    src/core/thread_priority.cpp
     src/file/zip_writer.cpp
     src/file/zip_reader.cpp
     src/file/checksum.cpp
@@ -121,6 +122,7 @@ add_library(halfcube_engine_core STATIC
     src/naming/resolve.cpp
     src/model/analysis.cpp
     src/model/model.cpp
+    src/model/max_value.cpp
     src/model/sketch_plane.cpp
     src/sketch/sketch.cpp
     src/sketch/sketch_solver.cpp

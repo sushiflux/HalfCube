@@ -1,6 +1,7 @@
 #include "features/sketch_input.hpp"
 
 #include "core/errors.hpp"
+#include "features/problem_reason.hpp"
 #include "model/profiles.hpp"
 #include "model/shape_tools.hpp"
 
@@ -204,14 +205,15 @@ std::optional<SketchEdge> sketchCurveEdge(const SketchStepData& sketch, const st
 SketchWire sketchWire(const SketchStepData& sketch, const std::string& sketchId, const std::vector<std::string>& curves, const std::string& what) {
     SketchWire out;
     if (curves.empty()) {
-        out.problem = makeProblem(protocol::problem::kReferenceUnsuitable, what + " names no curve of sketch " + sketchId + ".", {sketchId});
+        out.problem = withReason(makeProblem(protocol::problem::kReferenceUnsuitable, what + " names no curve of sketch " + sketchId + ".", {sketchId}), "chain_empty");
         return out;
     }
     for (const std::string& id : curves) {
         auto edge = sketchCurveEdge(sketch, id);
         if (!edge) {
-            out.problem = makeProblem(protocol::problem::kReferenceUnsuitable,
-                                      what + ": " + id + " of sketch " + sketchId + " is no line, arc, circle, ellipse, spline or conic with a length.", {id});
+            out.problem = withReason(makeProblem(protocol::problem::kReferenceUnsuitable,
+                                                 what + ": " + id + " of sketch " + sketchId + " is no line, arc, circle, ellipse, spline or conic with a length.", {id}),
+                                     "curve_no_length");
             return out;
         }
         out.edges.push_back(std::move(*edge));
@@ -221,10 +223,11 @@ SketchWire sketchWire(const SketchStepData& sketch, const std::string& sketchId,
         for (const SketchEdge& e : out.edges) {
             make.Add(e.edge);
             if (make.Error() != BRepBuilderAPI_WireDone) {
-                out.problem = makeProblem(protocol::problem::kReferenceUnsuitable,
-                                          what + ": the curves " + joined(curves) + " of sketch " + sketchId +
-                                              " do not form one chain (" + e.curve + " does not meet the curves before it at an end).",
-                                          curves);
+                out.problem = withReason(makeProblem(protocol::problem::kReferenceUnsuitable,
+                                                     what + ": the curves " + joined(curves) + " of sketch " + sketchId +
+                                                         " do not form one chain (" + e.curve + " does not meet the curves before it at an end).",
+                                                     curves),
+                                         "chain_not_connected");
                 return out;
             }
         }
@@ -232,8 +235,9 @@ SketchWire sketchWire(const SketchStepData& sketch, const std::string& sketchId,
     } catch (const Standard_Failure&) {
     }
     if (!out.wire)
-        out.problem = makeProblem(protocol::problem::kReferenceUnsuitable,
-                                  what + ": the curves " + joined(curves) + " of sketch " + sketchId + " do not form one chain.", curves);
+        out.problem = withReason(makeProblem(protocol::problem::kReferenceUnsuitable,
+                                             what + ": the curves " + joined(curves) + " of sketch " + sketchId + " do not form one chain.", curves),
+                                 "chain_not_connected");
     return out;
 }
 

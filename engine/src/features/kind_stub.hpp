@@ -39,7 +39,7 @@ std::vector<std::string> profileNeeds(const std::vector<protocol::ProfileRef>& p
 
 // A list of references of one kind (checkGeomRef for each, at where[i]); atLeast: the fewest the list may have.
 void checkGeomRefs(const std::vector<protocol::GeomRef>& refs, GeomWant want, DocumentScan& scan, const std::string& where, const std::string& step,
-                   std::size_t atLeast = 1);
+                   std::size_t atLeast = 1, bool allowProjected = false);
 void addGeomNeeds(const protocol::GeomRef& ref, const StepContext& ctx, std::vector<std::string>& out);
 void addGeomNeeds(const std::vector<protocol::GeomRef>& refs, const StepContext& ctx, std::vector<std::string>& out);
 

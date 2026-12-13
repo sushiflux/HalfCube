@@ -154,7 +154,9 @@ describe("the frame of the plane", () => {
     expect(a).toBeLessThan(45);
     expect(b).toBeGreaterThan(5);
     expect(b).toBeLessThan(15);
-    expect(handleOf(ctx, entryOf({ offset: 6, flip: true }))).toEqual(h);
+    expect(h.hidden).toBe(1);
+    // Flipped, the same plane and frame; only the side of the hollow arrow changes: the hidden side is the other way along the normal.
+    expect(handleOf(ctx, entryOf({ offset: 6, flip: true }))).toEqual({ ...h, hidden: -1 });
     expect(handleOf({ ...ctx, doc: docOf([], ["b1", "b2"]) }, entryOf())).toBeNull();
   });
 });

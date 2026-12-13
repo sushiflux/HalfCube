@@ -666,6 +666,49 @@ const CachedBody* Model::builtBody(const std::string& bodyId) const {
     return nullptr;
 }
 
+bool Model::probe(const protocol::HalfCubeDocument& doc, DisplayAccuracy accuracy, const std::string& stepId, const CancelCheck& cancelled, const ProbeAt& at) {
+    checkDocument(doc, registry_);
+    Rebuild rebuild(doc, accuracy, meshes_, cancelled);
+    // The same rules of what is not built as in sync: behind the marker, switched off, or in need of a step that is switched off.
+    std::set<std::string> off;
+    bool behindMarker = false;
+    for (std::size_t i = 0; i < doc.timeline.size(); ++i) {
+        throwIfCancelled(cancelled, "The search for the largest value");
+        const protocol::Feature& feature = doc.timeline[i];
+        const features::FeatureKind& kind = registry_.of(feature);
+        const std::string& id = features::idOf(feature);
+        rebuild.at(i);
+        if (doc.rollbackBefore && *doc.rollbackBefore == id) behindMarker = true;
+        bool skipped = behindMarker || features::suppressedOf(feature);
+        if (!skipped)
+            for (const std::string& need : kind.needs(feature, rebuild))
+                if (off.count(need)) skipped = true;
+        if (id == stepId) {
+            if (skipped)
+                throw EngineError(protocol::err::kBadMessage, "Step " + id + " is not built (it is behind the rollback marker, suppressed or needs a suppressed step), so it has no largest value.");
+            at(feature, i, kind, rebuild);
+            return true;
+        }
+        if (skipped) {
+            off.insert(id);
+            continue;
+        }
+        features::StepKey key = kind.key(feature, rebuild);
+        if (kind.buildsBodies() && accuracy != DisplayAccuracy::Normal) key.text += std::string("\naccuracy ") + nameOf(accuracy);
+        // Looked up without use(): the order and the bookkeeping of the cache stay those of the last sync.
+        CachedStep* entry = nullptr;
+        if (const auto found = steps_.find(id); found != steps_.end())
+            for (CachedStep& e : found->second)
+                if ((e.key == key.text || e.key == key.text + kInTurnKey) && e.reportKey == key.reportOnly) {
+                    entry = &e;
+                    break;
+                }
+        if (!entry) return false;
+        rebuild.settle(id, *entry);
+    }
+    throw EngineError(protocol::err::kBadMessage, "The document has no step \"" + stepId + "\" in its timeline.");
+}
+
 // ------------------------------------------------------------------------------------------------ the step cache
 
 std::size_t estimatedBytes(const CachedStep& step) {

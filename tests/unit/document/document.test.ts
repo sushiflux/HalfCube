@@ -304,3 +304,36 @@ describe("document schema", () => {
     expect(empty().settings).toEqual({ lengthUnit: "mm", lengthDecimals: 3, angleDecimals: 3 });
   });
 });
+
+describe("the undo group can be taken back (UndoGroup.cancel)", () => {
+  it("cancel restores the document and the redo stack as they were and leaves no undo step", () => {
+    const store = new DocumentStore(createEmptyDocument({ rootName: "Teil", documentId: "doc-cancel" }));
+    store.commit((d) => ({ ...d, nextId: d.nextId + 5 }));
+    store.undo();
+    expect(store.canRedo).toBe(true);
+    const before = store.getSnapshot();
+    const group = store.beginGroup();
+    store.commit((d) => ({ ...d, nextId: d.nextId + 1 }));
+    store.commit((d) => ({ ...d, nextId: d.nextId + 1 }));
+    expect(store.canRedo).toBe(false);
+    group.cancel();
+    expect(group.open).toBe(false);
+    expect(store.getSnapshot()).toBe(before);
+    expect(store.grouping).toBe(false);
+    expect(store.canUndo).toBe(false);
+    expect(store.canRedo).toBe(true);
+  });
+
+  it("close keeps all the commits of the group as one undo step", () => {
+    const store = new DocumentStore(createEmptyDocument({ rootName: "Teil", documentId: "doc-close" }));
+    const start = store.getSnapshot();
+    const group = store.beginGroup();
+    store.commit((d) => ({ ...d, nextId: d.nextId + 1 }));
+    store.commit((d) => ({ ...d, nextId: d.nextId + 1 }));
+    group.close();
+    expect(store.canUndo).toBe(true);
+    store.undo();
+    expect(store.getSnapshot()).toEqual(start);
+    expect(store.canUndo).toBe(false);
+  });
+});

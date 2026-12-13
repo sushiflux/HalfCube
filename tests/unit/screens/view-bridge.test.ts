@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SketchFeature } from "../../../app/src/document/types.ts";
-import type { BodyView } from "../../../app/src/model/index.ts";
-import { bodyData, entityNumber, featureSketchData } from "../../../app/src/screens/main/view-bridge.ts";
+import type { BodyView, ModelView } from "../../../app/src/model/index.ts";
+import { bodyData, committedBodies, entityNumber, featureSketchData } from "../../../app/src/screens/main/view-bridge.ts";
 
 describe("entityNumber", () => {
   it("is the number in the engine id", () => {
@@ -86,5 +86,19 @@ describe("bodyData", () => {
     const empty = { positions: new Float32Array(0), normals: new Float32Array(0), indices: new Uint32Array(0), triangleFace: new Uint32Array(0), edgePoints: new Float32Array(0) };
     expect(bodyData({ id: "b4", edges: [], mesh: empty, vertices: [] } as unknown as BodyView).vertices).toBeUndefined();
     expect("vertices" in bodyData({ id: "b5", edges: [], mesh: empty } as unknown as BodyView)).toBe(false);
+  });
+});
+
+describe("committedBodies", () => {
+  const empty = { positions: new Float32Array(0), normals: new Float32Array(0), indices: new Uint32Array(0), triangleFace: new Uint32Array(0), edgePoints: new Float32Array(0) };
+  const view = { bodies: ["b1", "b2", "b3"].map((id) => ({ id, edges: [], mesh: empty })).concat([{ id: "b4", edges: [], mesh: empty, preview: true } as never]) } as unknown as ModelView;
+
+  it("hands over every committed body, no preview", () => {
+    expect(committedBodies(view).map((b) => b.id)).toEqual(["b1", "b2", "b3"]);
+  });
+
+  it("leaves out the bodies whose eye is off, so they are not drawn and not pickable", () => {
+    expect(committedBodies(view, undefined, undefined, new Set(["b2"])).map((b) => b.id)).toEqual(["b1", "b3"]);
+    expect(committedBodies(view, undefined, undefined, new Set(["b1", "b2", "b3"]))).toEqual([]);
   });
 });

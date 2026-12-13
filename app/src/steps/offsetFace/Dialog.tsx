@@ -6,6 +6,7 @@ import { unitLabelOf } from "../../document/display.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { lengthUnitOf } from "../../document/units.ts";
+import { limitProblem, limitReserve, limitRow, type FieldLimit } from "../common/max-value-texts.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { quantityErrorText } from "../../model/index.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
@@ -20,11 +21,16 @@ export interface OffsetFacePanelProps {
   command: OffsetFaceCommand;
   state: OffsetFaceState;
   doc: HalfCubeDocument;
+  /** How far the distance can go out (max.) and in (min.) for the chosen faces (roadmap 3.4) and what the field reads to; absent: no limit row. */
+  limit?: FieldLimit;
 }
 
-export function OffsetFacePanel({ command, state, doc }: OffsetFacePanelProps) {
+export function OffsetFacePanel({ command, state, doc, limit }: OffsetFacePanelProps) {
   const { t, language } = useI18n();
   const comma = language === "de";
+  const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
+  // A distance beyond what the faces allow: said while typing, OK waits. The kernel's failure of that preview stays under the dialog (no preview).
+  const tooLarge = limit ? limitProblem(t, limit.value, limit.answers, format) : null;
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;
@@ -54,8 +60,8 @@ export function OffsetFacePanel({ command, state, doc }: OffsetFacePanelProps) {
   const quietWhy = state.invalid?.kind === "noFaces" ? null : why;
   const message: DialogMessage = {
     // Lost faces are said once, at their field.
-    text: errorText ?? quietWhy ?? facesMisfit ?? t("steps.offsetFace.distanceTip"),
-    problem: errorText !== null || quietWhy !== null || facesMisfit !== null,
+    text: errorText ?? tooLarge ?? quietWhy ?? facesMisfit ?? t("steps.offsetFace.distanceTip"),
+    problem: errorText !== null || tooLarge !== null || quietWhy !== null || facesMisfit !== null,
   };
 
   const scope = documentScope(doc, featureId === null ? undefined : fieldSlotId(featureId, ["distance"]));
@@ -95,9 +101,12 @@ export function OffsetFacePanel({ command, state, doc }: OffsetFacePanelProps) {
       testId: "offset-face-distance",
       decimal: comma ? ("comma" as const) : ("point" as const),
     },
+    ...(limit
+      ? [limitRow(t, { id: "distance-limit", testId: "offset-face-limit", name, answers: limit.answers, format, value: limit.value, setText: (text: string) => command.setText(text), slider: true, hot: limit.hot, onHover: limit.onHover })]
+      : []),
   ];
 
-  const canConfirm = state.faces.length > 0 && state.error === null && state.invalid === null && !state.confirming;
+  const canConfirm = state.faces.length > 0 && state.error === null && tooLarge === null && state.invalid === null && !state.confirming;
   const focusKey = state.faces.map((f) => `${f.body}:${f.face}`).join("|");
 
   return (
@@ -110,7 +119,7 @@ export function OffsetFacePanel({ command, state, doc }: OffsetFacePanelProps) {
         closeLabel={t("steps.offsetFace.close", { title })}
         fields={fields}
         message={message}
-        messageReserve={messageReserve(t, comma)}
+        messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["length"], true)]}
         messageAfter="distance"
         focusKey={focusKey}
         canConfirm={canConfirm}

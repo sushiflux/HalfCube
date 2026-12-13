@@ -12,7 +12,7 @@ import { FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, t
 import { stepGeomWords } from "../common/geom-words.ts";
 import { chainTexts } from "../common/chain-pick.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
-import { bodiesOfRefs, failedProblem, referenceProblemOf } from "../common/reference-problem.ts";
+import { bodiesOfRefs, failedProblem, referenceProblemOf, unsuitableWords } from "../common/reference-problem.ts";
 import type { SweepCommand, SweepState } from "./sweep-command.ts";
 import type { SweepOrientation } from "./sweep-feature.ts";
 import type { SweepFieldKey } from "./sweep-form.ts";
@@ -61,7 +61,7 @@ export function SweepPanel({ command, state, doc, profileTexts }: SweepPanelProp
   const pathProblem = referenceProblemOf(failed, undefined, bodiesOfRefs(state.path));
   const pathLost = pathProblem === "lost" || pathProblem === "ambiguous";
   // A path that is there but makes no chain the profile can follow is said once, in the message line; its field stays as it is.
-  const pathMisfit = pathProblem === "unsuitable" ? t("steps.sweep.pathUnsuitable") : null;
+  const pathMisfit = pathProblem === "unsuitable" ? unsuitableWords(t, failed, t("steps.sweep.pathUnsuitable")) : null;
   // Nothing chosen yet is what the pick fields say; it is not a problem to scold about.
   const quietWhy = state.invalid?.kind === "noProfile" || state.invalid?.kind === "noPath" ? null : why;
   const hint = orientation === "fixed" ? t("steps.sweep.hintFixed") : t("steps.sweep.hint");

@@ -97,7 +97,10 @@ export function componentsTransparencyProblems(components: readonly Component[],
   return components.flatMap((c, ci) => c.bodies.flatMap((b, bi) => bodyTransparencyProblems(b, `${path}[${ci}].bodies[${bi}]`)));
 }
 
-/** True when both component lists give the engine the same input: they differ at most in the display-only field `transparency`. */
+/**
+ * True when both component lists give the engine the same input: they differ at most in the display-only fields of the bodies (`transparency`
+ * and `visible`, the eye; the engine reads neither).
+ */
 export function sameModelComponents(a: readonly Component[], b: readonly Component[]): boolean {
   if (a === b) return true;
   if (a.length !== b.length) return false;
@@ -109,7 +112,7 @@ export function sameModelComponents(a: readonly Component[], b: readonly Compone
       c.bodies.length === d.bodies.length &&
       c.bodies.every((x, j) => {
         const y = d.bodies[j]!;
-        return x.id === y.id && x.name === y.name && x.createdBy === y.createdBy && x.visible === y.visible;
+        return x.id === y.id && x.name === y.name && x.createdBy === y.createdBy;
       })
     );
   });

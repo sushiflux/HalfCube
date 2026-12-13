@@ -14,7 +14,9 @@ import { stepProblems } from "./step-problems.ts";
 import { modelLimitProblems } from "./model-limits.ts";
 import { originHiddenProblems } from "./origin-hidden.ts";
 import { startViewProblems } from "./start-view.ts";
+import { stepGroupProblems } from "./step-groups.ts";
 import { rollbackProblems } from "./timeline-rules.ts";
+import { selectionSetProblems } from "./selection-sets.ts";
 import { viewProblems } from "./views.ts";
 
 interface Schema {
@@ -138,6 +140,7 @@ export function documentProblems(doc: unknown): string[] {
   out.push(...parameterCommentProblems(doc));
   if (out.length === 0) {
     out.push(...viewProblems((doc as HalfCubeDocument).views ?? []));
+    out.push(...selectionSetProblems((doc as HalfCubeDocument).selectionSets ?? []));
     out.push(...originHiddenProblems((doc as HalfCubeDocument).originHidden));
     out.push(...startViewProblems((doc as HalfCubeDocument).startView));
     out.push(...componentsTransparencyProblems((doc as HalfCubeDocument).components));
@@ -146,6 +149,7 @@ export function documentProblems(doc: unknown): string[] {
     out.push(...stepProblems(doc as HalfCubeDocument));
     out.push(...bundleProblems(doc as HalfCubeDocument));
     out.push(...rollbackProblems(doc as HalfCubeDocument));
+    out.push(...stepGroupProblems(doc as HalfCubeDocument));
     out.push(...analysisProblems(doc as HalfCubeDocument));
     out.push(...expressionProblems(doc as HalfCubeDocument));
   }

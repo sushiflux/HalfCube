@@ -54,7 +54,13 @@ struct GeomSite {
 
 // The structural checks of a reference at checkDocument (see above). where: the path of the field for messages
 // ("document.timeline[4].axis"); step: the id of the step that holds it. Throws EngineError(bad_document) through scan.bad.
-void checkGeomRef(const protocol::GeomRef& ref, GeomWant want, const DocumentScan& scan, const std::string& where, const std::string& step);
+//
+// allowProjected: a sketch curve with the reserved '@' of a projected curve (sketch::isReserved) is taken for a curve without looking
+// for it in the sketch's lists. Projected geometry is no part of the document (it is worked out at every rebuild from the face or the
+// edge a sketch projects), so only the rebuild can tell whether such a curve exists: it answers reference_unsuitable with the reason
+// projected_curve_gone when it does not. Only the steps that read their curves one by one from the solved sketch (rib, web) allow it.
+void checkGeomRef(const protocol::GeomRef& ref, GeomWant want, const DocumentScan& scan, const std::string& where, const std::string& step,
+                  bool allowProjected = false);
 
 // The earlier steps a reference needs (the construction step, the step that creates the body and the one that names the
 // part, the sketch); nothing for the origin.

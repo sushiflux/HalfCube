@@ -41,7 +41,7 @@ import type { Region } from "./region-select.ts";
 import { ALL_SELECT_FILTERS, cycleIndex, filteredRef, hitSignature, orderHits, surfaceRef, wantsSurfaces, type HitEntry, type SelectFilter } from "./select-model.ts";
 import { axisParameterAtPointer, hitHandle } from "./extrude-handle.ts";
 import { CAP_FACE, cutBody, cutPoints, cutSegments, cutTolerance, outlineOf, pointHidden, sectionCuts, type CutPlane } from "./section-clip.ts";
-import { onSectionArrow, type SectionHandle } from "./section-handle.ts";
+import { sectionArrowAt, type SectionHandle, type SectionSide } from "./section-handle.ts";
 import { CapView, clipPlaneFor, SectionHandleView } from "./three-section.ts";
 import { onOriginPlane, originPlaneCorners, originPlaneEdge } from "./origin-planes.ts";
 import { axisDirections, axisHoverable, nearestAxis, type AxisIndex } from "./axis-style.ts";
@@ -456,21 +456,31 @@ class ThreeViewport implements PaneViewport {
       },
       cancellable: false,
     },
-    {
+    ...((["hidden", "shown"] as const).map((side) => this.sectionArrowOf(side))),
+  ];
+  /** One of the two arrows of a section's plane: both run along the same axis, the one under the pointer is the one in use. */
+  private sectionArrowOf(side: SectionSide): DragArrow {
+    return {
       axis: () => {
         const h = this.sectionView.current;
         return h && { origin: h.point, direction: h.normal, value: h.offset };
       },
-      hit: (x, y) => this.sectionView.current !== null && onSectionArrow(this.view, this.lens, this.sectionView.current, x, y),
+      hit: (x, y) => this.sectionView.current !== null && sectionArrowAt(this.view, this.lens, this.sectionView.current, x, y) === side,
       move: (offset) => this.sectionView.setHandle(this.sectionView.current && { ...this.sectionView.current, offset }),
-      isHovered: () => this.sectionView.isHovered,
-      setHovered: (on) => this.sectionView.setHovered(on),
+      isHovered: () => this.sectionView.isHovered(side),
+      setHovered: (on) => {
+        const before = this.sectionView.hoveredSide;
+        if (on) this.sectionView.setHovered(side);
+        else if (before === side) this.sectionView.setHovered(null);
+        const now = this.sectionView.hoveredSide;
+        if (now !== before) for (const l of this.listeners.sectionArrow) l(now);
+      },
       emit: (offset, phase) => {
-        for (const l of this.listeners.sectionHandle) l(offset, phase);
+        for (const l of this.listeners.sectionHandle) l(offset, phase, side);
       },
       cancellable: true,
-    },
-  ];
+    };
+  }
   /** The arrows and rings of the move command (move-handles.ts): what is drawn, and the hover and drag state of the pointer on them. */
   private readonly moveView = new MoveHandlesView();
   /** The marking of a pasted copy (paste-target.ts); null = none. */
@@ -595,7 +605,7 @@ class ThreeViewport implements PaneViewport {
   private directionLock: DirectionLock | null = null;
   /** The document's own start direction (Home returns to it); null = the standard isometric one. */
   private startDirection: StartDirection | null = null;
-  private readonly listeners: { [E in keyof ViewportEvents]: Set<ViewportEvents[E]> } = { hover: new Set(), pick: new Set(), contextMenu: new Set(), view: new Set(), extrudeHandle: new Set(), sectionHandle: new Set(), moveHandles: new Set(), graphics: new Set(), originHover: new Set(), regionDrag: new Set(), hits: new Set() };
+  private readonly listeners: { [E in keyof ViewportEvents]: Set<ViewportEvents[E]> } = { hover: new Set(), pick: new Set(), contextMenu: new Set(), view: new Set(), extrudeHandle: new Set(), sectionHandle: new Set(), sectionArrow: new Set(), moveHandles: new Set(), graphics: new Set(), originHover: new Set(), regionDrag: new Set(), hits: new Set() };
   private idleWaiters: (() => void)[] = [];
   /** Bodies whose outline candidates are still being found (silhouette-jobs.ts); the view is not idle before they are there. */
   private pendingSilhouettes = 0;
@@ -1367,7 +1377,7 @@ class ThreeViewport implements PaneViewport {
     this.sectionView.setHandle(this.sectionOn ? this.sectionHandle : null);
     // An arrow that is gone (or not valid) ends a drag without an event: the host asked for it.
     if (this.handleDrag?.arrow.cancellable && !this.sectionView.current) this.cancelHandleDrag(false);
-    if (!this.sectionView.current && this.sectionView.isHovered) this.setHandleHover(null);
+    if (!this.sectionView.current && this.sectionView.hoveredSide !== null) this.setHandleHover(null);
   }
 
   /** For the tests: what the analysis view draws right now. */

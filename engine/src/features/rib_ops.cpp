@@ -1,5 +1,7 @@
 #include "features/rib_ops.hpp"
 
+#include "features/problem_reason.hpp"
+
 #include "kernel/curve_length.hpp"
 #include "kernel/interrupt.hpp"
 #include "kernel/shape_check.hpp"
@@ -627,16 +629,16 @@ Chain makeChain(const std::vector<SketchEdge>& curves, const std::string& sketch
     Chain out;
     std::vector<std::string> ids;
     for (const SketchEdge& c : curves) ids.push_back(c.curve);
-    const auto fail = [&](const std::string& why) {
+    const auto fail = [&](const char* reason, const std::string& why) {
         out.pieces.clear();
-        out.problem = problem(protocol::problem::kReferenceUnsuitable, what + ": " + why, ids);
+        out.problem = withReason(problem(protocol::problem::kReferenceUnsuitable, what + ": " + why, ids), reason);
         return out;
     };
-    if (curves.empty()) return fail("names no curve of sketch " + sketchId + ".");
+    if (curves.empty()) return fail("chain_empty", "names no curve of sketch " + sketchId + ".");
     std::vector<std::optional<EdgeEnds>> ends;
     for (const SketchEdge& c : curves) {
         ends.push_back(endsOf(c.edge));
-        if (!ends.back()) return fail("the curve " + c.curve + " of sketch " + sketchId + " has no length or no direction at one of its ends.");
+        if (!ends.back()) return fail("curve_no_length", "the curve " + c.curve + " of sketch " + sketchId + " has no length or no direction at one of its ends.");
     }
     std::deque<Piece> chain;
     // The chain runs the way its first curve does: the orientation of a body edge says which way that is (naming/edge_direction.hpp).
@@ -659,10 +661,10 @@ Chain makeChain(const std::vector<SketchEdge>& curves, const std::string& sketch
         }
     }
     if (std::find(used.begin(), used.end(), false) != used.end())
-        return fail("the curves " + joined(ids) + " of sketch " + sketchId + " do not form one chain (a curve does not meet the others at an end).");
+        return fail("chain_not_connected", "the curves " + joined(ids) + " of sketch " + sketchId + " do not form one chain (a curve does not meet the others at an end).");
     if (chain.front().from.Distance(chain.back().to) < kJoinTolerance)
-        return fail(std::string(chain.size() == 1 ? "the curve " : "the curves ") + joined(ids) + " of sketch " + sketchId +
-                    " are closed; a rib or a web needs open curves.");
+        return fail("chain_closed", std::string(chain.size() == 1 ? "the curve " : "the curves ") + joined(ids) + " of sketch " + sketchId +
+                                        " are closed; a rib or a web needs open curves.");
     out.pieces.assign(chain.begin(), chain.end());
     return out;
 }
@@ -678,12 +680,12 @@ FrameOutcome wallFrame(const std::vector<SketchEdge>& curves, const std::optiona
             constexpr int kSteps = 8;
             for (int k = 0; k <= kSteps; ++k) samples.push_back(curve.Value(curve.FirstParameter() + (curve.LastParameter() - curve.FirstParameter()) * k / kSteps));
         } catch (const Standard_Failure&) {
-            out.problem = problem(protocol::problem::kReferenceUnsuitable, what + ": the curve " + c.curve + " cannot be read.", ids);
+            out.problem = withReason(problem(protocol::problem::kReferenceUnsuitable, what + ": the curve " + c.curve + " cannot be read.", ids), "curve_no_length");
             return out;
         }
     }
-    const auto bad = [&](const std::string& why) {
-        out.problem = problem(protocol::problem::kReferenceUnsuitable, what + ": " + why, ids);
+    const auto bad = [&](const char* reason, const std::string& why) {
+        out.problem = withReason(problem(protocol::problem::kReferenceUnsuitable, what + ": " + why, ids), reason);
         return out;
     };
     constexpr double kPlanar = 1e-4;  // mm
@@ -691,16 +693,16 @@ FrameOutcome wallFrame(const std::vector<SketchEdge>& curves, const std::optiona
         const gp_Pnt origin(given->origin.x, given->origin.y, given->origin.z);
         const gp_Vec n = toVec(given->normal);
         for (const gp_Pnt& s : samples)
-            if (std::abs(gp_Vec(origin, s).Dot(n)) > kPlanar) return bad("the curves " + joined(ids) + " do not all lie in the plane of the sketch; a wall needs curves in one plane.");
+            if (std::abs(gp_Vec(origin, s).Dot(n)) > kPlanar) return bad("curves_not_planar", "the curves " + joined(ids) + " do not all lie in the plane of the sketch; a wall needs curves in one plane.");
         out.frame = given;
         return out;
     }
-    if (samples.empty()) return bad("no curve to take a plane from.");
+    if (samples.empty()) return bad("chain_empty", "no curve to take a plane from.");
     const gp_Pnt p0 = samples.front();
     const gp_Pnt* p1 = &samples.front();
     for (const gp_Pnt& s : samples)
         if (s.Distance(p0) > p1->Distance(p0)) p1 = &s;
-    if (p1->Distance(p0) < 1e-6) return bad("the curves have no length.");
+    if (p1->Distance(p0) < 1e-6) return bad("curve_no_length", "the curves have no length.");
     const gp_Vec axis = gp_Vec(p0, *p1).Normalized();
     const gp_Pnt* p2 = &samples.front();
     double widest = 0.0;
@@ -712,11 +714,11 @@ FrameOutcome wallFrame(const std::vector<SketchEdge>& curves, const std::optiona
         }
     }
     if (widest < kPlanar)
-        return bad("the curves " + joined(ids) + " lie on one straight line, which leaves the plane of the wall open; add a curve that is not in line or take the curves from a sketch.");
+        return bad("curves_in_line", "the curves " + joined(ids) + " lie on one straight line, which leaves the plane of the wall open; add a curve that is not in line or take the curves from a sketch.");
     gp_Vec n = axis.Crossed(gp_Vec(p0, *p2));
     n.Normalize();
     for (const gp_Pnt& s : samples)
-        if (std::abs(gp_Vec(p0, s).Dot(n)) > kPlanar) return bad("the curves " + joined(ids) + " do not lie in one plane.");
+        if (std::abs(gp_Vec(p0, s).Dot(n)) > kPlanar) return bad("curves_not_planar", "the curves " + joined(ids) + " do not lie in one plane.");
     // The sign of the normal is fixed by its largest component, so the same curves always give the same side for "one".
     const double ax = std::abs(n.X()), ay = std::abs(n.Y()), az = std::abs(n.Z());
     const double lead = ax >= ay && ax >= az ? n.X() : (ay >= az ? n.Y() : n.Z());

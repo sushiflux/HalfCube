@@ -108,6 +108,22 @@ export {
 export type { AppearanceInput, AppearancePatch, AssignResult, DeleteResult, EditField, EntryResult, MaterialInput, MaterialPatch, MaterialTargets } from "./materials.ts";
 export { MAX_NAMED_VIEWS, VIEW_KEYS, nextFreeKey, nextViewName, VIEW_KEY_ORDER, isViewKey, poseProblems, samePose, saveViewOnKey, viewOnKey, viewProblems, viewsOf } from "./views.ts";
 export type { SaveViewOptions, SaveViewResult, ViewKey } from "./views.ts";
+export {
+  MAX_SELECTION_SETS,
+  MAX_SELECTION_SET_MEMBERS,
+  MAX_SELECTION_SET_NAME_LENGTH,
+  createSelectionSet,
+  deleteSelectionSet,
+  distinctMembers,
+  memberKey,
+  nextSelectionSetName,
+  renameSelectionSet,
+  replaceSelectionSet,
+  selectionSetNameIssue,
+  selectionSetProblems,
+  selectionSetsOf,
+} from "./selection-sets.ts";
+export type { SelectionSetFailure } from "./selection-sets.ts";
 export { cameraLooksAlong, sameStartView, setStartView, startViewOf, startViewOfCamera, startViewProblems } from "./start-view.ts";
 export type { SetStartViewResult } from "./start-view.ts";
 export {
@@ -128,6 +144,8 @@ export {
   withBodyTransparency,
 } from "./body-transparency.ts";
 export type { ResolvedTargets, SetTransparencyResult, TransparencySummary, TransparencyTargets } from "./body-transparency.ts";
+export { hiddenBodyIds, setBodyVisible, withBodyVisible } from "./body-visible.ts";
+export type { BodyVisibleTargets, SetBodyVisibleResult } from "./body-visible.ts";
 export {
   ORIGIN_AXES,
   ORIGIN_PART_IDS,

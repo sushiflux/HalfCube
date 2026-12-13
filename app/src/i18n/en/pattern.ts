@@ -39,7 +39,6 @@ const pattern: StepTexts<"pattern"> = {
   axisUnsuitable: "The chosen reference cannot serve as an axis. Choose a line of the sketch, a straight edge or a construction axis.",
   path: "Path",
   pathNone: "No path chosen",
-  pathChosen: "{n} curves",
   pathTip: "Click the curves of the path in order (lines of the sketch or edges). A click on a chosen curve takes it out again.",
   pathLost: "A curve of the path no longer exists at this point of the timeline. Choose the path again.",
   pathUnsuitable: "The chosen path does not work for the pattern. Its curves must form one chain without gaps or branches, each curve once. Choose the path again.",

@@ -47,7 +47,7 @@ const thread: StepTexts<"thread"> = {
   sizeMismatch: "{size} does not fit this face (diameter {diameter}). The thread is created all the same.",
   clipped: "The thread reaches past the end of the face and is shortened to it (the face is {length} long).",
   errorSizeEmpty: "Enter the size of the thread, for example M10.",
-  errorSizeUnknown: "“{text}” is not an ISO metric coarse size. M1.6 to M24 are possible.",
+  errorSizeUnknown: "“{text}” is not an ISO metric coarse size. M1.6 to M36 are possible.",
   errorOffsetNegative: "The offset must not be negative.",
   errorZero: "{name} must not be 0.",
   errorPositive: "{name} must be greater than 0.",

@@ -37,6 +37,24 @@ export interface CameraService {
   setPose(pose: ViewPose, animate: boolean): void;
 }
 
+/** What can be isolated in the 3D view: a body, a sketch step, a component or a selection set (screens/main/isolation-model.ts says what each leaves visible). */
+export type IsolationTarget = { kind: "body"; id: string } | { kind: "sketch"; id: string } | { kind: "component"; id: string } | { kind: "set"; id: string };
+
+/**
+ * What the isolation commands (view.isolate, view.endIsolation) and selectionSet.select need from the window: the state of the view that is not part of the document.
+ * The window provides it while its 3D view exists; without it those commands are unavailable. Nothing here changes the document or makes an undo step.
+ */
+export interface ViewStateService {
+  /** What is isolated now, or null. */
+  isolation(): { target: IsolationTarget; label: string } | null;
+  /** Isolates the target (replacing an earlier isolation); not_found when the document has no such thing or the set names nothing that exists. */
+  isolate(target: IsolationTarget): { ok: true; label: string; changed: boolean } | { ok: false; reason: "not_found" };
+  /** Ends the isolation; false when there was none. */
+  endIsolation(): boolean;
+  /** Makes what the set names the selection of the view; missing counts the things that are gone. */
+  selectSet(id: string): { ok: true; selected: number; missing: number } | { ok: false; reason: "not_found" };
+}
+
 /** The interactive dialog of the UI that owns the model preview while it is open: the type of the step kind it makes ("extrude"; see steps/). */
 export type DialogKind = string;
 
@@ -80,6 +98,7 @@ export class CommandWorkspace implements DialogOwner {
   private readonly offStore: () => void;
   private fileService: FileService | null = null;
   private cameraService: CameraService | null = null;
+  private viewStateService: ViewStateService | null = null;
   private autoConstrainOnFinish: (() => boolean) | null = null;
   private autoConstrainNote: ((count: number) => void) | null = null;
 
@@ -115,6 +134,16 @@ export class CommandWorkspace implements DialogOwner {
 
   get camera(): CameraService | null {
     return this.cameraService;
+  }
+
+  get viewState(): ViewStateService | null {
+    return this.viewStateService;
+  }
+
+  /** Sets (or removes, with null) the view state the isolation commands use. */
+  provideViewState(service: ViewStateService | null): void {
+    this.viewStateService = service;
+    this.refresh();
   }
 
   /** Sets (or removes, with null) the camera the view commands use. */

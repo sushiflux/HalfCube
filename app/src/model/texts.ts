@@ -71,6 +71,8 @@ const COUNT_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>>
 const ANGLE_VALUES: Readonly<Partial<Record<Problem["code"], readonly string[]>>> = {
   // datum_degenerate: how far an axis turns out of its plane, the angle between two axes and the least angle they need.
   datum_degenerate: ["angle", "minimum"],
+  // reference_unsuitable (revolve_axis_tilted): how far the axis of a revolution turns out of the plane of the areas.
+  reference_unsuitable: ["angle"],
 };
 
 /**

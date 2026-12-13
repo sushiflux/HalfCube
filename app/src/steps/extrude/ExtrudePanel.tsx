@@ -10,6 +10,7 @@ import type { ExtrudeCommand, ExtrudeState } from "./extrude-command.ts";
 import type { ExtraKey } from "./extrude-extras.ts";
 import { failureReserve } from "../common/message-reserve.ts";
 import { failureText } from "./extrude-messages.ts";
+import type { FieldLimit } from "../common/max-value-texts.ts";
 
 /** The hint bar over the view while the command asks for an area (like the hint when a sketch plane is chosen). */
 export function PickProfileHint() {
@@ -27,9 +28,11 @@ export interface ExtrudePanelProps {
   faceLabel?: string | null;
   /** The document: a failure names its steps and shapes ("Skizze1", "Rechteck 1") with it. */
   doc: HalfCubeDocument;
+  /** How far the taper can lean in (max.) and out (min.) for the chosen area (roadmap 3.4) and what its field reads to; absent: no limit row. */
+  limit?: FieldLimit;
 }
 
-export function ExtrudePanel({ command, state, profileLabel, regionLabels = [], faceLabel = null, doc }: ExtrudePanelProps) {
+export function ExtrudePanel({ command, state, profileLabel, regionLabels = [], faceLabel = null, doc, limit }: ExtrudePanelProps) {
   const { t, language } = useI18n();
   const failure = state.failure;
   const text = useMemo(() => (failure ? failureText(t, failure, { doc, decimalComma: language === "de" }) : null), [t, failure, doc, language]);
@@ -40,7 +43,7 @@ export function ExtrudePanel({ command, state, profileLabel, regionLabels = [], 
   const scopeFor = useCallback((key: ExtraKey) => documentScope(doc, featureId === null ? undefined : fieldSlotId(featureId, [key])), [doc, featureId]);
   return (
     <FeatureDialogPanel id="extrude" failure={text} failureReserve={failureReserve(t, "extrude")} note={!text && state.profileGone ? { testId: "extrude-profile-gone", text: t("steps.extrude.profileGone") } : null}>
-      <ExtrudeDialog command={command} state={state} profileLabel={profileLabel} regionLabels={regionLabels} faceLabel={faceLabel} settings={doc.settings} scope={scope} scopeFor={scopeFor} doc={doc} />
+      <ExtrudeDialog command={command} state={state} profileLabel={profileLabel} regionLabels={regionLabels} faceLabel={faceLabel} settings={doc.settings} scope={scope} scopeFor={scopeFor} doc={doc} {...(limit ? { limit } : {})} />
     </FeatureDialogPanel>
   );
 }

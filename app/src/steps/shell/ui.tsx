@@ -11,6 +11,10 @@ import { i18n } from "../../i18n/runtime.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
+import { limitTolerance, type LimitFormat } from "../common/max-value-texts.ts";
+import { useLimitUi } from "../common/use-limit-ui.tsx";
+import { useMaxValues } from "../common/use-max-value.ts";
+import { readForm } from "./form.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { ShellCommand, type CommittedStep } from "./command.ts";
 import { ShellPanel } from "./Dialog.tsx";
@@ -116,6 +120,13 @@ function useShellStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(shownOfOpenFaces(openFaces, modelView.bodies));
   }, [viewportRef, running, openFaces, modelView.bodies]);
 
+  // The largest wall thickness for the chosen body and faces (roadmap 3.4): searched once the preview of the step has been answered.
+  const format: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
+  const [answer = null] = useMaxValues(model.maxValues, modelView, running ? featureId : null, [running && state.body !== null ? { field: "thickness", direction: "up", tolerance: limitTolerance(format) } : null]);
+  const read = running ? readForm(state.form, { settings: doc.settings, decimalComma, scope: () => scope(featureId) }) : null;
+  const value = read?.ok ? read.thickness.value : null;
+  const limit = useLimitUi({ viewport, t, answers: { up: answer }, value, format, testId: "shell-limit-mark" });
+
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);
   useEffect(() => {
@@ -126,7 +137,8 @@ function useShellStep(ctx: StepUiContext): StepCommandUi {
   const overlay = running ? (
     <>
       {state.body === null ? <PickHint testId="shell-pick-hint" glyph={SHELL_GLYPH} text={t("steps.shell.pickHint")} keyLabel={t("steps.shell.pickHintKey")} /> : null}
-      <ShellPanel command={command} state={state} doc={doc} />
+      <ShellPanel command={command} state={state} doc={doc} limit={{ answers: { up: answer }, value, hot: limit.hot, onHover: limit.onHover }} />
+      {limit.mark}
     </>
   ) : null;
 

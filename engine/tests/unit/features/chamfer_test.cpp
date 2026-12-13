@@ -14,6 +14,7 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <set>
@@ -342,6 +343,172 @@ TEST_CASE("chamfer: the rim of a through hole: the material lies outside the cir
         const Reply r = c.sync(doc);
         REQUIRE_MESSAGE(stateOf(r, "f5") == "ok", stepResult(r, "f5").dump());
         CHECK(volumeOf(r, "b1") == doctest::Approx(before - kPi * (R + radial / 3.0) * radial * axial).epsilon(kRound));
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ freeform edges
+
+namespace {
+
+// The clamped cubic B-spline of the sketch below: seven poles, the knots 0 1 2 3 4 with the end knots four times, evaluated by the recursion of
+// Cox and de Boor, and its length by a fine polyline (the test's own check of the kernel's edge, no OCCT).
+constexpr std::array<std::array<double, 2>, 7> kSplinePoles{{{0, 0}, {10, 3}, {20, 12}, {30, 12}, {40, 3}, {50, 6}, {60, 0}}};
+constexpr std::array<double, 11> kSplineKnots{0, 0, 0, 0, 1, 2, 3, 4, 4, 4, 4};
+
+double basis(int i, int degree, double t) {
+    if (degree == 0) {
+        const bool last = kSplineKnots[static_cast<std::size_t>(i) + 1] == kSplineKnots.back() && t == kSplineKnots.back();
+        return (kSplineKnots[static_cast<std::size_t>(i)] <= t && (t < kSplineKnots[static_cast<std::size_t>(i) + 1] || last)) ? 1.0 : 0.0;
+    }
+    const double a = kSplineKnots[static_cast<std::size_t>(i) + static_cast<std::size_t>(degree)] - kSplineKnots[static_cast<std::size_t>(i)];
+    const double b = kSplineKnots[static_cast<std::size_t>(i) + static_cast<std::size_t>(degree) + 1] - kSplineKnots[static_cast<std::size_t>(i) + 1];
+    const double left = a > 0.0 ? (t - kSplineKnots[static_cast<std::size_t>(i)]) / a * basis(i, degree - 1, t) : 0.0;
+    const double right = b > 0.0 ? (kSplineKnots[static_cast<std::size_t>(i) + static_cast<std::size_t>(degree) + 1] - t) / b * basis(i + 1, degree - 1, t) : 0.0;
+    return left + right;
+}
+
+double splineLength() {
+    constexpr int kSteps = 4000;
+    double length = 0.0, px = 0.0, py = 0.0;
+    for (int k = 0; k <= kSteps; ++k) {
+        const double t = 4.0 * k / kSteps;
+        double x = 0.0, y = 0.0;
+        for (int i = 0; i < 7; ++i) {
+            const double w = basis(i, 3, t);
+            x += w * kSplinePoles[static_cast<std::size_t>(i)][0];
+            y += w * kSplinePoles[static_cast<std::size_t>(i)][1];
+        }
+        if (k > 0) length += std::hypot(x - px, y - py);
+        px = x;
+        py = y;
+    }
+    return length;
+}
+
+// A body whose one side is a B-spline: the control point spline n1 from (0, 0) to (60, 0) and the line l1 back, extruded by 10 into b1. Its top
+// edge f2:end:n1 is a B-spline edge between the plane top and a side face that is a surface of linear extrusion over the B-spline.
+Json splineBodyDocument(const Json& steps) {
+    Json sk{{"points", Json::array()}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}};
+    Json ids = Json::array();
+    for (std::size_t i = 0; i < kSplinePoles.size(); ++i) {
+        const std::string id = "n1p" + std::to_string(i + 1);
+        sk["points"].push_back(point(id, kSplinePoles[i][0], kSplinePoles[i][1]));
+        sk["constraints"].push_back(constraint("k" + id, "fix", {id}));
+        ids.push_back(id);
+    }
+    sk["lines"].push_back(line("l1", "n1p7", "n1p1"));
+    sk["splines"] = Json::array({{{"id", "n1"}, {"degree", 3}, {"poles", ids}, {"knots", {0.0, 1.0, 2.0, 3.0, 4.0}}, {"mults", {4, 1, 1, 1, 4}}, {"construction", false}}});
+    Json timeline = Json::array({sketchStep("f1", sk), profileExtrude("f2", "f1", "l1,n1", 10, "newBody", "b1")});
+    for (const Json& step : steps) timeline.push_back(step);
+    return document(timeline, Json::array({body("b1", "f2")}));
+}
+
+} // namespace
+
+TEST_CASE("chamfer: a B-spline edge: the top edge of an extruded spline is chamfered along its whole length, d^2/2 per mm of the curve") {
+    Client c;
+    const Reply base = c.sync(splineBodyDocument(Json::array()));
+    REQUIRE_MESSAGE(stateOf(base, "f2") == "ok", stepResult(base, "f2").dump());
+    const std::string edge = "f2:end:n1";
+    REQUIRE_MESSAGE(edgeNames(base, "b1").count(edge) == 1, "no top edge of the spline among the edges");
+    const double before = volumeOf(base, "b1");
+    const double length = splineLength();
+    for (const double d : {0.5, 1.5}) {
+        INFO("distance " << d);
+        const Reply r = c.sync(splineBodyDocument(Json::array({chamferStep("f3", {chamferSet({edge}, "equal", d)})})));
+        REQUIRE_MESSAGE(stateOf(r, "f3") == "ok", stepResult(r, "f3").dump());
+        CHECK(stepResult(r, "f3")["check"]["valid"] == true);
+        // The triangle d^2/2 swept along the curve, less what the two ends and the bending take away, each growing with d^3 (so the share of the cut
+        // grows with d: 1.5 per cent at 0.5 mm, 4.3 per cent at 1.5 mm). At an end the spline meets the straight wall at the interior angle alpha: the
+        // strip the chamfer cuts into the top face is cut off by the wall, which takes d^3 / (6 tan alpha) away; the tangents there run along the first
+        // and last pole leg, (10, 3) and (10, -6). The strip also lies on the inner side of the curve, which turns by the angle theta between those
+        // tangents in total, so its inner edge is shorter than the curve by theta * d and the volume falls by theta * d^3 / 6.
+        const double alpha1 = std::atan2(3.0, 10.0), alpha2 = std::atan2(6.0, 10.0), theta = alpha1 + alpha2;
+        const double expected = d * d / 2.0 * length - (1.0 / std::tan(alpha1) + 1.0 / std::tan(alpha2) + theta) / 6.0 * d * d * d;
+        const double cut = before - volumeOf(r, "b1");
+        CHECK(cut == doctest::Approx(expected).epsilon(0.005));
+        CHECK(cut < d * d / 2.0 * length);
+        CHECK(faceNames(r, "b1").count("f3:chamfer:" + edge) == 1);
+        // The faces on both sides of the edge stay, with their names.
+        CHECK(faceNames(r, "b1").count("f2:end") == 1);
+        CHECK(faceNames(r, "b1").count("f2:side:n1") == 1);
+    }
+    // Two distances and a distance with an angle work on the same edge.
+    for (const Json& set : {chamferSet({edge}, "twoDistances", 1.0, 2.0), chamferSet({edge}, "distanceAngle", 1.0, 40.0)}) {
+        INFO(set.dump());
+        const Reply r = c.sync(splineBodyDocument(Json::array({chamferStep("f3", {set})})));
+        REQUIRE_MESSAGE(stateOf(r, "f3") == "ok", stepResult(r, "f3").dump());
+        CHECK(stepResult(r, "f3")["check"]["valid"] == true);
+        CHECK(volumeOf(r, "b1") < before);
+    }
+}
+
+TEST_CASE("chamfer: a torus edge: the circle where a revolved arc (a torus face) meets the cylinder wall at an angle is chamfered, the cut is the exact section revolved (Pappus)") {
+    Client c;
+    // The profile, revolved about the y axis: (0,0) (30,0) (30,10), then the arc about (20,0) counter-clockwise over its top to (10,10), then the
+    // line to (0,10) and the axis back. The arc is the section of a torus (centre circle R 20, tube radius sqrt(200)); it meets the wall x = 30 at
+    // 45 degrees and the flat top x 0..10 at 45 degrees, so both circles are plain edges, not tangent ones.
+    Json sk{{"points", Json::array({point("o", 0, 0), point("p1", 30, 0), point("p2", 30, 10), point("p3", 10, 10), point("p4", 0, 10), point("m", 20, 0)})},
+            {"lines", Json::array({line("l1", "o", "p1"), line("l2", "p1", "p2"), line("l4", "p3", "p4"), line("l5", "p4", "o")})},
+            {"circles", Json::array()},
+            {"arcs", Json::array({Json{{"id", "a1"}, {"center", "m"}, {"start", "p2"}, {"end", "p3"}, {"construction", false}}})},
+            {"constraints", Json::array()}};
+    int k = 0;
+    for (const char* p : {"o", "p1", "p2", "p3", "p4", "m"}) sk["constraints"].push_back(constraint("kk" + std::to_string(++k), "fix", {p}));
+    const auto make = [&](const Json& steps) {
+        Json timeline = Json::array({sketchStep("f1", sk), Json{{"id", "f2"},
+                                                               {"type", "revolve"},
+                                                               {"name", "f2"},
+                                                               {"component", "root"},
+                                                               {"profiles", Json::array({{{"sketch", "f1"}, {"region", "a1,l1,l2,l4,l5"}}})},
+                                                               {"axis", {{"kind", "originAxis"}, {"axis", "y"}}},
+                                                               {"extent", "full"},
+                                                               {"angle", deg(360)},
+                                                               {"operation", "newBody"},
+                                                               {"body", "b1"}}});
+        for (const Json& step : steps) timeline.push_back(step);
+        return document(timeline, Json::array({body("b1", "f2")}));
+    };
+    const Reply base = c.sync(make(Json::array()));
+    REQUIRE_MESSAGE(stateOf(base, "f2") == "ok", stepResult(base, "f2").dump());
+    // The torus face is the one the arc sweeps; the circle swept by the corner p2 is the edge between it and the wall.
+    CHECK(faceNames(base, "b1").count("f2:side:a1") == 1);
+    const std::string edge = "f2:lateral:p2";
+    REQUIRE_MESSAGE(edgeNames(base, "b1").count(edge) == 1, "no edge between the wall and the torus face");
+    const double before = volumeOf(base, "b1");
+    constexpr double R = 30.0, kArcRadius = 14.142135623730951; // the wall radius, and the radius of the arc (centre (20, 0), through (30, 10))
+    for (const double d : {0.5, 1.0, 2.0}) {
+        INFO("distance " << d);
+        const Reply r = c.sync(make(Json::array({chamferStep("f3", {chamferSet({edge}, "equal", d)})})));
+        REQUIRE_MESSAGE(stateOf(r, "f3") == "ok", stepResult(r, "f3").dump());
+        CHECK(stepResult(r, "f3")["check"]["valid"] == true);
+        // The cut is the section A C B revolved about the y axis, with the corner C = (30, 10): A is d down the wall, B lies on the arc at the straight
+        // distance d from C (the kernel measures the leg that way, not along the arc), and the chamfer face is straight between A and B. The section is
+        // the triangle A C B plus the sliver between the chord C B and the arc, which bulges out of the material. That is why the cut is larger than the
+        // plain triangle with two legs of d and the angle of 135 degrees (by 2.6 per cent at d = 0.5, 5.1 per cent at d = 1, 10 per cent at d = 2: the
+        // chord turns away from the tangent by half the central angle, so the larger angle and the sliver both grow with d). Pappus: the volume is
+        // 2 pi * the integral of x dA, which by Green's theorem is pi * the boundary integral of x^2 dy, taken numerically (wall, arc, chord) so the
+        // reference does not depend on the kernel.
+        const double t0 = kPi / 4.0, t1 = t0 + 2.0 * std::asin(d / (2.0 * kArcRadius));
+        constexpr int kSteps = 20000;
+        double boundary = 0.5 * R * R * d; // the wall from (30, 10 - d) up to the corner: x = 30, dy = d
+        for (int n = 0; n < kSteps; ++n) {
+            const double t = t0 + (t1 - t0) * (n + 0.5) / kSteps, x = 20.0 + kArcRadius * std::cos(t); // the arc, counter-clockwise from C to B
+            boundary += 0.5 * x * x * kArcRadius * std::cos(t) * (t1 - t0) / kSteps;
+        }
+        const double xB = 20.0 + kArcRadius * std::cos(t1), yB = kArcRadius * std::sin(t1), yA = 10.0 - d;
+        for (int n = 0; n < kSteps; ++n) {
+            const double x = xB + (R - xB) * (n + 0.5) / kSteps; // the chord from B back to A
+            boundary += 0.5 * x * x * (yA - yB) / kSteps;
+        }
+        const double expected = 2.0 * kPi * boundary;
+        const double cut = before - volumeOf(r, "b1");
+        CHECK(cut == doctest::Approx(expected).epsilon(1e-4));
+        // Never less than the plain triangle with the tangent legs.
+        CHECK(cut > 0.5 * d * d * std::sin(135.0 * kPi / 180.0) * 2.0 * kPi * (R - 0.236 * d));
+        CHECK(faceNames(r, "b1").count("f3:chamfer:" + edge) == 1);
+        CHECK(faceNames(r, "b1").count("f2:side:a1") == 1);
+        CHECK(faceNames(r, "b1").count("f2:side:l2") == 1);
     }
 }
 

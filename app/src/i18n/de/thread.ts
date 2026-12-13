@@ -48,7 +48,7 @@ const thread = {
   sizeMismatch: "{size} passt nicht zu dieser Fläche (Durchmesser {diameter}). Das Gewinde wird trotzdem so angelegt.",
   clipped: "Das Gewinde reicht über das Ende der Fläche hinaus und wird auf die Fläche gekürzt (sie ist {length} lang).",
   errorSizeEmpty: "Gib die Größe des Gewindes ein, zum Beispiel M10.",
-  errorSizeUnknown: "„{text}“ gibt es im ISO-Regelgewinde nicht. Möglich sind M1,6 bis M24.",
+  errorSizeUnknown: "„{text}“ gibt es im ISO-Regelgewinde nicht. Möglich sind M1,6 bis M36.",
   errorOffsetNegative: "Der Abstand darf nicht negativ sein.",
   errorZero: "{name} darf nicht 0 sein.",
   errorPositive: "{name} muss größer als 0 sein.",

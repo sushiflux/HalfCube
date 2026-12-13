@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
+import { limitProblem, limitReserve, limitRow, type FieldLimit } from "../common/max-value-texts.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import { quantityErrorText } from "../../model/index.ts";
 import { chosenTexts, DIRECTION_PICK_KINDS, FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, type FieldSpec } from "../../ui/feature-dialog/index.ts";
@@ -20,14 +21,19 @@ export interface DraftPanelProps {
   command: DraftCommand;
   state: DraftState;
   doc: HalfCubeDocument;
+  /** The largest first angle the geometry allows (roadmap 3.4) and what the field reads to; absent: no limit row. */
+  limit?: FieldLimit;
 }
 
 /** Which of the three references a problem of the engine is about: the stored reference names its field ("faces[0]", "neutral", "pull"). */
 const FIELD_OF = (field: string): "faces" | "neutral" | "pull" | null => (field.startsWith("faces") ? "faces" : field.startsWith("neutral") ? "neutral" : field.startsWith("pull") ? "pull" : null);
 
-export function DraftPanel({ command, state, doc }: DraftPanelProps) {
+export function DraftPanel({ command, state, doc, limit }: DraftPanelProps) {
   const { t, language } = useI18n();
   const comma = language === "de";
+  const format = { kind: "angle" as const, settings: doc.settings, decimalComma: comma };
+  // An angle too large for the faces: said while typing, OK waits. The kernel's failure of that preview stays under the dialog (no preview).
+  const tooLarge = limit ? limitProblem(t, limit.value, limit.answers, format) : null;
   const failure = state.failure;
   const notice = useMemo(() => (failure ? failureText(t, failure, doc, comma) : null), [t, failure, doc, comma]);
   const featureId = state.featureId;
@@ -72,8 +78,8 @@ export function DraftPanel({ command, state, doc }: DraftPanelProps) {
   const misfit = faces === "unsuitable" ? t("steps.draft.facesUnsuitable") : neutral === "unsuitable" ? t("steps.draft.neutralUnsuitable") : pull === "unsuitable" ? t("steps.draft.pullUnsuitable") : null;
   const message: DialogMessage = {
     // Lost references are said once, at their field.
-    text: errorText ?? quietWhy ?? misfit ?? t(twoSided ? "steps.draft.hintTwoSided" : "steps.draft.hint"),
-    problem: errorText !== null || quietWhy !== null || misfit !== null,
+    text: errorText ?? tooLarge ?? quietWhy ?? misfit ?? t(twoSided ? "steps.draft.hintTwoSided" : "steps.draft.hint"),
+    problem: errorText !== null || tooLarge !== null || quietWhy !== null || misfit !== null,
   };
 
   const words = stepGeomWords(t, doc);
@@ -163,6 +169,9 @@ export function DraftPanel({ command, state, doc }: DraftPanelProps) {
       testId: "draft-flip",
     },
     angleField("angle"),
+    ...(limit
+      ? [limitRow(t, { id: "angle-limit", testId: "draft-limit", name: nameOf("angle"), answers: limit.answers, format, value: limit.value, setText: (text: string) => command.setText("angle", text), slider: true, hot: limit.hot, onHover: limit.onHover })]
+      : []),
     {
       type: "check",
       id: "twoSided",
@@ -176,7 +185,7 @@ export function DraftPanel({ command, state, doc }: DraftPanelProps) {
     angleField("angle2"),
   ];
 
-  const canConfirm = state.faces.length > 0 && state.neutral !== null && state.errors.length === 0 && state.invalid === null && !state.confirming;
+  const canConfirm = state.faces.length > 0 && state.neutral !== null && state.errors.length === 0 && tooLarge === null && state.invalid === null && !state.confirming;
   const focusKey = `${state.faces.map((f) => `${f.body}:${f.face}`).join("|")}#${state.neutral ? "n" : ""}${twoSided ? "2" : ""}`;
 
   return (
@@ -189,7 +198,7 @@ export function DraftPanel({ command, state, doc }: DraftPanelProps) {
         closeLabel={t("steps.draft.close")}
         fields={fields}
         message={message}
-        messageReserve={messageReserve(t, comma)}
+        messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["angle"], true)]}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

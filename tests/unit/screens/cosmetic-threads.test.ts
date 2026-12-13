@@ -32,6 +32,14 @@ describe("cosmeticThreadsOf", () => {
     expect(cosmeticThreadsOf(doc(thread("t1", true)), [status("t1")])).toEqual([]);
   });
 
+  it("leaves out the threads on bodies the view does not show (an eye or an isolation hides them) and keeps the others of the same step", () => {
+    const features = doc(thread("t1", false));
+    const steps = [status("t1", { threads: [geometry(), geometry({ face: { body: "b2", face: "f1" }, length: 5 }), geometry({ face: { body: "b3", face: "f1" } })] })];
+    expect(cosmeticThreadsOf(features, steps, new Set(["b2"])).map((i) => i.bodyId)).toEqual(["b1", "b3"]);
+    expect(cosmeticThreadsOf(features, steps, new Set(["b1", "b2", "b3"]))).toEqual([]);
+    expect(cosmeticThreadsOf(features, steps)).toHaveLength(3);
+  });
+
   it("takes a step of another kind that reports threads (a hole with a cosmetic thread)", () => {
     expect(cosmeticThreadsOf(doc({ id: "h1", type: "hole" } as unknown as Feature), [status("h1")])).toHaveLength(1);
   });

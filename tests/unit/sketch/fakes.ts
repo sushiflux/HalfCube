@@ -126,6 +126,10 @@ export class FakeEditor implements SketchEditor {
         if (state.open) this.calls.push({ name: "closeGroup", args: [] });
         state.open = false;
       },
+      cancel: () => {
+        if (state.open) this.calls.push({ name: "cancelGroup", args: [] });
+        state.open = false;
+      },
     };
   }
 

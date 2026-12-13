@@ -39,7 +39,7 @@ const constructionPlane: StepTexts<"constructionPlane"> = {
   ready: "The plane is computed. Click OK to create it.",
   pending: "Computing the plane …",
   notBefore: "A chosen reference is only made by this step or a later one. Choose something from an earlier step.",
-  faceUnsuitable: "This face is neither flat nor round about an axis. Choose a flat face as the plane.",
+  faceUnsuitable: "This face is neither flat nor a cylinder, cone or torus. Choose a flat face as the plane.",
   edgeNotStraight: "This edge is not straight. Only a straight edge can be an axis.",
   wrongKind: "This cannot be chosen as a reference for this plane.",
   notAPoint: "That is not a point. Choose a corner of a body or a construction point.",

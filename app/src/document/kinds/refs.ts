@@ -34,11 +34,11 @@ export function profileRefs(path: string, profiles: readonly ProfileRef[]): Step
 }
 
 /** A plane, axis, point or curve the field `want`s (fixed, or worked out when the step is checked: directionWant, alignWant). */
-export const geomRef = (path: string, geom: GeomRef, want: WantOf): StepRef => ({ ref: "geom", path, geom, want });
+export const geomRef = (path: string, geom: GeomRef, want: WantOf, projected = false): StepRef => ({ ref: "geom", path, geom, want, ...(projected ? { projected: true as const } : {}) });
 
 /** A list of references of one kind, at least `atLeast` of them; the entries are named path[0], path[1] ... */
-export function geomRefs(path: string, geoms: readonly GeomRef[], want: WantOf, atLeast = 1): StepRef[] {
-  return [{ ref: "count", path, count: geoms.length, atLeast, what: "references" }, ...geoms.map((g, i) => geomRef(`${path}[${i}]`, g, want))];
+export function geomRefs(path: string, geoms: readonly GeomRef[], want: WantOf, atLeast = 1, projected = false): StepRef[] {
+  return [{ ref: "count", path, count: geoms.length, atLeast, what: "references" }, ...geoms.map((g, i) => geomRef(`${path}[${i}]`, g, want, projected))];
 }
 
 /** A whole body an earlier step made; change: the step changes it (a hole drilled into it) and does not only read it. */
@@ -106,7 +106,7 @@ export function refProblems(refs: readonly StepRef[], check: StepCheck, step: st
         }
         break;
       case "geom":
-        out.push(...geomRefProblems(r.geom, typeof r.want === "function" ? r.want(check) : r.want, at, step, check));
+        out.push(...geomRefProblems(r.geom, typeof r.want === "function" ? r.want(check) : r.want, at, step, check, r.projected === true));
         break;
       case "plane":
         out.push(...planeProblems(r.plane, at, step, check));

@@ -6,6 +6,6 @@ import { defineKind } from "./types.ts";
 
 export const ribRules = defineKind<RibFeature>({
   type: "rib",
-  refs: (feature) => [...geomRefs("curves", feature.curves, "curve"), bodyRef("body", feature.body, true)],
+  refs: (feature) => [...geomRefs("curves", feature.curves, "curve", 1, true), bodyRef("body", feature.body, true)],
   fieldSigns: { thickness: "positive", depth: "positive" },
 });

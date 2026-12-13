@@ -7,6 +7,7 @@ import { stepProblems } from "../../../app/src/document/step-problems.ts";
 import type { HalfCubeDocument, ThreadFeature } from "../../../app/src/document/types.ts";
 import type { Problem } from "../../../app/src/engine/generated/protocol.ts";
 import { makeState } from "../../../app/src/i18n/core.ts";
+import { METRIC_SIZES } from "../../../app/src/steps/hole/standards.ts";
 import { ThreadCommand } from "../../../app/src/steps/thread/command.ts";
 import { cylinderOfFace, cylinderOfStored, cylinderPick } from "../../../app/src/steps/thread/face-cylinder.ts";
 import { threadFeature, withThread, type ThreadValues } from "../../../app/src/steps/thread/feature.ts";
@@ -88,10 +89,10 @@ describe("the register", () => {
 });
 
 describe("the standard", () => {
-  it("has the ISO 261 coarse pitches from M1.6 to M24, smallest first", () => {
+  it("has the ISO 261 coarse pitches from M1.6 to M36, smallest first", () => {
     expect(ISO_METRIC_COARSE.map((s) => `${s.name}x${s.pitch}`)).toEqual([
       "M1.6x0.35", "M1.8x0.35", "M2x0.4", "M2.5x0.45", "M3x0.5", "M3.5x0.6", "M4x0.7", "M5x0.8", "M6x1", "M7x1",
-      "M8x1.25", "M10x1.5", "M12x1.75", "M14x2", "M16x2", "M18x2.5", "M20x2.5", "M22x2.5", "M24x3",
+      "M8x1.25", "M10x1.5", "M12x1.75", "M14x2", "M16x2", "M18x2.5", "M20x2.5", "M22x2.5", "M24x3", "M27x3", "M30x3.5", "M33x3.5", "M36x4",
     ]);
     expect(iso.fit).toEqual({ outer: "6g", inner: "6H" });
     expect(standardOf("isoMetric")).toBe(iso);
@@ -129,7 +130,18 @@ describe("the standard", () => {
     expect(suggestSize(iso, 5, true).name).toBe("M6");
     expect(suggestSize(iso, 2.5, true).name).toBe("M3");
     // Nothing fits: the nearest all the same.
-    expect(suggestSize(iso, 100, false).name).toBe("M24");
+    expect(suggestSize(iso, 100, false).name).toBe("M36");
+    expect(suggestSize(iso, 30, false).name).toBe("M30");
+  });
+
+  it("reaches as far as the hole table and agrees with it on every size both have (nominal diameter and pitch)", () => {
+    for (const row of METRIC_SIZES) {
+      const size = sizeByText(iso, row.size);
+      expect([row.size, size?.diameter, size?.pitch]).toEqual([row.size, row.nominal, row.pitch]);
+    }
+    // The thread table has the sizes of the hole table and a few of the second choice besides (M1.8, M7, M33), never fewer.
+    expect(ISO_METRIC_COARSE.length).toBeGreaterThanOrEqual(METRIC_SIZES.length);
+    expect(Math.max(...ISO_METRIC_COARSE.map((s) => s.diameter))).toBe(Math.max(...METRIC_SIZES.map((s) => s.nominal)));
   });
 });
 

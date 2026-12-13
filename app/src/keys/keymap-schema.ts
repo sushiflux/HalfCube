@@ -42,6 +42,7 @@ export const FIXED_CHORD = {
   redoAlt: "Ctrl+Shift+Z",
   copy: "Ctrl+C",
   paste: "Ctrl+V",
+  group: "Ctrl+G",
 } as const;
 export const FIXED_CTRL_CHORDS: readonly string[] = Object.values(FIXED_CHORD);
 
@@ -73,7 +74,9 @@ export type KeyOverrides = Readonly<Record<string, string>>;
 
 /**
  * The own changes of a stored text, or null when it is not a valid text: a JSON object (no array), at most MAX_KEY_OVERRIDES entries, each id a
- * command id, each value "" or a chord that is no fixed key. A damaged value is ignored as a whole, never repaired.
+ * command id, each value "" or a chord. A damaged text is ignored as a whole, never repaired. The one thing that is not damage: a chord that is a fixed key
+ * now (a key that was free when it was stored and has become fixed since, like Ctrl+G): only that entry is left out, the other changes of the user stay.
+ * Null when nothing is left.
  */
 export function parseKeyOverrides(text: string | undefined): KeyOverrides | null {
   if (typeof text !== "string" || text.length === 0 || text.length > MAX_KEY_OVERRIDES_LENGTH) return null;
@@ -89,10 +92,11 @@ export function parseKeyOverrides(text: string | undefined): KeyOverrides | null
   const out: Record<string, string> = {};
   for (const [id, value] of entries) {
     if (!isKeyCommandId(id) || typeof value !== "string") return null;
-    if (value !== "" && (!isChordText(value) || reservedOf(value) !== null)) return null;
+    if (value !== "" && !isChordText(value)) return null;
+    if (value !== "" && reservedOf(value) !== null) continue;
     out[id] = value;
   }
-  return out;
+  return Object.keys(out).length === 0 ? null : out;
 }
 
 /** Whether the text is a valid stored list of own changes (the rule the settings file applies to the key). */

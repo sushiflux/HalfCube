@@ -317,3 +317,72 @@ TEST_CASE("a step kind that breaks the rules of an outcome is an internal error,
         CHECK(e.code() == protocol::err::kInternal);
     }
 }
+
+// The timeline is rebuilt in the order of the document: a step the user dragged to another place is built there. The app refuses a move that puts a
+// step before something it builds on; the engine answers for a document that does it anyway (an old file, another client) without guessing.
+namespace {
+
+// The document with its steps in the order of the ids (the entries are the same objects, only their places change).
+Json reorderedTo(const Json& doc, const std::vector<std::string>& ids) {
+    Json out = doc;
+    out["timeline"] = Json::array();
+    for (const std::string& id : ids) {
+        for (const Json& s : doc["timeline"])
+            if (s["id"] == id) out["timeline"].push_back(s);
+    }
+    return out;
+}
+
+std::vector<std::string> stepOrder(const Reply& r) {
+    std::vector<std::string> out;
+    for (const Json& s : r.header["steps"]) out.push_back(s["featureId"].get<std::string>());
+    return out;
+}
+
+} // namespace
+
+TEST_CASE("reordered timeline: independent steps are built in their new places, the earlier ones come from the cache") {
+    Client c;
+    const Json doc = chainDocument();  // f1 f2 f3 f4 f5; f5 builds on the box only, f3 and f4 on each other
+    REQUIRE(c.sync(doc).header["outcome"] == "ok");
+
+    // f5 moved in front of f3 and f4.
+    const Json moved = reorderedTo(doc, {"f1", "f2", "f5", "f3", "f4"});
+    const Reply r = c.sync(moved);
+    CHECK(r.header["outcome"] == "ok");
+    CHECK(stepOrder(r) == std::vector<std::string>{"f1", "f2", "f5", "f3", "f4"});
+    for (const Json& s : r.header["steps"]) {
+        INFO(s["featureId"]);
+        CHECK(s["state"] == "ok");
+    }
+    // The steps before the first changed place are not built again.
+    CHECK(stepResult(r, "f1")["cached"] == true);
+    CHECK(stepResult(r, "f2")["cached"] == true);
+    CHECK(stepResult(r, "f5")["cached"] == false);
+    // What the cache gives is what a fresh engine gives for the same order.
+    Client other;
+    const Reply fresh = other.sync(moved);
+    CHECK(fresh.header["outcome"] == "ok");
+    CHECK(r.payload == fresh.payload);
+    CHECK(volumeOf(r, "b1") == doctest::Approx(volumeOf(fresh, "b1")).epsilon(1e-12));
+
+    SUBCASE("and back: the original order gives the original result") {
+        const Reply back = c.sync(doc);
+        CHECK(stepOrder(back) == std::vector<std::string>{"f1", "f2", "f3", "f4", "f5"});
+        Client second;
+        CHECK(back.payload == second.sync(doc).payload);
+    }
+}
+
+TEST_CASE("reordered timeline: a step in front of the step it builds on fails by itself and does not change what is before it") {
+    Client c;
+    const Json doc = chainDocument();
+    // f4 extrudes the face f3:end, which f3 makes; in front of f3 that face does not exist yet.
+    const Json wrong = reorderedTo(doc, {"f1", "f2", "f4", "f3", "f5"});
+    const Reply r = c.sync(wrong);
+    CHECK(stepOrder(r) == std::vector<std::string>{"f1", "f2", "f4", "f3", "f5"});
+    CHECK(stepResult(r, "f2")["state"] == "ok");
+    CHECK(stepResult(r, "f4")["state"] == "error");
+    // The step that comes after it, which needs nothing of it, still builds.
+    CHECK(stepResult(r, "f3")["state"] == "ok");
+}

@@ -1,6 +1,7 @@
 // The properties of a section entry (what is cut, the plane, its distance, the side that is hidden, the closed cut, the exact area) and what lies over the 3D
-// view while it is selected: the frame of the plane with the arrow that moves it and the value at its tip. Dragging only moves the picture; letting go stores
-// the value as one undo step, and only then the engine is asked for the area. Esc or the right button during a drag puts the plane back.
+// view while it is selected: the frame of the plane with its two arrows (solid towards the shown side, hollow towards the hidden side) and, only while one of them is
+// in use, the value at its tip. Dragging only moves the picture; letting go stores the value as one undo step, and only then the engine is asked for the area. Esc or the
+// right button during a drag puts the plane back.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { measuredNumber } from "../../document/measured.ts";
 import { MAX_MODEL_EXTENT_MM } from "../../document/model-limits.ts";
@@ -10,8 +11,8 @@ import { Checkbox } from "../../ui/Checkbox.tsx";
 import { ValueField } from "../../ui/ValueField.tsx";
 import { cameraBasis } from "../../viewport/camera.ts";
 import { add, scale, type Vec3 } from "../../viewport/math.ts";
-import { SECTION_ARROW_PX, sectionCentre, settledOffset } from "../../viewport/section-handle.ts";
-import type { SectionHandle, Viewport } from "../../viewport/types.ts";
+import { SECTION_ARROW_PX, sectionCentre, sectionSign, settledOffset } from "../../viewport/section-handle.ts";
+import type { SectionHandle, SectionSide, Viewport } from "../../viewport/types.ts";
 import { planeOfRef } from "../common/geometry.ts";
 import { numberText, readNumber, type NumberRule } from "../common/number-field.ts";
 import { BodiesTargetRow, GeomRow, NumberRow, Row } from "../common/rows.tsx";
@@ -86,8 +87,11 @@ const FIELD_GAP_PX = { x: 70, y: 24 };
 /** The middle of the field stays this far inside the view (half its size and a little more), CSS px. */
 const FIELD_INSET_PX = { x: 64, y: 22 };
 
-/** Where the value field stands (client px): beyond the tip of the arrow, on the side it points to, and inside its view. Null while the arrow is not in the picture. */
-function fieldPlace(viewport: Viewport, h: SectionHandle): { x: number; y: number } | null {
+/** How long the field stays after the pointer has left the arrow, so the pointer can get from the arrow to the field (ms). */
+const LINGER_MS = 700;
+
+/** Where the value field stands (client px): beyond the tip of the arrow in use, on the side it points to, and inside its view. Null while the arrow is not in the picture. */
+function fieldPlace(viewport: Viewport, h: SectionHandle, side: SectionSide): { x: number; y: number } | null {
   const box = viewport.sectionBox();
   const centre = sectionCentre(h);
   const from = box && viewport.worldToClient(centre);
@@ -98,7 +102,7 @@ function fieldPlace(viewport: Viewport, h: SectionHandle): { x: number; y: numbe
   const beside = viewport.worldToClient(add(centre, scale(right, step)));
   if (!beside) return null;
   const pxPerMm = Math.hypot(beside.x - from.x, beside.y - from.y) / step;
-  const tip = pxPerMm > 0 ? viewport.worldToClient(add(centre, scale(h.normal, SECTION_ARROW_PX.length / pxPerMm)) satisfies Vec3) : null;
+  const tip = pxPerMm > 0 ? viewport.worldToClient(add(centre, scale(h.normal, (sectionSign(h, side) * SECTION_ARROW_PX.length) / pxPerMm)) satisfies Vec3) : null;
   if (!tip) return null;
   const dx = tip.x - from.x, dy = tip.y - from.y;
   const length = Math.hypot(dx, dy);
@@ -125,14 +129,28 @@ function SectionActive(props: AnalysisActiveProps<"section">) {
   const [dragged, setDragged] = useState<number | null>(null);
   /** The text being typed into the field in the view; null: it shows the offset. */
   const [typed, setTyped] = useState<string | null>(null);
+  /** The arrow in use: under the pointer or dragged (the field belongs to it), and whether the pointer is on it or on the field. The field is only there while one is in use. */
+  const [side, setSide] = useState<SectionSide>("hidden");
+  const [near, setNear] = useState(false);
+  const linger = useRef(0);
+  const keep = useCallback((next?: SectionSide) => {
+    window.clearTimeout(linger.current);
+    if (next) setSide(next);
+    setNear(true);
+  }, []);
+  const release = useCallback(() => {
+    window.clearTimeout(linger.current);
+    linger.current = window.setTimeout(() => setNear(false), LINGER_MS);
+  }, []);
+  useEffect(() => () => window.clearTimeout(linger.current), []);
   const world = { settings: doc.settings, decimalComma };
   const read = typed === null ? null : readNumber(t, OFFSET, typed, world);
   const offset = dragged ?? (read?.ok ? read.value : entry.offset);
 
   const handle = useHandle(doc, view, entry, offset);
-  const latest = useRef({ handle, entry, settings: doc.settings });
+  const latest = useRef({ handle, entry, settings: doc.settings, side });
   useEffect(() => {
-    latest.current = { handle, entry, settings: doc.settings };
+    latest.current = { handle, entry, settings: doc.settings, side };
   });
 
   useEffect(() => viewport.setSectionHandle(handle), [viewport, handle]);
@@ -151,7 +169,7 @@ function SectionActive(props: AnalysisActiveProps<"section">) {
   // The drag is told to the callbacks of this render's entry: an edit of the entry from elsewhere ends the preview by itself.
   useEffect(
     () =>
-      viewport.on("sectionHandle", (value, phase) => {
+      viewport.on("sectionHandle", (value, phase, arrow) => {
         // A click on the arrow and a drag that comes back to its start keep the offset as it is stored.
         const next = settledOffset(value, latest.current.entry.offset, (mm) => draggedOffset(mm, latest.current.settings));
         if (phase === "cancel") {
@@ -161,21 +179,23 @@ function SectionActive(props: AnalysisActiveProps<"section">) {
         }
         if (phase === "start") {
           setTyped(null);
+          keep(arrow);
           return;
         }
         setDragged(next);
         onPreview({ offset: next });
         if (phase === "end") void store(next);
       }),
-    [viewport, onPreview, store],
+    [viewport, onPreview, store, keep],
   );
+  useEffect(() => viewport.on("sectionArrow", (arrow) => (arrow ? keep(arrow) : release())), [viewport, keep, release]);
 
   // ---- the value at the tip of the arrow ------------------------------------------------------------------------------------------
   const [place, setPlace] = useState<{ x: number; y: number } | null>(null);
   const put = useCallback(() => {
     const el = layer.current;
     const h = latest.current.handle;
-    const at = el && h ? fieldPlace(viewport, h) : null;
+    const at = el && h ? fieldPlace(viewport, h, latest.current.side) : null;
     const box = el?.getBoundingClientRect();
     const next = at && box ? { x: Math.round(at.x - box.left), y: Math.round(at.y - box.top) } : null;
     setPlace((old) => (old?.x === next?.x && old?.y === next?.y ? old : next));
@@ -191,7 +211,7 @@ function SectionActive(props: AnalysisActiveProps<"section">) {
       observer.disconnect();
     };
   }, [viewport, put]);
-  useEffect(() => put(), [put, handle]);
+  useEffect(() => put(), [put, handle, side]);
 
   const shown = numberText(OFFSET, offset, world);
   const finish = () => {
@@ -200,9 +220,17 @@ function SectionActive(props: AnalysisActiveProps<"section">) {
     setTyped(null);
   };
   return (
-    <div ref={layer} className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="section-layer">
-      {handle && place ? (
-        <div data-overlay="" data-testid="section-value" className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2" style={{ left: place.x, top: place.y }}>
+    <div ref={layer} className="pointer-events-none absolute inset-0 overflow-hidden" data-testid="section-layer" data-placed={place !== null}>
+      {handle && place && (near || dragged !== null || typed !== null) ? (
+        <div
+          data-overlay=""
+          data-testid="section-value"
+          data-side={side}
+          className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2"
+          style={{ left: place.x, top: place.y }}
+          onPointerEnter={() => keep()}
+          onPointerLeave={release}
+        >
           <ValueField
             value={typed ?? shown}
             unit={unitLabelOf(doc.settings)}

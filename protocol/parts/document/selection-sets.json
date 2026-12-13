@@ -1,0 +1,62 @@
+{
+  "$comment": "The selection sets of the document: named lists of things the user picked (bodies, components, faces, edges, corners, sketches) that one click selects again (roadmap 3.7, Konzept 4.5 and E152). The field that holds them is HalfCubeDocument.selectionSets in protocol/engine-protocol.json. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "documentTypes": {
+    "SelectionSetBody": {
+      "doc": "A whole body in a selection set.",
+      "fields": {
+        "kind": { "type": "string", "const": "body" },
+        "body": { "type": "string", "doc": "Id of the body." }
+      }
+    },
+    "SelectionSetComponent": {
+      "doc": "A component in a selection set: selecting the set marks every body of it, with all its occurrences.",
+      "fields": {
+        "kind": { "type": "string", "const": "component" },
+        "component": { "type": "string", "doc": "Id of the component." }
+      }
+    },
+    "SelectionSetFace": {
+      "doc": "A face of a body in a selection set, by its persistent name (like BodyFaceRef).",
+      "fields": {
+        "kind": { "type": "string", "const": "face" },
+        "body": { "type": "string", "doc": "Id of the body." },
+        "face": { "type": "string", "doc": "Persistent face name (BodyFace.name, e.g. f12:side:l7)." }
+      }
+    },
+    "SelectionSetEdge": {
+      "doc": "An edge of a body in a selection set, by its persistent name (like BodyEdgeRef).",
+      "fields": {
+        "kind": { "type": "string", "const": "edge" },
+        "body": { "type": "string", "doc": "Id of the body." },
+        "edge": { "type": "string", "doc": "Persistent edge name (BodyEdge.name, e.g. f12:start:c3)." }
+      }
+    },
+    "SelectionSetVertex": {
+      "doc": "A corner of a body in a selection set, by its persistent name (like BodyVertexRef).",
+      "fields": {
+        "kind": { "type": "string", "const": "vertex" },
+        "body": { "type": "string", "doc": "Id of the body." },
+        "vertex": { "type": "string", "doc": "Persistent vertex name (BodyVertex.name, e.g. f12:start:p3)." }
+      }
+    },
+    "SelectionSetSketch": {
+      "doc": "A whole sketch in a selection set: selecting the set marks every curve of the sketch (a curve, a point or an area of it picked in the view is stored as its sketch).",
+      "fields": {
+        "kind": { "type": "string", "const": "sketch" },
+        "sketch": { "type": "string", "doc": "Id of the sketch step of the timeline." }
+      }
+    },
+    "SelectionSetMember": {
+      "doc": "One thing in a selection set, told apart by kind. A set may mix kinds. Whether the thing still exists is not stored: a member that is gone stays in the list and the app shows it as missing.",
+      "union": { "tag": "kind", "variants": ["SelectionSetBody", "SelectionSetComponent", "SelectionSetFace", "SelectionSetEdge", "SelectionSetVertex", "SelectionSetSketch"] }
+    },
+    "SelectionSet": {
+      "doc": "A named selection set of the document (the folder Auswahlsätze of the browser tree). It stores references to the things, never copies, and it never changes by itself: when a member is gone the set keeps it and says so, until the user replaces or deletes the set. The engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter w plus a number from the document counter nextId (w12); unique, never reused." },
+        "name": { "type": "string", "doc": "As the user sees it (not empty, at most 80 characters; the app checks it, the schema cannot count)." },
+        "members": { "type": "array", "items": { "ref": "SelectionSetMember" }, "doc": "What the set selects, in the order it was picked, each thing once. At most 10000." }
+      }
+    }
+  }
+}

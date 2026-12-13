@@ -5,7 +5,7 @@
 import type { HalfCubeDocument } from "./types.ts";
 
 /** What an id belongs to; materials and appearances are checked against each other by materialsProblems already, so a collision of those two is reported there. */
-type IdOwner = "component" | "body" | "step" | "material" | "appearance";
+type IdOwner = "component" | "body" | "step" | "group" | "material" | "appearance";
 
 /** A collision of two ids as a line for the list of problems. */
 export const idCollisionText = (path: string, id: string, first: string): string => `${path} uses the id "${id}", which is already used elsewhere in the document (${first}).`;
@@ -31,5 +31,6 @@ export function idProblems(doc: HalfCubeDocument): string[] {
   (doc.materials ?? []).forEach((m, i) => claim(m.id, `document.materials[${i}]`, "material"));
   doc.components.forEach((c, ci) => c.bodies.forEach((b, bi) => claim(b.id, `document.components[${ci}].bodies[${bi}]`, "body")));
   doc.timeline.forEach((step, i) => claim(step.id, `document.timeline[${i}]`, "step"));
+  (doc.stepGroups ?? []).forEach((g, i) => claim(g.id, `document.stepGroups[${i}]`, "group"));
   return out;
 }

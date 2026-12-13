@@ -8,7 +8,8 @@ import type { FeatureFailure } from "../../ui/feature-dialog/index.ts";
 import type { CommandFailure } from "./revolve-command.ts";
 import type { InvalidReason } from "./revolve-editor.ts";
 import { inUseText, namedTexts, quantityReserve } from "../common/message-reserve.ts";
-import { namesEndedBody } from "../common/reference-problem.ts";
+import { namesEndedBody, unsuitableReserve } from "../common/reference-problem.ts";
+import { referenceReasonOf } from "../../model/problem-variants.ts";
 import { endedBodyReserve } from "../common/ended-body.ts";
 
 function headline(t: Translate, problem: Parameters<typeof problemText>[1], doc: HalfCubeDocument, decimalComma: boolean): string {
@@ -53,9 +54,9 @@ export function failureText(t: Translate, failure: CommandFailure, doc: HalfCube
 /**
  * What a failed preview says about the axis, so each case gets its own words:
  *   - lost / ambiguous: the reference itself is gone or cannot be told apart (reference_lost, reference_ambiguous); its field says so;
- *   - notInPlane: the axis is there but does not lie in the plane of the areas. The engine (features/revolve_ops.cpp, revolveProfiles)
- *     refuses an axis that is turned out of the plane or lies beside it, parallel or not, with reference_unsuitable naming the areas'
- *     regions, not the axis; that is how it is told apart here;
+ *   - notInPlane: the axis is there but is turned out of the plane of the areas. The engine (features/revolve_ops.cpp, revolveProfiles)
+ *     refuses such an axis with reference_unsuitable, the reason revolve_axis_tilted and the areas' regions as refs (an axis beside the plane and
+ *     parallel to it is fine); a refusal without the reason but with the regions as refs is told apart the same way;
  *   - unsuitable: any other reference_unsuitable (an edge that is not straight, a face without an axis).
  * Null when the failure is not about the axis.
  */
@@ -72,6 +73,7 @@ export function axisProblemOf(failure: CommandFailure | null, profiles: readonly
   if (code === "reference_lost") return "lost";
   if (code === "reference_ambiguous") return "ambiguous";
   if (code !== "reference_unsuitable") return null;
+  if (referenceReasonOf(failure.problem) === "revolve_axis_tilted") return "notInPlane";
   const regions = new Set(profiles.map((p) => p.region));
   return refs.length > 0 && refs.every((r) => regions.has(r)) ? "notInPlane" : "unsuitable";
 }
@@ -90,6 +92,7 @@ export function messageReserve(t: Translate, decimalComma: boolean): string[] {
     t("steps.revolve.hintSymmetric"),
     t("steps.revolve.hintTwoSides"),
     t("steps.revolve.axisNotInPlane"),
+    ...unsuitableReserve(t, ["revolve_axis_tilted"]),
     t("steps.revolve.axisUnsuitable"),
     t("steps.revolve.errorSum"),
     ...namedTexts(t, "steps.revolve.errorZero", names),

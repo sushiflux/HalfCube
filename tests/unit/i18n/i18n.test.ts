@@ -182,6 +182,13 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "main.keys.presetStandard",
       "main.keys.filter",
       "main.keys.fixed.seeThroughKeys",
+      // The list of broken references: templates that only join translated parts (a row's name, what it refers to and its state; a step's name; the head of the sentence), the same in both languages.
+      "main.brokenReferences.rowLabel",
+      "main.brokenReferences.sentenceHead",
+      "main.brokenReferences.backContext",
+      // The largest and smallest value under a value field: "max." and "min." with the number are the same in both languages.
+      "featureDialog.limit.max",
+      "featureDialog.limit.min",
     ]);
     const unexpected = same.map(([key]) => key).filter((key) => !allowed.has(key));
     expect(unexpected).toEqual([]);

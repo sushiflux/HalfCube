@@ -105,7 +105,7 @@ const FRAME_MARGIN_MM = 2;
 
 /**
  * The frame the plane is shown with and the arrow that moves it: as large as the bodies are across the plane, with the middle of the bodies in its middle.
- * The arrow runs along the normal of the stored plane, whichever side is hidden. Null while there is no plane or nothing to cut.
+ * The two arrows run along the normal of the stored plane, one to each side; `hidden` says which of them points to the hidden side. Null while there is no plane or nothing to cut.
  */
 export function handleOf(ctx: PlanContext, entry: Entry, offset: number = entry.offset): SectionHandle | null {
   const base = planeOfRef(ctx, entry.plane);
@@ -131,6 +131,8 @@ export function handleOf(ctx: PlanContext, entry: Entry, offset: number = entry.
     point: [0, 1, 2].map((k) => origin[k]! + u[k]! * middle[0] + v[k]! * middle[1]) as unknown as SectionHandle["point"],
     normal,
     offset,
+    // The plane cuts away what lies on the side of the cut's normal (cutOf): the normal of the stored plane, or the other way round when flipped.
+    hidden: entry.flip ? -1 : 1,
     half: [(hi[0]! - lo[0]!) / 2 + margin, (hi[1]! - lo[1]!) / 2 + margin],
   };
 }

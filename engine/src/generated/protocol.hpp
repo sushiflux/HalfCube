@@ -36,7 +36,7 @@ inline constexpr std::uint32_t kMaxHeaderBytes = 16777216u;
 inline constexpr std::uint32_t kMaxPayloadBytes = 1073741824u;
 // Every buffer inside a payload starts at a multiple of this many bytes from the payload start.
 inline constexpr std::uint32_t kPayloadAlignment = 16u;
-// Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit). Every one of them is optional or a new kind, so a document of 1 or 2 is also one of 3 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one.
+// Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet). Every one of them is optional or a new kind, so a document of 1 or 2 is also one of 3 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one.
 inline constexpr std::uint32_t kDocumentFormat = 3u;
 // When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then " (", what it was doing, ")". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step.
 inline constexpr std::string_view kCrashNotePrefix = "halfcube-engine: crashed in step ";
@@ -303,7 +303,7 @@ inline constexpr const char* kReplaceFaceMisses = "replace_face_misses";
 inline constexpr const char* kReplaceFaceUnsupported = "replace_face_unsupported";
 // Revolving: the angle is 0 degrees (or so small that the sweep moves nothing the kernel can tell), so the revolution would have no volume. refs: the step.
 inline constexpr const char* kRevolveZeroAngle = "revolve_zero_angle";
-// Revolving: the axis runs through the inside of a profile region, so the two halves of the profile would be swept into each other. The axis may touch the profile or lie outside of it. refs: the regions the axis crosses.
+// Revolving: the axis runs through the inside of a profile region, so the two halves of the profile would be swept into each other. The axis (for an axis beside the profile plane: its line in that plane) may touch the profile or lie outside of it. refs: the regions the axis crosses.
 inline constexpr const char* kRevolveAxisCrosses = "revolve_axis_crosses";
 // A rib or web wall does not meet the body anywhere, so it cannot be joined to it. refs: the curve.
 inline constexpr const char* kRibNoContact = "rib_no_contact";
@@ -355,6 +355,7 @@ inline constexpr const char* kInspectMinRadius = "inspect.minRadius";
 inline constexpr const char* kInspectSectionProperties = "inspect.sectionProperties";
 inline constexpr const char* kInspectMeasure = "inspect.measure";
 inline constexpr const char* kMeshLoad = "mesh.load";
+inline constexpr const char* kModelMaxValue = "model.maxValue";
 inline constexpr const char* kSketchCurveOps = "sketch.curveOps";
 } // namespace cmd
 
@@ -377,6 +378,7 @@ inline constexpr const char* kMeasureResult = "measureResult";
 inline constexpr const char* kSectionPropertiesResult = "sectionPropertiesResult";
 inline constexpr const char* kInterferenceResult = "interferenceResult";
 inline constexpr const char* kMinRadiusResult = "minRadiusResult";
+inline constexpr const char* kMaxValueResult = "maxValueResult";
 inline constexpr const char* kIsocurvesResult = "isocurvesResult";
 inline constexpr const char* kAccessibilityResult = "accessibilityResult";
 inline constexpr const char* kMeshLoadResult = "meshLoadResult";
@@ -416,6 +418,7 @@ inline constexpr CommandInfo kCommands[] = {
     {"inspect.sectionProperties", false, false, false, "sectionPropertiesResult"},
     {"inspect.measure", false, false, false, "measureResult"},
     {"mesh.load", false, false, true, "meshLoadResult"},
+    {"model.maxValue", false, false, false, "maxValueResult"},
     {"sketch.curveOps", false, false, false, "sketchCurveOpsResult"},
 };
 
@@ -1111,6 +1114,77 @@ struct FaceAppearance {
     std::string face;
     // Id of the appearance (document.appearances).
     std::string appearance;
+};
+
+// A whole body in a selection set.
+struct SelectionSetBody {
+    std::string kind = "body";
+    // Id of the body.
+    std::string body;
+};
+
+// A component in a selection set: selecting the set marks every body of it, with all its occurrences.
+struct SelectionSetComponent {
+    std::string kind = "component";
+    // Id of the component.
+    std::string component;
+};
+
+// A face of a body in a selection set, by its persistent name (like BodyFaceRef).
+struct SelectionSetFace {
+    std::string kind = "face";
+    // Id of the body.
+    std::string body;
+    // Persistent face name (BodyFace.name, e.g. f12:side:l7).
+    std::string face;
+};
+
+// An edge of a body in a selection set, by its persistent name (like BodyEdgeRef).
+struct SelectionSetEdge {
+    std::string kind = "edge";
+    // Id of the body.
+    std::string body;
+    // Persistent edge name (BodyEdge.name, e.g. f12:start:c3).
+    std::string edge;
+};
+
+// A corner of a body in a selection set, by its persistent name (like BodyVertexRef).
+struct SelectionSetVertex {
+    std::string kind = "vertex";
+    // Id of the body.
+    std::string body;
+    // Persistent vertex name (BodyVertex.name, e.g. f12:start:p3).
+    std::string vertex;
+};
+
+// A whole sketch in a selection set: selecting the set marks every curve of the sketch (a curve, a point or an area of it picked in the view is stored as its sketch).
+struct SelectionSetSketch {
+    std::string kind = "sketch";
+    // Id of the sketch step of the timeline.
+    std::string sketch;
+};
+
+// One thing in a selection set, told apart by kind. A set may mix kinds. Whether the thing still exists is not stored: a member that is gone stays in the list and the app shows it as missing.
+using SelectionSetMember = std::variant<SelectionSetBody, SelectionSetComponent, SelectionSetFace, SelectionSetEdge, SelectionSetVertex, SelectionSetSketch>;
+
+// A named selection set of the document (the folder Auswahlsätze of the browser tree). It stores references to the things, never copies, and it never changes by itself: when a member is gone the set keeps it and says so, until the user replaces or deletes the set. The engine does not read it.
+struct SelectionSet {
+    // Kind letter w plus a number from the document counter nextId (w12); unique, never reused.
+    std::string id;
+    // As the user sees it (not empty, at most 80 characters; the app checks it, the schema cannot count).
+    std::string name;
+    // What the set selects, in the order it was picked, each thing once. At most 10000.
+    std::vector<SelectionSetMember> members;
+};
+
+// A group of steps of the timeline, shown as one named strip that can be folded. It is only order and a name: the steps in it are built exactly as without the group, so putting steps in a group or taking them out never changes the result. The app keeps it consistent in the same change that edits the timeline (a deleted step leaves its group, a group without steps goes, a step added inside the span of a group joins it); a document that breaks the rules is refused by the app's check. The engine does not read it.
+struct TimelineGroup {
+    // Kind letter g plus a number from the document counter nextId (g12); unique in the whole document (also against step, body and component ids), never reused.
+    std::string id;
+    // As the user sees it: not empty after trimming, at most 64 characters, no control character, and different (ignoring case) from every other group name. It may equal the name of a step (step names are made by the steps themselves, and a collision there must not make a document unsavable); the editors refuse such a name when it is typed.
+    std::string name;
+    // Ids of the member steps, in timeline order, directly next to each other in the timeline (no other step between two of them). At least one; a step is in at most one group.
+    std::vector<std::string> steps;
 };
 
 // Every body of one component, with all its occurrences. The entry keeps this component when another one is activated.
@@ -2053,7 +2127,7 @@ struct RevolveFeature {
     std::string component;
     // The closed regions to revolve, of one sketch; not empty.
     std::vector<ProfileRef> profiles;
-    // The axis: a sketch line, an origin axis, a construction axis or a straight body edge (GeomRef as an axis). It lies in the plane of the profiles and does not cross them.
+    // The axis: a sketch line, an origin axis, a construction axis or a straight body edge (GeomRef as an axis). It lies in the plane of the profiles or runs parallel to that plane at a distance from it (an axis turned out of the plane is reference_unsuitable with the reason revolve_axis_tilted). Seen from above the profile plane it does not cross the profiles.
     GeomRef axis;
     // angle: from the profile plane by angle; full: 360 degrees (angle not used); symmetric: angle in total, half on each side of the profile plane; twoSides: angle one way and angle2 the other.
     std::string extent;
@@ -2077,7 +2151,7 @@ struct RibFeature {
     std::string type = "rib";
     std::string name;
     std::string component;
-    // Open curves, a chain in any order: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef), mixed; not empty. The wall stands in the plane of the sketch curves; edges alone must lie in one plane that is not a line (a straight edge alone gives no plane).
+    // Open curves, a chain in any order: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef), mixed; not empty. A sketch curve may also be one the sketch projects from a body (an id with the '@' of projected geometry, e.g. @edge:b2/f4:start:t2, as StepStatus.projected lists it): the document check takes it without looking in the sketch's lists and the rebuild reads it from the solved sketch, answering reference_unsuitable with the reason projected_curve_gone when the sketch no longer projects it. The wall stands in the plane of the sketch curves; edges alone must lie in one plane that is not a line (a straight edge alone gives no plane).
     std::vector<GeomRef> curves;
     // mm, greater than 0 (symmetric: the total thickness).
     Quantity thickness;
@@ -2099,7 +2173,7 @@ struct WebFeature {
     std::string type = "web";
     std::string name;
     std::string component;
-    // Open curves: curves of one sketch (SketchCurveGeomRef) and edges of bodies (BodyEdgeGeomRef); not empty. Each curve stands in the plane of the sketch, an edge off it in its own plane (not for a straight edge).
+    // Open curves: curves of one sketch (SketchCurveGeomRef, also a projected one as for the rib) and edges of bodies (BodyEdgeGeomRef); not empty. Each curve stands in the plane of the sketch, an edge off it in its own plane (not for a straight edge).
     std::vector<GeomRef> curves;
     // mm, greater than 0.
     Quantity thickness;
@@ -2547,6 +2621,8 @@ struct HalfCubeDocument {
     std::vector<Feature> timeline;
     // Id of a timeline step: the rollback marker stands just before it, the steps from it on are not built (StepStatus.state rolledBack) and a new step is inserted at the marker. Absent: no rollback, every step is built. An id that is no step of the timeline is bad_document.
     std::optional<std::string> rollbackBefore;
+    // Groups of steps of the timeline (TimelineGroup), in timeline order: a named strip in the timeline that holds steps standing next to each other. A group is pure order and a name, it changes nothing about how the steps are built. Absent: no groups. The app checks them (known steps, each step in at most one group, neighbours in the timeline, unique names); the engine does not read them.
+    std::optional<std::vector<TimelineGroup>> stepGroups;
     // Saved camera views (the digit keys and, later, named views), in the order they were first saved. Absent: none. The engine does not read them.
     std::optional<std::vector<NamedView>> views;
     // Analysis entries (Analysis) in the order they were made. Absent: none. The engine does not read them.
@@ -2559,6 +2635,8 @@ struct HalfCubeDocument {
     std::optional<OriginHidden> originHidden;
     // The start view of the 3D view (StartView): the direction the Home button returns to. Absent: the standard isometric direction. The engine does not read it.
     std::optional<StartView> startView;
+    // The selection sets of the browser folder Auswahlsätze (SelectionSet), in the order they were made. At most 100; the names are not unique-checked, the ids are. Absent: none. Optional, so a document of this format version without it stays valid and a program that does not know the field only fails on reading it, not on the rest. The engine does not read them.
+    std::optional<std::vector<SelectionSet>> selectionSets;
 };
 
 // What the engine is and how it was built.
@@ -2806,7 +2884,7 @@ struct Problem {
     std::optional<std::map<std::string, double>> values;
     // reference_lost and reference_ambiguous: which stored reference of which step failed.
     std::optional<ReferenceIssue> reference;
-    // The cause, for a code that has several (datum_degenerate: why the references give no plane, axis or point), as a stable name the UI picks its sentence by, never the English message. Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values.
+    // The cause, for a code that has several, as a stable name the UI picks its sentence by, never the English message. datum_degenerate: why the references give no plane, axis or point (the first values of the list, up to axes_nearly_parallel). reference_unsuitable: why a reference that was found does not fit what the step needs (revolve_axis_tilted: the axis is turned out of the plane of the areas, its angle in values; chain_*: a path or chain of curves that does not join up, refs name the curves involved; curve_no_length: a curve or edge without a length; curves_not_planar, curves_in_line, curves_two_sketches: the curves of a rib or web; projected_curve_gone: a projected curve of a sketch that the sketch does not project any more). Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values.
     std::optional<std::string> reason;
 };
 
@@ -3422,6 +3500,22 @@ struct AccessibilityMesh {
     BufferRef free;
 };
 
+// What sets the largest value of model.maxValue: the problem the step reported at the smallest value found failing, and, where it can be told, the one place that fails (an edge or face of the body the step reads). A place is found from the problem itself (a face it names) or by trying the step with each entry of the request's isolate list alone at that value; the first entry that fails alone is the place. Nothing of place, element and point when no single place fails alone (several places together set the limit).
+struct MaxValueLimit {
+    // The problem code of the step at the failing value.
+    std::string problem;
+    // 0-based index of the entry of the isolate list that fails alone. Absent when the place came from the problem or no entry fails alone.
+    std::optional<std::int64_t> element;
+    // The body of the place.
+    std::optional<std::string> body;
+    // What the place is.
+    std::optional<std::string> kind;
+    // Persistent name of the edge or face, as the body before the step has it.
+    std::optional<std::string> name;
+    // A point on the place in model coordinates (mm), for a mark in the view: the middle of an edge (by length), a point inside a face.
+    std::optional<Vec3> point;
+};
+
 // ---------------------------------------------------------------- commands (fields without the envelope)
 
 // First command of every connection. Compares the protocol version; every other command is refused before it.
@@ -3700,6 +3794,36 @@ struct MeshLoadCommand {
     BufferRef file;
     // SHA-256 of the file bytes the caller expects, 64 lowercase hex characters; other bytes are mesh_unreadable (reason checksum). Absent: the engine works it out (meshLoadResult.checksum).
     std::optional<std::string> checksum;
+};
+
+// Finds the largest value of one number of one step that still builds, by halving the interval between a value that builds and one that fails (bisection), each try built and checked exactly like the step in model.sync. The steps before it are taken from the cache of the last model.sync and never built here: send this after the model.sync of the same document has answered (a step that is not in the cache makes the answer none with no limit). Nothing is stored and nothing is meshed; the cache and the bodies of the last model.sync stay as they are. The search runs at a lower thread priority and gives way to every newer command: as soon as one is queued it stops (also inside a kernel call) and answers interrupted with what it knows, so the preview is never held up by it. Cancelling it answers cancelled as for every command.
+struct ModelMaxValueCommand {
+    static constexpr std::string_view kType = "model.maxValue";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    // The document as the last model.sync had it (a preview included); the value of the field itself does not matter.
+    HalfCubeDocument document;
+    // As in that model.sync: it is part of the cache keys of the steps before.
+    std::string displayAccuracy = "normal";
+    // Id of the step whose value is searched; a step of the timeline that is built (not suppressed, not behind the rollback marker), otherwise bad_message.
+    std::string step;
+    // Where the number is inside the step: a path of field names and 0-based indexes, e.g. "radius", "sets[0].radius", "sets[1].variable.end", "thickness", "angle", "taper". It must name a quantity (an object with value and unit); otherwise bad_message.
+    std::string field;
+    // up: positive values, down: negative values (an offset inward, a taper outward). The magnitude is searched from 0.
+    std::string direction = "up";
+    // A path in the step to a list of body edges or faces ({ body, edge } or { body, face }), e.g. "sets[0].edges" or "faces": when the step fails, it is tried with each entry alone to find the one place that sets the limit (MaxValueLimit.element). Absent: only a place the problem names.
+    std::optional<std::string> isolate;
+    // A magnitude known to build (the value the preview showed without a problem, or valid of an interrupted answer).
+    std::optional<double> knownValid;
+    // A magnitude known to fail (invalid of an interrupted answer).
+    std::optional<double> knownInvalid;
+    // The search ends when the failing and the building magnitude are at most this far apart (mm or degrees).
+    double tolerance = 0.0;
+    // At most this many builds for the bisection (24 halve the diagonal of a part 100 m long down to 0.01 mm); the trials of single places come on top, at most as many as the isolate list has entries (up to 16).
+    std::int64_t maxTries = 24;
+    // The search ends with timeLimit after this time, also inside a kernel call.
+    std::int64_t timeLimitMs = 2000;
 };
 
 // Geometry for the sketch tools that the application cannot work out exactly or cheaply itself, for one sketch, keeping nothing (like sketch.solve): where curves cut each other and where lines and arcs would meet other curves when extended (op cuts), or one B-spline that approximates the offset of one curve (op offsetApprox). The sketch is taken as sent and is not solved (send the geometry of the last sketch.solve). It is read and checked like the sketch of sketch.solve: bad_document and limit_exceeded name the path below sketch. The answer only describes geometry; it changes nothing and proposes no constraint (the application decides what to keep).
@@ -3988,6 +4112,27 @@ struct MinRadiusResult {
     double timeMs = 0.0;
 };
 
+// Answer to model.maxValue. Values are magnitudes (mm or degrees, as the unit of the quantity) in the direction of the request: the value tried is direction times the magnitude. A result is only as true as the step's failures grow with the value (a larger value never fails where a smaller one did); the search never claims more than it checked.
+struct MaxValueResult {
+    static constexpr std::string_view kType = "maxValueResult";
+    std::string step;
+    std::string field;
+    std::string direction;
+    // found: valid is the largest value checked to build and invalid a value at most tolerance above it that fails. unbounded: the step builds even at bound, there is no limit below it. none: the step fails at every value tried, also at the smallest (another value or input is wrong, see limit). interrupted: a newer command arrived and the search gave way to it; valid and invalid are what is known so far, send them back as knownValid and knownInvalid to go on. timeLimit: the time or the number of tries ran out first; valid and invalid as far as they are known.
+    std::string state;
+    // The largest magnitude checked to build (0: none, or none yet).
+    double valid = 0.0;
+    // The smallest magnitude checked to fail; absent while none was found.
+    std::optional<double> invalid;
+    // The upper end of the search: from the geometry (the diagonal of the bodies the step can read for a length, just under 90 degrees for an angle) or from the problem a failing try reported (offset_face_through: allowed; shell_too_thick: radius).
+    double bound = 0.0;
+    // What fails at invalid (state found, none, and when known for interrupted and timeLimit).
+    std::optional<MaxValueLimit> limit;
+    // How often the step was built in this request (the search and the trials of single places).
+    std::int64_t tries = 0;
+    double timeMs = 0.0;
+};
+
 // Answer to analysis.isocurves. The lines are in the payload.
 struct IsocurvesResult {
     static constexpr std::string_view kType = "isocurvesResult";
@@ -4170,6 +4315,14 @@ inline Json toJsonValue(const ConstructionPointFeature& v);
 inline Json toJsonValue(const PhysicalMaterial& v);
 inline Json toJsonValue(const Appearance& v);
 inline Json toJsonValue(const FaceAppearance& v);
+inline Json toJsonValue(const SelectionSetBody& v);
+inline Json toJsonValue(const SelectionSetComponent& v);
+inline Json toJsonValue(const SelectionSetFace& v);
+inline Json toJsonValue(const SelectionSetEdge& v);
+inline Json toJsonValue(const SelectionSetVertex& v);
+inline Json toJsonValue(const SelectionSetSketch& v);
+inline Json toJsonValue(const SelectionSet& v);
+inline Json toJsonValue(const TimelineGroup& v);
 inline Json toJsonValue(const ComponentSurfaceTarget& v);
 inline Json toJsonValue(const AllBodiesSurfaceTarget& v);
 inline Json toJsonValue(const FacesSurfaceTarget& v);
@@ -4336,6 +4489,7 @@ inline Json toJsonValue(const MinRadiusFace& v);
 inline Json toJsonValue(const IsocurveFace& v);
 inline Json toJsonValue(const IsocurveLines& v);
 inline Json toJsonValue(const AccessibilityMesh& v);
+inline Json toJsonValue(const MaxValueLimit& v);
 template <class T>
 Json toJsonValue(const std::vector<T>& v);
 template <class T>
@@ -5175,6 +5329,91 @@ inline void writeFields(Json& j, const FaceAppearance& v) {
     j["appearance"] = toJsonValue(v.appearance);
 }
 inline Json toJsonValue(const FaceAppearance& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSetBody& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["body"] = toJsonValue(v.body);
+}
+inline Json toJsonValue(const SelectionSetBody& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSetComponent& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["component"] = toJsonValue(v.component);
+}
+inline Json toJsonValue(const SelectionSetComponent& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSetFace& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["body"] = toJsonValue(v.body);
+    j["face"] = toJsonValue(v.face);
+}
+inline Json toJsonValue(const SelectionSetFace& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSetEdge& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["body"] = toJsonValue(v.body);
+    j["edge"] = toJsonValue(v.edge);
+}
+inline Json toJsonValue(const SelectionSetEdge& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSetVertex& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["body"] = toJsonValue(v.body);
+    j["vertex"] = toJsonValue(v.vertex);
+}
+inline Json toJsonValue(const SelectionSetVertex& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSetSketch& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["sketch"] = toJsonValue(v.sketch);
+}
+inline Json toJsonValue(const SelectionSetSketch& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const SelectionSet& v) {
+    j["id"] = toJsonValue(v.id);
+    j["name"] = toJsonValue(v.name);
+    j["members"] = toJsonValue(v.members);
+}
+inline Json toJsonValue(const SelectionSet& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const TimelineGroup& v) {
+    j["id"] = toJsonValue(v.id);
+    j["name"] = toJsonValue(v.name);
+    j["steps"] = toJsonValue(v.steps);
+}
+inline Json toJsonValue(const TimelineGroup& v) {
     Json j = Json::object();
     writeFields(j, v);
     return j;
@@ -6542,12 +6781,14 @@ inline void writeFields(Json& j, const HalfCubeDocument& v) {
     j["components"] = toJsonValue(v.components);
     j["timeline"] = toJsonValue(v.timeline);
     if (v.rollbackBefore) j["rollbackBefore"] = toJsonValue(*v.rollbackBefore);
+    if (v.stepGroups) j["stepGroups"] = toJsonValue(*v.stepGroups);
     if (v.views) j["views"] = toJsonValue(*v.views);
     if (v.analyses) j["analyses"] = toJsonValue(*v.analyses);
     if (v.materials) j["materials"] = toJsonValue(*v.materials);
     if (v.appearances) j["appearances"] = toJsonValue(*v.appearances);
     if (v.originHidden) j["originHidden"] = toJsonValue(*v.originHidden);
     if (v.startView) j["startView"] = toJsonValue(*v.startView);
+    if (v.selectionSets) j["selectionSets"] = toJsonValue(*v.selectionSets);
 }
 inline Json toJsonValue(const HalfCubeDocument& v) {
     Json j = Json::object();
@@ -7511,6 +7752,20 @@ inline Json toJsonValue(const AccessibilityMesh& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const MaxValueLimit& v) {
+    j["problem"] = toJsonValue(v.problem);
+    if (v.element) j["element"] = toJsonValue(*v.element);
+    if (v.body) j["body"] = toJsonValue(*v.body);
+    if (v.kind) j["kind"] = toJsonValue(*v.kind);
+    if (v.name) j["name"] = toJsonValue(*v.name);
+    if (v.point) j["point"] = toJsonValue(*v.point);
+}
+inline Json toJsonValue(const MaxValueLimit& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const HelloResult& v) {
     j["protocol"] = toJsonValue(v.protocol);
     j["protocolId"] = toJsonValue(v.protocolId);
@@ -7675,6 +7930,19 @@ inline void writeFields(Json& j, const MinRadiusResult& v) {
     j["revision"] = toJsonValue(v.revision);
     j["faces"] = toJsonValue(v.faces);
     j["missingFaces"] = toJsonValue(v.missingFaces);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const MaxValueResult& v) {
+    j["step"] = toJsonValue(v.step);
+    j["field"] = toJsonValue(v.field);
+    j["direction"] = toJsonValue(v.direction);
+    j["state"] = toJsonValue(v.state);
+    j["valid"] = toJsonValue(v.valid);
+    if (v.invalid) j["invalid"] = toJsonValue(*v.invalid);
+    j["bound"] = toJsonValue(v.bound);
+    if (v.limit) j["limit"] = toJsonValue(*v.limit);
+    j["tries"] = toJsonValue(v.tries);
     j["timeMs"] = toJsonValue(v.timeMs);
 }
 
@@ -7959,6 +8227,15 @@ inline void read(const Json& v, ConstructionPointFeature& out, std::string_view 
 inline void read(const Json& v, PhysicalMaterial& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, Appearance& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, FaceAppearance& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SelectionSetBody& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SelectionSetComponent& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SelectionSetFace& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SelectionSetEdge& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SelectionSetVertex& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SelectionSetSketch& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SelectionSetMember& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, SelectionSet& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, TimelineGroup& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ComponentSurfaceTarget& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, AllBodiesSurfaceTarget& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, FacesSurfaceTarget& out, std::string_view cmd, const std::string& path);
@@ -8140,6 +8417,7 @@ inline void read(const Json& v, MinRadiusFace& out, std::string_view cmd, const 
 inline void read(const Json& v, IsocurveFace& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, IsocurveLines& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, AccessibilityMesh& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, MaxValueLimit& out, std::string_view cmd, const std::string& path);
 
 inline void read(const Json& v, Quantity& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
@@ -10280,6 +10558,206 @@ inline void read(const Json& v, FaceAppearance& out, std::string_view cmd, const
         out.appearance = readString((*p), cmd, path + ".appearance");
     } else {
         throw FieldError(fieldWhat(cmd, path + ".appearance") + " is missing.", path + ".appearance");
+    }
+}
+
+inline void read(const Json& v, SelectionSetBody& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "body"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"body"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+}
+
+inline void read(const Json& v, SelectionSetComponent& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "component"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"component"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "component")) {
+        out.component = readString((*p), cmd, path + ".component");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".component") + " is missing.", path + ".component");
+    }
+}
+
+inline void read(const Json& v, SelectionSetFace& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "body", "face"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"face"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "face")) {
+        out.face = readString((*p), cmd, path + ".face");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+}
+
+inline void read(const Json& v, SelectionSetEdge& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "body", "edge"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"edge"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "edge")) {
+        out.edge = readString((*p), cmd, path + ".edge");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edge") + " is missing.", path + ".edge");
+    }
+}
+
+inline void read(const Json& v, SelectionSetVertex& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "body", "vertex"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"vertex"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "vertex")) {
+        out.vertex = readString((*p), cmd, path + ".vertex");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".vertex") + " is missing.", path + ".vertex");
+    }
+}
+
+inline void read(const Json& v, SelectionSetSketch& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "sketch"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"sketch"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "sketch")) {
+        out.sketch = readString((*p), cmd, path + ".sketch");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".sketch") + " is missing.", path + ".sketch");
+    }
+}
+
+inline void read(const Json& v, SelectionSetMember& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"body", "component", "face", "edge", "vertex", "sketch"});
+    if (tag == "body") {
+        SelectionSetBody x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "component") {
+        SelectionSetComponent x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "face") {
+        SelectionSetFace x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "edge") {
+        SelectionSetEdge x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "vertex") {
+        SelectionSetVertex x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "sketch") {
+        SelectionSetSketch x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, SelectionSet& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "name", "members"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "members")) {
+        requireArray((*p), cmd, path + ".members");
+        out.members.clear();
+        out.members.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.members.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".members" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".members") + " is missing.", path + ".members");
+    }
+}
+
+inline void read(const Json& v, TimelineGroup& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "name", "steps"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "steps")) {
+        requireArray((*p), cmd, path + ".steps");
+        out.steps.clear();
+        out.steps.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.steps.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".steps" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".steps") + " is missing.", path + ".steps");
     }
 }
 
@@ -14693,7 +15171,7 @@ inline void read(const Json& v, Analysis& out, std::string_view cmd, const std::
 
 inline void read(const Json& v, HalfCubeDocument& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"format", "documentId", "settings", "nextId", "nextParameter", "parameters", "components", "timeline", "rollbackBefore", "views", "analyses", "materials", "appearances", "originHidden", "startView"});
+    rejectUnknownMembers(v, cmd, path, {"format", "documentId", "settings", "nextId", "nextParameter", "parameters", "components", "timeline", "rollbackBefore", "stepGroups", "views", "analyses", "materials", "appearances", "originHidden", "startView", "selectionSets"});
     if (const Json* p = findField(v, "format")) {
         out.format = readInteger((*p), cmd, path + ".format", 1, std::numeric_limits<std::int64_t>::max());
     } else {
@@ -14755,6 +15233,16 @@ inline void read(const Json& v, HalfCubeDocument& out, std::string_view cmd, con
         out.rollbackBefore.emplace();
         (*out.rollbackBefore) = readString((*p), cmd, path + ".rollbackBefore");
     }
+    if (const Json* p = findField(v, "stepGroups")) {
+        out.stepGroups.emplace();
+        requireArray((*p), cmd, path + ".stepGroups");
+        (*out.stepGroups).clear();
+        (*out.stepGroups).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.stepGroups).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".stepGroups" + "[" + std::to_string(i0) + "]");
+        }
+    }
     if (const Json* p = findField(v, "views")) {
         out.views.emplace();
         requireArray((*p), cmd, path + ".views");
@@ -14802,6 +15290,16 @@ inline void read(const Json& v, HalfCubeDocument& out, std::string_view cmd, con
     if (const Json* p = findField(v, "startView")) {
         out.startView.emplace();
         read((*p), (*out.startView), cmd, path + ".startView");
+    }
+    if (const Json* p = findField(v, "selectionSets")) {
+        out.selectionSets.emplace();
+        requireArray((*p), cmd, path + ".selectionSets");
+        (*out.selectionSets).clear();
+        (*out.selectionSets).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.selectionSets).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".selectionSets" + "[" + std::to_string(i0) + "]");
+        }
     }
 }
 
@@ -15499,7 +15997,7 @@ inline void read(const Json& v, Problem& out, std::string_view cmd, const std::s
     }
     if (const Json* p = findField(v, "reason")) {
         out.reason.emplace();
-        (*out.reason) = readEnum((*p), cmd, path + ".reason", {"axis_tilted_out_of_plane", "axis_beside_plane", "planes_identical", "planes_parallel", "points_coincide", "points_collinear", "axis_points_coincide", "curve_in_plane", "line_parallel_to_plane", "curve_misses_plane", "curve_misses_plane_unmeasured", "crossing_number_too_large", "point_at_curve_centre", "point_no_foot_on_face", "path_no_length", "fraction_off_path", "distance_off_path", "position_not_found", "plane_perpendicular_to_axis", "three_planes_two_parallel", "three_planes_parallel_to_line", "curves_identical", "curves_parallel", "curves_skew", "curves_miss", "lines_skew", "lines_identical", "axes_nearly_parallel"});
+        (*out.reason) = readEnum((*p), cmd, path + ".reason", {"axis_tilted_out_of_plane", "axis_beside_plane", "planes_identical", "planes_parallel", "points_coincide", "points_collinear", "axis_points_coincide", "curve_in_plane", "line_parallel_to_plane", "curve_misses_plane", "curve_misses_plane_unmeasured", "crossing_number_too_large", "point_at_curve_centre", "point_no_foot_on_face", "path_no_length", "fraction_off_path", "distance_off_path", "position_not_found", "plane_perpendicular_to_axis", "three_planes_two_parallel", "three_planes_parallel_to_line", "curves_identical", "curves_parallel", "curves_skew", "curves_miss", "lines_skew", "lines_identical", "axes_nearly_parallel", "revolve_axis_tilted", "chain_empty", "chain_gap", "chain_branch", "chain_curve_twice", "chain_closed_with_others", "chain_closed", "chain_not_connected", "chain_join_failed", "curve_no_length", "curves_not_planar", "curves_in_line", "curves_two_sketches", "projected_curve_gone"});
     }
 }
 
@@ -17171,6 +17669,36 @@ inline void read(const Json& v, AccessibilityMesh& out, std::string_view cmd, co
     }
 }
 
+inline void read(const Json& v, MaxValueLimit& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"problem", "element", "body", "kind", "name", "point"});
+    if (const Json* p = findField(v, "problem")) {
+        out.problem = readEnum((*p), cmd, path + ".problem", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mesh_missing", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".problem") + " is missing.", path + ".problem");
+    }
+    if (const Json* p = findField(v, "element")) {
+        out.element.emplace();
+        (*out.element) = readInteger((*p), cmd, path + ".element", 0, std::numeric_limits<std::int64_t>::max());
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body.emplace();
+        (*out.body) = readString((*p), cmd, path + ".body");
+    }
+    if (const Json* p = findField(v, "kind")) {
+        out.kind.emplace();
+        (*out.kind) = readEnum((*p), cmd, path + ".kind", {"edge", "face"});
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name.emplace();
+        (*out.name) = readString((*p), cmd, path + ".name");
+    }
+    if (const Json* p = findField(v, "point")) {
+        out.point.emplace();
+        read((*p), (*out.point), cmd, path + ".point");
+    }
+}
+
 // ---------------------------------------------------------------- command parsers
 
 inline void parse(const Json& j, HelloCommand& out) {
@@ -17603,6 +18131,55 @@ inline void parse(const Json& j, MeshLoadCommand& out) {
     }
 }
 
+inline void parse(const Json& j, ModelMaxValueCommand& out) {
+    constexpr std::string_view cmd = ModelMaxValueCommand::kType;
+    rejectUnknownFields(j, cmd, {"document", "displayAccuracy", "step", "field", "direction", "isolate", "knownValid", "knownInvalid", "tolerance", "maxTries", "timeLimitMs"});
+    if (const Json* p = findField(j, "document")) {
+        read((*p), out.document, cmd, std::string("document"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("document")) + " is missing.", std::string("document"));
+    }
+    if (const Json* p = findField(j, "displayAccuracy")) {
+        out.displayAccuracy = readEnum((*p), cmd, std::string("displayAccuracy"), {"normal", "fine", "veryFine"});
+    }
+    if (const Json* p = findField(j, "step")) {
+        out.step = readString((*p), cmd, std::string("step"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("step")) + " is missing.", std::string("step"));
+    }
+    if (const Json* p = findField(j, "field")) {
+        out.field = readString((*p), cmd, std::string("field"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("field")) + " is missing.", std::string("field"));
+    }
+    if (const Json* p = findField(j, "direction")) {
+        out.direction = readEnum((*p), cmd, std::string("direction"), {"up", "down"});
+    }
+    if (const Json* p = findField(j, "isolate")) {
+        out.isolate.emplace();
+        (*out.isolate) = readString((*p), cmd, std::string("isolate"));
+    }
+    if (const Json* p = findField(j, "knownValid")) {
+        out.knownValid.emplace();
+        (*out.knownValid) = readNumber((*p), cmd, std::string("knownValid"));
+    }
+    if (const Json* p = findField(j, "knownInvalid")) {
+        out.knownInvalid.emplace();
+        (*out.knownInvalid) = readNumber((*p), cmd, std::string("knownInvalid"));
+    }
+    if (const Json* p = findField(j, "tolerance")) {
+        out.tolerance = readNumber((*p), cmd, std::string("tolerance"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("tolerance")) + " is missing.", std::string("tolerance"));
+    }
+    if (const Json* p = findField(j, "maxTries")) {
+        out.maxTries = readInteger((*p), cmd, std::string("maxTries"), 1, 64);
+    }
+    if (const Json* p = findField(j, "timeLimitMs")) {
+        out.timeLimitMs = readInteger((*p), cmd, std::string("timeLimitMs"), 1, 60000);
+    }
+}
+
 inline void parse(const Json& j, SketchCurveOpsCommand& out) {
     constexpr std::string_view cmd = SketchCurveOpsCommand::kType;
     rejectUnknownFields(j, cmd, {"sketch", "projected", "op"});
@@ -17731,6 +18308,11 @@ inline bool validateCommand(std::string_view type, const Json& j) {
     }
     if (type == MeshLoadCommand::kType) {
         MeshLoadCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == ModelMaxValueCommand::kType) {
+        ModelMaxValueCommand c;
         parse(j, c);
         return true;
     }

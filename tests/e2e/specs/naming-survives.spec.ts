@@ -1,13 +1,18 @@
-// Names survive a changed history, through the real window and the real engine (plan block 5, 5.2; the engine's own rules are in
-// engine/tests/unit/features/fillet_naming_test.cpp). A box is extruded from a sketch and two of its top edges are rounded. Then:
+// Names survive a changed history, through the real window and the real engine (plan block 5, 5.2; roadmap 3.2; the engine's own rules are in
+// engine/tests/unit/features/fillet_naming_test.cpp, chamfer_naming_test.cpp, hole_naming_test.cpp and engine/tests/unit/naming_regression_test.cpp).
+//
+// The fillet case: a box is extruded from a sketch and two of its top edges are rounded. Then:
 //   1. a sketch dimension before the fillet changes (60 -> 80 mm): the fillet stays on the same two edges, its faces keep their names, and the
 //      volume follows the formula;
 //   2. a groove is inserted before the fillet (it cuts the front edge in two pieces): the fillet takes both pieces, one face per piece, and the
 //      volume follows the formula (a fillet that took only one piece would be 10 mm3 off);
 //   3. a box joined flush against the wall before the fillet makes the rounded edge of that wall vanish into the joined top face: the fillet
 //      step is red and says the reference is lost; no other edge is taken in its place (the body is the box with the join, no fillet).
-// The steps are put in front of the fillet the way a user does it: the rollback marker goes before the fillet, the new steps are made, the marker
-// goes back to the end. All volumes come from the engine's body (not from pixels). German and English; runs in the Electron program.
+// The chamfer case runs the same three changes on the top front edge (the join covers the whole box, so that edge is gone). The hole case: a hole from
+// a circle on the top face, and a step that cuts deeper from the floor of the hole; the width of the first sketch changes, a pocket is cut from below before
+// the hole, and the hole, its place (the sketch point) and its faces stay.
+// The steps are put in front of the rounded or chamfered edge the way a user does it: the rollback marker goes before the step, the new steps are made,
+// the marker goes back to the end. All volumes come from the engine's body (not from pixels). German and English; runs in the Electron program.
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
 import { bodies, FRONT_RIGHT, lookFrom, modelSettled } from "../support/block5.ts";
@@ -172,6 +177,162 @@ for (const lang of LANGS) {
     await expect(page.getByTestId("fillet-hint")).toHaveText(WORDS[lang].hint);
     await page.getByTestId("fillet-cancel").click();
     expect(await storedEdges(page, fillet), "looking at the step changed nothing").toEqual(stored);
+    expect(app.errors).toEqual([]);
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ the chamfer
+
+// The same part with the top front edge chamfered by CHAMFER mm on both faces. The edge ends on the two side faces, so the cut-off is a prism of
+// CHAMFER^2 / 2 times the length of the edge, with no corner overlap.
+const CHAMFER = 3;
+const chamfered = (width: number, edgeLength = width): number => width * DEPTH * HEIGHT - ((CHAMFER * CHAMFER) / 2) * edgeLength;
+
+const CHAMFER_WORDS: Record<Lang, { failed: string }> = {
+  en: { failed: "Chamfer1: failed." },
+  de: { failed: "Fase1: fehlgeschlagen." },
+};
+
+for (const lang of LANGS) {
+  test(`a chamfer keeps its edge when a dimension, a groove and a covering block come before it (${lang})`, async ({ app }) => {
+    test.setTimeout(240_000);
+    const page = await openMain(app, lang);
+
+    const { sketch, widthDimension } = await sketchBox(page);
+    const made = await must(page, "extrude.create", { sketch, distance: mm(HEIGHT) });
+    const body = made.body as string;
+    await bodyShown(page, body);
+    await lookFrom(page, [30, 20, 5], FRONT_RIGHT, 170);
+    await expectVolume(page, body, 60 * DEPTH * HEIGHT, "the extruded box");
+
+    // The top front edge chamfered.
+    const front = await edgeNameAt(page, [30, 0, HEIGHT]);
+    const cut = await must(page, "chamfer.create", { sets: [{ edges: [{ body, edge: front }], distance: mm(CHAMFER) }] });
+    const chamfer = cut.feature as string;
+    await modelSettled(page);
+    await expectVolume(page, body, chamfered(60), "the box with its top front edge chamfered");
+    const faces60 = await faceNamesOf(page, body);
+    expect(faces60).toContain(`${chamfer}:chamfer:${front}`);
+    const stored = await storedEdges(page, chamfer);
+    expect(stored).toEqual([front]);
+
+    // 1. The width before the chamfer changes: the same edge, the same face names, the volume by the formula.
+    await setDimension(page, sketch, widthDimension, 80);
+    await modelSettled(page);
+    await expectVolume(page, body, chamfered(80), "the wider box with the same edge chamfered");
+    expect(await faceNamesOf(page, body), "no face was renamed or lost").toEqual(faces60);
+    expect(await storedEdges(page, chamfer), "the chamfer still names the same edge").toEqual(stored);
+    await expect(page.getByTestId(`timeline-step-${chamfer}`)).not.toHaveAttribute("data-state", "error");
+
+    // 2. A groove inserted before the chamfer cuts the front edge in two pieces: both are chamfered, each has its own face.
+    await must(page, "timeline.rollTo", { before: chamfer });
+    await expectVolume(page, body, 80 * DEPTH * HEIGHT, "the box without the chamfer (the marker is before it)");
+    const grooveSketch = await must(page, "sketch.create", { plane: "xz" });
+    await must(page, "sketch.rectangle.add", { corner1: { x: GROOVE.from, y: GROOVE.bottom }, corner2: { x: GROOVE.to, y: HEIGHT } });
+    await must(page, "sketch.finish", {});
+    const groove = await must(page, "extrude.create", { sketch: grooveSketch.sketch, extent: "symmetric", distance: mm(200), operation: "cut", target: body });
+    await expectVolume(page, body, 80 * DEPTH * HEIGHT - grooveVolume, "the box with the groove, still without the chamfer");
+    await must(page, "timeline.rollTo", {});
+    await modelSettled(page);
+    const ids = (await snapshot(page)).timeline.map((f) => f.id as string);
+    expect(ids.indexOf(groove.feature as string), "the groove was made in front of the chamfer").toBeLessThan(ids.indexOf(chamfer));
+    // Both pieces of the front edge are chamfered (a chamfer of one piece only would leave material of 10 or 70 mm of the edge).
+    await expectVolume(page, body, 80 * DEPTH * HEIGHT - grooveVolume - ((CHAMFER * CHAMFER) / 2) * (80 - (GROOVE.to - GROOVE.from)), "the grooved box with both pieces of the front edge chamfered");
+    const grooved = await faceNamesOf(page, body);
+    expect(grooved).toContain(`${chamfer}:chamfer:${front}#1`);
+    expect(grooved).toContain(`${chamfer}:chamfer:${front}#2`);
+    expect(grooved).not.toContain(`${chamfer}:chamfer:${front}`);
+    expect(await storedEdges(page, chamfer), "the chamfer still names the same edge").toEqual(stored);
+    await expect(page.getByTestId(`timeline-step-${chamfer}`)).not.toHaveAttribute("data-state", "error");
+
+    // 3. A block over the whole box, higher than it, before the chamfer: the top front edge is inside the block and gone.
+    await must(page, "timeline.rollTo", { before: chamfer });
+    await modelSettled(page);
+    await must(page, "box.create", { plane: "xy", width: mm(200), depth: mm(100), height: mm(HEIGHT + 5), centerX: 40, centerY: 20, operation: "join", targets: [body] });
+    await must(page, "timeline.rollTo", {});
+    const row = page.getByTestId(`timeline-step-${chamfer}`);
+    await expect(row).toHaveAttribute("data-state", "error", { timeout: 30_000 });
+    await expect(row).toHaveAttribute("aria-label", new RegExp(`^${CHAMFER_WORDS[lang].failed}`));
+    expect(await row.getAttribute("aria-label")).toContain(WORDS[lang].said);
+    // The body is the block alone, with no chamfer: no other edge was taken in the place of the lost one.
+    await expectVolume(page, body, 200 * 100 * (HEIGHT + 5), "the body without a chamfer: nothing was cut off in the place of the lost edge");
+    await row.dblclick();
+    await expect(page.getByTestId("chamfer-dialog")).toBeVisible({ timeout: 15_000 });
+    const field = page.locator("[data-testid^='chamfer-edges-'][data-lost]").first();
+    await expect(field).toBeVisible({ timeout: 20_000 });
+    await expect(field).toContainText(WORDS[lang].dialogLost);
+    await expect(page.getByTestId("chamfer-hint")).toHaveText(WORDS[lang].hint);
+    await page.getByTestId("chamfer-cancel").click();
+    expect(await storedEdges(page, chamfer), "looking at the step changed nothing").toEqual(stored);
+    expect(app.errors).toEqual([]);
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ the hole
+
+const HOLE = { diameter: 6, depth: 4, deeper: 2, at: { x: 30, y: 20 } };
+const holeVolume = (depth: number): number => Math.PI * (HOLE.diameter / 2) ** 2 * depth;
+
+for (const lang of LANGS) {
+  test(`a hole and the cut from its floor keep their place and faces when a dimension and a pocket come before them (${lang})`, async ({ app }) => {
+    test.setTimeout(240_000);
+    const page = await openMain(app, lang);
+
+    const { sketch, widthDimension } = await sketchBox(page);
+    const made = await must(page, "extrude.create", { sketch, distance: mm(HEIGHT) });
+    const body = made.body as string;
+    const extrusion = made.feature as string;
+    await bodyShown(page, body);
+    await lookFrom(page, [30, 20, 5], FRONT_RIGHT, 170);
+    await expectVolume(page, body, 60 * DEPTH * HEIGHT, "the extruded box");
+
+    // A circle on the top face (its centre is the place of the hole) and a blind hole from it.
+    await must(page, "sketch.create", { face: { body, face: `${extrusion}:end` } });
+    const circle = await must(page, "sketch.circle.add", { center: HOLE.at, diameter: mm(HOLE.diameter) });
+    const centre = (circle.added as Record<string, string[]>).points![0]!;
+    const onFace = await must(page, "sketch.finish", {});
+    const drilled = await must(page, "hole.create", { points: [{ sketch: onFace.sketch as string, point: centre }], body, diameter: mm(HOLE.diameter), depth: mm(HOLE.depth) });
+    const hole = drilled.feature as string;
+    await modelSettled(page);
+    await expectVolume(page, body, 60 * DEPTH * HEIGHT - holeVolume(HOLE.depth), "the box with the blind hole");
+    const floor = `${hole}:hole:${centre}:bottom`;
+    const wall = `${hole}:hole:${centre}:wall`;
+    const faces0 = await faceNamesOf(page, body);
+    expect(faces0).toContain(floor);
+    expect(faces0).toContain(wall);
+
+    // A step on the floor of the hole: cut deeper from it.
+    const deeper = await must(page, "extrude.create", { face: { body, face: floor }, distance: mm(-HOLE.deeper), operation: "cut" });
+    await modelSettled(page);
+    await expectVolume(page, body, 60 * DEPTH * HEIGHT - holeVolume(HOLE.depth + HOLE.deeper), "the hole cut deeper from its floor");
+    const faces60 = await faceNamesOf(page, body);
+    const place = async () => ((await step(page, hole)) as unknown as { placement: unknown }).placement;
+    const placed = await place();
+
+    // 1. The width before the hole changes: the same place, the same faces, the same two steps without a problem.
+    await setDimension(page, sketch, widthDimension, 80);
+    await modelSettled(page);
+    await expectVolume(page, body, 80 * DEPTH * HEIGHT - holeVolume(HOLE.depth + HOLE.deeper), "the wider box with the same hole");
+    expect(await faceNamesOf(page, body), "no face was renamed or lost").toEqual(faces60);
+    expect(await place(), "the hole still names the same sketch point").toEqual(placed);
+    for (const id of [hole, deeper.feature as string]) await expect(page.getByTestId(`timeline-step-${id}`)).not.toHaveAttribute("data-state", "error");
+
+    // 2. A pocket cut from the underside, inserted before the sketch of the hole: it leaves the top face whole (a groove across the top would cut the
+    // face the sketch stands on in two pieces, and a face with pieces is no sketch plane), so the sketch and the hole keep their face and place.
+    const pocket = { from: { x: 50, y: 10 }, to: { x: 60, y: 30 }, height: 4 };
+    await must(page, "timeline.rollTo", { before: (await snapshot(page)).timeline.find((f) => f.type === "sketch" && f.id !== sketch)!.id as string });
+    await expectVolume(page, body, 80 * DEPTH * HEIGHT, "the box without the hole (the marker is before its sketch)");
+    const pocketSketch = await must(page, "sketch.create", { plane: "xy" });
+    await must(page, "sketch.rectangle.add", { corner1: pocket.from, corner2: pocket.to });
+    await must(page, "sketch.finish", {});
+    await must(page, "extrude.create", { sketch: pocketSketch.sketch, distance: mm(pocket.height), operation: "cut", target: body });
+    await must(page, "timeline.rollTo", {});
+    await modelSettled(page);
+    const pocketVolume = (pocket.to.x - pocket.from.x) * (pocket.to.y - pocket.from.y) * pocket.height;
+    await expectVolume(page, body, 80 * DEPTH * HEIGHT - pocketVolume - holeVolume(HOLE.depth + HOLE.deeper), "the box with the pocket and the hole still in it");
+    expect(await faceNamesOf(page, body), "every face of the hole and of the box is still there under its name").toEqual(expect.arrayContaining(faces60));
+    expect(await place(), "the hole still names the same sketch point").toEqual(placed);
+    for (const id of [hole, deeper.feature as string]) await expect(page.getByTestId(`timeline-step-${id}`)).not.toHaveAttribute("data-state", "error");
     expect(app.errors).toEqual([]);
   });
 }

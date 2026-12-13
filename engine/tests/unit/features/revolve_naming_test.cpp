@@ -7,7 +7,9 @@
 #include <doctest/doctest.h>
 
 #include <numbers>
+#include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -112,6 +114,47 @@ TEST_CASE("revolve naming: the sides keep their names when the profile or the an
         REQUIRE(r.header["outcome"] == "ok");
         CHECK(faceNames(r, "b1") == faceNames(before, "b1"));
         CHECK(edgeNames(r, "b1") == edgeNames(before, "b1"));
+    }
+}
+
+TEST_CASE("revolve naming: about an axis beside the sketch plane the caps and sides keep their names when the angle, the distance or the profile changes") {
+    Client c;
+    // The profile block (x 10..30, z 0..20) on the xz plane, turned about the line of sketch f0 on the xy plane along x at y = 7: parallel to the
+    // profile plane, 7 mm beside it. A face extrusion stands on each cap, one on a flat side face (m2, the side across the axis).
+    const auto make = [&](double axisY, double angle, double xMax, bool withSteps = true) {
+        const Json empty{{"points", Json::array()}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}};
+        Json axis = empty;
+        axis["points"].push_back(point("pa1", -100, axisY));
+        axis["points"].push_back(point("pa2", 100, axisY));
+        axis["constraints"].push_back(constraint("ka1", "fix", {"pa1"}));
+        axis["constraints"].push_back(constraint("ka2", "fix", {"pa2"}));
+        axis["lines"].push_back(Json{{"id", "la"}, {"p1", "pa1"}, {"p2", "pa2"}, {"construction", true}});
+        Json turn = revolve("f2", "f1", "angle", angle);
+        turn["axis"] = {{"kind", "sketchCurve"}, {"sketch", "f0"}, {"curve", "la"}};
+        Json timeline = Json::array({sketchStep("f0", axis, "xy"), sketchStep("f1", block(10, 0, xMax, 20), "xz"), turn});
+        if (withSteps)
+            for (const Json& step : {faceExtrude("f3", "b1", "f2:end", 5), faceExtrude("f4", "b1", "f2:start", 3), faceExtrude("f5", "b1", "f2:side:m2", 2)})
+                timeline.push_back(step);
+        return document(timeline, Json::array({body("b1", "f2")}));
+    };
+    const Reply before = c.sync(make(7, 90, 30));
+    REQUIRE_MESSAGE(before.header["outcome"] == "ok", before.header.dump());
+    for (const char* id : {"f2", "f3", "f4", "f5"}) CHECK_MESSAGE(stateOf(before, id) == "ok", stepResult(before, id).dump());
+    const Reply plain = c.sync(make(7, 90, 30, false));
+    REQUIRE(plain.header["outcome"] == "ok");
+    const std::set<std::string> faces = faceNames(plain, "b1");
+    CHECK(faces.count("f2:start") == 1);
+    CHECK(faces.count("f2:end") == 1);
+    CHECK(faces.count("f2:side:m1") == 1);
+    // The angle, the distance of the axis from the plane and the width of the profile change: the same steps still find their faces.
+    for (const auto& [axisY, angle, xMax] : {std::tuple{7.0, 150.0, 30.0}, std::tuple{12.0, 90.0, 30.0}, std::tuple{7.0, 90.0, 40.0}}) {
+        INFO("axis y " << axisY << " angle " << angle << " profile to " << xMax);
+        const Reply after = c.sync(make(axisY, angle, xMax));
+        REQUIRE(after.header["outcome"] == "ok");
+        for (const char* id : {"f2", "f3", "f4", "f5"}) checkResolved(after, id);
+        CHECK(stateOf(after, "f2") == "ok");
+        // Without the steps on top the body has the same face names as before the change.
+        CHECK(faceNames(c.sync(make(axisY, angle, xMax, false)), "b1") == faces);
     }
 }
 

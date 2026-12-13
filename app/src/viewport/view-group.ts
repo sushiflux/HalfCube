@@ -261,6 +261,7 @@ export class ViewGroup implements Viewport {
     originHover: new Set(),
     extrudeHandle: new Set(),
     sectionHandle: new Set(),
+    sectionArrow: new Set(),
     moveHandles: new Set(),
     graphics: new Set(),
     regionDrag: new Set(),
@@ -935,7 +936,8 @@ export class ViewGroup implements Viewport {
       }),
       viewport.on("originHover", (hover) => emit("originHover", hover)),
       viewport.on("extrudeHandle", (distance, phase) => emit("extrudeHandle", distance, phase)),
-      viewport.on("sectionHandle", (offset, phase) => emit("sectionHandle", offset, phase)),
+      viewport.on("sectionHandle", (offset, phase, side) => emit("sectionHandle", offset, phase, side)),
+      viewport.on("sectionArrow", (side) => emit("sectionArrow", side)),
       viewport.on("moveHandles", (event) => emit("moveHandles", event)),
       viewport.on("graphics", (event) => emit("graphics", event)),
       viewport.on("regionDrag", (event) => {

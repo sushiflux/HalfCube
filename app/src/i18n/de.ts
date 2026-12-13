@@ -1718,6 +1718,29 @@ export const de = {
       none: "Es gibt noch keinen Körper, auf den sich das anwenden ließe.",
       invalidNone: "Wähle mindestens einen Körper.",
     },
+    // The rows under a value field that say how far the value can go (feature-dialog/LimitField.tsx, steps/common/max-value-texts.ts).
+    limit: {
+      computing: "Maximum wird berechnet …",
+      open: "max. noch offen",
+      unknown: "max. nicht ermittelt",
+      timeLimit: "Zeitgrenze erreicht",
+      none: "kein Wert baut den Schritt",
+      unbounded: "Kein Maximum bis {bound}",
+      max: "max. {value}",
+      min: "min. {value}",
+      maxTip: "Setzt den größten Wert, den die Geometrie zulässt ({value}), auf die Anzeigegenauigkeit abgerundet, nie aufgerundet.",
+      minTip: "Setzt den kleinsten Wert, den die Geometrie zulässt ({value}), auf die Anzeigegenauigkeit gerundet, nie darüber hinaus.",
+      edge: "Kante {n} begrenzt",
+      face: "Fläche {n} begrenzt",
+      anyEdge: "eine Kante begrenzt",
+      anyFace: "eine Fläche begrenzt",
+      markHere: "hier liegt die Grenze",
+      markOver: "hier geht es nicht mehr",
+      tooLarge: "Zu groß: {value}, höchstens {max} möglich.",
+      tooSmall: "Zu klein: {value}, mindestens {min} möglich.",
+      inSet: "Satz {n}: {text}",
+      slider: "{name} mit dem Regler einstellen",
+    },
     sets: {
       add: "Weiteren Satz hinzufügen",
       remove: "Satz entfernen",
@@ -1753,7 +1776,7 @@ export const de = {
       upstream_failed: "Dieser Schritt baut auf einem Schritt auf, der fehlgeschlagen ist ({refs}).",
       face_not_found:
         "Die gewählte Fläche gibt es am Körper an dieser Stelle der Zeitleiste nicht mehr, weil ein früherer Schritt ihn verändert hat. Wähle die Fläche neu: bei einer Skizze mit „Skizzenebene neu wählen“, bei einer Extrusion im Schritt selbst.",
-      face_not_planar: "Die gewählte Fläche ist nicht eben. Skizzen und Extrusionen gehen nur auf ebenen Flächen.",
+      face_not_planar: "Die gewählte Fläche ist nicht eben. Dieser Schritt braucht eine ebene Fläche, etwa für eine Skizze, eine Extrusion oder eine Spiegelebene. Wähle eine ebene Fläche.",
       sketch_plane_turned:
         "Die Fläche der Skizze hat sich so weit gedreht, dass ihre Achsen neu ausgerichtet wurden. Wähle die Skizzenebene neu, damit die Ausrichtung so bleibt.",
       projected_lost: "Abhängigkeiten oder Maße beziehen sich auf Kanten der Fläche, die es nicht mehr gibt. Sie werden ausgelassen ({refs}).",
@@ -1801,7 +1824,7 @@ export const de = {
       rib_no_contact:
         "Die Rippe oder der Steg trifft den Körper nirgends und lässt sich nicht mit ihm verbinden ({refs}). Verlängere die Kurve bis zum Körper.",
       emboss_outside_face:
-        "Ein Profil liegt, in Prägerichtung gesehen, ganz außerhalb der gewählten Flächen ({refs}). Verschiebe das Profil oder wähle andere Flächen.",
+        "Eine Skizzenfläche liegt, in Prägerichtung gesehen, ganz außerhalb der gewählten Körperflächen ({refs}). Verschiebe die Skizzenfläche oder wähle andere Körperflächen.",
       pattern_overlap_none:
         "Die Kopie an der Stelle ({refs}) berührt weder den Zielkörper noch eine Kopie davor. Verringere den Abstand der Kopien.",
       // The pattern step.
@@ -1934,6 +1957,7 @@ export const de = {
     body: {
       rename: "Körper umbenennen",
       setTransparency: "Durchsichtigkeit eines Körpers ändern",
+      setVisible: "Körper ein- oder ausblenden",
     },
     document: {
       new: "Neues Dokument",
@@ -2033,9 +2057,13 @@ export const de = {
     },
     timeline: {
       delete: "Schritt löschen",
+      group: "Schritte gruppieren",
+      move: "Schritt verschieben",
       rename: "Schritt umbenennen",
+      renameGroup: "Gruppe umbenennen",
       rollTo: "Zeitleiste zurückrollen",
       setSuppressed: "Schritt unterdrücken oder aktivieren",
+      ungroup: "Gruppierung aufheben",
     },
     view: {
       add: "Ansicht hinzufügen",

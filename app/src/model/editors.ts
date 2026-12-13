@@ -29,6 +29,7 @@ import type { BodyFaceRef, GeomRef, ConstraintKind, DimensionKind, OriginPlane, 
 import type { ModelMeshes } from "./meshes.ts";
 import type { ModelEditorHost } from "./preview-host.ts";
 import type { AnalysisService } from "./analysis-service.ts";
+import type { MaxValueService } from "./max-value.ts";
 import type { SketchPlaneState } from "./sketch-frames.ts";
 import type { ProjectionTool } from "./sketch-projections.ts";
 import type { LineType } from "./sketch-linetype.ts";
@@ -561,6 +562,8 @@ export interface HalfCubeModel {
   readonly meshes?: ModelMeshes;
   /** The engine's read-only questions about the last model.sync (the measure tool, the analysis displays). Absent on a model without an engine side. */
   readonly analysis?: AnalysisService;
+  /** The largest value of a step's number while its dialog is open (model.maxValue, roadmap 3.4). Absent on a model without an engine side. */
+  readonly maxValues?: MaxValueService;
   getModelView: () => ModelView;
   subscribeModel: (listener: () => void) => () => void;
   /**

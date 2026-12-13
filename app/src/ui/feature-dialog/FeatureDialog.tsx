@@ -17,6 +17,7 @@ import { NotchFrame, NOTCH_BUTTON } from "../NotchFrame.tsx";
 import { ScrollArea } from "../ScrollArea.tsx";
 import { BrowseField, CheckField, ChoiceField, ColumnsRow, FieldRow, HeadingRow, NumberField, OperationField, PairField, PickField, SelectField, SetsField, TargetsField, TextField, ValueRow } from "./fields.tsx";
 import { failureBlocks, type FeatureFailure } from "./failure.ts";
+import { LimitField } from "./LimitField.tsx";
 import { placeHint, type HintPlace } from "./hint-place.ts";
 import { confirmsOnKey, useTakeKeyboard } from "./keys.ts";
 import type { DialogMessage, FieldApi, FieldSpec } from "./types.ts";
@@ -84,6 +85,8 @@ function Control({ field, input, api, hint }: { field: Exclude<FieldSpec, { type
       return <BrowseField spec={field} describedBy={hint} />;
     case "value":
       return <ValueRow spec={field} />;
+    case "limit":
+      return <LimitField spec={field} />;
     case "check":
       return <CheckField spec={field} />;
     case "operation":
@@ -120,7 +123,7 @@ function Row({ field, input, api, hint }: { field: FieldSpec; input: RefObject<H
         stacked={(field.type === "operation" && (field.stacked ?? field.available.length > 3)) || field.type === "targets"}
         // A bar of words (a choice) stands beside its name while it fits and under it when it does not (see FieldRow).
         wrap={field.type === "choice" && field.vertical !== true}
-        tall={field.type === "choice" && field.vertical === true}
+        tall={(field.type === "choice" && field.vertical === true) || field.type === "limit"}
       >
         <Control field={field} input={input} api={api} hint={hint} />
       </FieldRow>
@@ -329,7 +332,7 @@ export function FeatureDialogPanel({ id, children, failure = null, warning = nul
     <div
       ref={box}
       data-overlay=""
-      className="pointer-events-none absolute top-[calc(var(--view-top,0px)+var(--badge-clear,2.5rem))] left-3.5 z-[3] flex max-h-[calc(100%-var(--view-top,0px)-var(--badge-clear,2.5rem)-14px)] w-[372px] flex-col [&>*]:pointer-events-auto"
+      className="pointer-events-none absolute top-[calc(var(--view-top,0px)+var(--badge-clear,2.5rem)+var(--back-clear,0px))] left-3.5 z-[3] flex max-h-[calc(100%-var(--view-top,0px)-var(--badge-clear,2.5rem)-var(--back-clear,0px)-14px)] w-[372px] flex-col [&>*]:pointer-events-auto"
       data-testid={`${id}-panel`}
     >
       {children}

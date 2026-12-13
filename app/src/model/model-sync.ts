@@ -94,7 +94,7 @@ export interface ModelSyncOptions {
 }
 
 /** Top-level document fields the engine's model never reads: a commit that changes only these needs no model.sync. */
-const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "analyses", "originHidden", "startView", "nextId", "materials", "appearances"]);
+const MODEL_FREE_FIELDS: ReadonlySet<string> = new Set(["views", "selectionSets", "analyses", "originHidden", "startView", "nextId", "materials", "appearances"]);
 
 /** The document settings without the display-only mass unit (the engine reads no setting, but a change of the other ones still goes to it). */
 function modelSettings(settings: HalfCubeDocument["settings"]): HalfCubeDocument["settings"] {
@@ -113,7 +113,7 @@ function sameModelSettings(a: HalfCubeDocument["settings"], b: HalfCubeDocument[
 
 /**
  * True when both documents give the engine the same input (snapshots share every unchanged subtree). The display-only fields of the bodies
- * (`transparency`, `material`, `appearance`, `faceAppearances`), the lists of materials and appearances and the mass unit do not count.
+ * (`transparency`, `visible`, `material`, `appearance`, `faceAppearances`), the lists of materials and appearances and the mass unit do not count.
  */
 function sameModelInput(a: HalfCubeDocument, b: HalfCubeDocument): boolean {
   if (a === b) return true;
@@ -132,7 +132,7 @@ function sameModelInput(a: HalfCubeDocument, b: HalfCubeDocument): boolean {
  * A checksum of what the engine reads of a document: everything except the fields in MODEL_FREE_FIELDS and the display-only parts of the
  * components (the same input sameModelInput compares), so two snapshots with the same checksum give the engine the same work.
  */
-function modelKey(document: HalfCubeDocument): string {
+export function modelKey(document: HalfCubeDocument): string {
   const input: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(document)) {
     if (MODEL_FREE_FIELDS.has(key)) continue;
@@ -143,7 +143,7 @@ function modelKey(document: HalfCubeDocument): string {
           ? document.components.map((c) => ({
               id: c.id,
               name: c.name,
-              bodies: c.bodies.map((b) => ({ id: b.id, name: b.name, createdBy: b.createdBy, visible: b.visible })),
+              bodies: c.bodies.map((b) => ({ id: b.id, name: b.name, createdBy: b.createdBy })),
             }))
           : value;
   }
@@ -242,6 +242,8 @@ export class ModelSync {
       clock: options.clock,
       send: (r) => {
         this.meshes?.sendFor(r.document);
+        // The ids of the requests this send made (the retry without a list of held meshes makes a second one): the crash that ended one of them.
+        const askedIds: number[] = [];
         const ask = (held: readonly HeldMesh[]) => {
           const asked = link.request(syncCommand(r, ++this.revision, this.crashed.listFor(r.document), held), {
             timeoutMs: MODEL_SYNC_TIMEOUT_MS,
@@ -249,6 +251,7 @@ export class ModelSync {
             ...(r.purpose === "commit" ? { busy: { kind: r.context } } : {}),
           });
           this.lastRequestId = asked.id;
+          askedIds.push(asked.id);
           return asked;
         };
         const held = this.namesHeld ? this.held.list() : [];
@@ -269,7 +272,7 @@ export class ModelSync {
         // lane holds back, or the same one after the restart) already leaves it out. Looked at for every request, also one whose answer the
         // lane drops because a newer state replaced it.
         handle.reply.catch((error: unknown) => {
-          if (isCrashed(error)) this.rememberCrash(error.info, r.document);
+          if (isCrashed(error)) this.rememberCrash(error.info, r.document, askedIds);
         });
         return handle;
       },
@@ -311,6 +314,14 @@ export class ModelSync {
   }
 
   getView = (): ModelView => this.view;
+
+  /**
+   * The document the shown answer was built for (a previewed one too), or null before the first answer: what the engine's cache holds
+   * the steps of. A search that builds a step of it again (model.maxValue) sends exactly this document, so the steps before come from the cache.
+   */
+  shownDocument(): HalfCubeDocument | null {
+    return this.shownInput;
+  }
 
   /** Hanging work around a committed state: a cancel by the user, a refusal. Returns the remover. */
   onEngineEvent(listener: (event: ModelEngineEvent) => void): () => void {
@@ -593,7 +604,11 @@ export class ModelSync {
   }
 
   /** The engine ended while it worked on this document: the step its crash note names (when it does) goes on the list. */
-  private rememberCrash(info: ExitInfo, document: HalfCubeDocument): void {
+  private rememberCrash(info: ExitInfo, document: HalfCubeDocument, askedIds: readonly number[]): void {
+    // Every request pending when the engine ends is rejected with the same error, but the crash note names the step of the request the engine was
+    // working on: a search of the largest value (model.maxValue) that crashed while trying a step at another value must not lock that step in
+    // the committed state, which builds at its own value. A culprit that is another request than this one is not this state's fault.
+    if (info.culprit !== undefined && !askedIds.includes(info.culprit.id)) return;
     const id = info.crashedStep?.id;
     if (id !== undefined) this.crashed.add(document, id);
   }

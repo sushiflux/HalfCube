@@ -47,6 +47,23 @@ describe("forEngine", () => {
     const ping: CommandInput = { type: "ping" };
     expect(forEngine(ping)).toBe(ping);
   });
+  it("sends model.maxValue the document exactly as model.sync gets it (cache keys of the steps before match), with a formula-bound sketch dimension", () => {
+    const doc = withFormulas();
+    const dim = { id: "d1", kind: "radius", refs: ["c1"], value: { value: 2, unit: "mm" as const, expression: "d0 / 2" }, driving: true, label: { x: 0, y: 0 } };
+    const bound = {
+      ...doc,
+      timeline: doc.timeline.map((f) => (f.type === "sketch" ? { ...f, sketch: { ...f.sketch, constraints: [dim] } } : f)),
+    } as typeof doc;
+    const sync = forEngine({ type: "model.sync", revision: 1, document: bound, purpose: "commit" });
+    const max = forEngine({ type: "model.maxValue", document: bound, step: "f2", field: "distance", tolerance: 0.01 });
+    expect(JSON.stringify(max)).not.toContain("expression\":\"d0");
+    expect(JSON.stringify(max)).not.toContain("A * 2");
+    expect(max.document).toEqual(sync.document);
+    // Without formulas nothing is copied.
+    const plain = document({ points: [], lines: [], circles: [], constraints: [] });
+    const same = { type: "model.maxValue" as const, document: plain, step: "f2", field: "distance", tolerance: 0.01 };
+    expect(forEngine(same).document).toBe(plain);
+  });
   it("is what the link to the engine session sends", () => {
     const sent: unknown[] = [];
     const session = {

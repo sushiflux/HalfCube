@@ -1,9 +1,10 @@
-// Materials, appearances and the mass unit are display data: a commit that changes only them sends nothing to the engine (no rebuild), through
-// undo and redo as well; a change of anything the engine reads still goes out.
+// Materials, appearances, the mass unit and the eye of a body are display data: a commit that changes only them sends nothing to the engine (no
+// rebuild), through undo and redo as well; a change of anything the engine reads still goes out.
 import { describe, expect, it } from "vitest";
 import type { Reply } from "../../../app/src/engine/client.ts";
 import { DocumentStore } from "../../../app/src/document/store.ts";
 import { changeDocumentSettings } from "../../../app/src/document/settings.ts";
+import { setBodyVisible } from "../../../app/src/document/body-visible.ts";
 import { addAppearance, addMaterial, deleteAppearance, setBodyAppearance, setBodyMaterial, setFaceAppearances } from "../../../app/src/document/materials.ts";
 import type { EngineLink } from "../../../app/src/model/engine-link.ts";
 import { ModelSync } from "../../../app/src/model/model-sync.ts";
@@ -71,5 +72,15 @@ describe("model sync and the material fields", () => {
     store.commit((d) => ({ ...d, components: [{ ...d.components[0]!, bodies: [{ ...d.components[0]!.bodies[0]!, name: "Anders" }] }] }));
     await flush();
     expect(f.requests).toHaveLength(3);
+  });
+
+  it("sends nothing for the eye of a body, nor through undo and redo", async () => {
+    const { store, f } = await started();
+    setBodyVisible(store, { bodies: ["b1"] }, false);
+    setBodyVisible(store, { bodies: ["b1"] }, true);
+    while (store.undo()) await flush();
+    while (store.redo()) await flush();
+    await flush();
+    expect(f.requests, "the engine never reads the eye").toHaveLength(1);
   });
 });

@@ -43,7 +43,8 @@ export type StepRef =
   /** A closed region of an earlier sketch; `list` names the list it is one entry of, in which each region stands once (profileRefs). */
   | { readonly ref: "profile"; readonly path: string; readonly profile: ProfileRef; readonly list?: string }
   /** A plane, axis, point or curve (GeomRef) of the kind the field `want`s. */
-  | { readonly ref: "geom"; readonly path: string; readonly geom: GeomRef; readonly want: WantOf }
+  /** projected: a curve with the reserved "@" of projected geometry is taken for a curve (only a rib and a web read their curves from the solved sketch). */
+  | { readonly ref: "geom"; readonly path: string; readonly geom: GeomRef; readonly want: WantOf; readonly projected?: true }
   /** The plane of a step that stands on a plane (a sketch, a primitive, a coil): an origin plane, a body face or a construction plane. */
   | { readonly ref: "plane"; readonly path: string; readonly plane: PlaneRef }
   /**

@@ -1,13 +1,20 @@
 // The section in the real program, on both graphics backends (WebGPU and the WebGL 2 fallback): what closes the cut and in which colour, the exact areas, that
-// nothing on the hidden side can be pointed at or selected, the arrow and its value (one undo step per drag, Esc and the right button put the plane back), one
-// visible section at a time, the switch of each view, and save and open. The scene and its numbers are in support/section.ts.
+// nothing on the hidden side can be pointed at or selected, the two arrows (the solid one towards the shown side, the hollow one with a dashed line inside towards the
+// hidden side) and the value at the one in use (one undo step per drag, Esc and the right button put the plane back), the hatching of a cut and its absence where the
+// plane only lies on a face, one visible section at a time, the switch of each view, and save and open. The scene and its numbers are in support/section.ts.
 import type { Page } from "@playwright/test";
 import { capFills } from "../../../app/src/viewport/analysis-style.ts";
+import type { CDPSession } from "@playwright/test";
+import { DEFAULT_FOV_Y, worldToScreen, type Lens, type ViewState } from "../../../app/src/viewport/camera.ts";
+import { sectionArrow, type SectionHandle, type SectionSide } from "../../../app/src/viewport/section-handle.ts";
+import { styleFromTheme } from "../../../app/src/viewport/style.ts";
+import { contrastRatio } from "../../../app/src/theme/contrast.ts";
 import { expect, saveAs, test } from "../support/files.ts";
 import { restImageDone } from "../support/manual-shots.ts";
 import { colourDistance, dominantColour, hexToRgb, pixelAt, type Image, type Rgb } from "../support/png.ts";
 import { addSection, AREAS, AT, clientOf, cutInfo, idle, openWithScene, toriScene, sections, sectionScene, type Hooks, type Ref, type Renderer, type V3 } from "../support/section.ts";
 import { shootHost } from "../support/viewport.ts";
+import type { AppUnderTest } from "../support/fixtures.ts";
 
 type P = { x: number; y: number };
 
@@ -66,12 +73,33 @@ async function drag(page: Page, points: readonly P[]): Promise<void> {
   await page.mouse.up();
 }
 
-/** The arrow stands in the middle of the bodies and points to the front (-y). `at` is on its shaft, `along` the way it points, with a length of 1 px. */
-async function arrow(page: Page): Promise<{ at: P; along: P; pxPerMm: number }> {
-  const from = await clientOf(page, [10, 0, 20]), to = await clientOf(page, [10, -5, 20]);
+/**
+ * The two arrows stand in the middle of the bodies: the hollow one points to the hidden side, the front (-y), the solid one to the shown side, the back. `at` is on
+ * its shaft, `along` the way it points, with a length of 1 px; `sign`: the sign of the offset a pull along it gives.
+ */
+async function arrow(page: Page, side: SectionSide = "hidden"): Promise<{ at: P; along: P; pxPerMm: number; sign: 1 | -1 }> {
+  const sign = side === "hidden" ? 1 : -1;
+  const from = await clientOf(page, [10, 0, 20]), to = await clientOf(page, [10, -5 * sign, 20]);
   const length = Math.hypot(to.x - from.x, to.y - from.y);
   const along = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
-  return { at: { x: from.x + along.x * 70, y: from.y + along.y * 70 }, along, pxPerMm: length / 5 };
+  return { at: { x: from.x + along.x * 70, y: from.y + along.y * 70 }, along, pxPerMm: length / 5, sign };
+}
+
+const SECTION_HANDLE: SectionHandle = { point: [10, 0, 20], normal: [0, -1, 0], offset: 0, half: [1, 1], hidden: 1 };
+
+/** Where the arrow of this side is on the screen: a point on its centre line `t` px from the middle (client px, `s` px beside the line), and its drawn length in px. */
+async function arrowLine(page: Page, side: SectionSide): Promise<{ at(t: number, s?: number): P; length: number }> {
+  const { view, box } = await page.evaluate(() => {
+    const vp = (window as unknown as Hooks).__halfcube.viewport;
+    const r = vp.canvas.getBoundingClientRect();
+    return { view: vp.getView() as unknown as ViewState, box: { x: r.left, y: r.top, width: r.width, height: r.height } };
+  });
+  const lens: Lens = { fovY: DEFAULT_FOV_Y, width: box.width, height: box.height };
+  const a = sectionArrow(view, lens, SECTION_HANDLE, 1, undefined, side)!;
+  const from = worldToScreen(view, lens, a.from)!, tip = worldToScreen(view, lens, a.tip)!;
+  const length = Math.hypot(tip.x - from.x, tip.y - from.y);
+  const d = { x: (tip.x - from.x) / length, y: (tip.y - from.y) / length };
+  return { length, at: (t, s = 0) => ({ x: box.x + from.x + d.x * t - d.y * s, y: box.y + from.y + d.y * t + d.x * s }) };
 }
 const beyond = (a: { at: P; along: P }, px: number): P => ({ x: a.at.x + a.along.x * px, y: a.at.y + a.along.y * px });
 
@@ -211,30 +239,45 @@ for (const renderer of ["auto", "webgl2"] as const) {
       expect(taken["window cut"]!.length).toBeGreaterThan(3);
     });
 
-    test("the arrow moves the plane live and stores one undo step; Esc and the right button put it back; the value can be typed", async ({ app }) => {
+    test("each of the two arrows moves the plane live and stores one undo step; Esc and the right button put it back; the value is only there while an arrow is in use and can be typed", async ({ app }) => {
       const { page } = app;
       await addSection(page);
       await areaRows(page);
       await idle(page);
-      const field = page.getByTestId("section-value").locator("input");
+      const value = page.getByTestId("section-value");
+      const field = value.locator("input");
       const stored = async () => (await sections(page))[0]!.offset;
       const camera = await page.evaluate(() => JSON.stringify((window as unknown as Hooks).__halfcube.viewport.getView()));
-      const a = await arrow(page);
+      const hollow = await arrow(page, "hidden"), solid = await arrow(page, "shown");
 
-      // Away from the arrow's tip: the plane goes to the back, the picture and the value follow, the document does not yet.
-      const pull = async (px: number) => {
+      // At rest the picture shows no value.
+      await page.mouse.move(2, 2);
+      await expect(value).toHaveCount(0);
+      // The pointer on an arrow: the value stands beyond its tip, on the side the arrow points to, and goes when the pointer leaves.
+      const middle = await clientOf(page, [10, 0, 20]);
+      for (const [side, a] of [["hidden", hollow], ["shown", solid]] as const) {
+        await page.mouse.move(a.at.x, a.at.y, { steps: 3 });
+        await expect(value).toHaveAttribute("data-side", side);
+        const box = (await value.boundingBox())!;
+        expect((box.x + box.width / 2 - middle.x) * a.along.x + (box.y + box.height / 2 - middle.y) * a.along.y, `the value of the ${side} arrow lies on its side`).toBeGreaterThan(40);
+        await page.mouse.move(2, 2);
+        await expect(value).toHaveCount(0, { timeout: 5000 });
+      }
+
+      // Away from the arrow's tip: the plane moves, the picture and the value follow, the document does not yet.
+      const pull = async (a: { at: P; along: P; sign: 1 | -1 }, px: number) => {
         await page.mouse.move(a.at.x, a.at.y, { steps: 2 });
         await page.mouse.down();
         const to = beyond(a, px);
         await page.mouse.move(to.x, to.y, { steps: 8 });
-        await expect.poll(async () => Math.sign(Number(await field.inputValue()))).toBe(Math.sign(px));
+        await expect.poll(async () => Math.sign(Number(await field.inputValue()))).toBe(Math.sign(px) * a.sign);
       };
-      await pull(-45);
+      await pull(hollow, -45);
       expect(await stored()).toBe(0);
       const live = Number(await field.inputValue());
       // The perspective makes the way in mm only roughly the way in px.
-      expect(Math.abs(live)).toBeGreaterThan((45 / a.pxPerMm) * 0.7);
-      expect(Math.abs(live)).toBeLessThan((45 / a.pxPerMm) * 1.5);
+      expect(Math.abs(live)).toBeGreaterThan((45 / hollow.pxPerMm) * 0.7);
+      expect(Math.abs(live)).toBeLessThan((45 / hollow.pxPerMm) * 1.5);
       // Through the cavity the cut is the same, so the place of the cut itself tells: a point of it under the pointer.
       const onCut = (await surfaceAt(page, await clientOf(page, [-5, -live, 6])))!;
       expect(onCut.point[1]).toBeCloseTo(-live, 2);
@@ -248,29 +291,57 @@ for (const renderer of ["auto", "webgl2"] as const) {
       // One step back is the whole drag, and the section itself is still there.
       await page.keyboard.press("Control+z");
       await expect.poll(stored).toBe(0);
+      await page.mouse.move(hollow.at.x, hollow.at.y);
       await expect(field).toHaveValue("0");
 
-      // Esc and the right button while the button is held.
+      // The other arrow, the solid one towards the shown side, moves the same plane; its pull along the arrow is the other way round for the offset.
       await idle(page);
-      await pull(-40);
+      await pull(solid, 40);
+      expect(await stored()).toBe(0);
+      const other = Number(await field.inputValue());
+      expect(other).toBeLessThan(0);
+      await page.mouse.up();
+      await expect.poll(stored).toBeCloseTo(other, 6);
+      await page.keyboard.press("Control+z");
+      await expect.poll(stored).toBe(0);
+
+      // Esc and the right button while the button is held, on both arrows.
+      await idle(page);
+      await pull(hollow, -40);
       await page.keyboard.press("Escape");
       await expect(field).toHaveValue("0");
       await page.mouse.up();
       expect(await stored()).toBe(0);
-      await pull(30);
+      await pull(hollow, 30);
       await page.mouse.down({ button: "right" });
       await page.mouse.up({ button: "right" });
       await expect(field).toHaveValue("0");
       await page.mouse.up();
       await expect(field).toHaveValue("0");
       expect(await stored()).toBe(0);
+      await pull(solid, 30);
+      await page.keyboard.press("Escape");
+      await expect(field).toHaveValue("0");
+      await page.mouse.up();
+      await pull(solid, -30);
+      await page.mouse.down({ button: "right" });
+      await page.mouse.up({ button: "right" });
+      await expect(field).toHaveValue("0");
+      await page.mouse.up();
+      expect(await stored()).toBe(0);
       expect(await page.evaluate(() => JSON.stringify((window as unknown as Hooks).__halfcube.viewport.getView())), "the camera stood still").toBe(camera);
-      // None of the two was a step: the drag that was undone before can still be done again.
+      // None of them was a step: the drag of the first arrow that was undone before can still be done again.
       await page.keyboard.press("Control+y");
-      await expect.poll(stored).toBeCloseTo(live, 6);
+      await expect.poll(stored).toBeCloseTo(other, 6);
+      await page.keyboard.press("Control+y");
+      await expect.poll(stored).toBeCloseTo(other, 6);
+      await page.keyboard.press("Control+z");
+      await expect.poll(stored).toBe(0);
 
-      // Typed into the field in the view: the picture follows, Enter stores, Esc goes back.
+      // Typed into the field in the view: the picture follows, Enter stores, Esc goes back. The field is reached from the arrow.
       await patch(page, { offset: 0 });
+      await page.mouse.move(hollow.at.x, hollow.at.y, { steps: 2 });
+      await expect(value).toHaveCount(1);
       await field.click();
       await field.fill("-7");
       expect(await stored()).toBe(0);
@@ -282,6 +353,14 @@ for (const renderer of ["auto", "webgl2"] as const) {
       await page.keyboard.press("Escape");
       await expect(field).toHaveValue("-7");
       expect(await stored()).toBe(-7);
+    });
+
+    test("the cut is hatched where the plane goes through material and not where it only lies on a face", async ({ app }) => {
+      await hatchChecks(app);
+    });
+
+    test("the arrows: solid towards the shown side, hollow with a solid outline and a dashed line inside towards the hidden side", async ({ app }) => {
+      await arrowChecks(app, "light");
     });
 
     test("one section is shown at a time, and each view can turn it off for itself", async ({ app }) => {
@@ -304,11 +383,11 @@ for (const renderer of ["auto", "webgl2"] as const) {
       for (const slot of [0, 1, 2, 3]) await expect(page.getByTestId(`view-section-${slot}`)).toHaveAttribute("aria-pressed", "true");
       const cut = () => page.evaluate(() => [0, 1, 2, 3].map((s) => (window as unknown as Hooks).__halfcube.viewport.paneViewport(s)?.analysisInfo().section !== null));
       await expect.poll(cut).toEqual([true, true, true, true]);
-      await expect(page.getByTestId("section-value")).toBeVisible();
+      await expect(page.getByTestId("section-layer")).toHaveAttribute("data-placed", "true");
       await page.getByTestId("view-section-1").click();
       await expect(page.getByTestId("view-section-1")).toHaveAttribute("aria-pressed", "false");
       await expect.poll(cut).toEqual([true, false, true, true]);
-      await expect(page.getByTestId("section-value"), "no arrow in this view, so no value either").toHaveCount(0);
+      await expect(page.getByTestId("section-layer"), "no arrows in this view, so no place for a value either").toHaveAttribute("data-placed", "false");
       const inPane = (slot: number) => page.evaluate((s) => (window as unknown as Hooks).__halfcube.viewport.paneViewport(s)!.worldToClient([-20, -20, 8]), slot);
       expect((await surfaceAt(page, (await inPane(1))!, 1))!.point[1], "the whole body in this view").toBeCloseTo(-20, 3);
       expect((await surfaceAt(page, (await inPane(2))!, 2))?.point[1] ?? 0, "the cut body in the others").toBeGreaterThan(-1e-3);
@@ -363,6 +442,117 @@ for (const renderer of ["auto", "webgl2"] as const) {
       await expect.poll(async () => (await cutInfo(page))?.triangles ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);
       await bare(page);
       expect((await surfaceAt(page, await clientOf(page, [-20, -20, 8])))?.point[1] ?? 4).toBeGreaterThan(4 - 1e-3);
+    });
+  });
+}
+
+/** A patch of the picture around a world point: the share of its pixels that differ from the most frequent colour. */
+async function unevenAt(page: Page, shot: { image: Image; scale: number; at(p: P): P }, world: V3, halfPx = 5): Promise<number> {
+  const c = shot.at(await clientOf(page, world));
+  const half = Math.round(halfPx * shot.scale);
+  const size = half * 2 + 1;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) data.set([...pixelAt(shot.image, Math.round(c.x) - half + x, Math.round(c.y) - half + y), 255], (y * size + x) * 4);
+  const main = dominantColour({ width: size, height: size, data });
+  let other = 0;
+  for (let i = 0; i < size * size; i++) if (colourDistance([data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!], main) > 12) other++;
+  return other / (size * size);
+}
+
+/**
+ * The plane z = 30 lies on the top face of the block and goes through the pin: the block's cut is the face as it is, the pin's is hatched. A little lower the block's
+ * cut is hatched as well, and back on the face the hatching is gone again. The hatching is thin lines every 10 to 20 px, so a patch of the cut has them in a few percent of
+ * its pixels, a plain face in none.
+ */
+async function hatchChecks(app: AppUnderTest): Promise<void> {
+  const { page } = app;
+  await addSection(page);
+  await patch(page, { plane: { kind: "originPlane", plane: "xy" }, offset: 30 });
+  await expect.poll(async () => (await cutInfo(page))?.triangles ?? 0).toBeGreaterThan(0);
+  const BLOCK: V3 = [-20, -12, 30], PIN: V3 = [10, 0, 30];
+  const look = async () => {
+    await bare(page);
+    await page.mouse.move(2, 2);
+    await idle(page);
+    await restImageDone(page);
+    return shootHost(page);
+  };
+  const onFace = await look();
+  expect(await unevenAt(page, onFace, BLOCK), "the face the plane lies on").toBeLessThan(0.01);
+  expect(await unevenAt(page, onFace, PIN), "the pin that the plane goes through").toBeGreaterThan(0.04);
+  await patch(page, { offset: 28 });
+  await expect.poll(async () => (await cutInfo(page))?.triangles ?? 0).toBeGreaterThan(0);
+  const inside = await look();
+  expect(await unevenAt(page, inside, BLOCK), "the block cut 2 mm below its face").toBeGreaterThan(0.04);
+  await patch(page, { offset: 30 });
+  const back = await look();
+  expect(await unevenAt(page, back, BLOCK), "on the face again").toBeLessThan(0.01);
+}
+
+/** The colours at the centre line of an arrow: ink where the pixel is clearly not the colour of the view. */
+async function arrowChecks(app: AppUnderTest, mode: "light" | "dark"): Promise<void> {
+  const { page } = app;
+  await addSection(page);
+  await areaRows(page);
+  await idle(page);
+  await page.mouse.move(2, 2);
+  await restImageDone(page);
+  const shot = await shootHost(page);
+  const background = styleFromTheme("praezision", mode).background;
+  const ground = hexToRgb(background);
+  const axis = hexToRgb(styleFromTheme("praezision", mode).lines.axisY.color);
+  // Ink: the colour of the arrow (its lines are thin and soften at their edges, so a good part of the way towards it counts).
+  const isInk = (p: P) => colourDistance(pixelAt(shot.image, Math.round(shot.at(p).x), Math.round(shot.at(p).y)), axis) < colourDistance(axis, ground) * 0.45;
+  const inkAt = (a: { at(t: number, s?: number): P }, t: number, s: number, reach: number) => {
+    for (let k = -reach; k <= reach; k += 0.5) if (isInk(a.at(t, s + k))) return true;
+    return false;
+  };
+
+  const solid = await arrowLine(page, "shown"), hollow = await arrowLine(page, "hidden");
+  const steps = (a: { length: number }) => Array.from({ length: Math.floor((a.length * 0.8 - 14) / 1.5) }, (_, i) => 14 + i * 1.5);
+  // The solid arrow: its centre line is all ink.
+  const solidInk = steps(solid).map((t) => inkAt(solid, t, 0, 1.2));
+  expect(solidInk.filter(Boolean).length / solidInk.length, "the solid arrow is solid").toBeGreaterThan(0.95);
+  // The hollow arrow: its outline on both sides of the shaft is solid, the line between them is dashed.
+  const hollowSteps = steps(hollow).filter((t) => t < hollow.length * 0.7);
+  for (const side of [-4, 4]) {
+    const ink = hollowSteps.map((t) => inkAt(hollow, t, side, 1.2));
+    expect(ink.filter(Boolean).length / ink.length, `the outline of the hollow arrow, side ${side}`).toBeGreaterThan(0.9);
+  }
+  const inner = hollowSteps.map((t) => inkAt(hollow, t, 0, 1));
+  const share = inner.filter(Boolean).length / inner.length;
+  expect(share, "the line inside the hollow arrow has dashes and gaps").toBeGreaterThan(0.12);
+  expect(share).toBeLessThan(0.85);
+  expect(inner.filter((v, i) => i > 0 && v !== inner[i - 1]).length, "and several of them").toBeGreaterThanOrEqual(4);
+
+  // The ink against the view: 3:1, with the colour of the axis the plane moves along (the lines are anti-aliased, so the strongest pixel on the line counts).
+  const strongest = (a: { at(t: number, s?: number): P }, t: number, beside = 0) => {
+    let best: Rgb = ground;
+    for (let k = beside - 1.5; k <= beside + 1.5; k += 0.5) {
+      const c = pixelAt(shot.image, Math.round(shot.at(a.at(t, k)).x), Math.round(shot.at(a.at(t, k)).y));
+      if (colourDistance(c, ground) > colourDistance(best, ground)) best = c;
+    }
+    return best;
+  };
+  const hex = (c: Rgb) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+  const solidColour = strongest(solid, 50);
+  expect(contrastRatio(hex(solidColour), background), `the solid arrow against the view, ${mode}`).toBeGreaterThanOrEqual(3);
+  expect(colourDistance(solidColour, axis), "in the colour of its axis").toBeLessThan(40);
+  const outline = strongest(hollow, 50, 4);
+  expect(contrastRatio(hex(outline), background), `the outline of the hollow arrow against the view, ${mode}`).toBeGreaterThanOrEqual(3);
+}
+
+for (const mode of ["dark"] as const) {
+  test.describe(`dark mode: ${label("auto")}`, () => {
+    test.beforeEach(async ({ app }) => {
+      test.setTimeout(150_000);
+      const cdp: CDPSession = await app.page.context().newCDPSession(app.page);
+      await openWithScene(app, cdp, sectionScene(), 3, { renderer: "auto", mode });
+    });
+    test.afterEach(({ app }) => expect(app.errors).toEqual([]));
+    test("the arrows keep 3:1 against the view and the hatching shows", async ({ app }) => {
+      await arrowChecks(app, mode);
+      await hatchChecks(app);
     });
   });
 }

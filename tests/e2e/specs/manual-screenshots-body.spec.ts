@@ -179,13 +179,13 @@ test.describe("manual figures: bodies, selecting, analyses", () => {
           save("koerper-zeitleiste-marke", await capture(cdp, { x: 0, y: timeline.y - 36, width: 1280, height: timeline.height + 36 }));
         });
 
-        // Chapter 7.11: the menu of a step whose face is lost: "Choose again" on top, a line below it.
+        // Chapter 7.11: the menu of a step whose face is lost: "Show error" and "Choose again" on top, a line below them.
         await figures.run("koerper-schritt-menue-neu-waehlen", async () => {
           await openDocument(lostExtrudeFaceDocument(), 1);
           await expect(step("f4")).toHaveAttribute("data-state", "error", { timeout: 30_000 });
           await step("f4").click({ button: "right" });
           await expect(page.getByTestId("step-menu")).toBeVisible();
-          await expect(page.getByTestId("edit-menu-repick")).toBeFocused();
+          await expect(page.getByTestId("edit-menu-showError")).toBeFocused();
           await settle(page);
           await pointerAway(page);
           await frame(page, page.getByTestId("edit-menu-repick"), 1);

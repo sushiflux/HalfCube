@@ -281,6 +281,9 @@ TEST_CASE("revolve refuses: an axis through the profile, an axis out of the plan
     const Reply tilted = c.sync(revolveDocument(quad(10, 0, 30, 20), {regionOf("", 4)}, originAxis("z"), "full", 360));
     CHECK(stateOf(tilted, "f2") == "error");
     CHECK(problemOf(tilted, "f2") == "reference_unsuitable");
+    // The reason and its number are named, so the program can say how far the axis is turned out of the plane (here the axis stands on it).
+    CHECK(stepResult(tilted, "f2")["problem"]["reason"] == "revolve_axis_tilted");
+    CHECK(stepResult(tilted, "f2")["problem"]["values"]["angle"].get<double>() == doctest::Approx(90.0));
 
     const Reply zero = c.sync(revolveDocument(quad(10, 0, 30, 20), {regionOf("", 4)}, originAxis("y"), "angle", 0));
     CHECK(stateOf(zero, "f2") == "error");
@@ -289,6 +292,75 @@ TEST_CASE("revolve refuses: an axis through the profile, an axis out of the plan
     CHECK_FALSE(hasBody(zero, "b1"));
     // Symmetric and two sides with nothing to turn are refused the same way.
     CHECK(problemOf(c.sync(revolveDocument(quad(10, 0, 30, 20), {regionOf("", 4)}, originAxis("y"), "symmetric", 0)), "f2") == "revolve_zero_angle");
+}
+
+namespace {
+
+// The axis of sketch f0 on the xy plane: a construction line along x at the height `y` (z = 0), so it runs parallel to the xz plane at the
+// distance y. The profile of sketch f1 lies on the xz plane (u = x, v = z): the rectangle x 10..30 by z v0..v1.
+Json offsetAxisDocument(double y, double v0, double v1, const std::string& extent, double angle) {
+    const Json empty{{"points", Json::array()}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}};
+    return document(Json::array({sketchStep("f0", withAxisLine(empty, -100, y, 100, y), "xy"), sketchStep("f1", quad(10, v0, 30, v1), "xz"),
+                                 revolveStep("f2", "f1", {regionOf("", 4)}, sketchLine("f0", "la"), extent, angle)}),
+                    Json::array({body("b1", "f2")}));
+}
+
+} // namespace
+
+TEST_CASE("revolve: an axis beside the sketch plane and parallel to it turns the profile into a tube wound round it") {
+    Client c;
+    // The rectangle lies at distance d from the axis (the axis is d beside the plane) and its lower edge is straight above the axis, so the
+    // swept solid is a tube of inner radius d and outer radius sqrt(d^2 + 20^2) as long as the axis (20 mm): pi (r2^2 - r1^2) 20 = pi 400 20.
+    for (const double d : {7.0, -7.0}) {
+        INFO("distance " << d);
+        const Reply r = c.sync(offsetAxisDocument(d, 0, 20, "full", 360));
+        REQUIRE(r.header["outcome"] == "ok");
+        checkValid(r);
+        CHECK(volumeOf(r, "b1") == doctest::Approx(kPi * 400.0 * 20.0).epsilon(1e-9));
+        // Every curve of the profile sweeps a face, also the one straight above the axis (it makes the inner cylinder, not nothing).
+        CHECK(facesOf(r) == std::set<std::string>{"f2:side:l1", "f2:side:l2", "f2:side:l3", "f2:side:l4"});
+    }
+    // Away from the line above the axis the volume is still the angle times the area times the distance of the centroid from that line (here
+    // 15 mm), which is also the tube between the radii sqrt(7^2 + 5^2) and sqrt(7^2 + 25^2): pi (674 - 74) 20.
+    const Reply away = c.sync(offsetAxisDocument(7, 5, 25, "full", 360));
+    REQUIRE(away.header["outcome"] == "ok");
+    checkValid(away);
+    CHECK(volumeOf(away, "b1") == doctest::Approx(2.0 * kPi * 400.0 * 15.0).epsilon(1e-9));
+    CHECK(volumeOf(away, "b1") == doctest::Approx(kPi * (674.0 - 74.0) * 20.0).epsilon(1e-9));
+}
+
+TEST_CASE("revolve: an axis beside the sketch plane gives a start and an end cap for a partial turn, in either direction") {
+    Client c;
+    for (const char* extent : {"angle", "symmetric"}) {
+        for (const double d : {7.0, -7.0}) {
+            INFO(extent << " distance " << d);
+            const Reply r = c.sync(offsetAxisDocument(d, 5, 25, extent, 90));
+            REQUIRE(r.header["outcome"] == "ok");
+            checkValid(r);
+            CHECK(volumeOf(r, "b1") == doctest::Approx(0.5 * kPi * 400.0 * 15.0).epsilon(1e-9));
+            CHECK(facesOf(r).count("f2:start") == 1);
+            CHECK(facesOf(r).count("f2:end") == 1);
+        }
+    }
+    const Reply negative = c.sync(offsetAxisDocument(7, 5, 25, "angle", -90));
+    REQUIRE(negative.header["outcome"] == "ok");
+    CHECK(volumeOf(negative, "b1") == doctest::Approx(0.5 * kPi * 400.0 * 15.0).epsilon(1e-9));
+}
+
+TEST_CASE("revolve: an axis beside the sketch plane may not run under the inside of the profile, and may not be turned out of the plane") {
+    Client c;
+    // The line straight above the axis (z = 0 in the profile plane) runs through the rectangle z -5..15: its two sides would be swept into each other.
+    const Reply through = c.sync(offsetAxisDocument(7, -5, 15, "full", 360));
+    CHECK(problemOf(through, "f2") == "revolve_axis_crosses");
+    // The axis touching the line from above is fine; a tilted axis is refused with its angle. A line of the sketch on the xy plane that is not
+    // parallel to the xz plane stands at an angle to it: along (1, 1, 0) it is 45 degrees out of the plane.
+    Json doc = offsetAxisDocument(7, 0, 20, "full", 360);
+    stepOf(doc, "f0")["sketch"]["points"][1]["x"] = 107.0;
+    stepOf(doc, "f0")["sketch"]["points"][1]["y"] = 107.0;
+    stepOf(doc, "f0")["sketch"]["points"][0]["x"] = -93.0;
+    const Reply tilted = c.sync(doc);
+    CHECK(problemOf(tilted, "f2") == "reference_unsuitable");
+    CHECK(stepResult(tilted, "f2")["problem"]["reason"] == "revolve_axis_tilted");
 }
 
 TEST_CASE("revolve checks the document: a missing second angle, an angle over a full turn, profiles of two sketches") {

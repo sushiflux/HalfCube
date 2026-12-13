@@ -13,6 +13,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace hc;
@@ -80,11 +81,82 @@ Json chainDocument(const Json& inserted = Json::array(), const Json& boxSketch =
     return document(timeline, Json::array({body("b1", "f2")}));
 }
 
+// ------------------------------------------------------------------------------------------------ the closed set
+//
+// One part with a fillet, a chamfer and a hole, and a step standing on a part of each, all of it driven by the dimensions of the
+// first sketch (roadmap 3.2): a plate W x H x 10 from a sketch (f1, f2); a sketch on its top face with a circle at (30, 20) (f3) and
+// a blind hole from it, 6 mm wide and 4 mm deep (f4); the vertical edge at the far corner rounded with r = 4 (f5); the top front
+// edge chamfered with 2 mm (f6); then the steps that name what those made: an axis through the fillet face (f7), the floor of the
+// hole cut 2 mm deeper (f8) and a sketch on the chamfer face (f9). Changing W or H must change nothing but the sizes: every name
+// stays, the three steps and the three that stand on them stay without a problem, and the volume follows the formula.
+
+constexpr double kPi = 3.14159265358979323846;
+constexpr double kFilletRadius = 4.0;
+constexpr double kChamfer = 2.0;
+constexpr double kHoleRadius = 3.0;
+constexpr double kHoleDepth = 4.0 + 2.0;  // the hole and the cut on its floor
+constexpr double kPlateHeight = 10.0;
+
+double volumeIn(const Reply& r, const std::string& body) { return bodyResult(r, body)["volume"].get<double>(); }
+
+Json setEdges(const std::vector<std::string>& names) {
+    Json edges = Json::array();
+    for (const std::string& n : names) edges.push_back(Json{{"body", "b1"}, {"edge", n}});
+    return edges;
+}
+
+Json filletOf(const std::string& id, const std::vector<std::string>& edges, double radius) {
+    return Json{{"id", id}, {"type", "fillet"}, {"name", id}, {"component", "root"}, {"sets", Json::array({Json{{"edges", setEdges(edges)}, {"radius", mm(radius)}}})}};
+}
+
+Json chamferOf(const std::string& id, const std::vector<std::string>& edges, double distance) {
+    return Json{{"id", id}, {"type", "chamfer"}, {"name", id}, {"component", "root"},
+                {"sets", Json::array({Json{{"edges", setEdges(edges)}, {"kind", "equal"}, {"distance", mm(distance)}}})}};
+}
+
+Json holeOf(const std::string& id, const std::string& sketch, const std::string& point, double diameter, double depth) {
+    return Json{{"id", id}, {"type", "hole"}, {"name", id}, {"component", "root"},
+                {"placement", {{"kind", "points"}, {"points", Json::array({Json{{"kind", "sketchPoint"}, {"sketch", sketch}, {"point", point}}})}}},
+                {"holeType", "simple"}, {"diameter", mm(diameter)}, {"depth", mm(depth)}, {"body", "b1"}};
+}
+
+Json faceAxisOf(const std::string& id, const std::string& face) {
+    return Json{{"id", id}, {"type", "constructionAxis"}, {"name", id}, {"component", "root"}, {"visible", true},
+                {"definition", {{"kind", "faceAxis"}, {"face", {{"body", "b1"}, {"face", face}}}}}};
+}
+
+// The plate of the closed set with its sketch dimensions W and H; `withUsers` leaves out the three steps that stand on the parts.
+Json plateSet(double width, double height, bool withUsers = true) {
+    Json steps = Json::array({faceSketchStep("f3", "b1", "f2:end", disc("1", 30, 20, kHoleRadius)), holeOf("f4", "f3", "pc1", 2 * kHoleRadius, 4),
+                              filletOf("f5", {"f2:lateral:p3"}, kFilletRadius), chamferOf("f6", {"f2:end:l1"}, kChamfer)});
+    if (withUsers) {
+        steps.push_back(faceAxisOf("f7", "f5:fillet:f2:lateral:p3"));
+        steps.push_back(faceExtrude("f8", "b1", "f4:hole:pc1:bottom", -2, "cut"));
+        // A sketch on the slanted chamfer face, with +Z as its up direction.
+        Json onChamfer = faceSketchStep("f9", "b1", "f6:chamfer:f2:end:l1", disc("2", 0, 0, 1));
+        onChamfer["plane"]["up"] = Json{{"x", 0.0}, {"y", 0.0}, {"z", 1.0}};
+        steps.push_back(onChamfer);
+    }
+    Json doc = boxDocument(steps, Json::array(), rectangle(width, height));
+    stepOf(doc, "f2")["distance"] = mm(kPlateHeight);
+    return doc;
+}
+
+// What the plate of the closed set holds: the box, less the rounded corner (a quarter-round fillet takes r^2 (1 - pi/4) off a corner
+// profile over the whole height), less the chamfer (a triangle d^2 / 2 along the whole top front edge) and less the hole.
+double plateVolume(double width, double height) {
+    return width * height * kPlateHeight - kFilletRadius * kFilletRadius * (1.0 - kPi / 4.0) * kPlateHeight - kChamfer * kChamfer / 2.0 * width -
+           kPi * kHoleRadius * kHoleRadius * kHoleDepth;
+}
+
 const std::vector<NamingCase>& cases() {
     static const std::vector<NamingCase> all = {
         {"box from a sketch, the width dimension changed", [] { return boxDocument(); }, [] { return boxDocument(Json::array(), Json::array(), rectangle(80, 40)); }},
         {"face extrusion and face sketch, the box width changed", [] { return chainDocument(); },
          [] { return chainDocument(Json::array(), rectangle(80, 40)); }},
+        {"plate with a hole, a fillet, a chamfer and the steps on them, both sketch dimensions changed", [] { return plateSet(60, 40); },
+         [] { return plateSet(85, 55); }},
+        {"the same plate, the sketch made smaller", [] { return plateSet(60, 40); }, [] { return plateSet(50, 30); }},
     };
     return all;
 }
@@ -111,6 +183,76 @@ TEST_CASE("naming regression: a change before the named parts keeps every name")
         CHECK(a == b);
         // The change really happened: the geometry is different.
         CHECK(after.header["bodies"][0]["meshKey"] != before.header["bodies"][0]["meshKey"]);
+    }
+}
+
+TEST_CASE("naming regression: fillet, chamfer and hole keep their references when the sketch dimensions change") {
+    Client client;
+    const Reply base = client.sync(plateSet(60, 40));
+    INFO(base.header["steps"].dump());
+    REQUIRE(base.header["outcome"] == "ok");
+    const auto baseNames = namesOf(base);
+    // The parts the three steps made are there under their names. The floor of the hole is the face that f8 cuts deeper from: its own
+    // name goes with it, and the new floor is f8:end.
+    const auto faces = names(bodyResult(base, "b1")["faces"]);
+    std::string all;
+    for (const std::string& n : faces) all += " " + n;
+    for (const std::string part : {"f5:fillet:f2:lateral:p3", "f6:chamfer:f2:end:l1", "f4:hole:pc1:wall", "f8:end"}) {
+        INFO("no face " << part << "; faces:" << all);
+        CHECK(faces.count(part) == 1);
+    }
+    for (const char* id : {"f3", "f4", "f5", "f6", "f7", "f8", "f9"}) CHECK(stepResult(base, id)["state"] == "ok");
+    CHECK(volumeIn(base, "b1") == doctest::Approx(plateVolume(60, 40)).epsilon(1e-9));
+
+    // Both dimensions of the first sketch, larger and smaller, one at a time and together; the first pair is the base itself.
+    for (const auto& [width, height] : std::vector<std::pair<double, double>>{{80, 40}, {60, 55}, {85, 55}, {120, 90}, {50, 30}, {60, 40}}) {
+        INFO("width " << width << " height " << height);
+        const Reply r = client.sync(plateSet(width, height));
+        REQUIRE(r.header["outcome"] == "ok");
+        // No step of the set lost, ambiguated or suppressed a reference, and none of them failed at all.
+        for (const char* id : {"f3", "f4", "f5", "f6", "f7", "f8", "f9"}) {
+            INFO("step " << id << ": " << stepResult(r, id).dump());
+            CHECK(stepResult(r, id)["state"] == "ok");
+            const Json& s = stepResult(r, id);
+            const std::string problem = s.contains("problem") ? s["problem"]["code"].get<std::string>() : std::string();
+            CHECK(problem != "reference_lost");
+            CHECK(problem != "reference_ambiguous");
+            CHECK(problem.empty());
+        }
+        // Every name of every face and edge is the one it was; nothing was renamed, added or dropped.
+        CHECK(namesOf(r) == baseNames);
+        // The volume is the plate, less the three features, by the formula (a reference that had moved to another edge or face would not hit it).
+        CHECK(volumeIn(r, "b1") == doctest::Approx(plateVolume(width, height)).epsilon(1e-9));
+        // The axis through the fillet face is the axis of the rounded far corner, wherever that corner is now.
+        const Json& origin = stepResult(r, "f7")["datum"]["origin"];
+        CHECK(origin["x"].get<double>() == doctest::Approx(width - kFilletRadius).epsilon(1e-9));
+        CHECK(origin["y"].get<double>() == doctest::Approx(height - kFilletRadius).epsilon(1e-9));
+    }
+}
+
+TEST_CASE("naming regression: the closed set loses its references by name when the part is gone, never to another part") {
+    Client client;
+    SUBCASE("a hole made through all has no floor: the step on the floor is reference_lost") {
+        Json doc = plateSet(60, 40);
+        stepOf(doc, "f4").erase("depth");
+        stepOf(doc, "f4")["throughAll"] = true;
+        const Reply r = client.sync(doc);
+        REQUIRE(r.header["type"] == "modelResult");
+        const Json& f8 = stepResult(r, "f8");
+        CHECK(f8["state"] == "error");
+        CHECK(f8["problem"]["code"] == "reference_lost");
+        CHECK(f8["problem"]["reference"]["step"] == "f8");
+        // The fillet and the chamfer, which have nothing to do with the hole, keep theirs.
+        for (const char* id : {"f5", "f6", "f7", "f9"}) CHECK(stepResult(r, id)["state"] == "ok");
+    }
+    SUBCASE("the fillet suppressed: the axis on its face is suppressed and names it; the chamfer and the hole are untouched") {
+        Json doc = plateSet(60, 40);
+        stepOf(doc, "f5")["suppressed"] = true;
+        const Reply r = client.sync(doc);
+        REQUIRE(r.header["outcome"] == "ok");
+        CHECK(stepResult(r, "f7")["problem"]["code"] == "upstream_suppressed");
+        CHECK(stepResult(r, "f7")["problem"]["refs"] == Json::array({"f5"}));
+        for (const char* id : {"f6", "f8", "f9"}) CHECK(stepResult(r, id)["state"] == "ok");
     }
 }
 

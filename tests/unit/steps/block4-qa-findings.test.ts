@@ -94,6 +94,12 @@ describe("each message once", () => {
     expect(count(across, t("steps.revolve.axisLost"))).toBe(0);
     expect(across).not.toContain("data-lost-kind");
 
+    // With the reason the engine names (revolve_axis_tilted) the words say how far the axis is turned out of the plane, and the cause needs no refs.
+    const turned = revolve({ kind: "preview", problem: { ...problem("reference_unsuitable", []), reason: "revolve_axis_tilted", values: { angle: 12.5 } } }, { kind: "originAxis", axis: "z" });
+    expect(count(turned, t("model.problem.reference_unsuitable_revolve_axis_tilted", { angle: "12,5" }))).toBe(1);
+    expect(count(turned, t("steps.revolve.axisNotInPlane"))).toBe(0);
+    expect(turned).not.toContain("data-lost-kind");
+
     const crooked = revolve({ kind: "preview", problem: problem("reference_unsuitable", ["b1", "f2:lateral:p1"]) });
     expect(count(crooked, t("steps.revolve.axisUnsuitable"))).toBe(1);
     expect(count(crooked, t("steps.revolve.axisLost"))).toBe(0);
@@ -105,6 +111,7 @@ describe("each message once", () => {
     expect(at("reference_ambiguous", ["b1", "e"])).toBe("ambiguous");
     expect(at("reference_unsuitable", [region.region])).toBe("notInPlane");
     expect(at("reference_unsuitable", ["b1", "e"])).toBe("unsuitable");
+    expect(axisProblemOf({ kind: "preview", problem: { ...problem("reference_unsuitable", []), reason: "revolve_axis_tilted" } }, [region])).toBe("notInPlane");
     expect(at("reference_unsuitable", [])).toBe("unsuitable");
     expect(at("revolve_axis_crosses", [region.region])).toBeNull();
     expect(axisProblemOf(null, [region])).toBeNull();

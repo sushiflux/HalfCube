@@ -10,6 +10,7 @@
 // place; the working document survives in the tab's session storage (autosave.ts).
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { EngineSession } from "../../engine/index.ts";
+import type { StepStatus } from "../../engine/generated/protocol.ts";
 import { branding } from "../../branding.ts";
 import { FILE_COMMAND, fileShortcut, worksInTextFields } from "../../files/menu-model.ts";
 import { getFileServices, useFileState } from "../../files/host.ts";
@@ -94,18 +95,27 @@ import { faceReferenceOf, restingProfiles } from "./profile-bridge.ts";
 import { profileNumber } from "./profile-catalogue.ts";
 import { buildTimeline, problemSteps, type TimelineText } from "./timeline-model.ts";
 import { TitleBar } from "./TitleBar.tsx";
+import { BrokenReferencesBack } from "./BrokenReferencesBack.tsx";
+import { BrokenReferencesHost } from "./BrokenReferencesDialog.tsx";
 import { ParametersBack } from "./ParametersBack.tsx";
 import { ParametersHost } from "./ParametersDialog.tsx";
 import { createParametersBack, type ShowPlace, type ShowResult } from "./parameters-return.ts";
+import { requestBrokenReferencesDialog } from "../../commands/builtin-broken-references.ts";
 import { Toolbar } from "./Toolbar.tsx";
 import type { ToolbarWiring } from "./toolbar-types.ts";
 import { COORDINATE_SYSTEM_PARTS, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
 import { buildTree, CONSTRUCTION_FOLDER_ID, fitTargetOfRow, initiallyExpanded, selectedRowGone, SETTINGS_ROW_ID, viewRefOfRow, type TreeRow, type TreeText } from "./tree-model.ts";
 import { unitShort } from "./unit-labels.ts";
 import { useOriginEyes } from "./use-origin-eyes.ts";
+import { useIsolation } from "./use-isolation.ts";
+import { useSelectionSets } from "./use-selection-sets.tsx";
+import { hiddenBodiesUnder, sketchShownUnder } from "./isolation-model.ts";
 import { useBodyTransparency } from "./use-body-transparency.tsx";
+import { useBrokenReferences } from "./use-broken-references.ts";
 import { useTimelineEdit } from "./use-timeline-edit.tsx";
 import { opacityOfTransparency, transparencyOf } from "../../document/body-transparency.ts";
+import { hiddenBodyIds } from "../../document/body-visible.ts";
+import { withConstructionVisible } from "../../document/construction-visible.ts";
 import { sketchScopeProvider } from "../../document/expression-bindings.ts";
 import { isOriginPlane, planeBody, planeConstructionStep } from "../../document/sketch-plane.ts";
 import { useAnalyses } from "./use-analyses.tsx";
@@ -275,7 +285,10 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // Whether the clicks in the view are free for an analysis; set further down, once the commands are there.
   const beginPickRef = useRef<() => boolean>(() => true);
   const beginPick = useCallback(() => beginPickRef.current(), []);
-  const analyses = useAnalyses({ model, doc, modelView, viewport, display, onDisplay: setDisplay, show: showStatus, report, selectedSketchId, selectionRef: viewSelectionRef, beginPick });
+  // Isolating (E152): only a state of this window. What the 3D view is given below leaves out what the isolation hides; the eyes stay as the document has them.
+  // Before the analyses: what the view does not show of the bodies, the analyses do not draw on either.
+  const isolation = useIsolation({ model, doc, hasView: viewport !== null, show: showStatus, report });
+  const analyses = useAnalyses({ model, doc, modelView, viewport, display, onDisplay: setDisplay, show: showStatus, report, selectedSketchId, selectionRef: viewSelectionRef, beginPick, isolation: isolation.isolation });
   // The eyes of the node "Ursprung": what the document hides is given to the 3D view, a click on an eye is a command.
   const originEyes = useOriginEyes({ model, doc, viewport, show: showStatus, report });
   // The eye of a sketch row: shows or hides the sketch (one undo step, the command the AI interface calls too); a new extrusion of its areas
@@ -284,6 +297,21 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     async (row: TreeRow) => {
       if (!row.eye || !row.featureId) return;
       const answer = await model.commands.run("sketch.setVisible", { sketch: row.featureId, visible: !row.eye.shown });
+      if (answer.ok) return;
+      if (answer.error.code === "busy") {
+        showStatus({ text: t("main.tree.eyeBusy"), tone: "warning" });
+        return;
+      }
+      void report({ title: t("main.errors.originEyeTitle", { name: row.label }), code: "HC-MAIN-025", text: t("main.errors.originEyeText"), error: new Error(answer.error.message) });
+    },
+    [model, showStatus, report, t],
+  );
+  // The eye of a body row: shows or hides the body (one undo step, the command the AI interface calls too). A hidden body is left out of the
+  // 3D view (see the effect that gives the bodies to the view) but stays in the model.
+  const toggleBodyEye = useCallback(
+    async (row: TreeRow) => {
+      if (!row.eye || !row.bodyId) return;
+      const answer = await model.commands.run("body.setVisible", { bodies: [row.bodyId], visible: !row.eye.shown });
       if (answer.ok) return;
       if (answer.error.code === "busy") {
         showStatus({ text: t("main.tree.eyeBusy"), tone: "warning" });
@@ -377,6 +405,38 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     const format = { settings: doc.settings, decimalComma: language === "de" };
     return new Map(modelView.steps.flatMap((s) => (s.state === "warning" && s.problem ? [[s.featureId, warningReason(t, s.problem, nameOf, format)] as const] : [])));
   }, [modelView.steps, doc, t, language]);
+  // The failure dialog of one step with a problem: its name and reason as the headline, the cause step when it is another one, the engine's own
+  // text as the technical detail, and the code HC-STEP-<problem code>. The list of all problems and the entry "Fehler anzeigen" of the step menu
+  // open the same text, so what is shown and copied is the same everywhere.
+  const failureOfStatus = useCallback(
+    (s: StepStatus): Failure => {
+      const name = doc.timeline.find((f) => f.id === s.featureId)?.name ?? s.featureId;
+      const problem = s.problem;
+      const words = failureWordsOf.get(s.featureId);
+      let text = problem?.message ?? "";
+      if (problem) {
+        try {
+          text = problemText(t, problem, (id) => describeDocumentId(t, doc, id, language === "de"), { settings: doc.settings, decimalComma: language === "de" });
+        } catch {
+          text = problem.message;
+        }
+      }
+      return {
+        title: `${name}: ${words?.reason ?? text}`,
+        ...(words?.detail ? { text: words.detail } : {}),
+        code: `HC-STEP-${(problem?.code ?? s.state).toUpperCase()}`,
+        ...(problem ? { error: new Error(problem.message) } : {}),
+      };
+    },
+    [doc, failureWordsOf, t, language],
+  );
+  const showStepError = useCallback(
+    (featureId: string) => {
+      const status = modelView.steps.find((s) => s.featureId === featureId);
+      if (status) void report(failureOfStatus(status));
+    },
+    [modelView.steps, failureOfStatus, report],
+  );
   const treeRows = useMemo(
     () => buildTree({ doc, steps: modelView.steps, endedBodies: modelView.endedBodies, expanded: expandedForTree, text: treeText }),
     [doc, modelView.steps, modelView.endedBodies, expandedForTree, treeText],
@@ -485,6 +545,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   };
   const stepCommands = useStepCommands(stepContext);
   const commandRunning = stepCommands.active !== null;
+  // While a rib or a web is chosen, finished sketches also show the curves their projections bring in: the wall may run along one.
+  const wallRunning = stepCommands.active?.type === "rib" || stepCommands.active?.type === "web";
   const { giveWay } = stepCommands;
   useEffect(() => {
     beginPickRef.current = () => {
@@ -577,6 +639,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     repick: stepCommands.repick,
     show: showStatus,
     report,
+    showStepError,
   });
   const { openBlock } = timelineEdit;
 
@@ -634,6 +697,17 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   /** The row the user came from after a jump; the control "Zurück zu Parameter ändern" over the view leads back. */
   const [parametersBack] = useState(createParametersBack);
+  // The list of broken references (Konzept E150): its count for the status bar, the way back over the view and the start of a repair, which is the one the step's menu gives.
+  const broken = useBrokenReferences({
+    doc,
+    steps: modelView.steps,
+    sketchOpen: editor !== null,
+    isCommandRunning,
+    beginSketchRepick: planeChoice.beginRepick,
+    canRepick: stepCommands.canRepick,
+    repick: stepCommands.repick,
+    openStep,
+  });
   /** A dimension to select as soon as the session of the sketch that was just opened exists. */
   const pendingFocus = useRef<{ sketchId: string; ids: readonly string[] } | null>(null);
   const showPlace = useCallback(
@@ -812,35 +886,42 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // The component each body belongs to, so the filter "Komponente" can select by it. A key (not the map) decides when the bodies are
   // given to the view again: a change of the document that leaves the components alone must not upload them anew.
   const componentKey = JSON.stringify(doc.components.map((c) => [c.id, c.bodies.map((b) => b.id)]));
+  // The bodies the eye hides are left out of the list the view gets: so they are not drawn, cannot be picked, are not cut by a section and do not
+  // count for the fit. The bodies that stay keep their meshes (the view reuses the buffers of a body that comes with the same arrays).
+  const hiddenKey = JSON.stringify(hiddenBodiesUnder(isolation.isolation, hiddenBodyIds(doc)));
   useEffect(() => {
     const componentOf = new Map<string, string>();
     for (const [id, bodies] of JSON.parse(componentKey) as [string, string[]][]) for (const b of bodies) componentOf.set(b, id);
     // The document's see-through values are read from the store at this moment (a change of one alone never uploads the bodies again).
     const stored = new Map(model.document.getSnapshot().components.flatMap((c) => c.bodies).map((b) => [b.id, opacityOfTransparency(transparencyOf(b))]));
-    viewport?.setBodies(committedBodies(modelView, componentOf, (id) => stored.get(id)));
-  }, [viewport, modelView, componentKey, model]);
+    viewport?.setBodies(committedBodies(modelView, componentOf, (id) => stored.get(id), new Set(JSON.parse(hiddenKey) as string[])));
+  }, [viewport, modelView, componentKey, hiddenKey, model]);
 
   useEffect(() => {
     if (!viewport) return;
     const finished = finishedSketchData(
-      doc.timeline.filter((f): f is SketchFeature => f.type === "sketch" && f.visible && f.id !== editor?.sketchId),
+      doc.timeline.filter((f): f is SketchFeature => f.type === "sketch" && sketchShownUnder(isolation.isolation, f) && f.id !== editor?.sketchId),
       modelSteps,
+      wallRunning,
     );
     // The open sketch is drawn by the sketch layer (sketch/session.ts); the view itself only draws the finished ones (a sketch on a
     // body face on the frame of the shown model).
     viewport.setSketches(finished);
-  }, [viewport, doc, editor, modelSteps]);
+  }, [viewport, doc, editor, modelSteps, wallRunning, isolation.isolation]);
 
   // The construction planes, axes and points of the shown model: drawn by the view and pickable (as references of a dialog, a sketch plane). Their size
   // follows the bodies (a plane on a face sits centred on it), so a changed model gives them again.
   useEffect(() => {
-    viewport?.setConstructionPickables(constructionPickablesOf(doc, modelSteps, undefined, modelBodies));
-  }, [viewport, doc, modelSteps, modelBodies]);
+    // An isolation hides the construction geometry as well (the origin and the grid stay).
+    const shown = isolation.isolation && isolation.isolation.hiddenConstruction.size > 0 ? withConstructionVisible(doc, [...isolation.isolation.hiddenConstruction], false) : doc;
+    viewport?.setConstructionPickables(constructionPickablesOf(shown, modelSteps, undefined, modelBodies));
+  }, [viewport, doc, modelSteps, modelBodies, isolation.isolation]);
 
   // The cosmetic threads of the shown model (a thread step that does not cut the body): drawn by the view in fine lines, from what the engine reported.
   useEffect(() => {
-    viewport?.setCosmeticThreads(cosmeticThreadsOf(doc, modelSteps));
-  }, [viewport, doc, modelSteps]);
+    // The threads sit on faces of bodies: a body the eye or an isolation hides takes its threads with it (the same list the bodies are given).
+    viewport?.setCosmeticThreads(cosmeticThreadsOf(doc, modelSteps, new Set(JSON.parse(hiddenKey) as string[])));
+  }, [viewport, doc, modelSteps, hiddenKey]);
 
   // ---- the preview body of a running command -------------------------------------------------------------------------------
 
@@ -890,7 +971,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     show: showStatus,
   });
   const selectionContent = useMemo(() => ({ modelView, doc }), [modelView, doc]);
-  const selection = useSelection({ viewport, enabled: selectEnabled, content: selectionContent });
+  const selection = useSelection({ viewport, enabled: selectEnabled, content: selectionContent, onEscape: isolation.escape });
   useEffect(() => {
     viewSelectionRef.current = selection.selection;
   }, [selection.selection]);
@@ -1057,29 +1138,13 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const treeRow = rows.find((r) => r.id === selectedTreeId);
   const treeFitTarget = fitTargetOfRow(treeRow, doc);
 
+  // The folder "Auswahlsätze" (E152): sets of what is selected, selected again by a click; the commands reach the view state through the workspace.
+  const selectionSets = useSelectionSets({ model, doc, bodies: modelBodies, selection: selection.selection, select: selection.select, selectEnabled, selectedRow: treeRow, isolation, show: showStatus, report });
+
   const fitSelectionReason = selection.selection.length > 0 || treeFitTarget ? null : treeRow ? t("main.nav.fitSelectionNoExtent") : t("main.nav.fitSelectionNone");
 
   const showProblems = () => {
-    const failures: Failure[] = failed.map((s) => {
-      const name = doc.timeline.find((f) => f.id === s.featureId)?.name ?? s.featureId;
-      const problem = s.problem;
-      const words = failureWordsOf.get(s.featureId);
-      let text = problem?.message ?? "";
-      if (problem) {
-        try {
-          text = problemText(t, problem, (id) => describeDocumentId(t, doc, id, language === "de"), { settings: doc.settings, decimalComma: language === "de" });
-        } catch {
-          text = problem.message;
-        }
-      }
-      return {
-        title: `${name}: ${words?.reason ?? text}`,
-        ...(words?.detail ? { text: words.detail } : {}),
-        code: `HC-STEP-${(problem?.code ?? s.state).toUpperCase()}`,
-        ...(problem ? { error: new Error(problem.message) } : {}),
-      };
-    });
-    void report(failures);
+    void report(failed.map(failureOfStatus));
   };
 
   // Inside a sketch undo and redo reach back only as far as the steps made in it; outside it is the document's. The workspace
@@ -1310,9 +1375,11 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
           onOpenBody={openStep}
           onHoverPlane={hoverPlane}
           onTransparencyMenu={bodyTransparency.openForRow}
-          onToggleEye={(row) => (row.kind === "analysis" && row.analysisId ? analyses.setVisible(row.analysisId, !row.eye?.shown) : row.kind === "sketch" ? void toggleSketchEye(row) : row.kind === "datum" || row.id === CONSTRUCTION_FOLDER_ID ? void toggleConstructionEye(row) : void originEyes.toggle(row))}
+          onToggleEye={(row) => (row.kind === "analysis" && row.analysisId ? analyses.setVisible(row.analysisId, !row.eye?.shown) : row.kind === "sketch" ? void toggleSketchEye(row) : row.kind === "body" ? void toggleBodyEye(row) : row.kind === "datum" || row.id === CONSTRUCTION_FOLDER_ID ? void toggleConstructionEye(row) : void originEyes.toggle(row))}
           hoveredId={originEyes.hoveredId}
           views={viewsNode}
+          sets={selectionSets.node}
+          isolation={isolation.tree}
           analyses={{
             ...analyses.node,
             onSelect: (id) => {
@@ -1468,6 +1535,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
               </div>
             ) : null}
             <ParametersBack store={parametersBack} onRefused={(reason) => showStatus({ text: reason, tone: "warning" })} />
+            <BrokenReferencesBack store={broken.back} onRefused={(reason) => showStatus({ text: reason, tone: "warning" })} />
             {stepCommands.overlay}
             {analyses.overlay}
             {/* The material and appearance dialogs use the function-dialog frame, which sits absolutely over the view. */}
@@ -1548,7 +1616,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       />
       <StatusBar
         view={viewLine}
-        selection={stepCommands.active?.picked ?? selectionText ?? selectedLabel}
+        selection={stepCommands.active?.picked ?? isolation.statusText ?? selectionText ?? selectedLabel}
         selectNote={selectNote}
         editing={
           editingFeature
@@ -1561,10 +1629,16 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         onHoldMessage={holdStatus}
         problemCount={failed.length}
         onProblems={showProblems}
+        brokenCount={broken.count}
+        onBroken={() => {
+          const answer = requestBrokenReferencesDialog();
+          if (!answer.ok) showStatus({ text: answer.reason, tone: "warning" });
+        }}
         unit={unitShort(t, doc.settings.lengthUnit)}
       />
       <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} focusRow={settingsFocus} />
       <ParametersHost model={model} back={parametersBack} onShowPlace={showPlace} />
+      <BrokenReferencesHost model={model} back={broken.back} parametersBack={parametersBack} canRepick={stepCommands.canRepick} onShowPlace={showPlace} onRepick={broken.repickStep} />
       <MaterialsHost model={model} />
       <BomHost
         model={model}

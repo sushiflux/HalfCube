@@ -5,12 +5,13 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Problem } from "../../../app/src/engine/generated/protocol.ts";
 import { catalogues, makeState } from "../../../app/src/i18n/core.ts";
-import { problemKey } from "../../../app/src/model/problem-variants.ts";
+import { problemKey, REFERENCE_REASONS } from "../../../app/src/model/problem-variants.ts";
 import { problemText } from "../../../app/src/model/texts.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
 const protocol = JSON.parse(readFileSync(resolve(repoRoot, "protocol", "engine-protocol.json"), "utf8")) as { types: { Problem: { fields: { reason: { enum: string[] } } } } };
-const REASONS: readonly string[] = protocol.types.Problem.fields.reason.enum;
+// The protocol's list holds the reasons of every code that names one; the others (reference_unsuitable's) are held to their sentences by reference-reasons.test.ts.
+const REASONS: readonly string[] = protocol.types.Problem.fields.reason.enum.filter((reason) => !(REFERENCE_REASONS as readonly string[]).includes(reason));
 
 /** The numbers each reason's refusal carries in the problem's values (engine/src/features/construction_def_*.cpp, construction_ops.cpp, coordinate_system.cpp). */
 const VALUES: Readonly<Record<string, Record<string, number>>> = {

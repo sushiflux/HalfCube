@@ -49,10 +49,10 @@ std::vector<std::string> profileNeeds(const std::vector<protocol::ProfileRef>& p
 }
 
 void checkGeomRefs(const std::vector<protocol::GeomRef>& refs, GeomWant want, DocumentScan& scan, const std::string& where, const std::string& step,
-                   std::size_t atLeast) {
+                   std::size_t atLeast, bool allowProjected) {
     if (refs.size() < atLeast)
         scan.bad(where + " (" + step + ") has " + std::to_string(refs.size()) + " references; it needs at least " + std::to_string(atLeast) + ".");
-    for (std::size_t i = 0; i < refs.size(); ++i) checkGeomRef(refs[i], want, scan, where + "[" + std::to_string(i) + "]", step);
+    for (std::size_t i = 0; i < refs.size(); ++i) checkGeomRef(refs[i], want, scan, where + "[" + std::to_string(i) + "]", step, allowProjected);
 }
 
 void addGeomNeeds(const protocol::GeomRef& ref, const StepContext& ctx, std::vector<std::string>& out) {

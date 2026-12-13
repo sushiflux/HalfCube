@@ -19,6 +19,7 @@ interface Vp {
   getView(): ViewState;
   whenIdle(): Promise<void>;
   orbitBy(dx: number, dy: number): void;
+  setView(view: ViewState, animate?: boolean): void;
   beginOrbit(x: number, y: number): void;
   endOrbit(): void;
 }
@@ -568,6 +569,14 @@ test.describe("the labels at the origin axes", () => {
     await expect(tags(page)).toHaveCount(0);
     await page.getByTestId("finish-sketch").click();
     await expect(page.getByTestId("finish-sketch")).toHaveCount(0);
+    // Starting a sketch turns the camera to the plane (an animation), and Finish sketch keeps the camera wherever that turn is: when it has reached the top view,
+    // the Z axis points at the camera and has no tag. So the camera is set to a fixed oblique view first, and the tags are counted in that view.
+    await view(page);
+    await page.evaluate(() => {
+      const vp = (window as unknown as Hooks).__halfcube.viewport as Vp;
+      const now = vp.getView();
+      vp.setView({ ...now, azimuth: Math.PI / 4, elevation: 0.6 }, false);
+    });
     await expect(tags(page)).toHaveCount(3);
     expect(app.errors).toEqual([]);
   });

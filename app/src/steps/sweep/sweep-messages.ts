@@ -9,6 +9,7 @@ import type { CommandFailure } from "./sweep-command.ts";
 import type { InvalidReason } from "./sweep-editor.ts";
 import { inUseText, namedTexts, quantityReserve } from "../common/message-reserve.ts";
 import { endedBodyReserve } from "../common/ended-body.ts";
+import { unsuitableReserve } from "../common/reference-problem.ts";
 
 function headline(t: Translate, problem: Parameters<typeof problemText>[1], doc: HalfCubeDocument, decimalComma: boolean): string {
   try {
@@ -61,6 +62,7 @@ export function messageReserve(t: Translate, decimalComma: boolean): string[] {
     t("steps.sweep.hint"),
     t("steps.sweep.hintFixed"),
     t("steps.sweep.pathUnsuitable"),
+    ...unsuitableReserve(t, ["chain_empty", "chain_gap", "chain_branch", "chain_curve_twice", "chain_closed_with_others", "chain_join_failed", "curve_no_length"]),
     ...namedTexts(t, "steps.sweep.errorZero", names),
     ...namedTexts(t, "steps.sweep.errorPositive", names),
     t("steps.sweep.invalidNoTarget"),

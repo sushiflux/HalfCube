@@ -1,7 +1,8 @@
-// Editing the timeline: deleting steps with what depends on them, switching steps off (suppressing), the rollback marker, and names.
+// Editing the timeline: deleting steps with what depends on them, switching steps off (suppressing), the rollback marker, moving steps to
+// another place, and names.
 // Pure functions of the document plus thin wrappers that commit the result to the store as exactly one undo step; the commands
-// timeline.delete, timeline.setSuppressed, timeline.rollTo and timeline.rename and the menus of the timeline and the browser tree
-// all call these.
+// timeline.delete, timeline.setSuppressed, timeline.rollTo, timeline.move and timeline.rename and the menus of the timeline and the browser tree
+// all call these. (Groups of steps are in timeline-groups.ts.)
 //
 // What depends on what is what the engine calls "needs" (steps/registry.ts, StepDescriptor.needs): the sketch of a profile, the step that
 // makes the body a step reads or changes, the step a face name starts with. Nothing else is guessed: a reference is never moved to
@@ -10,6 +11,7 @@
 // stays blocks the delete instead (the parameter is the user's own, so it is not deleted with a sketch).
 import { pruneAnalyses } from "../document/analysis-targets.ts";
 import { removalRefusal, slotsOfSteps, stepFormulaUses, type BindingRefusal } from "../document/expression-bindings.ts";
+import { groupsOf } from "../document/step-groups.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { Feature, HalfCubeDocument } from "../document/types.ts";
 import { stepFor } from "../steps/registry.ts";
@@ -192,6 +194,131 @@ export const markerOf = (doc: Pick<HalfCubeDocument, "timeline" | "rollbackBefor
   doc.rollbackBefore !== undefined && doc.timeline.some((f) => f.id === doc.rollbackBefore) ? doc.rollbackBefore : null;
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Moving steps
+
+/**
+ * Why a step cannot go where it was asked to go. Each has its sentence in the UI (steps.timeline.move*); nothing is changed then.
+ * - not_found: an id is no step of the timeline;
+ * - not_adjacent: the steps asked for do not stand next to each other (a block moves as one);
+ * - marker_not_at_end: the rollback marker is not at the end (what is behind it is not built, so its order cannot be judged);
+ * - needs_step: the step builds on `blocker` (a profile on its sketch, a step on the body another step makes, a formula on a value of another
+ *   step) and would stand before it;
+ * - needed_by: `blocker` builds on the step and would stand before it;
+ * - leaves_group / enters_group: the move would take a member out of its group or put a step between the members of a group (a group is a run of
+ *   neighbours; ungroup first).
+ */
+export type MoveRefusal =
+  | { reason: "not_found"; id: string }
+  | { reason: "not_adjacent"; id: string }
+  | { reason: "marker_not_at_end" }
+  | { reason: "needs_step"; id: string; blocker: string }
+  | { reason: "needed_by"; id: string; blocker: string }
+  | { reason: "leaves_group"; id: string; group: string }
+  | { reason: "enters_group"; id: string; group: string };
+
+export type MovePlan =
+  /** changed false: the steps already stand there. firstChanged: the first step of the new order that is not where it was (the rebuild starts there). */
+  | { ok: true; changed: boolean; doc: HalfCubeDocument; firstChanged: string | null }
+  | { ok: false; refusal: MoveRefusal };
+
+/** What a step must stand after: the steps it needs, and the steps whose values its formulas use. Only steps that exist. */
+function standsAfter(doc: HalfCubeDocument, feature: Feature, uses: Map<string, Set<string>>): Set<string> {
+  const out = new Set<string>(needsOf(doc, feature));
+  for (const id of uses.get(feature.id) ?? []) out.add(id);
+  return out;
+}
+
+/**
+ * Where the steps would stand if the block `ids` (neighbours, in timeline order) went right before step `before`, or to the end with null:
+ * the new order of the ids, or null when `before` is one of the block.
+ */
+function reordered(order: readonly string[], block: ReadonlySet<string>, before: string | null): string[] | null {
+  if (before !== null && block.has(before)) return null;
+  const rest = order.filter((id) => !block.has(id));
+  const at = before === null ? rest.length : rest.indexOf(before);
+  if (at < 0) return null;
+  return [...rest.slice(0, at), ...order.filter((id) => block.has(id)), ...rest.slice(at)];
+}
+
+/**
+ * The document with the steps `ids` moved, as one block, to stand right before the step `before` (the end with null). The block keeps its inner
+ * order. Refused (nothing changes) when a step would stand before a step it builds on or after a step that builds on it, when the rollback marker
+ * is not at the end, when the move would split a group, or when the steps are no neighbours. A pair that was already in the wrong order before
+ * the move does not count (an old document is not locked by it).
+ *
+ * What builds on what is needsOf (the engine's list of needs for the step kind) and the formulas of steps (stepFormulaUses), the same lists the
+ * delete follows through dependentsOf; nothing else is guessed. The engine rebuilds in the order of the timeline, so the new order is all it needs:
+ * the steps before the first changed place keep their cache entries.
+ */
+export function planMove(doc: HalfCubeDocument, ids: readonly string[], before: string | null): MovePlan {
+  for (const id of ids) if (!doc.timeline.some((f) => f.id === id)) return { ok: false, refusal: { reason: "not_found", id } };
+  if (before !== null && !doc.timeline.some((f) => f.id === before)) return { ok: false, refusal: { reason: "not_found", id: before } };
+  const order = doc.timeline.map((f) => f.id);
+  const block = new Set(ids);
+  const members = order.filter((id) => block.has(id));
+  if (members.length === 0) return { ok: true, changed: false, doc, firstChanged: null };
+  const first = order.indexOf(members[0]!);
+  if (members.some((id, i) => order.indexOf(id) !== first + i)) return { ok: false, refusal: { reason: "not_adjacent", id: members[0]! } };
+  if (markerOf(doc) !== null) return { ok: false, refusal: { reason: "marker_not_at_end" } };
+  const next = reordered(order, block, before);
+  if (next === null || next.every((id, i) => id === order[i])) return { ok: true, changed: false, doc, firstChanged: null };
+
+  const was = new Map(order.map((id, i) => [id, i]));
+  const now = new Map(next.map((id, i) => [id, i]));
+  const uses = stepFormulaUses(doc);
+  const head = members[0]!;
+  // A pair (a step and one it stands after) is wrong now when the second comes after the first, and counts only when it was right before.
+  for (const f of doc.timeline) {
+    for (const needed of standsAfter(doc, f, uses)) {
+      const a = was.get(needed);
+      const b = was.get(f.id);
+      if (a === undefined || b === undefined || a > b) continue;
+      if (now.get(needed)! < now.get(f.id)!) continue;
+      if (!block.has(f.id) && !block.has(needed)) continue;
+      // The block's own step is the one the sentence is about; the blocker is the first step in the new order that is in the way.
+      return { ok: false, refusal: block.has(f.id) ? { reason: "needs_step", id: f.id, blocker: firstWrong(doc, next, f.id, "needs", uses) } : { reason: "needed_by", id: needed, blocker: firstWrong(doc, next, needed, "dependents", uses) } };
+    }
+  }
+  // A group stays one run of neighbours.
+  for (const g of groupsOf(doc)) {
+    const spots = g.steps.map((id) => now.get(id)).filter((n): n is number => n !== undefined).sort((x, y) => x - y);
+    if (spots.length === 0 || spots.every((n, i) => n === spots[0]! + i)) continue;
+    const inside = g.steps.some((id) => block.has(id));
+    return { ok: false, refusal: { reason: inside ? "leaves_group" : "enters_group", id: inside ? (ids.find((id) => g.steps.includes(id)) ?? head) : head, group: g.id } };
+  }
+  const firstAt = next.findIndex((id, i) => id !== order[i]);
+  const byId = new Map(doc.timeline.map((f) => [f.id, f]));
+  return { ok: true, changed: true, doc: { ...doc, timeline: next.map((id) => byId.get(id)!) }, firstChanged: next[firstAt] ?? null };
+}
+
+/**
+ * The step in the way in the new order, for the sentence of a refusal: for a step that stands too early the first step it builds on that now
+ * comes after it; for a step that now stands after one that builds on it the first of those dependents (dependentsOf, in timeline order) that now
+ * comes before it. The first one in the new order is a direct one: a step further down the chain has a nearer one in front of it.
+ */
+function firstWrong(doc: HalfCubeDocument, next: readonly string[], id: string, side: "needs" | "dependents", uses: Map<string, Set<string>>): string {
+  const now = new Map(next.map((n, i) => [n, i]));
+  const at = now.get(id)!;
+  if (side === "needs") {
+    const feature = doc.timeline.find((f) => f.id === id)!;
+    const late = [...standsAfter(doc, feature, uses)].filter((n) => (now.get(n) ?? -1) > at).sort((x, y) => now.get(x)! - now.get(y)!);
+    return late[0] ?? id;
+  }
+  const early = dependentsOf(doc, id).filter((n) => (now.get(n) ?? Infinity) < at).sort((x, y) => now.get(x)! - now.get(y)!);
+  return early[0] ?? id;
+}
+
+export type MoveResult = { ok: true; changed: boolean; firstChanged: string | null } | { ok: false; refusal: MoveRefusal };
+
+/** Moves the steps as one undo step (see planMove). The same place again changes nothing. */
+export function moveSteps(store: DocumentStore, ids: readonly string[], before: string | null): MoveResult {
+  const plan = planMove(store.getSnapshot(), ids, before);
+  if (!plan.ok) return plan;
+  if (plan.changed) store.commit(plan.doc);
+  return { ok: true, changed: plan.changed, firstChanged: plan.firstChanged };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Names
 
 /** The longest name of a step or a body. */
@@ -211,7 +338,8 @@ export const normalizeName = (text: string): string => text.trim();
 
 const nameKey = (name: string): string => name.normalize("NFC").trim().toLowerCase();
 
-function nameProblem(taken: readonly { id: string; name: string }[], text: string, exceptId: string | undefined): NameError | null {
+/** What is wrong with a name among the names already taken (null: fine); the entry with exceptId is the one being renamed. */
+export function nameProblem(taken: readonly { id: string; name: string }[], text: string, exceptId: string | undefined): NameError | null {
   const name = normalizeName(text);
   if (name === "") return "empty";
   if (name.length > MAX_NAME_LENGTH) return "tooLong";
@@ -220,8 +348,11 @@ function nameProblem(taken: readonly { id: string; name: string }[], text: strin
   return taken.some((t) => t.id !== exceptId && nameKey(t.name) === key) ? "duplicate" : null;
 }
 
-/** What is wrong with a name for a step (null: fine). The names of the steps are unique, whatever their kind: the timeline would not say which one is meant otherwise. */
-export const stepNameError = (doc: HalfCubeDocument, text: string, exceptId?: string): NameError | null => nameProblem(doc.timeline, text, exceptId);
+/**
+ * What is wrong with a name for a step (null: fine). The names of the steps are unique, whatever their kind: the timeline would not say which one is
+ * meant otherwise. A group's name counts too, so a name typed for a step is never the name of a strip next to it.
+ */
+export const stepNameError = (doc: HalfCubeDocument, text: string, exceptId?: string): NameError | null => nameProblem([...doc.timeline, ...groupsOf(doc)], text, exceptId);
 
 /** What is wrong with a name for a body (null: fine). The names of the bodies are unique among bodies. */
 export const bodyNameError = (doc: HalfCubeDocument, text: string, exceptId?: string): NameError | null =>

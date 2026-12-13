@@ -14,7 +14,7 @@ import type { RevolveCommand, RevolveState } from "./revolve-command.ts";
 import type { RevolveExtent } from "./revolve-feature.ts";
 import type { AngleKey } from "./revolve-form.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
-import { bodiesOfRefs, failedProblem } from "../common/reference-problem.ts";
+import { bodiesOfRefs, failedProblem, unsuitableWords } from "../common/reference-problem.ts";
 import { axisProblemOf, failureText, messageReserve, invalidWords } from "./revolve-messages.ts";
 import { failureReserve } from "../common/message-reserve.ts";
 
@@ -66,7 +66,13 @@ export function RevolvePanel({ command, state, doc, profileTexts }: RevolvePanel
   const axisProblem = axisProblemOf(failure, state.profiles, bodiesOfRefs([state.axis]));
   // A reference that is gone is said once, at its field; an axis that is there but does not fit is said once, in the message line.
   const axisLost = axisProblem === "lost" || axisProblem === "ambiguous";
-  const axisMisfit = axisProblem === "notInPlane" ? t("steps.revolve.axisNotInPlane") : axisProblem === "unsuitable" ? t("steps.revolve.axisUnsuitable") : null;
+  // An axis turned out of the plane says how far (the reason the engine names); without it, the dialog's own general words.
+  const axisMisfit =
+    axisProblem === "notInPlane"
+      ? unsuitableWords(t, failedProblem(failure), t("steps.revolve.axisNotInPlane"), { settings: doc.settings, decimalComma: comma })
+      : axisProblem === "unsuitable"
+        ? t("steps.revolve.axisUnsuitable")
+        : null;
   // Nothing chosen yet is what the pick fields say; it is not a problem to scold about.
   const quietWhy = state.invalid?.kind === "noProfile" || state.invalid?.kind === "noAxis" ? null : why;
   const hint = extent === "full" ? t("steps.revolve.hintFull") : extent === "symmetric" ? t("steps.revolve.hintSymmetric") : extent === "twoSides" ? t("steps.revolve.hintTwoSides") : t("steps.revolve.hint");

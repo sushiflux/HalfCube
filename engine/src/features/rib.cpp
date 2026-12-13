@@ -6,6 +6,7 @@
 #include "features/feature.hpp"
 #include "features/geom_ref.hpp"
 #include "features/kind_stub.hpp"
+#include "features/problem_reason.hpp"
 #include "features/rib_ops.hpp"
 #include "features/sketch.hpp"
 #include "features/sketch_input.hpp"
@@ -29,7 +30,7 @@ public:
 
     void check(const protocol::Feature& feature, DocumentScan& scan, const std::string& where) const override {
         const auto& f = as<F>(feature);
-        checkGeomRefs(f.curves, GeomWant::Curve, scan, where + ".curves", f.id);
+        checkGeomRefs(f.curves, GeomWant::Curve, scan, where + ".curves", f.id, 1, true);
         checkChangedBody(f.body, scan, where + ".body", f.id);
         // The thickness and the depth are lengths of the model: finite, within the model extent, and a wall needs both greater than 0.
         const double thickness = model::lengthValue(f.thickness, where + ".thickness (" + f.id + ")");
@@ -91,9 +92,10 @@ public:
         for (const ResolvedCurve& c : resolved.curves) {
             if (c.sketch.empty()) continue;
             if (!sketchId.empty() && c.sketch != sketchId)
-                return fail(makeProblem(protocol::problem::kReferenceUnsuitable,
-                                        what + ": the curves belong to the sketches " + sketchId + " and " + c.sketch + "; take all sketch curves from one sketch.",
-                                        {sketchId, c.sketch}));
+                return fail(withReason(makeProblem(protocol::problem::kReferenceUnsuitable,
+                                                   what + ": the curves belong to the sketches " + sketchId + " and " + c.sketch + "; take all sketch curves from one sketch.",
+                                                   {sketchId, c.sketch}),
+                                       "curves_two_sketches"));
             sketchId = c.sketch;
         }
         std::optional<model::Frame> sketchFrame;

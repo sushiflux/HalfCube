@@ -15,10 +15,11 @@ const revolve = {
   profileLost: "Eine gewählte Fläche gibt es in der Skizze nicht mehr. Wähle die Flächen neu.",
   axis: "Achse",
   axisNone: "Keine Achse gewählt",
-  axisTip: "Eine Linie der Skizze, eine gerade Kante oder eine Konstruktionsachse in der Ansicht anklicken. Die Achse liegt in der Ebene der Skizze.",
+  axisTip: "Eine Linie der Skizze, eine gerade Kante oder eine Konstruktionsachse in der Ansicht anklicken. Die Achse liegt in der Ebene der Skizze oder verläuft parallel zu ihr.",
   axisLost: "Die gewählte Achse gibt es im Modell nicht mehr. Wähle die Achse neu.",
   axisAmbiguous: "Die gewählte Achse ist im Modell nicht mehr eindeutig. Wähle die Achse neu.",
-  axisNotInPlane: "Die Achse muss in der Ebene der Flächen liegen. Wähle eine Linie der Skizze oder eine gerade Kante oder Achse in dieser Ebene.",
+  axisNotInPlane:
+    "Die Achse muss in der Ebene der Flächen liegen oder parallel zu ihr verlaufen. Wähle eine Linie der Skizze oder eine gerade Kante oder Achse in dieser Ebene oder parallel dazu.",
   axisUnsuitable: "Die gewählte Achse taugt nicht als Drehachse. Wähle eine Linie der Skizze, eine gerade Kante oder eine Konstruktionsachse.",
   originAxis: "Ursprungsachse",
   extent: "Drehung",

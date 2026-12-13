@@ -1,0 +1,13 @@
+{
+  "$comment": "Groups of timeline steps (HalfCubeDocument.stepGroups in protocol/engine-protocol.json): a named strip in the timeline over steps that stand next to each other. A part of protocol/engine-protocol.json: the generator merges it (see the header of protocol/generate.mjs).",
+  "documentTypes": {
+    "TimelineGroup": {
+      "doc": "A group of steps of the timeline, shown as one named strip that can be folded. It is only order and a name: the steps in it are built exactly as without the group, so putting steps in a group or taking them out never changes the result. The app keeps it consistent in the same change that edits the timeline (a deleted step leaves its group, a group without steps goes, a step added inside the span of a group joins it); a document that breaks the rules is refused by the app's check. The engine does not read it.",
+      "fields": {
+        "id": { "type": "string", "doc": "Kind letter g plus a number from the document counter nextId (g12); unique in the whole document (also against step, body and component ids), never reused." },
+        "name": { "type": "string", "doc": "As the user sees it: not empty after trimming, at most 64 characters, no control character, and different (ignoring case) from every other group name. It may equal the name of a step (step names are made by the steps themselves, and a collision there must not make a document unsavable); the editors refuse such a name when it is typed." },
+        "steps": { "type": "array", "items": { "type": "string" }, "doc": "Ids of the member steps, in timeline order, directly next to each other in the timeline (no other step between two of them). At least one; a step is in at most one group." }
+      }
+    }
+  }
+}

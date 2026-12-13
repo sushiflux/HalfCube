@@ -10,7 +10,7 @@
         "name": { "type": "string" },
         "component": { "type": "string" },
         "profiles": { "type": "array", "items": { "ref": "ProfileRef" }, "doc": "The closed regions to revolve, of one sketch; not empty." },
-        "axis": { "ref": "GeomRef", "doc": "The axis: a sketch line, an origin axis, a construction axis or a straight body edge (GeomRef as an axis). It lies in the plane of the profiles and does not cross them." },
+        "axis": { "ref": "GeomRef", "doc": "The axis: a sketch line, an origin axis, a construction axis or a straight body edge (GeomRef as an axis). It lies in the plane of the profiles or runs parallel to that plane at a distance from it (an axis turned out of the plane is reference_unsuitable with the reason revolve_axis_tilted). Seen from above the profile plane it does not cross the profiles." },
         "extent": { "type": "string", "enum": ["angle", "full", "symmetric", "twoSides"], "doc": "angle: from the profile plane by angle; full: 360 degrees (angle not used); symmetric: angle in total, half on each side of the profile plane; twoSides: angle one way and angle2 the other." },
         "angle": { "ref": "Quantity", "doc": "deg, not 0, at most 360 in absolute value; the sign gives the direction." },
         "angle2": { "ref": "Quantity", "optional": true, "doc": "twoSides only: deg against the direction of angle. Absent otherwise." }
@@ -19,7 +19,7 @@
   },
   "problems": [
     { "code": "revolve_zero_angle", "doc": "Revolving: the angle is 0 degrees (or so small that the sweep moves nothing the kernel can tell), so the revolution would have no volume. refs: the step." },
-    { "code": "revolve_axis_crosses", "doc": "Revolving: the axis runs through the inside of a profile region, so the two halves of the profile would be swept into each other. The axis may touch the profile or lie outside of it. refs: the regions the axis crosses." }
+    { "code": "revolve_axis_crosses", "doc": "Revolving: the axis runs through the inside of a profile region, so the two halves of the profile would be swept into each other. The axis (for an axis beside the profile plane: its line in that plane) may touch the profile or lie outside of it. refs: the regions the axis crosses." }
   ],
   "unionVariants": { "Feature": ["RevolveFeature"] }
 }

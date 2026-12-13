@@ -2,6 +2,11 @@
 // persistent names and the checks every modelling operation passes. No document is needed, so the tests can drive it with plain
 // regions and frames; features/revolve.cpp reads the step, resolves the axis and hands the result to applyBodyOperation.
 //
+// The axis: it lies in the plane of the profiles or runs parallel to it at a distance (a revolve about an axis beside the sketch plane makes
+// a tube-like body whose wall is the profile, wound round the axis). An axis turned out of the plane is refused. For an axis at a
+// distance the profile must stay on one side of the line in the profile plane straight above or below the axis (the same rule as for an
+// axis in the plane), otherwise two sides of the profile would be swept into each other (revolve_axis_crosses).
+//
 // The angle: the profile plane is the zero of the angle and angles count by the right-hand rule around the axis direction.
 //   angle      from the profile plane by `angle` (its sign is the direction); 360 degrees is a full revolution
 //   full       360 degrees
@@ -61,8 +66,9 @@ struct RevolveRange {
 RevolveRange revolveRange(const RevolveParams& p);
 
 // Revolves the profiles (regions of one sketch, all on `frame`) about the axis and checks the result: BRepCheck_Analyzer on every
-// profile face and on the solid, the axis in the plane of the profiles and not through them (reference_unsuitable naming the
-// regions), volume = sum of angle x area x distance of the centroid from the axis (the theorem of Pappus), faces = curves off the
+// profile face and on the solid, the axis in the plane of the profiles or parallel to it and not through them (reference_unsuitable with
+// the reason revolve_axis_tilted naming the regions, for an axis turned out of the plane), volume = sum of angle x area x distance of the
+// centroid from the axis (the theorem of Pappus; for an axis beside the plane the distance from its line in the plane), faces = curves off the
 // axis (+ 2 caps), and every face, edge and vertex carrying exactly one name. Profiles that touch are joined into one solid, the
 // others stay separate solids of the one tool body. A zero angle is refused with revolve_zero_angle.
 // what names the step in messages ("Revolution f5").

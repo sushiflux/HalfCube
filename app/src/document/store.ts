@@ -18,6 +18,7 @@
 // must not run for it. Works with React's useSyncExternalStore: getSnapshot returns the same object until the next change.
 import { refusalMessage, settleExpressions } from "./expression-bindings.ts";
 import { nextParameterOf } from "./parameter-names.ts";
+import { settleStepGroups } from "./step-groups.ts";
 import { documentProblems } from "./validate.ts";
 import type { IdKind, HalfCubeDocument } from "./types.ts";
 
@@ -39,6 +40,13 @@ export interface UndoGroup {
   readonly open: boolean;
   /** Ends the group. Safe to call again. A group without a commit leaves no undo step behind. */
   close(): void;
+  /**
+   * Ends the group and takes back everything it committed, as if it never ran: the document is the one from before its first commit, no undo step is
+   * left and the redo steps that were there when the group began are back (a commit clears them). Does nothing when the group is not open any more
+   * (it was ended by an undo, a redo or a load, which already moved the document). For a run the user abandons (Esc during the playback of the rollback
+   * marker), where an undo step that does nothing would be wrong.
+   */
+  cancel(): void;
 }
 
 /** One undo step: the document as it was before the step. The object's identity is how a group finds its step again. */
@@ -49,6 +57,8 @@ interface UndoEntry {
 interface GroupState {
   /** The undo step the group's first commit made; null until then. */
   entry: UndoEntry | null;
+  /** The redo steps there were when the group began (the group's first commit clears them; cancel brings them back). */
+  readonly redo: readonly HalfCubeDocument[];
 }
 
 export class DocumentStore {
@@ -182,7 +192,8 @@ export class DocumentStore {
     // step. The editors check before they commit and refuse with a reason; a document that still fails here is a bug of the caller.
     const settled = settleExpressions(asked, (kind) => this.newId(kind));
     if (!settled.ok) throw new Error(`The document store refused a document whose formulas cannot be calculated: ${refusalMessage({ kind: "invalid", problems: settled.problems })}`);
-    const proposed = settled.doc;
+    // The groups of timeline steps follow the timeline in the same commit (a deleted step leaves its group, a step added inside one joins it).
+    const proposed = settleStepGroups(settled.doc);
     this.counter = Math.max(this.counter, proposed.nextId);
     this.parameterCounter = Math.max(this.parameterCounter, nextParameterOf(proposed));
     let doc = proposed.nextId === this.counter ? proposed : { ...proposed, nextId: this.counter };
@@ -209,7 +220,7 @@ export class DocumentStore {
    */
   beginGroup(): UndoGroup {
     if (this.openGroup) throw new Error("An undo group is already open; groups cannot be nested.");
-    const state: GroupState = { entry: null };
+    const state: GroupState = { entry: null, redo: [...this.redoStack] };
     this.openGroup = state;
     const isOpen = (): boolean => this.openGroup === state;
     return {
@@ -218,6 +229,17 @@ export class DocumentStore {
       },
       close: () => {
         if (isOpen()) this.openGroup = null;
+      },
+      cancel: () => {
+        if (!isOpen()) return;
+        this.openGroup = null;
+        const entry = state.entry;
+        // The group's step is the newest one while the group is open (a commit of the group always lands on it), unless it fell out of the undo depth.
+        if (entry === null || this.undoStack.at(-1) !== entry) return;
+        this.undoStack.pop();
+        this.redoStack.length = 0;
+        this.redoStack.push(...state.redo);
+        this.set(entry.before, "undo");
       },
     };
   }

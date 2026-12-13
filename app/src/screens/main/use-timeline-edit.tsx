@@ -3,6 +3,8 @@
 // of the same name (timeline.delete, timeline.setSuppressed, timeline.rollTo, timeline.rename, body.rename), so one action is one undo step;
 // a busy model shows a line in the status bar, any other failure opens the failure dialog with its own code. The entry "Neu wählen" of a step
 // whose face or area is lost opens the step in its dialog with the choice already started (the step kind's own command does that).
+// Playing the marker (use-timeline-play.ts) and arranging steps, moving and grouping (use-timeline-arrange.tsx), are hooks of their own; this one joins
+// their props to the timeline's and puts the entry "Gruppieren" into the menu of a step.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import type { StepStatus } from "../../engine/generated/protocol.ts";
@@ -17,6 +19,9 @@ import type { Failure } from "./report.tsx";
 import { menuBlock } from "./sketch-plane-pick.ts";
 import { SketchPlaneMenu } from "./SketchPlaneMenu.tsx";
 import { EditEntries, reasonText, StepMenu } from "./StepEdit.tsx";
+import { GroupEntry } from "./TimelineGroups.tsx";
+import { useTimelineArrange } from "./use-timeline-arrange.tsx";
+import { useTimelinePlay } from "./use-timeline-play.ts";
 import type { TimelineEditProps, TreeEditProps } from "./step-edit-props.ts";
 import { deleteSummary, dependentsText, editBlockReason, editEntries, markerPosition, renameBlockReason, stepLook, type EditAction, type EditReason, type EditTarget, type RepairInfo, type StepLook } from "./timeline-edit-model.ts";
 import { bodyState, type TreeRow } from "./tree-model.ts";
@@ -39,6 +44,8 @@ export interface TimelineEditOptions {
   repick: (featureId: string, type: string) => void;
   show: (message: StatusMessage) => void;
   report: (failure: Failure) => Promise<void>;
+  /** Opens the full, copyable message of the failed step (the entry "Fehler anzeigen"). */
+  showStepError: (featureId: string) => void;
 }
 
 export interface TimelineEdit {
@@ -72,7 +79,7 @@ const focusLater = (selector: string): void => {
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus()));
 };
 
-export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning, beginRepick, canRepick, repick, show, report }: TimelineEditOptions): TimelineEdit {
+export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning, beginRepick, canRepick, repick, show, report, showStepError }: TimelineEditOptions): TimelineEdit {
   const { t } = useI18n();
   const confirm = useConfirm();
   const [menuState, setMenuState] = useState<MenuState | null>(null);
@@ -285,6 +292,9 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
   const perform = useCallback(
     (action: EditAction, target: EditTarget, where: Where, repairId: string = target.stepId) => {
       switch (action) {
+        case "showError":
+          showStepError(repairId);
+          break;
         case "repick": {
           const type = latest.current.doc.timeline.find((f) => f.id === repairId)?.type;
           if (type) latest.current.repick(repairId, type);
@@ -308,7 +318,7 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
           break;
       }
     },
-    [startRename, suppress, moveMarker, askDelete],
+    [showStepError, startRename, suppress, moveMarker, askDelete],
   );
 
   const open = useCallback((stepId: string, at: { x: number; y: number; host?: Window | undefined }, where: Where) => {
@@ -318,6 +328,9 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
 
   const block = { sketchOpen, commandRunning };
   const blockReason = editBlockReason(block);
+  const blockedText = blockReason === null ? null : reasonText(t, blockReason);
+  const arrange = useTimelineArrange({ model, doc, sketchOpen, commandRunning, show, report });
+  const play = useTimelinePlay({ model, doc, steps, blocked: blockedText, t, show, moveTo: (before) => void moveMarker(before) });
   /** What the menu needs to offer "Neu wählen" for a step: its answer from the engine, and whether its kind can choose its input again. */
   const repairOf = (stepId: string): RepairInfo => {
     const type = doc.timeline.find((f) => f.id === stepId)?.type;
@@ -333,6 +346,18 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
       if (focusBack && menuState.from?.isConnected) menuState.from.focus();
     };
     const onRun = (action: EditAction) => perform(action, target, menuState.where);
+    // "Gruppieren" is in the menu of the timeline's steps only; it acts on the chosen steps when this one is one of them.
+    const chosen = arrange.grouping.picked.includes(feature.id) ? arrange.grouping.picked : [feature.id];
+    const groupEntry =
+      menuState.where === "timeline" ? (
+        <GroupEntry
+          reason={arrange.grouping.why(chosen)}
+          onSelect={() => {
+            setMenuState(null);
+            arrange.grouping.onGroup(chosen);
+          }}
+        />
+      ) : null;
     if (feature.type === "sketch") {
       const why = menuBlock({ sketchOpen, extruding: commandRunning });
       menu = (
@@ -342,11 +367,16 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
           blockedReason={why ? t(why) : null}
           onChoose={() => beginRepick(feature.id)}
           onClose={close}
-          extra={<EditEntries entries={entries} target={target} separatorFirst onRun={(action) => { close(false); onRun(action); }} />}
+          extra={
+            <>
+              <EditEntries entries={entries} target={target} separatorFirst onRun={(action) => { close(false); onRun(action); }} />
+              {groupEntry}
+            </>
+          }
         />
       );
     } else {
-      menu = <StepMenu at={menuState.at} name={feature.name} entries={entries} target={target} onRun={onRun} onClose={close} />;
+      menu = <StepMenu at={menuState.at} name={feature.name} entries={entries} target={target} onRun={onRun} onClose={close} extra={groupEntry} />;
     }
   }
 
@@ -391,10 +421,17 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
   );
 
   const timeline: TimelineEditProps = {
+    play: play.props,
+    move: arrange.move,
+    grouping: arrange.grouping,
     markerBefore: markerOf(doc),
-    markerBlocked: blockReason === null ? null : reasonText(t, blockReason),
+    markerBlocked: blockedText,
     onMarkerBlocked: () => void refuseWhileBlocked(),
-    onMarker: (before) => void moveMarker(before),
+    // A marker moved by hand ends a run of the playback first (its moves are one undo step), then moves it.
+    onMarker: (before) => {
+      play.stop();
+      void moveMarker(before);
+    },
     onMenu: (featureId, at) => open(featureId, at, "timeline"),
     renamingId: renaming?.where === "timeline" && renaming.kind === "step" && doc.timeline.some((f) => f.id === renaming.id) ? renaming.id : null,
     nameIssue: (featureId, draft) => nameIssue("step", featureId, draft),
@@ -445,5 +482,5 @@ export function useTimelineEdit({ model, doc, steps, sketchOpen, commandRunning,
   // (A menu or a name field of a step that is gone, by undo or a new document, draws nothing: both look the step up.)
   const openTreeMenu = useCallback((featureId: string, at: { x: number; y: number; host?: Window | undefined }) => open(featureId, at, "tree"), [open]);
 
-  return { timeline, tree, openTreeMenu, menu, bodyEntries, openBlock };
+  return { timeline, tree, openTreeMenu, menu: arrange.menu ? <>{menu}{arrange.menu}</> : menu, bodyEntries, openBlock };
 }

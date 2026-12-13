@@ -37,10 +37,13 @@ function useWallStep(type: WallType, ctx: StepUiContext): StepCommandUi {
   const running = state.phase !== "idle";
 
   // What the picks read: the bodies the view shows and the steps of the document (a body edge is named by its persistent name at once).
-  const world = useRef({ bodies: modelView.bodies, timeline: doc.timeline });
+  // A wall may run along a curve a sketch projects from a body: the view draws those while the command runs (MainWindow), and a click on one names it by
+  // its id (model/projected-curves.ts numbers them for the view).
+  const projectedOf = useCallback((sketchId: string) => modelView.steps.find((s) => s.featureId === sketchId)?.projected, [modelView.steps]);
+  const world = useRef({ bodies: modelView.bodies, timeline: doc.timeline, projected: projectedOf });
   useEffect(() => {
-    world.current = { bodies: modelView.bodies, timeline: doc.timeline };
-  }, [modelView.bodies, doc.timeline]);
+    world.current = { bodies: modelView.bodies, timeline: doc.timeline, projected: projectedOf };
+  }, [modelView.bodies, doc.timeline, projectedOf]);
 
   const hasBody = bodiesBefore(doc, null).length > 0;
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : !hasBody && !running ? t("steps.wall.noBody") : null;
@@ -52,7 +55,7 @@ function useWallStep(type: WallType, ctx: StepUiContext): StepCommandUi {
     let body: string | null = null;
     for (const entity of viewSelectionRef.current) {
       if (entity.kind === "sketch") {
-        const found = curvePick(entity, { bodies: world.current.bodies, timeline: snapshot.timeline }, curves);
+        const found = curvePick(entity, { ...world.current, timeline: snapshot.timeline }, curves);
         if ("geom" in found) curves.push(found.geom);
       } else if (entity.kind === "body" || entity.kind === "face" || entity.kind === "edge") {
         body ??= entity.bodyId;
@@ -89,7 +92,7 @@ function useWallStep(type: WallType, ctx: StepUiContext): StepCommandUi {
     viewport.setPickKinds([...CHAIN_PICK_KINDS]);
     const off = viewport.on("pick", (hit) => {
       if (!hit) return;
-      const found = curvePick(hit.ref, { bodies: world.current.bodies, timeline: model.document.getSnapshot().timeline }, command.getState().curves);
+      const found = curvePick(hit.ref, { ...world.current, timeline: model.document.getSnapshot().timeline }, command.getState().curves);
       if ("refusal" in found) {
         showStatus({ text: t(REFUSAL_KEY[found.refusal]), tone: "warning" });
         return;
@@ -109,8 +112,8 @@ function useWallStep(type: WallType, ctx: StepUiContext): StepCommandUi {
   const shownBodies = modelView.bodies;
   useEffect(() => {
     if (!viewport || !running) return;
-    viewport.setSelection(curves.flatMap((c) => entityOfCurve(c, shownBodies) ?? []));
-  }, [viewport, running, curves, shownBodies]);
+    viewport.setSelection(curves.flatMap((c) => entityOfCurve(c, shownBodies, projectedOf) ?? []));
+  }, [viewport, running, curves, shownBodies, projectedOf]);
 
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);

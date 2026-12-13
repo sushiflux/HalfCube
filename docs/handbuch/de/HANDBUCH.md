@@ -399,19 +399,40 @@ Die Zahlen im Bild bedeuten: 1 das Auge, 2 der Pfeil zum Auf- und Zuklappen, 3 d
 | **Ursprung** | Die Ebenen **Oben (XY)**, **Vorne (XZ)** und **Rechts (YZ)** und die Achsen **X-Achse**, **Y-Achse** und **Z-Achse**. Zu Beginn ist die Zeile zugeklappt. Sie hat ein Auge (siehe Abschnitt 10.11). |
 | **Skizzen** | Alle Skizzen des Dokuments, zum Beispiel **Skizze1**. Die Zeile erscheint, sobald es eine Skizze gibt. Jede Skizze hat ein Auge. |
 | **Konstruktion** | Deine Hilfsebenen, Hilfsachsen, Hilfspunkte und Koordinatensysteme (siehe Abschnitt 9.30). Die Zeile erscheint, sobald es eine gibt. Sie hat ein Auge, jede Zeile darunter auch. Ein Koordinatensystem lässt sich aufklappen und zeigt seine sieben Teile. |
-| **Körper** | Alle Körper, zum Beispiel **Körper1**. Die Zeile erscheint, sobald es einen Körper gibt. Hat ein Schritt einen Körper aus dem Ergebnis genommen, bleibt seine Zeile stehen. Sie ist blasser und trägt den Zusatz **verbraucht von …** (ein Werkzeugkörper von **Kombinieren**) oder **entfernt von …** (ein Körper, den **Entfernen** abgenommen hat). Siehe Abschnitte 9.39 und 9.47. Hat ein Körper eine Darstellung, steht vor seinem Namen ein kleiner Farbpunkt (siehe Abschnitt 14.6). |
+| **Körper** | Alle Körper, zum Beispiel **Körper1**. Die Zeile erscheint, sobald es einen Körper gibt. Hat ein Schritt einen Körper aus dem Ergebnis genommen, bleibt seine Zeile stehen. Sie ist blasser und trägt den Zusatz **verbraucht von …** (ein Werkzeugkörper von **Kombinieren**) oder **entfernt von …** (ein Körper, den **Entfernen** abgenommen hat). Siehe Abschnitte 9.39 und 9.47. Hat ein Körper eine Darstellung, steht vor seinem Namen ein kleiner Farbpunkt (siehe Abschnitt 14.6). Jeder Körper hat ein Auge, das ihn ein- und ausblendet (siehe Abschnitt 9.13). |
 | **Ansichten** | Deine gespeicherten Ansichten (siehe Abschnitt 11.2). |
 | **Analysen** | Deine Analysen, zum Beispiel Zebra (siehe Abschnitt 13.1). Unter dem Browser stehen die Eigenschaften der gewählten Analyse. |
+| **Auswahlsätze** | Deine benannten Gruppen von Dingen, die du mit einem Klick wieder wählst (siehe unten **Auswahlsätze**). Die Zeile steht am Ende des Browsers. |
 
 **Mit dem Browser arbeiten:**
 
 - **Auf- und zuklappen:** Klicke auf den Pfeil vor einer Zeile. Du kannst auch auf eine Zeile mit Unterzeilen doppelklicken.
 - **Wählen:** Klicke auf eine Zeile. Ihr Name steht danach in der Statusleiste hinter **Auswahl**. Klickst du eine Zeile der **Konstruktion** an, hebt HalfCube die Ebene, Achse, den Punkt oder das Koordinatensystem auch in der Ansicht hervor. Der Knopf **Zoom auf Auswahl** in der Ansichtsleiste zoomt dann auf die gewählte Skizze, den gewählten Körper oder das **Teil**.
-- **Ein- und ausblenden:** Klicke auf das **Auge** einer Zeile. Das Auge sitzt an **Ursprung**, an jeder Ebene und Achse, an jeder Skizze, an **Konstruktion** und jeder ihrer Zeilen und an jeder Analyse. Mit der Taste V schaltest du das Auge der gewählten Zeile um.
+- **Ein- und ausblenden:** Klicke auf das **Auge** einer Zeile. Das Auge sitzt an **Ursprung**, an jeder Ebene und Achse, an jeder Skizze, an jedem Körper, an **Konstruktion** und jeder ihrer Zeilen und an jeder Analyse. Mit der Taste V schaltest du das Auge der gewählten Zeile um.
 - **Öffnen:** Ein Doppelklick auf eine Skizze öffnet sie zum Bearbeiten (siehe Abschnitt 4.2). Ein Doppelklick auf einen Körper öffnet die Extrusion, die ihn erzeugt hat (siehe Abschnitt 9.8). Ist der Körper rot markiert, öffnet er den Schritt, der fehlgeschlagen ist (siehe Abschnitt 9.9).
-- **Menü einer Zeile:** Ein Rechtsklick auf eine Skizze öffnet **Skizzenebene neu wählen** (siehe Abschnitt 8.5) und darunter die Einträge zum Bearbeiten des Schritts: **Umbenennen**, **Unterdrücken**, **Vor diesem Schritt zurückrollen**, **Marke ans Ende** und **Löschen** (siehe Abschnitt 9.11). Ein Rechtsklick auf einen Körper öffnet **Durchsichtigkeit** (siehe Abschnitt 9.13) und darunter **Umbenennen**, **Erzeugenden Schritt unterdrücken** und **Löschen**. Ein Rechtsklick auf **Teil** öffnet nur **Durchsichtigkeit**.
+- **Menü einer Zeile:** Ein Rechtsklick auf eine Skizze öffnet **Skizzenebene neu wählen** (siehe Abschnitt 8.5) und darunter die Einträge zum Bearbeiten des Schritts: **Umbenennen**, **Unterdrücken**, **Vor diesem Schritt zurückrollen**, **Marke ans Ende** und **Löschen** (siehe Abschnitt 9.11). Ein Rechtsklick auf einen Körper öffnet **Durchsichtigkeit** (siehe Abschnitt 9.13) und darunter **Umbenennen**, **Erzeugenden Schritt unterdrücken** und **Löschen**. Ist der Körper rot markiert, steht über diesen Einträgen **Fehler anzeigen** (siehe Abschnitt 9.12). Ein Rechtsklick auf **Teil** öffnet nur **Durchsichtigkeit**.
 - **Umbenennen und Löschen:** Drücke **F2**, um die gewählte Skizze oder den gewählten Körper umzubenennen. Drücke **Entf**, um sie zu löschen (siehe Abschnitt 9.11).
 - **Mit der Tastatur:** Pfeil nach oben und unten bewegen dich durch die Zeilen. Pfeil nach rechts klappt eine Zeile auf, Pfeil nach links klappt sie zu. Enter wählt die Zeile.
+
+**Isolieren:** Mit dem Knopf **Isolieren** zeigst du nur ein Ding und blendest alles andere aus, zum Beispiel um an einem Körper zu arbeiten, der hinter anderen steckt.
+
+- Der Knopf (ein Rahmen um einen Punkt) sitzt vor dem Auge einer Skizze, eines Körpers und der Komponente. Er erscheint, sobald du mit der Maus über die Zeile fährst oder sie gewählt ist.
+- Ein Klick darauf blendet alle anderen Körper, Skizzen und Hilfsgeometrien in der Ansicht aus. Ursprung und Raster bleiben. Unter der Überschrift **Browser** erscheint eine Leiste **Isoliert: Name** mit dem Knopf **Beenden**. Die Zeilen der ausgeblendeten Dinge stehen blasser im Browser. Die Statusleiste nennt, wie viele Körper ausgeblendet sind.
+- **Die Augen bleiben, wie sie sind.** Das Isolieren ändert kein Auge und nichts im Dokument. Ein Körper, dessen Auge aus ist, den du aber isolierst, erscheint trotzdem. Sein Auge zeigt weiter **aus**. Nach dem Beenden entscheiden wieder die Augen.
+- **Beenden:** Klicke auf **Beenden** in der Leiste, auf den gefüllten Knopf der isolierten Zeile oder drücke Esc. Esc geht in dieser Reihenfolge: zuerst schließt es, was offen ist (Menü, Eingabefeld, Dialog), dann beendet es das Isolieren, erst der nächste Druck hebt die Auswahl auf.
+- Das Isolieren gehört zum Fenster, nicht zum Dokument: Es wird nicht gespeichert, ist kein Schritt für Strg + Z und endet, wenn du ein anderes Dokument öffnest oder das isolierte Ding nicht mehr existiert. Ein Körper, den du erst nach dem Start des Isolierens anlegst, ist sichtbar.
+- Das Isolieren richtet sich nie nach einem Abstand oder einem Schwellwert. Es zeigt genau das, was du gewählt hast.
+
+**Auswahlsätze:** Ein Auswahlsatz ist eine benannte Gruppe von Dingen, die du immer wieder wählen oder isolieren willst, zum Beispiel alle Befestigungsbohrungen. Er gehört zum Dokument und wird mit ihm gespeichert.
+
+- **Anlegen:** Wähle Körper, Komponenten, Flächen, Kanten, Ecken oder Skizzen in der Ansicht (oder eine Zeile im Browser). Klicke auf das **Plus** an **Auswahlsätze**. In einer neuen Zeile steht der Name **Auswahlsatz 1** zum Überschreiben. Enter legt den Satz an, Esc bricht ab. Ist nichts gewählt, ist das Plus grau, und sein Hinweis sagt, warum. Ursprungsebenen und Hilfsgeometrie lassen sich nicht in einem Satz speichern. Die Statusleiste nennt, wenn davon etwas gewählt war.
+- **Wählen:** Ein Klick auf einen Satz wählt seine Dinge in der Ansicht. Die Zahl hinter dem Namen sagt, wie viele Dinge der Satz hat. Eine Skizze steht im Satz immer als Ganzes.
+- **Fehlende Dinge:** Gibt es ein Ding des Satzes nicht mehr, zum Beispiel weil du den Körper gelöscht hast, steht ein Warnzeichen mit **3/4** an der Zeile, und der Hinweis nennt die Zahl. Der Satz wählt, was es noch gibt, und bleibt unverändert, bis du ihn ersetzt oder löschst.
+- **Ersetzen:** Wähle andere Dinge und klicke in der Zeile auf das Symbol **Ersetzen** (zwei Pfeile im Kreis) oder im Menü auf **Auswahl ersetzen…**. Nach einer Rückfrage ersetzen sie den Inhalt. Der Name bleibt. Strg + Z holt den alten Inhalt zurück.
+- **Umbenennen:** Doppelklick auf die Zeile oder F2. Die Eingabe wird bei jedem Zeichen geprüft. Ein Name hat 1 bis 80 Zeichen.
+- **Löschen:** Das Papierkorb-Symbol in der Zeile oder die Taste Entf. Die Rückfrage hat den Fokus auf **Abbrechen** und sagt, dass die Dinge im Modell bleiben. Gelöscht wird nur der Satz. Strg + Z holt ihn zurück.
+- **Menü:** Ein Rechtsklick auf einen Satz öffnet **Auswählen**, **Isolieren**, **Ausblenden** (blendet die ganzen Körper und Komponenten des Satzes mit ihren Augen aus), **Alle Vorkommen auswählen** (noch nicht möglich, solange Komponenten nicht mehrfach vorkommen), **Auswahl ersetzen…**, **Umbenennen** und **Löschen…**.
+- Ein Dokument hält bis zu 100 Sätze.
 
 Ein rotes Zeichen hinter einer Zeile bedeutet: Der Schritt dahinter ist fehlgeschlagen. Zeige mit der Maus darauf, um den Grund zu lesen (siehe Abschnitt 9.12). Ein durchgestrichener Kreis an einer Skizze bedeutet: Der Schritt ist unterdrückt. Ein Pfeil zurück zu einem Strich bedeutet: Er liegt hinter der Zurückroll-Marke. Beides erklärt Abschnitt 9.11. Körper, die ein unterdrückter oder zurückgerollter Schritt erzeugt, stehen nicht im Browser.
 
@@ -425,6 +446,7 @@ Die Statusleiste ist die schmale Zeile ganz unten. Von links nach rechts zeigt s
 | **Ansicht: …** | Welche Ansicht gerade aktiv ist, zum Beispiel **Ansicht: Perspektive**. Bei mehreren Ansichten steht dahinter die Nummer, zum Beispiel „2 von 4“, und bei gekoppelten Ansichten das Wort „gekoppelt“ (siehe Kapitel 11). |
 | **Auswahl: …** oder **Nichts gewählt** | Was du gerade gewählt hast. |
 | hervorgehobener Text | Erscheint nur, wenn die Auswahl vom Anfangszustand abweicht: etwa **Auswählbar: …**, **Durch auswählen** oder die Größe des Pinsels (siehe Kapitel 12). |
+| **… defekte Bezüge** | Erscheint nur, wenn mindestens ein Schritt einen verlorenen oder mehrdeutigen Bezug hat, zum Beispiel „1 defekter Bezug“ oder „2 defekte Bezüge“. Ein Klick darauf öffnet die Liste aller defekten Bezüge (siehe Abschnitt 9.9). |
 | **… Probleme in der Zeitleiste** | Erscheint nur, wenn ein Schritt fehlgeschlagen ist oder eine Warnung hat. Bei einem Schritt steht „1 Problem in der Zeitleiste“. Ein Klick darauf öffnet eine Meldung mit den Gründen (siehe Abschnitt 20.1). |
 | Meldung | Bestätigt eine Aktion oder sagt, warum etwas nicht ging. Sie bleibt einige Sekunden stehen, zum Beispiel nach dem Speichern einer Ansicht auf einer Taste oder „Wiederholt: Extrudieren“ nach der Leertaste (siehe Abschnitt 3.3). Mehr dazu unter der Tabelle. |
 | **Einheit mm** | Die Einheit des Dokuments (siehe Abschnitt 19.4). |
@@ -3310,9 +3332,9 @@ Eine Extrusion geht von einer **Körperfläche** oder von einem **Bereich einer 
 
 Mit **Abbrechen** oder Esc ändert sich nichts. Der Schritt bleibt rot.
 
-**Der Eintrag „Neu wählen“ im Menü.** Du kannst die Wahl auch direkt starten: Klicke mit der rechten Maustaste auf den roten Schritt in der Zeitleiste oder auf die rote Körperzeile im Browser. Auf der Tastatur gehst du zum Schritt und drückst die Menütaste oder **Umschalt + F10**. Oben im Menü steht **Neu wählen**, durch eine Linie von **Umbenennen** getrennt (siehe Abbildung 74<!--abb:koerper-schritt-menue-neu-waehlen-->). Der Eintrag öffnet den Dialog des Schritts gleich im Zustand der Wahl: Das kaputte Feld ist leer und wartet auf deinen Klick in der Ansicht, und **OK** ist aus. Bei einer Körperzeile wirkt er auf den Schritt, der an diesem Körper scheiterte, genau wie der Doppelklick.
+**Der Eintrag „Neu wählen“ im Menü.** Du kannst die Wahl auch direkt starten: Klicke mit der rechten Maustaste auf den roten Schritt in der Zeitleiste oder auf die rote Körperzeile im Browser. Auf der Tastatur gehst du zum Schritt und drückst die Menütaste oder **Umschalt + F10**. Im Menü steht oben **Fehler anzeigen** (siehe Abschnitt 9.12), darunter **Neu wählen**, durch eine Linie von **Umbenennen** getrennt (siehe Abbildung 74<!--abb:koerper-schritt-menue-neu-waehlen-->). Der Eintrag öffnet den Dialog des Schritts gleich im Zustand der Wahl: Das kaputte Feld ist leer und wartet auf deinen Klick in der Ansicht, und **OK** ist aus. Bei einer Körperzeile wirkt er auf den Schritt, der an diesem Körper scheiterte, genau wie der Doppelklick.
 
-![Das Menü eines roten Schritts mit „Neu wählen“ ganz oben](bilder/koerper-schritt-menue-neu-waehlen.png)
+![Das Menü eines roten Schritts mit „Fehler anzeigen“ und „Neu wählen“ ganz oben](bilder/koerper-schritt-menue-neu-waehlen.png)
 
 - Der Eintrag erscheint nur, wenn die Fläche oder der Bereich des Schritts verloren oder mehrdeutig ist.
 - Solange eine Skizze offen ist, ist er grau und sagt „Beende zuerst die offene Skizze.“ Solange ein Dialog läuft, ist er grau und sagt „Bestätige oder beende zuerst den laufenden Schritt.“
@@ -3320,11 +3342,22 @@ Mit **Abbrechen** oder Esc ändert sich nichts. Der Schritt bleibt rot.
 
 Die Meldung am fehlgeschlagenen Schritt (siehe Abschnitt 9.12) nennt beide Wege: „… Wähle sie neu: bei einer Skizze mit „Skizzenebene neu wählen“, sonst mit „Neu wählen“ im Kontextmenü des Schritts oder mit einem Doppelklick auf den Schritt und „Neu wählen“.“
 
+**Alle defekten Bezüge auf einen Blick.** Sind mehrere Schritte rot, musst du sie nicht einzeln suchen. Unten in der Statusleiste steht in Rot **… defekte Bezüge** (1), zum Beispiel „2 defekte Bezüge“. Der Knopf erscheint nur, solange mindestens ein Schritt eine verlorene oder mehrdeutige Fläche, Kante, Ecke, Skizzenebene, einen Bereich oder Körper hat. Ein Klick öffnet das Fenster **Defekte Bezüge** (siehe Abbildung 75<!--abb:koerper-defekte-bezuege-->).
+
+![Das Fenster „Defekte Bezüge“ mit der Tabelle, dem Feld mit dem ganzen Satz und dem Knopf „2 defekte Bezüge“ in der Statusleiste](bilder/koerper-defekte-bezuege.png)
+
+- **Die Tabelle (2):** Eine Zeile je Schritt, in der Reihenfolge der Zeitleiste. Sie nennt den Schritt, **was er verloren hat** (zum Beispiel Skizzenebene, Profil, Fläche, Kante oder Körper) und den **Zustand**: **Bezug verloren**, **Mehrdeutig** (ein früherer Schritt hat die Fläche in Stücke zerlegt) oder **Körper beendet** (ein früherer Schritt hat den Körper aus dem Ergebnis genommen). Beim Öffnen ist die erste Zeile gewählt. Du wählst eine andere mit einem Klick oder mit den Pfeiltasten.
+- **Das Feld darunter (3):** Es zeigt den **ganzen Satz** zur gewählten Zeile, genau den Satz, den auch der rote Schritt in der Zeitleiste sagt. Nichts wird gekürzt, und das Feld ändert die Größe des Fensters nie. **Kopieren** legt den Satz in die Zwischenablage. Unter dem Feld steht, welche weiteren Schritte nur auf einem defekten Schritt aufbauen: Sie haben nichts zu wählen und kommen von selbst zurück, sobald der Schritt wieder berechnet wird. Die Engine meldet je Schritt nur den ersten Befund. Nach einer Reparatur kann derselbe Schritt noch einen weiteren Bezug nennen. Er steht dann neu in der Liste.
+- **Zeigen (4):** Das Fenster schließt sich, der Schritt ist in der Zeitleiste gewählt und blinkt einmal. Es ändert sich nichts am Dokument. Über der Ansicht steht **Zurück zu Defekte Bezüge** mit dem Namen des Schritts. Ein Klick darauf öffnet die Liste wieder mit derselben Zeile. Das Kreuz daneben blendet den Knopf aus.
+- **Neu wählen (5):** Das Fenster schließt sich, und der Schritt öffnet sich genau so wie bei **Neu wählen** im Menü des Schritts (siehe oben): Das kaputte Feld ist leer und wartet auf deinen Klick in der Ansicht, bei einer Skizze wählst du die Ebene neu. Der Dialog des Schritts steht unter dem Knopf **Zurück zu Defekte Bezüge**. **OK** ist ein Schritt für Rückgängig. Danach führt **Zurück zu Defekte Bezüge** in die Liste, und der Eintrag fehlt dort. Schritte, deren Bezug nur in ihrem eigenen Dialog gewählt wird, haben statt **Neu wählen** den Knopf **Schritt öffnen**.
+- **Was HalfCube nie tut:** Die Liste sagt, was fehlt. Sie schlägt **nichts vor** und wählt **nichts vor**: keine Fläche nach Lage und kein Bild der alten Stelle. Du zeigst in der Ansicht, was gemeint ist.
+- **Solange eine Skizze offen ist,** warten **Neu wählen** und **Schritt öffnen** und sagen im Hinweistext, warum. **Zeigen** geht immer.
+
 ## 9.10 Die Zeitleiste
 
 Die **Zeitleiste** liegt am unteren Rand des Fensters. Sie merkt sich **jeden Schritt**, den du machst. Alles bleibt änderbar. Ändert sich eine Skizze, rechnen sich die Körper neu, die darauf aufbauen.
 
-Abbildung 75<!--abb:koerper-zeitleiste--> zeigt die Zeitleiste eines Teils mit vier Schritten. Die erste Skizze ist aufgeklappt, du siehst ihre Schritte. Das Minus, das sie wieder zuklappt, ist umrahmt.
+Abbildung 76<!--abb:koerper-zeitleiste--> zeigt die Zeitleiste eines Teils mit vier Schritten. Die erste Skizze ist aufgeklappt, du siehst ihre Schritte. Das Minus, das sie wieder zuklappt, ist umrahmt.
 
 ![Die Zeitleiste mit einer aufgeklappten Skizze](bilder/koerper-zeitleiste.png)
 
@@ -3333,6 +3366,7 @@ Abbildung 75<!--abb:koerper-zeitleiste--> zeigt die Zeitleiste eines Teils mit v
 - Jede **Skizze** ist **ein** Schritt mit dem Bleistift-Symbol, zum Beispiel „Skizze1“.
 - Jede **Extrusion** ist ein Schritt mit dem Extrudieren-Symbol, zum Beispiel „Extrusion1“.
 - Ein Schritt, den du gerade im Dialog machst, steht schon am Ende, zum Beispiel als „Extrusion2 (in Arbeit)“.
+- Links vom Stand sitzt die **Wiedergabeleiste** mit sechs kleinen Knöpfen (siehe Abschnitt 9.11, „Die Zeitleiste abspielen“).
 - Rechts steht der Stand, zum Beispiel „Stand: Schritt 4 von 4 · Teil“. Die erste Zahl nennt, wie viele Schritte berechnet werden. Solange du nichts zurückgerollt hast, ist das der letzte Schritt. Mit der Zurückroll-Marke wird die Zahl kleiner (siehe Abschnitt 9.11).
 - Zwischen den Schritten, am Ende der Reihe, steht ein dünner senkrechter Balken mit einem kleinen Kopf. Das ist die **Zurückroll-Marke** (siehe Abschnitt 9.11).
 - Ein Schritt mit gestricheltem Rand, blasser Schrift und einem kleinen Zeichen ist unterdrückt oder zurückgerollt und wird nicht berechnet (siehe Abschnitt 9.11).
@@ -3351,6 +3385,9 @@ Abbildung 75<!--abb:koerper-zeitleiste--> zeigt die Zeitleiste eines Teils mit v
 | **F2** | benennt den gewählten Schritt um (siehe Abschnitt 9.11) |
 | **Entf** | löscht den gewählten Schritt nach Rückfrage (siehe Abschnitt 9.11) |
 | Marke ziehen | rollt das Modell auf einen früheren Stand zurück (siehe Abschnitt 9.11) |
+| Schritt ziehen oder **Alt + Pfeil links/rechts** | stellt den Schritt an eine andere Stelle (siehe Abschnitt 9.11, „Schritte umordnen“) |
+| **Umschalt + Klick**, **Strg + Klick** | wählt mehrere Schritte, zum Beispiel zum Gruppieren |
+| **Strg + G** | fasst die gewählten, nebeneinander stehenden Schritte zu einer Gruppe zusammen (siehe Abschnitt 9.11, „Schritte gruppieren“) |
 
 Ist eine Skizze oder Extrusion ausgewählt, beginnt **E** mit ihr (siehe Abschnitt 9.1).
 
@@ -3376,16 +3413,17 @@ Das geht in der **Zeitleiste** und im **Browser**. Jede Aktion ist **ein** Schri
 
 | Eintrag | Was er tut |
 |---|---|
-| **Neu wählen** | Nur bei einem roten Schritt, dessen Fläche oder Bereich verloren oder mehrdeutig ist (siehe Abschnitt 9.9). Er steht ganz oben, durch eine Linie von den anderen getrennt. |
+| **Fehler anzeigen** | Nur bei einem roten Schritt (siehe Abschnitt 9.12). Öffnet ein Fenster mit der ganzen Meldung, die du kopieren kannst. Er steht ganz oben und geht immer, auch bei offener Skizze. |
+| **Neu wählen** | Nur bei einem roten Schritt, dessen Fläche oder Bereich verloren oder mehrdeutig ist (siehe Abschnitt 9.9). Er steht unter **Fehler anzeigen**, durch eine Linie von den anderen getrennt. |
 | **Umbenennen** | Öffnet ein Feld für den neuen Namen. |
 | **Unterdrücken** oder **Unterdrückung aufheben** | Schaltet den Schritt ab oder wieder ein. Welcher Eintrag da steht, hängt vom Schritt ab. |
 | **Vor diesem Schritt zurückrollen** | Setzt die Zurückroll-Marke vor den Schritt. |
 | **Marke ans Ende** | Setzt die Marke ans Ende der Zeitleiste. Alle Schritte werden wieder berechnet. |
 | **Löschen** | Fragt nach und löscht dann den Schritt mit allem, was auf ihm aufbaut. |
 
-Das Menü einer **Skizze** hat über diesen Einträgen noch **Skizzenebene neu wählen** (siehe Abschnitt 8.5). Das Menü einer **Körperzeile** im Browser hat **Durchsichtigkeit** (siehe Abschnitt 9.13) und darunter **Umbenennen**, **Erzeugenden Schritt unterdrücken** (oder **Unterdrückung des Schritts aufheben**) und **Löschen**. Eine Marke gehört zur Zeitleiste, darum fehlen ihre Einträge am Körper.
+Das Menü einer **Skizze** hat über diesen Einträgen noch **Skizzenebene neu wählen** (siehe Abschnitt 8.5). Das Menü einer **Körperzeile** im Browser hat **Durchsichtigkeit** (siehe Abschnitt 9.13) und darunter (bei einem roten Körper zuerst **Fehler anzeigen**) **Umbenennen**, **Erzeugenden Schritt unterdrücken** (oder **Unterdrückung des Schritts aufheben**) und **Löschen**. Eine Marke gehört zur Zeitleiste, darum fehlen ihre Einträge am Körper.
 
-**Die Linien im Menü:** Eine Linie trennt die Einträge zum Bearbeiten von dem, was darüber steht. Im Menü einer Skizze steht sie nach **Skizzenebene neu wählen** (siehe Abbildung 76<!--abb:koerper-schritt-menue-skizze-->), im Menü einer Körperzeile nach **Durchsichtigkeit**. Auch vor **Unterdrücken** und vor **Löschen** steht eine Linie, und **Neu wählen** trennt eine Linie von **Umbenennen**.
+**Die Linien im Menü:** Eine Linie trennt die Einträge zum Bearbeiten von dem, was darüber steht. Im Menü einer Skizze steht sie nach **Skizzenebene neu wählen** (siehe Abbildung 77<!--abb:koerper-schritt-menue-skizze-->), im Menü einer Körperzeile nach **Durchsichtigkeit**. Auch vor **Unterdrücken** und vor **Löschen** steht eine Linie, und **Neu wählen** trennt eine Linie von **Umbenennen**. Bei einem roten Schritt steht **Fehler anzeigen** über **Neu wählen**, ohne Linie dazwischen.
 
 ![Das Menü einer Skizze im Browser: Die Linie trennt „Skizzenebene neu wählen“ von den Einträgen zum Bearbeiten](bilder/koerper-schritt-menue-skizze.png)
 
@@ -3401,7 +3439,7 @@ Ein guter Name hilft, die Zeitleiste zu lesen, zum Beispiel „Grundriss“ stat
 
 Solange ein Dialog wie **Extrudieren** läuft, öffnet sich das Feld nicht, auch nicht mit **F2**. Die Statusleiste nennt den Grund: „Bestätige oder beende zuerst den laufenden Schritt.“ Bei einer offenen Skizze geht das Umbenennen weiter.
 
-Der Name muss diese Regeln erfüllen. Beim Tippen zeigt ein roter Kasten neben dem Feld, was nicht stimmt, und das Feld bekommt einen roten Rahmen (siehe Abbildung 77<!--abb:koerper-umbenennen-fehler-->). Das sind die Regeln und Meldungen:
+Der Name muss diese Regeln erfüllen. Beim Tippen zeigt ein roter Kasten neben dem Feld, was nicht stimmt, und das Feld bekommt einen roten Rahmen (siehe Abbildung 78<!--abb:koerper-umbenennen-fehler-->). Das sind die Regeln und Meldungen:
 
 | Regel | Meldung |
 |---|---|
@@ -3422,7 +3460,7 @@ Die Namen der Schritte sind einmalig, gleich ob Skizze oder Extrusion. Groß- un
 
 Solange eine Skizze offen ist oder ein Dialog läuft, erscheint die Rückfrage gar nicht. Die Statusleiste nennt stattdessen den Grund (siehe „Wenn eine Aktion nicht möglich ist oder nicht klappt“ weiter unten).
 
-Die Überschrift der Rückfrage nennt den Schritt und, wenn welche darauf aufbauen, ihre Zahl, zum Beispiel „„Skizze1“ und 3 abhängige Schritte löschen?“ oder, bei genau einem, „„Skizze1“ und 1 abhängigen Schritt löschen?“. Bei einem Körper heißt sie „Körper „Körper2“ löschen?“. Darunter stehen, soweit sie zutreffen (siehe Abbildung 78<!--abb:koerper-loeschen-rueckfrage-->):
+Die Überschrift der Rückfrage nennt den Schritt und, wenn welche darauf aufbauen, ihre Zahl, zum Beispiel „„Skizze1“ und 3 abhängige Schritte löschen?“ oder, bei genau einem, „„Skizze1“ und 1 abhängigen Schritt löschen?“. Bei einem Körper heißt sie „Körper „Körper2“ löschen?“. Darunter stehen, soweit sie zutreffen (siehe Abbildung 79<!--abb:koerper-loeschen-rueckfrage-->):
 
 - „Diese Schritte bauen darauf auf und werden mitgelöscht:“ mit der Liste der Schritte.
 - „Diese Körper entstehen nur durch die gelöschten Schritte und verschwinden:“
@@ -3459,7 +3497,7 @@ Was dann gilt:
 
 Die **Zurückroll-Marke** ist ein dünner senkrechter Balken mit einem kleinen Kopf in der Zeitleiste. Solange du nichts zurückgerollt hast, steht sie ganz am Ende. Schritte **vor** der Marke werden berechnet. Schritte **hinter** der Marke nicht. Du siehst so das Teil, wie es nach einem früheren Schritt war.
 
-Abbildung 79<!--abb:koerper-zeitleiste-marke--> zeigt eine Zeitleiste mit unterdrückten Schritten und der Marke. Die Nummern im Bild: 1 ein unterdrückter Schritt, 2 sein Folgeschritt, 3 die Zurückroll-Marke, 4 ein Schritt hinter der Marke, 5 der Stand.
+Abbildung 80<!--abb:koerper-zeitleiste-marke--> zeigt eine Zeitleiste mit unterdrückten Schritten und der Marke. Die Nummern im Bild: 1 ein unterdrückter Schritt, 2 sein Folgeschritt, 3 die Zurückroll-Marke, 4 ein Schritt hinter der Marke, 5 der Stand.
 
 ![Die Zeitleiste mit einem unterdrückten Schritt, seinem Folgeschritt und der Zurückroll-Marke](bilder/koerper-zeitleiste-marke.png)
 
@@ -3490,6 +3528,89 @@ Was dann gilt:
 > [!HINWEIS]
 > Zurückrollen und Unterdrücken ändern nichts an deinen Schritten. Sie schalten nur die Berechnung ab. Du kannst beides jederzeit wieder aufheben, auch mit Rückgängig.
 
+### Die Zeitleiste abspielen
+
+**Dein Ziel:** Du willst sehen, wie das Teil Schritt für Schritt entstanden ist.
+
+Links vom Stand, am Ende der Zeitleiste, sitzt die **Wiedergabeleiste**. Sie bewegt die Zurückroll-Marke, die Schritte bleiben, wie sie sind. Die Knöpfe von links nach rechts:
+
+| Knopf | Was er tut |
+|---|---|
+| **Zum Anfang** | setzt die Marke vor den ersten Schritt |
+| **Einen Schritt zurück** | rückt die Marke einen Schritt nach vorn |
+| **Abspielen** oder **Anhalten** | lässt die Marke von selbst Schritt für Schritt weiterlaufen, oder hält sie an |
+| **Einen Schritt vor** | rückt die Marke einen Schritt nach hinten |
+| **Zum Ende** | setzt die Marke ans Ende |
+| **Tempo** („1×“) | wechselt die Geschwindigkeit: 1×, 2× und 0,5×. Bei 1× dauert ein Schritt 0,8 Sekunden. |
+
+Ein Knopf, der nichts tun kann, ist blass und sagt es: Am Anfang sind **Zum Anfang** und **Einen Schritt zurück** blass, am Ende **Einen Schritt vor** und **Zum Ende**.
+
+Abbildung 81<!--abb:koerper-zeitleiste-wiedergabe--> zeigt die Leiste bei einer zurückgerollten Marke. Die Nummern im Bild: 1 Zum Anfang, 2 Abspielen, 3 Tempo, 4 die Zurückroll-Marke.
+
+![Die Wiedergabeleiste links vom Stand, die Marke steht vor dem vierten Schritt](bilder/koerper-zeitleiste-wiedergabe.png)
+
+**So läuft die Wiedergabe:**
+
+1. Drücke **Abspielen**. Steht die Marke am Ende, beginnt die Wiedergabe am Anfang. Sonst läuft sie von der Stelle der Marke an.
+2. HalfCube baut einen Schritt nach dem anderen auf. Der Körper wächst in der Ansicht, und die Statusleiste nennt den Schritt („Wiedergabe: Schritt 3 von 6 (Extrusion1) · Esc bricht ab“). Der Knopf ist jetzt **Anhalten**.
+3. Die Wiedergabe endet von selbst am Ende der Zeitleiste („Wiedergabe beendet: alle 6 Schritte berechnet“). Scheitert ein Schritt, hält sie an diesem Schritt an und sagt es („Wiedergabe angehalten: „Extrusion2“ ist fehlgeschlagen“).
+4. Mit **Anhalten** bleibt die Marke dort, wo sie ist. Mit **Esc** brichst du ab: Die Marke springt dorthin zurück, wo sie vor der Wiedergabe stand.
+
+**Rückgängig:** Eine ganze Wiedergabe ist **ein** Schritt für Rückgängig (**Strg + Z**), er entsteht, wenn sie endet. Endet die Marke dort, wo sie begann, entsteht gar keiner. Nach **Esc** auch nicht. Jeder Druck auf einen Einzelschritt-Knopf ist ein eigener Schritt für Rückgängig, genau wie die Pfeiltasten an der Marke.
+
+Solange eine Skizze offen ist oder ein Dialog läuft, sind die Knöpfe blass und nennen den Grund. Die Wiedergabe gehört nicht zum Dokument: Weder das Tempo noch der Lauf wird gespeichert.
+
+> [!HINWEIS]
+> Die Leertaste startet die Wiedergabe nicht. Sie ist für „Letzte Aktion wiederholen“ reserviert (siehe Abschnitt 9.1). Fokussiere die Marke und drücke **Enter**, oder nimm den Knopf.
+
+### Schritte umordnen
+
+**Dein Ziel:** Ein Schritt soll früher oder später gebaut werden, zum Beispiel eine zweite, unabhängige Skizze an den Anfang.
+
+Das geht nur, **solange die Marke am Ende steht**. Steht sie woanders, beginnt kein Ziehen, und die Statusleiste sagt: „Schiebe die Marke ans Ende (Menü: „Marke ans Ende“), dann lässt sich umordnen.“ Auch bei offener Skizze oder laufendem Schritt geht es nicht.
+
+**Mit der Maus:**
+
+1. Drücke die linke Maustaste auf einem Schritt und ziehe mehr als ein paar Pixel zur Seite. An seiner Stelle bleibt eine gestrichelte Lücke, ein Abbild des Schritts hängt am Zeiger.
+2. Zwischen den Schritten zeigt ein blauer Strich mit zwei kleinen Querbalken, wohin der Schritt kommt. Die Statusleiste sagt es in Worten („Loslassen legt „Skizze3“ an den Anfang.“).
+3. Lass die Maustaste los. Der Schritt steht an der neuen Stelle, die Statusleiste meldet „„Skizze3“ verschoben · neu berechnet ab „Skizze3““. **Esc** vor dem Loslassen bricht das Ziehen ab.
+
+**Mit der Tastatur:** Gehe mit Tab zum Schritt und drücke **Alt + Pfeil links** oder **Alt + Pfeil rechts**. Der Schritt geht einen Platz weiter, mit denselben Regeln wie beim Ziehen. Der Fokus bleibt auf dem Schritt.
+
+**Was nicht geht:** Ein Schritt darf nie vor etwas stehen, auf dem er aufbaut, und nichts darf hinter einem Schritt stehen, der auf ihm aufbaut. Auch eine Formel, die einen Wert eines anderen Schritts benutzt, gilt als Aufbauen. Wo das so wäre, wird der Strich **rot**, ein Warnzeichen erscheint, und ein Kasten nennt den ganzen Satz, zum Beispiel „„Extrusion4“ baut auf „Skizze3“ auf und kann nicht davor stehen.“ oder „„Extrusion4“ baut auf „Skizze3“ auf, deshalb kann „Skizze3“ nicht dahinter stehen.“ Lässt du dort los, ändert sich nichts, und der Schritt, der im Weg steht, blinkt einmal. Derselbe Satz steht in der Statusleiste.
+
+Abbildung 82<!--abb:koerper-zeitleiste-umordnen--> zeigt das Ziehen von „Extrusion4“ vor „Skizze3“: roter Strich, Warnzeichen und Satz.
+
+![Ein Schritt wird vor das gezogen, worauf er aufbaut: roter Strich und der ganze Satz](bilder/koerper-zeitleiste-umordnen.png)
+
+**Rückgängig:** Jedes Umordnen ist **ein** Schritt für Rückgängig. HalfCube baut die Körper in der neuen Reihenfolge neu auf. Was vor dem ersten verschobenen Schritt liegt, wird nicht noch einmal berechnet.
+
+Mehrere nebeneinander stehende, gewählte Schritte (siehe unten) und eine ganze Gruppe wandern als Block.
+
+### Schritte gruppieren
+
+**Dein Ziel:** Du willst mehrere Schritte unter einem Namen zusammenfassen und die Zeitleiste kürzer machen, zum Beispiel „Grundplatte“ für Skizze und Extrusion.
+
+1. Wähle die Schritte. **Umschalt + Klick** wählt alle Schritte von dem gewählten bis zum angeklickten, **Strg + Klick** nimmt einen einzelnen dazu oder heraus. Die gewählten Schritte haben einen blauen Rahmen.
+2. Drücke **Strg + G**, oder öffne das Menü eines gewählten Schritts und wähle **Gruppieren**.
+3. Die Gruppe erscheint als **umrahmter Streifen** wie eine Skizze mit ihrem Plus: vorn ein Stapel-Symbol, der Name in Fettschrift und die Zahl der Schritte. Das Namensfeld ist offen, der Vorschlag („Gruppe1“) ist markiert. Tippe den Namen und drücke **Enter**.
+
+Es gehen nur Schritte, die in der Zeitleiste **nebeneinander** stehen. Sonst bleibt das Menü-Eintrag **Gruppieren** blass und nennt den Grund, und **Strg + G** sagt ihn in der Statusleiste: „Gruppieren geht nur mit Schritten, die in der Zeitleiste nebeneinander stehen: zwischen „Skizze1“ und „Skizze2“ steht noch „Extrusion1“.“ Ein Schritt kann in höchstens einer Gruppe sein. Der Name folgt den Regeln der Schrittnamen (nicht leer, höchstens 64 Zeichen, nicht doppelt; auch nicht der Name eines Schritts).
+
+**Aufklappen:** Das **Plus** am Rand des Streifens zeigt die Schritte der Gruppe, das **Minus** blendet sie aus. Ein Doppelklick auf den Namen tut dasselbe, Enter auf dem fokussierten Streifen auch. Der Name und die Zahl bleiben immer sichtbar, auch wenn die Zeitleiste nur Symbole zeigt. Ob eine Gruppe aufgeklappt ist, gehört nicht zum Dokument: Eine neue Gruppe ist aufgeklappt, eine geöffnete Datei zeigt ihre Gruppen zugeklappt.
+
+Abbildung 83<!--abb:koerper-zeitleiste-gruppe--> zeigt zwei Gruppen. Die Nummern im Bild: 1 die Zahl der Schritte einer zugeklappten Gruppe, 2 eine aufgeklappte Gruppe mit ihren Schritten; das Minus, das sie zuklappt, ist umrahmt.
+
+![Zwei Gruppen in der Zeitleiste: eine zugeklappt, eine aufgeklappt](bilder/koerper-zeitleiste-gruppe.png)
+
+**Fehler in einer zugeklappten Gruppe:** Ist ein Schritt darin fehlgeschlagen, hat der Streifen einen roten Rahmen und einen roten Punkt. Der Hinweistext nennt die Gruppe und den Schritt mit seinem Grund. Klappst du sie auf, ist nur der Schritt selbst rot.
+
+**Die Marke in einer Gruppe:** Die Marke kann zwischen den Schritten einer aufgeklappten Gruppe stehen. Bei einer zugeklappten Gruppe steht sie hinter dem Streifen, und der Streifen zählt „1 von 2“.
+
+**Das Menü einer Gruppe** (Rechtsklick, Menütaste oder **Umschalt + F10** auf dem Streifen): **Umbenennen** (**F2**), **Gruppe zuklappen** oder **aufklappen** und **Gruppierung aufheben**. Das Aufheben löst nur den Streifen, die Schritte bleiben, wie sie sind.
+
+**Rückgängig und Umordnen:** Gruppieren, Umbenennen und Aufheben sind je **ein** Schritt für Rückgängig und berechnen nichts neu. Die Schritte einer Gruppe lassen sich **innerhalb** der Gruppe umordnen. Heraus aus der Gruppe oder zwischen die Schritte einer anderen kommt ein Schritt nicht („„Extrusion4“ gehört zur Gruppe „Blech“ und kann nicht aus ihr heraus. Hebe die Gruppierung auf, um den Schritt woanders hinzusetzen.“). Eine ganze Gruppe zieht oder schiebst du (Alt + Pfeil) am Streifen als Block. Ein neuer Schritt, der an der Marke mitten in einer Gruppe entsteht, gehört zur Gruppe. Löschst du alle Schritte einer Gruppe, verschwindet sie.
+
 ### Wenn eine Aktion nicht möglich ist oder nicht klappt
 
 Solange eine Skizze offen ist oder ein Dialog wie **Extrudieren** läuft, ändert HalfCube die Schritte nicht. Das Menü zeigt die Einträge grau (siehe oben). Dasselbe gilt, wenn du die Tastatur oder die Marke benutzt. Es erscheint dann keine Fehlermeldung, sondern eine Warnzeile in der Statusleiste:
@@ -3497,13 +3618,13 @@ Solange eine Skizze offen ist oder ein Dialog wie **Extrudieren** läuft, änder
 - **Entf** fragt nichts und löscht nichts. Die Statusleiste nennt den Grund, zum Beispiel „Beende zuerst die offene Skizze.“ oder „Bestätige oder beende zuerst den laufenden Schritt.“
 - Die **Zurückroll-Marke** lässt sich nicht ziehen und nicht mit den Pfeiltasten, Pos1 oder Ende bewegen. Der Mauszeiger zeigt dort ein Verbotszeichen. Der Hinweistext an der Marke nennt den Grund. Ein Versuch, sie zu bewegen, zeigt ihn auch in der Statusleiste.
 
-Abbildung 80<!--abb:koerper-aktion-nicht-moeglich--> zeigt es bei einer offenen Skizze. Der Hinweistext an der Marke und die Statusleiste nennen denselben Grund. Das Verbotszeichen neben der Marke ist der Mauszeiger.
+Abbildung 84<!--abb:koerper-aktion-nicht-moeglich--> zeigt es bei einer offenen Skizze. Der Hinweistext an der Marke und die Statusleiste nennen denselben Grund. Das Verbotszeichen neben der Marke ist der Mauszeiger.
 
 ![Bei offener Skizze meldet die Statusleiste den Grund, die Marke zeigt das Verbotszeichen und ihren Hinweis](bilder/koerper-aktion-nicht-moeglich.png)
 
 Beende die Skizze oder bestätige oder beende den Dialog und versuche es dann noch einmal. Das Dokument bleibt dabei, wie es war.
 
-Eine Meldung mit einem Code von `HC-MAIN-027` bis `HC-MAIN-030` erscheint nur, wenn eine Aktion wirklich scheitert. Auch dann bleibt das Dokument unverändert. Abschnitt 20.4 erklärt die Meldungen.
+Eine Meldung mit einem Code von `HC-MAIN-027` bis `HC-MAIN-030` oder von `HC-MAIN-032` bis `HC-MAIN-035` erscheint nur, wenn eine Aktion wirklich scheitert. Auch dann bleibt das Dokument unverändert. Abschnitt 20.4 erklärt die Meldungen.
 
 ## 9.12 Fehlgeschlagene Schritte
 
@@ -3514,6 +3635,7 @@ Manchmal lässt sich ein Schritt nicht berechnen. Das passiert zum Beispiel, wen
 - **In der Zeitleiste:** Das Symbol des Schritts ist **rot**, und an seiner Ecke sitzt ein **roter Punkt**. Eine Extrusion trägt zusätzlich einen **roten Rahmen**. Abbildung 69<!--abb:flaeche-fehlt--> in Abschnitt 8.6 zeigt eine markierte Skizze. Zeigst du mit der Maus auf den Schritt, steht der Grund im Hinweistext. Du findest ihn auch im Browser und in der Statusleiste.
 - **Im Browser:** Neben der Zeile steht ein **rotes Warndreieck**. Zeigst du mit der Maus darauf, steht dort der **Grund**. Baut der Schritt auf einem anderen fehlgeschlagenen Schritt auf, steht dahinter die Ursache, zum Beispiel „Ursache: Extrusion1“. Das ist der Schritt, den du zuerst reparieren musst.
 - **In der Statusleiste:** Unten steht in Rot, wie viele Schritte betroffen sind, zum Beispiel „1 Problem in der Zeitleiste“ oder „2 Probleme in der Zeitleiste“. Ein Klick darauf öffnet eine Liste aller betroffenen Schritte mit Grund, Code und Details.
+- **Die ganze Meldung eines Schritts:** Der Hinweistext zeigt den Grund, lässt sich aber nicht kopieren. Klicke mit der rechten Maustaste auf den roten Schritt in der Zeitleiste (oder auf die rote Körperzeile im Browser) und wähle **Fehler anzeigen**. Es öffnet sich das Fenster mit dem Namen des Schritts, dem Grund und dem Code (zum Beispiel `HC-STEP-REFERENCE_LOST`). Die Details sind schon aufgeklappt. **Kopieren** legt die ganze Meldung in die Zwischenablage: Überschrift mit Code, Details, Programmversion und Zeit. Ein Doppelklick auf den Schritt öffnet dagegen seinen Dialog, darum gibt es den Eintrag nur im Menü.
 
 Die Statusleiste zählt Fehler und **Warnungen** zusammen. Ein Schritt mit Warnung funktioniert, hat aber etwas ausgelassen oder neu ausgerichtet (siehe Abschnitt 8.6). Er trägt im Browser ein Warndreieck in der Warnfarbe (ein Gelb- oder Braunton je nach Farbthema), nicht in Rot. In der Zeitleiste sitzt dasselbe kleine Dreieck an der Ecke seines Symbols. Auch bei ihm steht der Grund im Hinweistext, wenn du in der Zeitleiste oder im Browser auf ihn zeigst. Ein Beispiel ist die Ebene, die hinter dem Ende einer Kurve gebaut wurde (siehe Abschnitt 9.30). Ein Konstruktionsschritt mit Warnung oder Fehler färbt den Körper, auf den er sich bezieht, nicht mit.
 
@@ -3543,7 +3665,7 @@ Hast du den Grund behoben, rechnet HalfCube alle Schritte neu. Die Markierung ve
 **Dein Ziel:** Du willst durch einen Körper hindurchsehen, zum Beispiel um etwas dahinter oder darin zu prüfen.
 
 1. Klicke mit der **rechten** Maustaste auf den Körper, in der Ansicht (auf den Körper, eine Fläche oder eine Kante) oder im Browser (auf die Zeile des Körpers oder der Komponente).
-2. Es öffnet sich ein kleines Menü mit dem Eintrag **Durchsichtigkeit** und dem aktuellen Wert. Daneben steht der Block mit dem Regler (siehe Abbildung 81<!--abb:koerper-durchsichtig-->).
+2. Es öffnet sich ein kleines Menü mit dem Eintrag **Durchsichtigkeit** und dem aktuellen Wert. Daneben steht der Block mit dem Regler (siehe Abbildung 85<!--abb:koerper-durchsichtig-->).
 3. Ziehe den **Regler**. Die Ansicht zeigt den Körper sofort so durchsichtig, wie du es einstellst. Oder klicke eine **Schnellstufe**: **0 %**, **25 %**, **50 %** oder **75 %**.
 4. Übernimm den Wert, indem du das Menü schließt: mit **Enter**, mit einem Klick daneben oder mit einer Schnellstufe.
 
@@ -3581,11 +3703,13 @@ Mit **Esc** verwirfst du den Wert. Dann kommt der alte Wert zurück. Solange das
 
 Ist kein Körper durchsichtig, ist der Eintrag grau. Der Hinweistext lautet dann „Kein Körper ist durchsichtig“. Sonst sagt er „Setzt jeden durchsichtigen Körper auf 0 % Durchsichtigkeit zurück, in einem Schritt“. Der Eintrag ist ein Schalter für die Arbeit. Er ist keine Einstellung und kein Startwert.
 
+**Einen Körper ausblenden:** Klicke im Browser auf das **Auge** an der Zeile des Körpers (oder wähle die Zeile und drücke V). Ein ausgeblendeter Körper wird nicht gezeichnet und lässt sich in der Ansicht nicht wählen. Eine Auswahl, die ihn enthielt, verliert ihn. Er bleibt im Modell: Alle Schritte, die auf ihm aufbauen, rechnen weiter, er steht weiter in der Stückliste, und der Dialog **Exportieren** nennt ihn mit dem Zusatz **ausgeblendet** und bietet ihn wie jeden anderen Körper an. Jedes Klicken auf das Auge ist **ein Schritt** für Rückgängig. Der Zustand wird **mit der Datei gespeichert**. Die Durchsichtigkeit bleibt bei einem ausgeblendeten Körper erhalten und gilt wieder, sobald du ihn einblendest.
+
 ## 9.14 Die Funktionen der Gruppe „Erstellen“ im Überblick
 
 Mit **Extrudieren** allein kommst du nicht weit. HalfCube kann Körper auf viele Arten erzeugen und ändern. Dieser Abschnitt zeigt dir, was es gibt und wo du es findest.
 
-Im Reiter **Körper** stehen in der Gruppe **Erstellen** vier Knöpfe: **Skizze**, **Extrudieren**, **Drehen** und **Bohrung**. Alle anderen Funktionen stehen im **Gruppenmenü**. Das ist der kleine Pfeil unter dem Namen der Gruppe (siehe Abschnitt 3.3). Abbildung 82<!--abb:erstellen-menue--> zeigt das geöffnete Menü.
+Im Reiter **Körper** stehen in der Gruppe **Erstellen** vier Knöpfe: **Skizze**, **Extrudieren**, **Drehen** und **Bohrung**. Alle anderen Funktionen stehen im **Gruppenmenü**. Das ist der kleine Pfeil unter dem Namen der Gruppe (siehe Abschnitt 3.3). Abbildung 86<!--abb:erstellen-menue--> zeigt das geöffnete Menü.
 
 ![Das Menü der Gruppe „Erstellen“ mit den weiteren Funktionen](bilder/erstellen-menue.png)
 
@@ -3646,7 +3770,7 @@ Die Zeile **Ergebnis** hat bis zu vier Wahlmöglichkeiten:
 | **Abziehen** | Das Teil wird von **einem oder mehreren** gewählten Körpern weggenommen, wie ein Werkzeug, das fräst. |
 | **Schneiden** | Von den gewählten Körpern bleibt nur, was im Teil liegt. |
 
-Bei **Verbinden**, **Abziehen** und **Schneiden** wählst du darunter die Körper, auf die das Teil wirkt. In diesem Handbuch heißen sie **Zielkörper**. Die Zeile heißt bei **Verbinden** **Körper, mit dem verbunden wird** und bei **Abziehen** und **Schneiden** **Körper, auf die es wirkt**. Abbildung 83<!--abb:dialog-ergebnis--> zeigt die Zeile **Ergebnis** mit **Verbinden** und darunter die Zeile **Körper, mit dem verbunden wird**. Du klickst den Körper in der Ansicht oder im Browser an. Bei **Abziehen** und **Schneiden** nimmst du mit weiteren Klicks weitere Körper dazu. Ein Klick auf einen gewählten Körper nimmt ihn wieder heraus. Ohne gewählten Körper ist **OK** aus.
+Bei **Verbinden**, **Abziehen** und **Schneiden** wählst du darunter die Körper, auf die das Teil wirkt. In diesem Handbuch heißen sie **Zielkörper**. Die Zeile heißt bei **Verbinden** **Körper, mit dem verbunden wird** und bei **Abziehen** und **Schneiden** **Körper, auf die es wirkt**. Abbildung 87<!--abb:dialog-ergebnis--> zeigt die Zeile **Ergebnis** mit **Verbinden** und darunter die Zeile **Körper, mit dem verbunden wird**. Du klickst den Körper in der Ansicht oder im Browser an. Bei **Abziehen** und **Schneiden** nimmst du mit weiteren Klicks weitere Körper dazu. Ein Klick auf einen gewählten Körper nimmt ihn wieder heraus. Ohne gewählten Körper ist **OK** aus.
 
 Die Zeile **Ergebnis** haben diese Funktionen: **Extrudieren**, **Drehen**, **Entlang Pfad**, **Erhebung**, **Quader**, **Zylinder**, **Kugel**, **Torus**, **Spirale**, **Leitung**, **Muster**, **Spiegeln** und **Verdicken**. **Bohrung** und **Gewinde** schneiden immer in einen Körper. **Rippe** und **Steg** werden immer mit dem Körper verbunden.
 
@@ -3673,11 +3797,11 @@ Der Dialog **Extrudieren** hat neben den Feldern aus den Abschnitten 9.1 bis 9.5
 
 Bei **Bis Objekt** klickst du das Ziel in der Ansicht an. Solange es fehlt, sagt der Dialog: „Wähle die Ebene oder Fläche, bis zu der extrudiert wird.“
 
-Abbildung 84<!--abb:dialog-extrudieren-zwei-seiten--> zeigt **Zwei Seiten** mit zwei Abständen und zwei Verjüngungen.
+Abbildung 88<!--abb:dialog-extrudieren-zwei-seiten--> zeigt **Zwei Seiten** mit zwei Abständen und zwei Verjüngungen.
 
 ![Extrudieren mit „Zwei Seiten“ und Verjüngung](bilder/dialog-extrudieren-zwei-seiten.png)
 
-**Verjüngung.** Das Feld neigt die Seitenwände um einen Winkel. Er liegt zwischen −90° und 90°, beide Werte sind nicht erlaubt. Ein positiver Winkel macht die Fläche entlang der Extrusion schmaler. Der Startwert ist 0°. Liegt der Wert außerhalb, sagt das Feld: „Verjüngung muss zwischen -90° und 90° liegen.“
+**Verjüngung.** Das Feld neigt die Seitenwände um einen Winkel. Er liegt zwischen −90° und 90°, beide Werte sind nicht erlaubt. Ein positiver Winkel macht die Fläche entlang der Extrusion schmaler. Der Startwert ist 0°. Liegt der Wert außerhalb, sagt das Feld: „Verjüngung muss zwischen -90° und 90° liegen.“ Unter dem Feld stehen der Regler und beide Grenzen der Verjüngung für den gewählten Bereich (siehe Abschnitt 9.32, „Größter Wert und Regler“). Bei **Zwei Seiten** steht dort nur die Zeile für Seite 1.
 
 **Startversatz.** Die Extrusion beginnt um diesen Abstand verschoben entlang der Skizzennormalen. Ein negativer Wert verschiebt gegen die Normale. Der Startwert ist 0. So startest du die Extrusion zum Beispiel 5 mm über der Skizze.
 
@@ -3689,7 +3813,7 @@ Abbildung 84<!--abb:dialog-extrudieren-zwei-seiten--> zeigt **Zwei Seiten** mit 
 
 **Dein Ziel:** Du willst aus einer Skizze einen runden Körper machen, zum Beispiel eine Welle, eine Schale oder einen Ring.
 
-Beim **Drehen** dreht HalfCube geschlossene Flächen einer Skizze um eine **Achse**. Die Achse ist eine Linie der Skizze, eine gerade Kante oder eine Konstruktionsachse. Sie liegt in der Ebene der Skizze.
+Beim **Drehen** dreht HalfCube geschlossene Flächen einer Skizze um eine **Achse**. Die Achse ist eine Linie der Skizze, eine gerade Kante oder eine Konstruktionsachse. Sie liegt in der Ebene der Skizze **oder verläuft parallel zu ihr**, mit Abstand. Bei einer Achse neben der Ebene entsteht ein Rohr: Jeder Punkt der Fläche bleibt so weit von der Achse entfernt, wie er es in der Skizze von der Linie ist, auf die die Achse in die Ebene fällt, und dazu um den Abstand der Achse von der Ebene. Die Fläche muss, von oben auf die Ebene gesehen, ganz auf einer Seite dieser Linie liegen. Eine Achse, die schräg zur Ebene steht, lehnt HalfCube ab.
 
 So drehst du:
 
@@ -3701,7 +3825,7 @@ So drehst du:
 6. Wähle bei **Ergebnis**, was aus dem Teil wird (siehe Abschnitt 9.15).
 7. Klicke auf **OK**.
 
-Abbildung 85<!--abb:dialog-drehen--> zeigt den Dialog **Drehen**.
+Abbildung 89<!--abb:dialog-drehen--> zeigt den Dialog **Drehen**.
 
 ![Der Dialog „Drehen“ mit Flächen, Achse und Winkel](bilder/dialog-drehen.png)
 
@@ -3714,7 +3838,7 @@ Abbildung 85<!--abb:dialog-drehen--> zeigt den Dialog **Drehen**.
 
 Bei **Voll** gibt es kein Winkelfeld. Bei **Symmetrisch** heißt das Feld **Gesamtwinkel**. **Winkel zurück** erscheint nur bei **Zwei Seiten**.
 
-Meldungen, die du sehen kannst: „Beide Winkel zusammen dürfen höchstens 360° sein.“ – „Wähle zuerst die Achse, um die sich die Flächen drehen.“ – „Diese Fläche gehört zu einer anderen Skizze. Eine Drehung dreht Flächen einer Skizze.“
+Meldungen, die du sehen kannst: „Beide Winkel zusammen dürfen höchstens 360° sein.“ – „Wähle zuerst die Achse, um die sich die Flächen drehen.“ – „Diese Fläche gehört zu einer anderen Skizze. Eine Drehung dreht Flächen einer Skizze.“ – „Die Achse muss in der Ebene der Flächen liegen oder parallel zu ihr verlaufen.“ (die Achse steht schräg zur Ebene).
 
 ## 9.18 Bohrung
 
@@ -3734,13 +3858,14 @@ So bohrst du:
 5. Stelle Größe, **Ende** und die übrigen Felder ein (siehe Tabelle).
 6. Klicke auf **OK**.
 
-Abbildung 86<!--abb:dialog-bohrung--> zeigt den Dialog **Bohrung**.
+Abbildung 90<!--abb:dialog-bohrung--> zeigt den Dialog **Bohrung**.
 
 ![Der Dialog „Bohrung“ mit Ort, Art und Ende](bilder/dialog-bohrung.png)
 
 | Feld | Bedeutung |
 |---|---|
 | **Größe** | Eine metrische Größe wie M6 (M1,6 bis M36). Sie füllt den Durchmesser und die Senkung aus den Tabellen. Ohne Größe tippst du den **Durchmesser** selbst. Er startet bei 10 mm. |
+| Regler unter dem **Durchmesser** | Stellt den Durchmesser ein, von 0 bis zu einer runden Zahl über dem Startwert. Eine Bohrung hat kein berechnetes Maximum, darum fehlt die Zeile mit **max.**. |
 | **Spiel** | Wie viel Luft das Loch für die Schraube hat: **Fein**, **Mittel** (Standard) oder **Grob** nach ISO 273. |
 | **Gewinde** | Das Häkchen **Für ein Gewinde (Kernloch)** nimmt statt des Schraubenlochs das Kernloch (Nenngröße minus Steigung) und legt ein kosmetisches Gewinde der Größe an. Dafür brauchst du eine Größe von M1,6 bis M36. |
 | **Ende** | **Sackloch** mit einer **Tiefe** (startet bei 10 mm) oder **Durchgehend** durch den ganzen Körper. |
@@ -3765,7 +3890,7 @@ Beim **Entlang Pfad** zieht HalfCube geschlossene Flächen einer Skizze an einem
 5. Stelle die Felder ein (siehe Tabelle).
 6. Wähle bei **Ergebnis**, was aus dem Teil wird, und klicke auf **OK**.
 
-Abbildung 87<!--abb:dialog-entlang-pfad--> zeigt den Dialog **Entlang Pfad**.
+Abbildung 91<!--abb:dialog-entlang-pfad--> zeigt den Dialog **Entlang Pfad**.
 
 ![Der Dialog „Entlang Pfad“ mit Flächen und Pfad](bilder/dialog-entlang-pfad.png)
 
@@ -3788,7 +3913,7 @@ Eine **Erhebung** legt einen Körper der Reihe nach durch mehrere **Querschnitte
 3. Klicke die Querschnitte **der Reihe nach** an. Die Reihenfolge steht im Dialog. Du musst mindestens zwei wählen.
 4. Stelle die Felder ein (siehe Tabelle) und klicke auf **OK**.
 
-Abbildung 88<!--abb:dialog-erhebung--> zeigt den Dialog **Erhebung**.
+Abbildung 92<!--abb:dialog-erhebung--> zeigt den Dialog **Erhebung**.
 
 ![Der Dialog „Erhebung“ mit Querschnitten und Führung](bilder/dialog-erhebung.png)
 
@@ -3812,7 +3937,7 @@ Diese vier Funktionen stellen einen **Grundkörper** auf eine **Ebene**. Du muss
 3. Stelle die Maße ein. Sie starten alle bei **10 mm**.
 4. Wähle bei **Ergebnis**, was aus dem Körper wird, und klicke auf **OK**.
 
-Abbildung 89<!--abb:dialog-quader--> zeigt den Dialog **Quader**.
+Abbildung 93<!--abb:dialog-quader--> zeigt den Dialog **Quader**.
 
 ![Der Dialog „Quader“ mit Ebene, Mitte und Maßen](bilder/dialog-quader.png)
 
@@ -3839,7 +3964,7 @@ Eine **Spirale** ist ein Draht, der von einer Ebene aus um eine Achse läuft. De
 4. Wähle den **Querschnitt** und die **Drahtstärke**.
 5. Wähle bei **Ergebnis**, was aus dem Teil wird, und klicke auf **OK**.
 
-Abbildung 90<!--abb:dialog-spirale--> zeigt den Dialog **Spirale**.
+Abbildung 94<!--abb:dialog-spirale--> zeigt den Dialog **Spirale**.
 
 ![Der Dialog „Spirale“ mit Art und Querschnitt](bilder/dialog-spirale.png)
 
@@ -3878,7 +4003,7 @@ Eine **Leitung** zieht einen Querschnitt entlang eines **Pfads**. Der Pfad beste
 5. Setze bei Bedarf in der Zeile **Innenraum** das Häkchen **Hohl**. Dann erscheint die Zeile **Wandstärke**.
 6. Wähle bei **Ergebnis**, was aus dem Teil wird, und klicke auf **OK**.
 
-Abbildung 91<!--abb:dialog-leitung--> zeigt den Dialog **Leitung**.
+Abbildung 95<!--abb:dialog-leitung--> zeigt den Dialog **Leitung**.
 
 ![Der Dialog „Leitung“ mit Pfad, Querschnitt und Wandstärke](bilder/dialog-leitung.png)
 
@@ -3896,7 +4021,7 @@ Eine Leitung verbraucht keine Skizzenflächen. Darum blendet sie keine Skizze au
 4. Wähle die Richtung, die Achse oder den Pfad und stelle **Anzahl** und Abstand oder Winkel ein.
 5. Wähle bei **Ergebnis**, was aus den Kopien wird, und klicke auf **OK**.
 
-Abbildung 92<!--abb:dialog-muster--> zeigt den Dialog **Muster**.
+Abbildung 96<!--abb:dialog-muster--> zeigt den Dialog **Muster**.
 
 ![Der Dialog „Muster“ mit Anordnung, Anzahl und Abstand](bilder/dialog-muster.png)
 
@@ -3939,7 +4064,7 @@ Passt das Muster mit den Werten nicht mehr zum Modell, ist **OK** aus. Der Dialo
 5. Wähle bei **Ergebnis**: **Neuer Körper** macht aus jedem Spiegelbild einen eigenen Körper. Mit **Verbinden**, **Abziehen** oder **Schneiden** wirkt das Spiegelbild auf den gewählten Zielkörper (siehe Abschnitt 9.15).
 6. Klicke auf **OK**.
 
-Abbildung 93<!--abb:dialog-spiegeln--> zeigt den Dialog **Spiegeln**.
+Abbildung 97<!--abb:dialog-spiegeln--> zeigt den Dialog **Spiegeln**.
 
 ![Der Dialog „Spiegeln“ mit Körper und Spiegelebene](bilder/dialog-spiegeln.png)
 
@@ -3949,7 +4074,7 @@ Meldungen: „Das passt hier nicht. Wähle eine Ursprungsebene, eine Konstruktio
 
 **Dein Ziel:** Du willst eine dünne Wand an einen Körper setzen, die einer Linie folgt, zum Beispiel eine Verstärkung in einer Schale.
 
-**Rippe** und **Steg** setzen eine Wand entlang **offener** Kurven. Die Kurven stammen aus einer Skizze, oder es sind Kanten. Die Wand wächst bis zum Körper und wird mit ihm verbunden. Der Unterschied:
+**Rippe** und **Steg** setzen eine Wand entlang **offener** Kurven. Die Kurven stammen aus einer Skizze, oder es sind Kanten. Auch eine Kurve, die eine Skizze von einem Körper **projiziert** (siehe Abschnitt 8.7), kannst du wählen: Sie erscheint in der Ansicht, solange der Dialog offen ist, und ein Klick wählt sie. Projiziert die Skizze die Kurve später nicht mehr (etwa weil sich der Körper geändert hat), meldet HalfCube am Schritt, dass die projizierte Kurve nicht mehr da ist. Die Wand wächst bis zum Körper und wird mit ihm verbunden. Der Unterschied:
 
 - Bei der **Rippe** bilden die Kurven zusammen **eine Kette**. Sie werden **eine** Wand.
 - Beim **Steg** wird **jede Kurve** eine eigene Wand. Die Kurven müssen keine Kette bilden.
@@ -3959,7 +4084,7 @@ Meldungen: „Das passt hier nicht. Wähle eine Ursprungsebene, eine Konstruktio
 3. Wähle in der Zeile **Körper, mit dem verbunden wird** den Körper, an den die Wand gesetzt wird.
 4. Stelle die Felder ein (siehe Tabelle) und klicke auf **OK**.
 
-Abbildung 94<!--abb:dialog-rippe--> zeigt den Dialog **Rippe**.
+Abbildung 98<!--abb:dialog-rippe--> zeigt den Dialog **Rippe**.
 
 ![Der Dialog „Rippe“ mit Kurven, Dicke und Seite](bilder/dialog-rippe.png)
 
@@ -3983,7 +4108,7 @@ Beim **Prägen** setzt HalfCube geschlossene Flächen einer Skizze (auch Text) a
 5. Stelle die **Tiefe** ein. Der Startwert ist 10 mm.
 6. Wähle bei Bedarf die **Richtung** und klicke auf **OK**.
 
-Abbildung 95<!--abb:dialog-praegen--> zeigt den Dialog **Prägen**.
+Abbildung 99<!--abb:dialog-praegen--> zeigt den Dialog **Prägen**.
 
 ![Der Dialog „Prägen“ mit Skizzenflächen und Körperflächen](bilder/dialog-praegen.png)
 
@@ -4002,14 +4127,14 @@ Ein **Gewinde** liegt auf einer **zylindrischen Fläche**. Ist die Fläche ein B
 5. Setze bei **Ausführung** das Häkchen **Modelliert**, wenn HalfCube die Gewindegänge in den Körper schneiden soll. Ohne Häkchen ist das Gewinde **kosmetisch**.
 6. Klicke auf **OK**.
 
-Abbildung 96<!--abb:dialog-gewinde--> zeigt den Dialog **Gewinde**.
+Abbildung 100<!--abb:dialog-gewinde--> zeigt den Dialog **Gewinde**.
 
 ![Der Dialog „Gewinde“ mit Größe, Ausführung und Ausdehnung](bilder/dialog-gewinde.png)
 
 | Feld | Bedeutung |
 |---|---|
 | **Art** | **Außengewinde** oder **Innengewinde**. Die Zeile ist grau und zeigt nur an, was sich aus der Fläche ergibt. |
-| **Norm** | Die Zeile zeigt **ISO metrisch (Regelgewinde)**, M1,6 bis M24. |
+| **Norm** | Die Zeile zeigt **ISO metrisch (Regelgewinde)**, M1,6 bis M36. |
 | **Größe**, **Steigung**, **Nenndurchmesser**, **Kerndurchmesser** | Du wählst die Größe aus einer Liste. Sie bestimmt die übrigen Werte, die im Dialog stehen. |
 | **Toleranzklasse** | 6g beim Außengewinde und 6H beim Innengewinde. Du wählst sie nicht. |
 | **Anfang** | Das Häkchen **Am anderen Ende beginnen** dreht den Anfang des Gewindes um. Die Zeile erscheint nur, wenn **Über die ganze Fläche** nicht gesetzt ist. |
@@ -4029,7 +4154,7 @@ Meldungen: „Gib die Größe des Gewindes ein, zum Beispiel M10.“ – „Der 
 4. Wähle die **Seite**: **Außen** (in Richtung der Flächennormalen, von der Fläche weg), **Innen** (gegen die Normale, in den Körper hinein) oder **Beidseitig** (die **Gesamtdicke**, je zur Hälfte auf beiden Seiten).
 5. Wähle bei **Ergebnis**, was aus dem Teil wird, und klicke auf **OK**.
 
-Abbildung 97<!--abb:dialog-verdicken--> zeigt den Dialog **Verdicken**.
+Abbildung 101<!--abb:dialog-verdicken--> zeigt den Dialog **Verdicken**.
 
 ![Der Dialog „Verdicken“ mit Flächen, Dicke und Seite](bilder/dialog-verdicken.png)
 
@@ -4045,7 +4170,7 @@ Abbildung 97<!--abb:dialog-verdicken--> zeigt den Dialog **Verdicken**.
 
 **Dein Ziel:** Du brauchst eine Hilfsebene, eine Hilfsachse, einen Hilfspunkt oder ein eigenes Koordinatensystem, zum Beispiel eine Ebene in 20 mm Höhe für eine Skizze oder eine Ebene quer zu einem Pfad.
 
-**Konstruktionsgeometrie** besteht aus Ebenen, Achsen und Punkten. Sie sind **keine Körper**. Sie dienen als **Bezug**: als Skizzenebene, als Spiegelebene, als Drehachse, als Richtung oder Pfad oder als Ebene eines Grundkörpers oder einer Spirale. Ein **Koordinatensystem** fasst einen Ursprung, drei Achsen und drei Ebenen zu einem Bezug zusammen. Du findest alle Werkzeuge im Reiter **Körper** in der Gruppe **Konstruktion**. Der Knopf **Ebene versetzt** steht direkt in der Gruppe. Alle anderen Werkzeuge stehen im Gruppenmenü (siehe Abbildung 98<!--abb:konstruktion-menue-->). Sie sind dort in dieser Reihenfolge geordnet: erst die Ebenen, dann die Achsen, dann die Punkte, zuletzt das **Koordinatensystem**.
+**Konstruktionsgeometrie** besteht aus Ebenen, Achsen und Punkten. Sie sind **keine Körper**. Sie dienen als **Bezug**: als Skizzenebene, als Spiegelebene, als Drehachse, als Richtung oder Pfad oder als Ebene eines Grundkörpers oder einer Spirale. Ein **Koordinatensystem** fasst einen Ursprung, drei Achsen und drei Ebenen zu einem Bezug zusammen. Du findest alle Werkzeuge im Reiter **Körper** in der Gruppe **Konstruktion**. Der Knopf **Ebene versetzt** steht direkt in der Gruppe. Alle anderen Werkzeuge stehen im Gruppenmenü (siehe Abbildung 102<!--abb:konstruktion-menue-->). Sie sind dort in dieser Reihenfolge geordnet: erst die Ebenen, dann die Achsen, dann die Punkte, zuletzt das **Koordinatensystem**.
 
 ![Das Gruppenmenü „Konstruktion“ mit den weiteren Werkzeugen](bilder/konstruktion-menue.png)
 
@@ -4094,7 +4219,7 @@ Alle Werkzeuge außer dem Koordinatensystem arbeiten gleich. Als Beispiel eine v
 
 1. Klicke im Reiter **Körper** in der Gruppe **Konstruktion** auf **Ebene versetzt**.
 2. Klicke in der Ansicht eine Ursprungsebene, eine Konstruktionsebene oder eine ebene Körperfläche an. Ein Klick auf eine andere Ebene wechselt sie.
-3. Tippe den **Abstand**. Die Vorschau zeigt die neue Ebene. Der Dialog sagt erst „Die Ebene wird berechnet …“ und dann „Die Ebene ist berechnet. Mit OK legst du sie an.“ (siehe Abbildung 99<!--abb:dialog-ebene-versetzt-->)
+3. Tippe den **Abstand**. Die Vorschau zeigt die neue Ebene. Der Dialog sagt erst „Die Ebene wird berechnet …“ und dann „Die Ebene ist berechnet. Mit OK legst du sie an.“ (siehe Abbildung 103<!--abb:dialog-ebene-versetzt-->)
 4. Klicke auf **OK**.
 
 ![Der Dialog „Ebene versetzt“ mit Ebene und Abstand](bilder/dialog-ebene-versetzt.png)
@@ -4130,7 +4255,7 @@ So liest HalfCube die Lage:
 
 Schneiden sich zwei Kurven öfter als einmal, hat **Punkt durch zwei Kurven** mehrere mögliche Punkte. Dasselbe gilt für **Punkt an Kurve und Ebene**, wenn die Kurve die Ebene mehrmals trifft. Du wählst den Punkt im Feld **Schnittpunkt**.
 
-Das Feld zeigt zwei Pfeile und eine Angabe wie „3 von 10“ (siehe Abbildung 100<!--abb:dialog-punkt-zwei-kurven-->). Der linke Pfeil heißt „Vorheriger Schnittpunkt“, der rechte „Nächster Schnittpunkt“. Das Blättern läuft im Kreis: Nach dem letzten Schnittpunkt kommt wieder der erste.
+Das Feld zeigt zwei Pfeile und eine Angabe wie „3 von 10“ (siehe Abbildung 104<!--abb:dialog-punkt-zwei-kurven-->). Der linke Pfeil heißt „Vorheriger Schnittpunkt“, der rechte „Nächster Schnittpunkt“. Das Blättern läuft im Kreis: Nach dem letzten Schnittpunkt kommt wieder der erste.
 
 ![Der Dialog „Punkt durch zwei Kurven“ mit dem Feld „Schnittpunkt“](bilder/dialog-punkt-zwei-kurven.png)
 
@@ -4154,7 +4279,7 @@ Ein **Koordinatensystem** ist ein eigener Bezug mit einem **Ursprung**, drei Ach
 3. Klicke die Bezüge an (siehe unten).
 4. Sagt der Dialog „Das Koordinatensystem ist berechnet. Mit OK übernimmst du es.“, klicke auf **OK**.
 
-Abbildung 101<!--abb:dialog-koordinatensystem--> zeigt den Dialog.
+Abbildung 105<!--abb:dialog-koordinatensystem--> zeigt den Dialog.
 
 ![Der Dialog „Koordinatensystem“ mit Ursprung und zwei Achsen](bilder/dialog-koordinatensystem.png)
 
@@ -4217,7 +4342,7 @@ Manchmal ergeben die Bezüge keine Ebene, Achse oder keinen Punkt. Dann bleibt *
 
 Die Zahlen und Längen in den Sätzen setzt HalfCube selbst ein, in der Einheit deines Dokuments.
 
-**Warnung statt Ablehnung:** Bei **Ebene lotrecht zur Kurve** kann der Punkt hinter dem Ende der Kurve liegen. Dort gibt es kein Lot. HalfCube baut die Ebene trotzdem, und zwar im Endpunkt der Kurve, senkrecht zu ihr. Sie geht dann **nicht** durch deinen Punkt. Das sagt ein Kasten unter dem Dialog, der aber nichts sperrt: **OK** bleibt möglich. Die Überschrift lautet „Ebene mit Hinweis gebaut:“ und nennt, wie weit der Punkt hinter dem Ende liegt, zum Beispiel „36 mm“. Hinter **Details anzeigen** steht der Rest. Möchtest du, dass die Ebene durch den Punkt geht, wähle einen Punkt neben der Kurve (siehe Abbildung 102<!--abb:dialog-ebene-warnung-->).
+**Warnung statt Ablehnung:** Bei **Ebene lotrecht zur Kurve** kann der Punkt hinter dem Ende der Kurve liegen. Dort gibt es kein Lot. HalfCube baut die Ebene trotzdem, und zwar im Endpunkt der Kurve, senkrecht zu ihr. Sie geht dann **nicht** durch deinen Punkt. Das sagt ein Kasten unter dem Dialog, der aber nichts sperrt: **OK** bleibt möglich. Die Überschrift lautet „Ebene mit Hinweis gebaut:“ und nennt, wie weit der Punkt hinter dem Ende liegt, zum Beispiel „36 mm“. Hinter **Details anzeigen** steht der Rest. Möchtest du, dass die Ebene durch den Punkt geht, wähle einen Punkt neben der Kurve (siehe Abbildung 106<!--abb:dialog-ebene-warnung-->).
 
 ![Der Kasten „Ebene mit Hinweis gebaut“ unter dem Dialog „Ebene lotrecht zur Kurve“](bilder/dialog-ebene-warnung.png)
 
@@ -4257,7 +4382,7 @@ Jede Funktion rechnet mit dem Geometriekern. Manchmal gibt es mit deinen Werten 
 
 Diese Werkzeuge stehen im Reiter **Körper** in der Gruppe **Ändern**. Vier Werkzeuge haben einen eigenen Knopf: **Drücken/Ziehen**, **Abrunden**, **Fase** und **Schale**. Alle anderen stehen im **Gruppenmenü**. Das ist der kleine Pfeil unter dem Namen der Gruppe (siehe Abschnitt 3.3). Die Gruppe schließt mit vier Einträgen für Material und Darstellung. Sie stehen unten im Menü und sind keine Schritte der Zeitleiste (siehe Kapitel 14).
 
-Abbildung 103<!--abb:aendern-menue--> zeigt die vier Knöpfe der Gruppe und den oberen Teil des geöffneten Gruppenmenüs. Das Menü ist länger als das Fenster und läuft nach unten weiter: Du scrollst im Menü mit dem Mausrad. Sein Ende mit den Einträgen für Material und Darstellung zeigt Abbildung 163<!--abb:material-menue--> in Kapitel 14.
+Abbildung 107<!--abb:aendern-menue--> zeigt die vier Knöpfe der Gruppe und den oberen Teil des geöffneten Gruppenmenüs. Das Menü ist länger als das Fenster und läuft nach unten weiter: Du scrollst im Menü mit dem Mausrad. Sein Ende mit den Einträgen für Material und Darstellung zeigt Abbildung 167<!--abb:material-menue--> in Kapitel 14.
 
 ![Der obere Teil des Gruppenmenüs „Ändern“](bilder/aendern-menue.png)
 
@@ -4306,6 +4431,15 @@ Die Dialoge sind gebaut wie in Abschnitt 9.15. Das gilt für alles in dieser Gru
 4. Die Vorschau zeigt das Ergebnis sofort und folgt jeder Eingabe.
 5. Klicke auf **OK** oder drücke **Enter**. Das Ergebnis ist **ein Schritt** in der Zeitleiste und **ein Schritt** für Rückgängig.
 
+**Größter Wert und Regler:** Bei **Abrunden**, **Fase**, **Schale**, **Formschräge**, **Fläche versetzen** und der **Verjüngung** beim Extrudieren stehen unter dem Wertfeld zwei Zeilen:
+
+- Ein **Regler** von 0 bis zum größten Wert, den die Geometrie zulässt. Ziehen ändert den Wert, die Vorschau folgt. Mit dem Regler im Fokus gehen auch die Pfeiltasten (eine Stelle), **Bild auf** und **Bild ab** (zehn Stellen), **Pos1** und **Ende**. Über das Maximum hinaus kommt der Regler nie.
+- Eine Zeile wie „**max. 17,07 mm** · Kante 3 begrenzt“. Ein Klick auf **max. 17,07 mm** setzt diesen Wert ins Feld. Er ist auf die angezeigten Stellen **abgerundet**, nie aufgerundet. Neue Dokumente zeigen Längen mit drei Stellen nach dem Komma, etwa „max. 9,999 mm“. Der Teil nach dem Punkt sagt, welche der gewählten Kanten oder Flächen die Grenze setzt. Zeigst du darauf, markiert die Ansicht die Stelle mit einem Ring und einem Schild.
+
+Den größten Wert sucht HalfCube nach der ersten Vorschau. Bis dahin steht dort „Maximum wird berechnet …“, der Regler ist gestrichelt und wartet. Gesucht wird nur einmal für eine Auswahl. Tippen oder Ziehen startet keine neue Suche, erst andere Kanten oder Flächen. Die Suche läuft im Hintergrund und gibt jeder Vorschau den Vortritt. Drehen und Zoomen bleiben flüssig. Findet sie in 2 Sekunden kein Ergebnis, steht dort „max. nicht ermittelt · Zeitgrenze erreicht“. Dann prüft der Geometriekern den Wert erst beim Rechnen. Begrenzt bis zur Größe des Modells nichts den Wert, steht dort zum Beispiel „Kein Maximum bis 72,80 mm“. Der Regler endet dann an einer runden Zahl.
+
+Tippst du mehr, als geht, sagt der Dialog es sofort, etwa „Zu groß: 18 mm, höchstens 17,07 mm möglich.“ **OK** ist dann aus, und die Ansicht markiert die Stelle, die die Grenze setzt. Bei **Fläche versetzen** gibt es beide Grenzen: „min. −6,20 mm · max. 31,40 mm“. Zu weit nach innen sagt „Zu klein: …, mindestens … möglich.“ Die Dialoge sind mit diesen Zeilen etwas höher. Ihre Größe ändert sich nicht, wenn das Ergebnis kommt.
+
 **Abbrechen:** **Abbrechen**, der rote Knopf rechts oben im Dialog und die Taste **Esc** verwerfen alles. Am Dokument ändert sich nichts. Der **Rechtsklick** in der Ansicht nimmt in diesen Dialogen nichts zurück. Eine Ausnahme ist der Griff in der Ansicht, den du gerade ziehst (siehe Abschnitt 9.45).
 
 **Rückgängig:** Ein bestätigter Schritt ist mit **Strg + Z** wieder weg. Mit **Strg + Y** kommt er zurück.
@@ -4336,7 +4470,7 @@ So gehst du vor:
 4. Alternativ ziehst du bei einer ebenen Fläche den **Pfeil** in der Ansicht. Der Abstand im Feld folgt dem Pfeil.
 5. Klicke auf **OK**.
 
-Abbildung 104<!--abb:dialog-druecken-ziehen--> zeigt den Dialog **Drücken/Ziehen**. Die Zahl 1 zeigt den Ziehpfeil an der Fläche.
+Abbildung 108<!--abb:dialog-druecken-ziehen--> zeigt den Dialog **Drücken/Ziehen**. Die Zahl 1 zeigt den Ziehpfeil an der Fläche.
 
 ![Der Dialog „Drücken/Ziehen“ mit Fläche und Abstand](bilder/dialog-druecken-ziehen.png)
 
@@ -4374,7 +4508,7 @@ So rundest du:
 5. Willst du an anderen Kanten einen anderen Radius, klicke auf **Weiteren Satz hinzufügen**. Der neue Satz heißt **Satz 2**. Du wählst seine Kanten wie oben. **Satz entfernen** nimmt einen Satz wieder weg.
 6. Klicke auf **OK**.
 
-Abbildung 105<!--abb:dialog-abrunden--> zeigt den Dialog **Abrunden** mit einem Satz, einer gewählten Kante und dem Radius.
+Abbildung 109<!--abb:dialog-abrunden--> zeigt den Dialog **Abrunden** mit einem Satz, einer gewählten Kante und dem Radius.
 
 ![Der Dialog „Abrunden“ mit Kante und Radius](bilder/dialog-abrunden.png)
 
@@ -4384,6 +4518,7 @@ Abbildung 105<!--abb:dialog-abrunden--> zeigt den Dialog **Abrunden** mit einem 
 | **Verlauf** | **Gleich** (Standard): derselbe Radius über die ganze Kette. **Linear**: Der Radius ändert sich gleichmäßig vom Anfang der Kette bis zu ihrem Ende. **Punkte**: Der Radius ist an Stützpunkten vorgegeben und geht glatt von einem zum nächsten über. |
 | **Radius** | Der Radius der Rundung, mindestens 0,001 mm, Standard 10 mm. Bei **Punkte** heißt das Feld **Radius an den Enden**. Es gilt am Anfang und Ende der Kette, solange dort kein Stützpunkt liegt. |
 | **Radius** bei **Linear** | Zwei Felder unter den Überschriften **Anfang** und **Ende**, beide starten bei 10 mm. |
+| Regler und **max.** | Unter dem Radius stehen der Regler und der größte Radius des Satzes (siehe Abschnitt 9.32, „Größter Wert und Regler“). Jeder Satz hat sein eigenes Maximum. Bei **Linear** steht nur die Zeile mit dem Maximum unter den beiden Feldern. Sie gilt für das größere der beiden Enden. Bei **Punkte** gibt es kein Maximum. |
 | **Anfang und Ende tauschen** | Der Knopf mit dem Wendepfeil neben **Verlauf**. Er dreht den Verlauf um. Er ist bei **Gleich** aus, denn ein gleicher Radius hat keinen Anfang. Wo die Kette anfängt, zeigt die Vorschau. |
 | **Stützpunkte** | Nur bei **Punkte**. Du wählst 1 bis 5. Ein neuer Punkt kommt hinter den letzten und hat zuerst den Radius an den Enden. Der erste Punkt liegt bei 50 %. |
 | **Punkt 1**, **Punkt 2** … | Die Spalte **Lage** sagt, wo der Punkt auf der Kette liegt: 0 % ist ihr Anfang, 100 % ihr Ende. Jeder Punkt liegt hinter dem davor. Die Spalte **Radius** gibt den Radius an diesem Punkt an, mindestens 0,001 mm. |
@@ -4424,7 +4559,7 @@ Radius und Lagen darfst du als Formel mit Parametern schreiben (siehe Abschnitt 
 5. Willst du an anderen Kanten andere Werte, klicke auf **Weiteren Satz hinzufügen**.
 6. Klicke auf **OK**.
 
-Abbildung 106<!--abb:dialog-fase--> zeigt den Dialog **Fase** mit der Art **Zwei Abstände**.
+Abbildung 110<!--abb:dialog-fase--> zeigt den Dialog **Fase** mit der Art **Zwei Abstände**.
 
 ![Der Dialog „Fase“ mit zwei Abständen](bilder/dialog-fase.png)
 
@@ -4435,6 +4570,8 @@ Abbildung 106<!--abb:dialog-fase--> zeigt den Dialog **Fase** mit der Art **Zwei
 | **Abstand und Winkel** | **Abstand** (10 mm) und **Winkel** (45°) | Der Abstand misst auf der ersten Fläche der Kante. Die Fasenfläche steht in diesem Winkel zu ihr. Der Winkel liegt über 0° und unter 90°. |
 
 Welche Fläche die erste ist, bestimmt HalfCube nach dem Namen der Fläche. Sie bleibt dieselbe, wenn du das Modell davor änderst. Mit dem Häkchen **Seiten tauschen** misst der erste Abstand auf der anderen Fläche. Alle Abstände sind mindestens 0,001 mm.
+
+Unter dem ersten **Abstand** stehen der Regler und der größte Abstand des Satzes (siehe Abschnitt 9.32, „Größter Wert und Regler“).
 
 **Meldungen**, die du sehen kannst:
 
@@ -4463,7 +4600,7 @@ Welche Fläche die erste ist, bestimmt HalfCube nach dem Namen der Fläche. Sie 
 4. Wähle die **Seite**.
 5. Klicke auf **OK**.
 
-Abbildung 107<!--abb:dialog-schale--> zeigt den Dialog **Schale** mit einer offenen Fläche und der Wandstärke.
+Abbildung 111<!--abb:dialog-schale--> zeigt den Dialog **Schale** mit einer offenen Fläche und der Wandstärke.
 
 ![Der Dialog „Schale“ mit offener Fläche und Wandstärke](bilder/dialog-schale.png)
 
@@ -4473,6 +4610,8 @@ Abbildung 107<!--abb:dialog-schale--> zeigt den Dialog **Schale** mit einer offe
 | **Offene Flächen** | Die Flächen, an denen die Schale offen bleibt. Ohne offene Fläche steht dort „Keine: geschlossener Hohlkörper“. Dann wird der Körper ein geschlossener Hohlkörper mit einem Hohlraum innen. |
 | **Wandstärke** | Die Dicke der Wand, mindestens 0,001 mm, Standard 10 mm. Bei **Beidseitig** heißt das Feld **Gesamte Wandstärke**. |
 | **Seite** | **Innen** (Standard): Die Wand wächst in den Körper hinein. Seine Außenseite bleibt, wo sie ist. **Außen**: Die Wand wächst aus dem Körper heraus. Der Hohlraum ist der bisherige Körper. **Beidseitig**: Die Wand geht je zur Hälfte nach innen und nach außen. |
+
+Unter der **Wandstärke** stehen der Regler und die größte Wandstärke (siehe Abschnitt 9.32, „Größter Wert und Regler“).
 
 **Meldungen**, die du sehen kannst:
 
@@ -4502,7 +4641,7 @@ Du brauchst drei Dinge: die **Flächen**, die geneigt werden, die **neutrale Ebe
 5. Tippe den **Winkel**. Er startet bei 3°.
 6. Klicke auf **OK**.
 
-Abbildung 108<!--abb:dialog-formschraege--> zeigt den Dialog **Formschräge**.
+Abbildung 112<!--abb:dialog-formschraege--> zeigt den Dialog **Formschräge**.
 
 ![Der Dialog „Formschräge“ mit Flächen, neutraler Ebene und Winkel](bilder/dialog-formschraege.png)
 
@@ -4514,6 +4653,8 @@ Abbildung 108<!--abb:dialog-formschraege--> zeigt den Dialog **Formschräge**.
 | **Zugrichtung umkehren** | Dreht die Zugrichtung um. Was in Zugrichtung schmaler wurde, wird breiter, und umgekehrt. |
 | **Winkel** | Der Winkel zwischen der geneigten Fläche und der Zugrichtung, größer als −90° und kleiner als 90°, nicht 0. Positiv macht den Körper in Zugrichtung schmaler, negativ breiter. Standard 3°. |
 | **Beide Seiten** | Die neutrale Ebene teilt die Flächen: Oberhalb (in Zugrichtung) gilt der **Winkel**, unterhalb der **Winkel Gegenseite**. Er wird gegen die umgekehrte Zugrichtung gemessen und startet ebenfalls bei 3°. 0 lässt diese Seite, wie sie ist. |
+
+Unter dem **Winkel** stehen der Regler und der größte Winkel für die gewählten Flächen (siehe Abschnitt 9.32, „Größter Wert und Regler“). Bei einem negativen Winkel kommt die untere Grenze dazu. Der zweite Winkel bei zwei Seiten hat keinen Regler.
 
 **Meldungen**, die du sehen kannst:
 
@@ -4543,7 +4684,7 @@ Abbildung 108<!--abb:dialog-formschraege--> zeigt den Dialog **Formschräge**.
 5. Tippe den **Faktor**. Er startet bei 2.
 6. Klicke auf **OK**.
 
-Abbildung 109<!--abb:dialog-skalieren--> zeigt den Dialog **Skalieren** mit der Skalierung **Gleichmäßig**.
+Abbildung 113<!--abb:dialog-skalieren--> zeigt den Dialog **Skalieren** mit der Skalierung **Gleichmäßig**.
 
 ![Der Dialog „Skalieren“ mit Bezugspunkt und Faktor](bilder/dialog-skalieren.png)
 
@@ -4584,7 +4725,7 @@ Der **Zielkörper** ist der Körper, der verändert wird. Er behält seinen Name
 5. Entscheide bei **Danach**, ob die Werkzeugkörper bleiben.
 6. Klicke auf **OK**.
 
-Abbildung 110<!--abb:dialog-kombinieren--> zeigt den Dialog **Kombinieren** mit einem Zielkörper und zwei Werkzeugkörpern.
+Abbildung 114<!--abb:dialog-kombinieren--> zeigt den Dialog **Kombinieren** mit einem Zielkörper und zwei Werkzeugkörpern.
 
 ![Der Dialog „Kombinieren“ mit Zielkörper und Werkzeugkörpern](bilder/dialog-kombinieren.png)
 
@@ -4628,13 +4769,15 @@ Abbildung 110<!--abb:dialog-kombinieren--> zeigt den Dialog **Kombinieren** mit 
 3. Tippe den **Abstand**. Er startet bei 10 mm.
 4. Klicke auf **OK**.
 
-Abbildung 111<!--abb:dialog-flaeche-versetzen--> zeigt den Dialog **Fläche versetzen**.
+Abbildung 115<!--abb:dialog-flaeche-versetzen--> zeigt den Dialog **Fläche versetzen**.
 
 ![Der Dialog „Fläche versetzen“ mit Fläche und Abstand](bilder/dialog-flaeche-versetzen.png)
 
 Ein positiver Abstand schiebt die Flächen aus dem Körper heraus, ein negativer in ihn hinein. Die Nachbarflächen wachsen oder schrumpfen mit. Ein Abstand von 0 verschiebt nichts: „Ein Abstand von 0 verschiebt nichts. Gib einen Abstand ein, der nicht 0 ist.“
 
 **Drücken/Ziehen** (Abschnitt 9.33) macht dasselbe und hat zusätzlich den Ziehpfeil in der Ansicht.
+
+Unter dem **Abstand** stehen der Regler und beide Grenzen: wie weit die Flächen nach innen und nach außen gehen (siehe Abschnitt 9.32, „Größter Wert und Regler“). Der Regler läuft von der unteren zur oberen Grenze.
 
 **Meldungen**, die du sehen kannst:
 
@@ -4662,7 +4805,7 @@ Die **Zielfläche** ist die Fläche, bis zu der der Körper reicht. Entlang der 
 3. Klicke die **Zielfläche** an: eine Fläche eines Körpers (auch gewölbt), eine Ursprungsebene oder eine Konstruktionsebene.
 4. Klicke auf **OK**.
 
-Abbildung 112<!--abb:dialog-flaeche-ersetzen--> zeigt den Dialog **Fläche ersetzen**.
+Abbildung 116<!--abb:dialog-flaeche-ersetzen--> zeigt den Dialog **Fläche ersetzen**.
 
 ![Der Dialog „Fläche ersetzen“ mit Fläche und Zielfläche](bilder/dialog-flaeche-ersetzen.png)
 
@@ -4693,7 +4836,7 @@ Das erste Stück behält den Namen des Körpers. Jedes weitere Stück wird ein e
 5. Reicht eine Werkzeugfläche nicht ganz durch den Körper, schalte **Flächen verlängern** ein.
 6. Klicke auf **OK**.
 
-Abbildung 113<!--abb:dialog-koerper-teilen--> zeigt den Dialog **Körper teilen** mit der Zahl der entstehenden Körper.
+Abbildung 117<!--abb:dialog-koerper-teilen--> zeigt den Dialog **Körper teilen** mit der Zahl der entstehenden Körper.
 
 ![Der Dialog „Körper teilen“ mit Körper und Ebene](bilder/dialog-koerper-teilen.png)
 
@@ -4734,7 +4877,7 @@ Eine Zeile im Dialog sagt, wie viele Körper entstehen, zum Beispiel „Ergibt 3
 5. Bei **Skizzenkurven** klickst du die Kurven einer fertigen Skizze an: Linien, Bögen, Kreise oder Splines. Alle Kurven stammen aus **einer** Skizze. Wähle bei **Projektion**, wie sie auf die Flächen gelegt werden: **Senkrecht** (auf dem kürzesten Weg) oder **Entlang Richtung** (wie ein Schatten). Bei **Entlang Richtung** klickst du die **Richtung** an: eine Achse, eine gerade Kante oder eine Skizzenlinie.
 6. Klicke auf **OK**.
 
-Abbildung 114<!--abb:dialog-flaeche-teilen--> zeigt den Dialog **Fläche teilen** mit dem Werkzeug **Skizzenkurven**.
+Abbildung 118<!--abb:dialog-flaeche-teilen--> zeigt den Dialog **Fläche teilen** mit dem Werkzeug **Skizzenkurven**.
 
 ![Der Dialog „Fläche teilen“ mit Skizzenkurven](bilder/dialog-flaeche-teilen.png)
 
@@ -4778,7 +4921,7 @@ Geteilt wird genau dort, wo die Fläche, von der gewählten Richtung aus gesehen
 4. Klicke die **Blickrichtung** an: eine Ebene (ihre Normale), eine ebene Fläche, eine Achse, eine runde Fläche (ihre Achse), eine gerade Kante oder eine Skizzenlinie.
 5. Klicke auf **OK**.
 
-Abbildung 115<!--abb:dialog-silhouette-teilen--> zeigt den Dialog **Silhouette teilen**.
+Abbildung 119<!--abb:dialog-silhouette-teilen--> zeigt den Dialog **Silhouette teilen**.
 
 ![Der Dialog „Silhouette teilen“ mit Fläche und Blickrichtung](bilder/dialog-silhouette-teilen.png)
 
@@ -4813,7 +4956,7 @@ Abbildung 115<!--abb:dialog-silhouette-teilen--> zeigt den Dialog **Silhouette t
 5. Schalte bei Bedarf **Kopieren statt verschieben** ein.
 6. Klicke auf **OK**.
 
-Abbildung 116<!--abb:dialog-verschieben--> zeigt den Dialog **Verschieben/Kopieren** mit der Art **Verschieben**.
+Abbildung 120<!--abb:dialog-verschieben--> zeigt den Dialog **Verschieben/Kopieren** mit der Art **Verschieben**.
 
 ![Der Dialog „Verschieben/Kopieren“ mit X, Y und Z](bilder/dialog-verschieben.png)
 
@@ -4829,7 +4972,7 @@ Abbildung 116<!--abb:dialog-verschieben--> zeigt den Dialog **Verschieben/Kopier
 
 Bei der Art **Verschieben** und bei **Frei** zeigt die Ansicht Griffe an den gewählten Körpern. Sie sitzen im Mittelpunkt des Kastens, der die gewählten Körper umschließt. Dieser Punkt heißt **Drehpunkt**. Die Griffe haben auf dem Bildschirm immer dieselbe Größe.
 
-Abbildung 117<!--abb:verschieben-griffe--> zeigt links die Achsenpfeile (1 bis 3 für X, Y, Z) und rechts die Drehringe (4 bis 6), die nach der Berührung des Drehpunkts erscheinen.
+Abbildung 121<!--abb:verschieben-griffe--> zeigt links die Achsenpfeile (1 bis 3 für X, Y, Z) und rechts die Drehringe (4 bis 6), die nach der Berührung des Drehpunkts erscheinen.
 
 ![Die Griffe am Drehpunkt: Pfeile und Ringe](bilder/verschieben-griffe.png)
 
@@ -4871,7 +5014,7 @@ So kopierst du und fügst ein:
 3. Bewege den Zeiger über die Ansicht an die Stelle, an der die Kopie sitzen soll.
 4. Drücke **Strg + V**. Die Kopie erscheint sofort. Die Statusleiste sagt „Eingefügt · Strg+Z: zurück“.
 
-Abbildung 118<!--abb:einfuegen-ziel--> zeigt einen eingefügten Körper auf der Fläche eines anderen. Die Zahl 1 zeigt die leicht getönte Zielfläche, die Zahl 2 das Ankerkreuz.
+Abbildung 122<!--abb:einfuegen-ziel--> zeigt einen eingefügten Körper auf der Fläche eines anderen. Die Zahl 1 zeigt die leicht getönte Zielfläche, die Zahl 2 das Ankerkreuz.
 
 ![Einfügen auf eine Fläche: Zielfläche und Ankerkreuz](bilder/einfuegen-ziel.png)
 
@@ -4929,7 +5072,7 @@ Die Körper drehen und verschieben sich dabei nur so weit wie nötig.
 5. Schalte bei Bedarf **Richtung** um (siehe Tabelle) und **Kopieren statt verschieben** ein.
 6. Klicke auf **OK**.
 
-Abbildung 119<!--abb:dialog-ausrichten--> zeigt den Dialog **Ausrichten**. Die Zahl 1 gehört zur Fläche **Von**, die Zahl 2 zur Fläche **Nach**.
+Abbildung 123<!--abb:dialog-ausrichten--> zeigt den Dialog **Ausrichten**. Die Zahl 1 gehört zur Fläche **Von**, die Zahl 2 zur Fläche **Nach**.
 
 ![Der Dialog „Ausrichten“ mit Von und Nach](bilder/dialog-ausrichten.png)
 
@@ -4968,7 +5111,7 @@ Bei einem Punkt wird der erste Punkt auf den zweiten verschoben. Die Körper dre
 2. Klicke die **Körper** an, die entfernt werden. Ein Klick auf einen gewählten Körper nimmt ihn wieder heraus.
 3. Klicke auf **OK**.
 
-Abbildung 120<!--abb:dialog-entfernen--> zeigt den Dialog **Entfernen** und im Browser die Zeile des entfernten Körpers.
+Abbildung 124<!--abb:dialog-entfernen--> zeigt den Dialog **Entfernen** und im Browser die Zeile des entfernten Körpers.
 
 ![Der Dialog „Entfernen“ mit einem gewählten Körper](bilder/dialog-entfernen.png)
 
@@ -5000,7 +5143,7 @@ Nach dem Bestätigen sagt die Statusleiste zum Beispiel „„Körper2“ entfer
 3. Eine Rückfrage nennt, was geschieht. Bei einem Körper heißt sie „Körper „Körper2“ löschen?“, bei mehreren „3 Körper löschen?“. Sie hat dieselben Listen wie beim Löschen eines Schritts (siehe Abschnitt 9.11): die Schritte, die darauf aufbauen und mitgelöscht werden, die Körper, die verschwinden, und die Körper, die bleiben und verlieren, was die gelöschten Schritte an ihnen gemacht haben.
 4. Klicke auf **Löschen**. **Abbrechen** hat den Fokus. Enter und Esc brechen also ab.
 
-Abbildung 121<!--abb:loeschen-rueckfrage-koerper--> zeigt die Rückfrage.
+Abbildung 125<!--abb:loeschen-rueckfrage-koerper--> zeigt die Rückfrage.
 
 ![Die Rückfrage beim Löschen eines Körpers](bilder/loeschen-rueckfrage-koerper.png)
 
@@ -5057,7 +5200,7 @@ Sehr selten bringt ein Schritt den Geometriekern so zum Absturz, dass die Engine
 
 1. **Die Engine startet neu.** Das Fenster **Engine wird neu gestartet** nennt den Schritt: „Die Engine ist beim Berechnen des Schritts „Abrunden1“ abgestürzt.“ Ist der Absturz beim Darstellen eines Körpers passiert, steht dort „Die Engine ist beim Darstellen des Körpers „Körper2“ abgestürzt, den der Schritt „Abrunden1“ erzeugt hat.“ Darunter steht, was jetzt geschieht: „Sie startet von selbst neu. Der Schritt „Abrunden1“ wird dann nicht noch einmal berechnet und erscheint als fehlgeschlagen; alles andere wird wie gewohnt aufgebaut. Ändere seine Werte oder unterdrücke ihn; geänderte Werte werden wieder berechnet.“ Du musst nichts tun.
 
-Abbildung 122<!--abb:engine-neustart-absturz--> zeigt das Fenster mit dem Schritt, der abgestürzt ist.
+Abbildung 126<!--abb:engine-neustart-absturz--> zeigt das Fenster mit dem Schritt, der abgestürzt ist.
 
 ![Das Fenster „Engine wird neu gestartet“ nach einem Absturz](bilder/engine-neustart-absturz.png)
 
@@ -5091,7 +5234,7 @@ Das Einfügen ist ein Schritt der Zeitleiste. Du kannst ihn später ändern, unt
 4. Prüfe im Fenster **Netz einfügen** die Angaben (siehe unten). Das Netz erscheint schon als Vorschau in der Ansicht.
 5. Bestätige mit **OK**. Mit **Abbrechen** oder Esc bleibt das Dokument unverändert.
 
-Der Knopf ist nur im installierten Programm benutzbar. Sonst steht dort: „Dateien lassen sich nur im installierten Programm einfügen.“ Abbildung 123<!--abb:netz-dialog--> zeigt das Fenster mit einer Datei und die Vorschau in der Ansicht.
+Der Knopf ist nur im installierten Programm benutzbar. Sonst steht dort: „Dateien lassen sich nur im installierten Programm einfügen.“ Abbildung 127<!--abb:netz-dialog--> zeigt das Fenster mit einer Datei und die Vorschau in der Ansicht.
 
 ![Das Fenster „Netz einfügen“ mit Datei, Inhalt, Einheit, Größe und Versatz](bilder/netz-dialog.png)
 
@@ -5107,7 +5250,7 @@ Der Knopf ist nur im installierten Programm benutzbar. Sonst steht dort: „Date
 
 Das Netz lässt sich beim Einfügen nicht drehen.
 
-Der Schritt heißt voreingestellt „Netz1“, „Netz2“ und so weiter; der Körper bekommt den nächsten freien Körpernamen („Körper1“). Im Browser steht am Körper eine Marke **Netzkörper**. Abbildung 124<!--abb:netz-koerper--> zeigt zwei Netzkörper in der Ansicht und im Browser.
+Der Schritt heißt voreingestellt „Netz1“, „Netz2“ und so weiter; der Körper bekommt den nächsten freien Körpernamen („Körper1“). Im Browser steht am Körper eine Marke **Netzkörper**. Abbildung 128<!--abb:netz-koerper--> zeigt zwei Netzkörper in der Ansicht und im Browser.
 
 ![Zwei Netzkörper in der Ansicht; im Browser trägt jeder die Marke „Netzkörper“](bilder/netz-koerper.png)
 
@@ -5217,7 +5360,7 @@ Die Zoomrichtung des Mausrads betrifft das Touchpad nicht. Zusammenziehen und Sp
 
 ## 10.3 Die Ansichtsleiste unten
 
-Die **Ansichtsleiste** liegt unten in der Mitte der Ansicht. Abbildung 125<!--abb:ansicht-leiste--> zeigt sie. Die Nummern im Bild entsprechen der Tabelle.
+Die **Ansichtsleiste** liegt unten in der Mitte der Ansicht. Abbildung 129<!--abb:ansicht-leiste--> zeigt sie. Die Nummern im Bild entsprechen der Tabelle.
 
 ![Die Ansichtsleiste unten in der Ansicht](bilder/ansicht-leiste.png)
 
@@ -5272,7 +5415,7 @@ Die **Hochachse** ist die Achse Z. Sie zeigt im Modell nach oben.
 
 **So wechselst du die Art:**
 
-1. Klicke in der Ansichtsleiste auf den kleinen Pfeil neben **Drehen**. Das Menü „Drehen“ öffnet sich. Abbildung 126<!--abb:ansicht-menues--> zeigt es links.
+1. Klicke in der Ansichtsleiste auf den kleinen Pfeil neben **Drehen**. Das Menü „Drehen“ öffnet sich. Abbildung 130<!--abb:ansicht-menues--> zeigt es links.
 2. Wähle **Frei drehen** oder **Drehen mit fester Hochachse**. Der Haken zeigt die aktuelle Art.
 
 Das Symbol auf dem Knopf **Drehen** zeigt, welche Art gerade gilt. Wechselst du zur festen Hochachse, richtet HalfCube eine schiefe Ansicht wieder auf.
@@ -5290,7 +5433,7 @@ Bei **Ein** kreist das Drehen um die Stelle des Körpers, auf die du beim Anfass
 
 ## 10.5 Der Achsen-Navigator und die Gegenseite
 
-Der **Achsen-Navigator** sitzt oben rechts in jeder Ansicht. Er zeigt dir, wie die Ansicht gerade liegt. Du richtest die Ansicht mit ihm auf eine Seite des Teils aus. Abbildung 127<!--abb:ansicht-navigator--> zeigt ihn.
+Der **Achsen-Navigator** sitzt oben rechts in jeder Ansicht. Er zeigt dir, wie die Ansicht gerade liegt. Du richtest die Ansicht mit ihm auf eine Seite des Teils aus. Abbildung 131<!--abb:ansicht-navigator--> zeigt ihn.
 
 ![Der Achsen-Navigator: gefüllte Scheiben mit Buchstaben, hohle Ringe für die Gegenseite](bilder/ansicht-navigator.png)
 
@@ -5332,7 +5475,7 @@ In der Ansicht von oben oder unten drehen die gebogenen Pfeile das Bild auf dem 
 
 Der Knopf **Gegenseite** steht direkt unter dem Knopf **Startansicht**, links neben dem Achsen-Navigator. Sein Symbol zeigt zwei Dreiecke, die an einer senkrechten Linie gespiegelt sind. Bei mehreren Ansichten hat jede Ansicht ihren eigenen Knopf.
 
-Abbildung 128<!--abb:ansicht-navigator-gegenseite--> zeigt ihn. Die Nummern im Bild: 1 Startansicht, 2 Gegenseite, 3 Achsen-Navigator.
+Abbildung 132<!--abb:ansicht-navigator-gegenseite--> zeigt ihn. Die Nummern im Bild: 1 Startansicht, 2 Gegenseite, 3 Achsen-Navigator.
 
 ![Der Knopf „Gegenseite“ unter der Startansicht, links vom Achsen-Navigator](bilder/ansicht-navigator-gegenseite.png)
 
@@ -5365,13 +5508,13 @@ Wie die Ansicht „Oben“ auf dem Bildschirm liegt, hängt davon ab, woher du k
 
 **Gegenseite** behält, was im Bild oben liegt. Nur rechts und links im Bild tauschen die Seiten. So sieht es aus, wenn du ein Blatt Papier um seine senkrechte Kante umdrehst. Die Standardansicht „Unten“ hält das Bild anders herum: Rechts im Bild liegt dasselbe wie in der Ansicht „Oben“ davor, dafür liegt oben im Bild die andere Seite. Beide Bilder sind gegeneinander um 180° gedreht. Nimm den Weg, der für deine Arbeit besser passt.
 
-Abbildung 129<!--abb:ansicht-gegenseite-vorher-nachher--> zeigt es aus der Ansicht „Vorne“ kommend: links die Ansicht „Oben“, rechts das Bild nach einem Klick auf **Gegenseite**. Hinten bleibt oben, Rechts liegt jetzt links. Der Zapfen sitzt auf der Oberseite und ist von unten nicht zu sehen.
+Abbildung 133<!--abb:ansicht-gegenseite-vorher-nachher--> zeigt es aus der Ansicht „Vorne“ kommend: links die Ansicht „Oben“, rechts das Bild nach einem Klick auf **Gegenseite**. Hinten bleibt oben, Rechts liegt jetzt links. Der Zapfen sitzt auf der Oberseite und ist von unten nicht zu sehen.
 
 ![Dasselbe Teil von oben (links) und nach einem Klick auf „Gegenseite“ (rechts)](bilder/ansicht-gegenseite-vorher-nachher.png)
 
 **Gekoppelte Ansichten:** In einer gekoppelten Ansicht (siehe Abschnitt 11.1) bleibt die Blickrichtung fest. Der Knopf **Gegenseite** ist dort abgeblendet und bewirkt nichts. Der Hinweistext nennt den Grund: „Gegenseite. Blickrichtung ist festgehalten. Oben, Vorne und Rechts sind gekoppelt. Zum Drehen die Kopplung ausschalten.“ Der Knopf **Startansicht** fehlt in einer gekoppelten Ansicht, **Gegenseite** steht dann allein an seinem Platz.
 
-Abbildung 130<!--abb:mehrfach-gekoppelt-gegenseite--> zeigt eine gekoppelte Ansicht. Die Nummern im Bild: 1 „gekoppelt“ in der Kopfzeile, 2 der Navigator mit Schloss, 3 der abgeblendete Knopf **Gegenseite** mit seinem Hinweistext.
+Abbildung 134<!--abb:mehrfach-gekoppelt-gegenseite--> zeigt eine gekoppelte Ansicht. Die Nummern im Bild: 1 „gekoppelt“ in der Kopfzeile, 2 der Navigator mit Schloss, 3 der abgeblendete Knopf **Gegenseite** mit seinem Hinweistext.
 
 ![In einer gekoppelten Ansicht ist „Gegenseite“ abgeblendet und der Hinweistext nennt den Grund](bilder/mehrfach-gekoppelt-gegenseite.png)
 
@@ -5390,7 +5533,7 @@ Die Ansicht dreht sich zur Startansicht und passt alles ein. Bei mehreren Ansich
 **So legst du eine eigene Startansicht fest:**
 
 1. Drehe die Ansicht, bis du das Teil so siehst, wie du es als Ausgang haben willst.
-2. Klicke mit der rechten Maustaste auf den Knopf **Startansicht**. Du kannst auch auf den kleinen Pfeil rechts daneben klicken. Das Menü „Startansicht“ öffnet sich. Abbildung 126<!--abb:ansicht-menues--> zeigt es rechts.
+2. Klicke mit der rechten Maustaste auf den Knopf **Startansicht**. Du kannst auch auf den kleinen Pfeil rechts daneben klicken. Das Menü „Startansicht“ öffnet sich. Abbildung 130<!--abb:ansicht-menues--> zeigt es rechts.
 3. Wähle **Aktuelle Ansicht als Startansicht festlegen**.
 
 HalfCube merkt sich nur die **Blickrichtung**, nicht den Zoom. Die Startansicht gehört zum Dokument. Sie gilt für alle Ansichten und wird mit der Datei gespeichert. Das Festlegen ist ein Schritt, den du mit **Rückgängig** zurücknehmen kannst. Beim Öffnen einer Datei und bei **Neu** zeigt HalfCube das Teil aus der Startansicht.
@@ -5413,13 +5556,13 @@ Mit der **Darstellung** bestimmst du, wie HalfCube dein Teil zeichnet. Drei Ding
 - das **Raster**: ein Linienraster als Orientierung (siehe Abschnitt 10.9),
 - die **Projektion**: wie Tiefe wirkt, perspektivisch oder orthografisch (siehe Abschnitt 10.10).
 
-Du stellst sie in der Ansichtsleiste um. Darstellungsart und Projektion liegen im Menü **Darstellung** (Nr. 6 in Abbildung 125<!--abb:ansicht-leiste-->), das Raster hat einen eigenen Knopf (Nr. 7). Ihre Wahl gilt nur für das offene Fenster. Womit ein **neues** Fenster beginnt, legst du auf dem Reiter **3D-Ansicht** der Einstellungen fest (siehe Abschnitt 15.9).
+Du stellst sie in der Ansichtsleiste um. Darstellungsart und Projektion liegen im Menü **Darstellung** (Nr. 6 in Abbildung 129<!--abb:ansicht-leiste-->), das Raster hat einen eigenen Knopf (Nr. 7). Ihre Wahl gilt nur für das offene Fenster. Womit ein **neues** Fenster beginnt, legst du auf dem Reiter **3D-Ansicht** der Einstellungen fest (siehe Abschnitt 15.9).
 
 Bei mehreren Ansichten (siehe Kapitel 11) gelten Darstellungsart und Raster für alle Ansichten gemeinsam. Die Projektion gehört zu jeder Ansicht einzeln.
 
 ## 10.8 Darstellungsarten
 
-Es gibt sechs Darstellungsarten. Abbildung 131<!--abb:ansicht-darstellungsarten--> zeigt dasselbe Teil in allen sechs.
+Es gibt sechs Darstellungsarten. Abbildung 135<!--abb:ansicht-darstellungsarten--> zeigt dasselbe Teil in allen sechs.
 
 ![Die sechs Darstellungsarten desselben Teils](bilder/ansicht-darstellungsarten.png)
 
@@ -5436,7 +5579,7 @@ Zu den Kanten zählen auch die Umrisse gewölbter Flächen.
 
 **So wählst du eine Darstellungsart:**
 
-1. Klicke in der Ansichtsleiste auf den Knopf **Darstellung**. Das Menü öffnet sich. Abbildung 126<!--abb:ansicht-menues--> zeigt es in der Mitte.
+1. Klicke in der Ansichtsleiste auf den Knopf **Darstellung**. Das Menü öffnet sich. Abbildung 130<!--abb:ansicht-menues--> zeigt es in der Mitte.
 2. Wähle unter **Darstellung** eine der sechs Möglichkeiten. Der Haken zeigt die aktuelle.
 
 Das Symbol auf dem Knopf zeigt die gewählte Art. Der Hinweistext nennt Art und Projektion, zum Beispiel „Darstellung · Schattiert mit sichtbaren Kanten, Perspektivisch“.
@@ -5458,7 +5601,7 @@ Ganz unten im Menü steht der Eintrag **Alle undurchsichtig**. Er gehört nicht 
 2. Die Ansicht zeigt alle Körper durchsichtig, solange du die Taste hältst.
 3. Lass die Taste los. Die Ansicht sieht wieder so aus wie vorher.
 
-Abbildung 132<!--abb:ansicht-durchsicht--> zeigt dasselbe Teil normal und bei gehaltener Taste.
+Abbildung 136<!--abb:ansicht-durchsicht--> zeigt dasselbe Teil normal und bei gehaltener Taste.
 
 ![Dasselbe Teil normal (links) und bei gehaltener rechter Alt-Taste (rechts)](bilder/ansicht-durchsicht.png)
 
@@ -5512,7 +5655,7 @@ Die **Projektion** bestimmt, wie HalfCube Tiefe zeichnet:
 
 **So wechselst du die Projektion:**
 
-1. Klicke in der Ansichtsleiste auf **Darstellung**. Das Menü öffnet sich (Abbildung 126<!--abb:ansicht-menues--> in der Mitte).
+1. Klicke in der Ansichtsleiste auf **Darstellung**. Das Menü öffnet sich (Abbildung 130<!--abb:ansicht-menues--> in der Mitte).
 2. Wähle unter **Projektion** die Möglichkeit **Perspektivisch** oder **Orthografisch**.
 
 Beim Wechsel bleibt die Größe des Teils auf dem Bildschirm erhalten.
@@ -5541,7 +5684,7 @@ Der Ursprung dient auch dazu, eine Skizze anzulegen: Du klickst eine Ebene in de
 2. Klicke auf das **Auge** am rechten Rand der Zeile. Das Auge der Zeile **Ursprung** blendet den ganzen Ursprung aus. Das Auge einer Ebene oder Achse blendet nur sie aus.
 3. Klicke noch einmal auf das Auge, um wieder einzublenden.
 
-Abbildung 133<!--abb:ansicht-ursprung--> zeigt den Ursprung mit dem geöffneten Eintrag im Browser.
+Abbildung 137<!--abb:ansicht-ursprung--> zeigt den Ursprung mit dem geöffneten Eintrag im Browser.
 
 ![Der Ursprung: Punkt, drei Ebenen und drei Achsen, einzeln ausblendbar](bilder/ansicht-ursprung.png)
 
@@ -5564,7 +5707,7 @@ Was du ausgeblendet hast, gehört zum Dokument. Es wird mit der Datei gespeicher
 
 Das **Ringmenü** legt die wichtigsten Werkzeuge im Kreis um den Mauszeiger. Du öffnest es mit der rechten Maustaste, mitten in der Ansicht, ohne in die Werkzeugleiste zu fahren.
 
-**Öffnen:** Halte die rechte Maustaste gedrückt, etwa eine Drittelsekunde lang, und lass sie dann noch gedrückt. Der Ring erscheint um die Stelle, an der du gedrückt hast (siehe Abbildung 134<!--abb:ansicht-ringmenue-->).
+**Öffnen:** Halte die rechte Maustaste gedrückt, etwa eine Drittelsekunde lang, und lass sie dann noch gedrückt. Der Ring erscheint um die Stelle, an der du gedrückt hast (siehe Abbildung 138<!--abb:ansicht-ringmenue-->).
 
 ![Das Ringmenü: sechs Werkzeuge im Ring (1), „Letzte Aktion wiederholen“ in der Mitte (2), die Liste zum Körper darunter (3)](bilder/ansicht-ringmenue.png)
 
@@ -5609,7 +5752,7 @@ Die Taste S öffnet die Liste nicht, solange du in ein Feld tippst, ein Dialog o
 
 ![Die Befehlssuche mit dem Text „ma“: die Eingabezeile (1), ein Eintrag mit Symbol, Name, Ort, Taste und, grau, dem Grund (2), der Name einer Gruppe (3)](bilder/ansicht-befehlssuche.png)
 
-**Suchen:** Tippe den Anfang eines Worts, zum Beispiel „abr“ für **Abrunden**. Mehrere Wörter findest du in beliebiger Reihenfolge: „mat phys“ findet **Physisches Material**. Groß- und Kleinschreibung und Akzente zählen nicht. Gesucht wird nur im Namen in der Sprache der Oberfläche, nur am Anfang eines Worts. Der Teil, der zum Text passt, ist im Namen fett und unterstrichen (siehe Abbildung 135<!--abb:ansicht-befehlssuche-->).
+**Suchen:** Tippe den Anfang eines Worts, zum Beispiel „abr“ für **Abrunden**. Mehrere Wörter findest du in beliebiger Reihenfolge: „mat phys“ findet **Physisches Material**. Groß- und Kleinschreibung und Akzente zählen nicht. Gesucht wird nur im Namen in der Sprache der Oberfläche, nur am Anfang eines Worts. Der Teil, der zum Text passt, ist im Namen fett und unterstrichen (siehe Abbildung 139<!--abb:ansicht-befehlssuche-->).
 
 Jeder Eintrag zeigt ein Symbol, den Namen, in kleiner Schrift den **Ort** und rechts die **Taste**, wenn er eine hat. Der Ort sagt, wo du den Befehl sonst findest, zum Beispiel „Körper › Ändern“, „Skizze › Erstellen“, „Datei“ oder „Einstellungen › Navigation“. Die Liste hat drei Gruppen in dieser Reihenfolge:
 
@@ -5640,8 +5783,8 @@ Die Aufteilung ist ein Hilfsmittel für die Arbeit. Sie gehört nicht zum Dokume
 
 ### Die Aufteilung wählen
 
-1. Klicke am rechten Ende der Ansichtsleiste auf den Knopf **Aufteilung** (Nr. 11 in Abbildung 125<!--abb:ansicht-leiste-->). Sein Symbol zeigt die aktuelle Aufteilung.
-2. Die Liste **Aufteilung** öffnet sich. Abbildung 136<!--abb:mehrfach-aufteilung--> zeigt sie.
+1. Klicke am rechten Ende der Ansichtsleiste auf den Knopf **Aufteilung** (Nr. 11 in Abbildung 129<!--abb:ansicht-leiste-->). Sein Symbol zeigt die aktuelle Aufteilung.
+2. Die Liste **Aufteilung** öffnet sich. Abbildung 140<!--abb:mehrfach-aufteilung--> zeigt sie.
 3. Wähle eine der fünf Aufteilungen. Der Haken zeigt die aktuelle.
 
 ![Die Aufteilung der Ansicht wählen](bilder/mehrfach-aufteilung.png)
@@ -5662,7 +5805,7 @@ Im Symbol des Knopfes ist die **aktive Ansicht** ausgefüllt. Solange du eine An
 
 ### Die Kopfzeile jeder Ansicht
 
-Sobald es mehr als eine Ansicht gibt, hat jede Ansicht oben eine **Kopfzeile**. Abbildung 137<!--abb:mehrfach-vier--> zeigt vier Ansichten. Die Nummern im Bild gehören zu dieser Aufzählung:
+Sobald es mehr als eine Ansicht gibt, hat jede Ansicht oben eine **Kopfzeile**. Abbildung 141<!--abb:mehrfach-vier--> zeigt vier Ansichten. Die Nummern im Bild gehören zu dieser Aufzählung:
 
 1. **Der Name** der Ansicht steht in der Kopfzeile und ist zugleich ein Menü. Darunter steht, ob die Ansicht perspektivisch oder orthografisch ist.
 2. **„gekoppelt“** mit einem Kettenglied erscheint, wenn die Ansicht gekoppelt ist (siehe unten).
@@ -5741,7 +5884,7 @@ Eine gespeicherte Ansicht merkt sich:
 
 Sie merkt sich **nicht** die Darstellungsart und nicht das Raster.
 
-Gespeicherte Ansichten gehören zum Dokument. Sie stehen in der Datei, und du findest sie im **Browser** unter **Ansichten**. Abbildung 138<!--abb:mehrfach-gespeichert--> zeigt den Eintrag mit drei Ansichten.
+Gespeicherte Ansichten gehören zum Dokument. Sie stehen in der Datei, und du findest sie im **Browser** unter **Ansichten**. Abbildung 142<!--abb:mehrfach-gespeichert--> zeigt den Eintrag mit drei Ansichten.
 
 ![Gespeicherte Ansichten im Browser: Die Tastenkappe zeigt die Taste](bilder/mehrfach-gespeichert.png)
 
@@ -5881,13 +6024,13 @@ Mit einem Klick wählst du ein Ding. Willst du viele auf einmal, ziehst du mit d
 **So wechselst du die Art**
 
 - Klicke auf den Knopf **Auswahlart**. Jeder Klick springt zur nächsten Art: Fenster, Freihand, Malen, wieder Fenster. Die Taste **W** macht dasselbe.
-- Oder klicke auf den kleinen Pfeil daneben („Auswahlart wählen“). Das Menü zeigt die drei Arten mit einer Erklärung (siehe Abbildung 139<!--abb:auswahl-menues-->, links).
+- Oder klicke auf den kleinen Pfeil daneben („Auswahlart wählen“). Das Menü zeigt die drei Arten mit einer Erklärung (siehe Abbildung 143<!--abb:auswahl-menues-->, links).
 
 ![Die Menüs für Auswahlart und Auswahlfilter](bilder/auswahl-menues.png)
 
 **Was du beim Ziehen siehst**
 
-Abbildung 140<!--abb:auswahl-arten--> zeigt die Arten mitten im Ziehen.
+Abbildung 144<!--abb:auswahl-arten--> zeigt die Arten mitten im Ziehen.
 
 ![Die Auswahlarten beim Ziehen: Fenster (zwei Richtungen), Freihand und Malen](bilder/auswahl-arten.png)
 
@@ -5926,7 +6069,7 @@ Standard: **alle fünf sind an.**
 
 **So änderst du den Filter**
 
-1. Klicke auf den Knopf **Auswahlfilter**, oder drücke **Umschalt + F**. Ein Menü mit der Überschrift „Auswählbar“ öffnet sich (siehe Abbildung 139<!--abb:auswahl-menues-->, rechts).
+1. Klicke auf den Knopf **Auswahlfilter**, oder drücke **Umschalt + F**. Ein Menü mit der Überschrift „Auswählbar“ öffnet sich (siehe Abbildung 143<!--abb:auswahl-menues-->, rechts).
 2. Setze oder entferne den Haken vor einem Filter.
 3. Mit **Alle Filter einschalten** stellst du den Ausgangszustand wieder her.
 
@@ -5943,7 +6086,7 @@ Der Knopf **Auswahlfilter** zeigt im Hinweistext, welche Arten an sind: „Auswa
 
 Ein **Bereich** ist eine geschlossene Fläche in einer Skizze, zum Beispiel das Innere eines Kreises. Du wählst ihn, um ihn zu extrudieren (siehe Abschnitt 9.1) oder um eine neue Skizze auf seiner Ebene zu beginnen (siehe Abschnitt 8.2).
 
-1. Zeige mit der Maus in den Bereich. Er wird hervorgehoben. Eine dauerhafte Füllung gibt es nicht. Abbildung 141<!--abb:auswahl-bereich--> zeigt den Bereich unter dem Zeiger.
+1. Zeige mit der Maus in den Bereich. Er wird hervorgehoben. Eine dauerhafte Füllung gibt es nicht. Abbildung 145<!--abb:auswahl-bereich--> zeigt den Bereich unter dem Zeiger.
 2. Klicke. Der Bereich ist ausgewählt und bleibt hervorgehoben.
 
 ![Ein Bereich einer Skizze wird unter dem Zeiger hervorgehoben](bilder/auswahl-bereich.png)
@@ -5985,7 +6128,7 @@ Die **Durchsicht auf Tastendruck** (rechte Alt-Taste, siehe Abschnitt 10.8) änd
 
 ## 12.6 Verdeckte Treffer durchblättern
 
-Ist **Durch auswählen** an, zeigt ein Schild neben dem Zeiger, was unter ihm liegt (siehe Abbildung 142<!--abb:auswahl-treffer-->). Es hat diese Teile:
+Ist **Durch auswählen** an, zeigt ein Schild neben dem Zeiger, was unter ihm liegt (siehe Abbildung 146<!--abb:auswahl-treffer-->). Es hat diese Teile:
 
 - den Titel, zum Beispiel „Treffer 2 von 3“,
 - darunter den Namen des Treffers, zum Beispiel „Fläche · Körper1 · verdeckt“,
@@ -6040,7 +6183,7 @@ Die **Krümmung** sagt, wie stark sich eine Kurve oder Fläche an einer Stelle b
 2. Klicke in der Gruppe **Prüfen** auf den Knopf **Analyse**. Ein Menü öffnet sich. Du kannst auch im Browser am Eintrag **Analysen** auf das **Plus** klicken. Es öffnet dasselbe Menü.
 3. Wähle eine Analyse. Unter jedem Namen steht eine kurze Erklärung. Das Menü ordnet die Analysen unter drei Überschriften: **Flächen** (Zebra, Krümmungskarte, Umgebungskarte, Formschräge, Mindestradius, Zugänglichkeit), **Körper** (Schnitt, Überlappung finden, Schwerpunkt, Netzflächengruppen) und **Kurven** (Krümmungskamm, Isokurven). Ist das Fenster zu niedrig, steht das Menü in zwei Spalten.
 
-Abbildung 143<!--abb:analyse-menue--> zeigt das Menü mit seinen drei Gruppen.
+Abbildung 147<!--abb:analyse-menue--> zeigt das Menü mit seinen drei Gruppen.
 
 ![Das Menü „Analyse“ mit den Gruppen Flächen, Körper und Kurven](bilder/analyse-menue.png)
 
@@ -6059,7 +6202,7 @@ Im **Browser** steht der Eintrag **Analysen** mit der Zahl der Analysen. Darunte
 
 Eine **Komponente** ist ein Teil des Dokuments mit eigenen Skizzen und Körpern. Hast du nur ein einzelnes Teil, gibt es eine Komponente. Sie heißt voreingestellt „Teil“.
 
-Klicke auf eine Zeile, um die Analyse zu wählen. Darunter erscheint das Feld **Eigenschaften** mit den Einstellungen der Analyse. Abbildung 144<!--abb:analyse-eigenschaften--> zeigt es. Die Nummern gehören zu dieser Aufzählung:
+Klicke auf eine Zeile, um die Analyse zu wählen. Darunter erscheint das Feld **Eigenschaften** mit den Einstellungen der Analyse. Abbildung 148<!--abb:analyse-eigenschaften--> zeigt es. Die Nummern gehören zu dieser Aufzählung:
 
 1. Der **Eintrag** der Analyse mit dem Auge.
 2. Das Feld **Eigenschaften**. Oben steht das Symbol, der Name und das Wort „Eigenschaften“ (oder „ausgeblendet“).
@@ -6096,7 +6239,7 @@ Die Analysen verhalten sich auf drei Arten:
 - **Ein Körper des Ziels wird gerade nicht berechnet.** Sein Schritt ist unterdrückt, liegt hinter der Zurückroll-Marke oder ist fehlgeschlagen (siehe Abschnitte 9.11 und 9.12). Dann hat der Körper keine Fläche und keine Kante, auf die die Analyse wirken könnte. Der Hinweis in den Eigenschaften nennt den Fall, zum Beispiel „Der Körper „Körper1“ ist gerade nicht berechnet: Sein Schritt „Extrusion1“ ist unterdrückt.“ Bei mehreren Körpern steht dort zum Beispiel „2 Körper sind gerade nicht berechnet: Ihre Schritte sind unterdrückt.“ Entsprechend heißt es „… liegen hinter der Zurückroll-Marke.“ oder „… sind fehlgeschlagen.“ Sind die Gründe verschieden, lautet der Hinweis „2 Körper sind gerade nicht berechnet (Schritt unterdrückt, zurückgerollt oder fehlgeschlagen).“ Das gilt auch für einen Krümmungskamm an den Kanten eines solchen Körpers. Wird der Körper wieder berechnet, zeigt die Analyse ihn wieder.
 - **Die Berechnung ist fehlgeschlagen.** In der Zeile steht ein Warnzeichen. Der Hinweis nennt den Fehlercode und die Meldung der Engine. Die **Engine** ist der Teil von HalfCube, der das Teil berechnet.
 
-Abbildung 145<!--abb:analyse-nicht-berechnet--> zeigt den Hinweis in den Eigenschaften einer Zebra-Analyse, deren Körper nicht berechnet wird.
+Abbildung 149<!--abb:analyse-nicht-berechnet--> zeigt den Hinweis in den Eigenschaften einer Zebra-Analyse, deren Körper nicht berechnet wird.
 
 ![Die Eigenschaften einer Analyse nennen, warum nichts gezeichnet wird](bilder/analyse-nicht-berechnet.png)
 
@@ -6105,7 +6248,7 @@ Abbildung 145<!--abb:analyse-nicht-berechnet--> zeigt den Hinweis in den Eigensc
 
 ## 13.2 Zebra
 
-Das **Zebra** legt Streifen über dein Teil, als spiegele sich darin eine gestreifte Umgebung. Du siehst, wie glatt Flächen ineinander übergehen. Abbildung 146<!--abb:analyse-zebra--> zeigt ein Beispiel.
+Das **Zebra** legt Streifen über dein Teil, als spiegele sich darin eine gestreifte Umgebung. Du siehst, wie glatt Flächen ineinander übergehen. Abbildung 150<!--abb:analyse-zebra--> zeigt ein Beispiel.
 
 ![Zebra: Die Streifen zeigen, wie glatt die Flächen ineinander übergehen](bilder/analyse-zebra.png)
 
@@ -6140,7 +6283,7 @@ Alle Eigenschaften gelten sofort. Du siehst sie am Zebra, während du sie änder
 
 ## 13.3 Krümmungskarte
 
-Die **Krümmungskarte** färbt die Flächen nach ihrer Krümmung. So erkennst du auf einen Blick, wo eine Fläche nach außen oder nach innen gewölbt ist und wo sie eben bleibt. Abbildung 147<!--abb:analyse-kruemmungskarte--> zeigt ein Beispiel mit der Farbleiste.
+Die **Krümmungskarte** färbt die Flächen nach ihrer Krümmung. So erkennst du auf einen Blick, wo eine Fläche nach außen oder nach innen gewölbt ist und wo sie eben bleibt. Abbildung 151<!--abb:analyse-kruemmungskarte--> zeigt ein Beispiel mit der Farbleiste.
 
 ![Krümmungskarte mit Farbleiste](bilder/analyse-kruemmungskarte.png)
 
@@ -6198,7 +6341,7 @@ Wechselst du die **Art**, achtet HalfCube auf den Bereich:
 
 ## 13.4 Krümmungskamm
 
-Der **Krümmungskamm** legt **Zähne** an Kanten und Skizzenkurven. Die Länge eines Zahns folgt der Krümmung an dieser Stelle: Wo sich die Kurve stark biegt, ist der Zahn lang. Wo sie gerade ist, gibt es keinen Zahn. Abbildung 148<!--abb:analyse-kamm--> zeigt den Kamm an der runden Kante eines Zapfens.
+Der **Krümmungskamm** legt **Zähne** an Kanten und Skizzenkurven. Die Länge eines Zahns folgt der Krümmung an dieser Stelle: Wo sich die Kurve stark biegt, ist der Zahn lang. Wo sie gerade ist, gibt es keinen Zahn. Abbildung 152<!--abb:analyse-kamm--> zeigt den Kamm an der runden Kante eines Zapfens.
 
 ![Krümmungskamm an der Kante des Zapfens](bilder/analyse-kamm.png)
 
@@ -6257,7 +6400,7 @@ Das erste Ding zeigt seine Werte schon, bevor du ein zweites wählst. Du musst a
 | **Skizzenkreis**, **Skizzenbogen** | Radius, Durchmesser, Umfang oder Bogenlänge, Mittelpunkt |
 | **Ebene**, **Gerade** | Normale oder Richtung |
 
-Die **Masse** steht nur bei einem ganzen Körper. Sie ist Volumen mal Dichte des Materials, in der Masseneinheit des Dokuments (siehe Abschnitt 14.6). Hat der Körper kein Material, steht „–“, und der Hinweis lautet „Kein Material zugewiesen“. HalfCube nimmt nie eine Dichte an. Abbildung 149<!--abb:messen-masse--> zeigt die Karte für eine Platte aus Aluminium.
+Die **Masse** steht nur bei einem ganzen Körper. Sie ist Volumen mal Dichte des Materials, in der Masseneinheit des Dokuments (siehe Abschnitt 14.6). Hat der Körper kein Material, steht „–“, und der Hinweis lautet „Kein Material zugewiesen“. HalfCube nimmt nie eine Dichte an. Abbildung 153<!--abb:messen-masse--> zeigt die Karte für eine Platte aus Aluminium.
 
 ![Messen eines ganzen Körpers: Volumen, Masse und Oberfläche](bilder/messen-masse.png)
 
@@ -6289,7 +6432,7 @@ Wie das Werkzeug sein Ergebnis zeigt, stellst du in den Einstellungen ein, auf d
 | **Maßlinie** | Ein schmaler Streifen über der Navigationsleiste. Er zeigt dieselben Angaben in einer Zeile. Er erscheint erst, wenn du etwas gewählt hast. |
 | **Karte mit Leitlinie** | Eine Karte neben der gemessenen Stelle, mit einer Linie dorthin. Sie erscheint erst nach dem ersten Klick und sucht sich freien Platz in der Ansicht. |
 
-Die drei Abbildungen zeigen dieselben zwei Wahlen, eine Fläche des Pfostens und eine Fläche des Würfels, 40 mm voneinander entfernt. Abbildung 150<!--abb:messen-lineal--> zeigt das Maßband, Abbildung 151<!--abb:messen-bemassung--> die Maßlinie und Abbildung 152<!--abb:messen-karte--> die Karte.
+Die drei Abbildungen zeigen dieselben zwei Wahlen, eine Fläche des Pfostens und eine Fläche des Würfels, 40 mm voneinander entfernt. Abbildung 154<!--abb:messen-lineal--> zeigt das Maßband, Abbildung 155<!--abb:messen-bemassung--> die Maßlinie und Abbildung 156<!--abb:messen-karte--> die Karte.
 
 ![Messen in der Darstellung „Maßband“: Palette oben rechts mit zwei Wahlen](bilder/messen-lineal.png)
 
@@ -6330,23 +6473,31 @@ Die Analyse **Schnitt** schneidet die **Ansicht** an einer Ebene auf und blendet
 | **Andere Seite ausblenden** | Ein · Aus (Kästchen) | Aus | Welche Seite verschwindet. Das Kästchen vertauscht die beiden Seiten. |
 | **Schnittflächen schließen** | Ein · Aus (Kästchen) | Ein | Ob die Schnittflächen als geschlossene Flächen gezeichnet werden. Aus: Du siehst in den Körper hinein. |
 
-**Die Schnittebene verschieben:** Ist der Schnitt gewählt, zeichnet HalfCube die Ebene als Rahmen mit einem **Pfeil** in der Ansicht. Daneben steht ein Feld mit dem Abstand.
+**Die Schnittebene verschieben:** Ist der Schnitt gewählt, zeichnet HalfCube die Ebene als Rahmen mit **zwei Pfeilen** in der Ansicht. Beide gehen von der Mitte des Rahmens aus und verschieben dieselbe Ebene, jeder in seine Richtung:
 
-1. Ziehe am Pfeil. Die Ansicht schneidet mit. Das Feld zeigt den Wert.
+- Der **volle Pfeil** zeigt zur Seite, die du siehst. Ziehst du in diese Richtung, geht die Ebene weiter ins Material, und es wird mehr weggeschnitten.
+- Der **hohle Pfeil** zeigt zur ausgeblendeten Seite. Er hat eine durchgehende Umrandung und innen eine gestrichelte Linie. Ziehst du in diese Richtung, geht die Ebene ins Leere hinaus, und es wird mehr gezeigt.
+
+Die Form sagt dir, was der Pfeil tut, nicht die Farbe. Schaltest du **Andere Seite ausblenden** um, tauschen die beiden Pfeile ihre Form.
+
+Das Feld mit dem Abstand steht nur, solange du einen Pfeil benutzt: Es erscheint an der Spitze des Pfeils, auf dem der Zeiger steht, und bleibt beim Ziehen und Tippen. Der Pfeil, den du benutzt, ist kräftiger, der andere blasser. Ohne Zeiger auf einem Pfeil siehst du den Abstand in den Eigenschaften.
+
+1. Ziehe an einem Pfeil. Die Ansicht schneidet mit. Das Feld zeigt den Wert.
 2. Lass die Maustaste los. Jetzt speichert HalfCube den Abstand als **einen** Schritt zum Rückgängigmachen.
-3. Oder tippe den Abstand in das Feld und drücke Enter.
+3. Oder tippe den Abstand in das Feld an der Pfeilspitze und drücke Enter. Die Ebene folgt jedem Tastendruck.
 
-Esc oder ein Rechtsklick während des Ziehens stellt die Ebene zurück.
+Esc oder ein Rechtsklick während des Ziehens stellt die Ebene zurück. Dann entsteht kein Schritt. Schaust du genau entlang der Ebenennormalen, haben die Pfeile auf dem Bildschirm keine Richtung zur Seite. Dann sind sie zwei Kreise nebeneinander: ein Punkt für den Pfeil zu dir hin, ein Kreuz für den Pfeil von dir weg. Beim hohlen Pfeil ist das Zeichen in dem Kreis gestrichelt.
 
-Abbildung 153<!--abb:analyse-schnitt--> zeigt einen Schnitt durch drei Körper: Die Schnittflächen sind schraffiert, der Rahmen der Ebene trägt den Pfeil, und daneben steht das Feld mit dem Abstand.
+Abbildung 157<!--abb:analyse-schnitt--> zeigt einen Schnitt durch drei Körper: Die Schnittflächen sind schraffiert, der Rahmen der Ebene trägt den vollen und den hohlen Pfeil, und an der Spitze des hohlen Pfeils, auf dem der Zeiger steht, steht das Feld mit dem Abstand.
 
-![Ein Schnitt mit dem Rahmen der Ebene, ihrem Pfeil, dem Feld für den Abstand und den geschlossenen Schnittflächen](bilder/analyse-schnitt.png)
+![Ein Schnitt mit dem Rahmen der Ebene, ihrem vollen und ihrem hohlen Pfeil, dem Feld für den Abstand und den schraffierten Schnittflächen](bilder/analyse-schnitt.png)
 
 **Die Schnittfläche:** Unter den Eigenschaften steht **Schnittfläche**. Dort steht die genaue Fläche des Schnitts für jeden Körper und, bei mehreren Körpern, **Zusammen**. Besteht der Schnitt aus mehreren getrennten Stücken, steht ihre Zahl dabei. Meldungen: „Wird berechnet …“, „Die Ebene trifft keinen Körper.“, „Noch nichts zu schneiden.“. Ließ sich die Fläche nicht berechnen, sagt der Hinweis: „Ließ sich nicht berechnen. Das Bild des Schnitts stimmt trotzdem.“
 
 **Was du über den Schnitt wissen musst:**
 
 - **Es ist immer nur ein Schnitt zu sehen.** Blendest du einen zweiten Schnitt ein oder legst einen an, blendet HalfCube den ersten aus. Die Statusleiste sagt es: „Schnitt 2 angelegt · Schnitt 1 ausgeblendet, denn es ist immer nur ein Schnitt zu sehen“.
+- **Schraffiert ist nur ein echter Schnitt.** Wo die Ebene durch das Material geht, ist die Schnittfläche schraffiert. Liegt die Ebene genau auf einer Fläche, ohne ins Material zu gehen, siehst du die Fläche, wie sie ist, ohne Schraffur. Sobald die Ebene in den Körper eintritt, erscheint die Schraffur.
 - Was der Schnitt ausblendet, lässt sich in der Ansicht weder anklicken noch mit der Auswahl erfassen.
 - Der Schnitt gilt für alle Analysen. Zebra, Krümmungskarte und die anderen sind mit aufgeschnitten.
 - **Mehrere Ansichten:** Hast du mehrere Fenster offen (siehe Abschnitt 11.1), gilt der Schnitt in jedem. In der Kopfzeile jedes Fensters kannst du ihn für dieses Fenster aus- und wieder einschalten (**Schnitt in dieser Ansicht ausschalten** und **… einschalten**).
@@ -6371,7 +6522,7 @@ Abbildung 153<!--abb:analyse-schnitt--> zeigt einen Schnitt durch drei Körper: 
 1. Klicke auf eine Zeile.
 2. In der Ansicht erscheint die Stelle **schraffiert**. Daneben steht ein Etikett mit dem Volumen, mit einer Linie zur Stelle.
 
-Abbildung 154<!--abb:analyse-ueberlappung--> zeigt die Liste mit dem gewählten Paar und in der Ansicht die schraffierte Stelle mit ihrem Etikett.
+Abbildung 158<!--abb:analyse-ueberlappung--> zeigt die Liste mit dem gewählten Paar und in der Ansicht die schraffierte Stelle mit ihrem Etikett.
 
 ![Überlappung finden: die Liste im Browser und die schraffierte Stelle des gewählten Paars](bilder/analyse-ueberlappung.png)
 
@@ -6396,7 +6547,7 @@ Die Analyse **Schwerpunkt** setzt eine Marke an den Schwerpunkt der Körper: den
 
 Ausgeblendete Körper zählen nicht mit.
 
-**So legst du die Analyse an:** Wähle im Menü **Analyse** den Eintrag **Schwerpunkt** (siehe Abschnitt 13.1). Abbildung 155<!--abb:analyse-schwerpunkt--> zeigt zwei Körper ohne Material: Jeder hat seine eigene Marke, und die Karte an der Marke für alle zusammen nennt ihre Koordinaten und das Volumen. Abbildung 156<!--abb:analyse-schwerpunkt-masse--> zeigt dasselbe Teil mit Material an allen drei Körpern: Die Karte heißt „Massenschwerpunkt gesamt · 3 Körper“ und nennt zusätzlich die Masse.
+**So legst du die Analyse an:** Wähle im Menü **Analyse** den Eintrag **Schwerpunkt** (siehe Abschnitt 13.1). Abbildung 159<!--abb:analyse-schwerpunkt--> zeigt zwei Körper ohne Material: Jeder hat seine eigene Marke, und die Karte an der Marke für alle zusammen nennt ihre Koordinaten und das Volumen. Abbildung 160<!--abb:analyse-schwerpunkt-masse--> zeigt dasselbe Teil mit Material an allen drei Körpern: Die Karte heißt „Massenschwerpunkt gesamt · 3 Körper“ und nennt zusätzlich die Masse.
 
 ![Schwerpunkt zweier Körper: eine Marke je Körper und eine Karte mit den Werten für beide zusammen](bilder/analyse-schwerpunkt.png)
 
@@ -6442,7 +6593,7 @@ Die Analyse **Formschräge** zeigt, ob sich ein Teil in einer Richtung aus seine
 | **Genauigkeit** | Fein · Sehr fein | Fein | Wie fein HalfCube die Flächen für die Analyse berechnet. |
 | **Kanten zeigen** | Ein · Aus (Kästchen) | Ein | Ob die Kanten über der Färbung gezeichnet werden. |
 
-In der Ansicht zeigt ein **Pfeil**, wohin das Teil herausgezogen wird. Die Farbleiste unten links hat drei Stufen: **Genug Schräge**, **Zu wenig Schräge** und **Hinterschnitt**, mit ihren Winkelbereichen („… bis …“). Die Beschriftung nennt die Grenze: „Schräge ab … reicht“. Abbildung 157<!--abb:analyse-formschraege--> zeigt eine Halterung, die nach oben herausgezogen wird. Die Farbleiste ist orange umrahmt.
+In der Ansicht zeigt ein **Pfeil**, wohin das Teil herausgezogen wird. Die Farbleiste unten links hat drei Stufen: **Genug Schräge**, **Zu wenig Schräge** und **Hinterschnitt**, mit ihren Winkelbereichen („… bis …“). Die Beschriftung nennt die Grenze: „Schräge ab … reicht“. Abbildung 161<!--abb:analyse-formschraege--> zeigt eine Halterung, die nach oben herausgezogen wird. Die Farbleiste ist orange umrahmt.
 
 ![Formschräge einer Halterung mit dem Pfeil der Zugrichtung und der Farbleiste](bilder/analyse-formschraege.png)
 
@@ -6466,7 +6617,7 @@ Die Analyse **Mindestradius** zeigt, wo eine Rundung so eng ist, dass ein Fräse
 
 Unter den Einstellungen steht der **Kleinste Radius** mit dem Wert, mit der Art der Rundung („gewölbt“ oder „hohl“) und mit einem Satz, ob er enger ist als die Grenze („Das ist enger als die Grenze von …“ oder „Nichts ist enger als die Grenze von …“). Dazu steht, ob er „aus der Fläche berechnet“ ist oder auf einer Freiformfläche „zwischen den Netzpunkten gesucht und verfeinert“ wurde. Gibt es auf der gewählten Seite keine Rundung, steht dort „Auf der gewählten Seite gibt es hier keine Rundung.“
 
-In der Ansicht markiert ein **Ring** die Stelle des kleinsten Radius. Der Knopf **Stelle zeigen** holt sie in die Mitte der Ansicht. Die Farbleiste unterscheidet **enger** und **weit genug**. Abbildung 158<!--abb:analyse-mindestradius--> zeigt eine Kugel, einen Ring und einen Pfosten: Nur der Ring hat einen Röhrenradius von 6 mm, der enger ist als die Grenze von 10 mm, deshalb ist er gefärbt und trägt die Ringmarke.
+In der Ansicht markiert ein **Ring** die Stelle des kleinsten Radius. Der Knopf **Stelle zeigen** holt sie in die Mitte der Ansicht. Die Farbleiste unterscheidet **enger** und **weit genug**. Abbildung 162<!--abb:analyse-mindestradius--> zeigt eine Kugel, einen Ring und einen Pfosten: Nur der Ring hat einen Röhrenradius von 6 mm, der enger ist als die Grenze von 10 mm, deshalb ist er gefärbt und trägt die Ringmarke.
 
 ![Mindestradius: Der eng gerundete Ring ist gefärbt und trägt am kleinsten Radius die Ringmarke](bilder/analyse-mindestradius.png)
 
@@ -6484,7 +6635,7 @@ In der Ansicht markiert ein **Ring** die Stelle des kleinsten Radius. Der Knopf 
 | **Linien je Richtung** | 1 bis 100 | 10 | Wie viele Linien auf jeder Fläche in jeder Richtung liegen. |
 | **Richtungen** | (nur Anzeige) | | Zeigt, welche Farbe zu welcher Richtung gehört: **Erste** und **Zweite**. |
 
-Die Farben und Strichstärken der beiden Richtungen hängen vom Farbthema ab. Sie heben sich von den Körpern deutlich ab (mindestens 3:1 im Kontrast). Abbildung 159<!--abb:analyse-isokurven--> zeigt Isokurven auf einer Kugel, einem Ring und einem Pfosten.
+Die Farben und Strichstärken der beiden Richtungen hängen vom Farbthema ab. Sie heben sich von den Körpern deutlich ab (mindestens 3:1 im Kontrast). Abbildung 163<!--abb:analyse-isokurven--> zeigt Isokurven auf einer Kugel, einem Ring und einem Pfosten.
 
 ![Isokurven in zwei Farben auf einer Kugel, einem Ring und einem Pfosten](bilder/analyse-isokurven.png)
 
@@ -6505,7 +6656,7 @@ Die **Umgebungskarte** lässt die Flächen einen **Raum spiegeln**, der im Raum 
 | **Genauigkeit** | Fein · Sehr fein | Fein | Wie fein die Flächen berechnet werden. |
 | **Kanten zeigen** | Ein · Aus (Kästchen) | Ein | Ob die Kanten über dem Bild gezeichnet werden. |
 
-Der Raum wird beim ersten Mal in einer Sitzung eingelesen. Das dauert einen Augenblick. Abbildung 160<!--abb:analyse-umgebungskarte--> zeigt dieselben drei Körper wie bei den Isokurven, nun mit dem gespiegelten Raum.
+Der Raum wird beim ersten Mal in einer Sitzung eingelesen. Das dauert einen Augenblick. Abbildung 164<!--abb:analyse-umgebungskarte--> zeigt dieselben drei Körper wie bei den Isokurven, nun mit dem gespiegelten Raum.
 
 ![Umgebungskarte: Kugel, Ring und Pfosten spiegeln einen Raum](bilder/analyse-umgebungskarte.png)
 
@@ -6529,7 +6680,7 @@ Gerechnet sind nur **gerade Linien**. Die Dicke des Werkzeugs zählt nicht.
 
 Ein **Pfeil** in der Ansicht zeigt die Richtung. Die Farbleiste nennt mit Worten und als **Anteil der Fläche**, wie viel erreichbar und wie viel verdeckt ist („… erreichbar, … verdeckt“). Die Grenze zwischen beiden Farben liegt dort, wo die gerade Linie wirklich endet. Auf ebenen Flächen weicht sie höchstens etwa 0,0002 mm ab, auf gekrümmten Flächen und an gekrümmten Hindernissen einige hundertstel Millimeter.
 
-Abbildung 161<!--abb:analyse-zugaenglichkeit--> zeigt die Halterung von oben. Das Dach verdeckt die Platte darunter und die Innenseite der Wand: Sie sind **Verdeckt** gefärbt. Die Farbleiste ist orange umrahmt.
+Abbildung 165<!--abb:analyse-zugaenglichkeit--> zeigt die Halterung von oben. Das Dach verdeckt die Platte darunter und die Innenseite der Wand: Sie sind **Verdeckt** gefärbt. Die Farbleiste ist orange umrahmt.
 
 ![Zugänglichkeit von oben: erreichbare und verdeckte Stellen, der Pfeil der Richtung und die Farbleiste](bilder/analyse-zugaenglichkeit.png)
 
@@ -6548,7 +6699,7 @@ Die Analyse **Netzflächengruppen** färbt die Flächen eines **Netzkörpers** (
 | **Ziele** | der Name der Komponente · **Alle** · **Körper** | die Komponente | Welche Netzkörper gefärbt werden. Andere Körper des Ziels bleiben ungefärbt. Wählst du einen Körper, der kein Netzkörper ist, steht dort: „Das ist kein Netzkörper. Nur Netzkörper haben Flächengruppen.“ |
 | **Knickwinkel** | 0° bis 180° | 30° | Treffen sich zwei Dreiecke in einem größeren Winkel, gehören sie zu verschiedenen Gruppen. |
 
-Die Liste **Gruppen** nennt für jede Gruppe ihre Nummer in der Gruppenfarbe, bei mehreren Netzkörpern den Körper und die **Fläche** der Gruppe. Bei sehr vielen Gruppen zeigt sie die größten („200 größte von …“). In der Ansicht tragen die größten 100 Gruppen ihre Nummer. Abbildung 162<!--abb:analyse-netzgruppen--> zeigt zwei Netzkörper: Der Quader hat für jede seiner sechs Flächen eine Gruppe, die glatte Seite der Rolle ist eine Gruppe.
+Die Liste **Gruppen** nennt für jede Gruppe ihre Nummer in der Gruppenfarbe, bei mehreren Netzkörpern den Körper und die **Fläche** der Gruppe. Bei sehr vielen Gruppen zeigt sie die größten („200 größte von …“). In der Ansicht tragen die größten 100 Gruppen ihre Nummer. Abbildung 166<!--abb:analyse-netzgruppen--> zeigt zwei Netzkörper: Der Quader hat für jede seiner sechs Flächen eine Gruppe, die glatte Seite der Rolle ist eine Gruppe.
 
 ![Netzflächengruppen: Jede Gruppe hat ihre eigene Farbe und trägt ihre Nummer](bilder/analyse-netzgruppen.png)
 
@@ -6569,7 +6720,7 @@ HalfCube trennt zwei Dinge, die oft verwechselt werden:
 
 Ein Material kann eine passende Darstellung mitbringen. Weist du ein Material aus der Bibliothek zu, bekommt der Körper beides.
 
-Die vier Werkzeuge dieses Kapitels stehen im Reiter **Körper**, in der Gruppe **Ändern**. Sie haben keinen eigenen Knopf. Du findest sie im **Gruppenmenü**, dem kleinen Pfeil unter dem Namen der Gruppe (siehe Abschnitt 3.3). Abbildung 163<!--abb:material-menue--> zeigt das Ende des Menüs mit den vier Einträgen.
+Die vier Werkzeuge dieses Kapitels stehen im Reiter **Körper**, in der Gruppe **Ändern**. Sie haben keinen eigenen Knopf. Du findest sie im **Gruppenmenü**, dem kleinen Pfeil unter dem Namen der Gruppe (siehe Abschnitt 3.3). Abbildung 167<!--abb:material-menue--> zeigt das Ende des Menüs mit den vier Einträgen.
 
 ![Das Ende des Gruppenmenüs „Ändern“ mit den vier Einträgen für Material und Darstellung](bilder/material-menue.png)
 
@@ -6596,9 +6747,9 @@ Die vier Werkzeuge dieses Kapitels stehen im Reiter **Körper**, in der Gruppe *
 2. Öffne in der Gruppe **Ändern** das Gruppenmenü und wähle **Physisches Material**.
 3. Wähle in der Ansicht oder im Browser den Körper oder die Komponente. Das Feld **Körper** zeigt den Namen. **Leeren** nimmt die Wahl zurück. Du darfst auch wählen, solange der Dialog offen ist: HalfCube liest die Auswahl laufend. Hattest du schon etwas gewählt, steht es gleich im Feld.
 4. Wähle bei **Liste** die Liste, aus der du das Material nehmen willst: **Im Dokument** (Materialien, die dein Dokument schon hat) oder **Bibliothek** (die mitgelieferten Materialien aus Abschnitt 14.3). Hat dein Dokument noch kein Material, beginnt HalfCube mit **Bibliothek**.
-5. Suche bei Bedarf ein Material im Feld **Suche**. Abbildung 164<!--abb:material-liste--> zeigt die geöffnete Liste.
+5. Suche bei Bedarf ein Material im Feld **Suche**. Abbildung 168<!--abb:material-liste--> zeigt die geöffnete Liste.
 6. Öffne die Liste **Material** und wähle einen Eintrag. In der Liste **Im Dokument** steht oben außerdem **Kein Material**: Damit nimmst du einem Körper sein Material wieder weg.
-7. Prüfe **Dichte** und **Masse**. Abbildung 165<!--abb:material-dialog--> zeigt den Dialog für eine Platte aus Aluminium.
+7. Prüfe **Dichte** und **Masse**. Abbildung 169<!--abb:material-dialog--> zeigt den Dialog für eine Platte aus Aluminium.
 8. Bestätige mit **OK**.
 
 ![Die Liste „Material“ im Dialog „Physisches Material“](bilder/material-liste.png)
@@ -6658,13 +6809,13 @@ Die **Durchsichtigkeit** gehört nicht dazu. Sie stellst du wie bisher ein (sieh
 1. Öffne im Gruppenmenü **Ändern** den Eintrag **Darstellung**.
 2. Wähle Körper oder Komponenten in der Ansicht oder im Browser.
 3. Wähle in der Liste eine Darstellung. Die Liste hat oben **Keine eigene Darstellung**, dann die Gruppen **Im Dokument** und **Bibliothek**. Jede Zeile zeigt eine kleine Kugel, den Namen, die Werte „Metallisch … % · Rauheit … %“ und, bei eigenen Einträgen, die Marke **Eigene**.
-4. Sieh dir die Vorschau an. Sie zeigt die Darstellung als Kugel auf hellem und auf dunklem Grund. Darunter stehen **Grundfarbe**, **Metallisch** und **Rauheit**. Abbildung 166<!--abb:darstellung-dialog--> zeigt den Dialog.
+4. Sieh dir die Vorschau an. Sie zeigt die Darstellung als Kugel auf hellem und auf dunklem Grund. Darunter stehen **Grundfarbe**, **Metallisch** und **Rauheit**. Abbildung 170<!--abb:darstellung-dialog--> zeigt den Dialog.
 5. Die Ansicht zeigt deine Wahl schon jetzt. Das Dokument ändert sich erst mit **OK**.
 6. Eine kurze Meldung steht unten im Dialog, links neben den Knöpfen. Sie sagt zum Beispiel „Erst einen Körper oder Flächen wählen.“ Ist alles in Ordnung, bleibt die Zeile leer.
 
 ![Der Dialog „Darstellung“ für eine Platte: Liste, Vorschau und die drei Werte](bilder/darstellung-dialog.png)
 
-**Nur einzelne Flächen:** Wählst du in der Ansicht **Flächen** eines Körpers statt des Körpers, heißt die erste Zeile des Dialogs **Flächen**. Sie zeigt zum Beispiel „1 Fläche · Würfel“. Die Darstellung gilt dann nur für diese Flächen. Abbildung 167<!--abb:darstellung-flaeche--> zeigt eine blaue Deckfläche. Mit **Keine eigene Darstellung** folgt eine Fläche wieder ihrem Körper. HalfCube merkt sich die Flächen über ihren Namen. Gibt es eine Fläche nach einer Änderung am Teil nicht mehr, rät HalfCube nicht, welche gemeint war.
+**Nur einzelne Flächen:** Wählst du in der Ansicht **Flächen** eines Körpers statt des Körpers, heißt die erste Zeile des Dialogs **Flächen**. Sie zeigt zum Beispiel „1 Fläche · Würfel“. Die Darstellung gilt dann nur für diese Flächen. Abbildung 171<!--abb:darstellung-flaeche--> zeigt eine blaue Deckfläche. Mit **Keine eigene Darstellung** folgt eine Fläche wieder ihrem Körper. HalfCube merkt sich die Flächen über ihren Namen. Gibt es eine Fläche nach einer Änderung am Teil nicht mehr, rät HalfCube nicht, welche gemeint war.
 
 ![Die Darstellung gilt nur für die gewählte Fläche des Würfels](bilder/darstellung-flaeche.png)
 
@@ -6690,7 +6841,7 @@ Ein Körper mit Darstellung sieht in allen Farbthemen gleich aus, hell und dunke
 4. Wähle links einen Eintrag. Rechts stehen seine Werte.
 5. Schließe das Fenster mit **Fertig**.
 
-Die Liste hat zwei Gruppen: **Im Dokument** (was dein Dokument enthält) und **Bibliothek** (was HalfCube mitbringt). Abbildung 168<!--abb:verwalten-darstellung--> zeigt den Reiter **Darstellung** mit einem Bibliothekseintrag, Abbildung 169<!--abb:verwalten-physisch--> den Reiter **Physisch** mit einem eigenen Material.
+Die Liste hat zwei Gruppen: **Im Dokument** (was dein Dokument enthält) und **Bibliothek** (was HalfCube mitbringt). Abbildung 172<!--abb:verwalten-darstellung--> zeigt den Reiter **Darstellung** mit einem Bibliothekseintrag, Abbildung 173<!--abb:verwalten-physisch--> den Reiter **Physisch** mit einem eigenen Material.
 
 ![Das Fenster „Materialien verwalten“, Reiter „Darstellung“, mit einem Eintrag der Bibliothek](bilder/verwalten-darstellung.png)
 
@@ -6718,15 +6869,15 @@ Jede fertige Änderung ist ein Schritt für **Rückgängig**. Ändern sich Dicht
 
 ## 14.6 Farbpunkt, Kontextmenü, Masseneinheit und Erben
 
-**Der Farbpunkt im Browser.** Hat ein Körper eine Darstellung, steht vor seinem Namen ein kleiner Punkt in dieser Darstellung. Abbildung 170<!--abb:baum-farbpunkte--> zeigt drei Körper: eine Platte aus Aluminium, einen Würfel und einen Stift aus Messing. Zeige mit der Maus auf die Zeile: Der Hinweis nennt das Material mit seiner Dichte, die Darstellung und die Durchsichtigkeit.
+**Der Farbpunkt im Browser.** Hat ein Körper eine Darstellung, steht vor seinem Namen ein kleiner Punkt in dieser Darstellung. Abbildung 174<!--abb:baum-farbpunkte--> zeigt drei Körper: eine Platte aus Aluminium, einen Würfel und einen Stift aus Messing. Zeige mit der Maus auf die Zeile: Der Hinweis nennt das Material mit seiner Dichte, die Darstellung und die Durchsichtigkeit.
 
 ![Der Browser mit Farbpunkten vor den Körpernamen und der Zeile „Masseneinheit“](bilder/baum-farbpunkte.png)
 
-**Das Kontextmenü.** Ein Rechtsklick auf einen Körper oder eine Komponente, im Browser oder in der Ansicht, öffnet das Menü. Es hat jetzt die Einträge **Physisches Material…** und **Darstellung…**. Sie öffnen nur die beiden Dialoge, die du schon kennst. Abbildung 171<!--abb:kontextmenue-koerper--> zeigt das Menü.
+**Das Kontextmenü.** Ein Rechtsklick auf einen Körper oder eine Komponente, im Browser oder in der Ansicht, öffnet das Menü. Es hat jetzt die Einträge **Physisches Material…** und **Darstellung…**. Sie öffnen nur die beiden Dialoge, die du schon kennst. Abbildung 175<!--abb:kontextmenue-koerper--> zeigt das Menü.
 
 ![Das Kontextmenü eines Körpers mit „Physisches Material…“ und „Darstellung…“](bilder/kontextmenue-koerper.png)
 
-**Die Masseneinheit.** Massen zeigt HalfCube in der **Masseneinheit** des Dokuments. Sie steht im Browser unter **Dokumenteinstellungen**, in der Zeile **Masseneinheit** unter der Zeile **Einheiten**. Abbildung 172<!--abb:baum-masseneinheit--> zeigt die geöffnete Liste.
+**Die Masseneinheit.** Massen zeigt HalfCube in der **Masseneinheit** des Dokuments. Sie steht im Browser unter **Dokumenteinstellungen**, in der Zeile **Masseneinheit** unter der Zeile **Einheiten**. Abbildung 176<!--abb:baum-masseneinheit--> zeigt die geöffnete Liste.
 
 1. Öffne im **Browser** links den Eintrag **Dokumenteinstellungen**, falls er geschlossen ist.
 2. Klicke in der Zeile **Masseneinheit** auf das Auswahlfeld.
@@ -6743,7 +6894,7 @@ Die Einheit gilt für die Masse im Dialog **Physisches Material**, in der **Stü
 **Dein Ziel:** Du willst alle Körper deines Teils mit Material, Volumen und Masse auf einen Blick sehen.
 
 1. Öffne im Gruppenmenü **Ändern** den Eintrag **Stückliste**.
-2. Lies die Tabelle. Abbildung 173<!--abb:stueckliste--> zeigt sie für drei Körper.
+2. Lies die Tabelle. Abbildung 177<!--abb:stueckliste--> zeigt sie für drei Körper.
 3. Schließe das Fenster mit **Schließen**.
 
 ![Die Stückliste mit drei Körpern, einer davon ausgeblendet](bilder/stueckliste.png)
@@ -6770,7 +6921,7 @@ Die Liste zeigt alle Körper des Teils, auch ausgeblendete. Ein Körper, den ein
 - Ein **Doppelklick** auf eine Zeile (oder Enter) wählt den Körper in der Ansicht und im Browser und schließt das Fenster.
 - **Exportieren…** öffnet den Export mit der Stückliste als Tabelle (siehe Abschnitt 14.8).
 
-**Wenn eine Summe fehlt:** Hat auch nur ein Körper kein Material oder kein Volumen, bleibt die Summe leer. HalfCube sagt, wie viele Körper fehlen. So liest sich eine unvollständige Summe nie wie eine vollständige. Abbildung 174<!--abb:stueckliste-ohne-material--> zeigt die Liste, in der der ausgeblendete Stift kein Material hat. „1 Körper ohne Material“ steht in der Summenzeile.
+**Wenn eine Summe fehlt:** Hat auch nur ein Körper kein Material oder kein Volumen, bleibt die Summe leer. HalfCube sagt, wie viele Körper fehlen. So liest sich eine unvollständige Summe nie wie eine vollständige. Abbildung 178<!--abb:stueckliste-ohne-material--> zeigt die Liste, in der der ausgeblendete Stift kein Material hat. „1 Körper ohne Material“ steht in der Summenzeile.
 
 ![Die Stückliste ohne Summe, weil ein Körper kein Material hat](bilder/stueckliste-ohne-material.png)
 
@@ -6785,14 +6936,14 @@ Die Liste zeigt alle Körper des Teils, auch ausgeblendete. Ein Körper, den ein
 
 **So exportierst du:**
 
-1. Wähle **Datei › Exportieren…** (siehe Abbildung 200<!--abb:datei-menue-->) oder klicke in der Stückliste auf **Exportieren…**.
+1. Wähle **Datei › Exportieren…** (siehe Abbildung 204<!--abb:datei-menue-->) oder klicke in der Stückliste auf **Exportieren…**.
 2. Wähle unter **Format** die **Stückliste (CSV)**.
 3. Wähle rechts unter **Körper und Komponenten**, welche Körper in die Datei kommen. **Alle** und **Keine** setzen alle Kästchen auf einmal. Ein Kästchen an einer Komponente gilt für alle ihre Körper. Zu Beginn sind alle Körper gewählt. Ist keiner gewählt, bleibt der Knopf **Exportieren…** aus.
-4. Stelle unter **Optionen für Stückliste (CSV)** das **Trennzeichen** ein und entscheide über das Kästchen für Excel (siehe unten). Abbildung 175<!--abb:export-dialog--> zeigt den Dialog.
+4. Stelle unter **Optionen für Stückliste (CSV)** das **Trennzeichen** ein und entscheide über das Kästchen für Excel (siehe unten). Abbildung 179<!--abb:export-dialog--> zeigt den Dialog.
 5. Prüfe den **Vorschlag für den Dateinamen**. Er lautet zum Beispiel „Teil-Stueckliste.csv“.
 6. Klicke auf **Exportieren…**. Das Speichern-Fenster des Systems öffnet sich.
 7. Wähle dort Ordner und Namen und bestätige.
-8. Im Dialog steht „Gespeichert: Teil-Stueckliste.csv“ (siehe Abbildung 176<!--abb:export-gespeichert-->).
+8. Im Dialog steht „Gespeichert: Teil-Stueckliste.csv“ (siehe Abbildung 180<!--abb:export-gespeichert-->).
 
 ![Der Dialog „Exportieren“ mit Format, Körperwahl und Optionen](bilder/export-dialog.png)
 
@@ -6875,7 +7026,7 @@ Ein **Farbthema** legt die Farben des ganzen Programms fest: Oberfläche, Ansich
 2. Klicke in der Zeile **Farbthema** auf einen Namen in der Liste.
 3. Das ganze Programm wechselt sofort die Farben.
 
-Abbildung 177<!--abb:einstellungen-darstellung--> zeigt den Reiter mit der Liste der Farbthemen.
+Abbildung 181<!--abb:einstellungen-darstellung--> zeigt den Reiter mit der Liste der Farbthemen.
 
 ![Einstellungen, Reiter „Darstellung“: Das Farbthema wählen](bilder/einstellungen-darstellung.png)
 
@@ -6978,7 +7129,7 @@ Auf der Seite **Linien** stellst du jede Linienart der 3D-Ansicht und der Skizze
 1. Öffne die Einstellungen, Reiter **Darstellung**.
 2. Unter der Reiterzeile stehen zwei Unterreiter: **Farbthema** und **Linien**. Klicke auf **Linien**.
 
-Abbildung 178<!--abb:einstellungen-linien--> zeigt die Seite mit der gewählten Linienart „Körperkanten“.
+Abbildung 182<!--abb:einstellungen-linien--> zeigt die Seite mit der gewählten Linienart „Körperkanten“.
 
 ![Einstellungen, Reiter „Darstellung“, Seite „Linien“: links die Liste der Linienarten, rechts die gewählte Linienart mit Vorschau, Hell und Dunkel, Farbe und Linie](bilder/einstellungen-linien.png)
 
@@ -7084,13 +7235,13 @@ Hier legst du fest, wie das Werkzeug **Messen** sein Ergebnis in der 3D-Ansicht 
 - **Voreinstellung:** Maßband.
 - **Wirkung:** Gilt sofort.
 
-Abbildung 179<!--abb:einstellungen-3d-ansicht--> zeigt den Reiter, bis zu seiner letzten Zeile gescrollt. Die Zeile **Messen: Darstellung** ist orange umrahmt.
+Abbildung 183<!--abb:einstellungen-3d-ansicht--> zeigt den Reiter, bis zu seiner letzten Zeile gescrollt. Die Zeile **Messen: Darstellung** ist orange umrahmt.
 
 ![Einstellungen, Reiter „3D-Ansicht“, bis zur Zeile „Messen: Darstellung“ gescrollt, mit ihren drei Möglichkeiten](bilder/einstellungen-3d-ansicht.png)
 
 ## 15.10 Reiter „Navigation“ (Eingabegerät, Drehpunkt, Art des Drehens, Zoomrichtung)
 
-**Navigieren** heißt, die Ansicht zu bewegen: drehen, verschieben und zoomen. Auf diesem Reiter stellst du ein, wie das mit deinem Gerät geht. Abbildung 180<!--abb:einstellungen-navigation--> zeigt den Reiter.
+**Navigieren** heißt, die Ansicht zu bewegen: drehen, verschieben und zoomen. Auf diesem Reiter stellst du ein, wie das mit deinem Gerät geht. Abbildung 184<!--abb:einstellungen-navigation--> zeigt den Reiter.
 
 ![Einstellungen, Reiter „Navigation“](bilder/einstellungen-navigation.png)
 
@@ -7183,7 +7334,7 @@ Wenn du beim Zeichnen oder Bemaßen einen Wert tippst, erscheint er in einem Fel
 
 **Beim Beenden Abhängigkeiten automatisch setzen**
 
-Ist diese Einstellung an, führt HalfCube beim Beenden jeder Skizze den Befehl **Abhängigkeiten automatisch setzen** aus (siehe Abschnitt 5.5 und Abbildung 181<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). Die Zeile ist dort orange umrandet.
+Ist diese Einstellung an, führt HalfCube beim Beenden jeder Skizze den Befehl **Abhängigkeiten automatisch setzen** aus (siehe Abschnitt 5.5 und Abbildung 185<!--abb:skizze-abhaengigkeit-automatisch-einstellung-->). Die Zeile ist dort orange umrandet.
 
 1. Klicke in der Zeile **Beim Beenden Abhängigkeiten automatisch setzen** auf den Schalter. Er zeigt **Aus** oder **Ein**.
 
@@ -7207,7 +7358,7 @@ Zwei Reiter haben ein eigenes Kapitel:
 
 Auf diesem Reiter legst du fest, welche Taste welchen Befehl startet. Jeder Befehl der Werkzeugleiste kann eine eigene Taste bekommen, im Reiter **Körper** wie in der Skizze, dazu die Tasten der Auswahl und der Befehlssuche. Eine Änderung gilt **sofort** und wird gespeichert, auch über einen Neustart hinweg.
 
-Abbildung 182<!--abb:einstellungen-tastatur--> zeigt den Reiter mit der Vorlage **Fusion-ähnlich**. Unter **Bohrung** steht die Frage, die erscheint, wenn die gewünschte Taste schon einem anderen Befehl gehört.
+Abbildung 186<!--abb:einstellungen-tastatur--> zeigt den Reiter mit der Vorlage **Fusion-ähnlich**. Unter **Bohrung** steht die Frage, die erscheint, wenn die gewünschte Taste schon einem anderen Befehl gehört.
 
 ![Der Reiter „Tastatur“ mit der Vorlage „Fusion-ähnlich“ und der Frage bei einer belegten Taste](bilder/einstellungen-tastatur.png)
 
@@ -7304,7 +7455,7 @@ Eine **Qualitätsstufe** ist eine fertige Zusammenstellung aller Grafikoptionen.
 1. Öffne die Einstellungen und wechsle auf den Reiter **Grafik**.
 2. Klicke in der Zeile **Qualitätsstufe** auf **Standard**, **Hoch**, **Maximal** oder **Benutzerdefiniert**.
 
-Abbildung 183<!--abb:grafik-einstellungen--> zeigt den Reiter mit der Stufe „Hoch“.
+Abbildung 187<!--abb:grafik-einstellungen--> zeigt den Reiter mit der Stufe „Hoch“.
 
 ![Einstellungen, Reiter „Grafik“: Die Qualitätsstufe wählen](bilder/grafik-einstellungen.png)
 
@@ -7316,7 +7467,7 @@ Unter der Wahl steht ein Satz zur gewählten Stufe. Darunter folgen der Knopf **
 
 **So öffnest du die Einzelschalter:**
 
-1. Klicke ganz unten auf **Einzeln einstellen**. Der Abschnitt klappt auf und zeigt die Einzelschalter (Abbildung 184<!--abb:grafik-einzeln-->).
+1. Klicke ganz unten auf **Einzeln einstellen**. Der Abschnitt klappt auf und zeigt die Einzelschalter (Abbildung 188<!--abb:grafik-einzeln-->).
 2. Mit einem zweiten Klick klappst du ihn wieder zu.
 
 ![Der aufgeklappte Abschnitt „Einzeln einstellen“ mit den ersten Einzelschaltern](bilder/grafik-einzeln.png)
@@ -7342,7 +7493,7 @@ Was du von den Stufen erwarten kannst:
 - **Hoch:** Wie Standard, dazu Umgebungslicht, ein schärferer Schatten und die Umgebungsverdeckung. Der Aufwand ist gering.
 - **Maximal:** Wie Hoch, dazu die doppelte Render-Auflösung und der schärfste Schatten. Das ist etwa die vierfache Zeichenarbeit je Bild. Auf schwächeren Grafikkarten kann das Drehen ruckeln.
 
-Die Angaben zum Aufwand sind zum Teil Schätzungen des Programms. Abbildung 185<!--abb:grafik-vergleich--> zeigt dasselbe Teil in den drei Stufen.
+Die Angaben zum Aufwand sind zum Teil Schätzungen des Programms. Abbildung 189<!--abb:grafik-vergleich--> zeigt dasselbe Teil in den drei Stufen.
 
 ![Dasselbe Teil in den drei Qualitätsstufen](bilder/grafik-vergleich.png)
 
@@ -7461,7 +7612,7 @@ Diese Einstellung ändert nur die Anzeige. Das Modell selbst, seine Prüfung und
 3. Klicke auf **Normal**, **Fein** oder **Sehr fein**.
 4. HalfCube rechnet das Modell sofort neu.
 
-Abbildung 186<!--abb:grafik-genauigkeit--> zeigt eine kleine Kreiskante in den Stufen „Normal“ und „Sehr fein“.
+Abbildung 190<!--abb:grafik-genauigkeit--> zeigt eine kleine Kreiskante in den Stufen „Normal“ und „Sehr fein“.
 
 ![Darstellungsgenauigkeit: links Normal, rechts Sehr fein](bilder/grafik-genauigkeit.png)
 
@@ -7491,7 +7642,7 @@ Das Setup installiert HalfCube nur für dein Windows-Benutzerkonto. Du brauchst 
 1. Doppelklicke die heruntergeladene Datei. Starte sie normal, nicht mit **Als Administrator ausführen**. Als Administrator würden Programm und Einstellungen womöglich im Konto des Administrators landen statt in deinem. Das Setup meldet das mit dem Code HC-SETUP-001.
 2. Windows kann beim Start eine Warnung zeigen, weil das Setup noch nicht digital signiert ist. Lade das Setup deshalb nur von der Seite oben.
 
-Das Setup hat kein Windows-Fenster mit dem gewohnten Rand, sondern sein eigenes Fenster. Du ziehst es an der oberen Leiste. Oben rechts in der Leiste stehen drei Knöpfe (siehe Abbildung 187<!--abb:installation-willkommen-->):
+Das Setup hat kein Windows-Fenster mit dem gewohnten Rand, sondern sein eigenes Fenster. Du ziehst es an der oberen Leiste. Oben rechts in der Leiste stehen drei Knöpfe (siehe Abbildung 191<!--abb:installation-willkommen-->):
 
 - die **Sonne** oder der **Mond**: Der Knopf schaltet zwischen dem hellen und dem dunklen Design um. Beim Start folgt das Setup der Einstellung deines Windows für Apps.
 - **Minimieren**,
@@ -7520,7 +7671,7 @@ Unter den Sprachkarten stehen drei kurze Zeilen darüber, was HalfCube ist: Skiz
 
 Hier steht, unter welcher Lizenz HalfCube steht. Die Kurzfassung lautet: HalfCube wird unter der PolyForm Shield License 1.0.0 bereitgestellt. Sie erlaubt die kostenlose Nutzung, privat und geschäftlich, sowie Änderungen für den eigenen Gebrauch. Ausgenommen ist das Anbieten von Produkten, die mit HalfCube im Wettbewerb stehen. Ohne Gewährleistung. Mehr dazu steht in Kapitel 21.
 
-Die Seite zeigt (siehe Abbildung 188<!--abb:installation-lizenz-->):
+Die Seite zeigt (siehe Abbildung 192<!--abb:installation-lizenz-->):
 
 - ein Feld mit dem **vollen Lizenztext**. Es lässt sich scrollen. Der Text ist das englische Original. Darunter folgen unter der Überschrift **Hinweise (Datei NOTICE, englisches Original)** die Pflichthinweise,
 - eine Zeile mit dem Hinweis auf den Quellcode von HalfCube,
@@ -7539,7 +7690,7 @@ Solange der Haken fehlt, ist **Weiter** grau, und unter dem Kästchen steht **Bi
 
 **Die Seite „Ort“:**
 
-Hier legst du fest, wohin HalfCube kommt (siehe Abbildung 189<!--abb:installation-ort-->). Die Seite heißt **Wohin kommt HalfCube?** und sagt: Nur für dich installiert, ohne Administratorrechte.
+Hier legst du fest, wohin HalfCube kommt (siehe Abbildung 193<!--abb:installation-ort-->). Die Seite heißt **Wohin kommt HalfCube?** und sagt: Nur für dich installiert, ohne Administratorrechte.
 
 ![Das Setup: Der Ordner für HalfCube](bilder/installation-ort.png)
 
@@ -7617,7 +7768,7 @@ Zum Deinstallieren benutzt du dasselbe Setup:
 
 Alternativ führt Windows HalfCube in der Liste der installierten Apps. Der Weg über das Setup ist hier beschrieben. Deinstallierst du über die Liste der Apps, entfernt Windows nur das Programm. Deine Projekte und Einstellungen bleiben dann immer erhalten, denn dort gibt es das Kästchen **Einstellungen auch entfernen** nicht.
 
-**Die Seite „HalfCube deinstallieren?“** zeigt zwei Karten (siehe Abbildung 190<!--abb:installation-deinstallieren-->):
+**Die Seite „HalfCube deinstallieren?“** zeigt zwei Karten (siehe Abbildung 194<!--abb:installation-deinstallieren-->):
 
 - **Wird entfernt:** Das Programm mit seiner Größe, der Eintrag im Startmenü und die Verknüpfung auf dem Desktop.
 - **Bleibt erhalten:** Deine Projekte (`.hcube`) und deine Einstellungen. Das Setup berührt die Projektdateien nicht. Sie liegen dort, wo du sie gespeichert hast.
@@ -7656,7 +7807,7 @@ Das Setup installiert HalfCube nur für dein Benutzerkonto, in den Ordner `%LOCA
 
 ## 18.2 Der Punkt am „i“
 
-In der Titelleiste von HalfCube steht rechts ein „i“. Es öffnet das Fenster „Über HalfCube“. Wenn es etwas zu Updates zu sagen gibt, zeigt das „i“ ein kleines Zeichen an seiner oberen rechten Ecke. Das „i“ selbst bleibt gleich groß. Der Hinweistext erscheint, wenn du mit der Maus auf das „i“ zeigst. Abbildung 191<!--abb:update-info-punkt--> zeigt das „i“ mit dem Punkt für „Update verfügbar“.
+In der Titelleiste von HalfCube steht rechts ein „i“. Es öffnet das Fenster „Über HalfCube“. Wenn es etwas zu Updates zu sagen gibt, zeigt das „i“ ein kleines Zeichen an seiner oberen rechten Ecke. Das „i“ selbst bleibt gleich groß. Der Hinweistext erscheint, wenn du mit der Maus auf das „i“ zeigst. Abbildung 195<!--abb:update-info-punkt--> zeigt das „i“ mit dem Punkt für „Update verfügbar“.
 
 ![Der Punkt am „i“ in der Titelleiste](bilder/update-info-punkt.png)
 
@@ -7669,7 +7820,7 @@ In der Titelleiste von HalfCube steht rechts ein „i“. Es öffnet das Fenster
 | Leerer Ring | Das Update wird installiert, wenn du HalfCube beendest. | Info · Update wird beim Beenden installiert |
 | Warndreieck | Die Suche von Hand oder der Download ist fehlgeschlagen. | Info · Update-Suche fehlgeschlagen oder Info · Update fehlgeschlagen |
 
-Abbildung 192<!--abb:update-info-zustaende--> zeigt die Zeichen von links nach rechts in der Reihenfolge der Tabelle: Punkt, Ring mit Punkt, Ring mit Haken, leerer Ring, Warndreieck.
+Abbildung 196<!--abb:update-info-zustaende--> zeigt die Zeichen von links nach rechts in der Reihenfolge der Tabelle: Punkt, Ring mit Punkt, Ring mit Haken, leerer Ring, Warndreieck.
 
 ![Die Zeichen am „i“ in allen Zuständen](bilder/update-info-zustaende.png)
 
@@ -7689,7 +7840,7 @@ Die Karte zeigt danach, was HalfCube gefunden hat:
 - **Update verfügbar:** Es gibt eine neuere Version. Der Download startet von allein (siehe Abschnitt 18.5).
 - **Update-Suche fehlgeschlagen:** Siehe Abschnitt 18.8.
 
-Unter der Karte stehen drei Links: **Was ist neu anzeigen**, **Was kann HalfCube?** und **Einstellungen für Updates**. Abbildung 193<!--abb:update-karte-zustaende--> zeigt die Karte in vier Zuständen: Update verfügbar, Update wird geladen, Update bereit und fehlgeschlagen.
+Unter der Karte stehen drei Links: **Was ist neu anzeigen**, **Was kann HalfCube?** und **Einstellungen für Updates**. Abbildung 197<!--abb:update-karte-zustaende--> zeigt die Karte in vier Zuständen: Update verfügbar, Update wird geladen, Update bereit und fehlgeschlagen.
 
 ![Die Karte „Updates“ in „Über HalfCube“](bilder/update-karte-zustaende.png)
 
@@ -7708,7 +7859,7 @@ Standardmäßig sucht HalfCube bei jedem Start. So änderst du das:
 | Einmal pro Woche | Prüft beim Start, aber höchstens einmal pro Woche. |
 | Nur von Hand | Prüft nie von selbst. |
 
-Abbildung 194<!--abb:update-einstellungen--> zeigt den Reiter mit der Voreinstellung.
+Abbildung 198<!--abb:update-einstellungen--> zeigt den Reiter mit der Voreinstellung.
 
 ![Einstellungen, Reiter „Updates“](bilder/update-einstellungen.png)
 
@@ -7737,7 +7888,7 @@ Du siehst den Fortschritt am Ring um das „i“ und in der Karte „Updates“.
 - unter der Überschrift „Das ist neu in …“ mit der Versionsnummer die **Neuerungen der neuen Version** als Liste zum Blättern, nach Bereichen geordnet,
 - darunter den Link **Alle Änderungen anzeigen** (siehe Abschnitt 18.9).
 
-Abbildung 195<!--abb:update-fenster--> zeigt das Fenster, wenn das Update bereit ist.
+Abbildung 199<!--abb:update-fenster--> zeigt das Fenster, wenn das Update bereit ist.
 
 ![Das Fenster „Update“](bilder/update-fenster.png)
 
@@ -7754,7 +7905,7 @@ Wenn das „i“ den Ring mit Haken zeigt, ist das Update bereit. Dir bleiben zw
 
 1. Klicke in der Karte „Updates“ auf **Jetzt neu starten**. Du findest den Knopf auch im Fenster „Update“.
 2. Hat das offene Dokument ungespeicherte Änderungen, erscheint eine Warnung. HalfCube startet beim Update ohne Rückfrage neu, die Änderungen gingen verloren. Die Warnung nennt das Dokument und die Zahl der Schritte in der Zeitleiste. Speichere zuerst (siehe Kapitel 19), wenn du sie behalten willst.
-3. Wähle in der Warnung (siehe Abbildung 196<!--abb:update-neustart-warnung-->):
+3. Wähle in der Warnung (siehe Abbildung 200<!--abb:update-neustart-warnung-->):
    - **Verwerfen und neu starten:** HalfCube schließt sich, installiert das Update und startet neu. Die ungespeicherten Änderungen sind weg.
    - **Beim Beenden installieren:** Du arbeitest weiter. Das Update wird installiert, sobald du HalfCube beendest.
    - **Abbrechen:** Nichts passiert. Du arbeitest weiter.
@@ -7779,7 +7930,7 @@ Hast du HalfCube länger nicht aktualisiert, ist das kein Problem. Du bekommst d
 
 ## 18.8 Wenn etwas schiefgeht
 
-Bei einem Fehler zeigt HalfCube eine Meldung mit einem Fehlercode. Die installierte Version bleibt unverändert und arbeitet weiter. Klicke in der Karte auf **Details**, um die vollständige Meldung zu sehen. Mit **Kopieren** übernimmst du sie in die Zwischenablage, zum Beispiel für eine Fehlermeldung an die Entwickler. Abbildung 197<!--abb:update-fehler-details--> zeigt die Meldung nach einem Prüfsummenfehler.
+Bei einem Fehler zeigt HalfCube eine Meldung mit einem Fehlercode. Die installierte Version bleibt unverändert und arbeitet weiter. Klicke in der Karte auf **Details**, um die vollständige Meldung zu sehen. Mit **Kopieren** übernimmst du sie in die Zwischenablage, zum Beispiel für eine Fehlermeldung an die Entwickler. Abbildung 201<!--abb:update-fehler-details--> zeigt die Meldung nach einem Prüfsummenfehler.
 
 ![Die vollständige Fehlermeldung mit Details](bilder/update-fehler-details.png)
 
@@ -7822,7 +7973,7 @@ In diesen Fällen sucht HalfCube nicht. Der Reiter „Updates“ der Einstellung
 
 Das Fenster „Was ist neu“ zeigt, was in der Version neu ist, die du gerade benutzt. Es zeigt nur diese eine Version. Oben stehen die Versionsnummer, eine Marke für den Kanal (Nightly oder Beta; eine Release-Version hat keine Marke) und das Datum des Eintrags, zum Beispiel 27.11.2026. Darunter sind die Änderungen nach Bereichen geordnet, zum Beispiel „Skizze“ oder „Körper“. Eine farbige Marke vor jeder Zeile nennt die Art der Änderung: Neu, Geändert, Behoben, Sicherheit, Entfernt oder Veraltet. Ist der Eintrag lang, blätterst du im Fenster.
 
-**Von selbst:** Nach einem Update öffnet sich das Fenster beim ersten Start der neuen Version (siehe Abbildung 198<!--abb:update-was-ist-neu-->).
+**Von selbst:** Nach einem Update öffnet sich das Fenster beim ersten Start der neuen Version (siehe Abbildung 202<!--abb:update-was-ist-neu-->).
 
 ![Das Fenster „Was ist neu“](bilder/update-was-ist-neu.png)
 
@@ -7844,7 +7995,7 @@ Die Einträge erscheinen in deiner Sprache. Sie sind in HalfCube eingebaut und b
 1. Öffne das Fenster „Was ist neu“ oder das Fenster „Update“.
 2. Klicke auf den Link **Alle Änderungen anzeigen**.
 
-Oben nennt das Fenster, wie viele Versionen es enthält. Darunter steht jede Version, die **neueste zuerst**. Jede hat ihre Versionsnummer, das Datum und ihre Änderungen, nach Bereichen geordnet und mit den farbigen Marken. Abbildung 199<!--abb:update-alle-aenderungen--> zeigt es. Du blätterst im Fenster. Das Schließen-Kreuz, die Taste Esc oder ein Klick neben das Fenster schließt es.
+Oben nennt das Fenster, wie viele Versionen es enthält. Darunter steht jede Version, die **neueste zuerst**. Jede hat ihre Versionsnummer, das Datum und ihre Änderungen, nach Bereichen geordnet und mit den farbigen Marken. Abbildung 203<!--abb:update-alle-aenderungen--> zeigt es. Du blätterst im Fenster. Das Schließen-Kreuz, die Taste Esc oder ein Klick neben das Fenster schließt es.
 
 ![Das Fenster „Alle Änderungen“](bilder/update-alle-aenderungen.png)
 
@@ -7864,7 +8015,7 @@ Ein **Dokument** ist das, woran du in HalfCube arbeitest: Skizzen, Körper, Maß
 
 ## 19.2 Das Menü „Datei“
 
-Klicke in der Titelleiste auf **Datei**, rechts neben dem Namen HalfCube. Abbildung 200<!--abb:datei-menue--> zeigt das Menü.
+Klicke in der Titelleiste auf **Datei**, rechts neben dem Namen HalfCube. Abbildung 204<!--abb:datei-menue--> zeigt das Menü.
 
 ![Das Menü „Datei“](bilder/datei-menue.png)
 
@@ -7897,7 +8048,7 @@ HalfCube erkennt seine Dateien am Inhalt, nicht an der Endung. Eine umbenannte D
 
 ## 19.3 Der Punkt am Dokument-Tab
 
-Im Dokument-Tab steht der Dateiname. Ein Dokument ohne Datei heißt „Unbenannt“. Hinter dem Namen erscheint ein **Punkt**, sobald du etwas geändert hast, das noch nicht gespeichert ist. Nach dem Speichern verschwindet er. Abbildung 201<!--abb:datei-tab-punkt--> zeigt den Tab mit Punkt. Zeigst du mit der Maus darauf, liest du „Ungespeicherte Änderungen“.
+Im Dokument-Tab steht der Dateiname. Ein Dokument ohne Datei heißt „Unbenannt“. Hinter dem Namen erscheint ein **Punkt**, sobald du etwas geändert hast, das noch nicht gespeichert ist. Nach dem Speichern verschwindet er. Abbildung 205<!--abb:datei-tab-punkt--> zeigt den Tab mit Punkt. Zeigst du mit der Maus darauf, liest du „Ungespeicherte Änderungen“.
 
 ![Der Dokument-Tab mit dem Punkt für ungespeicherte Änderungen](bilder/datei-tab-punkt.png)
 
@@ -7908,7 +8059,7 @@ Jedes Dokument hat eine **Längeneinheit**: Millimeter, Zentimeter, Meter, Zoll 
 So änderst du sie:
 
 1. Öffne im **Browser** links den Eintrag **Dokumenteinstellungen**, falls er geschlossen ist.
-2. Klicke in der Zeile **Einheiten** auf das Auswahlfeld. Abbildung 202<!--abb:datei-einheiten--> zeigt die geöffnete Liste.
+2. Klicke in der Zeile **Einheiten** auf das Auswahlfeld. Abbildung 206<!--abb:datei-einheiten--> zeigt die geöffnete Liste.
 3. Wähle eine Einheit. Der Haken zeigt die gewählte.
 
 ![Die Einheit des Dokuments im Browser](bilder/datei-einheiten.png)
@@ -7936,7 +8087,7 @@ Längen und Koordinaten gehen bis 500 Meter. Gibst du einen größeren Wert ein,
 
 ## 19.5 „Änderungen speichern?“
 
-HalfCube fragt nach, bevor ungespeicherte Änderungen verloren gehen könnten: bei **Neu**, bei **Öffnen…** und wenn du das Fenster schließt. Abbildung 203<!--abb:datei-speichern-fragen--> zeigt die Frage.
+HalfCube fragt nach, bevor ungespeicherte Änderungen verloren gehen könnten: bei **Neu**, bei **Öffnen…** und wenn du das Fenster schließt. Abbildung 207<!--abb:datei-speichern-fragen--> zeigt die Frage.
 
 ![Die Frage „Änderungen speichern?“](bilder/datei-speichern-fragen.png)
 
@@ -7950,7 +8101,7 @@ Die Frage nennt das Dokument und sagt, was danach passiert: ein neues Dokument, 
 
 Wenn du eine Datei öffnest, legt HalfCube daneben eine kleine, versteckte **Sperrdatei** an. Sie heißt wie die Projektdatei, mit `~$` davor und `.lock` dahinter. Sie sagt anderen HalfCube-Sitzungen: Diese Datei ist gerade geöffnet. Beim Schließen entfernt HalfCube sie wieder.
 
-Die Sperre **verhindert nichts**. Sie warnt nur. Willst du eine Datei öffnen, die jemand anderes geöffnet hat, siehst du die Meldung aus Abbildung 204<!--abb:datei-bereits-geoeffnet-->. Sie nennt die Datei, wer sie geöffnet hat und seit wann.
+Die Sperre **verhindert nichts**. Sie warnt nur. Willst du eine Datei öffnen, die jemand anderes geöffnet hat, siehst du die Meldung aus Abbildung 208<!--abb:datei-bereits-geoeffnet-->. Sie nennt die Datei, wer sie geöffnet hat und seit wann.
 
 Die Sperrdatei verrät keine Namen. Darum sagt die Meldung nur, ob es **du selbst** bist (in einem anderen HalfCube-Programm auf diesem Rechner) oder **jemand anderes oder ein anderer Rechner**. Sperrdateien älterer HalfCube-Versionen enthalten noch Benutzer und Rechner; dann nennt die Meldung beide.
 
@@ -7976,7 +8127,7 @@ Während du arbeitest, sichert HalfCube dein Dokument **automatisch**:
 - Deine Projektdatei bleibt dabei unberührt. Die Sicherung liegt im Datenordner von HalfCube auf deinem Rechner.
 - Speicherst du oder verwirfst du die Änderungen, löscht HalfCube die Sicherung.
 
-Beendest du HalfCube normal, bleibt keine Sicherung zurück. Stürzt HalfCube ab oder wird es hart beendet, zum Beispiel durch einen Stromausfall, zeigt es beim nächsten Start das Fenster aus Abbildung 205<!--abb:datei-wiederherstellung-->.
+Beendest du HalfCube normal, bleibt keine Sicherung zurück. Stürzt HalfCube ab oder wird es hart beendet, zum Beispiel durch einen Stromausfall, zeigt es beim nächsten Start das Fenster aus Abbildung 209<!--abb:datei-wiederherstellung-->.
 
 ![Das Fenster „HalfCube wurde nicht ordnungsgemäß beendet“](bilder/datei-wiederherstellung.png)
 
@@ -8001,7 +8152,7 @@ Kann HalfCube nicht sichern, etwa weil der Speicherplatz fehlt, erscheint der Hi
 
 ## 19.8 Fehlermeldungen beim Speichern, Öffnen und Exportieren
 
-Jede Meldung nennt die Datei und einen Fehlercode. Mit **Kopieren** legst du den ganzen Text in die Zwischenablage, um ihn weiterzugeben. Bei einem Fehler wird **nie** eine Datei halb überschrieben: Die bisherige Datei bleibt unverändert, und deine Änderungen bleiben im Programm. Abbildung 206<!--abb:datei-fehler-neuere-version--> zeigt als Beispiel die Meldung zu einer Datei aus einer neueren Version.
+Jede Meldung nennt die Datei und einen Fehlercode. Mit **Kopieren** legst du den ganzen Text in die Zwischenablage, um ihn weiterzugeben. Bei einem Fehler wird **nie** eine Datei halb überschrieben: Die bisherige Datei bleibt unverändert, und deine Änderungen bleiben im Programm. Abbildung 210<!--abb:datei-fehler-neuere-version--> zeigt als Beispiel die Meldung zu einer Datei aus einer neueren Version.
 
 ![Meldung bei einer Datei aus einer neueren HalfCube-Version](bilder/datei-fehler-neuere-version.png)
 
@@ -8085,7 +8236,7 @@ HalfCube sagt dir bei einem Problem, was passiert ist. Jede Meldung ist gleich a
 
 Manche Meldungen haben weitere Knöpfe, zum Beispiel **Erneut versuchen**.
 
-Abbildung 197<!--abb:update-fehler-details--> zeigt als Beispiel eine Meldung mit aufgeklappten Details.
+Abbildung 201<!--abb:update-fehler-details--> zeigt als Beispiel eine Meldung mit aufgeklappten Details.
 
 Es gibt zwei Arten von Meldungen:
 
@@ -8136,7 +8287,7 @@ Weitere Meldungen dieser Art sind „Engine konnte nicht gestartet werden“ (`e
 
 **Wenn eine Berechnung lange dauert**
 
-Die meisten Berechnungen sind in einem Augenblick fertig. Dauert eine länger als 2 Sekunden, erscheint unten über der Navigationsleiste der 3D-Ansicht ein Hinweis. Er zählt die Sekunden mit und hat den Knopf **Abbrechen**. Eine zweite Zeile sagt, was **Abbrechen** tut. Abbildung 207<!--abb:engine-beschaeftigt--> zeigt den Hinweis bei der Berechnung des Modells. Er sagt, was gerade läuft:
+Die meisten Berechnungen sind in einem Augenblick fertig. Dauert eine länger als 2 Sekunden, erscheint unten über der Navigationsleiste der 3D-Ansicht ein Hinweis. Er zählt die Sekunden mit und hat den Knopf **Abbrechen**. Eine zweite Zeile sagt, was **Abbrechen** tut. Abbildung 211<!--abb:engine-beschaeftigt--> zeigt den Hinweis bei der Berechnung des Modells. Er sagt, was gerade läuft:
 
 ![Der Hinweis bei einer langen Berechnung](bilder/engine-beschaeftigt.png)
 
@@ -8285,7 +8436,7 @@ Die Fehlercodes `HC-FILE-001` bis `HC-FILE-040`, `HC-EXPORT-001` bis `HC-EXPORT-
 
 | Wobei die Meldung erscheint | Wo du mehr findest |
 |---|---|
-| Eine Datei lässt sich nicht öffnen (`HC-FILE-001` bis `-007`, `-016`), zum Beispiel, weil sie aus einer neueren Version stammt (Abbildung 206<!--abb:datei-fehler-neuere-version-->) | Abschnitt 19.8 |
+| Eine Datei lässt sich nicht öffnen (`HC-FILE-001` bis `-007`, `-016`), zum Beispiel, weil sie aus einer neueren Version stammt (Abbildung 210<!--abb:datei-fehler-neuere-version-->) | Abschnitt 19.8 |
 | Eine STL- oder OBJ-Datei lässt sich nicht einfügen (`HC-FILE-008`, Meldungen des Fensters „Netz einfügen“) | Abschnitte 19.8 und 9.51 |
 | Das Speichern schlägt fehl (`HC-FILE-010` bis `-015`), auch weil eine Netzdatei fehlt | Abschnitt 19.8 |
 | Das Exportieren schlägt fehl (`HC-EXPORT-001` bis `-006`) | Abschnitt 19.8 |
@@ -8316,7 +8467,7 @@ Zehn Meldungen dieser Gruppe haben eine feste Ursache:
 
 Jeder andere Fehler beim Öffnen einer Skizze heißt „Skizze konnte nicht geöffnet werden“ (`HC-MAIN-002`). Die Meldung sagt, dass die Skizze nicht geöffnet wurde und das Dokument unverändert ist: Warte einen Moment, bis die Engine bereit ist, und öffne die Skizze mit Doppelklick in der Zeitleiste erneut.
 
-**Schritte der Zeitleiste bearbeiten.** Diese vier Codes gehören zum Löschen, Unterdrücken, Zurückrollen und Umbenennen von Schritten (siehe Abschnitt 9.11). Sie erscheinen nur, wenn eine Aktion wirklich scheitert. Dass eine Skizze offen ist oder ein Dialog läuft, ist kein Fehler. Dann sagt die Statusleiste, was zu tun ist, und es gibt keinen Code:
+**Schritte der Zeitleiste bearbeiten.** Diese Codes gehören zum Löschen, Unterdrücken, Zurückrollen, Umbenennen, Gruppieren und Verschieben von Schritten (siehe Abschnitt 9.11) und zu den Auswahlsätzen und zum Isolieren im Browser (siehe Abschnitt 3.4). Sie erscheinen nur, wenn eine Aktion wirklich scheitert. Dass eine Skizze offen ist oder ein Dialog läuft, ist kein Fehler. Dann sagt die Statusleiste, was zu tun ist, und es gibt keinen Code:
 
 | Code | Überschrift der Meldung | Was passiert ist | Was du tun kannst |
 |---|---|---|---|
@@ -8325,6 +8476,18 @@ Jeder andere Fehler beim Öffnen einer Skizze heißt „Skizze konnte nicht geö
 | `HC-MAIN-028` | „…“ konnte nicht unterdrückt werden, oder: Die Unterdrückung von „…“ konnte nicht aufgehoben werden | Der Schritt blieb, wie er war. | Wie beim Löschen. |
 | `HC-MAIN-029` | Die Marke konnte nicht verschoben werden | Die Zurückroll-Marke blieb, wo sie war. Das Dokument ist unverändert. | Wie beim Löschen. |
 | `HC-MAIN-030` | „…“ konnte nicht umbenannt werden | Der Name wurde nicht geändert. | Versuche es noch einmal. Die Details nennen den Grund. |
+| `HC-MAIN-032` | Die Schritte konnten nicht gruppiert werden | Es wurde keine Gruppe angelegt. Das Dokument ist unverändert. | Versuche es noch einmal. Die Details nennen den Grund. |
+| `HC-MAIN-033` | „…“ konnte nicht umbenannt werden (bei einer Gruppe) | Der Name der Gruppe wurde nicht geändert. | Wie oben. |
+| `HC-MAIN-034` | Die Gruppierung konnte nicht aufgehoben werden | Die Gruppe blieb, wie sie war. | Wie oben. |
+| `HC-MAIN-035` | „…“ konnte nicht verschoben werden | Die Reihenfolge blieb, wie sie war. Das Dokument ist unverändert. | Wie oben. |
+| `HC-MAIN-041` | Es gibt schon 100 Auswahlsätze (bei einer anderen Grenze steht deren Zahl) | Ein Dokument hält höchstens 100 Auswahlsätze. Es wurde kein neuer angelegt. | Lösche einen Auswahlsatz, danach lässt sich wieder einer anlegen. |
+| `HC-MAIN-042` | Der Auswahlsatz konnte nicht angelegt werden | Der Satz wurde nicht angelegt. Die Auswahl und das Modell sind unverändert. | Versuche es noch einmal. Die Details nennen den Grund. |
+| `HC-MAIN-043` | Der Auswahlsatz „…“ konnte nicht umbenannt werden | Der Name blieb, wie er war. Der Auswahlsatz und das Modell sind unverändert. | Versuche es noch einmal. Klappt es wieder nicht, speichere und starte HalfCube neu. |
+| `HC-MAIN-044` | Der Auswahlsatz „…“ konnte nicht ersetzt werden | Der Inhalt des Satzes blieb, wie er war. | Wie oben. |
+| `HC-MAIN-045` | „…“ konnte nicht isoliert werden (bei einem Körper, einer Skizze, einer Komponente oder einem Auswahlsatz) | Das Isolieren ist nicht gelungen. Das Modell und die Augen im Baum sind unverändert. | Versuche es noch einmal. Die Details nennen den Grund. |
+| `HC-MAIN-046` | Der Auswahlsatz „…“ konnte nicht gewählt werden | Es wurde nichts gewählt. Der Auswahlsatz und das Modell sind unverändert. | Wie bei `HC-MAIN-043`. |
+| `HC-MAIN-047` | Der Auswahlsatz „…“ konnte nicht gelöscht werden | Der Satz blieb im Dokument. | Wie bei `HC-MAIN-043`. |
+| `HC-MAIN-048` | Die Körper des Auswahlsatzes „…“ konnten nicht ausgeblendet werden | Die Augen der Körper blieben, wie sie waren. Der Auswahlsatz und das Modell sind unverändert. | Wie bei `HC-MAIN-043`. |
 
 Läuft gerade noch eine andere Änderung, zeigt die Statuszeile statt einer Meldung „Gerade läuft noch eine Änderung. Versuche es gleich noch einmal.“
 
@@ -8613,8 +8776,8 @@ Diese Tasten gelten, wenn eine Zeile im **Browser** den Fokus hat (zum Beispiel 
 | Pfeil nach rechts oder links | Klappt die Zeile auf oder zu. | Bei einer aufgeklappten Zeile springt Pfeil nach rechts zur ersten Zeile darunter. |
 | Enter oder Leertaste | Öffnet oder wählt die Zeile. | |
 | V | Blendet das Auge der Zeile ein oder aus. | Bei Zeilen mit Auge: Ursprung, Skizzen, Analysen (siehe Abschnitt 4.3). |
-| F2 | Benennt die Zeile um. | In den Listen **Ansichten** und **Analysen** und bei Skizzen und Körpern (siehe Abschnitt 9.11). Bei Skizzen und Körpern öffnet sich das Feld nicht, solange ein Dialog wie **Extrudieren** läuft. Die Statusleiste nennt den Grund. |
-| Entf | Löscht die Zeile nach Rückfrage. | In den Listen **Ansichten** und **Analysen** und bei Skizzen und Körpern. Strg + Z holt eine gelöschte Ansicht oder einen gelöschten Schritt mit seinen Folgeschritten zurück. |
+| F2 | Benennt die Zeile um. | In den Listen **Ansichten**, **Analysen** und **Auswahlsätze** und bei Skizzen und Körpern (siehe Abschnitt 9.11). Bei Skizzen und Körpern öffnet sich das Feld nicht, solange ein Dialog wie **Extrudieren** läuft. Die Statusleiste nennt den Grund. |
+| Entf | Löscht die Zeile nach Rückfrage. | In den Listen **Ansichten**, **Analysen** und **Auswahlsätze** und bei Skizzen und Körpern. Strg + Z holt eine gelöschte Ansicht oder einen gelöschten Schritt mit seinen Folgeschritten zurück. |
 | Menütaste oder Umschalt + F10 | Öffnet das Kontextmenü der Zeile. | Wie ein Rechtsklick. |
 
 In Menüs bewegen die Pfeiltasten durch die Einträge, Enter wählt einen Eintrag und Esc schließt das Menü.

@@ -1,6 +1,8 @@
 // The tool list of the sketch toolbar and the factory that builds a tool. Every tool but selecting comes from the registry (draw-registry.ts, one
 // module per tool in draw/, modify/ and constraints/); selecting is built in.
-import { isProjectedNonReference } from "./project/reference.ts";
+import { isProjectedArcKind } from "./project/reference.ts";
+import type { SketchView } from "../../model/editors.ts";
+import { isProjectedReferenceCurve } from "../../model/projected-references.ts";
 import type { KeyInput } from "../../keys/chord.ts";
 import { sketchCommandId } from "../../keys/key-commands.ts";
 import { keyLabelOf, keymap, type KeyResolver } from "../../keys/keymap-runtime.ts";
@@ -39,12 +41,15 @@ export function createTool(id: ToolId, ctx: ToolContext): Tool {
 export const drawToolGlyph: Partial<Record<ToolId, GlyphName>> = Object.fromEntries(drawTools.filter((m) => m.draws).map((m) => [m.id, m.glyph]));
 
 /**
- * What the view highlights under the pointer for this tool. A projected arc (ellipse, elliptical arc, spline) is no reference of anything, so it can be picked by nothing:
- * only the drawing tools (every tool of the registry that draws), which place a free point on it, show it as a target; the selecting and
- * constraining tools show no highlight there (it would look selectable). An arc of the sketch itself is a curve like any other.
+ * What the view highlights under the pointer for this tool. A projected arc (ellipse, elliptical arc, spline) cannot be selected: the drawing
+ * tools (every tool of the registry that draws), which place a point on it, show it as a target; the dimension, offset and constraint tools show
+ * it when the engine takes it as a fixed reference (`isProjectedReferenceCurve`, needs the view; the constraint tools judge the pick on top
+ * through `canTake`); selecting shows no highlight there (it would look selectable). An arc of the sketch itself is a curve like any other.
  */
-export function hoverHit(hit: SketchHit | null, tool: ToolId): SketchHit | null {
-  return hit && "id" in hit && isProjectedNonReference(hit.kind, hit.id) && drawToolGlyph[tool] === undefined ? null : hit;
+export function hoverHit(hit: SketchHit | null, tool: ToolId, view?: SketchView): SketchHit | null {
+  if (!hit || !("id" in hit) || !isProjectedArcKind(hit.kind, hit.id) || drawToolGlyph[tool] !== undefined) return hit;
+  const picksReferences = tool === "dimension" || tool === "offset" || isConstraintTool(tool);
+  return picksReferences && view !== undefined && isProjectedReferenceCurve(view.projected, hit.id) ? hit : null;
 }
 
 /** Whether the tool places points that snap onto the automatic snap points of curves: the drawing tools (which show them too). */

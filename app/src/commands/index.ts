@@ -11,6 +11,7 @@ import { defineDocumentCommands } from "./builtin-document.ts";
 import { defineExportCommands } from "./builtin-export.ts";
 import { defineMaterialCommands } from "./builtin-material.ts";
 import { defineOriginCommands } from "./builtin-origin.ts";
+import { defineParameterTableCommands } from "./builtin-parameter-table.ts";
 import { defineParameterCommands } from "./builtin-parameters.ts";
 import { defineTimelineCommands } from "./builtin-timeline.ts";
 import { defineViewCommands } from "./builtin-view.ts";
@@ -26,6 +27,7 @@ export function createCommands(model: HalfCubeModel): CommandRegistry {
   const registry = new CommandRegistry({ model, store: model.document, workspace });
   defineDocumentCommands(registry);
   defineParameterCommands(registry);
+  defineParameterTableCommands(registry);
   defineExportCommands(registry);
   // The commands of every step kind (steps/<kind>/), found through the step register.
   for (const step of allSteps()) step.defineCommands?.(registry);

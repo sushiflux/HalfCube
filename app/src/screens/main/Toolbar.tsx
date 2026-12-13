@@ -198,6 +198,7 @@ function GroupMenu({ layout, name }: { layout: GroupLayout; name: string }) {
                         key={view.id}
                         label={view.label}
                         hint={menuHint(view)}
+                        keyLabel={view.key}
                         icon={<Glyph name={view.glyph} />}
                         disabled={view.state.unavailable !== undefined}
                         testId={`toolmenu-${view.id}`}

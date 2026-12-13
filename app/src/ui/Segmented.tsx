@@ -26,7 +26,7 @@ export interface SegmentedProps<T extends string> {
   tabs?: boolean;
   /** "sm": the compact bar of floating dialogs (28 px high, 12 px text). */
   size?: "md" | "sm";
-  /** With size "sm": 6 px instead of 8 px of room at the sides of each word, for a bar that has to share its line with a button (the extent of an extrusion). */
+  /** Less room at the sides of each word (size "sm": 6 px instead of 8; the default size: 10 px instead of 14), for a bar that has to share its line with other controls (the extent of an extrusion, the filter bar of the parameter dialog). */
   dense?: boolean;
 }
 
@@ -97,7 +97,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, o
             onClick={() => onChange(option.value)}
             className={cx(
               "relative inline-flex cursor-pointer items-center whitespace-nowrap outline-offset-[-3px]",
-              size === "sm" ? cx("h-7 gap-1.5 text-[12px]", dense ? "px-1.5" : "px-2") : "h-9 gap-2 px-3.5 text-[13.5px]",
+              size === "sm" ? cx("h-7 gap-1.5 text-[12px]", dense ? "px-1.5" : "px-2") : cx("h-9 gap-2 text-[13.5px]", dense ? "px-2.5" : "px-3.5"),
               vertical ? "justify-start" : "justify-center",
               index > 0 && (vertical ? "border-t border-line" : "border-l border-line"),
               active ? "bg-primary-soft font-semibold text-fg" : "font-medium text-muted hover:bg-surface-2 hover:text-fg",

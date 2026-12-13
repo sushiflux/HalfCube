@@ -1,5 +1,5 @@
 // What the patterns of a sketch copy into the solver and how many places a new pattern may have (model/pattern-values.ts), counted the way the
-// engine counts it: the numbers are those of engine/tests/unit/sketch_relations_test.cpp ("at most 800 copied values per sketch").
+// engine counts it (engine/tests/unit/sketch_relations_test.cpp, "at most maxPatternCopiedValues copied values per sketch").
 import { describe, expect, it } from "vitest";
 import type { SketchData, SketchPattern } from "../../../app/src/document/types.ts";
 import { MAX_PATTERN_COPIED_VALUES, MAX_PATTERN_INSTANCES } from "../../../app/src/engine/generated/protocol.ts";
@@ -75,22 +75,32 @@ describe("the values the patterns of a sketch copy together", () => {
   });
 });
 
+/** Full rows of the most places of a pattern (998 values each, a point copied 499 times) filling the copied values of a sketch,
+ *  and the values they leave. */
+function fullRows(): { patterns: SketchPattern[]; rest: number } {
+  const perRow = 2 * (MAX_PATTERN_INSTANCES - 1);
+  const rows = Math.floor(MAX_PATTERN_COPIED_VALUES / perRow);
+  return { patterns: Array.from({ length: rows }, (_, i) => row(`f${i}`, "a", MAX_PATTERN_INSTANCES)), rest: MAX_PATTERN_COPIED_VALUES - rows * perRow };
+}
+
 describe("the room a new pattern has", () => {
-  it("is 1 + 800 / values of a place next to nothing: 401 places for a point, 201 for a line, 267 for a circle", () => {
-    expect(patternRoom(sketch(), ["a"])).toEqual({ perPlace: 2, maxPlaces: 401 });
-    expect(patternRoom(sketch(), ["l1"])).toEqual({ perPlace: 4, maxPlaces: 201 });
-    expect(patternRoom(sketch(), ["k"])).toEqual({ perPlace: 3, maxPlaces: 267 });
-    expect(patternRoom(sketch(), ["l1", "l2", "l3", "l4"])).toEqual({ perPlace: 8, maxPlaces: 101 });
+  it("is 1 + the limit / values of a place next to nothing, never more than the most places of a pattern", () => {
+    for (const [sources, perPlace] of [[["a"], 2], [["l1"], 4], [["k"], 3], [["l1", "l2", "l3", "l4"], 8]] as const) {
+      expect(patternRoom(sketch(), sources)).toEqual({ perPlace, maxPlaces: Math.min(MAX_PATTERN_INSTANCES, 1 + Math.floor(MAX_PATTERN_COPIED_VALUES / perPlace)) });
+    }
   });
 
-  it("is what the other patterns leave: after 600 values a point has 1 + 200 / 2 = 101 places", () => {
-    expect(patternRoom(sketch([row("m1", "a", 301)]), ["b"])).toEqual({ perPlace: 2, maxPlaces: 101 });
+  it("is what the other patterns leave: 1 + what is left / 2 places for a point", () => {
+    const { patterns, rest } = fullRows();
+    expect(rest).toBeGreaterThan(2);
+    expect(patternRoom(sketch(patterns), ["b"])).toEqual({ perPlace: 2, maxPlaces: 1 + Math.floor(rest / 2) });
   });
 
-  it("is one place (no copy) when the others leave no room, and never more than the most places of a pattern", () => {
-    expect(patternRoom(sketch([row("m1", "a", 401)]), ["b"]).maxPlaces).toBe(1);
-    expect(patternRoom(sketch([row("m1", "a", 501)]), ["b"]).maxPlaces).toBe(1);
-    expect(MAX_PATTERN_COPIED_VALUES).toBe(800);
-    expect(patternRoom(sketch(), ["a"]).maxPlaces).toBeLessThanOrEqual(MAX_PATTERN_INSTANCES);
+  it("is one place (no copy) when the others leave no room", () => {
+    const { patterns, rest } = fullRows();
+    const filled = [...patterns, row("last", "b", 1 + Math.floor(rest / 2))];
+    expect(copiedValues(sketch(filled))).toBeLessThanOrEqual(MAX_PATTERN_COPIED_VALUES);
+    expect(patternRoom(sketch(filled), ["k"]).maxPlaces).toBe(1);
+    expect(patternRoom(sketch([...filled, row("over", "kc", 50)]), ["b"]).maxPlaces).toBe(1);
   });
 });

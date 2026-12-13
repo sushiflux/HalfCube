@@ -1,5 +1,5 @@
-// The projections of a sketch through the real model layer and the commands sketch.project, sketch.intersect and sketch.projection.unlink
-//: one undo step each, the refusals, the projected geometry every solve carries (also on an origin plane), and undo of a
+// The projections of a sketch through the real model layer and the commands sketch.project, sketch.intersect, sketch.projection.unlink and
+// sketch.projection.remove: one undo step each, the refusals, the projected geometry every solve carries (also on an origin plane), and undo of a
 // projection while the sketch is open. The stand-in engine of the command tests answers every sketch step with a frame and the projected
 // geometry its projections would give (one line per edge source, one point per body source), tagged with where it came from.
 import { describe, expect, it } from "vitest";
@@ -142,6 +142,40 @@ describe("projecting into a sketch on a body face through the commands", () => {
   });
 });
 
+describe("removing a projection through the command", () => {
+  it("removes the source of a projected element with the constraints on it as ONE undo step; the face's own edges stay", async () => {
+    const h = harness();
+    await settled(h.model, "f5");
+    okResult(await h.commands.run("sketch.edit", { sketch: "f5" }));
+    okResult(await h.commands.run("sketch.project", { sources: [{ body: "b1", edge: "f2:start:l1" }, { body: "b1", edge: "f2:start:l3" }] }));
+    // An own point tied to the projected end of l1: the tie goes with the projection.
+    const tie = okResult<{ added: { points: string[]; constraints: string[] } }>(await h.commands.run("sketch.point.add", { at: { snap: "@vertex:b1/f2:start:l1:end" } }));
+    const depth = undoDepth(h.store);
+
+    expect(errorOf(await h.commands.run("sketch.projection.remove", { id: "@edge:f2:end:l1" }))).toMatchObject({ code: "invalid", details: { invalidCode: "removeNotProjected" } });
+    expect(undoDepth(h.store)).toBe(depth);
+    const out = okResult<{ removedConstraints: string[]; projections: SketchProjection[] }>(await h.commands.run("sketch.projection.remove", { id: "@vertex:b1/f2:start:l1:end" }));
+    expect(out.removedConstraints).toEqual(tie.added.constraints);
+    expect(out.projections).toEqual([{ mode: "project", sources: [{ kind: "bodyEdge", edge: { body: "b1", edge: "f2:start:l3" } }], linked: true }]);
+    expect(undoDepth(h.store)).toBe(depth + 1);
+    const f = h.sketch("f5");
+    // The own point stays, free now; no copy of the line was made.
+    expect(f.sketch.points.map((p) => p.id)).toContain(tie.added.points[0]);
+    expect(f.sketch.lines).toHaveLength(0);
+    expect(f.sketch.constraints.map((c) => c.id)).not.toContain(tie.added.constraints[0]);
+    // Solved with the face's edges and the edge that stays projected.
+    expect(h.lastSolve().projected?.lines.map((l) => l.id)).toEqual([...topFaceProjected.lines.map((l) => l.id), "@edge:b1/f2:start:l3"]);
+
+    // Removing the last source leaves the field out; undo brings it back.
+    okResult(await h.commands.run("sketch.projection.remove", { id: "@edge:b1/f2:start:l3" }));
+    expect("projections" in h.sketch("f5")).toBe(false);
+    expect(h.store.undo()).toBe(true);
+    for (let i = 0; i < 20; i++) await flush();
+    expect(h.sketch("f5").projections).toHaveLength(1);
+    await h.commands.run("sketch.finish", {});
+  });
+});
+
 describe("projecting into a sketch on an origin plane", () => {
   it("sends the projected geometry of its projections with every solve, never a frame", async () => {
     const h = harness();
@@ -161,8 +195,8 @@ describe("projecting into a sketch on an origin plane", () => {
     await h.commands.run("sketch.finish", {});
   });
 
-  it("lists the three commands", () => {
+  it("lists the four commands", () => {
     const ids = harness().commands.list().map((c) => c.id);
-    expect(ids).toEqual(expect.arrayContaining(["sketch.project", "sketch.intersect", "sketch.projection.unlink"]));
+    expect(ids).toEqual(expect.arrayContaining(["sketch.project", "sketch.intersect", "sketch.projection.unlink", "sketch.projection.remove"]));
   });
 });

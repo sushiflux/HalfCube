@@ -9,7 +9,7 @@ import type { SketchView } from "../../model/index.ts";
 import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
-import { chipState, hasUncoveredCurves, isNotAnalysed, missingList, MISSING_SHOWN } from "./missing-model.ts";
+import { chipState, isNotAnalysed, missingList, MISSING_SHOWN, needsUncoveredNote } from "./missing-model.ts";
 import type { SketchSession } from "./session.ts";
 
 export const MISSING_LIST_ID = "sketch-missing-list";
@@ -146,7 +146,7 @@ export function SketchMissing({ session, view, open, onClose }: SketchMissingPro
           </li>
         ))}
       </ul>
-      {state.kind === "open" && hasUncoveredCurves(view) ? (
+      {state.kind === "open" && needsUncoveredNote(view) ? (
         <p className="border-t border-line py-2 pr-3 pl-3.5 text-muted" data-testid="missing-uncovered">
           {t("sketch.missing.uncovered")}
         </p>

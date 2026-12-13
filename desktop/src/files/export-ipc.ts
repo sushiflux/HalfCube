@@ -35,7 +35,7 @@ export interface ExportRequest {
   labels?: DialogLabels;
 }
 
-function parseLabels(value: unknown): DialogLabels | undefined {
+export function parseLabels(value: unknown): DialogLabels | undefined {
   if (value === undefined) return undefined;
   if (!isPlainObject(value)) throw new TypeError("labels: an object is expected.");
   refuseUnknownKeys("labels", value, ["title", "filterName"]);
@@ -46,7 +46,7 @@ function parseLabels(value: unknown): DialogLabels | undefined {
 }
 
 /** A file name only: no folder part and none of the characters a file name cannot hold. */
-function parseSuggestedName(value: unknown): string {
+export function parseSuggestedName(value: unknown): string {
   const name = parseText("suggestedName", value, MAX_TEXT);
   if (NAME_FORBIDDEN.test(name) || Array.from(name).some((ch) => isBidiControl(ch.codePointAt(0) ?? 0)) || name === "." || name === "..") throw new TypeError("suggestedName: a file name without a folder is expected.");
   return name;

@@ -9,9 +9,11 @@ import type { EditOutcome, SketchEditor, SketchView } from "../../model/index.ts
 import type { LiveDimension, LiveDimensionItem, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "../../viewport/sketch/types.ts";
 import type { ValueNames } from "../../ui/value-field-model.ts";
 import { applyConstraint, constraintMadeFromSelection, constraintSpecs } from "./constraint-tool.ts";
+import { switchableDimension } from "./dimension-mode.ts";
 import { formatNumber, type P } from "./geometry.ts";
 import { createTool, hoverHit, isConstraintTool, sketchToolOfKey, snapsToFractions } from "./tools.ts";
 import type { BodyPicker } from "./project/body-pick.ts";
+import { deleteSelection, removeProjectedSelection } from "./project/remove.ts";
 import { unlinkSelection } from "./project/unlink.ts";
 import type { DimensionEdit, EditAction, FieldNote, Ghost, Notice, PendingDimension, Pointer, PromptId, Tool, ToolContext, ToolId, ToolOptionId } from "./tool.ts";
 import { startsTyping, type FieldFailure, type FieldKind } from "./typed-fields.ts";
@@ -116,6 +118,11 @@ export interface SessionState {
   cursor: CursorState | null;
   /** The switches of the active tool and how they stand (the checkboxes of the options card under the hint line); empty for a tool without any. */
   toolOptions: readonly { id: ToolOptionId; checked: boolean }[];
+  /**
+   * The constraints and dimensions that already fix what the last edit added (it was kept, the sketch still solves): the note under the palette names
+   * them. Empty until the next click, key, tool change or edit.
+   */
+  explained: readonly string[];
 }
 
 interface DimEdit extends DimensionEdit {
@@ -162,6 +169,8 @@ export class SketchSession {
   private disposed = false;
   private blocked = false;
   private notice: Notice | null = null;
+  /** What already fixes the constraint or dimension the last edit added (EditOutcome.explained); cleared by the next action. */
+  private explained: readonly string[] = [];
   /** The pointer is over the bare view (it moved there and has not left or moved onto an overlay since). */
   private hovering = false;
   /** The last pointer position over the bare view: a tool chosen while the pointer rests there takes it over at once. */
@@ -173,6 +182,11 @@ export class SketchSession {
   private readonly context: ToolContext;
 
   private readonly deps: SessionDeps;
+
+  /** The id of the sketch step this session works on (the window tells a session of an earlier sketch from the one of the sketch it just opened). */
+  get sketchId(): string {
+    return this.deps.editor.sketchId;
+  }
 
   constructor(deps: SessionDeps) {
     this.deps = deps;
@@ -282,6 +296,7 @@ export class SketchSession {
       dragBlocked: this.blocked,
       cursor: this.cursorState(),
       toolOptions: (tool.options?.() ?? []).map((o) => ({ id: o.id, checked: o.checked })),
+      explained: this.explained,
     };
   }
 
@@ -337,9 +352,15 @@ export class SketchSession {
    * that curve only, the one a click would take larger. Nothing is added otherwise.
    */
   private previewWithMarks(preview: SketchPreview | null): SketchPreview | null {
-    const fraction = this.hovering && snapsToFractions(this.tool.id) ? this.lastPointer?.fraction : null;
-    if (!fraction) return preview;
-    return { ...(preview ?? {}), marks: fraction.marks.map((m) => ({ at: [m.u, m.v] as [number, number], active: m === fraction.active })) };
+    const showing = this.hovering && snapsToFractions(this.tool.id);
+    const fraction = showing ? this.lastPointer?.fraction : null;
+    const corner = showing ? this.lastPointer?.corner : null;
+    if (!fraction && !corner) return preview;
+    const marks = (fraction?.marks ?? []).map((m) => ({ at: [m.u, m.v] as [number, number], active: m === fraction?.active }));
+    // The imagined sharp corner of a rounded corner: a mark like the others; the dashed extension hints show only while a click would take it.
+    if (corner) marks.push({ at: [corner.u, corner.v], active: corner.active });
+    const extensions = corner?.active ? corner.hints.map((h) => ({ a: [h[0], h[1]] as [number, number], b: [corner.u, corner.v] as [number, number] })) : [];
+    return { ...(preview ?? {}), marks, ...(extensions.length > 0 ? { extensions } : {}) };
   }
 
   /** A click on an entry of "what is still missing": its elements are selected and brought into sight (pan, zoom only when needed). */
@@ -359,6 +380,12 @@ export class SketchSession {
   setOptions(options: SketchLayerOptions): void {
     this.options = options;
     this.deps.layer.setSketch(this.deps.editor.getView(), options);
+    // What a display checkbox just hid is no longer selected (the selection is session state, the document stays as it is).
+    const hidden = this.deps.layer.hiddenIds?.();
+    if (hidden && hidden.size > 0) {
+      const kept = this.selected.filter((id) => !hidden.has(id));
+      if (kept.length !== this.selected.length) this.select(kept);
+    }
   }
 
   private onView(): void {
@@ -391,8 +418,10 @@ export class SketchSession {
   // ------------------------------------------------------------------------------------------------ edits
 
   private async run(action: EditAction, call: () => Promise<EditOutcome>, opts?: { silent?: boolean }): Promise<EditOutcome> {
+    this.explained = [];
     const outcome = await call();
     if (outcome.ok) {
+      if (outcome.explained && outcome.explained.length > 0) this.explained = outcome.explained;
       this.publish();
       return outcome;
     }
@@ -410,6 +439,8 @@ export class SketchSession {
     const choice = await this.deps.reject({ action, outcome, view: this.deps.editor.getView() });
     if (choice !== "reference" || action.kind !== "dimension") return;
     const d = action.dimension;
+    // A reference dimension that was refused as a driving one is a reference dimension already: nothing to make.
+    if (d.switchToDriving) return;
     const made = await (d.existingId !== undefined
       ? this.deps.editor.setDriving(d.existingId, false)
       : this.deps.editor.addDimension(d.dimKind, d.refs, null, d.label, { driving: false }));
@@ -430,6 +461,20 @@ export class SketchSession {
     });
   }
 
+  /**
+   * "Als Referenzmaß" / "Als treibendes Maß" for the selected dimension (dimension-mode.ts): the dimension keeps its number, its name and its place.
+   * A reference dimension that becomes a driving one takes the measured value, so nothing moves; when the sketch cannot take it (it repeats or
+   * contradicts what is there) the same message as for any refused dimension opens and nothing changes. ONE undo step, nothing silent.
+   */
+  async setSelectedDimensionDriving(driving: boolean): Promise<void> {
+    await this.inTurn(async () => {
+      const d = switchableDimension(this.deps.editor.getView(), this.selected);
+      if (!d || d.driving === driving) return;
+      const pending: PendingDimension = { dimKind: d.kind, refs: [...d.refs], label: d.label, value: null, existingId: d.id, ...(driving ? { switchToDriving: true } : {}) };
+      await this.run({ kind: "dimension", dimension: pending }, () => this.deps.editor.setDriving(d.id, driving));
+    });
+  }
+
   /** The user chooses a tool: clicks that still wait were meant for the one before and are given up. */
   setTool(id: ToolId): void {
     this.dropWaiting();
@@ -440,6 +485,7 @@ export class SketchSession {
   private changeTool(id: ToolId): void {
     this.deps.onTool?.(id);
     this.notice = null;
+    this.explained = [];
     this.cancelDimEdit();
     this.tool.reset();
     this.blocked = false;
@@ -494,23 +540,34 @@ export class SketchSession {
     this.publish();
   }
 
-  private pointer(x: number, y: number, shift: boolean): Pointer | null {
+  private pointer(x: number, y: number, shift: boolean, ctrl = false): Pointer | null {
     const at = this.deps.layer.toSketch(x, y);
     if (!at) return null;
-    const fraction = snapsToFractions(this.tool.id) ? this.deps.layer.snapFractions(x, y) : null;
-    return { x, y, at: [at.u, at.v], hit: this.deps.layer.pick(x, y), fraction, shift };
+    const drawing = snapsToFractions(this.tool.id);
+    let fraction = drawing ? this.deps.layer.snapFractions(x, y) : null;
+    let corner = drawing ? this.deps.layer.snapCorner?.(x, y) ?? null : null;
+    // One automatic snap point at a time: where a mark of a curve and an imagined corner both reach the pointer, the nearer one is taken.
+    if (fraction?.active && corner?.active) {
+      const to = (u: number, v: number): number => {
+        const s = this.deps.layer.toScreen(u, v);
+        return Math.hypot(s.x - x, s.y - y);
+      };
+      if (to(corner.u, corner.v) <= to(fraction.active.u, fraction.active.v)) fraction = { ...fraction, active: null };
+      else corner = { ...corner, active: false };
+    }
+    return { x, y, at: [at.u, at.v], hit: this.deps.layer.pick(x, y), fraction, corner, shift, ctrl };
   }
 
   /** The pointer at its last position looked at again: the sketch or the tool changed under a resting pointer (its snap points and hit are stale). */
   private refreshPointer(): void {
     const last = this.lastPointer;
     if (!this.hovering || !last || !snapsToFractions(this.tool.id)) return;
-    const fresh = this.pointer(last.x, last.y, last.shift);
+    const fresh = this.pointer(last.x, last.y, last.shift, last.ctrl ?? false);
     if (fresh) this.lastPointer = fresh;
   }
 
-  pointerMove(x: number, y: number, shift = false): void {
-    const p = this.pointer(x, y, shift);
+  pointerMove(x: number, y: number, shift = false, ctrl = false): void {
+    const p = this.pointer(x, y, shift, ctrl);
     if (!p) return;
     this.hovering = true;
     this.lastPointer = p;
@@ -521,7 +578,7 @@ export class SketchSession {
 
   /** What the view lights up under the pointer: the hit, unless the tool says it would not take it as its next pick (the constraint tools). */
   private hoverOf(hit: SketchHit | null): SketchHit | null {
-    const shown = hoverHit(hit, this.tool.id);
+    const shown = hoverHit(hit, this.tool.id, this.view);
     return shown && this.tool.canTake && !this.tool.canTake(shown) ? null : shown;
   }
 
@@ -565,7 +622,20 @@ export class SketchSession {
   private catchUp(): void {
     const last = this.lastPointer;
     if (this.disposed || !this.hovering || !last) return;
-    this.pointerMove(last.x, last.y, last.shift);
+    this.pointerMove(last.x, last.y, last.shift, last.ctrl ?? false);
+  }
+
+  /**
+   * The Ctrl key went down or up (the window passes the key itself, not a pointer event): a tool that reads the key while the pointer works (the
+   * snapping of a dragged dimension) sees the change at once, without waiting for the next movement of the pointer.
+   */
+  setCtrl(ctrl: boolean): void {
+    const last = this.lastPointer;
+    if (this.disposed || !last || (last.ctrl ?? false) === ctrl) return;
+    this.lastPointer = { ...last, ctrl };
+    if (!this.tool.inProgress()) return;
+    this.tool.hover(this.lastPointer);
+    this.publish();
   }
 
   /**
@@ -576,16 +646,22 @@ export class SketchSession {
     const kept = !p.hit || !("id" in p.hit) || isProjectedId(p.hit.id) || elementIds(this.deps.editor.getView()).has(p.hit.id);
     if (kept && !this.tool.picksPlaces) return p;
     const at = this.deps.layer.toScreen(p.at[0], p.at[1]);
-    return this.pointer(at.x, at.y, p.shift) ?? { ...p, hit: null, fraction: null };
+    return this.pointer(at.x, at.y, p.shift, p.ctrl ?? false) ?? { ...p, hit: null, fraction: null, corner: null };
   }
 
-  async pointerDown(x: number, y: number, shift = false): Promise<void> {
-    const p = this.pointer(x, y, shift);
-    if (p) await this.inTurn((late) => this.press(late ? this.stillThere(p) : p));
+  /**
+   * `on` names what the press is on when the view cannot tell (the number of a dimension is HTML over the view: the element under the press is
+   * that dimension, whatever lies beneath it).
+   */
+  async pointerDown(x: number, y: number, shift = false, ctrl = false, on?: SketchHit): Promise<void> {
+    const found = this.pointer(x, y, shift, ctrl);
+    const p = found && on ? { ...found, hit: on } : found;
+    if (p) await this.inTurn((late) => this.press(late && !on ? this.stillThere(p) : p));
   }
 
   private async press(p: Pointer): Promise<void> {
     this.notice = null;
+    this.explained = [];
     if (this.edit) this.cancelDimEdit();
     this.blocked = false;
     const typed = this.tool.typed;
@@ -612,8 +688,8 @@ export class SketchSession {
     this.publish();
   }
 
-  async pointerUp(x: number, y: number, shift = false): Promise<void> {
-    const p = this.pointer(x, y, shift);
+  async pointerUp(x: number, y: number, shift = false, ctrl = false): Promise<void> {
+    const p = this.pointer(x, y, shift, ctrl);
     if (!p) return;
     await this.inTurn(async (late) => {
       const at = late ? this.stillThere(p) : p;
@@ -819,22 +895,37 @@ export class SketchSession {
     await this.inTurn(async () => {
       const ids = [...this.selected];
       if (ids.length === 0) return;
-      const outcome = await this.run({ kind: "delete" }, () => this.deps.editor.remove(ids));
+      // Projected geometry goes with the projection source it came from, in the same undo step as the sketch's own elements.
+      // A refusal of the projection part is worded as one of the projections ("Projektion nicht geändert"); the plain removal has no title of its own.
+      const action: EditAction = ids.some(isProjectedId) ? { kind: "project" } : { kind: "delete" };
+      const outcome = await this.run(action, () => deleteSelection(this.deps.editor, ids));
       if (outcome.ok) this.select([]);
     });
   }
 
   /**
-   * Keys that reach the session from the page. Returns true when the key was used. Which key starts which tool is the key map's (keys/: L, R, C and D in
-   * both presets, T and O more in "Fusion-ähnlich", any chord the user gave a tool); `code` is the key's place, which names letters of layouts
+   * "Projektion entfernen" for the selected projected elements (project/remove.ts): the projection sources they came from leave the sketch
+   * with everything they brought in, as ONE undo step; a refusal opens the message like any edit.
+   */
+  async removeSelectedProjections(): Promise<void> {
+    await this.inTurn(async () => {
+      const outcome = await this.run({ kind: "project" }, () => removeProjectedSelection(this.deps.editor, this.selected));
+      if (outcome.ok) this.select([]);
+    });
+  }
+
+  /**
+   * Keys that reach the session from the page. Returns true when the key was used. Which key starts which tool is the key map's (keys/: L, R, C, D, A, P, B, T, O, M, F
+   * and J in both presets (Konzept E147), any chord the user gave a tool); `code` is the key's place, which names letters of layouts
    * that type no Latin letter (keys/chord.ts).
    */
   key(event: { key: string; code?: string; ctrl: boolean; alt: boolean; meta: boolean; shift: boolean }): boolean {
     // Any real key takes the notice away, also one that nothing else uses (the keys below return false for it, so nothing would publish
     // the change). A pure modifier does not: Shift, Alt and Ctrl are held while the pointer works (constrain, cycle hits, undo), and
     // pressing one must not wipe a message the user is still reading.
-    if (this.notice && !MODIFIER_KEYS.has(event.key)) {
+    if ((this.notice || this.explained.length > 0) && !MODIFIER_KEYS.has(event.key)) {
       this.notice = null;
+      this.explained = [];
       this.publish();
     }
     if (event.key === "Escape") return this.escape();

@@ -100,9 +100,9 @@ describe("arc3p", () => {
     expect(h.shapes()).toHaveLength(1);
   });
 
-  it("has the toolbar entry of the arc family without a key", async () => {
+  it("has the toolbar entry of the arc family and the key A of the HalfCube preset", async () => {
     const { default: module } = await import("../../../app/src/screens/sketch/draw/arc3p.ts");
     expect(module).toMatchObject({ id: "arc3p", glyph: "toolArc3P", draws: true, order: 40, repeatable: true, toolbar: { group: "create", family: "arc" } });
-    expect(PRESETS.standard[`sketch:${module.id}`]).toBeUndefined();
+    expect(PRESETS.standard[`sketch:${module.id}`]).toBe("A");
   });
 });

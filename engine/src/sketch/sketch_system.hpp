@@ -22,6 +22,9 @@
 // 11. drag targets (two constants each), the held fit points of a dragged spline among them
 // A sketch with only points, lines, circles and arcs gets exactly the parameters, in exactly the order, it had before ellipses,
 // splines, conics and texts were added; a sketch without ellipse arcs and offset dimensions exactly the ones it had before those.
+// Fixed curves (projected) take the same entries as own curves of their kind, as constants, after the own curves of their list; the
+// helper points of fixed ellipses and splines come after every other point. So a sketch without projected arcs, ellipses and
+// splines keeps exactly its parameters, and in one with them the unknowns keep their order among themselves.
 #pragma once
 
 #include "sketch/curvature_constraint.hpp"
@@ -30,6 +33,7 @@
 
 #include <GCS.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <map>
 #include <optional>
@@ -55,6 +59,13 @@ public:
     }
     std::size_t size() const { return values_.size(); }
     std::size_t limit() const { return limit_; }
+    // Every value, in block order (a snapshot to put back with assign).
+    const std::vector<double>& values() const { return values_; }
+    // Puts back a snapshot of values(): element by element, so no pointer handed to planegcs moves.
+    void assign(const std::vector<double>& v) {
+        if (v.size() != values_.size()) throw std::logic_error("sketch solver: a snapshot of another parameter block");
+        std::copy(v.begin(), v.end(), values_.begin());
+    }
 
 private:
     std::size_t limit_;
@@ -135,6 +146,9 @@ public:
     }
     std::size_t parameterCount() const { return params_.size(); }
     std::size_t unknownCount() const { return unknowns_.size(); }
+    // The values of the whole parameter block, and putting them back (constants and drag targets included).
+    std::vector<double> parameterValues() const { return params_.values(); }
+    void setParameterValues(const std::vector<double>& v) { params_.assign(v); }
 
     void readBack(Sketch& out) const;
     // Constraint and pattern ids of planegcs tags in sketch order; tag 0 (internal equations of curves) has no id.

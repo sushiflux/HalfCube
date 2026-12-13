@@ -501,6 +501,36 @@ describe("constraint tools", () => {
     expect(calls("addConstraint")[0]!.args).toEqual(["horizontal", ["l1"]]);
   });
 
+  it("a constraint the sketch took but fixes already (explained) puts the others into the state; the next click, key, tool or edit takes it away; a plain ok has none", async () => {
+    editor.refuse = (name) => (name === "addConstraint" ? { ok: true, explained: ["k1", "k2"] } : undefined);
+    session.setTool("horizontal");
+    await click(20, 0);
+    expect(session.getState().explained).toEqual(["k1", "k2"]);
+    // Moving the pointer or pressing a modifier does not take the note away.
+    await move(10, 10);
+    key("Shift");
+    expect(session.getState().explained).toEqual(["k1", "k2"]);
+    // A click on the name in the note selects what it names and keeps the note.
+    session.focusFact(["k1"]);
+    expect(session.getState().selection).toEqual(["k1"]);
+    expect(session.getState().explained).toEqual(["k1", "k2"]);
+    // The next key goes with it.
+    key("x");
+    expect(session.getState().explained).toEqual([]);
+    await click(20, 0);
+    expect(session.getState().explained).toEqual(["k1", "k2"]);
+    // The next click, also on nothing, goes with it.
+    editor.refuse = () => undefined;
+    await click(60, 60);
+    expect(session.getState().explained).toEqual([]);
+    // A new edit with a plain ok replaces it; a tool change clears it.
+    editor.refuse = (name) => (name === "addConstraint" ? { ok: true, explained: ["k2"] } : undefined);
+    await click(20, 0);
+    expect(session.getState().explained).toEqual(["k2"]);
+    session.setTool("select");
+    expect(session.getState().explained).toEqual([]);
+  });
+
   it("coincident takes two points, the origin counts", async () => {
     session.setTool("coincident");
     await click(40, 0);

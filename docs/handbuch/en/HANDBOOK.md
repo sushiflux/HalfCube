@@ -45,7 +45,7 @@ The chapters follow your work: start first, then sketch, then build bodies, and 
 | 4 Creating and drawing sketches | All drawing tools, text, mirror and pattern, line type, snapping, selecting |
 | 5 Fixing sketches: dimensions and constraints | Fixing a sketch so that nothing moves any more, and calculating in value fields |
 | 6 Changing a sketch | Trim, extend, break, fillet, chamfers, blend curve, offset, move, scale, edit pattern |
-| 7 Changing parameters | Making and changing named values, favourites, comments |
+| 7 Changing parameters | Making and changing named values, favourites, comments, CSV import and export, automatic calculation |
 | 8 Sketches on body faces | Putting a sketch on a flat face of a body and projecting bodies into the sketch |
 | 9 Bodies: functions, timeline, transparency | Making bodies (extrude, revolve, hole and more), construction geometry and coordinate systems, changing bodies (fillet, chamfer, shell, combine, split, move and more), inserting STL and OBJ files as meshes, changing them later and editing the steps of the timeline |
 | 10 Moving and adjusting the view | Orbit, pan, zoom, opposite side, display, see-through, grid, ring menu |
@@ -644,7 +644,7 @@ It has four groups and, on the right, the button **Finish sketch**. The numbers 
 | 4 | **Con&shy;straints** | eight buttons in two rows of four: **Coincident**, **Horizontal**, **Vertical**, **Fix**, **Tangent**, **Parallel**, **Perpendicular**, **Equal**, and in the group menu all further tools (see section 5.5) |
 | 5 | **Finish sketch** | the button on the far right: finishes the sketch (see section 4.2) |
 
-Four tools have a key. Point at a button to see its name and key, for example “Line (L)”.
+Twelve tools have a key. Point at a button to see its name and key, for example “Line (L)”.
 
 | Tool | Key | What for |
 |---|---|---|
@@ -652,6 +652,14 @@ Four tools have a key. Point at a button to see its name and key, for example �
 | **Rectangle** | R | Drawing rectangles (section 4.7) |
 | **Circle** | C | Drawing circles (section 4.8) |
 | **Dimension** | D | Fixing lengths, diameters, distances and angles (section 5.2) |
+| **Arc by 3 points** | A | Drawing an arc through three points |
+| **Polygon inside (in a circle)** | P | Drawing a regular polygon |
+| **Fit point spline** | B | Drawing a spline through points |
+| **Trim** | T | Cutting lines back to the next crossing |
+| **Offset** | O | Copying a contour at a distance |
+| **Mirror** | M | Mirroring shapes at a line |
+| **Fillet** | F | Rounding a corner |
+| **Project** | J | Projecting edges of bodies into the sketch |
 
 The keys work while a sketch is open and you are not typing into a field. The tools of the group **Constraints** have no key (section 5.5).
 
@@ -828,9 +836,24 @@ This is how the snap points show:
 A click on a snap point has this effect:
 
 - On a **line**, a **circle**, an **arc** of the sketch and an **ellipse** the new point is bound to the curve (constraint **Point on curve**). It stays on the curve when you change things later.
-- On an **arc** that is an edge of the face, the point only takes the position. It is not bound.
+- On a curve that is an edge of the face, the same holds as long as HalfCube takes it as a fixed curve (line, circle, arc, ellipse, elliptical arc, spline). Only on a rational spline and on an ellipse that is nearly a circle does the point only take the position. It is then not bound.
 
 **Priority:** An existing point and the origin come first. Near them HalfCube shows no snap points. A snap point that lies so close to a point that you could never hit it is not shown.
+
+### The imagined sharp corner of a rounding
+
+Where a **rounding** has taken a corner away (an arc that runs tangent into two other curves, for example on a rectangle with rounded corners), HalfCube offers the **imagined sharp corner** as a snap point: the crossing of the two neighbouring curves when you think of them as extended. It is always there too, you do not have to switch anything on. The two ends of the rounding are ordinary points of the sketch.
+
+1. Switch on a drawing tool, for example **Line**, and move the pointer to the place where the corner would be, to within about 24 pixels. A small dot appears there.
+2. If the pointer is close enough, the dot gets larger and two thin dashed lines run from the ends of the rounding to the corner. A click takes the larger dot.
+3. The click makes a new point there and ties it to both neighbouring curves with **Point on curve**. It stays where the two extended sides cross, even if you change the radius of the rounding later. A dimension from this point to the origin is kept. The click, with everything that starts there, is a single undo step.
+
+In addition:
+
+- If a point lies at the corner already, you snap to it and no second point is made. A **chamfer** always keeps its corner point, a rounding only when a dimension or a constraint hangs on the corner.
+- The neighbours can be lines and arcs of the sketch, and when you sketch on a body also the lines and arcs of the face. The new point is then tied to a projected arc as well. Projected ellipses and splines are not neighbours.
+- If the neighbours are parallel (for example at the cap of a slot), there is no corner and no snap point.
+- Hidden construction geometry does not count (see section 5.6, “Switching the display”): a hidden rounding or neighbouring curve offers no corner. The fixed distance in pixels applies here as well.
 
 ## 4.11 The pointer while drawing
 
@@ -1325,9 +1348,11 @@ At 360° the copies are spread evenly round. With a smaller angle the last copy 
 - The copies of a pattern cannot be put in a pattern again. Copy their sources. The message “Pattern not applied” says: “Copies of a pattern cannot be patterned again. Make a pattern of the sources instead.”
 - The centre of a circular pattern must not be one of the points that are copied.
 - HalfCube takes no more than 500 places.
-- HalfCube takes no more than 800 copied values per sketch (see “Limits”).
+- HalfCube takes no more than 25,000 copied values per sketch (see “Limits”).
 
-**Limits.** A pattern has at most **500 places**. There is a second limit that depends on the source: **800 copied values per sketch**. It counts over all patterns of the sketch together. The reason: every copy is tied to its source, and HalfCube calculates all copies of a sketch together. The more values there are, the longer every change takes. With 800 values it takes about a second, with three times as many already about half a minute.
+**Limits.** A pattern has at most **500 places**. As long as no constraint and no dimension names a copy, HalfCube calculates only the source and then puts the copies in their places. Even 500 places therefore change almost as fast as the source alone. If you put constraints or dimensions on copies, HalfCube calculates those copies together with the source. Then the limit for **connected groups** applies (see below). In addition there is a limit of **25,000 copied values per sketch**, counted over all patterns together. With ordinary sources you reach the 500 places first.
+
+**Connected groups.** Elements that are tied to each other by constraints and dimensions are calculated by HalfCube as one group. The larger a group, the longer every change takes, and a calculation step cannot be interrupted. That is why HalfCube takes no group that would need more than a few seconds. For example, a grid of 250 rectangles joined at their corners works, a grid of 500 no longer does. 150 rectangles that are all tied to one single rectangle by dimensions just about work. If a group becomes too large, HalfCube does not apply the change. Then split the sketch, or remove constraints that tie its parts together, for example on copies of a pattern.
 
 This is how HalfCube counts the values that one place copies:
 
@@ -1338,15 +1363,9 @@ This is how HalfCube counts the values that one place copies:
 | an arc in addition | 3 |
 | an ellipse in addition | 3 |
 
-The source itself stands on one place and copies nothing. A point that several parts of the source use counts only once. Examples for a single pattern in an otherwise empty sketch:
+The source itself stands on one place and copies nothing. A point that several parts of the source use counts only once. A rectangle of four lines, for example, copies 8 values per place, so 500 places are just under 4000 values.
 
-| Source | Values per place | At most this many places |
-|---|---|---|
-| a point | 2 | 401 |
-| a circle | 3 | 267 |
-| a rectangle of four lines | 8 | 101 |
-
-While you type the **Count**, the field calculates along. If it is too large, the field turns red and names the highest value, for example: “With this source at most 101 places fit (each place copies 8 values, at most 800 per sketch).” Enter and a click then do nothing. Make the pattern smaller, or spread it over several sketches. If the sketch already has a pattern, there is less room for the next one. If there is no room left at all, the field says: “With this source this sketch has no room left for a pattern (at most 800 copied values per sketch).” The same message comes as “Pattern not applied” if you try anyway. Spread the patterns over several sketches then.
+While you type the **Count**, the field calculates along. If it is too large, the field turns red and names the highest value, for example "at most 500 places". Enter and a click then do nothing. Make the pattern smaller, or spread it over several sketches. Should the sketch ever have no room left for copied values, the field says: "With this source this sketch has no room left for a pattern (at most 25000 copied values per sketch)."
 
 **What happens when you delete:**
 
@@ -1396,7 +1415,7 @@ Some fields take a **count**: the sides of a polygon and the places of a pattern
 
 | Field | Tool | Allowed | Default |
 |---|---|---|---|
-| **Sides** | **Polygon outside**, **Polygon inside**, **Polygon on an edge** | 3 to 100 | 6 |
+| **Sides** | **Polygon outside**, **Polygon inside (in a circle)**, **Polygon on an edge** | 3 to 100 | 6 |
 | **Count** | **Circular pattern** | 2 to 500 | 2 |
 | **Count** | **Rectangular pattern** | from 1, together with **Count 2** 2 to 500 places | 2 |
 | **Count 2** | **Rectangular pattern** | from 1 | 1 |
@@ -1506,6 +1525,22 @@ An elliptical arc has no arc length dimension. HalfCube does not measure a dista
 
 **Deleting a dimension:** Click the number and press **Delete**. If a formula still uses the dimension, HalfCube refuses to delete it (see section 5.10).
 
+**Moving a dimension:** You can drag the number of a dimension, and with it the dimension line, to another place. This works while you are selecting, that is, when no other tool is on.
+
+1. Press on the number or on the dimension line and hold the mouse button.
+2. Drag the dimension to where it should stand. The number stays under the pointer and the dimension line follows it.
+3. Release the mouse button. The whole drag is **one** step for **Undo**.
+
+Only the place of the number moves. The value stays and the sketch is not solved again. **Esc** or a right-click during the drag puts the number back where it was. A double-click on the number still changes the value.
+
+**Snapping to neighbouring dimensions:** When you drag a length dimension (**Length**, **Horizontal distance**, **Vertical distance**), the number snaps to the dimensions that run in the same direction. A thin dashed guide in the colour of the dimension numbers shows what it rests on. The snapping reaches 8 pixels, the same at every zoom.
+
+- **Same row:** The dimension line lies on one line with the dimension line of a parallel neighbour. Two dimensions that stand next to each other line up this way.
+- **Equal spacing:** The dimension line lies beyond the outermost row at the same distance as the two outermost rows are apart from each other, or exactly in the middle between two rows. This makes a series of equal spacings.
+- **Numbers above each other:** The number stands exactly above or below the number of a neighbour in another row.
+
+Hold **Ctrl** to switch the snapping off and place the dimension freely. When you let go of the key it snaps again at once, even without moving the mouse. **Alt** is not free for this: Alt and drag turns the view. Angles, radii, diameters, arc lengths and ellipse radii can be moved too, but they snap to nothing. HalfCube never arranges dimensions by itself. The snapping only helps while you drag a dimension.
+
 The checkbox **Dimensions** in the sketch palette hides all dimensions of the sketch and shows them again (see section 5.6).
 
 ## 5.3 Which dimensions there are
@@ -1557,13 +1592,22 @@ If there is no distance between two things, HalfCube sets no dimension and says 
 
 A **reference dimension** only displays a number. It fixes nothing. You recognise it by the **brackets** around the number and by its paler colour, for example “(40)”. It always shows the value the sketch has right now and changes along with it.
 
-A reference dimension comes about in three ways:
+A reference dimension comes about in four ways:
 
 - **By itself:** You set a dimension for something the sketch already fixes. An example is the distance between two corners when width and height are already dimensioned. HalfCube then creates it as a reference dimension at once and says: “Already fixed: added as a reference dimension. Double-click the existing dimension to change it.”
 - **By your choice:** You type a value that contradicts the sketch. The message then offers **Add as reference dimension** (see section 5.8).
 - **On fixed geometry:** If you only measure between things that are fixed anyway (origin, axes, edges of a body face), HalfCube creates a reference dimension (see section 8.4).
+- **By switching:** You switch an existing dimension (see below).
 
 A reference dimension cannot be set to a value. You can delete it with **Delete**.
+
+**Switching an existing dimension**
+
+1. Select exactly one dimension by clicking its number.
+2. A card appears under the hint line. For a driving dimension it reads **As reference dimension**, for a reference dimension **As driving dimension**.
+3. Click the card. The dimension changes its kind. This is one step that **Undo** takes back.
+
+The number stays the same and nothing in the sketch moves. A dimension that becomes a reference dimension now shows its value in brackets only. A reference dimension that drives again takes the value it measures right now. If the dimension would over-constrain the sketch or contradict it, HalfCube does not switch silently. The message **Dimension contradicts the sketch** then names what is in the way, but it offers no reference dimension, because the dimension is one already. The sketch stays as it was. If a formula uses the dimension, HalfCube refuses to turn it into a reference dimension and says so in a message. The card only appears while no tool is working and no value is being typed.
 
 ## 5.5 Constraints
 
@@ -1810,10 +1854,11 @@ The figure shows the result on four loosely drawn lines. The four corners are jo
 ### What does not work
 
 - The origin and the axes are fixed. HalfCube does not create a constraint between only such things. This also holds for the edges of a body face. The hint reads: “The edges of the face, the origin and the axes are fixed. The constraint needs an element of the sketch itself.”
-- An arc that is an edge of the face is no target for constraints (see section 8.4).
+- Not every constraint works on projected curves. Section 8.4 says which do.
 - **Horizontal** and **Vertical** take a line. Two points alone you cannot align with them.
 - If a constraint contradicts the sketch, it is not applied (see section 5.8).
-- A constraint that would shrink a curve to a length or radius of zero is refused. The curve stays as it is. An example: **Horizontal** and **Vertical** on the same line. The message names the constraint that the new one contradicts, for example “Contradicts: Horizontal: Line 1”.
+- A constraint that would shrink a curve to a length or radius of zero is refused. This also applies to a spline whose points would all fall onto one point and to a conic whose ends would meet. The curve stays as it is. An example: **Horizontal** and **Vertical** on the same line. The message names the constraint that the new one contradicts, for example “Contradicts: Horizontal: Line 1”. If such a pair is already in a file, the failed sketch step names both constraints (see section 9.12).
+- A line that lies across, or nearly across, the chosen direction is turned into that direction with **Horizontal** or **Vertical**; its length stays the same. The same holds for **Parallel** and **Perpendicular**: the line is turned into the required direction relative to the other line and keeps its length.
 - If you drag an end point onto the other end point of the same line, it stays at the last position that is still allowed.
 
 ## 5.6 The state of the sketch and the sketch palette
@@ -1822,11 +1867,11 @@ The **sketch palette** is a panel on the right of the view, under the axis navig
 
 - The **name of the sketch** (for example “Sketch1”) and, to the right of it, the **plane** (“Top (XY)”) or the face (“Face of Body1”).
 - The **status** with a line pattern, a word and a short explanation. On the right is a small field for “What is still missing” (see section 5.7).
-- The **display** with the checkboxes **Constraints** and **Dimensions**. They show and hide the symbols of the constraints and the dimensions. At the start both are on.
+- The **display** with six checkboxes: **Constraints**, **Dimensions**, **Profile**, **Points**, **Construction geometry** and **Projected geometry**. They show and hide the symbols of the constraints, the dimensions, the highlight of the closed areas, the points, the construction and centre lines, and the projected edges. At the start all are on. What exactly they hide is under “Switching the display” below.
 - The **line type** with the choices **Normal**, **Construction line** and **Centre line**. They act on what you selected (see section 4.28).
 - The button **Finish sketch**.
 
-The palette does not change its size when the status changes. Figure 45<!--abb:mass-zustand--> shows three states. It shows only the upper part of the palette: the name, the status with its field, the display and the line type. The button **Finish sketch** is cut off at the bottom.
+The palette does not change its size when the status changes. If the window is too low for the whole palette, the column it stands in scrolls. Figure 45<!--abb:mass-zustand--> shows three states. It shows the visible upper part of the palette: the name, the status with its field and the display. The rest of the palette is cut off at the bottom.
 
 ![The sketch palette shows the state of the sketch](bilder/mass-zustand.png)
 
@@ -1845,7 +1890,18 @@ You only see “Over-defined” and “Not solvable” briefly, while you type i
 
 The lines in the sketch have the same colours as the pattern. They apply to each element on its own: a line that is already fixed is green, even if another line is still movable. The shades depend on the colour theme (see section 15.2). The information above describes the standard theme “Precision”.
 
-**Partly determined already:** Sometimes a constraint fixes something that others already fix in part. An example: with an ellipse you fix the centre and both axis ends with **Fix**. The third fixing repeats a part of what the first two already determine. This is no error. HalfCube accepts the constraint and solves the sketch. It shows you two things (see Figure 46<!--abb:skizze-abhaengigkeit-teilweise-->). The figure shows only the lower part of the palette with **Display**, **Line type** and **Finish sketch**, and the note field below it. The upper part of the palette is cut off.
+**Switching the display:** The six checkboxes under **Display** are switches for your work. They change only what you see: the sketch itself stays as it is, nothing is saved, and no step for **Undo** is made. The checkboxes belong to the whole window. The next sketch still has them as you left them, and at the next start of the program all are on again. The first two hide the symbols of the constraints and the dimensions (see sections 5.2 and 5.5). The other four:
+
+| Checkbox | Hides |
+|---|---|
+| **Profile** | The inner band or the fill of the closed areas (see section 5.9). |
+| **Points** | The points of the sketch: end points, centres and free points, the projected corners too. The origin stays. |
+| **Construction geometry** | Construction lines, centre lines and other helper elements (see section 4.28), and the points that belong only to them. A corner that a normal line shares with them stays. |
+| **Projected geometry** | The edges of the body face the sketch lies on, with their corners and centres (see section 8.3). |
+
+What is hidden is really gone: you do not see it, and you can neither click nor select it. New points do not snap to it, and the snap points on curves do not apply there. An example: with **Profile** off, a click into a closed area selects no region. With **Points** off, a click on an end point selects the line. What was selected and is then hidden is no longer selected afterwards. If you draw a construction line while **Construction geometry** is off, you see it only while you draw it. Afterwards it is hidden. Switch the checkbox on again to see it. The symbols of the constraints and the dimensions belong to the checkboxes **Constraints** and **Dimensions**: they stay visible even when the element they belong to is hidden.
+
+**Partly determined already:** Sometimes a constraint fixes something that others already fix in part. An example: with an ellipse you fix the centre and both axis ends with **Fix**. The third fixing repeats a part of what the first two already determine. This is no error. HalfCube accepts the constraint and solves the sketch. It shows you two things (see Figure 46<!--abb:skizze-abhaengigkeit-teilweise-->). The figure shows only the lower part of the palette: the last checkboxes of the **Display**, the **Line type** and **Finish sketch**, and the note field below it. The upper part of the palette is cut off.
 
 1. The symbol of the constraint has a dashed frame in the notice colour.
 2. A small field under the sketch palette, below the button **Finish sketch**, says “Partly determined already:” and names the constraints and dimensions concerned. After that it says: “The sketch is still solved.”
@@ -1853,6 +1909,8 @@ The lines in the sketch have the same colours as the pattern. They apply to each
 ![A constraint that is partly determined already: dashed symbol (1) and note field under the palette (2)](bilder/skizze-abhaengigkeit-teilweise.png)
 
 The field appears only as long as there is something like this. You need do nothing. If you want to get rid of the field, delete the constraint or dimension it names.
+
+**Already determined by:** The same field also appears when you add a constraint or dimension that the sketch already fixes, and the sketch accepts it and solves anyway. An example: two lines lie a little askew, and a Perpendicular constraint is added next to a Horizontal and a Vertical constraint that already do the same. The field then says “Already determined by:” and shows the constraints and dimensions that already fix it, each as a button. Clicking a name selects that element, and hovering over it lights it up. No dialog opens. The field goes away with your next action: a click in the sketch, a key, a new edit or a change of tool. Clicking a name in the field does not count. If the constraint is already refused when you add it, you see the dialog with “Already determined by:” instead (see section 5.8).
 
 ## 5.7 “What is still missing”
 
@@ -1862,9 +1920,9 @@ If the sketch is still movable, HalfCube tells you what is still missing and how
 - a **check mark** if everything is defined,
 - a **warning sign** if the sketch has a problem (contradiction or not solvable).
 
-If you point at it, the hint names it, for example: “What is still missing: 2 open. Show the list.” If the sketch holds splines, conics or text, the field counts the degrees of freedom instead. The list then has no entries. It says so with the sentence “Splines, conics and text are not covered by this list.”
+If you point at it, the hint names it, for example: “What is still missing: 2 open. Show the list.” Splines, conics and text have entries of their own (see the table below), and the field counts them.
 
-The list knows all other shapes: points, lines, circles, arcs, ellipses and elliptical arcs. Slots and polygons are included because they consist of lines, arcs and circles. If the list still cannot name what is missing for a sketch, it says: “The sketch is not fully determined yet (*n* open), but this list cannot say what is missing for it.”
+The list knows points, lines, circles, arcs, ellipses and elliptical arcs. If the sketch holds a spline, a conic or text, though, the list cannot say what is missing for those other shapes. If one of them is still free, the sentence “For the other shapes of this sketch the list cannot say what is missing as long as the sketch holds splines, conics or text.” stands under the entries. Without such a free shape it does not appear. Slots and polygons are included because they consist of lines, arcs and circles. If the list still cannot name what is missing for a sketch, it says: “The sketch is not fully determined yet (*n* open), but this list cannot say what is missing for it.”
 
 **To open the list:**
 
@@ -1903,6 +1961,10 @@ These are the entries and what they mean:
 | **Length free** (elliptical arc) | It is not set how far an elliptical arc reaches round the ellipse. | Join its start and end to other elements or fix them. |
 | **Position free** (elliptical arc) | An elliptical arc can still be moved along its ellipse. | Fix an end point or join it to another element. |
 | **Point free** | A point can still be moved against the rest. | Dimension it or fix it with a constraint. |
+| **Points free** | Points of a spline or a conic can still be moved. The entry says how many, or for a conic which ones (start point, apex, end point). | Fix the points with **Fix**, dimension them or pin them down with a constraint. |
+| **Shape free** | The shape of a spline is not fixed yet although all its points are. | Fix the tangent at one end or fix a point. |
+| **Position free** (text) | A text can still be moved. | Fix the start of the baseline with **Fix**, put it on the origin or dimension its distance from the origin. |
+| **Rotation free** (text) | A text can still be turned. | Fix the end of the baseline with **Fix**, join it to another element or dimension its distance. |
 | **Centre free** | The centre of a circle, arc or ellipse can still be moved. | Dimension its distance from a line or a point. |
 
 If it concerns circles and arcs at the same time, the entry reads **Radius free**. You can then dimension the radius or the diameter of one of them.
@@ -1973,7 +2035,7 @@ A row of lines that closes into a ring is a **closed area**. A circle is one too
 
 ![Closed, fully defined regions: inner band on the left, full fill on the right](bilder/mass-bereiche.png)
 
-HalfCube highlights closed areas in the sketch:
+HalfCube highlights closed areas in the sketch. The checkbox **Profile** in the sketch palette shows and hides the highlight (see section 5.6):
 
 - An area whose outline is **fully defined** gets the colour of the defined state, green at the start (blue in the light colour theme **Colour-safe**, see section 15.11).
 - A closed area in which something can still move gets the same highlight in the tone of the under-defined lines (muted red). It can still be extruded.
@@ -2388,7 +2450,7 @@ If you hold the **Shift** key while pointing and clicking, the setting counts th
 
 **When it does not work:** A distance that would turn a curve inside out or make it vanish stands in red at the field. If HalfCube knows the largest fitting distance, the message names it, for example: “The offset is too large: on this side the curve bends so tightly that the copy would turn inside out. Choose a distance below 4.9 mm.” Otherwise it reads: “The offset is too large: a curve would turn inside out or vanish. Choose a smaller distance.” An example is a slot that you offset inwards by more than the radius of its round ends. Enter and a click then do nothing. If an approximation does not become accurate enough, HalfCube refuses with the message **Offset not made**: “The offset of this curve cannot be worked out accurately enough. Choose another distance or another curve.”
 
-Text, projected arcs and copies of a pattern cannot be offset. The click on them opens the same message.
+Text and copies of a pattern cannot be offset. The click on them opens the same message. A projected arc can be offset like a projected line or circle: the copy gets a centre of its own at the same place, and the dimension **Offset** holds it at the distance. A projected ellipse or spline cannot be offset.
 
 ## 6.9 Move and copy
 
@@ -2549,16 +2611,17 @@ The window lies over the program. It is **modal**: as long as it is open, the pr
 
 Figure 66<!--abb:parameter-aendern--> shows the window with an example.
 
-![The window “Change parameters”: adding a parameter (1), the dimension “d0” of the sketch follows the parameter “width” (2), a favourite with its star (3)](bilder/parameter-aendern.png)
+![The window “Change parameters”: adding a parameter (1), the dimension “d0” of the sketch follows the parameter “width” (2), a favourite with its star (3), the number of uses in the side panel (4)](bilder/parameter-aendern.png)
 
-The window has three parts, from top to bottom:
+The window has the table with its bar on the left and the **side panel “Used by”** on the right (see section 7.11). On the left there are four parts, from top to bottom:
 
 - **The bar at the top** with the filter bar, the filter field and the buttons:
   - The **filter bar** has the views **All**, **Favourites**, **User** and **Model**. The number of rows stands behind each name. One click chooses which rows the table shows.
   - The **filter field** next to it searches in name, expression, comment and step. The table shows only rows that fit the chosen view and the search text. The cross in the field clears the text.
-  - On the right are three icon buttons: **Add parameter** (the plus, number 1 in the figure), **Copy parameter** and **Delete parameter**. With copying and deleting, the hint names the chosen parameter, for example “Copy parameter width”.
+  - On the right are five icon buttons: **Add parameter** (the plus, number 1 in the figure), **Copy parameter** and **Delete parameter**, and after a small divider **Import parameters (CSV)** and **Export parameters (CSV)** (see section 7.9). At the far right is the checkbox **Automatic calculation** (see section 7.10). With copying and deleting, the hint names the chosen parameter, for example “Copy parameter width”.
 - **The table** with **one** list of all parameters. There are no groups.
 - **The message line** under the table (see section 7.8).
+- **The footer** with the buttons **Calculate** and **Close**. **Calculate** is visible only while **Automatic calculation** is off (see section 7.10).
 
 There are two kinds of parameters:
 
@@ -2648,7 +2711,7 @@ HalfCube makes a new parameter. It has the same expression and the same kind (le
 2. Click the icon **Delete parameter**.
 3. The parameter disappears.
 
-If a formula still uses the parameter, HalfCube refuses to delete it. The message **Cannot delete** names the formulas that use it. With **Copy** in the message you put their text on the clipboard. Change or remove those formulas first, then deleting works.
+If a dimension, a field or a formula still uses the parameter, HalfCube refuses to delete it. The message **Cannot delete** names the places that use it. The side panel shows the same places as a list you can click (see section 7.11). With **Copy** in the message you put their text on the clipboard. Change or remove those places first, then deleting works.
 
 Copying and deleting are one step for undo each.
 
@@ -2672,9 +2735,82 @@ The message line stands under the table. It shows something about the field you 
 | Change not possible | A formula would become invalid, for example through a length of 0. |
 | Name not possible | The name breaks one of the rules of section 7.3. |
 | Comment too long | The comment has more than 500 characters. |
-| Cannot delete | A formula still uses the parameter. |
+| Cannot delete | A dimension, a field or a formula still uses the parameter. |
+| Place cannot be shown | A jump from the side panel did not work, for example because a command is still open or changes are waiting for **Calculate** (see section 7.11). |
 | Change failed | The change could not be applied. The message gives the reason. |
 | Parameter is gone | The parameter no longer exists, for example because you undid a change. |
+| Export failed / Import failed | The file could not be written or read. The message gives the error code and the reason. |
+| File cannot be read | The file is no parameter table (see section 7.9). |
+
+## 7.9 Exporting and importing parameters as a CSV file
+
+A **CSV file** is a plain text file in which the cells of a table are separated by a separator. Excel and other spreadsheet programs open it. With the two buttons to the right of Copy and Delete you bring parameters in from such a file or write them to one. Both exist only in the program, not in the web demo.
+
+**Only user parameters are included.** Model parameters (the dimensions of sketches and the values of steps) belong to their steps: they have no name, no comment and no favourite, and their identifiers change when steps are rebuilt. An import would otherwise silently rewrite dimensions in sketches. So the file does not contain them, and an import does not change them.
+
+**Exporting:**
+
+1. Click **Export parameters (CSV)**. The button is grey as long as there is no user parameter.
+2. Choose the folder and the name in the save window. The suggestion is, for example, “Part-Parameters.csv”. If you cancel, nothing happens.
+3. Under the table you read “Exported 3 parameters to Part-Parameters.csv.” The document does not change and there is no step for undo.
+
+The file has a head line and one row per user parameter. The columns are **Name**, **Unit**, **Expression**, **Comment** and **Favorite** (yes or no). In the German interface a semicolon separates, in the English one a comma, and the head line is in the language of the interface. The file is UTF-8 with a byte order mark so that Excel shows umlauts and the degree sign correctly. If a cell begins with `=`, `+`, `-` or `@`, HalfCube puts an apostrophe in front so that a spreadsheet does not run it as a formula; the import takes it away again. The file may be at most 1 MiB.
+
+**Importing:**
+
+1. Click **Import parameters (CSV)** and choose the file. The button is grey as long as changes that are not calculated yet are waiting (see section 7.10).
+2. A window with a **summary** opens. **Nothing has changed yet.** It names the file, the counts (“1 new · 1 changed · 0 unchanged · 2 skipped”) and one line per row of the file with the result **New**, **Change**, **Unchanged** or **Skipped** and the reason. The button **Copy notes** puts the reasons of the skipped rows on the clipboard.
+3. Click **Import**. Everything together is **one** step for undo. With **Cancel** everything stays as it was.
+
+This is how HalfCube reads the file:
+
+- The columns are found by the head line, in any order, German or English (Name, Unit/Einheit, Expression/Ausdruck, Comment/Kommentar, Favorite/Favorit). Only **Name** and **Expression** are required. The separator (semicolon, comma or tab), quotation marks, line breaks inside cells and an Excel `sep=` line are recognised. A file that Excel saved as plain “CSV” without UTF-8 is read as Windows text.
+- A name that exists already (case does not count) is **changed**, but only in the columns the file has; its name and kind (length or angle) stay. A new name is **added**. If a name appears twice in the file, the first row counts.
+- The column **Unit** decides whether a new parameter is a length (mm, cm, m, in, ft) or an angle (°). If **Expression** holds only a number, it gets the unit of the column.
+- A row is **skipped** if the name is missing or invalid, the unit is unknown, a length would become an angle (or the other way round), the expression cannot be read or is refused, the comment has more than 500 characters, a new parameter has no expression, or the cell **Favorite** means neither yes nor no. A skipped row never stops the others.
+- The order of the rows does not matter: a row may use a parameter that stands further down. Rows that would use each other (a loop) are skipped with the reason.
+- More than 1000 rows and files over 1 MiB are refused. A file without the columns **Name** and **Expression**, or with a quotation mark that is never closed, is reported under the table (“File cannot be read”) with what was found.
+
+## 7.10 Automatic calculation and Calculate
+
+The checkbox **Automatic calculation** is at the far right of the bar at the top and is **on**. Every change then applies at once and is one step for undo, as described in sections 7.4 to 7.7.
+
+If you switch it **off**, the **expressions** are only **queued**:
+
+1. Type an expression and confirm with Enter. The field gets a thin frame. In the column **Value** you see the old value struck out, an arrow and the value that would result, also for rows that follow the parameter. The model does not change yet.
+2. At the bottom left it says “2 changes not calculated yet.” The button **Calculate** (next to **Close**) is now blue, **Close** grey.
+3. Click **Calculate**. All queued changes apply together as **one** step for undo. If one fails, even only together with the others (two formulas that would use each other), nothing changes. The field concerned is red and the message line names the row and the reason.
+
+A text is checked while you type as usual; a text that cannot be read does not enter the list. In a field, Esc first takes back the typed text and then a queued text from the list. Names, comments, favourites, adding, copying and deleting apply at once even with the calculation off. While changes are waiting, the import is grey.
+
+If you switch **Automatic calculation** on again while something is waiting, it is calculated; if that fails, the checkbox stays off and the message line says why. The state of the checkbox stays as you left it when the window is closed and opened again.
+
+**Closing with waiting changes:** If you click **Close**, the cross or press Esc (not inside a field) while something is waiting, a window of our own asks “Changes not calculated yet”. You have three answers: **Calculate and close**, **Discard and close** (the changes are lost, the model stays as it is) and **Back** (Esc), the window stays open.
+
+## 7.11 Where a value is used
+
+**Your goal:** You want to know what changes when you change a parameter, or why you cannot delete it.
+
+The side panel stands to the right of the table. It belongs to the chosen row and is always there, so the window never gets bigger or smaller. If no row is chosen, a hint stands there.
+
+**A user parameter is chosen.** At the top, the side panel shows its name and its expression. Below that stands the number of **uses**, for example “4 uses”, and behind it what they consist of: “2 dimensions, 2 formulas · plus 3 indirect”. Only the **direct** uses are counted, that is exactly the places that prevent deleting. Below that, each use has a button showing
+
+- the place: “Dimension d5 in Sketch1”, “Field “Distance” of Extrusion1” or “Parameter “Inner”” (the formula of another parameter),
+- the formula, with the chosen name **marked**: bold and in the colour of the selection, pulled a little toward the text colour so that it stays easy to read in every colour scheme, light and dark,
+- the calculated value.
+
+After that, indented and grouped by formula, come the **indirect** uses: “Indirect, through “Inner”” means that a dimension uses the parameter “Inner” and “Inner” in turn uses the chosen parameter. The side panel shows these places so you can see what moves with it in the end. They do not count for deleting, because the parameter in between already prevents it.
+
+If nothing uses the parameter, “Not used anywhere” stands there, with the sentence that it can be deleted without consequences.
+
+**A model value is chosen** (for example “d3” of “Sketch1”). The side panel first shows where this value is used, as above. Below it stands the reverse direction: “Uses 2 parameters”, with one button for each parameter its formula names. A click on it chooses that parameter's row in the table.
+
+**A click on a place** goes one of two ways:
+
+- **Dimension or field:** The window closes and HalfCube shows the place. For a dimension, the sketch opens and the dimension is chosen. If the same sketch is already open, HalfCube chooses the dimension there. If another sketch is open, HalfCube ends it first. For a field, HalfCube chooses the step in the timeline. Afterwards the button **Back to “Change parameters”** stands over the view, with the name of the row. A click on it opens the window again with the same row chosen. The cross next to it hides the button. If you open the window in another way, it disappears as well.
+- **Formula of another parameter:** The window stays open, and the table chooses that parameter's row and lights it up briefly. If the chosen view or the search text hides that row, HalfCube resets the filter.
+
+If a jump does not work, the message line says why, for example “A command is still open” or “There are changes that are not calculated yet” (see section 7.10). If you change or delete a place, rename a parameter or undo something, the side panel is right again at once.
 
 # 8 Sketches on body faces
 
@@ -2744,7 +2880,7 @@ If the face the selected sketch lies on no longer exists in the model, the statu
 
 ## 8.3 The edges of the face in the sketch (projected geometry)
 
-As soon as a sketch lies on a body face, the **border edges of the face** appear in the sketch by themselves. You do not have to draw them. This is called **projected geometry**: the edges of the face are carried over into the plane of the sketch.
+As soon as a sketch lies on a body face, the **border edges of the face** appear in the sketch by themselves. You do not have to draw them. This is called **projected geometry**: the edges of the face are carried over into the plane of the sketch. If they are in your way while you draw, switch off the checkbox **Projected geometry** in the sketch palette (see section 5.6). The edges are then only hidden. They stay part of the sketch and are back as soon as you switch the checkbox on.
 
 What you see there:
 
@@ -2773,15 +2909,19 @@ What results depends on what the point snaps to:
 
 - On a **corner** or a **centre**, your point is joined to it (constraint “Coincident”).
 - On a **line** or a **circle**, your point then lies on that curve (constraint “Point on curve”).
-- On an **arc**, your point only takes the position. It is not bound, because an arc itself is no target for constraints. Its end points and its centre are.
+- On an **arc**, an **ellipse**, an **elliptical arc** or a **spline**, your point then lies on that curve as well (constraint “Point on curve”), just as on your own curves.
+- Only on a rational spline and on an ellipse that is nearly a circle does your point only take the position. The calculation does not know these curves as fixed curves, so no later constraint works on them either.
 
 **Constraints and dimensions**
 
-Constraints (see section 5.5) and dimensions (see section 5.2) tie your own geometry to projected corners, centres, lines and circles. Examples:
+Constraints (see section 5.5) and dimensions (see section 5.2) tie your own geometry to projected corners, centres, lines, circles and arcs. Examples:
 
 - The centre of a circle lies 20 mm from an edge of the face: a dimension between the centre and the edge.
 - A line runs parallel to an edge: constraint “Parallel”.
 - A point lies exactly on a corner of the face: constraint “Coincident”.
+- A line touches a rounded edge of the face: constraint “Tangent” between the line and the projected arc.
+
+**Which constraints work on projected curves:** On projected lines, circles and arcs the same constraints work as on your own curves of that kind, for example **Tangent**, **Point on curve**, **Concentric**, **Equal** and **Midpoint**. The radius, diameter and arc length of a projected arc are reference dimensions only. On projected ellipses, elliptical arcs and splines (from **Project**, see section 8.7), **Point on curve** and **Tangent** work: on an ellipse for a line, on a spline or elliptical arc where your curve joins it at its end. Only **Curvature** works on no projected curve. A rational spline and an ellipse that is nearly a circle only take snap points. Their end points and centres are targets all the same.
 
 Because the projected edges are fixed, three rules apply:
 
@@ -2902,9 +3042,9 @@ The hint reads: “Intersect: click a face or an edge of a body that cuts the sk
 
 ### How projected geometry behaves
 
-- It is **fixed**. You cannot drag or delete it. It has the same line style of its own as the edges of the face in section 8.3.
+- It is **fixed**. You cannot drag it. With **Remove projection** (see below) you take it out of the sketch. It has the same line style of its own as the edges of the face in section 8.3.
 - It stays **linked** to the body. HalfCube works it out again at every rebuild. When the body changes, the geometry moves with it.
-- You can snap to it, set constraints and add dimensions as in section 8.4. Ellipses, elliptical arcs and splines also take snap points and bound areas. Like projected arcs, they are no target for constraints themselves. Their end points and centres are.
+- You can snap to it, set constraints and add dimensions as in section 8.4. Ellipses, elliptical arcs and splines also take snap points and bound areas. Section 8.4 says which constraints work on them.
 - You can only project bodies that are made **before the sketch** in the timeline. Otherwise the message says: “This body is only made after the sketch in the timeline. Only what is there before the sketch can be projected.”
 - If a click brings nothing new, the message says: “This brings nothing new into the sketch: it does not meet the sketch plane or is in the sketch already.”
 
@@ -2921,6 +3061,20 @@ After that the geometry is yours. It stays where it is and is **fixed**. Constra
 The edges of the face the sketch lies on cannot be unlinked. They belong to the sketch plane. The message then says: “Only projected geometry can be unlinked. The edges of the face the sketch lies on belong to the sketch plane.”
 
 ![The card “Break link” with projected geometry selected](bilder/skizze-verknuepfung-loesen.png)
+
+### Removing the projection
+
+You can also take a projection out of the sketch completely. Then nothing of it is left, not even a copy.
+
+1. Select the projected geometry with the tool **Select**.
+2. Click **Remove projection** on the card under the hint line. It stands next to **Break link**. Or press **Delete**.
+
+The source leaves the sketch. Everything it brought in disappears, and with it the constraints and dimensions that referred to it. Your own geometry stays where it is, only without those constraints. If you selected own elements and projected geometry together, **Delete** takes both in **one** undo step. The same goes for geometry from several sources.
+
+HalfCube refuses to remove, and changes nothing, when:
+
+- only edges of the face the sketch lies on are selected. The message says: “Only geometry a projection brought into the sketch can be removed this way. The edges of the face the sketch lies on belong to the sketch plane.” If such edges are selected together with own elements, the edges are simply left standing.
+- a dimension that would disappear with the projection is used in the formula of a value or parameter. The message names the formula.
 
 # 9 Bodies: functions, timeline, transparency
 
@@ -7061,7 +7215,7 @@ Figure 182<!--abb:einstellungen-tastatur--> shows the tab with the preset **Fusi
 
 At the top you choose one of two presets:
 
-- **HalfCube** (default): exactly the keys HalfCube has always had, for example E for **Extrude**, S for the command search and L, R, C, D in a sketch. All other commands have no key.
+- **HalfCube** (default): for example E for **Extrude**, S for the command search and, in an open sketch, the letters L, R, C, D, A, P, B, T, O, M, F and J for the most used drawing and modify tools (the list is in section 22.1). All other commands have no key; you can assign one here yourself.
 - **Fusion-like:** the same keys plus keys that users of Autodesk Fusion know, for the commands HalfCube has:
 
 | Key | Command | Where |
@@ -7071,8 +7225,6 @@ At the top you choose one of two presets:
 | F | **Fillet** | 3D |
 | M | **Move/Copy** | 3D |
 | I | **Measure** | 3D |
-| T | **Trim** | Sketch |
-| O | **Offset** | Sketch |
 
 Your own changes stay when you switch the preset. If one of your own changes already uses a key that the new preset gives to another command, that key stays free for the other command. The line above the list then names the keys of the preset that stayed free.
 
@@ -7862,7 +8014,7 @@ Each message names the file and an error code. **Copy** puts the whole text on t
 | HC-FILE-003 | The file is not a HalfCube project file. | Check that it is the right file. |
 | HC-FILE-004 | The file is damaged: cut off, altered, or the checksum does not match. | Restore it from a backup. |
 | HC-FILE-005 | The file comes from a newer HalfCube version. | Update HalfCube. The message names the file format of the file, the highest readable format and, if known, the version that wrote it. |
-| HC-FILE-006 | HalfCube refused the file because its structure or a size does not meet the rules. | Open only files from sources you trust. The message names the limit that was exceeded. These include the size of a mesh file (256 MiB are allowed), the number of its triangles (5 million are allowed) and the number of pairs of bodies that could overlap (2000 are allowed). For very large patterns it says, for example, “number of values the patterns of a sketch copy into the solver”, with the number found and the number allowed (800 are allowed). Then follows how many places such a pattern could have: “The patterns of this sketch are too large for the solver: with this source, at most … places fit (each place copies … values, at most 800 per sketch).” If not even one copy fits: “With this source the sketch has no room left for a copy …” (see section 4.27). |
+| HC-FILE-006 | HalfCube refused the file because its structure or a size does not meet the rules. | Open only files from sources you trust. The message names the limit that was exceeded. These include the size of a mesh file (256 MiB are allowed), the number of its triangles (5 million are allowed) and the number of pairs of bodies that could overlap (2000 are allowed). If a sketch has a connected group that is too large, it says “size of the largest connected group of a sketch for the solver”, with the number found and the number allowed (1500 are allowed), plus the advice to split the sketch or remove constraints that tie its parts together. For patterns that copy more than 25,000 values it says “number of values the patterns of a sketch copy”, followed by how many places such a pattern could have (see section 4.27). |
 | HC-FILE-007 | The engine got stuck or crashed twice on this file. HalfCube will not open exactly this state again in this session. There are three variants: The file was not opened. Or it was already open and was closed again. Or a document from a backup stays open but shows no bodies. | Open an older backup of the file. If a sketch has very many connected constraints, split it into several sketches. Keep the document from a backup with **Save as…**. More is in section 20.2. |
 | HC-FILE-008 | With **Insert mesh** you wanted to insert a file that has neither the extension `.stl` nor `.obj`. The file was not read, nothing was changed. | Choose an STL or OBJ file (see section 9.51). |
 | HC-FILE-016 | The calculation unit of HalfCube (the “engine”) did not read the file. | Wait a moment and open the file again. |
@@ -8063,6 +8215,7 @@ If a change in the sketch is refused, the sketch stays unchanged. Figure 48<!--a
 | The sketch cannot be solved with these dimensions and constraints (`HC-SKETCH-UNSOLVABLE`) | The sketch cannot be solved with this value. The sketch palette shows “Not solvable”. With an ellipse the reason can be that its two radii become equal to within a few millionths of a millimetre. The message then names the ellipse. | Press Esc. The old value comes back. Then type another value. |
 | Over-defined (state in the sketch palette) | The value in the open field contradicts the sketch. | Enter opens the message. Esc brings the old value back. |
 | The engine did not solve the sketch (`HC-SKETCH-ENGINE`) | The engine did not answer, for example because of a restart. The sketch is unchanged. | Try again (see section 20.2). |
+| The sketch would be too large for the solver (`HC-SKETCH-SOLVER-GROUP`) | With this change so many parts of the sketch would be connected that the solver can no longer solve them in reasonable time. The message names the size and the allowed size. The sketch is unchanged. | Split the sketch into several sketches, or remove constraints that tie its parts together, such as constraints on copies of a pattern. |
 | This change is not possible (`HC-SKETCH-INVALID`) | HalfCube refuses the change. The message names the reason. Examples: you wanted to delete a dimension that a formula still uses. You wanted to mirror a text or the copy of a pattern, put a copy of a pattern in a pattern again, draw a circle through three points on one line, or an ellipse with equal radii. You made a pattern with too many places or values (“With this source at most … places fit …”) or typed more than 360° for a circular pattern. This message also comes when nothing is left to mirror because everything lies on the mirror line (see sections 4.17, 4.21, 4.26 and 4.27). The title names what you did, for example “Ellipse not applied” or “Cannot mirror”. | Read the reason in the message. For a formula, first change or remove the formulas that the message names (see section 5.10). |
 | The sketch cannot be solved this way (`HC-SKETCH-UNSUPPORTED`) | A constraint or pattern asks for something that HalfCube does not calculate this way, for example “Tangent” between two lines. Under “Involved:” the message names the elements. The change was not applied. In an opened file only this sketch step fails (see section 9.12). | Remove or change the constraints or patterns that are named. |
 | This point is fully defined and cannot be moved. | A dimension or constraint holds the point. | If you want to move it, delete the dimension or constraint that holds it. |
@@ -8359,6 +8512,14 @@ These keys work while a sketch is open.
 | R | Chooses the tool **Rectangle**. | Like L. |
 | C | Chooses the tool **Circle**. | Like L. |
 | D | Chooses the tool **Dimension**. | Like L. |
+| A | Chooses the tool **Arc by 3 points**. | Like L. |
+| P | Chooses the tool **Polygon inside (in a circle)**. | Like L. |
+| B | Chooses the tool **Fit point spline**. | Like L. |
+| T | Chooses the tool **Trim**. | Like L. |
+| O | Chooses the tool **Offset**. | Like L. |
+| M | Chooses the tool **Mirror**. | Like L. |
+| F | Chooses the tool **Fillet**. | Like L. |
+| J | Chooses the tool **Project**. | Like L. Outside a sketch these letters start nothing. For Point, Slot and the other tools you can assign a key yourself (section 15.13). |
 | Digit, comma, point, plus or minus | Starts typing a value when a drawing tool waits for the next point. | Then you write the number and, if you like, the unit (see section 19.4). |
 | Tab | Moves to the next field, for example from **Length** to **Angle**. | While drawing a line or a rectangle. |
 | Enter | Accepts the typed value. | In the dimension field and in the fields while drawing. |
@@ -8441,8 +8602,6 @@ These keys only work when you chose the preset **Fusion-like** on the tab **Keyb
 | F | Starts **Fillet**. | Like H. |
 | M | Starts **Move/Copy**. | Like H. |
 | I | Starts **Measure**. | Like H. |
-| T | Chooses the tool **Trim**. | In an open sketch. |
-| O | Chooses the tool **Offset**. | In an open sketch. |
 
 ### Browser and lists
 

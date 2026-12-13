@@ -677,7 +677,8 @@ ProfileResult findRegions(const sketch::Sketch& s, const std::vector<sketch::Arc
     const std::size_t firstArc = curves.size();
     for (const auto* list : {&s.arcs, &extraArcs})
         for (const auto& a : *list) {
-            if (a.construction) continue;
+            // The projected arcs come as extraArcs (SketchInput::arcs); the solved sketch holds them too, as fixed arcs.
+            if (a.construction || (list == &s.arcs && a.fixed)) continue;
             Curve k;
             k.kind = Kind::Arc;
             k.id = a.id;

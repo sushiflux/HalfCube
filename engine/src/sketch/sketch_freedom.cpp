@@ -609,7 +609,13 @@ FreedomReport analyseFreedom(const Sketch& solved) {
     // ellipses and elliptical arcs are: their points are the parameters, and the one or two equations that keep the curve a curve (an
     // arc's end on its circle, the minor axis at right angles to the major one, the ends of an elliptical arc on the ellipse) are rows
     // of the Jacobian like the constraints.
-    if (!solved.splines.empty() || !solved.conics.empty() || !solved.texts.empty()) return report;
+    // A fixed spline (projected) is a constant and takes part in nothing, unless a constraint ties own geometry to it.
+    const bool splines = std::any_of(solved.splines.begin(), solved.splines.end(), [&solved](const Spline& sp) {
+        return !sp.fixed || std::any_of(solved.constraints.begin(), solved.constraints.end(), [&sp](const Constraint& c) {
+                   return c.driving && std::find(c.refs.begin(), c.refs.end(), sp.id) != c.refs.end();
+               });
+    });
+    if (splines || !solved.conics.empty() || !solved.texts.empty()) return report;
     try {
         const Geo anchor(solved);
         Geo g(solved);

@@ -1,10 +1,11 @@
-// How many values the patterns of a sketch copy into the solver, and how many places a new pattern may have: the engine's rule
+// How many values the patterns of a sketch copy, and how many places a new pattern may have: the engine's rule
 // (engine/src/sketch/sketch_relations.cpp, copiedValuesPerPlace and patternValuesOverrun) counted the same way here, so a count field can say
 // the most a source allows before the engine is asked, and the shape refuses with the same numbers the engine would name.
 //
 // A pattern copies, for every place that is not suppressed, each point its sources use (once, however many sources use it) with its two
 // coordinates, plus the values a source has besides its points (a circle its radius, an arc three, an ellipse three, an elliptical arc five). All patterns of one
-// sketch count together against MAX_PATTERN_COPIED_VALUES, because their copies form one system of equations. The place of the sources copies
+// sketch count together against MAX_PATTERN_COPIED_VALUES (since the engine places copies nothing holds after the solve, the limit is a guard
+// that the most places of a pattern and maxSketchConstraints reach first; the time of a solve is bounded by maxSolverGroupSize). The place of the sources copies
 // nothing, so a pattern of n places has n - 1 present places.
 import {
   COPIED_VALUES_ARC,

@@ -6,9 +6,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
 import { expectNothingMoved, snapshot, type LayoutSnapshot } from "../support/layout.ts";
-import { at, click, command, openSketch, sessionState } from "../support/sketch-drive.ts";
+import { at, click, command, openSketch, selectIds, sessionState } from "../support/sketch-drive.ts";
 import { chooseConstraint, constraintsOf, pickCurve, pickPoint, refusalText, symbol, type Lang } from "../support/sketch-constraints.ts";
-import { closeRefusal, fingerprint, lineEnds, neighbours, place, readSketch, refusalDialog, type Sk } from "../support/sketch-modify.ts";
+import { closeRefusal, fingerprint, lineEnds, neighbours, place, readSketch, refusalDialog, undoRestores, type Sk } from "../support/sketch-modify.ts";
 
 const LANGS: readonly Lang[] = ["en", "de"];
 
@@ -644,7 +644,7 @@ for (const [width, height] of WINDOW_SIZES) {
     const e = (await readSketch(page)).ellipses[0]!;
     const column = page.getByTestId("sketch-column");
     const palette = page.getByTestId("sketch-palette");
-    const parts = ["sketch-palette-name", "sketch-status", "show-constraints", "show-dimensions", "line-type-section", "finish-sketch-palette"];
+    const parts = ["sketch-palette-name", "sketch-status", "show-constraints", "show-dimensions", "show-profile", "show-points", "show-helpers", "show-projected", "line-type-section", "finish-sketch-palette"];
 
     // The palette alone: everything of it can be reached, and the column keeps clear of the timeline and the bar.
     const settledAlone = await snapshot(page, { column, palette });
@@ -690,6 +690,161 @@ for (const [width, height] of WINDOW_SIZES) {
     // A column that does not fit scrolls with the overlay bar (no gutter: the palette keeps the full column width).
     expect((await palette.boundingBox())!.width).toBe(236);
     if (!reach.scrolls) expect((await columnClearances(page)).top).toBeGreaterThan(0);
+    expect(app.errors).toEqual([]);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------- driving or reference
+
+const modeButton = (page: Page) => page.getByTestId("sketch-dimension-mode-button");
+const dimLabel = (page: Page, id: string) => page.getByTestId(`dim-${id}`);
+
+for (const lang of LANGS) {
+  test(`a selected dimension is switched to a reference dimension and back with the card under the hint line: the value stays, the number is in brackets, one undo step each way (${lang})`, async ({ app }) => {
+    const names = lang === "de" ? { asReference: "Als Referenzmaß", asDriving: "Als treibendes Maß" } : { asReference: "As reference dimension", asDriving: "As driving dimension" };
+    const page = await openSketch(app, `lang=${lang}`);
+    await command(page, "sketch.line.add", { start: { x: -200, y: 0 }, end: { x: -160, y: 0 } });
+    const line = (await readSketch(page)).lines[0]!.id;
+    await command(page, "sketch.dimension.add", { kind: "distance", refs: [line], value: "40 mm" });
+    const dim = (await readSketch(page)).dimensions[0]!;
+    expect(dim.driving).toBe(true);
+
+    // Nothing selected: no card. The dimension selected: the card offers the reference dimension.
+    await expect(page.getByTestId("sketch-dimension-mode")).toHaveCount(0);
+    await selectIds(page, [dim.id]);
+    await expect(modeButton(page)).toBeVisible();
+    await expect(modeButton(page)).toContainText(names.asReference);
+    await expect(dimLabel(page, dim.id)).not.toHaveAttribute("data-reference", /.*/);
+    const driving = fingerprint(await readSketch(page));
+    const endsBefore = lineEnds(await readSketch(page), line);
+
+    await modeButton(page).click();
+    await expect.poll(async () => (await readSketch(page)).dimensions[0]!.driving).toBe(false);
+    const reference = (await readSketch(page)).dimensions[0]!;
+    // The value stays (it is what the dimension measures), the line did not move, the id and the number are the same.
+    expect(reference.id).toBe(dim.id);
+    expect(reference.number).toBe(dim.number);
+    expect(reference.value.value).toBeCloseTo(40, 6);
+    expect(reference.measured ?? 40).toBeCloseTo(40, 6);
+    expect(lineEnds(await readSketch(page), line)).toEqual(endsBefore);
+    // The rendering changes: brackets and the muted colour class; the card now offers the way back and the selection stays.
+    await expect(dimLabel(page, dim.id)).toHaveAttribute("data-reference", "true");
+    await expect(dimLabel(page, dim.id)).toHaveText(/^\(.*40.*\)$/);
+    await expect(dimLabel(page, dim.id)).toHaveClass(/text-muted/);
+    await expect(modeButton(page)).toContainText(names.asDriving);
+    expect((await sessionState(page)).selection).toEqual([dim.id]);
+
+    // One undo step brings the driving dimension back, with nothing else changed (undoRestores undoes once and compares the whole sketch).
+    await undoRestores(page, driving);
+    await expect(dimLabel(page, dim.id)).not.toHaveAttribute("data-reference", /.*/);
+    await expect(dimLabel(page, dim.id)).not.toHaveText(/\(/);
+
+    // And the other way round: reference first, then driving again, the value it measured is the value it drives with.
+    await modeButton(page).click();
+    await expect.poll(async () => (await readSketch(page)).dimensions[0]!.driving).toBe(false);
+    await modeButton(page).click();
+    await expect.poll(async () => (await readSketch(page)).dimensions[0]!.driving).toBe(true);
+    const again = (await readSketch(page)).dimensions[0]!;
+    expect(again.value.value).toBeCloseTo(40, 6);
+    await expect(refusalDialog(page)).toHaveCount(0);
+    expect(app.errors).toEqual([]);
+  });
+}
+
+for (const lang of LANGS) {
+  test(`a reference dimension that cannot become a driving one (the sketch is determined there already) opens the message, offers no reference dimension, and changes nothing (${lang})`, async ({ app }) => {
+    const page = await openSketch(app, `lang=${lang}`);
+    await command(page, "sketch.rectangle.add", { corner1: { x: -250, y: -40 }, corner2: { x: -150, y: 40 } });
+    const s = await readSketch(page);
+    await command(page, "sketch.dimension.add", { kind: "distance", refs: [s.lines[0]!.id], value: "100 mm" });
+    // The opposite side is 100 mm by the rectangle itself: its dimension is a reference dimension.
+    await command(page, "sketch.dimension.add", { kind: "distance", refs: [s.lines[2]!.id], value: null, driving: false });
+    const reference = (await readSketch(page)).dimensions.find((d) => !d.driving)!;
+    await selectIds(page, [reference.id]);
+    await expect(modeButton(page)).toContainText(lang === "de" ? "Als treibendes Maß" : "As driving dimension");
+    const before = fingerprint(await readSketch(page));
+
+    await modeButton(page).click();
+    const dialog = refusalDialog(page);
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(lang === "de" ? "nicht als treibendes Maß übernommen" : "not applied as a driving dimension");
+    // It is a reference dimension already: no "add as reference dimension" button, only the close button.
+    await expect(page.getByRole("button", { name: words[lang].reference })).toHaveCount(0);
+    await closeRefusal(page, lang);
+
+    // Nothing changed: same sketch, still a reference dimension in brackets, no step left behind.
+    expect(fingerprint(await readSketch(page))).toBe(before);
+    await expect(dimLabel(page, reference.id)).toHaveAttribute("data-reference", "true");
+    expect(app.errors).toEqual([]);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------------------------- a kept constraint that is fixed already
+
+// Two lines from a shared corner, drawn at about 3 and 93 degrees. Horizontal, Vertical and Perpendicular come in ONE edit (one solve at the drawn
+// geometry, where the perpendicular has a row of its own): at the solution the lines lie along the axes and the perpendicular repeats the other two.
+// The sketch stays solved and keeps it; the mouse tools solve after every single constraint, where the geometry is exact already and the engine refuses
+// it as redundant (the dialog above), so this edit goes through the session the way the tools hand an edit to it (the session's own `run`).
+for (const lang of LANGS) {
+  test(`a perpendicular next to a horizontal and a vertical on slightly skewed lines is kept: a calm note names the two that fix it, a click selects one, the next action takes it away (${lang})`, async ({ app }) => {
+    const w = words[lang];
+    const page = await openSketch(app, `lang=${lang}`);
+    await line(page, [-250, -40], [-230, -39]);
+    const first = await readSketch(page);
+    await line(page, { snap: first.lines[0]!.p2 }, [-230.5, -29]);
+    const s = await readSketch(page);
+    const [a, b] = [s.lines[0]!.id, s.lines[1]!.id];
+    await expect(page.getByTestId("sketch-status-explained")).toHaveCount(0);
+    const targets = neighbours(page);
+    const calm = await snapshot(page, targets);
+
+    const outcome = await page.evaluate(
+      async ([x, y]) => {
+        const hooks = (window as unknown as { __halfcube: { editor: { changeConstraints(c: unknown): Promise<unknown> }; session: { run(a: unknown, f: () => Promise<unknown>): Promise<{ ok: boolean; explained?: string[] }> } } }).__halfcube;
+        return hooks.session.run({ kind: "constraint" }, () =>
+          hooks.editor.changeConstraints({
+            remove: [],
+            add: [
+              { kind: "horizontal", refs: [x] },
+              { kind: "vertical", refs: [y] },
+              { kind: "perpendicular", refs: [x, y] },
+            ],
+            explain: 2,
+          }),
+        );
+      },
+      [a, b] as const,
+    );
+    expect(outcome.ok).toBe(true);
+    const after = await readSketch(page);
+    expect(after.status).toBe("solved");
+    expect(constraintsOf(after).map((c) => c.kind)).toEqual(["horizontal", "vertical", "perpendicular"]);
+    await expect(refusalDialog(page)).toHaveCount(0);
+    const [h, v] = constraintsOf(after);
+    expect(outcome.explained?.slice().sort()).toEqual([h!.id, v!.id].sort());
+
+    // The note under the palette: the lead, one button per constraint that fixes it, and that the sketch is still solved.
+    const note = page.getByTestId("sketch-status-explained");
+    await expect(note).toBeVisible();
+    await expect(note).toContainText(w.already);
+    await expect(note).toContainText(w.stillSolved);
+    const entries = note.getByTestId("explained-entry");
+    await expect(entries).toHaveCount(2);
+    const ids = (await entries.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.ids ?? ""))).sort();
+    expect(ids).toEqual([h!.id, v!.id].sort());
+    noRawIds(await note.innerText());
+    // Nothing else moves because the note appears.
+    expectNothingMoved(calm, await snapshot(page, targets), "note under the palette", { all: ["paletteStatus"] });
+
+    // A click on a name selects what it names, and the note stays for the next look.
+    await entries.first().click();
+    const clicked = (await entries.first().getAttribute("data-ids"))!;
+    await expect.poll(async () => (await sessionState(page)).selection).toEqual([clicked]);
+    await expect(note).toBeVisible();
+
+    // The next action takes it away: a key, here the choice of a tool.
+    await page.keyboard.press("Escape");
+    await expect(note).toHaveCount(0);
     expect(app.errors).toEqual([]);
   });
 }

@@ -150,12 +150,12 @@ export function lockPathFor(projectPath: string): string {
   return join(dirname(projectPath), `~$${basename(projectPath)}.lock`);
 }
 
-function errorCode(error: unknown): string {
+export function errorCode(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === "string" ? code : "";
 }
 
-function errorText(error: unknown): string {
+export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 

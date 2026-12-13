@@ -34,7 +34,9 @@
 
 #include <cstddef>
 #include <optional>
+#include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace hc::sketch {
@@ -167,5 +169,58 @@ struct OffsetRow {
 // The rows of an offset dimension at the current geometry of s. Throws SketchError for references that are no pairs of line -
 // line or of circle and arc, or a copy that is fixed geometry (the document reader refuses these with the path).
 std::vector<OffsetRow> planOffset(const Sketch& s, const Constraint& c);
+
+} // namespace hc::sketch
+
+namespace hc::sketch {
+
+// ------------------------------------------------------------------------------------------------ copies placed after the solve
+//
+// A place of a pattern whose copies nothing else holds adds nothing to the sketch but its copies: every copy follows its source through
+// the pattern equations, which fix the copy exactly once (row selection above) and take no freedom from the source. So the solver does not
+// need to see such a place. Handed to planegcs, every copy coordinate was an unknown tied to its source, all copies formed one connected
+// group with the source, and planegcs solves a group with dense decompositions of the whole group: 300 copies of a rectangle took 25 s.
+// Instead solve() solves the sketch without these places (reduced) and places their copies afterwards with the motion of the pattern
+// (placeCopies): a copy point is its source point moved (rectangular) or turned about the centre (circular), a copy circle or arc has
+// the radius of its source. The degrees of freedom are those of the whole sketch (each place adds as many unknowns as equations); a
+// copy can move when its source can (or, turned about a centre point, the centre can).
+//
+// A place stays with the solver (as before) when anything besides its own copies holds a copy or one of the copy's points: a constraint
+// or dimension of the user (driving or not) names it, another element uses one of its points, it is the source or centre of a pattern or
+// the copy in two places, a copy point is fixed, a reserved reference, or a source point at the same time (a point a circular pattern turns
+// onto itself), or the caller pins it (a dragged copy point whose source point cannot take the drag). A copy that is not built like its
+// source stays too, so the solve names it as before (SketchUnsupported).
+
+// The pairs of one place of a pattern, by role, in the order of the pattern's sources (each pair once).
+struct CopyPairs {
+    std::vector<std::pair<std::string, std::string>> points;  // source point, copy point
+    std::vector<std::pair<std::string, std::string>> rounds;  // circles and arcs: source, copy (the copy has the source's radius)
+    std::vector<std::pair<std::string, std::string>> curves;  // arcs, ellipses, ellipse arcs: source, copy (hidden parameters)
+};
+
+// The pairs of instance `instance` of pattern `pattern`, or nothing when a copy is not built like its source (another kind of element,
+// other knots or poles, another rho or advance) or one copy point would follow two source points.
+std::optional<CopyPairs> copyPairs(const Sketch& s, const Pattern& pattern, const PatternInstance& instance);
+
+struct DetachedPlace {
+    std::size_t pattern = 0;   // index into Sketch::patterns
+    std::size_t instance = 0;  // index into Pattern::instances
+    CopyPairs pairs;
+};
+
+struct DetachedCopies {
+    // The sketch without the detached places: their instances suppressed (no copies), their copy elements and copy points removed;
+    // everything else in its order, so the parameter block keeps the order of what is left.
+    Sketch reduced;
+    std::vector<DetachedPlace> places;  // in pattern order, then instance order
+};
+
+// The places of `s` that the solver does not need to see (see above), or nothing when there are none. pinned: points that keep
+// their place with the solver.
+std::optional<DetachedCopies> detachCopies(const Sketch& s, const std::set<std::string>& pinned = {});
+
+// Writes the copies of every detached place into `g` (a sketch with the element lists of the full sketch and its sources solved): copy
+// points from their source points, copy radii from their sources.
+void placeCopies(const DetachedCopies& d, Sketch& g);
 
 } // namespace hc::sketch

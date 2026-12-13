@@ -133,6 +133,53 @@ test("Sketch, then a click on the top of a box: the sketch opens on that face, t
   expect(app.errors).toEqual([]);
 });
 
+test("the palette checkbox Projected geometry hides the edges of the face and their corners from the view and from picking, and shows them again; the sketch stays as it is", async ({ app }) => {
+  const page = await openWith(app, sampleDocument(rectangle(3)));
+  await startOnTop(page);
+  type Hit = { kind: string; id?: string } | null;
+  type LayerHook = { toScreen(u: number, v: number): { x: number; y: number }; pick(x: number, y: number): Hit; hiddenIds(): ReadonlySet<string> };
+  /** What the sketch layer picks at a sketch point (the call the tools make), and the ids it leaves out of the view now. */
+  const pickAt = (u: number, v: number): Promise<Hit> =>
+    page.evaluate(
+      ([a, b]) => {
+        const layer = (window as unknown as { __halfcube: { layer: LayerHook } }).__halfcube.layer;
+        const s = layer.toScreen(a, b);
+        const hit = layer.pick(s.x, s.y);
+        return hit ? (JSON.parse(JSON.stringify(hit)) as Hit) : null;
+      },
+      [u, v] as const,
+    );
+  const hidden = (): Promise<string[]> => page.evaluate(() => [...(window as unknown as { __halfcube: { layer: LayerHook } }).__halfcube.layer.hiddenIds()].sort());
+  const projected = (await readSketch(page)).projected!;
+  const stepsBefore = (await readModel(page)).types;
+  const box = page.getByTestId("show-projected");
+  await expect(box).toBeChecked();
+
+  // On: the bottom edge and a corner are picked as projected geometry.
+  expect(await hidden()).toEqual([]);
+  expect(await pickAt(30, 0)).toMatchObject({ kind: "line" });
+  expect((await pickAt(30, 0))?.id).toMatch(/^@edge:/);
+  expect((await pickAt(60, 40))?.id).toMatch(/^@vertex:/);
+
+  // Off: every edge and corner of the face is left out; the same points pick nothing of it (the axes and the origin are no projected geometry).
+  await box.uncheck();
+  await expect.poll(async () => (await hidden()).length).toBe(projected.lines.length + projected.points.length);
+  expect((await hidden()).every((id) => id.startsWith("@"))).toBe(true);
+  expect(await pickAt(30, 0)).toMatchObject({ kind: "axis" });
+  expect(await pickAt(60, 40)).toBeNull();
+  expect(await pickAt(30, 40)).toBeNull();
+  // Nothing of it changed: the projected geometry of the sketch and the steps of the document are the same.
+  expect((await readSketch(page)).projected).toEqual(projected);
+  expect((await readModel(page)).types).toEqual(stepsBefore);
+
+  // On again.
+  await box.check();
+  await expect.poll(async () => (await hidden()).length).toBe(0);
+  expect((await pickAt(60, 40))?.id).toMatch(/^@vertex:/);
+  expect((await readModel(page)).types).toEqual(stepsBefore);
+  expect(app.errors).toEqual([]);
+});
+
 test("the grid is drawn on the face the sketch lies on, in front of the face, and a click on a face without Sketch starts nothing", async ({ app }) => {
   const page = await openWith(app, sampleDocument(rectangle(3)));
   // Nothing chosen: a click on the top face selects it and starts no sketch, no hint, no step.

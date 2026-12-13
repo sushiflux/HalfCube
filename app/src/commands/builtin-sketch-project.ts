@@ -1,6 +1,6 @@
-// The commands of the projections of a sketch: sketch.project ("Projizieren"), sketch.intersect ("Schnittmenge") and
-// sketch.projection.unlink ("Verknüpfung lösen"), the same edits the sketch tools make, for scripts and the AI interface. Each is ONE
-// undo step; the rules are in model/sketch-projections.ts.
+// The commands of the projections of a sketch: sketch.project ("Projizieren"), sketch.intersect ("Schnittmenge"),
+// sketch.projection.unlink ("Verknüpfung lösen") and sketch.projection.remove ("Projektion entfernen"), the same edits the sketch
+// tools make, for scripts and the AI interface. Each is ONE undo step; the rules are in model/sketch-projections.ts.
 import type { ProjectionSource } from "../document/types.ts";
 import { sketchFeature } from "../model/doc-edit.ts";
 import type { ProjectionTool } from "../model/sketch-projections.ts";
@@ -87,6 +87,26 @@ export function defineSketchProjectCommands(registry: CommandRegistry): void {
         .map((e) => e.id)
         .filter((id) => !old.has(id));
       return { sketch: editor.sketchId, curves: added, projections: projectionsNow(ctx, editor.sketchId) };
+    },
+  });
+  registry.define({
+    id: "sketch.projection.remove",
+    title: "commands.sketch.projection.remove",
+    params: object({
+      id: string({
+        minLength: 1,
+        description:
+          "Id of a projected point or curve of the open sketch (@edge:, @vertex:, @center:). Its projection source is no longer projected: everything it brought in leaves the sketch, with the constraints and dimensions that named it.",
+      }),
+    }),
+    available: needsOpenSketch,
+    run: async (ctx, p) => {
+      const editor = openEditor(ctx);
+      if (!editor.removeProjected) return fail("unavailable", "This sketch cannot remove projections.");
+      const before = sketchFeature(ctx.store.getSnapshot(), editor.sketchId)?.sketch.constraints ?? [];
+      expectOk(await editor.removeProjected(p.id));
+      const after = new Set((sketchFeature(ctx.store.getSnapshot(), editor.sketchId)?.sketch.constraints ?? []).map((c) => c.id));
+      return { sketch: editor.sketchId, removedConstraints: before.map((c) => c.id).filter((id) => !after.has(id)), projections: projectionsNow(ctx, editor.sketchId) };
     },
   });
 }

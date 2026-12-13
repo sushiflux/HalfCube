@@ -163,6 +163,7 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
   projectedGeometry: "files.limit.projectedGeometry",
   patternInstances: "files.limit.patternInstances",
   patternValues: "files.limit.patternValues",
+  solverGroup: "files.limit.solverGroup",
   curveCuts: "files.limit.curveCuts",
   meshBytes: "files.limit.meshBytes",
   meshTriangles: "files.limit.meshTriangles",
@@ -200,6 +201,7 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "projectedGeometry":
     case "patternInstances":
     case "patternValues":
+    case "solverGroup":
     case "curveCuts":
     case "meshTriangles":
     case "interferencePairs":
@@ -257,6 +259,8 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
   if (limit?.what === "patternValues" && limit.perPlace !== undefined && limit.maxPlaces !== undefined) {
     text = `${text} ${t(limit.maxPlaces < 2 ? "files.limit.patternValuesNone" : "files.limit.patternValuesPlaces", { places: limit.maxPlaces, perPlace: limit.perPlace, max: limit.allowed })}`;
   }
+  // A connected group too large for the solver: what the user can do about it (files.limit.solverGroupHint).
+  if (limit?.what === "solverGroup") text = `${text} ${t("files.limit.solverGroupHint")}`;
   return { code: problem.code, headline: t(headlineKey, params), text, details: [{ kind: "text", text }, ...blocks] };
 }
 

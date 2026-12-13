@@ -97,6 +97,7 @@
   /* The background of the value field that has the keyboard (primary) and of a wrong value (error); mixed in the base layer below. */
   --color-field-tint: var(--c-field-tint);
   --color-field-tint-error: var(--c-field-tint-error);
+  --color-usage-mark: var(--c-usage-mark);
   --color-progress-track: var(--c-progress-track);
   --color-veil: var(--veil);
 
@@ -132,6 +133,8 @@
     --c-field-tint-error: color-mix(in srgb, var(--c-error) 12%, var(--c-surface));
     /* The track of progress bars and rings (update views); the share is PROGRESS_TRACK_SHARE in theme/contrast.ts. */
     --c-progress-track: color-mix(in srgb, var(--c-muted) 18%, var(--c-surface));
+    /* The name of a parameter marked in a formula of the panel "Wird benutzt von" (parameter dialog): the selection accent pulled 25 % toward the text colour so it keeps 4.5:1 on the surface; the share is USAGE_MARK_SHARE in theme/contrast.ts. */
+    --c-usage-mark: color-mix(in srgb, var(--c-primary) 75%, var(--c-text));
   }
 
   html,
@@ -194,6 +197,17 @@
 @keyframes hc-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+/* The row of the parameter table that a click in the panel "Wird benutzt von" chose flashes once, from a stronger tint to its own background (two identical names, so a second flash starts again). */
+@keyframes hc-row-flash-a {
+  from {
+    background: color-mix(in srgb, var(--c-primary) 34%, var(--c-surface));
+  }
+}
+@keyframes hc-row-flash-b {
+  from {
+    background: color-mix(in srgb, var(--c-primary) 34%, var(--c-surface));
   }
 }
 @keyframes hc-fade-in {

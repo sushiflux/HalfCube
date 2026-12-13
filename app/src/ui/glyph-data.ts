@@ -85,6 +85,10 @@ const ownGlyphs = {
   cOnCurve: [given("M3 19C7 8 17 8 21 19"), accDot(12, 10.75)],
   dimensionsShown: [{"t":"path","a":{"d":"M5 6v12M19 6v12M5 12h14M8.5 9L5 12l3.5 3M15.5 9L19 12l-3.5 3","fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"}}],
   constraintsShown: [{"t":"path","a":{"d":"M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM7 12h10","fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"}}],
+  profileShown: [{"t":"path","a":{"d":"M4 4h16v16H4zM8 8h8v8H8z","fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"}}],
+  pointsShown: [{"t":"path","a":{"d":"M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 4v4m0 8v4M4 12h4m8 0h4","fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"}}],
+  helpersShown: [{"t":"path","a":{"d":"M3 12h5m3 0h2m3 0h5","fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"}}],
+  projectedShown: [{"t":"path","a":{"d":"M12 4v11m-4-4l4 4l4-4M5 20h14","fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"}}],
   // Saved views in the browser tree (Tabler Icons): a camera for a view, a keyboard for its digit key, the arrows that update it from
   // the current camera, the trash can that deletes it.
   camera: [{"t":"g","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2"},"c":[{"t":"path","a":{"d":"M5 7h1a2 2 0 0 0 2-2a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2"}},{"t":"path","a":{"d":"M9 13a3 3 0 1 0 6 0a3 3 0 0 0-6 0"}}]}],

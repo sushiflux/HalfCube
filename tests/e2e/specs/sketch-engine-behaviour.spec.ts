@@ -5,7 +5,7 @@
 // With the real mouse where the user decides, with commands where only the engine's answer matters. Runs in the Electron program (native engine).
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
-import { addShape, at, command, openSketch, timelineLength } from "../support/sketch-drive.ts";
+import { addShape, at, command, openSketch } from "../support/sketch-drive.ts";
 import { chooseConstraint, constraintsOf, joint, lengthOf, ofKind, pickCurve, refusalText, symbol, type Lang } from "../support/sketch-constraints.ts";
 import { chooseModify, clickUV, closeRefusal, dimensionsOfKind, fingerprint, hintId, hoverAt, fieldAlert, place, readSketch, refusalDialog, undoRestores } from "../support/sketch-modify.ts";
 
@@ -136,30 +136,37 @@ async function slantedLine(page: Page): Promise<{ id: string; p1: [number, numbe
   return { id: l.id, p1: place(s, l.p1), p2: l.p2, length: lengthOf(s, l.id) };
 }
 
-test("pulling the end of a line exactly onto its other end is rejected: the end stays, the line is not shorter, the release makes no step and no dialog opens", async ({ app }) => {
+// The drag guard keeps a pulled end at least MIN_DRAGGED_LENGTH_MM from the other end of its line (app/src/model/drag-guard.ts) instead of refusing the step.
+const MIN_LENGTH = 0.01;
+
+test("pulling the end of a line exactly onto its other end: the end stops at the minimum length in the old direction, no dialog opens, the release makes one step", async ({ app }) => {
   const page = await openSketch(app, "lang=en");
   const line = await slantedLine(page);
   const before = fingerprint(await readSketch(page));
-  const steps = await timelineLength(page);
   await beginDrag(page, line.p2);
   await dragTo(page, line.p1[0], line.p1[1]);
-  // The engine does not take the step: the line stays as long as it was while the pointer rests on the other end.
-  await expect.poll(async () => (await readSketch(page)).status).toBe("solved");
-  await page.waitForTimeout(300);
+  // The line is short but never gone while the pointer rests on the other end.
+  await expect.poll(async () => lengthOf(await readSketch(page), line.id)).toBeCloseTo(MIN_LENGTH, 6);
   const held = await readSketch(page);
-  expect(lengthOf(held, line.id)).toBeCloseTo(line.length, 6);
-  expect(fingerprint(held)).toBe(before);
+  expect(held.status).toBe("solved");
   const out = await endDrag(page);
   expect(out.ok).toBe(true);
   await expect(refusalDialog(page)).toHaveCount(0);
   const after = await readSketch(page);
-  expect(fingerprint(after)).toBe(before);
+  expect(lengthOf(after, line.id)).toBeCloseTo(MIN_LENGTH, 6);
   expect(after.status).toBe("solved");
-  expect(await timelineLength(page)).toBe(steps);
+  // The end keeps the direction the line had.
+  const [x1, y1] = line.p1;
+  const [x2, y2] = place(after, line.p2);
+  const dirX = (x2 - x1) / MIN_LENGTH;
+  const dirY = (y2 - y1) / MIN_LENGTH;
+  expect(dirX).toBeCloseTo((-150 + 250) / line.length, 3);
+  expect(dirY).toBeCloseTo((20 + 40) / line.length, 3);
+  await undoRestores(page, before);
   expect(app.errors).toEqual([]);
 });
 
-test("pulling the end halfway, then exactly onto the other end: the end stays where the last allowed step put it, the line never collapses, one undo takes the pull back", async ({ app }) => {
+test("pulling the end halfway, then exactly onto the other end: the end goes on to the minimum length, the line never collapses, one undo takes the whole pull back", async ({ app }) => {
   const page = await openSketch(app, "lang=en");
   const line = await slantedLine(page);
   const first = await readSketch(page);
@@ -170,13 +177,11 @@ test("pulling the end halfway, then exactly onto the other end: the end stays wh
   await dragTo(page, half[0], half[1]);
   await expect.poll(async () => lengthOf(await readSketch(page), line.id)).toBeCloseTo(line.length / 2, 3);
   await dragTo(page, line.p1[0], line.p1[1]);
-  await page.waitForTimeout(300);
-  const held = await readSketch(page);
-  expect(lengthOf(held, line.id), "the line is as long as after the last allowed step").toBeCloseTo(line.length / 2, 3);
+  await expect.poll(async () => lengthOf(await readSketch(page), line.id)).toBeCloseTo(MIN_LENGTH, 6);
   expect((await endDrag(page)).ok).toBe(true);
   await expect(refusalDialog(page)).toHaveCount(0);
   const after = await readSketch(page);
-  expect(lengthOf(after, line.id)).toBeCloseTo(line.length / 2, 3);
+  expect(lengthOf(after, line.id)).toBeCloseTo(MIN_LENGTH, 6);
   expect(after.status).toBe("solved");
   await undoRestores(page, before);
   expect(app.errors).toEqual([]);

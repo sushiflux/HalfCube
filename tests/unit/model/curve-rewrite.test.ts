@@ -5,7 +5,7 @@
 // the editor test uses the solve stand-in (solve-link.ts), no engine.
 import { describe, expect, it } from "vitest";
 import { DocumentStore } from "../../../app/src/document/store.ts";
-import type { ProjectedGeometry } from "../../../app/src/engine/generated/protocol.ts";
+import { MAX_PATTERN_COPIED_VALUES, MAX_PATTERN_INSTANCES, type ProjectedGeometry } from "../../../app/src/engine/generated/protocol.ts";
 import type {
   ConstraintKind,
   DimensionKind,
@@ -24,7 +24,7 @@ import { curveGeometry, curvePiece, pointAt, type Pt, type SplineGeom } from "..
 import { cornerPointRule, formulaUses, keepCorner, modifyRefusal, splitCurve, type CurvePieceSpec, type FormulaUses, type SplitInput } from "../../../app/src/model/curve-rewrite.ts";
 import { sketchFeature } from "../../../app/src/model/doc-edit.ts";
 import type { PointInput } from "../../../app/src/model/editors.ts";
-import { copiedValuesPerPlace } from "../../../app/src/model/pattern-values.ts";
+import { copiedValues, copiedValuesPerPlace } from "../../../app/src/model/pattern-values.ts";
 import { SketchEditorImpl } from "../../../app/src/model/sketch-editor.ts";
 import { joinStepMembers, replaceElement, rewriteRefs, type ModifyDraft, type ModifyModule, type RefMap, type Replaceable } from "../../../app/src/model/sketch-modify.ts";
 import { removeElements } from "../../../app/src/model/sketch-removal.ts";
@@ -725,8 +725,17 @@ describe("copies change with their source", () => {
   it("checks the room of the pattern: refused (patternValues) when the pieces copy more values than the sketch takes", () => {
     const places = 100;
     const s = patterned(places);
-    // As circles the pattern fits; as two arcs per place it would not.
-    expect(copiedValuesPerPlace(s, ["c1"]) * (places - 1)).toBeLessThanOrEqual(800);
+    // Other patterns (a point copied in full rows) fill the sketch so that the pattern fits as circles, not as two arcs per place.
+    const free = MAX_PATTERN_COPIED_VALUES - copiedValuesPerPlace(s, ["c1"]) * (places - 1);
+    let filler = free - 400;
+    for (let r = 0; filler > 0; r += 1) {
+      const count = Math.min(MAX_PATTERN_INSTANCES, 1 + filler / 2);
+      s.points.push({ id: `f${r}`, x: 0, y: 50 + r });
+      s.patterns!.push({ id: `fill${r}`, kind: "rectangular", sources: [`f${r}`], count1: count, spacing1: mm(1), direction1: { value: 0, unit: "deg" },
+        instances: Array.from({ length: count - 1 }, (_, i) => ({ index: [i + 1, 0], copies: [] })) });
+      filler -= 2 * (count - 1);
+    }
+    expect(copiedValues(s)).toBeLessThanOrEqual(MAX_PATTERN_COPIED_VALUES);
     expect(refused(() => split(s, { curve: "c1", pieces: [{ from: cut(0, "l1"), to: cut(Math.PI, "l1") }, { from: cut(Math.PI, "l1"), to: cut(0, "l1") }], keep: 0 }))).toBe("patternValues");
   });
 });

@@ -44,6 +44,8 @@ class FakePane {
   readonly sketchCalls: unknown[] = [];
   /** The ids lit by setRelated, as the last call left them. */
   related: readonly string[] = [];
+  /** What the sketch layer of this pane says it leaves out (the display checkboxes of the palette). */
+  hidden: ReadonlySet<string> = new Set();
   readonly canvas: { getBoundingClientRect: () => ReturnType<typeof domRect> };
   readonly host: FakeHost;
   constructor(host: FakeHost) {
@@ -92,6 +94,7 @@ class FakePane {
       setRelated: (ids: readonly string[]) => {
         this.related = ids;
       },
+      hiddenIds: () => this.hidden,
       subscribe: () => () => undefined,
     };
   }
@@ -365,6 +368,14 @@ describe("the open sketch", () => {
     expect(s.group.getSketchSlot()).toBeNull();
     s.group.activate(3);
     expect(s.group.getActiveSlot()).toBe(3);
+  });
+
+  it("asks the pane the sketch is in which ids the display checkboxes leave out", async () => {
+    const s = await setup(four);
+    s.group.sketchLayer().setSketch(sketch("xy"), options);
+    paneAt(s, 1).hidden = new Set(["l5", "p9"]);
+    expect([...s.group.sketchLayer().hiddenIds!()]).toEqual(["l5", "p9"]);
+    expect(paneAt(s, 0).hidden.size).toBe(0);
   });
 
   it("from a coupled view that does not face the plane it goes to the free view; from one that faces it, it stays", async () => {

@@ -1,12 +1,13 @@
 // Projections of a sketch in the app: how picks with "Projizieren" and "Schnittmenge" change the stored choice, what a
-// projected id says about its origin, and that projected arcs, ellipses, elliptical arcs and splines are no references of constraints
-// (a fixed reference: drawn and snapped to, never bound).
+// projected id says about its origin, and that a projected arc, ellipse, elliptical arc or spline the engine keeps out of the solver is no
+// reference of constraints (drawn and snapped to, never bound), while the ones it takes are bound like own curves.
 import { describe, expect, it } from "vitest";
 import type { ProjectionSource, SketchProjection } from "../../../app/src/document/types.ts";
+import type { ProjectedGeometry } from "../../../app/src/engine/generated/protocol.ts";
 import type { SketchView } from "../../../app/src/model/index.ts";
 import { refOfHit } from "../../../app/src/screens/sketch/constraint-tool.ts";
 import { addSources, modeFor, projectedOrigin, removeBody, removeSource, sourceKey } from "../../../app/src/screens/sketch/project/projections.ts";
-import { isProjectedNonReference } from "../../../app/src/screens/sketch/project/reference.ts";
+import { isProjectedArcKind, isProjectedNonReference } from "../../../app/src/screens/sketch/project/reference.ts";
 import { selectableId } from "../../../app/src/screens/sketch/select-tool.ts";
 import { anchorOf } from "../../../app/src/screens/sketch/snap.ts";
 import type { Pointer } from "../../../app/src/screens/sketch/tool.ts";
@@ -83,25 +84,63 @@ describe("what a projected id says", () => {
 });
 
 describe("projected curves that are no reference of constraints", () => {
-  const view = { points: [], projected: undefined } as unknown as SketchView;
+  // A projected arc and an ellipse the solver takes, a rational spline and an ellipse whose radii nearly meet that it keeps out.
+  const projected: ProjectedGeometry = {
+    points: [],
+    lines: [],
+    circles: [],
+    arcs: [{ id: "@edge:b1/@sil:f1", center: "@center:b1/c", start: "@vertex:b1/s", end: "@vertex:b1/e", radius: 5 }],
+    ellipses: [
+      { id: "@edge:b1/e3", center: "@center:b1/c", majorAxis: { x: 1, y: 0 }, majorRadius: 8, minorRadius: 4 },
+      { id: "@edge:b1/e4", center: "@center:b1/c", majorAxis: { x: 1, y: 0 }, majorRadius: 8, minorRadius: 8 - 1e-7 },
+    ],
+    splines: [
+      {
+        id: "@edge:b1/@sil:f2",
+        degree: 3,
+        poles: [{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 0 }],
+        weights: [1, 2, 2, 1],
+        knots: [0, 1],
+        mults: [4, 4],
+        start: "@vertex:b1/s",
+        end: "@vertex:b1/e",
+      },
+    ],
+  };
+  const view = { points: [], projected } as unknown as SketchView;
+  const bare = { points: [], projected: undefined } as unknown as SketchView;
   const pointer = (over: Partial<Pointer>): Pointer => ({ x: 0, y: 0, at: [1, 2], hit: null, shift: false, ...over });
 
-  it("projected arcs, ellipses, elliptical arcs and splines; projected lines and circles and own curves are references", () => {
+  it("only the projected arcs, ellipses, elliptical arcs and splines are asked; of those the ones the engine keeps out of the solver are no reference", () => {
     for (const kind of ["arc", "ellipse", "ellipseArc", "spline"]) {
-      expect(isProjectedNonReference(kind, "@edge:b1/@sil:f1")).toBe(true);
-      expect(isProjectedNonReference(kind, "e1")).toBe(false);
+      expect(isProjectedArcKind(kind, "@edge:b1/@sil:f1")).toBe(true);
+      expect(isProjectedArcKind(kind, "e1")).toBe(false);
+      expect(isProjectedNonReference(kind, "e1", projected)).toBe(false);
     }
-    expect(isProjectedNonReference("line", "@edge:b1/e1")).toBe(false);
-    expect(isProjectedNonReference("circle", "@edge:b1/e1")).toBe(false);
+    expect(isProjectedNonReference("arc", "@edge:b1/@sil:f1", projected)).toBe(false);
+    expect(isProjectedNonReference("ellipse", "@edge:b1/e3", projected)).toBe(false);
+    expect(isProjectedNonReference("ellipse", "@edge:b1/e4", projected)).toBe(true);
+    expect(isProjectedNonReference("spline", "@edge:b1/@sil:f2", projected)).toBe(true);
+    // A projected id the sketch does not know is none either.
+    expect(isProjectedNonReference("arc", "@edge:b1/@sil:f1", undefined)).toBe(true);
+    expect(isProjectedNonReference("line", "@edge:b1/e1", projected)).toBe(false);
+    expect(isProjectedNonReference("circle", "@edge:b1/e1", projected)).toBe(false);
   });
 
-  it("a click on a projected ellipse places a free point; on an own ellipse it binds the point to it", () => {
-    expect(anchorOf(pointer({ hit: { kind: "ellipse", id: "@edge:b1/e3", u: 4, v: 5 } }), view)).toEqual({ kind: "free", input: { x: 4, y: 5 }, at: [4, 5] });
+  it("a click on a projected arc or ellipse the solver takes binds the point to it like an own curve; on one it keeps out, the point is placed free", () => {
+    expect(anchorOf(pointer({ hit: { kind: "arc", id: "@edge:b1/@sil:f1", u: 4, v: 5 } }), view)).toEqual({ kind: "curve", input: { x: 4, y: 5, onCurve: "@edge:b1/@sil:f1" }, at: [4, 5], curve: "@edge:b1/@sil:f1" });
+    expect(anchorOf(pointer({ hit: { kind: "ellipse", id: "@edge:b1/e3", u: 4, v: 5 } }), view)).toMatchObject({ kind: "curve", curve: "@edge:b1/e3" });
+    expect(anchorOf(pointer({ hit: { kind: "ellipse", id: "@edge:b1/e4", u: 4, v: 5 } }), view)).toEqual({ kind: "free", input: { x: 4, y: 5 }, at: [4, 5] });
     expect(anchorOf(pointer({ hit: { kind: "spline", id: "@edge:b1/@sil:f2", u: 4, v: 5 } }), view)).toMatchObject({ kind: "free" });
-    expect(anchorOf(pointer({ hit: { kind: "ellipse", id: "e1", u: 4, v: 5 } }), view)).toMatchObject({ kind: "curve", curve: "e1" });
-    expect(anchorOf(pointer({ hit: { kind: "line", id: "@edge:b1/e2", u: 4, v: 5 } }), view)).toMatchObject({ kind: "curve", curve: "@edge:b1/e2" });
+    // Own curves and projected lines are bound as before.
+    expect(anchorOf(pointer({ hit: { kind: "ellipse", id: "e1", u: 4, v: 5 } }), bare)).toMatchObject({ kind: "curve", curve: "e1" });
+    expect(anchorOf(pointer({ hit: { kind: "line", id: "@edge:b1/e2", u: 4, v: 5 } }), bare)).toMatchObject({ kind: "curve", curve: "@edge:b1/e2" });
+  });
+
+  it("a snap point of a projected arc binds like one of an own arc; on a curve the solver does not take it is only a position", () => {
     const marks = [{ u: 7, v: 8 }];
-    expect(anchorOf(pointer({ fraction: { curve: "@edge:b1/e3", kind: "ellipse", marks, active: marks[0]! } }), view)).toEqual({ kind: "mark", input: { x: 7, y: 8 }, at: [7, 8] });
+    expect(anchorOf(pointer({ fraction: { curve: "@edge:b1/@sil:f1", kind: "arc", marks, active: marks[0]! } }), view)).toEqual({ kind: "curve", input: { x: 7, y: 8, onCurve: "@edge:b1/@sil:f1" }, at: [7, 8], curve: "@edge:b1/@sil:f1" });
+    expect(anchorOf(pointer({ fraction: { curve: "@edge:b1/e4", kind: "ellipse", marks, active: marks[0]! } }), view)).toEqual({ kind: "mark", input: { x: 7, y: 8 }, at: [7, 8] });
   });
 
   it("no constraint, selection or highlight outside the drawing tools takes them", () => {
@@ -112,6 +151,15 @@ describe("projected curves that are no reference of constraints", () => {
     expect(hoverHit(hit, "line")).toBe(hit);
     expect(refOfHit({ kind: "spline", id: "n1", u: 0, v: 0 })).toEqual({ id: "n1", kind: "spline" });
     expect(selectableId({ kind: "spline", id: "n1", u: 0, v: 0 })).toBe("n1");
+  });
+
+  it("the offset tool highlights a projected arc the solver takes, selecting never does", () => {
+    const arc = { kind: "arc", id: "@edge:b1/@sil:f1", u: 0, v: 0 } as const;
+    const rational = { kind: "spline", id: "@edge:b1/@sil:f2", u: 0, v: 0 } as const;
+    expect(hoverHit(arc, "offset", view)).toBe(arc);
+    expect(hoverHit(arc, "offset")).toBeNull();
+    expect(hoverHit(arc, "select", view)).toBeNull();
+    expect(hoverHit(rational, "offset", view)).toBeNull();
   });
 });
 

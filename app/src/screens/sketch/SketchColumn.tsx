@@ -11,7 +11,8 @@ import { cx } from "../../ui/cx.ts";
 import { useHostWindow } from "../../ui/host-window.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { usePanelDragging } from "../main/panels/PanelDock.tsx";
-import type { SketchFullColour, SketchLayerOptions } from "../../viewport/sketch/types.ts";
+import type { SketchFullColour } from "../../viewport/sketch/types.ts";
+import type { SketchShown, SketchShownKey } from "./display-model.ts";
 import { MISSING_LIST_ID, MissingChip, SketchMissing } from "./SketchMissing.tsx";
 import { SketchPalette } from "./SketchPalette.tsx";
 import { SketchPartlyFixed } from "./SketchPartlyFixed.tsx";
@@ -40,12 +41,12 @@ function showList(doc: Document): void {
 export interface SketchColumnProps {
   session: SketchSession;
   view: SketchView;
-  options: SketchLayerOptions;
   colour: SketchFullColour;
   /** The document settings: the unit and decimals of the lengths in the list of what is missing. */
   settings: DocumentSettings;
-  onShowConstraints: (on: boolean) => void;
-  onShowDimensions: (on: boolean) => void;
+  /** The display checkboxes of the palette: which are on, and the change of one. */
+  shown: SketchShown;
+  onShow: (key: SketchShownKey, on: boolean) => void;
   onLineType: (ids: string[], type: LineType) => void;
   onFinish: () => void;
   finishing: boolean;
@@ -58,7 +59,7 @@ export interface SketchColumnProps {
   placement: { kind: "home"; bottom: number; belowBadge?: boolean } | { kind: "panel" };
 }
 
-export function SketchColumn({ session, view, options, colour, settings, onShowConstraints, onShowDimensions, onLineType, onFinish, finishing, head, placement }: SketchColumnProps) {
+export function SketchColumn({ session, view, colour, settings, shown, onShow, onLineType, onFinish, finishing, head, placement }: SketchColumnProps) {
   const state = useSessionState(session);
   // At the home place the column is dimmed while the palette is dragged away (the panel frame does it elsewhere).
   const dimmed = usePanelDragging("palette") && placement.kind === "home";
@@ -80,7 +81,7 @@ export function SketchColumn({ session, view, options, colour, settings, onShowC
     <>
       <SketchMissing session={session} view={view} open={missingOpen} onClose={() => setMissingOpen(false)} />
       {/* A rare note of its own (not reserved room inside the palette), last in the column so that its appearing moves nothing. */}
-      <SketchPartlyFixed view={view} settings={settings} />
+      <SketchPartlyFixed session={session} view={view} settings={settings} explained={state.explained} />
     </>
   );
   const content = (
@@ -89,10 +90,8 @@ export function SketchColumn({ session, view, options, colour, settings, onShowC
         view={view}
         drawing={state.inProgress}
         colour={colour}
-        showConstraints={options.showConstraints}
-        showDimensions={options.showDimensions}
-        onShowConstraints={onShowConstraints}
-        onShowDimensions={onShowDimensions}
+        shown={shown}
+        onShow={onShow}
         selection={state.selection}
         onLineType={onLineType}
         onFinish={onFinish}

@@ -1,7 +1,8 @@
 // "Two curves meet at an end point": the one rule of the application, the same as the engine's (engine/src/sketch/sketch_system.hpp: class
 // detail::JoinedPoints and curveJoint). It decides which tangent and curvature constraints the editor accepts (model/constraint-check.ts), which
 // pairs the constraint tools offer (screens/sketch/constraint-ends.ts), where the symbol of a tangent or curvature constraint stands
-// (viewport/sketch/anchors.ts) and which ends of a fit point spline a tangent holds (model/sketch-shapes/spline.ts). It works on anything shaped
+// (viewport/sketch/anchors.ts), which ends of a fit point spline a tangent holds (model/sketch-shapes/spline.ts), which curves the offset chain walks along
+// (model/offset-math.ts) and whether an end is free for a blend curve (model/sketch-modify/blend.ts). It works on anything shaped
 // like a sketch (the document's SketchData and the editor's SketchView alike), so no caller keeps a copy of the rule.
 //
 // Points are one place when they are the same id or when driving coincident constraints join them, directly or through a chain (union-find over
@@ -14,6 +15,8 @@
 //  2. an end of a and an end of b that one coincident constraint joins directly, the first such constraint in the order of the sketch;
 //  3. the first pair, in the order of rule 1, that a chain of coincident constraints joins.
 // Rules 1 and 2 are the joints of sketches from before chains were followed; they keep them. Keep this in step with the engine.
+
+import { UnionFind } from "./union-find.ts";
 
 /** The part of a sketch the rule reads: the curves that have ends, and the constraints. SketchData and SketchView both fit. */
 export interface JointSketch {
@@ -42,28 +45,22 @@ export function endPointsOf(s: JointSketch, id: string): readonly [string, strin
 
 /** The points that driving coincident constraints join, followed through chains. */
 export class JoinedPoints {
-  private readonly parent = new Map<string, string>();
+  private readonly groups = new UnionFind();
 
   constructor(s: Pick<JointSketch, "constraints">) {
     for (const c of s.constraints) {
-      if (c.kind === "coincident" && c.refs.length === 2) this.join(c.refs[0]!, c.refs[1]!);
+      if (c.kind === "coincident" && c.refs.length === 2) this.groups.union(c.refs[0]!, c.refs[1]!);
     }
   }
 
   /** The same id, or two ids in one group. */
   same(a: string, b: string): boolean {
-    return a === b || this.find(a) === this.find(b);
+    return this.groups.same(a, b);
   }
 
-  private find(id: string): string {
-    let root = id;
-    for (let up = this.parent.get(root); up !== undefined && up !== root; up = this.parent.get(root)) root = up;
-    return root;
-  }
-
-  private join(a: string, b: string): void {
-    const [ra, rb] = [this.find(a), this.find(b)];
-    if (ra !== rb) this.parent.set(ra, rb);
+  /** The id that stands for the place of `id`: the same for every point joined to it, a key for grouping curve ends by the place they meet at. */
+  place(id: string): string {
+    return this.groups.find(id);
   }
 }
 

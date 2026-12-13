@@ -7,13 +7,14 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
 import { expectNothingMoved, expectNoHorizontalOverflow, snapshot, type Targets } from "../support/layout.ts";
 import { NARROWEST_WIDTH } from "../support/paths.ts";
-import { command, openSketch, selectIds, sessionState } from "../support/sketch-drive.ts";
+import { click, command, openSketch, selectIds, sessionState, timelineLength } from "../support/sketch-drive.ts";
+import { decodePng, differenceOf } from "../support/png.ts";
 import {
   angleBetween, BUTTON_TOOLS, chooseConstraint, constraintsOf, distanceToLine, expectCount, hoverCurve, lengthOf, MENU_FAMILIES, near, ofKind, pickCurve, pickPoint, radiusOf,
   refusalText, symbol, symbolList, type Lang,
 } from "../support/sketch-constraints.ts";
 import { at } from "../support/sketch-drive.ts";
-import { closeRefusal, fingerprint, hintId, lineEnds, place, readSketch, repeatKey, rightClickUV, undoRestores, type Sk } from "../support/sketch-modify.ts";
+import { closeRefusal, fingerprint, hintId, lineEnds, place, pointerAway, readSketch, repeatKey, rightClickUV, undoRestores, type Sk } from "../support/sketch-modify.ts";
 
 const LANGS: readonly Lang[] = ["en", "de"];
 const GROUP: Record<Lang, string> = { en: "Constraints", de: "Abhängigkeiten" };
@@ -678,6 +679,119 @@ test("the display switch of the palette hides the symbols and shows them again; 
   expect(constraintsOf(await readSketch(page))).toHaveLength(1);
   await page.getByTestId("show-constraints").check();
   await expect(page.locator("button[data-testid^='constraint-']")).toHaveCount(1);
+  expect(app.errors).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------------------------------------------- the display checkboxes
+
+type Hit = { kind: string; id?: string; key?: string } | null;
+
+/** What the sketch layer would pick at a sketch point (its own pixel), the same call the tools make. */
+const pickAtUV = (page: Page, u: number, v: number): Promise<Hit> =>
+  page.evaluate(
+    ([a, b]) => {
+      const layer = (window as unknown as { __halfcube: { layer: { toScreen(u: number, v: number): { x: number; y: number }; pick(x: number, y: number): Hit } } }).__halfcube.layer;
+      const s = layer.toScreen(a, b);
+      const hit = layer.pick(s.x, s.y);
+      return hit ? (JSON.parse(JSON.stringify(hit)) as Hit) : null;
+    },
+    [u, v] as const,
+  );
+
+/** The pixels of a box of the sketch (sketch coordinates, in mm), without anything of the palette. */
+async function boxShot(page: Page, a: readonly [number, number], b: readonly [number, number]) {
+  const p = await at(page, a[0], a[1]);
+  const q = await at(page, b[0], b[1]);
+  return decodePng(await page.screenshot({ clip: { x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), width: Math.abs(q.x - p.x), height: Math.abs(q.y - p.y) } }));
+}
+
+test("the display checkboxes Profile, Points and Construction geometry hide what they name: not drawn, not picked, not selected; the sketch itself and its undo steps stay as they are", async ({ app }) => {
+  const page = await openSketch(app, "lang=en");
+  await command(page, "sketch.rectangle.add", { corner1: { x: -250, y: -40 }, corner2: { x: -150, y: 40 } });
+  await command(page, "sketch.line.add", { start: { x: -250, y: 80 }, end: { x: -150, y: 80 }, construction: true });
+  await command(page, "sketch.circle.add", { center: { x: -60, y: 0 }, diameter: "40 mm" });
+  const sketch = await readSketch(page);
+  const helper = sketch.lines.find((l) => l.construction)!.id;
+  const circle = sketch.circles[0]!;
+  const rows = ["show-constraints", "show-dimensions", "show-profile", "show-points", "show-helpers"] as const;
+  for (const row of rows) await expect(page.getByTestId(row)).toBeChecked();
+  // The four new checkboxes sit in the palette with their names, the same component as the first two.
+  await expect(page.getByTestId("show-profile")).toHaveAccessibleName("Profile");
+  await expect(page.getByTestId("show-points")).toHaveAccessibleName("Points");
+  await expect(page.getByTestId("show-helpers")).toHaveAccessibleName("Construction geometry");
+  await expect(page.getByTestId("show-projected")).toHaveAccessibleName("Projected geometry");
+
+  const regions = { profile: [[-254, -44], [-146, 44]], points: [[-66, -4], [-54, 4]], helpers: [[-254, 76], [-146, 84]] } as const;
+  const shots = async () => ({
+    profile: await boxShot(page, regions.profile[0], regions.profile[1]),
+    points: await boxShot(page, regions.points[0], regions.points[1]),
+    helpers: await boxShot(page, regions.helpers[0], regions.helpers[1]),
+  });
+  await pointerAway(page);
+  const shown = await shots();
+  const before = fingerprint(await readSketch(page));
+  const stepsBefore = await timelineLength(page);
+
+  // Everything is on at the start and everything of it is picked.
+  expect(await pickAtUV(page, -200, 80)).toMatchObject({ kind: "line", id: helper });
+  expect(await pickAtUV(page, -60, 0)).toEqual({ kind: "point", id: circle.center });
+  expect((await pickAtUV(page, -200, 10))?.kind).toBe("region");
+
+  // Construction geometry off: the line is gone from the picture and from picking, and a click on it selects nothing.
+  await selectIds(page, [helper]);
+  await page.getByTestId("show-helpers").uncheck();
+  await pointerAway(page);
+  await expect.poll(async () => differenceOf(shown.helpers, (await shots()).helpers).largest, { message: "the construction line is still drawn" }).toBeGreaterThan(60);
+  expect(await pickAtUV(page, -200, 80)).toBeNull();
+  expect(await pickAtUV(page, -250, 80)).toBeNull();
+  await expect.poll(async () => (await sessionState(page)).selection, { message: "a hidden element stays selected" }).toEqual([]);
+  await click(page, await at(page, -200, 80));
+  expect((await sessionState(page)).selection).toEqual([]);
+  // What is not helper geometry is unaffected.
+  expect(await pickAtUV(page, -200, -40)).toMatchObject({ kind: "line" });
+  expect(differenceOf(shown.points, (await shots()).points).largest).toBeLessThan(30);
+  await page.getByTestId("show-helpers").check();
+  await pointerAway(page);
+  await expect.poll(async () => differenceOf(shown.helpers, (await shots()).helpers).largest, { message: "the construction line did not come back" }).toBeLessThan(30);
+  expect(await pickAtUV(page, -200, 80)).toMatchObject({ kind: "line", id: helper });
+  await click(page, await at(page, -200, 80));
+  await expect.poll(async () => (await sessionState(page)).selection).toEqual([helper]);
+
+  // Points off: no marker, and the centre of the circle is no point any more (the circle's area is there instead).
+  await selectIds(page, [circle.center]);
+  await page.getByTestId("show-points").uncheck();
+  await pointerAway(page);
+  await expect.poll(async () => differenceOf(shown.points, (await shots()).points).largest, { message: "the point marker is still drawn" }).toBeGreaterThan(60);
+  expect((await pickAtUV(page, -60, 0))?.kind).not.toBe("point");
+  expect((await pickAtUV(page, -250, -40))?.kind).not.toBe("point");
+  expect(await pickAtUV(page, -200, -40)).toMatchObject({ kind: "line" });
+  await expect.poll(async () => (await sessionState(page)).selection).toEqual([]);
+  await page.getByTestId("show-points").check();
+  await pointerAway(page);
+  await expect.poll(async () => differenceOf(shown.points, (await shots()).points).largest).toBeLessThan(30);
+  expect(await pickAtUV(page, -60, 0)).toEqual({ kind: "point", id: circle.center });
+
+  // Profile off: no band, and a click inside the rectangle takes no region.
+  await page.getByTestId("show-profile").uncheck();
+  await pointerAway(page);
+  await expect.poll(async () => differenceOf(shown.profile, (await shots()).profile).pixels, { message: "the band of the area is still drawn" }).toBeGreaterThan(40);
+  expect(await pickAtUV(page, -200, 10)).toBeNull();
+  expect(await pickAtUV(page, -200, -40)).toMatchObject({ kind: "line" });
+  await page.getByTestId("show-profile").check();
+  await pointerAway(page);
+  await expect.poll(async () => differenceOf(shown.profile, (await shots()).profile).largest).toBeLessThan(30);
+  expect((await pickAtUV(page, -200, 10))?.kind).toBe("region");
+
+  // All three off at once and on again; a work switch only: the sketch is the same, nothing was added to the timeline, no undo step was made.
+  for (const row of ["show-profile", "show-points", "show-helpers"] as const) await page.getByTestId(row).uncheck();
+  expect(fingerprint(await readSketch(page))).toBe(before);
+  for (const row of ["show-profile", "show-points", "show-helpers"] as const) await page.getByTestId(row).check();
+  expect(fingerprint(await readSketch(page))).toBe(before);
+  expect(await timelineLength(page)).toBe(stepsBefore);
+  // One undo takes back the last thing drawn (the circle), not a switch.
+  await page.getByTestId("undo").click();
+  await expect.poll(async () => (await readSketch(page)).circles.length).toBe(0);
+  expect((await readSketch(page)).lines.filter((l) => l.construction)).toHaveLength(1);
   expect(app.errors).toEqual([]);
 });
 

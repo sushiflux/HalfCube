@@ -4,6 +4,7 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { i18n } from "../../../app/src/i18n/runtime.ts";
+import { SHOWN_ALL, SHOWN_ROWS } from "../../../app/src/screens/sketch/display-model.ts";
 import { lineTypeChoice } from "../../../app/src/screens/sketch/line-type-model.ts";
 import { FakeEditor } from "./fakes.ts";
 
@@ -62,10 +63,8 @@ describe("the palette", () => {
         view: view(),
         drawing: false,
         colour: "green",
-        showConstraints: true,
-        showDimensions: true,
-        onShowConstraints: () => undefined,
-        onShowDimensions: () => undefined,
+        shown: SHOWN_ALL,
+        onShow: () => undefined,
         selection,
         onLineType: () => undefined,
         onFinish: () => undefined,
@@ -74,6 +73,12 @@ describe("the palette", () => {
     );
   /** The attributes of the line type button of a type. */
   const button = (html: string, type: string): string => new RegExp(`<button[^>]*data-testid="line-type-${type}"[^>]*>`).exec(html)![0];
+
+  it("has the six display checkboxes, all checked, in their words", () => {
+    const html = render([]);
+    for (const row of SHOWN_ROWS) expect(html).toMatch(new RegExp(`<input[^>]*data-testid="${row.testId}"[^>]*checked`));
+    for (const word of ["Abhängigkeiten", "Maße", "Profil", "Punkte", "Hilfsgeometrie", "Projizierte Geometrie"]) expect(html).toContain(word);
+  });
 
   it("has the choice always, with the three types in their words", () => {
     const html = render([]);

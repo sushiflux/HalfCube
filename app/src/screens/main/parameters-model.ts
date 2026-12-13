@@ -78,7 +78,7 @@ function numberText(value: number, quantity: ModelValueKind, doc: HalfCubeDocume
 const unitText = (quantity: ModelValueKind, doc: HalfCubeDocument): string => (quantity === "length" ? unitLabelOf(doc.settings) : quantity === "angle" ? "°" : "");
 
 /** The text a field starts with for a value without a formula of its own: the number with its unit, in the document unit. */
-function plainText(value: number, quantity: ModelValueKind, doc: HalfCubeDocument, decimalComma: boolean): string {
+export function plainText(value: number, quantity: ModelValueKind, doc: HalfCubeDocument, decimalComma: boolean): string {
   const unit = unitText(quantity, doc);
   const number = numberText(value, quantity, doc, decimalComma);
   return unit === "" ? number : quantity === "angle" ? `${number}${unit}` : `${number} ${unit}`;
@@ -345,14 +345,17 @@ export interface StripInput {
   otherProblem: ProblemText | null;
   /** Something quiet about the focused field: the value a formula gives, how many characters a comment has. */
   info: string | null;
+  /** What a finished action says in a quiet line ("3 Parameter exportiert"); it stays until the next edit and wins over `info` and the note. */
+  status?: string | null;
   /** The standing line when nothing else is to say. */
   note: string;
 }
 
-/** The message line: the focused field's problem first, then the failed action, then another field's problem, then the quiet info, then the note. */
+/** The message line: the focused field's problem first, then the failed action, then another field's problem, then the status of a finished action, then the quiet info, then the note. */
 export function stripMessage(input: StripInput): StripMessage {
   const error = input.focusedProblem ?? input.notice ?? input.otherProblem;
   if (error) return { kind: "error", head: error.head, text: error.text, ...(error.details ? { details: error.details } : {}) };
+  if (input.status) return { kind: "info", text: input.status };
   if (input.info !== null) return { kind: "info", text: input.info };
   return { kind: "note", text: input.note };
 }

@@ -3,8 +3,8 @@
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { DocumentSettings } from "../../document/types.ts";
 import type { Translate } from "../../i18n/core.ts";
-import type { SketchView } from "../../model/index.ts";
-import { describeElement } from "./describe.ts";
+import { distinctNames, type SketchView } from "../../model/index.ts";
+import { describeElement, knowsConstraint } from "./describe.ts";
 
 export type StatusKind = "none" | "draw" | "under" | "full" | "over" | "failed";
 
@@ -41,6 +41,25 @@ export function partlyFixedHint(t: Translate, view: SketchView, decimalComma: bo
   const ids = partlyFixedIds(view);
   if (ids.length === 0) return null;
   return t("sketch.status.partialHint", { list: ids.map((id) => describeElement(t, view, id, decimalComma, settings)).join("; ") });
+}
+
+/** One entry of the note for a kept constraint that the sketch fixes already: the words, and the ids it stands for (equal words come once, with their number). */
+export interface ExplainedEntry {
+  label: string;
+  ids: string[];
+}
+
+/**
+ * The constraints and dimensions that already fix what the last edit added (SessionState.explained) in the words of the sketch, in the order of
+ * the engine. Ids the sketch no longer knows are left out; equal words are one entry with their number ("Fixiert: Linie 1 (2×)"), so no name is
+ * shown twice and a click on it takes all of them.
+ */
+export function explainedEntries(t: Translate, view: SketchView, ids: readonly string[], decimalComma: boolean, settings?: DocumentSettings): ExplainedEntry[] {
+  const known = ids.filter((id) => knowsConstraint(view, id));
+  const names = known.map((id) => describeElement(t, view, id, decimalComma, settings));
+  const labels = distinctNames(t, names);
+  const groups = [...new Set(names)];
+  return groups.map((name, i) => ({ label: labels[i]!, ids: known.filter((_, k) => names[k] === name) }));
 }
 
 /** The status kinds in the order the palette reserves room for their texts. */

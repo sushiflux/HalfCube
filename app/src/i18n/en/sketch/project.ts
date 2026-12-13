@@ -17,6 +17,8 @@ const texts: SketchTexts<"project"> = {
     wholeBody: "Whole body",
     unlink: "Break link",
     unlinkHint: "Turns the projected geometry into the sketch's own fixed geometry.",
+    remove: "Remove projection",
+    removeHint: "Takes the projection out of the sketch: everything it brought in goes, with the constraints and dimensions on it. Delete does the same.",
   },
   reject: {
     projectTitle: "Projection not changed",

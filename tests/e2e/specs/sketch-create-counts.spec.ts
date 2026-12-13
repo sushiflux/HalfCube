@@ -10,7 +10,7 @@ import { expectNothingMoved, expectNotTruncated, snapshot, type Targets } from "
 import { NARROWEST_WIDTH, type Lang } from "../support/paths.ts";
 import { at, chooseTool, clickAt, command, openMain, openSketch, readView, selectIds, sessionState, settled, type DriveView } from "../support/sketch-drive.ts";
 
-const words: Record<Lang, { minSides: (n: number) => string; maxSides: (n: number) => string; notWhole: (text: string) => string; minPlace: (n: number) => string; minPlaces: (n: number) => string; maxPlaces: (n: number) => string; totalMin: (a: number, b: number) => string; totalMax: (a: number, b: number) => string; valuesMax: (places: number, perPlace: number) => string }> = {
+const words: Record<Lang, { minSides: (n: number) => string; maxSides: (n: number) => string; notWhole: (text: string) => string; minPlace: (n: number) => string; minPlaces: (n: number) => string; maxPlaces: (n: number) => string; totalMin: (a: number, b: number) => string; totalMax: (a: number, b: number) => string }> = {
   en: {
     minSides: (n) => `At least 3 sides. You typed ${n}.`,
     maxSides: (n) => `At most 100 sides. You typed ${n}.`,
@@ -20,7 +20,6 @@ const words: Record<Lang, { minSides: (n: number) => string; maxSides: (n: numbe
     maxPlaces: (n) => `At most 500 places. You typed ${n}.`,
     totalMin: (a, b) => `At least 2 places together: ${a} × ${b} gives ${a * b}.`,
     totalMax: (a, b) => `At most 500 places together: ${a} × ${b} gives ${a * b}.`,
-    valuesMax: (places, perPlace) => `With this source at most ${places} places fit (each place copies ${perPlace} values, at most 800 per sketch).`,
   },
   de: {
     minSides: (n) => `Mindestens 3 Seiten. Du hast ${n} getippt.`,
@@ -31,7 +30,6 @@ const words: Record<Lang, { minSides: (n: number) => string; maxSides: (n: numbe
     maxPlaces: (n) => `Höchstens 500 Plätze. Du hast ${n} getippt.`,
     totalMin: (a, b) => `Mindestens 2 Plätze zusammen: ${a} × ${b} ergibt ${a * b}.`,
     totalMax: (a, b) => `Höchstens 500 Plätze zusammen: ${a} × ${b} ergibt ${a * b}.`,
-    valuesMax: (places, perPlace) => `Mit dieser Quelle gehen höchstens ${places} Plätze (jeder Platz kopiert ${perPlace} Werte, höchstens 800 je Skizze).`,
   },
 };
 
@@ -226,11 +224,10 @@ for (const lang of ["de", "en"] as const) {
     await page.keyboard.press("Enter");
     expect((await readView(page)).patterns).toHaveLength(0);
 
-    // 25 x 20 = 500 is within the 500, but a circle copies 3 values a place and the solver takes 800 per sketch: 267 places fit, and the message says so.
+    // 25 x 20 = 500 is the most places of a pattern; the copied values (a circle copies 3 a place, 25000 per sketch) leave room for all of them.
     await field(page, "count").fill("25");
-    await expect(alert(page)).toHaveText(w.valuesMax(267, 3));
-    await expect(field(page, "count")).toHaveAttribute("aria-invalid", "true");
-    // 13 x 20 = 260 fits. Make it smaller for the real test: 3 x 2.
+    await expect(alert(page)).toHaveCount(0);
+    // 13 x 20 = 260 fits too. Make it smaller for the real test: 3 x 2.
     await field(page, "count").fill("13");
     await expect(alert(page)).toHaveCount(0);
     await field(page, "count").fill("3");

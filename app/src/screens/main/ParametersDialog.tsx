@@ -6,6 +6,22 @@
 // through the commands of builtin-parameters.ts; Esc takes the typed text back (a second Esc closes the dialog). A click on a row chooses it for
 // "Copy" and "Delete". A new parameter is a row of the table (Enter makes it, Esc discards it). The dialog changes values of the document, never
 // settings. ParametersView is the drawn part (props only, tested by static markup); ParametersDialog holds the state.
+//
+// "Automatische Berechnung" (a checkbox, on by default: each change applies at once, as before) switches the dialog to a queue: with it off an expression that is
+// typed and accepted is kept, not applied (its value shows "alt → neu", the whole queue is run together on a scratch copy of the document so a change that only
+// fails with the others is marked too), and "Berechnen" applies all of them as ONE undo step through the command parameters.apply. Closing with queued changes asks
+// in our own window (Berechnen und schließen / Verwerfen und schließen / Zurück). Names, comments, favourites, adding, copying and deleting stay immediate steps
+// of their own: only an expression, the thing that makes the model calculate again, waits.
+//
+// The side panel "Wird benutzt von" (ParametersUsage.tsx, parameters-usage-model.ts; roadmap 2.3, Konzept E148) stands at the right of the table and follows the chosen row:
+// where the value is used (dimensions, fields of steps, formulas of other parameters, the same set that makes "Löschen" refuse) and, for a value of the model, which
+// parameters it uses. A click on a dimension or a field asks the main window to show that place (onShow: it opens or selects the sketch, or selects the step) and
+// closes the dialog; "Zurück" (ParametersBack.tsx) opens it again with the same row. A click on the formula of another parameter chooses that row in the table, resets
+// a filter that hides it and lets the row flash briefly. The panel only shows; it never changes the document.
+//
+// CSV: the user parameters are exported through the system's save dialog (command parameters.exportCsv); an import reads a file through the system's open dialog,
+// shows what it would add, change and skip with the reason for every skipped row (ParametersTableDialogs.tsx), and applies it as ONE undo step on "Importieren"
+// (command parameters.importCsv). Only the user parameters travel: the values of the model belong to their steps.
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { commandErrorText } from "../../commands/common.ts";
 import { OPEN_PARAMETERS_EVENT, type OpenParametersRequest } from "../../commands/builtin-parameters.ts";
@@ -14,12 +30,17 @@ import type { HalfCubeDocument } from "../../document/types.ts";
 import { unitLabelOf } from "../../document/display.ts";
 import { useI18n } from "../../i18n/runtime.ts";
 import type { HalfCubeModelImpl } from "../../model/halfcube-model.ts";
+import { decodeCsvBytes, readParametersCsv } from "../../parameters/parameter-csv.ts";
+import { planParameterImport, type ImportPlan } from "../../parameters/parameter-import.ts";
+import { getDesktopBridge } from "../../platform.ts";
+import { buildUsageIndex } from "../../document/expression-bindings.ts";
 import { bindingRefusalText } from "../../model/expression-texts.ts";
 import { Button } from "../../ui/Button.tsx";
+import { Checkbox } from "../../ui/Checkbox.tsx";
 import { CopyButton } from "../../ui/CopyButton.tsx";
 import { cx } from "../../ui/cx.ts";
 import { Dialog } from "../../ui/Dialog.tsx";
-import { IconAlert, IconCopyPlus, IconStar, IconTrash } from "../../ui/icons.tsx";
+import { IconAlert, IconCalculator, IconCopyPlus, IconFileExport, IconFileImport, IconStar, IconTrash } from "../../ui/icons.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { SearchField } from "../../ui/SearchField.tsx";
@@ -54,6 +75,22 @@ import {
   type ProblemText,
   type StripMessage,
 } from "./parameters-model.ts";
+import { usagePanel, type UsageEntry, type UsagePanel as UsagePanelModel } from "./parameters-usage-model.ts";
+import { CloseConfirm, ImportSummary } from "./ParametersTableDialogs.tsx";
+import { UsagePanel } from "./ParametersUsage.tsx";
+import { revealRow } from "./scroll-reveal.ts";
+import type { ParametersBackStore, ParametersJump, ShowPlace, ShowResult } from "./parameters-return.ts";
+import {
+  csvErrorText,
+  pendingText,
+  queueProblemText,
+  queueState,
+  readErrorText,
+  writeErrorText,
+  type PendingTexts,
+  type QueueState,
+  type ValuePreview,
+} from "./parameters-table-model.ts";
 import { patchUrl, readUrlState } from "./url-state.ts";
 
 export type FieldName = "name" | "expression" | "comment";
@@ -87,6 +124,10 @@ export interface ParametersActions {
   onCreateNew: () => void;
   onCancelNew: () => void;
   onFocusNew: (field: "name" | "expression" | null) => void;
+  /** The checkbox "Automatische Berechnung". */
+  onAuto: (on: boolean) => void;
+  onImport: () => void;
+  onExport: () => void;
 }
 
 export interface ParametersViewProps {
@@ -112,7 +153,21 @@ export interface ParametersViewProps {
   decimalComma: boolean;
   sketchOpen: boolean;
   lengthUnit: string;
+  /** "Automatische Berechnung": on = each change applies at once. */
+  auto: boolean;
+  /** The expressions that wait for "Berechnen", by the key of their row (always empty while auto is on). */
+  pending: PendingTexts;
+  /** The rows whose value changes when the queue is calculated, by row key. */
+  previews: Readonly<Record<string, ValuePreview>>;
+  /** Why importing cannot be done now (it is the tooltip of the button), or null. */
+  importOff: string | null;
+  /** Why exporting cannot be done now, or null. */
+  exportOff: string | null;
   actions: ParametersActions;
+  /** The side panel "Wird benutzt von" for the chosen row; without it the table has the whole width (the markup tests of the table). */
+  usage?: { panel: UsagePanelModel; onGo: (entry: UsageEntry) => void; onRow: (rowKey: string) => void };
+  /** The row that flashes (a click on a formula of another parameter chose it): n counts the requests, so a second one flashes again. */
+  flash?: { key: string; n: number } | null;
 }
 
 const FILTER_KEY = {
@@ -145,13 +200,15 @@ interface CellProps {
   framed?: boolean;
   /** Our own tooltip with a fixed text (the reason a field is locked); without it the tooltip shows the full text, and only when the cell cuts it. */
   tip?: string;
+  /** The text waits for "Berechnen": the field keeps a thin frame in the primary colour at rest. */
+  queued?: boolean;
 }
 
 /**
  * One text field of the table. Enter applies, Esc takes the typed text back (and only then keeps the dialog open). A text that is wider than the
  * cell is cut with an ellipsis; its full text is in our own tooltip on hover and in the message line while the field is in use.
  */
-function Cell({ value, label, testId, invalid, readOnly, placeholder, onChange, onCommit, onRevert, onFocus, onBlur, numeric, dirty, framed, tip }: CellProps) {
+function Cell({ value, label, testId, invalid, readOnly, placeholder, onChange, onCommit, onRevert, onFocus, onBlur, numeric, dirty, framed, tip, queued }: CellProps) {
   const [clipped, setClipped] = useState(false);
   const [focused, setFocused] = useState(false);
   const measure = (el: HTMLInputElement) => setClipped(el.scrollWidth > el.clientWidth);
@@ -176,6 +233,7 @@ function Cell({ value, label, testId, invalid, readOnly, placeholder, onChange, 
           aria-label={label}
           aria-invalid={invalid}
           aria-readonly={readOnly || undefined}
+          data-queued={queued || undefined}
           data-testid={testId}
           autoComplete="off"
           spellCheck={false}
@@ -201,7 +259,9 @@ function Cell({ value, label, testId, invalid, readOnly, placeholder, onChange, 
                 ? "border-transparent bg-transparent text-muted"
                 : framed
                   ? "border-line-strong bg-surface focus:border-primary"
-                  : "border-transparent bg-transparent group-hover/row:border-line focus:border-primary focus:bg-surface",
+                  : queued
+                    ? "border-primary bg-surface focus:border-primary"
+                    : "border-transparent bg-transparent group-hover/row:border-line focus:border-primary focus:bg-surface",
           )}
         />
         {invalid ? <IconAlert size={16} className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-destructive" /> : null}
@@ -253,7 +313,7 @@ const COLUMNS = (
     <col className="w-[176px]" />
     <col className="w-[80px]" />
     <col className="w-[200px]" />
-    <col className="w-[84px]" />
+    <col className="w-[104px]" />
     <col />
     <col className="w-[112px]" />
   </colgroup>
@@ -262,15 +322,54 @@ const COLUMNS = (
 const TH_BASE = "sticky top-0 z-10 h-7 border-b border-line bg-surface text-[12px] font-medium text-muted";
 const TH = `${TH_BASE} px-3 text-left`;
 
-export function ParametersView({ rows, shown, filter, query, selectedKey, drafts, problems, adding, addCheck, addKind, message, copyText, sketchOpen, lengthUnit, actions }: ParametersViewProps) {
+export function ParametersView({
+  rows,
+  shown,
+  filter,
+  query,
+  selectedKey,
+  drafts,
+  problems,
+  adding,
+  addCheck,
+  addKind,
+  message,
+  copyText,
+  sketchOpen,
+  lengthUnit,
+  auto,
+  pending,
+  previews,
+  importOff,
+  exportOff,
+  actions,
+  usage,
+  flash,
+}: ParametersViewProps) {
   const { t } = useI18n();
   const textOf = (row: ParameterRow, field: FieldName): string => {
     const draft = drafts[draftKey(row.key, field)];
     if (draft !== undefined) return draft;
+    if (field === "expression" && pending[row.key] !== undefined) return pending[row.key] as string;
     return field === "name" ? row.name : field === "expression" ? row.expression : row.comment;
   };
   const invalid = (row: ParameterRow, field: FieldName): boolean => problems[draftKey(row.key, field)] !== undefined;
-  const dirty = (row: ParameterRow, field: FieldName): boolean => drafts[draftKey(row.key, field)] !== undefined;
+  const queued = (row: ParameterRow, field: FieldName): boolean => field === "expression" && pending[row.key] !== undefined;
+  // Esc takes back a typed text, and a queued one when nothing is typed on top of it.
+  const dirty = (row: ParameterRow, field: FieldName): boolean => drafts[draftKey(row.key, field)] !== undefined || queued(row, field);
+  // The value of a row: while a queue waits, a row it changes shows the old value struck out and the one the queue gives.
+  const valueOf = (row: ParameterRow) => {
+    const preview = previews[row.key];
+    if (!preview) return row.value;
+    return (
+      <span className="inline-flex flex-wrap items-center justify-end gap-x-1 text-[12.5px] leading-[1.15]" data-testid={`param-preview-${row.id}`}>
+        <s className="text-muted">{preview.from}</s>
+        <span aria-hidden="true">→</span>
+        <span className="sr-only">{t("main.parameters.pendingMark")}</span>
+        <b className="font-semibold">{preview.to}</b>
+      </span>
+    );
+  };
 
   const counts = filterCounts(rows);
   const selected = selectedKey === null ? null : (shown.find((row) => row.key === selectedKey) ?? null);
@@ -280,6 +379,7 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
     value: textOf(row, field),
     invalid: invalid(row, field),
     dirty: dirty(row, field),
+    queued: queued(row, field),
     onChange: (text: string) => actions.onDraft(row, field, text),
     onCommit: () => actions.onCommit(row, field),
     onRevert: () => actions.onRevert(row, field),
@@ -288,13 +388,18 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
     ...extra,
   });
 
+  // scroll-mt-7: the heading row is sticky (28 px), a row scrolled into view stays under it. The flash alternates between two identical keyframes so a second one starts again.
   const rowClass = (row: ParameterRow): string =>
-    cx("group/row h-9 cursor-default border-b border-line", row.key === selectedKey && "bg-primary-soft");
+    cx(
+      "group/row h-9 scroll-mt-7 cursor-default border-b border-line",
+      row.key === selectedKey && "bg-primary-soft",
+      flash?.key === row.key && (flash.n % 2 === 0 ? "animate-[hc-row-flash-a_1.1s_ease-out]" : "animate-[hc-row-flash-b_1.1s_ease-out]"),
+    );
   // The chosen row carries the thin accent line on its left edge, flush with the table.
   const firstCell = (row: ParameterRow): string => cx("p-0 text-center", row.key === selectedKey && "shadow-[inset_3px_0_0_var(--c-primary)]");
 
   const userRow = (row: ParameterRow) => (
-    <tr key={row.key} data-testid={`param-row-${row.id}`} data-selected={row.key === selectedKey || undefined} className={rowClass(row)} onClick={() => actions.onSelect(row)}>
+    <tr key={row.key} data-testid={`param-row-${row.id}`} data-selected={row.key === selectedKey || undefined} data-flash={flash?.key === row.key || undefined} className={rowClass(row)} onClick={() => actions.onSelect(row)}>
       <td className={firstCell(row)}>
         <Tip label={t("main.parameters.favorite")} fixed>
           <button
@@ -320,7 +425,7 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
         <Cell {...fields(row, "expression", { numeric: true })} label={t("main.parameters.expressionOf", { name: row.name })} testId={`param-expression-${row.id}`} />
       </td>
       <td className="px-3 text-right tabular-nums" data-testid={`param-value-${row.id}`}>
-        {row.value}
+        {valueOf(row)}
       </td>
       <td className="px-1">
         <Cell {...fields(row, "comment", {})} label={t("main.parameters.commentOf", { name: row.name })} testId={`param-comment-${row.id}`} />
@@ -330,7 +435,7 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
   );
 
   const modelRow = (row: ParameterRow) => (
-    <tr key={row.key} data-testid={`param-row-${row.id}`} data-selected={row.key === selectedKey || undefined} className={rowClass(row)} onClick={() => actions.onSelect(row)}>
+    <tr key={row.key} data-testid={`param-row-${row.id}`} data-selected={row.key === selectedKey || undefined} data-flash={flash?.key === row.key || undefined} className={rowClass(row)} onClick={() => actions.onSelect(row)}>
       <td className={firstCell(row)} />
       <td className="px-3 text-muted">
         <ClippedText text={modelFieldLabel(t, row)} />
@@ -344,7 +449,7 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
         />
       </td>
       <td className="px-3 text-right tabular-nums" data-testid={`param-value-${row.key}`}>
-        {row.value}
+        {valueOf(row)}
       </td>
       <td className="px-3 text-muted">–</td>
       <td className="px-3 text-muted">
@@ -463,8 +568,9 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
   const noteIcon = message.kind === "error" ? <IconAlert /> : <Glyph name="info" strokeWidth={1.8} />;
   return (
     <div data-testid="parameters-dialog">
-      <div className="flex items-center gap-3 pb-2.5">
+      <div className="flex items-center gap-2 pb-2.5">
         <Segmented<ParameterFilter>
+          dense
           label={t("main.parameters.filterLabel")}
           value={filter}
           onChange={actions.onFilter}
@@ -498,31 +604,43 @@ export function ParametersView({ rows, shown, filter, query, selectedKey, drafts
             tone="text-destructive"
             testId="param-delete"
           />
+          <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
+          <ActionButton label={importOff ?? t("main.parameters.import")} icon={<IconFileImport />} onClick={actions.onImport} off={importOff !== null} tone="text-muted hover:text-fg" testId="param-import" />
+          <ActionButton label={exportOff ?? t("main.parameters.export")} icon={<IconFileExport />} onClick={actions.onExport} off={exportOff !== null} tone="text-muted hover:text-fg" testId="param-export" />
         </div>
+        <Tip label={t("main.parameters.autoCalcTip")} fixed align="end">
+          <Checkbox checked={auto} onChange={actions.onAuto} label={t("main.parameters.autoCalc")} tone="text" className="flex-none whitespace-nowrap" data-testid="param-auto" />
+        </Tip>
       </div>
-      {/* The table has a fixed height, so a filter or a search never changes the size of the dialog; the heading row stays while the rows scroll. */}
-      <ScrollArea className="h-[clamp(168px,calc(66vh-210px),392px)] border-t border-line">
-        <table className="w-full table-fixed border-collapse text-[13.5px]" aria-label={t("main.parameters.tableLabel")}>
-          {COLUMNS}
-          <thead>
-            <tr>
-              <th scope="col" className={`${TH_BASE} px-0 text-center`} data-testid="param-col-favorite">
-                <IconStar size={13} fill="currentColor" className="align-[-2px]" />
-                <span className="sr-only">{t("main.parameters.colFavorite")}</span>
-              </th>
-              <th scope="col" className={TH} data-testid="param-col-name">{t("main.parameters.colName")}</th>
-              <th scope="col" className={TH} data-testid="param-col-unit">{t("main.parameters.colUnit")}</th>
-              <th scope="col" className={TH} data-testid="param-col-expression">{t("main.parameters.colExpression")}</th>
-              <th scope="col" className={`${TH_BASE} px-3 text-right`} data-testid="param-col-value">{t("main.parameters.colValue")}</th>
-              <th scope="col" className={TH} data-testid="param-col-comment">{t("main.parameters.colComment")}</th>
-              <th scope="col" className={TH} data-testid="param-col-source">{t("main.parameters.colSource")}</th>
-            </tr>
-          </thead>
-          <tbody>{body}</tbody>
-        </table>
-      </ScrollArea>
-      {/* The message line. Its room is reserved (three lines, scrolling inside for a longer text), so nothing moves when a message appears. */}
-      <MessageLine message={message} icon={noteIcon} copyText={copyText} sketchOpen={sketchOpen} />
+      <div className="flex">
+      <div className="min-w-0 flex-1">
+          {/* The table has a fixed height, so a filter or a search never changes the size of the dialog; the heading row stays while the rows scroll. */}
+          <ScrollArea className="h-[clamp(168px,calc(66vh-210px),392px)] border-t border-line">
+            <table className="w-full table-fixed border-collapse text-[13.5px]" aria-label={t("main.parameters.tableLabel")}>
+              {COLUMNS}
+              <thead>
+                <tr>
+                  <th scope="col" className={`${TH_BASE} px-0 text-center`} data-testid="param-col-favorite">
+                    <IconStar size={13} fill="currentColor" className="align-[-2px]" />
+                    <span className="sr-only">{t("main.parameters.colFavorite")}</span>
+                  </th>
+                  <th scope="col" className={TH} data-testid="param-col-name">{t("main.parameters.colName")}</th>
+                  <th scope="col" className={TH} data-testid="param-col-unit">{t("main.parameters.colUnit")}</th>
+                  <th scope="col" className={TH} data-testid="param-col-expression">{t("main.parameters.colExpression")}</th>
+                  <th scope="col" className={`${TH_BASE} px-3 text-right`} data-testid="param-col-value">{t("main.parameters.colValue")}</th>
+                  <th scope="col" className={TH} data-testid="param-col-comment">{t("main.parameters.colComment")}</th>
+                  <th scope="col" className={TH} data-testid="param-col-source">{t("main.parameters.colSource")}</th>
+                </tr>
+              </thead>
+              <tbody>{body}</tbody>
+            </table>
+          </ScrollArea>
+          {/* The message line. Its room is reserved (three lines, scrolling inside for a longer text), so nothing moves when a message appears. */}
+          <MessageLine message={message} icon={noteIcon} copyText={copyText} sketchOpen={sketchOpen} />
+      </div>
+      {/* The panel stands beside the table and the message line and fills their height (it is placed absolutely inside its column), so it never changes the size of the dialog. */}
+      {usage ? <UsagePanel panel={usage.panel} onGo={usage.onGo} onRow={usage.onRow} /> : null}
+      </div>
     </div>
   );
 }
@@ -562,6 +680,13 @@ export interface ParametersDialogProps {
   doc: HalfCubeDocument;
   /** A sketch is open: the model values stay read-only (the sketch owns them until it is finished). */
   sketchOpen: boolean;
+  /**
+   * Shows a place of the model in the window (the main window opens or selects the sketch of a dimension, or selects the step of a field) and, when that worked,
+   * closes this dialog and keeps the way back (ParametersHost). Absent: the entries of the panel that lead to a place do nothing.
+   */
+  onShow?: (place: ShowPlace, from: ParametersJump) => Promise<ShowResult>;
+  /** The row to choose when the dialog opens (the way back from a jump); consumed once per opening. */
+  select?: string | null;
 }
 
 interface Focus {
@@ -569,7 +694,14 @@ interface Focus {
   field: FieldName;
 }
 
-export function ParametersDialog({ open, onClose, model, doc, sketchOpen }: ParametersDialogProps) {
+/** What an import shows before it is applied: the file's text (the command reads it again), its name and what the rows would do. */
+interface ImportDraft {
+  name: string;
+  csv: string;
+  plan: ImportPlan;
+}
+
+export function ParametersDialog({ open, onClose, model, doc, sketchOpen, onShow, select }: ParametersDialogProps) {
   const { t, language } = useI18n();
   const decimalComma = language === "de";
   const rows = useMemo(() => buildRows(doc, { decimalComma, sketchOpen }), [doc, decimalComma, sketchOpen]);
@@ -581,14 +713,35 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen }: Para
   const [filter, setFilter] = useState<ParameterFilter>("all");
   const [query, setQuery] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // "Automatische Berechnung": on = every change applies at once; off = expressions wait in `pending` (by row key) for "Berechnen". Stays as the user left it.
+  const [auto, setAuto] = useState(true);
+  const [pending, setPending] = useState<Record<string, string>>({});
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [importing, setImporting] = useState<ImportDraft | null>(null);
+  // A native file dialog or a command of the CSV import or export is running.
+  const [fileBusy, setFileBusy] = useState(false);
+  // What a finished action says in the quiet line ("3 Parameter exportiert").
+  const [status, setStatus] = useState<string | null>(null);
   // The element that gets the keyboard back after a change of the table (set by an action, used once after the next render).
   const restore = useRef<string | null>(null);
+  // The row that flashes (n counts the requests), and the row that is scrolled into view after the next render (a jump from the panel, the way back).
+  const [flash, setFlash] = useState<{ key: string; n: number } | null>(null);
+  const [reveal, setReveal] = useState<string | null>(null);
+  // A jump to a place of the model is under way (the window may open a sketch first): a second click waits.
+  const jumping = useRef(false);
 
-  // Closed: nothing typed stays for the next time.
+  // Closed: nothing typed stays for the next time. Opened by the way back from a jump: that row is chosen.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (!open) {
+    if (open) {
+      if (select) {
+        setSelectedKey(select);
+        setReveal(select);
+      }
+    } else {
+      setReveal(null);
+      setFlash(null);
       setDrafts({});
       setFocus(null);
       setNotice(null);
@@ -596,12 +749,19 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen }: Para
       setFilter("all");
       setQuery("");
       setSelectedKey(null);
+      setPending({});
+      setConfirmClose(false);
+      setImporting(null);
+      setStatus(null);
     }
   }
 
   const everyRow = rows.all;
   const shown = useMemo(() => visibleRows(rows, filter, query, t), [rows, filter, query, t]);
   const selectedRow = useMemo(() => (selectedKey === null ? null : (shown.find((r) => r.key === selectedKey) ?? null)), [shown, selectedKey]);
+  // The panel "Wird benutzt von": the usage index is built once per document, the panel follows the chosen row.
+  const usageIndex = useMemo(() => buildUsageIndex(doc), [doc]);
+  const panel = useMemo(() => usagePanel({ doc, index: usageIndex, row: selectedRow, rows: everyRow, t, decimalComma }), [doc, usageIndex, selectedRow, everyRow, t, decimalComma]);
   const original = (row: ParameterRow, field: FieldName): string => (field === "name" ? row.name : field === "expression" ? row.expression : row.comment);
 
   // What every typed text would do, checked on every keystroke.
@@ -621,20 +781,37 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen }: Para
     return out;
   }, [drafts, everyRow, doc, decimalComma]);
 
-  const problems = useMemo(() => {
+  // The problems of the texts typed now (each against the document as it is).
+  const draftProblems = useMemo(() => {
     const out: Record<string, FieldProblem> = {};
     for (const [key, { problem }] of Object.entries(checks)) if (problem) out[key] = problem;
     return out;
   }, [checks]);
+
+  // The queue, run together on a scratch copy of the document: its values for the preview, and the changes that fail with the others.
+  const queue: QueueState = useMemo(() => queueState(doc, rows, pending, { decimalComma, sketchOpen }), [doc, rows, pending, decimalComma, sketchOpen]);
+  const shownPending = useMemo<PendingTexts>(() => Object.fromEntries(queue.rowKeys.map((key, i) => [key, (queue.changes[i] as { text: string }).text])), [queue]);
+  // An entry that no longer changes anything (its row is gone, or an undo brought the old text back) leaves the queue.
+  if (Object.keys(pending).length !== queue.changes.length) setPending(shownPending);
+
+  const problems = useMemo(() => {
+    const out: Record<string, FieldProblem> = { ...draftProblems };
+    // A queued change that fails with the others marks its field, unless something is typed in the field right now.
+    for (const [rowKey, problem] of Object.entries(queue.problems)) {
+      const key = draftKey(rowKey, "expression");
+      if (!(key in drafts)) out[key] = problem;
+    }
+    return out;
+  }, [draftProblems, queue, drafts]);
 
   const addKind = adding ? (adding.kind ?? inferKind(adding.expression)) : "length";
   const addCheck = useMemo(() => (adding ? checkNew(doc, adding.name, adding.expression, adding.kind ?? inferKind(adding.expression)) : null), [adding, doc]);
 
   // ---- the commands -----------------------------------------------------------------------------------------------------------------
 
-  const latest = useRef({ drafts, checks, everyRow, adding, addCheck, addKind, selectedRow });
+  const latest = useRef({ drafts, checks, everyRow, adding, addCheck, addKind, selectedRow, auto, queue });
   useEffect(() => {
-    latest.current = { drafts, checks, everyRow, adding, addCheck, addKind, selectedRow };
+    latest.current = { drafts, checks, everyRow, adding, addCheck, addKind, selectedRow, auto, queue };
   });
 
   const fail = useCallback(
@@ -668,6 +845,17 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen }: Para
       const state = latest.current;
       const text = state.drafts[key];
       if (text === undefined) return;
+      // Automatische Berechnung is off: an accepted expression is queued, not applied (the same text as the row holds takes the row out of the queue).
+      if (field === "expression" && !state.auto) {
+        if (state.checks[key]?.problem) return;
+        setNotice(null);
+        setStatus(null);
+        setPending((queued) => {
+          const { [row.key]: _old, ...rest } = queued;
+          return text.trim() === row.expression.trim() ? rest : { ...rest, [row.key]: text };
+        });
+        return drop(key);
+      }
       const same = field === "name" ? text.trim() === row.name : text === original(row, field);
       if (same) return drop(key);
       if (state.checks[key]?.problem) return;
@@ -685,13 +873,132 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen }: Para
     [drop, run],
   );
 
+  /** Applies the whole queue as one undo step. False: nothing was applied (a change fails with the others, shown in the message line, or the command failed). */
+  const calculate = useCallback(async (): Promise<boolean> => {
+    const q = latest.current.queue;
+    if (q.changes.length === 0) return true;
+    if (!q.ready) return false;
+    setNotice(null);
+    setStatus(null);
+    const ok = await run("parameters.apply", { changes: q.changes.map((c) => ({ target: c.kind, id: c.id, value: c.text })) });
+    if (ok) setPending({});
+    return ok;
+  }, [run]);
+
+  /** The window is asked to close (X, Esc, the backdrop, "Schließen"): with queued changes our own question comes first. */
+  const requestClose = useCallback(() => {
+    if (latest.current.queue.changes.length > 0) setConfirmClose(true);
+    else onClose();
+  }, [onClose]);
+
+  const importFile = useCallback(async () => {
+    const bridge = getDesktopBridge()?.tables;
+    if (!bridge) return;
+    setNotice(null);
+    setStatus(null);
+    setFileBusy(true);
+    try {
+      const result = await bridge.open({ labels: { title: t("main.parameters.importDialogTitle"), filterName: t("main.parameters.fileFilterName") } });
+      if (result.kind === "cancelled") return;
+      if (result.kind === "error") return setNotice(readErrorText(t, language, result.error));
+      // Excel's plain "CSV" is in Windows' code page, "CSV UTF-8" in UTF-8: the bytes are read as UTF-8 first and as the code page when that fails.
+      const csv = decodeCsvBytes(result.bytes);
+      const read = readParametersCsv(csv);
+      if (!read.ok) return setNotice(csvErrorText(t, read.error));
+      setImporting({ name: result.displayName, csv, plan: planParameterImport(doc, read.records) });
+    } catch (error) {
+      setNotice({ head: t("main.parameters.headImport"), text: t("main.parameters.failed", { reason: error instanceof Error ? error.message : String(error) }) });
+    } finally {
+      setFileBusy(false);
+    }
+  }, [doc, language, t]);
+
+  const applyImport = useCallback(async () => {
+    const draft = importing;
+    if (!draft) return;
+    setFileBusy(true);
+    const answer = await model.commands.run("parameters.importCsv", { csv: draft.csv });
+    setFileBusy(false);
+    setImporting(null);
+    if (!answer.ok) {
+      if (answer.error.code !== "busy") setNotice({ head: t("main.parameters.headImport"), text: t("main.parameters.failed", { reason: commandErrorText(t, answer.error) }) });
+      return;
+    }
+    const r = answer.result as { added: number; updated: number; skipped: number };
+    // The new rows must be in the table: a search text that hides them goes, and so does a view that cannot hold them.
+    setQuery("");
+    setFilter((f) => (f === "favorite" || f === "model" ? "all" : f));
+    restore.current = "param-import";
+    setStatus(t("main.parameters.imported", { added: r.added, updated: r.updated, skipped: r.skipped }));
+  }, [importing, model, t]);
+
+  const exportFile = useCallback(async () => {
+    setNotice(null);
+    setStatus(null);
+    setFileBusy(true);
+    const answer = await model.commands.run("parameters.exportCsv", {});
+    setFileBusy(false);
+    if (!answer.ok) {
+      const reason = answer.error.details?.["reason"];
+      if (reason === "write_failed" || reason === "too_large") setNotice(writeErrorText(t, language, answer.error));
+      else if (answer.error.code !== "busy") setNotice({ head: t("main.parameters.headExport"), text: t("main.parameters.failed", { reason: commandErrorText(t, answer.error) }) });
+      return;
+    }
+    const r = answer.result as { saved: boolean; name?: string; count?: number };
+    if (r.saved) setStatus(t("main.parameters.exported", { count: r.count ?? 0, name: r.name ?? "" }));
+  }, [language, model, t]);
+
+  /** Chooses a row of the table by its key: a view or a search that hides it is left, the row scrolls into sight and flashes. */
+  const chooseRow = useCallback((rowKey: string) => {
+    if (!latest.current.everyRow.some((r) => r.key === rowKey)) return;
+    setNotice(null);
+    setFilter("all");
+    setQuery("");
+    setSelectedKey(rowKey);
+    setReveal(rowKey);
+    setFlash((f) => ({ key: rowKey, n: (f?.n ?? 0) + 1 }));
+  }, []);
+
+  /** A click on an entry of the panel: the formula of another parameter chooses its row, a dimension or a field is shown in the window (the dialog closes). */
+  const goEntry = useCallback(
+    (entry: UsageEntry) => {
+      if (entry.go.kind === "row") return chooseRow(entry.go.rowKey);
+      const place = entry.go.place;
+      const from = latest.current.selectedRow;
+      if (!onShow || !from || jumping.current) return;
+      // Waiting changes would be lost with the dialog (it asks before it closes), and the window shows the document as it is: calculate or discard first.
+      if (latest.current.queue.changes.length > 0) return fail(t("main.parameters.headJump"), t("main.parameters.jumpPending"));
+      jumping.current = true;
+      setNotice(null);
+      void onShow(place, { rowKey: from.key, label: from.kind === "user" ? from.name : modelRowLabel(t, from) })
+        .then((result) => {
+          if (!result.ok) fail(t("main.parameters.headJump"), result.reason);
+        })
+        .finally(() => {
+          jumping.current = false;
+        });
+    },
+    [chooseRow, fail, onShow, t],
+  );
+
   const actions: ParametersActions = {
     onDraft: (row, field, text) => {
       setNotice(null);
+      setStatus(null);
       setDrafts((d) => ({ ...d, [draftKey(row.key, field)]: text }));
     },
     onCommit: (row, field) => void commit(row, field),
-    onRevert: (row, field) => drop(draftKey(row.key, field)),
+    // Esc takes back what is typed; with nothing typed on top, it takes a queued expression out of the queue.
+    onRevert: (row, field) => {
+      const key = draftKey(row.key, field);
+      if (key in latest.current.drafts) drop(key);
+      else if (field === "expression") {
+        setPending((queued) => {
+          const { [row.key]: _gone, ...rest } = queued;
+          return rest;
+        });
+      }
+    },
     onFocus: (row, field) => {
       setFocus({ row, field });
       setSelectedKey(row.key);
@@ -770,6 +1077,13 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen }: Para
       restore.current = "param-add";
     },
     onFocusNew: setAddFocus,
+    onAuto: (on) => {
+      // Switching on calculates what waits at once; when that fails the checkbox stays off and the message line says why.
+      if (on && latest.current.queue.changes.length > 0) void calculate().then((ok) => ok && setAuto(true));
+      else setAuto(on);
+    },
+    onImport: () => void importFile(),
+    onExport: () => void exportFile(),
   };
 
   // A row that changes its place or a field that appears keeps the keyboard: the focus is put back (the text of a field is selected).
@@ -783,61 +1097,140 @@ export function ParametersDialog({ open, onClose, model, doc, sketchOpen }: Para
     if (target instanceof HTMLInputElement) target.select();
   });
 
+  // A row that was chosen from the panel (or by the way back) scrolls into sight once it is in the table; the heading row stays above it.
+  useEffect(() => {
+    if (reveal === null) return;
+    const row = latest.current.everyRow.find((r) => r.key === reveal);
+    const el = row ? document.querySelector<HTMLElement>(`[data-testid="param-row-${row.id}"]`) : null;
+    if (!el) return;
+    setReveal(null);
+    revealRow(el);
+  }, [reveal, shown]);
+
   // ---- the message line --------------------------------------------------------------------------------------------------------------
 
   const words = (p: FieldProblem | null | undefined): ProblemText | null => (p ? describeProblem(t, p, decimalComma) : null);
   const focusedKey = focus ? draftKey(focus.row.key, focus.field) : null;
   const focusedProblem = words(focusedKey ? problems[focusedKey] : null) ?? (addFocus && addCheck ? words(addFocus === "name" ? addCheck.name : addCheck.expression) : null);
   const otherProblem =
-    words(Object.entries(problems).find(([key]) => key !== focusedKey)?.[1]) ?? (addCheck ? words(addCheck.name ?? addCheck.expression) : null);
+    words(Object.entries(draftProblems).find(([key]) => key !== focusedKey)?.[1]) ??
+    queueProblemText(t, rows, queue, decimalComma, (row) => (row.kind === "user" ? row.name : modelRowLabel(t, row))) ??
+    (addCheck ? words(addCheck.name ?? addCheck.expression) : null);
   let info: string | null = null;
   if (focus && focusedKey) {
     const text = drafts[focusedKey] ?? original(focus.row, focus.field);
     info = fieldInfo(t, focus.field, text, focus.field === "expression" ? (checks[focusedKey]?.check?.result ?? null) : null);
   }
-  const message = stripMessage({ focusedProblem, notice, otherProblem, info, note: sketchOpen ? t("main.parameters.sketchOpen") : t("main.parameters.note") });
+  const message = stripMessage({
+    focusedProblem,
+    notice,
+    otherProblem,
+    info,
+    status,
+    note: sketchOpen ? t("main.parameters.sketchOpen") : auto ? t("main.parameters.note") : t("main.parameters.autoOffNote"),
+  });
+
+  const count = queue.changes.length;
+  const desktop = getDesktopBridge()?.tables !== undefined;
+  const importOff = !desktop ? t("main.parameters.importNoDesktop") : count > 0 ? t("main.parameters.importBlocked") : fileBusy ? t("main.parameters.import") : null;
+  const exportOff = !desktop ? t("main.parameters.exportNoDesktop") : doc.parameters.length === 0 ? t("main.parameters.exportOff") : fileBusy ? t("main.parameters.export") : null;
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={t("main.parameters.title")}
-      showClose
-      size="xl"
-      footer={
-        <Button variant="primary" onClick={onClose} data-testid="param-close">
-          {t("main.parameters.close")}
-        </Button>
-      }
-    >
-      <ParametersView
-        rows={rows}
-        shown={shown}
-        filter={filter}
-        query={query}
-        selectedKey={selectedKey}
-        drafts={drafts}
-        problems={problems}
-        adding={adding}
-        addCheck={addCheck}
-        addKind={addKind}
-        message={message}
-        copyText={problemCopyText({ head: message.head ?? "", text: message.text, ...(message.details ? { details: message.details } : {}) })}
-        decimalComma={decimalComma}
-        sketchOpen={sketchOpen}
-        lengthUnit={unitLabelOf(doc.settings)}
-        actions={actions}
+    <>
+      <Dialog
+        open={open}
+        onClose={requestClose}
+        title={t("main.parameters.title")}
+        showClose
+        size="xxl"
+        footer={
+          <>
+            {/* The note of the queue stands at the left; the buttons stay where they are, whether the queue is empty or not. */}
+            <span className="mr-auto min-w-0 flex-1 text-[13px] text-muted" data-testid="param-pending" aria-live="polite">
+              {count > 0 ? pendingText(t, count) : ""}
+            </span>
+            {/* "Berechnen" is always there (invisible while the calculation is automatic), so "Schließen" never moves. The main action of the window is the filled one. */}
+            <Tip label={count > 0 ? t("main.parameters.calculateTip") : t("main.parameters.calculateNone")} fixed side="top" align="end" className={cx(auto && "invisible")}>
+              <Button
+                variant={count > 0 ? "primary" : "neutral"}
+                icon={<IconCalculator />}
+                onClick={() => void calculate()}
+                disabled={count === 0}
+                tabIndex={auto ? -1 : undefined}
+                aria-hidden={auto || undefined}
+                // A fixed minimum width: the button changes between filled and neutral (the weight of its text), and neither button may change its size or place.
+                className="min-w-36"
+                data-testid="param-calculate"
+              >
+                {t("main.parameters.calculate")}
+              </Button>
+            </Tip>
+            <Button variant={count > 0 ? "neutral" : "primary"} onClick={requestClose} className="min-w-24" data-testid="param-close">
+              {t("main.parameters.close")}
+            </Button>
+          </>
+        }
+      >
+        <ParametersView
+          rows={rows}
+          shown={shown}
+          filter={filter}
+          query={query}
+          selectedKey={selectedKey}
+          drafts={drafts}
+          problems={problems}
+          adding={adding}
+          addCheck={addCheck}
+          addKind={addKind}
+          message={message}
+          copyText={problemCopyText({ head: message.head ?? "", text: message.text, ...(message.details ? { details: message.details } : {}) })}
+          decimalComma={decimalComma}
+          sketchOpen={sketchOpen}
+          lengthUnit={unitLabelOf(doc.settings)}
+          auto={auto}
+          pending={shownPending}
+          previews={queue.previews}
+          importOff={importOff}
+          exportOff={exportOff}
+          actions={actions}
+          usage={{ panel, onGo: goEntry, onRow: chooseRow }}
+          flash={flash}
+        />
+      </Dialog>
+      {importing ? (
+        <ImportSummary open fileName={importing.name} plan={importing.plan} decimalComma={decimalComma} busy={fileBusy} onApply={() => void applyImport()} onCancel={() => setImporting(null)} />
+      ) : null}
+      <CloseConfirm
+        open={confirmClose}
+        count={count}
+        onBack={() => setConfirmClose(false)}
+        onDiscard={() => {
+          setPending({});
+          setConfirmClose(false);
+          onClose();
+        }}
+        onCalculate={() => {
+          void calculate().then((ok) => {
+            setConfirmClose(false);
+            if (ok) onClose();
+          });
+        }}
       />
-    </Dialog>
+    </>
   );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // The window's side: opening, the address bar
 
-/** The dialog as the main window hosts it: opened by the toolbar entries and the command parameters.open, remembered in the address bar. */
-export function ParametersHost({ model }: { model: HalfCubeModelImpl }) {
+/**
+ * The dialog as the main window hosts it: opened by the toolbar entries and the command parameters.open, remembered in the address bar. onShowPlace is the main
+ * window's way to show a place of the model; after a jump the dialog closes and `back` keeps the row, so ParametersBack.tsx can lead back (opening the dialog
+ * by any way ends that, the row is then chosen only when the way back opened it).
+ */
+export function ParametersHost({ model, back, onShowPlace }: { model: HalfCubeModelImpl; back: ParametersBackStore; onShowPlace: (place: ShowPlace) => Promise<ShowResult> }) {
   const [open, setOpen] = useState<boolean>(() => readUrlState().parameters === "1");
+  const [select, setSelect] = useState<string | null>(null);
   const doc = useDocument(model);
   const sketch = useOpenSketch(model.commands.workspace);
   useEffect(() => {
@@ -847,11 +1240,26 @@ export function ParametersHost({ model }: { model: HalfCubeModelImpl }) {
     const onOpen = (event: Event) => {
       const request = (event as CustomEvent<OpenParametersRequest>).detail;
       // A dialog or a function (an extrusion) that holds the preview owns the document until it is confirmed or cancelled.
-      if (answerReading(request, model.commands.workspace)) setOpen(true);
+      if (answerReading(request, model.commands.workspace)) {
+        setSelect(request.select ?? null);
+        back.set(null);
+        setOpen(true);
+      }
     };
     window.addEventListener(OPEN_PARAMETERS_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_PARAMETERS_EVENT, onOpen);
-  }, [model]);
+  }, [model, back]);
   const close = useCallback(() => setOpen(false), []);
-  return <ParametersDialog open={open} onClose={close} model={model} doc={doc} sketchOpen={sketch !== null} />;
+  const show = useCallback(
+    async (place: ShowPlace, from: ParametersJump): Promise<ShowResult> => {
+      const result = await onShowPlace(place);
+      if (result.ok) {
+        back.set(from);
+        setOpen(false);
+      }
+      return result;
+    },
+    [onShowPlace, back],
+  );
+  return <ParametersDialog open={open} onClose={close} model={model} doc={doc} sketchOpen={sketch !== null} onShow={show} select={select} />;
 }

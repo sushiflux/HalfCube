@@ -6,11 +6,17 @@
 // (from the origin along u and v). They are no elements of the lists, are never unknowns of the solver and can be
 // referred to by constraints like any point or line.
 //
-// Fixed geometry: points, lines and circles marked fixed (the projected edges of a body face) are elements of the lists
-// whose values are constants of the solver. Their ids start with @ like the fixed references; an @ id is only allowed
-// for fixed geometry, a fixed line runs between fixed points and a fixed circle has a fixed centre. Constraints bind own
-// geometry to them like to any element; a constraint that refers only to fixed references and fixed geometry has
-// nothing to solve and is refused.
+// Fixed geometry: points and curves marked fixed (the projected edges of a body face and what the projections of a sketch
+// bring in: lines, circles, arcs, ellipses, ellipse arcs and splines) are elements of the lists whose values are constants
+// of the solver. Their ids start with @ like the fixed references; an @ id is only allowed for fixed geometry, and a fixed
+// curve uses fixed points only. Constraints bind own geometry to them like to any element, with the ordinary symmetric
+// constraints solved together in one system (no constraint kind of its own, no ordering of the solve by them); a
+// constraint that refers only to fixed references and fixed geometry has nothing to solve and is refused. A fixed curve
+// comes after the own curves of its list, a fixed point after the own points, so a sketch without fixed geometry keeps
+// exactly the solver parameters it always had.
+//
+// The axis ends of a fixed ellipse and the inner poles of a fixed spline have no point of the projected geometry; the
+// engine adds fixed points for them (curveHelperId), after every other point.
 #pragma once
 
 #include <cstddef>
@@ -28,6 +34,14 @@ inline constexpr std::string_view kAxisV = "@axisV";
 
 // True for ids of the fixed references (they start with @).
 inline bool isReserved(std::string_view id) { return !id.empty() && id.front() == '@'; }
+
+// The fixed points the engine adds for a fixed ellipse or ellipse arc (the ends of its major and minor axis) and for a fixed
+// spline (the poles between its ends): "@major:<curve>", "@minor:<curve>", "@pole:<curve>:<index>". They are no projected
+// geometry of their own and never counted as such.
+inline constexpr std::string_view kMajorEndPrefix = "@major:";
+inline constexpr std::string_view kMinorEndPrefix = "@minor:";
+inline constexpr std::string_view kPolePrefix = "@pole:";
+inline bool isCurveHelperId(std::string_view id) { return id.starts_with(kMajorEndPrefix) || id.starts_with(kMinorEndPrefix) || id.starts_with(kPolePrefix); }
 
 struct Point {
     std::string id;
@@ -54,8 +68,8 @@ struct Circle {
 };
 
 // Counter-clockwise from start to end around center. An own arc of the sketch stores no radius: it is read as
-// |start - center|, and the solver keeps end on that circle. Projected arcs of a body face are listed apart
-// (model::SketchInput::arcs) and never reach the solver so far; fixed is there for when they do.
+// |start - center|, and the solver keeps end on that circle. A fixed arc (projected) has fixed points and a constant radius;
+// the solver adds no equations for it.
 struct Arc {
     std::string id;
     std::string center;
@@ -75,6 +89,7 @@ struct Ellipse {
     std::string majorEnd;
     std::string minorEnd;
     bool construction = false;
+    bool fixed = false;  // fixed geometry: focus and minor radius are constants, no alignment equations
 };
 
 // A piece of an ellipse: center, majorEnd and minorEnd describe the whole ellipse exactly as for Ellipse; the piece
@@ -90,6 +105,7 @@ struct EllipseArc {
     std::string start;
     std::string end;
     bool construction = false;
+    bool fixed = false;  // fixed geometry: focus, minor radius and both angles are constants, no equations
 };
 
 // A fit point of a spline: the curve passes through point at the parameter knots[knot].
@@ -114,6 +130,7 @@ struct Spline {
     bool freeStart = false;
     bool freeEnd = false;
     bool construction = false;
+    bool fixed = false;  // fixed geometry: fixed poles, no fit points (a projected spline that is not rational)
 
     bool isFit() const { return !fit.empty(); }
 };

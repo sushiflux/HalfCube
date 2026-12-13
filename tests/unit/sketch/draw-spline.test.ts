@@ -17,10 +17,10 @@ function clockOf(tool: SplinePointsTool) {
 }
 
 describe("the modules", () => {
-  it("are drawing tools of the create group, both in the spline family, without a key", () => {
+  it("are drawing tools of the create group, both in the spline family, the fit point spline with the key B of the HalfCube preset", () => {
     expect(splineFitModule).toMatchObject({ id: "splineFit", glyph: "toolSplineFit", draws: true, repeatable: true, order: 72, toolbar: { group: "create", family: "curve" } });
     expect(splineCtrlModule).toMatchObject({ id: "splineCtrl", glyph: "toolSplineCtrl", draws: true, repeatable: true, order: 73, toolbar: { group: "create", family: "curve" } });
-    expect(PRESETS.standard["sketch:splineFit"]).toBeUndefined();
+    expect(PRESETS.standard["sketch:splineFit"]).toBe("B");
     expect(PRESETS.standard["sketch:splineCtrl"]).toBeUndefined();
   });
 });

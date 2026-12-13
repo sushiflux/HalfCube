@@ -33,6 +33,9 @@ describe("points and structures", () => {
     expect(point.parse({ x: 1, y: 2 }, mmDoc, "p")).toEqual({ ok: true, value: { x: 1, y: 2 } });
     expect(point.parse({ snap: "@origin" }, mmDoc, "p")).toEqual({ ok: true, value: { snap: "@origin" } });
     expect(point.parse({ x: 1, y: 2, onCurve: "l3" }, mmDoc, "p")).toEqual({ ok: true, value: { x: 1, y: 2, onCurve: "l3" } });
+    // A point on two curves (the imagined sharp corner of a rounded corner).
+    expect(point.parse({ x: 1, y: 2, onCurve: "l3", alsoOnCurve: "l4" }, mmDoc, "p")).toEqual({ ok: true, value: { x: 1, y: 2, onCurve: "l3", alsoOnCurve: "l4" } });
+    expect(point.parse({ x: 1, y: 2, onCurve: "l3", alsoOnCurve: "" }, mmDoc, "p")).toMatchObject({ ok: false, issues: [{ path: "p.alsoOnCurve" }] });
     expect(point.parse({ x: 1 }, mmDoc, "p")).toMatchObject({ ok: false, issues: [{ path: "p.y" }] });
     expect(point.parse({ x: Number.NaN, y: 0 }, mmDoc, "p")).toMatchObject({ ok: false, issues: [{ path: "p.x" }] });
     expect(point.parse({ snap: "p1", x: 0 }, mmDoc, "p")).toMatchObject({ ok: false, issues: [{ path: "p.x" }] });

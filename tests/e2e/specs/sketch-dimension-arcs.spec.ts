@@ -154,3 +154,58 @@ for (const lang of ["de", "en"] as const) {
     expect(app.errors).toEqual([]);
   });
 }
+
+for (const lang of ["de", "en"] as const) {
+  test(`what is still missing names a spline, a conic and a text, a click on an entry selects what it is about, and an entry goes when its points are fixed (${lang})`, async ({ app }) => {
+    const words =
+      lang === "de"
+        ? { spline: "Punkte frei", conic: "Punkte frei", position: "Lage frei", rotation: "Drehung frei" }
+        : { spline: "Points free", conic: "Points free", position: "Position free", rotation: "Rotation free" };
+    const page = await openSketch(app, `lang=${lang}`);
+    await command(page, "sketch.spline.add", { kind: "fit", points: [{ x: -250, y: -40 }, { x: -220, y: 20 }, { x: -190, y: -10 }] });
+    await command(page, "sketch.conic.add", { start: { x: -150, y: -30 }, apex: { x: -110, y: 30 }, end: { x: -70, y: -10 }, rho: 0.5 });
+    await command(page, "sketch.text.add", { text: "Ab", anchor: { x: -250, y: 60 }, height: "20 mm" });
+    const view = await readView(page);
+    const spline = view.splines[0]!;
+    const conic = view.conics[0]!;
+    const text = view.texts[0]!;
+
+    await page.getByTestId("missing-chip").click();
+    await expect(page.getByTestId("sketch-missing")).toBeVisible();
+    // Real entries instead of the one fallback sentence; nothing else in the sketch is left unnamed, so the honesty note stays away.
+    await expect(page.getByTestId("missing-splinePoints")).toContainText(words.spline);
+    await expect(page.getByTestId("missing-conicPoints")).toContainText(words.conic);
+    await expect(page.getByTestId("missing-textPosition")).toContainText(words.position);
+    await expect(page.getByTestId("missing-textRotation")).toContainText(words.rotation);
+    await expect(page.getByTestId("missing-uncovered")).toHaveCount(0);
+    await expect(page.getByTestId("missing-not-analysed")).toHaveCount(0);
+    await expect(page.getByTestId("missing-chip-count")).toHaveText("4");
+
+    // A click selects the curve and its free points (the view centres on them like on the entries of lines and circles).
+    await page.getByTestId("missing-splinePoints").click();
+    await expect.poll(async () => (await sessionState(page)).selection).toContain(spline.id);
+    await page.getByTestId("missing-conicPoints").click();
+    await expect.poll(async () => (await sessionState(page)).selection).toContain(conic.id);
+    await page.getByTestId("missing-textRotation").click();
+    await expect.poll(async () => (await sessionState(page)).selection).toEqual(expect.arrayContaining([text.id, text.direction]));
+
+    // Fixing the anchor of the text takes its position entry away, the others stay.
+    await command(page, "sketch.constraint.add", { kind: "fix", refs: [text.anchor] });
+    await expect(page.getByTestId("missing-textPosition")).toHaveCount(0);
+    await expect(page.getByTestId("missing-textRotation")).toHaveCount(1);
+    await expect(page.getByTestId("missing-splinePoints")).toHaveCount(1);
+    await expect(page.getByTestId("missing-chip-count")).toHaveText("3");
+    expect(app.errors).toEqual([]);
+  });
+
+  test(`a line next to a spline is not analysed by the engine: the list says so once, in one sentence, and still names the spline (${lang})`, async ({ app }) => {
+    const page = await openSketch(app, `lang=${lang}`);
+    await command(page, "sketch.spline.add", { kind: "fit", points: [{ x: -250, y: -40 }, { x: -220, y: 20 }, { x: -190, y: -10 }] });
+    await command(page, "sketch.line.add", { start: { x: -100, y: 0 }, end: { x: -60, y: 0 } });
+    await page.getByTestId("missing-chip").click();
+    await expect(page.getByTestId("sketch-missing")).toBeVisible();
+    await expect(page.getByTestId("missing-splinePoints")).toHaveCount(1);
+    await expect(page.getByTestId("missing-uncovered")).toContainText(lang === "de" ? "Für die übrigen Formen dieser Skizze" : "For the other shapes of this sketch");
+    expect(app.errors).toEqual([]);
+  });
+}

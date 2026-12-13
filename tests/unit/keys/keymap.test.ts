@@ -45,7 +45,7 @@ const standard: KeymapState = { preset: "standard", overrides: {} };
 const fusion: KeymapState = { preset: "fusion", overrides: {} };
 
 describe("the presets", () => {
-  it("the standard preset keeps exactly the keys the program had: E, S, L, R, C, D, W, Shift+F, Shift+X, [ and ]", () => {
+  it("the standard preset holds E, S, L, R, C, D, the sketch letters A, P, B, T, O, M, F, J (E147), W, Shift+F, Shift+X, [ and ]", () => {
     expect(PRESETS.standard).toEqual({
       "body:extrude": "E",
       "search:open": "S",
@@ -53,6 +53,14 @@ describe("the presets", () => {
       "sketch:rectangle": "R",
       "sketch:circle": "C",
       "sketch:dimension": "D",
+      "sketch:arc3p": "A",
+      "sketch:polygonInner": "P",
+      "sketch:splineFit": "B",
+      "sketch:trim": "T",
+      "sketch:offset": "O",
+      "sketch:mirror": "M",
+      "sketch:fillet": "F",
+      "sketch:project": "J",
       "select:nextTool": "W",
       "select:filters": "Shift+F",
       "select:through": "Shift+X",
@@ -61,8 +69,30 @@ describe("the presets", () => {
     });
   });
 
-  it("Fusion-like adds H, Q, F, M, I in 3D and T, O in a sketch, and keeps every standard key", () => {
-    expect(PRESETS.fusion).toEqual({ ...PRESETS.standard, "body:hole": "H", "body:pressPull": "Q", "body:fillet": "F", "body:move": "M", "body:measure": "I", "sketch:trim": "T", "sketch:offset": "O" });
+  it("Fusion-like adds H, Q, F, M, I in 3D and keeps every standard key (T and O of a sketch are standard keys now)", () => {
+    expect(PRESETS.fusion).toEqual({ ...PRESETS.standard, "body:hole": "H", "body:pressPull": "Q", "body:fillet": "F", "body:move": "M", "body:measure": "I" });
+  });
+
+  it("the sketch letters (E147) are single plain letters, each used once in a sketch, none on a global or reserved key, and never a Shift or Ctrl chord", () => {
+    const real = keyCommands();
+    const scope = (id: string) => real.find((c) => c.id === id)?.scope;
+    for (const preset of KEY_PRESETS) {
+      const sketchChords = Object.entries(PRESETS[preset]).filter(([id]) => scope(id) === "sketch");
+      expect(sketchChords.map(([id]) => id).sort()).toEqual(
+        ["arc3p", "circle", "dimension", "fillet", "line", "mirror", "offset", "polygonInner", "project", "rectangle", "splineFit", "trim"].map((t) => `sketch:${t}`).sort(),
+      );
+      const chords = sketchChords.map(([, chord]) => chord);
+      expect(new Set(chords).size).toBe(chords.length);
+      for (const chord of chords) expect(chord).toMatch(/^[A-Z]$/);
+      const global = Object.entries(PRESETS[preset]).filter(([id]) => scope(id) === "global").map(([, chord]) => chord);
+      for (const chord of chords) expect(global).not.toContain(chord);
+    }
+  });
+
+  it("a letter of a sketch tool starts it only in an open sketch; in 3D the same letter is free for a 3D command", () => {
+    expect(commandAt(standard, commands, "T", "sketch")).toBe("sketch:trim");
+    expect(commandAt(standard, commands, "T", "body")).toBeNull();
+    expect(checkKey(standard, commands, "body:hole", "T")).toEqual({ kind: "free" });
   });
 
   it("every preset names only real commands of the list, has no fixed key and no conflict", () => {

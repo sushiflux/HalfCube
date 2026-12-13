@@ -14,8 +14,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <iomanip>
 #include <numbers>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -389,13 +391,25 @@ TEST_CASE("collapse: horizontal and vertical on one line shrink it to nothing; t
         s.constraints = {first};
         REQUIRE(solve(s).status == SolveStatus::Solved);
 
-        // Added without explain (a rebuild): never solved; the line is named, the geometry stays as sent.
+        // Added without explain (an edit without explain): never solved; the search for what collapses the line names both as conflicting,
+        // nothing is explained, the geometry stays as sent.
         const SolveResult a = withAdded(s, {second}, Way::Add);
-        CHECK(a.status == SolveStatus::Failed);
-        REQUIRE(a.collapsed.has_value());
-        CHECK(a.collapsed->curve == "l");
+        CHECK(a.status == SolveStatus::Conflicting);
+        CHECK(a.conflicting == Ids{first.id, second.id});
+        CHECK_FALSE(a.collapsed.has_value());
+        CHECK_FALSE(a.explained.has_value());
         CHECK(length(a.geometry, "l") == doctest::Approx(std::hypot(10.0, 1.0)));
-        CHECK(problemCode(a) == std::string(hc::protocol::problem::kSketchUnsolvable));
+        CHECK(problemCode(a) == std::string(hc::protocol::problem::kSketchConflicting));
+        // Without the search (as the trials of the explain search solve): failed, the line named.
+        SolveOptions bare;
+        bare.nameCollapse = false;
+        Sketch withBoth = s;
+        withBoth.constraints.push_back(second);
+        const SolveResult b = solve(withBoth, bare);
+        CHECK(b.status == SolveStatus::Failed);
+        REQUIRE(b.collapsed.has_value());
+        CHECK(b.collapsed->curve == "l");
+        CHECK(problemCode(b) == std::string(hc::protocol::problem::kSketchUnsolvable));
 
         // With explain: conflicting, both named, the other one explained.
         const SolveResult e = withAdded(s, {second}, Way::Explain);
@@ -411,14 +425,71 @@ TEST_CASE("collapse: horizontal and vertical on one line shrink it to nothing; t
         const SolveResult p = withAdded(s, {second}, Way::Propose);
         CHECK(p.status == SolveStatus::Solved);
         CHECK(p.dropped == Ids{second.id});
-        CHECK(length(p.geometry, "l") > 0.9);  // horizontal: about 10 mm, vertical: 1 mm
+        // The first one turns the line along its axis (turnedStart) and keeps its length.
+        CHECK(std::abs(length(p.geometry, "l") - std::hypot(10.0, 1.0)) <= 1e-6);
     }
-    // Both at once in a document that already holds them: never solved.
+    // Both at once in a document that already holds them, solved as a rebuild solves it (no diagnosis, no explain): never solved, both
+    // named; the problem of the sketch step is sketch_conflicting with both as its references.
     Sketch both = tiltedLine();
     both.constraints = {con("h", T::Horizontal, {"l"}), con("v", T::Vertical, {"l"})};
-    const SolveResult r = solve(both);
-    CHECK(r.status != SolveStatus::Solved);
-    CHECK(r.collapsed.has_value());
+    SolveOptions rebuild;
+    rebuild.diagnose = false;
+    const SolveResult r = solve(both, rebuild);
+    CHECK(r.status == SolveStatus::Conflicting);
+    CHECK(r.conflicting == Ids{"h", "v"});
+    CHECK_FALSE(r.collapsed.has_value());
+    const std::optional<hc::protocol::Problem> problem = hc::features::solveProblem(r);
+    REQUIRE(problem.has_value());
+    CHECK(problem->code == std::string(hc::protocol::problem::kSketchConflicting));
+    REQUIRE(problem->refs.has_value());
+    CHECK(*problem->refs == Ids{"h", "v"});
+}
+
+TEST_CASE("collapse without explain: only the constraints that collapse the curve are named, not the rest of its group") {
+    // A rectangle of four lines with a fixed corner, horizontal and vertical sides and both lengths (fully determined), plus a free line
+    // hanging off a corner; then a horizontal and a vertical on that line. The rest of the group stays out of the answer, a line of
+    // another group too.
+    Sketch s;
+    s.points = {{"q0", 0, 0}, {"q1", 20, 0}, {"q2", 20, 10}, {"q3", 0, 10}, {"t", 26, 14}, {"o1", 50, 50}, {"o2", 60, 52}};
+    s.lines = {{"m0", "q0", "q1"}, {"m1", "q1", "q2"}, {"m2", "q2", "q3"}, {"m3", "q3", "q0"}, {"k", "q2", "t"}, {"o", "o1", "o2"}};
+    s.constraints = {con("fix", T::Fix, {"q0"}),           con("h0", T::Horizontal, {"m0"}), con("v1", T::Vertical, {"m1"}),
+                     con("h2", T::Horizontal, {"m2"}),     con("v3", T::Vertical, {"m3"}),   con("w", T::Distance, {"m0"}, 20.0),
+                     con("hgt", T::Distance, {"m1"}, 10.0), con("ho", T::Horizontal, {"o"}), con("kh", T::Horizontal, {"k"}),
+                     con("kv", T::Vertical, {"k"})};
+    for (const bool diagnose : {true, false}) {
+        CAPTURE(diagnose);
+        SolveOptions o;
+        o.diagnose = diagnose;
+        const SolveResult r = solve(s, o);
+        CHECK(r.status == SolveStatus::Conflicting);
+        CHECK(r.conflicting == Ids{"kh", "kv"});
+        CHECK_FALSE(r.collapsed.has_value());
+        CHECK(r.geometry.point("t")->x == 26.0);
+    }
+}
+
+TEST_CASE("collapse without explain: a single constraint against the shape of a curve, or a line shrunk only by its start, names nothing") {
+    // A coincidence of both ends of one line: one constraint, so it contradicts the line itself, not another constraint; the line is named.
+    Sketch line = tiltedLine();
+    line.constraints = {con("cc", T::Coincident, {"a", "b"})};
+    SolveResult r = solve(line);
+    CHECK(r.status == SolveStatus::Failed);
+    REQUIRE(r.collapsed.has_value());
+    CHECK(r.collapsed->curve == "l");
+    CHECK(r.conflicting.empty());
+
+    // A vertical on a line that lies exactly horizontal without any horizontal constraint: from the input the vertical alone moves only the
+    // x coordinates and would shrink the line; the solve from the turned start (turnedStart) stands it upright, so it is solved and
+    // nothing is named.
+    Sketch flat;
+    flat.points = {{"a", 0, 0}, {"b", 10, 0}};
+    flat.lines = {{"l", "a", "b"}};
+    flat.constraints = {con("v", T::Vertical, {"l"})};
+    r = solve(flat);
+    CHECK(r.status == SolveStatus::Solved);
+    CHECK_FALSE(r.collapsed.has_value());
+    CHECK(r.conflicting.empty());
+    CHECK(length(r.geometry, "l") == doctest::Approx(10.0));
 }
 
 namespace {
@@ -446,9 +517,12 @@ TEST_CASE("collapse: the second of horizontal and vertical on a line the first o
         const double drawn = length(s, "l");
         REQUIRE(drawn > 0.9);
 
+        // Without explain the search for what collapses the line names both (the second alone, from a turned start, solves).
         const SolveResult a = withAdded(s, {second}, Way::Add);
-        CHECK(a.status == SolveStatus::Failed);
-        CHECK(a.collapsed.has_value());
+        CHECK(a.status == SolveStatus::Conflicting);
+        CHECK(a.conflicting == Ids{first.id, second.id});
+        CHECK_FALSE(a.collapsed.has_value());
+        CHECK_FALSE(a.explained.has_value());
 
         const SolveResult e = withAdded(s, {second}, Way::Explain);
         CHECK(e.status == SolveStatus::Conflicting);
@@ -459,14 +533,15 @@ TEST_CASE("collapse: the second of horizontal and vertical on a line the first o
         CHECK(problemCode(e) == std::string(hc::protocol::problem::kSketchConflicting));
         CHECK(length(e.geometry, "l") == doctest::Approx(drawn));
 
-        // Without the first constraint the second one alone still shrinks a line that lies exactly across it: that stays a failure
-        // the line is named for, and the search names no constraint of the user's.
+        // Without the first constraint the second one alone turns the line that lies exactly across it along its axis and keeps its
+        // length (turnedStart); nothing is explained.
         Sketch free = s;
         free.constraints.clear();
         const SolveResult alone = withAdded(free, {second}, Way::Explain);
-        CHECK(alone.status == SolveStatus::Failed);
-        CHECK(alone.collapsed.has_value());
+        CHECK(alone.status == SolveStatus::Solved);
+        CHECK_FALSE(alone.collapsed.has_value());
         CHECK_FALSE(alone.explained.has_value());
+        CHECK(std::abs(length(alone.geometry, "l") - drawn) <= 1e-6);
     }
 }
 
@@ -544,7 +619,36 @@ TEST_CASE("collapse through sketch.solve: Horizontal, then Vertical with explain
                 // Not solved: the points come back as sent.
                 CHECK(r["points"] == held["points"]);
             }
+        // Without explain (an edit that names nothing): conflicting with both, no explained, the problem names both.
+        const hc::Json r = client.call(hc::Json{{"type", "sketch.solve"}, {"sketch", sketch}, {"plane", plane}, {"diagnose", true}, {"profiles", true}});
+        REQUIRE(r["type"] == "sketchSolveResult");
+        CHECK(r["status"] == "conflicting");
+        CHECK(r["conflicting"] == hc::Json::array({"k1", "k2"}));
+        CHECK_FALSE(r.contains("explained"));
+        REQUIRE(r.contains("problem"));
+        CHECK(r["problem"]["code"] == hc::protocol::problem::kSketchConflicting);
+        CHECK(r["problem"]["refs"] == hc::Json::array({"k1", "k2"}));
+        CHECK(r["points"] == held["points"]);
     }
+}
+
+TEST_CASE("explain through sketch.solve: a redundancy only the solved geometry shows comes with status solved and explained") {
+    // Two lines from a shared corner drawn at about 3 and 93 degrees, a horizontal on the first and a vertical on the second (not solved
+    // yet), then a perpendicular between them with explain: solved, the perpendicular redundant at the solution, explained names the two.
+    const hc::Json plane{{"kind", "originPlane"}, {"plane", "xy"}};
+    Client client;
+    const auto geometric = [](const std::string& id, const std::string& kind, hc::Json refs) { return hc::Json{{"id", id}, {"kind", kind}, {"refs", std::move(refs)}}; };
+    const hc::Json sketch{{"points", hc::Json::array({{{"id", "q0"}, {"x", 0.0}, {"y", 0.0}}, {{"id", "q1"}, {"x", 20.0}, {"y", 1.0}}, {{"id", "q2"}, {"x", 19.5}, {"y", 11.0}}})},
+                          {"lines", hc::Json::array({{{"id", "m0"}, {"p1", "q0"}, {"p2", "q1"}, {"construction", false}},
+                                                     {{"id", "m1"}, {"p1", "q1"}, {"p2", "q2"}, {"construction", false}}})},
+                          {"circles", hc::Json::array()},
+                          {"constraints", hc::Json::array({geometric("h0", "horizontal", {"m0"}), geometric("v1", "vertical", {"m1"}),
+                                                           geometric("pp", "perpendicular", {"m0", "m1"})})}};
+    const hc::Json r = client.call(hc::Json{{"type", "sketch.solve"}, {"sketch", sketch}, {"plane", plane}, {"diagnose", true}, {"profiles", false}, {"explain", "pp"}});
+    REQUIRE(r["type"] == "sketchSolveResult");
+    CHECK(r["status"] == "solved");
+    REQUIRE(r.contains("explained"));
+    CHECK(r["explained"] == hc::Json::array({"h0", "v1"}));
 }
 
 TEST_CASE("collapse: a coincidence of both ends of one line, a point of a circle onto its centre, the ends of an arc onto each other") {
@@ -659,4 +763,351 @@ TEST_CASE("collapse: what stays legitimate - a corner of H and V, a very short d
     CHECK(collapsedCurve(before, after).has_value());
     after.points[1] = {"b", 0, 2e-6};
     CHECK_FALSE(collapsedCurve(before, after).has_value());
+}
+
+TEST_CASE("collapse: splines, conics and texts are judged like the other curves") {
+    // collapsedCurve on given geometry. A control point spline whose three poles all met in one point.
+    Sketch in;
+    in.points = {{"p0", 0, 0}, {"p1", 10, 5}, {"p2", 20, 0}};
+    in.splines = {bezier("sp", {"p0", "p1", "p2"})};
+    Sketch out = in;
+    for (Point& p : out.points) p.x = p.y = 3.0;
+    std::optional<Collapsed> k = collapsedCurve(in, out);
+    REQUIRE(k.has_value());
+    CHECK(k->curve == "sp");
+    CHECK(k->how == "the spline sp to a point (all its points meet)");
+    // Only its two ends met: an open spline that became a loop, not nothing.
+    out = in;
+    out.points[2] = {"p2", 0, 0};
+    CHECK_FALSE(collapsedCurve(in, out).has_value());
+    // Drawn as a point already: left alone.
+    CHECK_FALSE(collapsedCurve(out, out).has_value());
+
+    // A fit point spline: its poles and fit points, all in one point.
+    Sketch fit;
+    fit.points = {{"P0", 0, 0}, {"P1", 4, 6}, {"P2", 10, 7}, {"P3", 16, 6}, {"P4", 20, 0}, {"f1", 10, 5}};
+    Spline sp;
+    sp.id = "n";
+    sp.degree = 3;
+    sp.poles = {"P0", "P1", "P2", "P3", "P4"};
+    sp.knots = {0, 10, 20};
+    sp.mults = {4, 1, 4};
+    sp.fit = {{"P0", 0}, {"f1", 1}, {"P4", 2}};
+    fit.splines = {sp};
+    Sketch fitOut = fit;
+    for (Point& p : fitOut.points) p.x = p.y = -4.0;
+    k = collapsedCurve(fit, fitOut);
+    REQUIRE(k.has_value());
+    CHECK(k->curve == "n");
+    // One fit point still apart: not collapsed.
+    for (Point& p : fitOut.points)
+        if (p.id == "f1") p.x = 6.0;
+    CHECK_FALSE(collapsedCurve(fit, fitOut).has_value());
+
+    // A conic whose ends met (no chord left), with its apex still apart.
+    Sketch conic;
+    conic.points = {{"s", 0, 0}, {"a", 10, 10}, {"e", 20, 0}};
+    conic.conics = {{"co", "s", "a", "e", 0.5}};
+    Sketch conicOut = conic;
+    conicOut.points[2] = {"e", 0, 0};
+    k = collapsedCurve(conic, conicOut);
+    REQUIRE(k.has_value());
+    CHECK(k->curve == "co");
+    CHECK(k->how == "the conic co to nothing (its ends meet)");
+
+    // A text whose anchor and direction point met.
+    Sketch text;
+    text.points = {{"ta", 0, 0}, {"td", 30, 0}};
+    Text t;
+    t.id = "tx";
+    t.anchor = "ta";
+    t.direction = "td";
+    t.advance = 30.0;
+    text.texts = {t};
+    Sketch textOut = text;
+    textOut.points[1] = {"td", 0, 0};
+    k = collapsedCurve(text, textOut);
+    REQUIRE(k.has_value());
+    CHECK(k->curve == "tx");
+    CHECK(k->how == "the text tx to a point (its anchor and direction point meet)");
+}
+
+TEST_CASE("collapse: a spline pulled into one point and a conic whose ends are joined are refused through solve()") {
+    // A quadratic Bezier spline; its first and middle pole joined, then its middle and last pole: all three in one point. Each coincidence
+    // alone leaves a curve; both together are named as conflicting (without the search: failed, the spline named).
+    Sketch s;
+    s.points = {{"p0", 0, 0}, {"p1", 10, 8}, {"p2", 20, 0}};
+    s.splines = {bezier("sp", {"p0", "p1", "p2"})};
+    s.constraints = {con("c01", T::Coincident, {"p0", "p1"}), con("c12", T::Coincident, {"p1", "p2"})};
+    SolveOptions bare;
+    bare.nameCollapse = false;
+    SolveResult r = solve(s, bare);
+    CHECK(r.status == SolveStatus::Failed);
+    REQUIRE(r.collapsed.has_value());
+    CHECK(r.collapsed->curve == "sp");
+    CHECK(problemCode(r) == std::string(hc::protocol::problem::kSketchUnsolvable));
+    CHECK(r.geometry.point("p1")->y == 8.0);
+    r = solve(s);
+    CHECK(r.status == SolveStatus::Conflicting);
+    CHECK(r.conflicting == Ids{"c01", "c12"});
+    CHECK(problemCode(r) == std::string(hc::protocol::problem::kSketchConflicting));
+    for (const Way way : {Way::Add, Way::Explain}) {
+        Sketch one = s;
+        one.constraints = {s.constraints[0]};
+        const SolveResult w = withAdded(one, {s.constraints[1]}, way);
+        CHECK(w.status == SolveStatus::Conflicting);
+        CHECK(w.conflicting == Ids{"c01", "c12"});
+        if (way == Way::Explain) {
+            REQUIRE(w.explained.has_value());
+            CHECK(*w.explained == Ids{"c01"});
+        }
+    }
+    Sketch one = s;
+    one.constraints = {s.constraints[0]};
+    CHECK(solve(one).status == SolveStatus::Solved);
+
+    // A conic whose start and end are joined: one constraint against the shape of the conic, so it is failed with the conic named.
+    Sketch c;
+    c.points = {{"s", 0, 0}, {"a", 10, 10}, {"e", 20, 0}};
+    c.conics = {{"co", "s", "a", "e", 0.5}};
+    c.constraints = {con("se", T::Coincident, {"s", "e"})};
+    r = solve(c);
+    CHECK(r.status == SolveStatus::Failed);
+    REQUIRE(r.collapsed.has_value());
+    CHECK(r.collapsed->curve == "co");
+    CHECK(r.geometry.point("e")->x == 20.0);
+}
+
+namespace {
+
+// Direction of a line in degrees against +u.
+double direction(const Sketch& g, const std::string& line) {
+    const Line* l = g.line(line);
+    return std::atan2(g.point(l->p2)->y - g.point(l->p1)->y, g.point(l->p2)->x - g.point(l->p1)->x) * 180.0 / std::numbers::pi;
+}
+
+} // namespace
+
+TEST_CASE("perpendicular: a line lying exactly or nearly horizontal turns upright and keeps its length") {
+    // A perpendicular is an angle row (lockedLineAngle), never planegcs' product of the directions: the line turns instead of its x
+    // coordinates being pulled together until it has no length left.
+    for (const bool axisFirst : {false, true}) {
+        CAPTURE(axisFirst);
+        Sketch s;
+        s.points = {{"p1", 0, 0}, {"p2", 10, 0}};
+        s.lines = {{"l", "p1", "p2"}};
+        s.constraints = {axisFirst ? con("pp", T::Perpendicular, {"@axisU", "l"}) : con("pp", T::Perpendicular, {"l", "@axisU"})};
+        const SolveResult r = solve(s);
+        REQUIRE(r.status == SolveStatus::Solved);
+        CHECK_FALSE(r.collapsed.has_value());
+        MESSAGE("exactly horizontal, axis " << (axisFirst ? "first" : "second") << ": length " << length(r.geometry, "l") << ", direction "
+                                            << direction(r.geometry, "l"));
+        CHECK(length(r.geometry, "l") == doctest::Approx(10.0).epsilon(1e-7));
+        CHECK(std::abs(length(r.geometry, "l") - 10.0) <= 1e-6);
+        CHECK(std::abs(r.geometry.point("p2")->x - r.geometry.point("p1")->x) < 1e-9);
+        // The locked angle: from the axis to the line +90 degrees (axis first), from the line to the axis +90 degrees (line first).
+        CHECK(direction(r.geometry, "l") == doctest::Approx(axisFirst ? 90.0 : -90.0).epsilon(1e-9));
+        CHECK_FALSE(unsatisfiedBy(r.geometry).has_value());
+    }
+
+    // 0.3 degrees off horizontal, perpendicular to another line: a fixed horizontal one, and a free one that lies exactly horizontal.
+    for (const bool otherFixed : {true, false}) {
+        CAPTURE(otherFixed);
+        Sketch s;
+        s.points = {{"a1", 0, 0}, {"a2", 10 * std::cos(deg(0.3)), 10 * std::sin(deg(0.3))}, {"b1", 0, -5}, {"b2", 10, -5}};
+        s.lines = {{"la", "a1", "a2"}, {"lb", "b1", "b2"}};
+        s.constraints = {con("pp", T::Perpendicular, {"la", "lb"})};
+        if (otherFixed) s.constraints.push_back(con("fb", T::Fix, {"lb"}));
+        const SolveResult r = solve(s);
+        REQUIRE(r.status == SolveStatus::Solved);
+        MESSAGE("0.3 degrees off, other line " << (otherFixed ? "fixed" : "free") << ": length la " << length(r.geometry, "la") << ", lb "
+                                               << length(r.geometry, "lb") << ", angle " << direction(r.geometry, "lb") - direction(r.geometry, "la"));
+        CHECK(std::abs(length(r.geometry, "la") - 10.0) <= 1e-6);
+        CHECK(std::abs(length(r.geometry, "lb") - 10.0) <= 1e-6);
+        // la was drawn 0.3 degrees above lb's direction, so the locked angle from la to lb is -90 degrees.
+        double turn = direction(r.geometry, "lb") - direction(r.geometry, "la");
+        while (turn > 180.0) turn -= 360.0;
+        while (turn <= -180.0) turn += 360.0;
+        CHECK(turn == doctest::Approx(-90.0).epsilon(1e-9));
+        if (otherFixed) {
+            CHECK(direction(r.geometry, "lb") == 0.0);
+            CHECK(std::abs(r.geometry.point("a2")->x - r.geometry.point("a1")->x) < 1e-9);
+        }
+        CHECK_FALSE(unsatisfiedBy(r.geometry).has_value());
+    }
+}
+
+namespace {
+
+// One free line from (x1, y1) to (x2, y2) under a single horizontal or vertical.
+Sketch lineWith(double x1, double y1, double x2, double y2, T axis) {
+    Sketch s;
+    s.points = {{"p1", x1, y1}, {"p2", x2, y2}};
+    s.lines = {{"l", "p1", "p2"}};
+    s.constraints = {con("k", axis, {"l"})};
+    return s;
+}
+
+// The angle (degrees) a line makes with the axis of a horizontal (0 = along u) or vertical (0 = along v), wrapped into [0, 180).
+double offAxis(const Sketch& g, const std::string& line, T axis) {
+    double d = direction(g, line) - (axis == T::Vertical ? 90.0 : 0.0);
+    while (d < 0.0) d += 180.0;
+    while (d >= 180.0) d -= 180.0;
+    return std::min(d, 180.0 - d);
+}
+
+} // namespace
+
+TEST_CASE("horizontal and vertical: a line lying exactly or nearly across the axis turns along it and keeps its length") {
+    // planegcs' rows move only one coordinate of each end (a vertical: x), so from the input a vertical on a line lying horizontal pulls its
+    // ends onto one point and the line was refused as collapsed. The solve from the turned start (turnedStart) turns it instead.
+    struct Case {
+        const char* name;
+        T axis;
+        double angleDeg;  // direction of the drawn line against +u
+        double expected;  // direction of the solved line against +u
+    };
+    const double r = 10.0;
+    const Case cases[] = {
+        {"vertical on exactly horizontal", T::Vertical, 0.0, 90.0},       // exactly across: the second end goes to +v
+        {"vertical on exactly horizontal, drawn backwards", T::Vertical, 180.0, 90.0},  // the second end goes to +v here too
+        {"vertical 0.3 degrees above horizontal", T::Vertical, 0.3, 90.0},
+        {"vertical 0.3 degrees below horizontal", T::Vertical, -0.3, -90.0},
+        {"vertical 5.7 degrees off horizontal", T::Vertical, 5.7, 90.0},
+        {"vertical 0.3 degrees off vertical", T::Vertical, 89.7, 90.0},
+        {"horizontal on exactly vertical", T::Horizontal, 90.0, 0.0},     // exactly across: the second end goes to +u
+        {"horizontal on exactly vertical, drawn downwards", T::Horizontal, -90.0, 0.0},
+        {"horizontal 0.3 degrees right of vertical", T::Horizontal, 89.7, 0.0},
+        {"horizontal 0.3 degrees left of vertical", T::Horizontal, 90.3, 180.0},
+        {"horizontal 0.3 degrees off horizontal", T::Horizontal, 179.7, 180.0},
+    };
+    for (const Case& c : cases) {
+        const std::string name = c.name;
+        CAPTURE(name);
+        const double a = deg(c.angleDeg);
+        // Drawn about (3, 4), so a turn about the middle shows in both coordinates.
+        const Sketch s = lineWith(3.0 - 0.5 * r * std::cos(a), 4.0 - 0.5 * r * std::sin(a), 3.0 + 0.5 * r * std::cos(a), 4.0 + 0.5 * r * std::sin(a), c.axis);
+        const SolveResult res = solve(s);
+        std::ostringstream report;
+        report << std::setprecision(12) << name << ": status " << nameOf(res.status) << (res.collapsed ? " (collapsed)" : "") << ", length " << length(res.geometry, "l")
+               << ", direction " << direction(res.geometry, "l");
+        MESSAGE(report.str());
+        CHECK(res.status == SolveStatus::Solved);
+        CHECK_FALSE(res.collapsed.has_value());
+        CHECK(res.conflicting.empty());
+        CHECK(std::abs(length(res.geometry, "l") - r) <= 1e-6);
+        CHECK(offAxis(res.geometry, "l", c.axis) < 1e-7);
+        double d = direction(res.geometry, "l") - c.expected;
+        while (d > 180.0) d -= 360.0;
+        while (d <= -180.0) d += 360.0;
+        CHECK(std::abs(d) < 1e-6);
+        // A free line turns about its middle.
+        const Point* p1 = res.geometry.point("p1");
+        const Point* p2 = res.geometry.point("p2");
+        CHECK(0.5 * (p1->x + p2->x) == doctest::Approx(3.0).epsilon(1e-9));
+        CHECK(0.5 * (p1->y + p2->y) == doctest::Approx(4.0).epsilon(1e-9));
+        CHECK_FALSE(unsatisfiedBy(res.geometry).has_value());
+        // The same with explain naming the constraint (as the sketch editor adds it): solved, nothing explained.
+        SolveOptions o;
+        o.explain = "k";
+        const SolveResult e = solve(s, o);
+        CHECK(e.status == SolveStatus::Solved);
+        CHECK_FALSE(e.explained.has_value());
+        CHECK(std::abs(length(e.geometry, "l") - r) <= 1e-6);
+    }
+}
+
+TEST_CASE("horizontal and vertical: the turn keeps the end a chain goes on from, or the held end, in place") {
+    // A chain a - b - c: m lies horizontal under a horizontal, k goes on from b nearly horizontal and gets a vertical. b stays, c swings up.
+    for (const bool shared : {true, false}) {
+        CAPTURE(shared);
+        Sketch s;
+        s.points = {{"a", 0, 0}, {"b", 10, 0}, {"c", 20, 0.05}};
+        if (!shared) s.points.push_back({"b2", 10, 0});
+        s.lines = {{"m", "a", "b"}, {"k", shared ? "b" : "b2", "c"}};
+        s.constraints = {con("h", T::Horizontal, {"m"}), con("v", T::Vertical, {"k"})};
+        if (!shared) s.constraints.push_back(con("cc", T::Coincident, {"b", "b2"}));
+        const double drawn = length(s, "k");
+        const SolveResult res = solve(s);
+        std::ostringstream report;
+        report << std::setprecision(12) << (shared ? "chain, shared point" : "chain, coincident") << ": status " << nameOf(res.status) << ", length k "
+               << length(res.geometry, "k") << ", c at (" << res.geometry.point("c")->x << ", " << res.geometry.point("c")->y << ")";
+        MESSAGE(report.str());
+        REQUIRE(res.status == SolveStatus::Solved);
+        CHECK(std::abs(length(res.geometry, "k") - drawn) <= 1e-6);
+        CHECK(std::abs(length(res.geometry, "m") - 10.0) <= 1e-6);
+        CHECK(res.geometry.point("b")->x == doctest::Approx(10.0).epsilon(1e-12));
+        CHECK(std::abs(res.geometry.point("b")->y) < 1e-9);
+        CHECK(res.geometry.point("c")->x == doctest::Approx(10.0).epsilon(1e-9));
+        CHECK(res.geometry.point("c")->y == doctest::Approx(drawn).epsilon(1e-9));
+        CHECK_FALSE(unsatisfiedBy(res.geometry).has_value());
+    }
+
+    // A line whose first end a fix holds: that end stays, the line stands up from it (exactly across: the free end goes to +v).
+    Sketch held = lineWith(5, 5, 15, 5, T::Vertical);
+    held.constraints.push_back(con("fx", T::Fix, {"p1"}));
+    const SolveResult h = solve(held);
+    REQUIRE(h.status == SolveStatus::Solved);
+    CHECK(h.geometry.point("p1")->x == 5.0);
+    CHECK(h.geometry.point("p1")->y == 5.0);
+    CHECK(h.geometry.point("p2")->x == doctest::Approx(5.0).epsilon(1e-9));
+    CHECK(h.geometry.point("p2")->y == doctest::Approx(15.0).epsilon(1e-9));
+    // Held at its second end: the first end goes to +v.
+    Sketch heldEnd = lineWith(5, 5, 15, 5, T::Vertical);
+    heldEnd.constraints.push_back(con("fx", T::Fix, {"p2"}));
+    const SolveResult he = solve(heldEnd);
+    REQUIRE(he.status == SolveStatus::Solved);
+    CHECK(he.geometry.point("p2")->x == 15.0);
+    CHECK(he.geometry.point("p1")->x == doctest::Approx(15.0).epsilon(1e-9));
+    CHECK(he.geometry.point("p1")->y == doctest::Approx(15.0).epsilon(1e-9));
+    // Both ends held: the line cannot turn; nothing is solved as if it could.
+    Sketch both = lineWith(5, 5, 15, 5, T::Vertical);
+    both.constraints.push_back(con("f1", T::Fix, {"p1"}));
+    both.constraints.push_back(con("f2", T::Fix, {"p2"}));
+    CHECK(solve(both).status != SolveStatus::Solved);
+}
+
+TEST_CASE("horizontal and vertical: a line already along its axis is solved as it is; horizontal and vertical together stay a conflict") {
+    // As a saved sketch comes back for a rebuild: within kTurnStartRadians nothing is turned, the solution is the input.
+    for (const T axis : {T::Horizontal, T::Vertical}) {
+        CAPTURE(axis == T::Vertical);
+        const Sketch s = axis == T::Horizontal ? lineWith(-7.25, 3.5, 12.5, 3.5, axis) : lineWith(2.0, -4.0, 2.0, 9.75, axis);
+        for (const bool diagnose : {true, false}) {
+            SolveOptions o;
+            o.diagnose = diagnose;
+            const SolveResult res = solve(s, o);
+            REQUIRE(res.status == SolveStatus::Solved);
+            for (const Point& p : s.points) {
+                CHECK(res.geometry.point(p.id)->x == p.x);
+                CHECK(res.geometry.point(p.id)->y == p.y);
+            }
+        }
+    }
+
+    // Horizontal and vertical on one line lying exactly along either axis, and 0.3 degrees off: conflicting, both named, with and without
+    // diagnosis and explain; the geometry stays as sent.
+    for (const double angleDeg : {0.0, 90.0, 0.3, 89.7}) {
+        CAPTURE(angleDeg);
+        const double a = deg(angleDeg);
+        Sketch s = lineWith(0, 0, 10 * std::cos(a), 10 * std::sin(a), T::Horizontal);
+        s.constraints = {con("h", T::Horizontal, {"l"}), con("v", T::Vertical, {"l"})};
+        for (const bool diagnose : {true, false}) {
+            CAPTURE(diagnose);
+            SolveOptions o;
+            o.diagnose = diagnose;
+            const SolveResult res = solve(s, o);
+            CHECK(res.status == SolveStatus::Conflicting);
+            CHECK(res.conflicting == Ids{"h", "v"});
+            CHECK_FALSE(res.collapsed.has_value());
+            CHECK(res.geometry.point("p2")->x == s.point("p2")->x);
+            CHECK(res.geometry.point("p2")->y == s.point("p2")->y);
+        }
+        SolveOptions o;
+        o.explain = "v";
+        const SolveResult e = solve(s, o);
+        CHECK(e.status == SolveStatus::Conflicting);
+        CHECK(e.conflicting == Ids{"h", "v"});
+        REQUIRE(e.explained.has_value());
+        CHECK(*e.explained == Ids{"h"});
+    }
 }

@@ -7,6 +7,7 @@
 //   replaces the waiting one and an answer that a newer request has overtaken is not shown. Every answer still
 //   advances the sketch the next step starts from (so an overtaken answer is not wasted), which is why the request is
 //   built when it is sent, not when moveTo is called.
+// - A line pulled by one end never gets shorter than a minimum (drag-guard.ts): the pointer on the other end leaves a short line, not a collapsed one.
 // - The document is never touched here. end() hands the final sketch to the editor, which solves it once more with
 //   the element states and commits exactly one undo step; cancel() just shows the committed sketch again.
 // - Regions are asked for with every step while they are cheap; a step that spent more than DRAG_PROFILES_BUDGET_MS
@@ -21,6 +22,7 @@ import { LatestOnly } from "./latest-only.ts";
 import { applySolved, sketchViewOf } from "./sketch-view.ts";
 import { MAX_MODEL_EXTENT_MM } from "../document/model-limits.ts";
 import type { SolvePlane } from "./sketch-frames.ts";
+import { keepMinimumLength } from "./drag-guard.ts";
 
 const clampToExtent = (v: number): number => Math.min(MAX_MODEL_EXTENT_MM, Math.max(-MAX_MODEL_EXTENT_MM, v));
 
@@ -138,7 +140,8 @@ export class DragSession implements SketchDrag {
     const asked = this.askForProfiles;
     const drag: { points: DragTarget[] } = {
       // The pointer can be anywhere in a view zoomed far out; the engine refuses targets beyond the model limit, so they stop at it.
-      points: this.offsets.map((o) => ({ id: o.id, x: clampToExtent(target.x + o.dx), y: clampToExtent(target.y + o.dy) })),
+      // A line pulled by one end keeps a minimum length (drag-guard.ts): the end stops short of the other one instead of collapsing onto it.
+      points: [...keepMinimumLength(sketch, this.offsets.map((o) => ({ id: o.id, x: clampToExtent(target.x + o.dx), y: clampToExtent(target.y + o.dy) })))],
     };
     const handle = this.opts.link.request(
       { type: "sketch.solve", sketch, plane: this.opts.feature().plane, ...this.opts.plane, diagnose: true, profiles: asked, drag },

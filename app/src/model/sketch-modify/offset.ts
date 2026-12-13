@@ -10,7 +10,7 @@
 //     next to an approximated curve they do not meet (an approximation cannot be lengthened or cut back to the other copy without changing it), and
 //     the result says so (note offsetOpen, with the two source curves of each open corner), so the open contour is never a surprise.
 // Copies are the module's own curves; the sources stay as they are. A refusal says why and changes nothing (offsetTooLarge, offsetApproxFailed,
-// modifyText, modifyPatternCopy, projectedArc).
+// modifyText, modifyPatternCopy).
 import { boolean, object, optional, quantity, string, vec2 } from "../../commands/params.ts";
 import type { ProjectedGeometry, Quantity, Vec2 } from "../../document/types.ts";
 import type { OffsetSpline } from "../../engine/generated/protocol.ts";
@@ -19,7 +19,7 @@ import { defineModifyCommand, type ModifyDraft, type ModifyModule, type ModifyRe
 import { Invalid } from "../sketch-shape.ts";
 
 export interface OffsetInput {
-  /** The clicked curve: a line, circle, arc, ellipse, elliptical arc, spline or conic of the sketch, or a projected line or circle. */
+  /** The clicked curve: a line, circle, arc, ellipse, elliptical arc, spline or conic of the sketch, or a projected line, circle or arc. */
   curve: string;
   /** The whole chain of curves that hang on it (default), or only this curve. */
   chain?: boolean;
@@ -152,7 +152,7 @@ const offset: ModifyModule<"offset"> = {
   apply,
   command: defineModifyCommand({
     params: object({
-      curve: string({ minLength: 1, description: "Id of the curve to offset (a line, circle, arc, ellipse, elliptical arc, spline or conic; on a face sketch also a projected line or circle, by its id \"@edge:...\")." }),
+      curve: string({ minLength: 1, description: "Id of the curve to offset (a line, circle, arc, ellipse, elliptical arc, spline or conic; on a face sketch also a projected line, circle or arc, by its id \"@edge:...\")." }),
       distance: quantity("length", { sign: "positive", description: "The distance of the copy, greater than 0 (a formula is kept on the offset dimension)." }),
       toward: optional(vec2({ description: "A point on the side of the curve the copy goes to. Default: the left of the direction of the curve (the inside of a circle or arc)." })),
       chain: optional(boolean({ description: "Offset the whole chain of curves that hang on the curve (default true), or only this curve." })),

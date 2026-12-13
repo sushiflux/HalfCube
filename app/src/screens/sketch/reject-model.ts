@@ -2,7 +2,8 @@
 // technical lines for the copy button. Complete sentences, never cut. Pure: text in, text out.
 import { formatQuantity } from "../../document/index.ts";
 import type { DocumentSettings } from "../../document/types.ts";
-import { isRefused } from "../../engine/errors.ts";
+import { EngineCommandError, isRefused } from "../../engine/errors.ts";
+import { limitValue } from "../../files/problem.ts";
 import type { Translate } from "../../i18n/core.ts";
 import { bindingRefusalText, distinctNames, problemText, refusalText } from "../../model/index.ts";
 import type { ErrorBlock } from "../../ui/errorText.ts";
@@ -36,6 +37,22 @@ export function rejectText(t: Translate, rejection: Rejection, decimalComma: boo
       blocks: [
         { kind: "text", text: t("engineWatch.refused.sketchText", { what }) },
         { kind: "code", text: `${outcome.error.name}: ${outcome.error.message}` },
+      ],
+      offerReference: false,
+    };
+  }
+  // The engine refused because the connected group the solver would have to solve is too large (limit_exceeded, what solverGroup): not a
+  // failure of the engine, it answers the same again. Nothing was committed; the advice is the one of the file message.
+  if (outcome.reason === "engine" && outcome.error instanceof EngineCommandError && outcome.error.code === "limit_exceeded" && outcome.error.limit?.what === "solverGroup") {
+    const { limit } = outcome.error;
+    const language = decimalComma ? "de" : "en";
+    return {
+      title: t("sketch.reject.solverGroupTitle"),
+      code: "HC-SKETCH-SOLVER-GROUP",
+      blocks: [
+        { kind: "text", text: t("sketch.reject.solverGroupText", { actual: limitValue("solverGroup", limit.actual, language), allowed: limitValue("solverGroup", limit.allowed, language, "mm", true) }) },
+        { kind: "text", text: t("files.limit.solverGroupHint") },
+        { kind: "code", text: t("sketch.reject.engineMessage", { message: outcome.error.message }), copyOnly: true },
       ],
       offerReference: false,
     };
@@ -117,12 +134,13 @@ export function rejectText(t: Translate, rejection: Rejection, decimalComma: boo
   const namesNothing = (problem.refs ?? []).length === 0 && outcome.conflicting.length === 0 && outcome.redundant.length === 0 && explained.length === 0;
   if (overdetermined && namesNothing) headline = t("sketch.reject.unnamed");
   const blocks: ErrorBlock[] = [
-    { kind: "text", text: dimension ? t("sketch.reject.dimensionLead", { name }) : t(`sketch.reject.${action.kind}Lead`) },
+    { kind: "text", text: dimension ? t(dimension.switchToDriving ? "sketch.reject.dimensionDrivingLead" : "sketch.reject.dimensionLead", { name }) : t(`sketch.reject.${action.kind}Lead`) },
     { kind: "text", text: headline },
   ];
   if (explained.length > 0) blocks.push({ kind: "text", text: t(asConflict ? "sketch.reject.conflicting" : "sketch.reject.redundant", { list: explainedList }) });
   // The offset dimension is no measured value to show alone: it is the distance a copy was made at, so no reference dimension is offered for it, in the buttons or in the text.
-  const reference = dimension !== null && dimension.dimKind !== "offset";
+  // Nor is one offered for a reference dimension that was switched to a driving one: it is a reference dimension already.
+  const reference = dimension !== null && dimension.dimKind !== "offset" && !dimension.switchToDriving;
   if (reference) blocks.push({ kind: "text", text: t("sketch.reject.dimensionChoice") });
   // The lists the engine named itself are said in the words of the interface language. The engine's own sentence is English whatever the language
   // is: it stays out of the dialog and goes only into the copied text, as the technical line of the report (ErrorBlock.copyOnly).

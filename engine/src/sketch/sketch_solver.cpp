@@ -18,6 +18,7 @@
 #include <optional>
 #include <set>
 #include <stdexcept>
+#include <unordered_map>
 #include <utility>
 
 namespace hc::sketch {
@@ -199,6 +200,10 @@ bool isFixedRef(const Sketch& s, const std::string& id) {
     if (const Point* p = s.point(id)) return p->fixed;
     if (const Line* l = s.line(id)) return l->fixed;
     if (const Circle* c = s.circle(id)) return c->fixed;
+    if (const Arc* a = s.arc(id)) return a->fixed;
+    if (const Ellipse* e = s.ellipse(id)) return e->fixed;
+    if (const EllipseArc* e = s.ellipseArc(id)) return e->fixed;
+    if (const Spline* sp = s.spline(id)) return sp->fixed;
     return false;
 }
 
@@ -249,8 +254,10 @@ std::size_t sourcePoints(const Sketch& s, const std::string& id) {
 }
 
 // The size limits of the protocol, checked before anything walks the lists element by element. The sketch's own elements and
-// its fixed geometry (projected from a body face) are counted apart, each against its own limit of the same size. Ellipses,
-// splines and conics count like lines, every segment of a text outline as one curve, every equation of a pattern like a constraint.
+// its fixed geometry (projected from a body face) are counted apart, each against its own limit of the same size; the fixed
+// points the engine adds for fixed ellipses and splines (isCurveHelperId) are no projected geometry and not counted, so the count
+// is the one of the projections (sketch_project.cpp). Ellipses, splines and conics count like lines, every segment of a text
+// outline as one curve, every equation of a pattern like a constraint.
 } // namespace
 
 void checkPatternValues(const Sketch& s) {
@@ -261,10 +268,233 @@ void checkPatternValues(const Sketch& s) {
     limit.pattern = p.id;
     limit.perPlace = static_cast<std::int64_t>(o->perPlace);
     limit.maxPlaces = static_cast<std::int64_t>(o->maxPlaces);
-    throw SketchLimitError("The patterns of the sketch copy " + std::to_string(o->total) + " values into the solver; a sketch may have at most " +
+    throw SketchLimitError("The patterns of the sketch copy " + std::to_string(o->total) + " values; a sketch may have at most " +
                                std::to_string(protocol::kMaxPatternCopiedValues) + ". Pattern \"" + p.id + "\" copies " + std::to_string(o->perPlace) +
                                " values a place and may have at most " + std::to_string(o->maxPlaces) + " places with the other patterns as they are.",
                            std::move(limit));
+}
+
+// ------------------------------------------------------------------------------------------------ connected groups of unknowns
+
+namespace {
+
+// Union-find over the owners of unknowns (an own point: x and y; an own circle: its radius; an own arc: radius and two angles; an own
+// ellipse: focus and minor radius; an own ellipse arc: those and two angles; a point on a spline or conic and the middle of an arc: one
+// hidden parameter of the constraint), joined by every equation as planegcs builds it (see largestSolverGroup).
+class Groups {
+public:
+    int node(std::size_t unknowns, const std::string* element) {
+        parent_.push_back(static_cast<int>(parent_.size()));
+        size_.push_back(unknowns);
+        unknowns_.push_back(unknowns);
+        element_.push_back(element);
+        return parent_.back();
+    }
+    int find(int a) {
+        while (parent_[static_cast<std::size_t>(a)] != a) {
+            parent_[static_cast<std::size_t>(a)] = parent_[static_cast<std::size_t>(parent_[static_cast<std::size_t>(a)])];
+            a = parent_[static_cast<std::size_t>(a)];
+        }
+        return a;
+    }
+    void join(int a, int b) {
+        a = find(a);
+        b = find(b);
+        if (a == b) return;
+        // The older node stays the root, so the element named is the first one of the group in sketch order.
+        if (a > b) std::swap(a, b);
+        parent_[static_cast<std::size_t>(b)] = a;
+        size_[static_cast<std::size_t>(a)] += size_[static_cast<std::size_t>(b)];
+        unknowns_[static_cast<std::size_t>(a)] += unknowns_[static_cast<std::size_t>(b)];
+    }
+    // One unknown of the group of node a less: two of its values the solver merges into one.
+    void shrink(int a) { --size_[static_cast<std::size_t>(find(a))]; }
+    SolverGroup largest() {
+        SolverGroup g;
+        for (std::size_t i = 0; i < parent_.size(); ++i) {
+            if (parent_[i] != static_cast<int>(i)) continue;
+            const std::size_t size = size_[i] + (unknowns_[i] + 3) / 4;
+            if (size <= g.size) continue;
+            g.size = size;
+            g.unknowns = unknowns_[i];
+            g.merged = size_[i];
+            g.element = element_[i] ? *element_[i] : std::string();
+        }
+        return g;
+    }
+
+private:
+    std::vector<int> parent_;
+    std::vector<std::size_t> size_;      // values left after merging
+    std::vector<std::size_t> unknowns_;  // all unknowns
+    std::vector<const std::string*> element_;
+};
+
+} // namespace
+
+SolverGroup largestSolverGroup(const Sketch& s) {
+    Groups groups;
+    // Owners of unknowns by element id; a fixed point or curve owns none (its values are constants and join nothing).
+    std::unordered_map<std::string, int> points, curves;
+    for (const Point& p : s.points)
+        if (!p.fixed) points.emplace(p.id, groups.node(2, &p.id));
+    const auto pointNode = [&](const std::string& id) -> int {
+        const auto it = points.find(id);
+        return it == points.end() ? -1 : it->second;
+    };
+    // Every unknown an element brings into an equation that names it: its own points and hidden parameters.
+    std::unordered_map<std::string, std::vector<int>> nodesOf;
+    const auto own = [&](const std::string& id, std::initializer_list<const std::string*> pts, std::size_t hidden) {
+        std::vector<int>& n = nodesOf[id];
+        for (const std::string* p : pts)
+            if (const int k = pointNode(*p); k >= 0) n.push_back(k);
+        if (hidden > 0) n.push_back(groups.node(hidden, &id));
+        // The internal equations of a curve (arc rules, the axes of an ellipse, the ends of an ellipse arc on it) join all of it.
+        for (std::size_t i = 1; i < n.size(); ++i) groups.join(n[0], n[i]);
+    };
+    for (const Line& l : s.lines)
+        if (!l.fixed) {
+            // A line has no equation of its own: its points are joined only by what names the line.
+            std::vector<int>& n = nodesOf[l.id];
+            for (const std::string* p : {&l.p1, &l.p2})
+                if (const int k = pointNode(*p); k >= 0) n.push_back(k);
+        }
+    for (const Circle& c : s.circles) {
+        if (c.fixed) continue;
+        std::vector<int>& n = nodesOf[c.id];
+        if (const int k = pointNode(c.center); k >= 0) n.push_back(k);
+        n.push_back(groups.node(1, &c.id));
+    }
+    for (const Arc& a : s.arcs)
+        if (!a.fixed) own(a.id, {&a.center, &a.start, &a.end}, 3);
+    for (const Ellipse& e : s.ellipses)
+        if (!e.fixed) own(e.id, {&e.center, &e.majorEnd, &e.minorEnd}, 3);
+    for (const EllipseArc& e : s.ellipseArcs)
+        if (!e.fixed) own(e.id, {&e.center, &e.majorEnd, &e.minorEnd, &e.start, &e.end}, 5);
+    for (const Spline& sp : s.splines) {
+        if (sp.fixed) continue;
+        std::vector<int>& n = nodesOf[sp.id];
+        for (const std::string& p : sp.poles)
+            if (const int k = pointNode(p); k >= 0) n.push_back(k);
+        for (const SplineFit& f : sp.fit)
+            if (const int k = pointNode(f.point); k >= 0) n.push_back(k);
+        // A fit point spline ties its poles to its fit points by equations; a control point spline has none.
+        if (sp.isFit())
+            for (std::size_t i = 1; i < n.size(); ++i) groups.join(n[0], n[i]);
+    }
+    for (const Conic& k : s.conics) {
+        std::vector<int>& n = nodesOf[k.id];
+        for (const std::string* p : {&k.start, &k.apex, &k.end})
+            if (const int q = pointNode(*p); q >= 0) n.push_back(q);
+    }
+    for (const Text& t : s.texts) own(t.id, {&t.anchor, &t.direction}, 0);  // |direction - anchor| = advance
+    const auto nodes = [&](const std::string& id, std::vector<int>& out) {
+        if (const int k = pointNode(id); k >= 0) out.push_back(k);
+        else if (const auto it = nodesOf.find(id); it != nodesOf.end()) out.insert(out.end(), it->second.begin(), it->second.end());
+    };
+    std::vector<int> n;
+    const auto joinAll = [&]() {
+        for (std::size_t i = 1; i < n.size(); ++i) groups.join(n[0], n[i]);
+    };
+    // planegcs does not solve for two values an equality ties together (coincident points, the ends of a horizontal or vertical
+    // line, concentric centres, equal radii): it substitutes one for the other before it factorises (System::initSolution,
+    // reductionmaps). The dense decompositions, and so the time, follow the values left after that, which is what is counted:
+    // a grid of rectangles with 2000 unknowns leaves about a quarter of them, copies tied by distances leave all.
+    std::unordered_map<std::string, int> valueIndex;
+    std::vector<int> valueParent;
+    const auto value = [&](const std::string& id, char which) {
+        const auto [it, added] = valueIndex.emplace(id + '\x01' + which, static_cast<int>(valueParent.size()));
+        if (added) valueParent.push_back(it->second);
+        return it->second;
+    };
+    const auto rootOf = [&](int v) {
+        while (valueParent[static_cast<std::size_t>(v)] != v) v = valueParent[static_cast<std::size_t>(v)] = valueParent[static_cast<std::size_t>(valueParent[static_cast<std::size_t>(v)])];
+        return v;
+    };
+    // Merges value `which` of the unknowns a and b (point or curve ids) when both are unknowns; `group` is the node they belong to.
+    const auto merge = [&](const std::string& a, char wa, const std::string& b, char wb, int group) {
+        const int ra = rootOf(value(a, wa)), rb = rootOf(value(b, wb));
+        if (ra == rb) return;
+        valueParent[static_cast<std::size_t>(rb)] = ra;
+        groups.shrink(group);
+    };
+    // Lines, circles and arcs by id (Sketch::line() and the like search the lists, too slow for every constraint of a large sketch).
+    std::unordered_map<std::string, const Line*> lineById;
+    for (const Line& l : s.lines) lineById.emplace(l.id, &l);
+    std::unordered_map<std::string, const std::string*> centreOfRound;  // own circles and arcs that are unknowns: their centre
+    for (const Circle& c : s.circles)
+        if (!c.fixed) centreOfRound.emplace(c.id, &c.center);
+    for (const Arc& a : s.arcs)
+        if (!a.fixed) centreOfRound.emplace(a.id, &a.center);
+    const auto pointsOfLine = [&](const std::string& id) -> std::pair<const std::string*, const std::string*> {
+        const auto it = lineById.find(id);
+        if (it == lineById.end()) return {nullptr, nullptr};
+        const Line* l = it->second;
+        if (!l->fixed && pointNode(l->p1) >= 0 && pointNode(l->p2) >= 0) return {&l->p1, &l->p2};
+        return {nullptr, nullptr};
+    };
+    // The centre of an own circle or arc that is an unknown (false for anything else).
+    const auto centreOf = [&](const std::string& id, const std::string*& centre) {
+        const auto it = centreOfRound.find(id);
+        centre = it == centreOfRound.end() ? nullptr : it->second;
+        return centre != nullptr;
+    };
+    for (const Constraint& c : s.constraints) {
+        if (!c.driving) continue;  // reference dimensions never reach planegcs
+        n.clear();
+        for (const std::string& r : c.refs) nodes(r, n);
+        if (n.empty()) continue;
+        if (c.type == ConstraintType::PointOnSpline || c.type == ConstraintType::MidpointArc) n.push_back(groups.node(1, &c.id));
+        joinAll();
+        if (c.refs.size() == 2 && (c.type == ConstraintType::Coincident || c.type == ConstraintType::Concentric || c.type == ConstraintType::EqualRadius)) {
+            const std::string* a = &c.refs[0];
+            const std::string* b = &c.refs[1];
+            if (c.type == ConstraintType::EqualRadius) {
+                const std::string* centre = nullptr;
+                if (centreOf(*a, centre) && centreOf(*b, centre)) merge(*a, 'r', *b, 'r', n[0]);
+                continue;
+            }
+            if (c.type == ConstraintType::Concentric && !(centreOf(*a, a) && centreOf(*b, b))) continue;
+            if (*a == *b || pointNode(*a) < 0 || pointNode(*b) < 0) continue;
+            merge(*a, 'x', *b, 'x', n[0]);
+            merge(*a, 'y', *b, 'y', n[0]);
+        } else if (c.refs.size() == 1 && (c.type == ConstraintType::Horizontal || c.type == ConstraintType::Vertical)) {
+            const auto [p1, p2] = pointsOfLine(c.refs[0]);
+            if (p1 && *p1 != *p2) merge(*p1, c.type == ConstraintType::Horizontal ? 'y' : 'x', *p2, c.type == ConstraintType::Horizontal ? 'y' : 'x', n[0]);
+        }
+    }
+    // Patterns: every place that is not suppressed ties its copies to the sources (and to the centre of a circular pattern).
+    for (const Pattern& p : s.patterns) {
+        for (const PatternInstance& inst : p.instances) {
+            if (inst.suppressed) continue;
+            n.clear();
+            for (const std::string& id : p.sources) nodes(id, n);
+            for (const std::string& id : inst.copies) nodes(id, n);
+            if (p.kind == PatternKind::Circular) nodes(p.center, n);
+            joinAll();
+        }
+    }
+    return groups.largest();
+}
+
+namespace {
+
+// Throws SketchLimitError "solverGroup" when the largest group of `s` as it is handed to the solver is beyond the limit.
+void limitGroups(const Sketch& s) {
+    const SolverGroup g = largestSolverGroup(s);
+    if (g.size <= protocol::kMaxSolverGroupSize) return;
+    throw SketchLimitError("A connected group of the sketch (with \"" + g.element + "\") is too large for the solver: size " + std::to_string(g.size) + " (" +
+                               std::to_string(g.merged) + " values after merging equalities plus a quarter of its " + std::to_string(g.unknowns) +
+                               " unknowns); a group may have at most size " + std::to_string(protocol::kMaxSolverGroupSize) +
+                               ". Split the sketch, or remove constraints that tie its parts together.",
+                           "solverGroup", static_cast<double>(g.size), static_cast<double>(protocol::kMaxSolverGroupSize));
+}
+
+} // namespace
+
+void checkSolverGroups(const Sketch& s) {
+    const std::optional<DetachedCopies> d = detachCopies(s);
+    limitGroups(d ? d->reduced : s);
 }
 
 namespace {
@@ -310,9 +540,11 @@ void validateCounts(const Sketch& s) {
     const auto fixedCount = [](const auto& list) {
         return static_cast<std::size_t>(std::count_if(list.begin(), list.end(), [](const auto& e) { return e.fixed; }));
     };
-    const std::size_t fixed = fixedCount(s.points) + fixedCount(s.lines) + fixedCount(s.circles);
+    const std::size_t helpers = static_cast<std::size_t>(std::count_if(s.points.begin(), s.points.end(), [](const Point& p) { return p.fixed && isCurveHelperId(p.id); }));
+    const std::size_t fixed = fixedCount(s.points) - helpers + fixedCount(s.lines) + fixedCount(s.circles) + fixedCount(s.arcs) + fixedCount(s.ellipses) +
+                              fixedCount(s.ellipseArcs) + fixedCount(s.splines);
     std::size_t geometry = s.points.size() + s.lines.size() + s.circles.size() + s.arcs.size() + s.ellipses.size() + s.ellipseArcs.size() + s.splines.size() +
-                           s.conics.size() - fixed;
+                           s.conics.size() - fixed - helpers;
     for (const Text& t : s.texts)
         for (const TextContour& c : t.contours) geometry += c.segments.size();
     if (geometry > protocol::kMaxSketchGeometry)
@@ -320,7 +552,7 @@ void validateCounts(const Sketch& s) {
                                    std::to_string(protocol::kMaxSketchGeometry) + ".",
                                "sketchGeometry", static_cast<double>(geometry), static_cast<double>(protocol::kMaxSketchGeometry));
     if (fixed > protocol::kMaxProjectedGeometry)
-        throw SketchLimitError("The sketch has " + std::to_string(fixed) + " points, lines and circles of fixed (projected) geometry; a sketch may have at most " +
+        throw SketchLimitError("The sketch has " + std::to_string(fixed) + " points and curves of fixed (projected) geometry; a sketch may have at most " +
                                    std::to_string(protocol::kMaxProjectedGeometry) + ".",
                                "projectedGeometry", static_cast<double>(fixed), static_cast<double>(protocol::kMaxProjectedGeometry));
 }
@@ -456,18 +688,26 @@ void validate(const Sketch& s) {
         (c.fixed ? needFixedReach : needExtent)(c.radius, "The radius of circle \"" + c.id + "\"");
         if (!(c.radius > 0.0)) throw SketchError("Circle \"" + c.id + "\" needs a radius greater than 0 mm.");
     }
+    // A fixed curve (projected arcs, ellipses, ellipse arcs and splines of a body face or a projection) uses fixed points only, like a
+    // fixed line: everything that shapes it is a constant of the solver.
+    const auto needFixedPoints = [&s](bool fixed, std::initializer_list<const std::string*> points, const std::string& owner) {
+        if (!fixed) return;
+        for (const std::string* p : points)
+            if (!s.point(*p)->fixed) throw SketchError("The fixed " + owner + " needs fixed points, got \"" + *p + "\".");
+    };
     for (const Arc& a : s.arcs) {
-        // Own arcs only: the projected arcs of a body face never reach the solver.
-        claim(a.id, "arc", false);
+        claim(a.id, "arc", a.fixed);
         needPoint(a.center, "Arc \"" + a.id + "\"");
         needPoint(a.start, "Arc \"" + a.id + "\"");
         needPoint(a.end, "Arc \"" + a.id + "\"");
-        needExtent(a.radius, "The radius of arc \"" + a.id + "\"");
+        needFixedPoints(a.fixed, {&a.center, &a.start, &a.end}, "arc \"" + a.id + "\"");
+        (a.fixed ? needFixedReach : needExtent)(a.radius, "The radius of arc \"" + a.id + "\"");
         if (!(a.radius > 0.0)) throw SketchError("Arc \"" + a.id + "\" needs a radius greater than 0 mm.");
     }
     for (const Ellipse& e : s.ellipses) {
-        claim(e.id, "ellipse", false);
+        claim(e.id, "ellipse", e.fixed);
         for (const std::string* p : {&e.center, &e.majorEnd, &e.minorEnd}) needPoint(*p, "Ellipse \"" + e.id + "\"");
+        needFixedPoints(e.fixed, {&e.center, &e.majorEnd, &e.minorEnd}, "ellipse \"" + e.id + "\"");
         if (e.center == e.majorEnd || e.center == e.minorEnd || e.majorEnd == e.minorEnd)
             throw SketchError("Ellipse \"" + e.id + "\" needs three different points as center, majorEnd and minorEnd.");
         const EllipseShape shape = ellipseShape(s, e);
@@ -476,8 +716,9 @@ void validate(const Sketch& s) {
                               mmText(shape.a) + " mm and " + mmText(shape.b) + " mm).");
     }
     for (const EllipseArc& e : s.ellipseArcs) {
-        claim(e.id, "ellipse arc", false);
+        claim(e.id, "ellipse arc", e.fixed);
         for (const std::string* p : {&e.center, &e.majorEnd, &e.minorEnd, &e.start, &e.end}) needPoint(*p, "Ellipse arc \"" + e.id + "\"");
+        needFixedPoints(e.fixed, {&e.center, &e.majorEnd, &e.minorEnd, &e.start, &e.end}, "ellipse arc \"" + e.id + "\"");
         const std::set<std::string> five{e.center, e.majorEnd, e.minorEnd, e.start, e.end};
         if (five.size() != 5) throw SketchError("Ellipse arc \"" + e.id + "\" needs five different points as center, majorEnd, minorEnd, start and end.");
         const EllipseShape shape = ellipseShape(s, e);
@@ -486,8 +727,13 @@ void validate(const Sketch& s) {
                               mmText(shape.a) + " mm and " + mmText(shape.b) + " mm).");
     }
     for (const Spline& sp : s.splines) {
-        claim(sp.id, "spline", false);
+        claim(sp.id, "spline", sp.fixed);
         validateSpline(s, sp);
+        if (sp.fixed) {
+            if (sp.isFit()) throw SketchError("The fixed spline \"" + sp.id + "\" has fit points; a fixed spline is given by its poles.");
+            for (const std::string& p : sp.poles)
+                if (!s.point(p)->fixed) throw SketchError("The fixed spline \"" + sp.id + "\" needs fixed points, got \"" + p + "\".");
+        }
     }
     for (const Conic& c : s.conics) {
         claim(c.id, "conic", false);
@@ -601,11 +847,14 @@ std::optional<ExtentOverrun> overrun(const Sketch& g) {
         if (!c.fixed)
             if (auto o = rim(c.id, c.center, c.radius)) return o;
     for (const Arc& a : g.arcs)
-        if (auto o = rim(a.id, a.center, a.radius)) return o;
+        if (!a.fixed)
+            if (auto o = rim(a.id, a.center, a.radius)) return o;
     for (const Ellipse& e : g.ellipses)
-        if (auto o = rim(e.id, e.center, ellipseShape(g, e).a)) return o;
+        if (!e.fixed)
+            if (auto o = rim(e.id, e.center, ellipseShape(g, e).a)) return o;
     for (const EllipseArc& e : g.ellipseArcs)
-        if (auto o = rim(e.id, e.center, ellipseShape(g, e).a)) return o;
+        if (!e.fixed)
+            if (auto o = rim(e.id, e.center, ellipseShape(g, e).a)) return o;
     for (const Text& t : g.texts) {
         double farthest = 0.0;
         for (const TextContour& c : t.contours) {
@@ -751,14 +1000,42 @@ std::optional<Collapsed> collapsedCurve(const Sketch& input, const Sketch& solve
     }
     for (std::size_t i = 0; i < solved.ellipses.size() && i < input.ellipses.size(); ++i) {
         const Ellipse& e = solved.ellipses[i];
+        if (e.fixed) continue;
         if (ellipseShape(input, input.ellipses[i]).b > tol && !(ellipseShape(solved, e).b > tol))
             return Collapsed{e.id, "the ellipse " + e.id + " to a minor radius of 0 mm"};
     }
     for (std::size_t i = 0; i < solved.ellipseArcs.size() && i < input.ellipseArcs.size(); ++i) {
         const EllipseArc& e = solved.ellipseArcs[i];
+        if (e.fixed) continue;
         if (ellipseShape(input, input.ellipseArcs[i]).b > tol && !(ellipseShape(solved, e).b > tol))
             return Collapsed{e.id, "the ellipse arc " + e.id + " to a minor radius of 0 mm"};
         if (gap(input, e.start, e.end) > tol && !(gap(solved, e.start, e.end) > tol)) return Collapsed{e.id, "the ellipse arc " + e.id + " to nothing (its ends meet)"};
+    }
+    // A spline is gone when every point that shapes it (its poles, and the fit points of a fit point spline) met in one point: the
+    // farthest of them from the first pole. Its two ends alone may meet; an open spline whose ends meet is a loop, not nothing.
+    const auto spread = [&gap](const Sketch& g, const Spline& sp) {
+        double farthest = 0.0;
+        for (const std::string& p : sp.poles) farthest = std::max(farthest, gap(g, sp.poles.front(), p));
+        for (const SplineFit& f : sp.fit) farthest = std::max(farthest, gap(g, sp.poles.front(), f.point));
+        return farthest;
+    };
+    for (std::size_t i = 0; i < solved.splines.size() && i < input.splines.size(); ++i) {
+        const Spline& sp = solved.splines[i];
+        if (sp.fixed || sp.poles.empty()) continue;
+        if (spread(input, input.splines[i]) > tol && !(spread(solved, sp) > tol))
+            return Collapsed{sp.id, "the spline " + sp.id + " to a point (all its points meet)"};
+    }
+    // A conic runs from start to end inside the triangle with its apex: without a chord there is nothing left of it.
+    for (std::size_t i = 0; i < solved.conics.size() && i < input.conics.size(); ++i) {
+        const Conic& c = solved.conics[i];
+        if (gap(input, c.start, c.end) > tol && !(gap(solved, c.start, c.end) > tol)) return Collapsed{c.id, "the conic " + c.id + " to nothing (its ends meet)"};
+    }
+    // The frame of a text is its anchor and direction point; their distance is held to the advance (an internal equation, measured by
+    // unsatisfiedBy first), so this only guards against a solution that got around it.
+    for (std::size_t i = 0; i < solved.texts.size() && i < input.texts.size(); ++i) {
+        const Text& t = solved.texts[i];
+        if (gap(input, t.anchor, t.direction) > tol && !(gap(solved, t.anchor, t.direction) > tol))
+            return Collapsed{t.id, "the text " + t.id + " to a point (its anchor and direction point meet)"};
     }
     return std::nullopt;
 }
@@ -896,7 +1173,8 @@ PlanegcsModel::PlanegcsModel(const Sketch& s, const RelationPlan& plan, const st
     }
     for (const Arc& a : s.arcs) {
         // As FreeCAD's Sketch::addArc: start, end and centre points plus radius, start and end angle are
-        // parameters, tied together by the arc rules (tag 0). Counter-clockwise: end angle > start angle.
+        // parameters, tied together by the arc rules (tag 0). Counter-clockwise: end angle > start angle. A fixed arc (projected)
+        // has the three as constants and no arc rules, as its points are constants: the same block entries, nothing to solve.
         GCS::Arc g;
         g.center = points_.at(a.center);
         g.start = points_.at(a.start);
@@ -905,12 +1183,14 @@ PlanegcsModel::PlanegcsModel(const Sketch& s, const RelationPlan& plan, const st
         const double startAngle = std::atan2(*g.start.y - cy, *g.start.x - cx);
         double endAngle = std::atan2(*g.end.y - cy, *g.end.x - cx);
         if (endAngle <= startAngle) endAngle += 2.0 * std::numbers::pi;
-        g.rad = unknown(a.radius);
-        g.startAngle = unknown(startAngle);
-        g.endAngle = unknown(endAngle);
+        const auto value = [&](double v) { return a.fixed ? constant(v) : unknown(v); };
+        g.rad = value(a.radius);
+        g.startAngle = value(startAngle);
+        g.endAngle = value(endAngle);
         arcs_[a.id] = g;
     }
-    for (const Arc& a : s.arcs) sys.addConstraintArcRules(arcs_.at(a.id), 0, true);
+    for (const Arc& a : s.arcs)
+        if (!a.fixed) sys.addConstraintArcRules(arcs_.at(a.id), 0, true);
     addCurves();
     for (std::size_t i = 0; i < plan.equations.size(); ++i)
         if (!plan.equations[i].pattern) mirrorEquations_[plan.equations[i].owner].push_back(i);
@@ -1027,14 +1307,17 @@ void PlanegcsModel::freedom(SolveResult& r) const {
     for (const Circle& c : sketch_.circles)
         if (!c.fixed && isFree(circles_.at(c.id).rad)) r.freeRadii.insert(c.id);
     for (const Arc& a : sketch_.arcs) {
+        if (a.fixed) continue;
         const GCS::Arc& g = arcs_.at(a.id);
         if (isFree(g.rad) || isFree(g.startAngle) || isFree(g.endAngle)) r.freeCurves.insert(a.id);
     }
     for (const Ellipse& e : sketch_.ellipses) {
+        if (e.fixed) continue;
         const GCS::Ellipse& g = ellipses_.at(e.id);
         if (isFree(g.focus1.x) || isFree(g.focus1.y) || isFree(g.radmin)) r.freeCurves.insert(e.id);
     }
     for (const EllipseArc& e : sketch_.ellipseArcs) {
+        if (e.fixed) continue;
         const GCS::ArcOfEllipse& g = ellipseArcs_.at(e.id);
         if (isFree(g.focus1.x) || isFree(g.focus1.y) || isFree(g.radmin) || isFree(g.startAngle) || isFree(g.endAngle)) r.freeCurves.insert(e.id);
     }
@@ -1269,10 +1552,18 @@ bool rejectBeyondEnd(const Sketch& input, const PlanegcsModel& m, SolveResult& r
 // took a radius through 0 or turned an ellipse into a circle (horizontal and vertical on one line are met by a line without length).
 // When the sketch without the explained constraint solves and a smallest set of the others fails together with it, that is a conflict
 // like any other: status Conflicting, the set and the explained constraint in conflicting (sketch order), the set in explained;
-// geometry and diagnosis stay those of the input. Only with explain: the rebuild of a document asks no question and keeps the status
-// Failed.
+// geometry and diagnosis stay those of the input. Without explain only a collapsed curve is searched (nameCollapseIfAsked).
+// A solved sketch (not for a drag step, which has no second diagnosis) whose diagnosis at the solved geometry names a redundancy that
+// the diagnosis at the drawn geometry did not see (rows that only depend at the solution: a perpendicular next to a horizontal and a
+// vertical on lines drawn a little off) is explained there, as a redundant sketch: the status and the solution stay.
 void explainIfAsked(const Sketch& sketch, const SolveOptions& options, SolveResult& r, bool failures) {
     if (options.explain.empty() || r.unsupported || r.beyondEnd || r.offsetTurned) return;
+    if (r.status == SolveStatus::Solved) {
+        const bool named = !r.redundant.empty() ||
+                           std::find(r.partiallyRedundant.begin(), r.partiallyRedundant.end(), options.explain) != r.partiallyRedundant.end();
+        if (failures && named) r.explained = explainDependency(r.geometry, options.explain, SolveStatus::Redundant, options, false);
+        return;
+    }
     if (r.status == SolveStatus::Failed) {
         if (!failures || r.unsatisfied || r.extent) return;
         std::optional<std::vector<std::string>> found = explainDependency(sketch, options.explain, r.status, options, true);
@@ -1291,6 +1582,42 @@ void explainIfAsked(const Sketch& sketch, const SolveOptions& options, SolveResu
     }
     if (r.status != SolveStatus::Redundant && r.status != SolveStatus::Conflicting) return;
     r.explained = explainDependency(sketch, options.explain, r.status, options, r.unsatisfied.has_value());
+}
+
+// A solve without drag whose solution collapsed a curve and that explain did not turn into a conflict (no explain, as in a rebuild, or
+// an explained constraint that takes no part): the smallest set of constraints that collapses it (explainCollapse). Two or more turn the
+// answer into a conflict among them, as with explain but without explained: status Conflicting, the set in conflicting, geometry and
+// diagnosis those of the input. Horizontal and vertical on one line are then named in a rebuild too, not only the line.
+void nameCollapseIfAsked(const Sketch& sketch, const SolveOptions& options, SolveResult& r) {
+    if (!options.nameCollapse || r.status != SolveStatus::Failed || !r.collapsed) return;
+    std::optional<std::vector<std::string>> found = explainCollapse(sketch, r.collapsed->curve, options);
+    if (!found) return;
+    r.conflicting = std::move(*found);
+    r.status = SolveStatus::Conflicting;
+    r.collapsed.reset();
+}
+
+// One planegcs solve of the system from its last initSolution (GCS::Success, GCS::Converged or GCS::Failed); the solution is not
+// applied.
+// planegcs (GCS.cpp, System::solve) checks the equations its diagnosis set aside as redundant after the subsystems are solved but
+// before the solution is applied, so it measures them at the start geometry of the solve, not at the solution. A partly redundant
+// sketch whose start does not meet the set-aside equation (catalogue case C06: a symmetry about a fixed axis and a midpoint on that axis
+// share one equation, and the start has the midpoint off the line through the two points) therefore comes back Converged although the
+// solution meets every constraint. A Converged is therefore solved once more from its own solution: initSolution keeps the diagnosis
+// (it only takes the current values as the new start), the subsystems are met already, and planegcs now measures the set-aside
+// equations at the solution. Success there is the answer; otherwise the values and the start are put back as they were and the first
+// code stands. A Converged of the drag's SQP (the real constraints not met) gets the same second try, which can only end in a
+// solution that meets them.
+int solveSystem(PlanegcsModel& m) {
+    const int code = m.sys.solve(true, GCS::DogLeg);
+    if (code != GCS::Converged) return code;
+    const std::vector<double> before = m.parameterValues();
+    m.sys.applySolution();
+    m.sys.initSolution(GCS::DogLeg);
+    if (m.sys.solve(true, GCS::DogLeg) == GCS::Success) return GCS::Success;
+    m.setParameterValues(before);
+    m.sys.initSolution(GCS::DogLeg);
+    return code;
 }
 
 // Bisections of a drag step that took a point on a spline or conic beyond an end of its curve: the drag stops where the point
@@ -1325,6 +1652,15 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
     // (GCS.cpp, the redundant solving in identifyConflictingRedundantConstraints). A partly redundant group (three fixed points of an
     // ellipse, a text with fixed anchor and direction) then fails that test whenever a target is out of reach, and planegcs names the
     // group as conflicting.
+    // So the diagnosis runs with every target on its point, as FreeCAD's Sketch::initMove starts its move parameters at the points:
+    // on a solved sketch the targets are then met already, the test of a redundant group succeeds, and planegcs sets the redundant
+    // row aside for the solves of the steps (it keeps that choice until the system changes). With the targets out of reach it found a
+    // conflict instead, set nothing aside, and the steps solved the full rank-deficient system: a partly redundant sketch (a symmetry
+    // and a midpoint on the axis, catalogue case C06) then did not move at all. The steps move the targets (aim below).
+    for (std::size_t i = 0; i < active.size(); ++i) {
+        const Point* p = sketch.point(active[i].point);
+        m.setDragTarget(i, p->x, p->y);
+    }
     m.sys.initSolution(GCS::DogLeg);
     m.diagnosis(r);
     checkCancelled(options);
@@ -1369,15 +1705,17 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
         };
         // One solve towards the targets at t from the state of the last initSolution: keeps the solution when there is one and
         // every point on a spline or conic stays within its curve (true), otherwise leaves the parameters at that state (false:
-        // beyond an end; nothing: no solution).
+        // beyond an end; nothing: no solution). The state is put back from a copy, not with undoSolution: a solve that solveSystem
+        // tried twice has its first solution as planegcs' start.
         const auto tryStep = [&](double t, bool init) -> std::optional<bool> {
             aim(t);
             if (init) m.sys.initSolution(GCS::DogLeg);
             checkCancelled(options);
-            if (m.sys.solve(true, GCS::DogLeg) != GCS::Success) return std::nullopt;
+            const std::vector<double> before = m.parameterValues();
+            if (solveSystem(m) != GCS::Success) return std::nullopt;
             m.sys.applySolution();
             if (!m.beyondEnd()) return true;
-            m.sys.undoSolution();
+            m.setParameterValues(before);
             return false;
         };
         r.status = SolveStatus::Solved;
@@ -1412,7 +1750,7 @@ void dragSteps(const Sketch& sketch, const SolveOptions& options, SolveResult& r
             if (outcome.steps == 0) {
                 aim(t);
                 m.sys.initSolution(GCS::DogLeg);
-                if (m.sys.solve(true, GCS::DogLeg) == GCS::Success) {
+                if (solveSystem(m) == GCS::Success) {
                     m.sys.applySolution();
                     rejectBeyondEnd(sketch, m, r);
                 }
@@ -1447,6 +1785,7 @@ SolveResult solveDrag(const Sketch& sketch, const SolveOptions& options) {
     checkCancelled(options);
     validate(sketch);
     validateDrag(sketch, options.drag);
+    limitGroups(sketch);
     SolveResult r;
     r.geometry = sketch;
     DragOutcome outcome;
@@ -1475,6 +1814,200 @@ SolveResult solveDrag(const Sketch& sketch, const SolveOptions& options) {
     return r;
 }
 
+// ------------------------------------------------------------------------------------------------ a start with turned lines
+
+// The smallest difference (rad) between the angle of a parallel or perpendicular at the input and its locked angle, or between the
+// direction of a line under a horizontal or vertical and its axis, for which the solve also tries a start with the line turned into place
+// (turnedStart). Below it the row moves the ends by so little that the length changes by less than about 5e-9 of it.
+constexpr double kTurnStartRadians = 1e-4;
+
+// a in (-pi, pi].
+double wrapAngle(double a) {
+    while (a > std::numbers::pi) a -= 2.0 * std::numbers::pi;
+    while (a <= -std::numbers::pi) a += 2.0 * std::numbers::pi;
+    return a;
+}
+
+// The direction of a fixed axis or an own line, or nothing.
+std::optional<std::array<double, 2>> directionOf(const Sketch& s, const std::string& id) {
+    if (const auto l = lineAt(s, id)) return std::array<double, 2>{(*l)[2], (*l)[3]};
+    return std::nullopt;
+}
+
+// A point that does not move by itself: fixed geometry, or a point a driving fix constraint holds.
+bool heldPoint(const Sketch& s, const std::string& id) {
+    if (const Point* p = s.point(id); p && p->fixed) return true;
+    return std::any_of(s.constraints.begin(), s.constraints.end(),
+                       [&](const Constraint& c) { return c.driving && c.type == ConstraintType::Fix && !c.refs.empty() && c.refs[0] == id; });
+}
+
+// An own line the start may turn: not fixed, not held by a fix constraint, not both ends held.
+const Line* turnableLine(const Sketch& s, const std::string& id) {
+    const Line* l = s.line(id);
+    if (!l || l->fixed || (heldPoint(s, l->p1) && heldPoint(s, l->p2))) return nullptr;
+    const bool fixedLine = std::any_of(s.constraints.begin(), s.constraints.end(),
+                                       [&](const Constraint& c) { return c.driving && c.type == ConstraintType::Fix && !c.refs.empty() && c.refs[0] == id; });
+    return fixedLine ? nullptr : l;
+}
+
+// How many driving constraints other than `except` name the line: a line named by fewer is more likely to be free to turn.
+std::size_t otherUses(const Sketch& s, const std::string& line, const std::string& except) {
+    return static_cast<std::size_t>(std::count_if(s.constraints.begin(), s.constraints.end(), [&](const Constraint& c) {
+        return c.driving && c.id != except && std::find(c.refs.begin(), c.refs.end(), line) != c.refs.end();
+    }));
+}
+
+// Turns the two ends of `l` in `out` by `turn` (rad) about (cx, cy); fixed points stay.
+void turnLine(Sketch& out, const Line& l, double cx, double cy, double turn) {
+    const double cs = std::cos(turn), sn = std::sin(turn);
+    for (Point& p : out.points) {
+        if (p.fixed || (p.id != l.p1 && p.id != l.p2)) continue;
+        const double dx = p.x - cx, dy = p.y - cy;
+        p.x = cx + cs * dx - sn * dy;
+        p.y = cy + sn * dx + cs * dy;
+    }
+}
+
+// Whether something besides the line `line` and the constraint `except` hangs on the point: it is held, a driving constraint names it,
+// or another curve uses it.
+bool anchoredPoint(const Sketch& s, const std::string& point, const std::string& line, const std::string& except) {
+    if (heldPoint(s, point)) return true;
+    for (const Constraint& c : s.constraints)
+        if (c.driving && c.id != except && std::find(c.refs.begin(), c.refs.end(), point) != c.refs.end()) return true;
+    for (const Line& l : s.lines)
+        if (l.id != line && (l.p1 == point || l.p2 == point)) return true;
+    for (const Arc& a : s.arcs)
+        if (a.center == point || a.start == point || a.end == point) return true;
+    for (const EllipseArc& e : s.ellipseArcs)
+        if (e.start == point || e.end == point) return true;
+    for (const Conic& k : s.conics)
+        if (k.start == point || k.end == point) return true;
+    for (const Spline& sp : s.splines)
+        if (std::find(sp.poles.begin(), sp.poles.end(), point) != sp.poles.end()) return true;
+    return false;
+}
+
+// Turns the line of a driving horizontal or vertical `c` in `out` along its axis, keeping its length; false when it holds already (within
+// kTurnStartRadians), has no length or cannot turn. It turns the short way, to the nearer of the two directions along the axis, about its
+// one held end, else about its one end other geometry or constraints hang on (the end a chain of lines goes on from), else about its
+// middle. A line lying exactly across the axis has no short way: its moving end (the second about the middle) then goes to +v for a
+// vertical and to +u for a horizontal, so the answer does not depend on rounding.
+bool turnAlongAxis(Sketch& out, const Constraint& c) {
+    const Line* l = turnableLine(out, c.refs[0]);
+    if (!l) return false;
+    const Point* a = out.point(l->p1);
+    const Point* b = out.point(l->p2);
+    const double dx = b->x - a->x, dy = b->y - a->y;
+    if (!(std::hypot(dx, dy) >= detail::kMinDirectionLength)) return false;
+    const bool vertical = c.type == ConstraintType::Vertical;
+    double turn = wrapAngle((vertical ? std::numbers::pi / 2.0 : 0.0) - std::atan2(dy, dx));
+    if (turn > std::numbers::pi / 2.0) turn -= std::numbers::pi;
+    else if (turn <= -std::numbers::pi / 2.0) turn += std::numbers::pi;
+    if (!(std::abs(turn) > kTurnStartRadians)) return false;
+
+    const bool heldA = heldPoint(out, l->p1), heldB = heldPoint(out, l->p2);
+    const bool anchoredA = anchoredPoint(out, l->p1, l->id, c.id), anchoredB = anchoredPoint(out, l->p2, l->id, c.id);
+    double cx = 0.5 * (a->x + b->x), cy = 0.5 * (a->y + b->y);
+    const Point* moving = b;
+    if ((heldA && !heldB) || (!heldA && !heldB && anchoredA && !anchoredB)) {
+        cx = a->x;
+        cy = a->y;
+    } else if ((heldB && !heldA) || (!heldA && !heldB && anchoredB && !anchoredA)) {
+        cx = b->x;
+        cy = b->y;
+        moving = a;
+    }
+    // Exactly across (a quarter turn either way, up to rounding): +pi/2 takes the moving end's offset (mx, my) to (-my, mx).
+    if (std::abs(std::abs(turn) - std::numbers::pi / 2.0) < 1e-9) {
+        const double mx = moving->x - cx, my = moving->y - cy;
+        const bool positive = vertical ? mx >= 0.0 : my <= 0.0;
+        turn = positive ? std::numbers::pi / 2.0 : -std::numbers::pi / 2.0;
+    }
+    turnLine(out, *l, cx, cy, turn);
+    return true;
+}
+
+// The input with every line of a driving horizontal or vertical turned along its axis (turnAlongAxis), then every line of a driving
+// parallel or perpendicular turned into the angle the constraint locks (lockedLineAngle), keeping their lengths; nothing when every such
+// constraint holds already (within kTurnStartRadians). Why: planegcs moves the ends of a line across such a row, so a line that has to
+// turn a long way changes its length (a perpendicular a quarter turn off grows it about one and a half times; a vertical on a line lying
+// horizontal pulls its two ends onto one point, as a horizontal on a vertical one does) and a nearly exact one barely changes; the user
+// turns a line, he does not stretch or shrink it. The axes come first because they are absolute: a parallel or perpendicular measured
+// before would be undone by them. Per parallel or perpendicular one line turns: the only one that can, else the one fewer other
+// constraints name (the second on a tie); about the end it shares with the other line (directly or through coincident constraints), else
+// about its one held end, else about its middle. Each constraint is measured on the start as the turns before left it, against the angle
+// the input locks. Other constraints may not hold at this start; the solve from it decides (solveOnce keeps it only when it keeps the
+// lengths better).
+std::optional<Sketch> turnedStart(const Sketch& s) {
+    Sketch out = s;
+    bool any = false;
+    for (const Constraint& c : s.constraints)
+        if (c.driving && (c.type == ConstraintType::Horizontal || c.type == ConstraintType::Vertical) && c.refs.size() == 1)
+            any = turnAlongAxis(out, c) || any;
+    detail::JoinedPoints joined(s);
+    for (const Constraint& c : s.constraints) {
+        if (!c.driving) continue;
+        const std::optional<double> target = detail::lockedLineAngle(s, c);
+        if (!target) continue;
+        const std::optional<std::array<double, 2>> u = directionOf(out, c.refs[0]), v = directionOf(out, c.refs[1]);
+        if (!u || !v) continue;
+        const double phi = std::atan2((*u)[0] * (*v)[1] - (*u)[1] * (*v)[0], (*u)[0] * (*v)[0] + (*u)[1] * (*v)[1]);
+        const double delta = wrapAngle(*target - phi);
+        if (!(std::abs(delta) > kTurnStartRadians)) continue;
+        const Line* first = turnableLine(out, c.refs[0]);
+        const Line* second = turnableLine(out, c.refs[1]);
+        if (!first && !second) continue;
+        const bool turnSecond = second && (!first || otherUses(out, c.refs[1], c.id) <= otherUses(out, c.refs[0], c.id));
+        const Line* l = turnSecond ? second : first;
+        // The angle runs from refs[0] to refs[1]: turning the second line adds to it, turning the first takes from it.
+        const double turn = turnSecond ? delta : -delta;
+        const Line* other = out.line(turnSecond ? c.refs[0] : c.refs[1]);
+        const Point* a = out.point(l->p1);
+        const Point* b = out.point(l->p2);
+        double cx = 0.5 * (a->x + b->x), cy = 0.5 * (a->y + b->y);
+        const auto shared = [&](const std::string& end) { return other && (joined.same(end, other->p1) || joined.same(end, other->p2)); };
+        const bool heldA = heldPoint(out, l->p1), heldB = heldPoint(out, l->p2);
+        if (shared(l->p1) || (!shared(l->p2) && heldA && !heldB)) {
+            cx = a->x;
+            cy = a->y;
+        } else if (shared(l->p2) || heldB) {
+            cx = b->x;
+            cy = b->y;
+        }
+        turnLine(out, *l, cx, cy, turn);
+        any = true;
+    }
+    return any ? std::optional<Sketch>(std::move(out)) : std::nullopt;
+}
+
+// How much the own lines of `solved` changed their lengths against `input` (mm, summed).
+double lengthChange(const Sketch& input, const Sketch& solved) {
+    const auto lengthOf = [](const Sketch& g, const Line& l) {
+        const Point* a = g.point(l.p1);
+        const Point* b = g.point(l.p2);
+        return std::hypot(b->x - a->x, b->y - a->y);
+    };
+    double sum = 0.0;
+    for (std::size_t i = 0; i < input.lines.size() && i < solved.lines.size(); ++i)
+        if (!input.lines[i].fixed) sum += std::abs(lengthOf(solved, solved.lines[i]) - lengthOf(input, input.lines[i]));
+    return sum;
+}
+
+// One solve of a model whose diagnosis found neither conflict nor redundancy, judged against `input` (the sketch as sent): Solved with the
+// solution in r.geometry, or refused as solve() refuses (status, reason, geometry as sent).
+void solveModel(const Sketch& input, PlanegcsModel& m, SolveResult& r, const SolveOptions& options) {
+    if (solveSystem(m) != GCS::Success) {
+        r.status = SolveStatus::Failed;
+        return;
+    }
+    checkCancelled(options);
+    m.sys.applySolution();
+    if (rejectBeyondEnd(input, m, r)) return;
+    m.readBack(r.geometry);
+    r.status = SolveStatus::Solved;
+    checkSolved(input, r);
+}
+
 // The solve without drag (see solve()). Throws SketchUnsupported before anything is solved.
 void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r) {
     const RelationPlan plan = planRelations(sketch);
@@ -1500,16 +2033,23 @@ void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r
                 r.status = SolveStatus::Conflicting;
             } else if (!r.redundant.empty()) {
                 r.status = SolveStatus::Redundant;
-            } else if (m.sys.solve(true, GCS::DogLeg) == GCS::Success) {
-                checkCancelled(options);
-                m.sys.applySolution();
-                if (!rejectBeyondEnd(sketch, m, r)) {
-                    m.readBack(r.geometry);
-                    r.status = SolveStatus::Solved;
-                    checkSolved(sketch, r);
-                }
             } else {
-                r.status = SolveStatus::Failed;
+                const SolveResult diagnosed = r;
+                solveModel(sketch, m, r, options);
+                // A horizontal, vertical, parallel or perpendicular that does not hold at the input: the solve from a start with its line
+                // turned into place (turnedStart) is kept when it is solved and changes the lengths of the lines less (a line that only has
+                // to turn keeps its length exactly); otherwise the solve from the input stands as it is.
+                if (const std::optional<Sketch> start = turnedStart(sketch)) {
+                    checkCancelled(options);
+                    PlanegcsModel t(*start, planRelations(*start));
+                    t.sys.initSolution(GCS::DogLeg);
+                    checkCancelled(options);
+                    SolveResult turned = diagnosed;
+                    solveModel(sketch, t, turned, options);
+                    if (turned.status == SolveStatus::Solved &&
+                        (r.status != SolveStatus::Solved || lengthChange(sketch, turned.geometry) < lengthChange(sketch, r.geometry) - 1e-9))
+                        r = std::move(turned);
+                }
             }
             // Not solved: the states belong to the given geometry, diagnosed above.
             if (r.status != SolveStatus::Solved && options.diagnose && options.freedom) m.freedom(r);
@@ -1526,13 +2066,13 @@ void solveOnce(const Sketch& sketch, const SolveOptions& options, SolveResult& r
     }
 }
 
-} // namespace
-
-SolveResult solve(const Sketch& sketch, const SolveOptions& options) {
+// The solve of a sketch as it is given, every copy with the solver (see solve()).
+SolveResult solveWhole(const Sketch& sketch, const SolveOptions& options) {
     if (!options.drag.empty()) return solveDrag(sketch, options);
     const auto t0 = Clock::now();
     checkCancelled(options);
     validate(sketch);
+    limitGroups(sketch);
     // Proposals that would add a conflict, a redundancy or a partial redundancy are left out first; the
     // sketch without them is the one solved and answered.
     std::optional<ProposalOutcome> proposals;
@@ -1547,12 +2087,156 @@ SolveResult solve(const Sketch& sketch, const SolveOptions& options) {
     }
     checkCancelled(options);
     explainIfAsked(target, options, r, true);
+    nameCollapseIfAsked(target, options, r);
     if (proposals) {
         r.dropped = std::move(proposals->dropped);
         r.proposalsCut = proposals->cut;
     }
     for (const Constraint& c : target.constraints)
         if (!c.driving) r.reference[c.id] = measure(r.geometry, c);
+    r.timeMs = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+    return r;
+}
+
+// ------------------------------------------------------------------------------------------------ copies placed after the solve
+
+// The point a drag on a detached copy point pulls instead: its source point, with the target moved back by the place's motion (the
+// inverse of the translation, or the turn back about the centre as it stands in the request). A copy is its source moved rigidly, so
+// pulling the copy towards a target is pulling the source towards the target moved back.
+struct CopySource {
+    const DetachedPlace* place = nullptr;
+    std::string source;
+};
+
+DragTarget sourceTarget(const Sketch& s, const CopySource& c, const DragTarget& d) {
+    const Pattern& p = s.patterns[c.place->pattern];
+    const PatternMotion motion = patternMotion(p, p.instances[c.place->instance]);
+    if (p.kind == PatternKind::Rectangular) return {c.source, d.x - motion.dx, d.y - motion.dy};
+    double cx = 0.0, cy = 0.0;
+    if (p.center != kOrigin) {
+        const Point* centre = s.point(p.center);
+        cx = centre->x;
+        cy = centre->y;
+    }
+    const double cs = std::cos(-motion.angle), sn = std::sin(-motion.angle);
+    const double dx = d.x - cx, dy = d.y - cy;
+    return {c.source, cx + cs * dx - sn * dy, cy + sn * dx + cs * dy};
+}
+
+// The result of the reduced sketch (DetachedCopies::reduced) as the result of the whole sketch: the solved values written into the whole
+// sketch's lists (without the proposals the solve dropped), the copies placed from their sources when solved (otherwise as sent, like
+// everything else), and the freedom of every copy point, radius and hidden curve parameter from its source (or the pattern's centre).
+void mergeDetached(const Sketch& sketch, const DetachedCopies& d, SolveResult& r) {
+    Sketch out = sketch;
+    if (!r.dropped.empty()) {
+        const std::set<std::string> dropped(r.dropped.begin(), r.dropped.end());
+        out.constraints.erase(std::remove_if(out.constraints.begin(), out.constraints.end(), [&](const Constraint& c) { return dropped.count(c.id) > 0; }),
+                              out.constraints.end());
+    }
+    {
+        std::map<std::string, const Point*> solvedPoints;
+        for (const Point& p : r.geometry.points) solvedPoints.emplace(p.id, &p);
+        for (Point& p : out.points)
+            if (const auto it = solvedPoints.find(p.id); it != solvedPoints.end()) {
+                p.x = it->second->x;
+                p.y = it->second->y;
+            }
+        std::map<std::string, double> radii;
+        for (const Circle& c : r.geometry.circles) radii.emplace(c.id, c.radius);
+        for (const Arc& a : r.geometry.arcs) radii.emplace(a.id, a.radius);
+        for (Circle& c : out.circles)
+            if (const auto it = radii.find(c.id); it != radii.end()) c.radius = it->second;
+        for (Arc& a : out.arcs)
+            if (const auto it = radii.find(a.id); it != radii.end()) a.radius = it->second;
+    }
+    if (r.status == SolveStatus::Solved) placeCopies(d, out);
+    if (r.diagnosed) {
+        for (const DetachedPlace& place : d.places) {
+            const Pattern& p = sketch.patterns[place.pattern];
+            const bool centreFree = p.kind == PatternKind::Circular && r.freePoints.count(p.center) > 0;
+            for (const auto& [a, b] : place.pairs.points)
+                if (centreFree || r.freePoints.count(a)) r.freePoints.insert(b);
+            for (const auto& [a, b] : place.pairs.rounds)
+                if (r.freeRadii.count(a)) r.freeRadii.insert(b);
+            for (const auto& [a, b] : place.pairs.curves)
+                if (r.freeCurves.count(a)) r.freeCurves.insert(b);
+        }
+    }
+    r.geometry = std::move(out);
+}
+
+} // namespace
+
+SolveResult solve(const Sketch& sketch, const SolveOptions& options) {
+    if (sketch.patterns.empty()) return solveWhole(sketch, options);
+    const auto t0 = Clock::now();
+    checkCancelled(options);
+    // The limits and the format of the whole sketch, before anything is taken out of it.
+    validate(sketch);
+    if (!options.drag.empty()) validateDrag(sketch, options.drag);
+    std::optional<DetachedCopies> d = detachCopies(sketch);
+    if (!d) return solveWhole(sketch, options);
+    SolveOptions inner = options;
+    if (!options.drag.empty()) {
+        // A dragged copy point pulls its source point instead (sourceTarget). When that source point is dragged itself, or two dragged
+        // copy points share one source point, the place of each such copy stays with the solver, which then ties the copy to its source
+        // as before (detached once more with those points pinned).
+        const auto plan = [&](const DetachedCopies& dc, std::set<std::string>& clash) {
+            std::map<std::string, CopySource> copies;
+            for (const DetachedPlace& place : dc.places)
+                for (const auto& [a, b] : place.pairs.points) copies.emplace(b, CopySource{&place, a});
+            std::map<std::string, std::string> pullers;  // source point -> the dragged point that pulls it
+            for (const DragTarget& t : options.drag) pullers.emplace(t.point, t.point);
+            std::vector<DragTarget> mapped;
+            for (const DragTarget& t : options.drag) {
+                const auto it = copies.find(t.point);
+                if (it == copies.end()) {
+                    mapped.push_back(t);
+                    continue;
+                }
+                const auto [p, added] = pullers.emplace(it->second.source, t.point);
+                if (!added && p->second != t.point) clash.insert(t.point);
+                mapped.push_back(sourceTarget(sketch, it->second, t));
+            }
+            return mapped;
+        };
+        std::set<std::string> clash;
+        inner.drag = plan(*d, clash);
+        if (!clash.empty()) {
+            d = detachCopies(sketch, clash);
+            if (!d) return solveWhole(sketch, options);
+            std::set<std::string> again;
+            inner.drag = plan(*d, again);
+            if (!again.empty()) return solveWhole(sketch, options);
+        }
+    }
+    SolveResult r = solveWhole(d->reduced, inner);
+    mergeDetached(sketch, *d, r);
+    if (r.status == SolveStatus::Solved) {
+        // The placed copies: within the model extent like every solved point, and meeting their pattern (a check of the placing itself).
+        if (std::optional<ExtentOverrun> o = overrun(r.geometry)) {
+            r.status = SolveStatus::Failed;
+            r.extent = std::move(o);
+            r.geometry = sketch;
+            if (r.drag) {
+                r.drag->complete = false;
+                r.drag->steps = 0;
+            }
+        }
+    }
+    if (r.drag) {
+        // The outcome per point of the request, the dragged copies by their own ids.
+        r.drag->points.clear();
+        for (const DragTarget& t : options.drag) {
+            const Point* before = sketch.point(t.point);
+            const Point* after = r.geometry.point(t.point);
+            DragPointOutcome o;
+            o.point = t.point;
+            o.error = std::hypot(t.x - after->x, t.y - after->y);
+            o.moved = std::hypot(after->x - before->x, after->y - before->y) > 1e-9;
+            r.drag->points.push_back(std::move(o));
+        }
+    }
     r.timeMs = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
     return r;
 }

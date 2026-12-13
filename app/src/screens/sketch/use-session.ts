@@ -15,6 +15,7 @@ const idle: SessionState = {
   dragBlocked: false,
   cursor: null,
   toolOptions: [],
+  explained: [],
 };
 
 export function useSessionState(session: SketchSession | null): SessionState {

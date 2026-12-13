@@ -1,7 +1,8 @@
 // The two presets of the key map (Konzept E141): fixed tables from our own command ids to a chord. A preset is never worked out from the menus or from
 // rules (a fixed rule of the key map, Konzept E141); a new key in a preset is one line here.
 //
-// "standard" holds exactly the keys the program had before the key map existed, so nothing changes for anyone who never opens the page.
+// "standard" holds the keys the program had before the key map existed (E, S, L, R, C, D and the selection keys) and the sketch-tool letters of
+// Konzept E147 (A, P, B, T, O, M, F, J, only in an open sketch).
 //
 // "fusion" ("Fusion-ähnlich") adds single keys for commands that Autodesk Fusion users know by these letters, only for commands the program really has,
 // under our own command names. Which keys Fusion uses by default is NOT verified from a source: the list follows the roadmap item (E, H, Q, F, M,
@@ -18,6 +19,15 @@ const STANDARD: KeyPreset = {
   "sketch:rectangle": "R",
   "sketch:circle": "C",
   "sketch:dimension": "D",
+  // Sketch tools added in roadmap 2.1 (Konzept E147): one plain letter each, only while a sketch is open (scope "sketch", so they never meet a 3D key).
+  "sketch:arc3p": "A",
+  "sketch:polygonInner": "P",
+  "sketch:splineFit": "B",
+  "sketch:trim": "T",
+  "sketch:offset": "O",
+  "sketch:mirror": "M",
+  "sketch:fillet": "F",
+  "sketch:project": "J",
   "select:nextTool": "W",
   "select:filters": "Shift+F",
   "select:through": "Shift+X",
@@ -33,8 +43,6 @@ const FUSION: KeyPreset = {
   "body:fillet": "F",
   "body:move": "M",
   "body:measure": "I",
-  "sketch:trim": "T",
-  "sketch:offset": "O",
 };
 
 export const PRESETS: Readonly<Record<KeyPresetId, KeyPreset>> = { standard: STANDARD, fusion: FUSION };

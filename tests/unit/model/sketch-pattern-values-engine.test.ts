@@ -1,5 +1,6 @@
-// The count of copied values (model/pattern-values.ts) against the real native engine: a pattern of the most places the application counts is
-// solved, and the same pattern one place larger is refused by the engine with the same numbers (what a place copies, the most places that fit).
+// The count of copied values (model/pattern-values.ts) against the real native engine. With maxPatternCopiedValues at 25000 the most places of
+// a pattern (maxPatternInstances, 500) bind first for every source: a pattern of 500 places is solved (its copies are placed after the
+// solve, so it takes about as long as the source alone), and one place more is refused by the application and by the engine alike.
 // Skipped, with the reason in the name, when the engine build is missing (tests/unit/engine/helpers/builds.ts).
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { EngineCommandError } from "../../../app/src/engine/errors.ts";
@@ -7,7 +8,8 @@ import { SketchEditorImpl } from "../../../app/src/model/sketch-editor.ts";
 import { checkedSources, rectangularInstances, copySources } from "../../../app/src/model/sketch-relations.ts";
 import { shapeModule } from "../../../app/src/model/sketch-shape-registry.ts";
 import type { ShapeModule } from "../../../app/src/model/sketch-shape.ts";
-import { patternRoom } from "../../../app/src/model/pattern-values.ts";
+import { MAX_PATTERN_INSTANCES } from "../../../app/src/engine/generated/protocol.ts";
+import { copiedValues, MAX_PATTERN_COPIED_VALUES, patternRoom } from "../../../app/src/model/pattern-values.ts";
 import { describeUnless, nativeReleaseExe, skipUnlessNativeRelease } from "../engine/helpers/builds.ts";
 import { startEngine, type TestEngine } from "../engine/helpers/harness.ts";
 import { mm, openWith } from "./copy-fixture.ts";
@@ -59,38 +61,35 @@ describeUnless(skipUnlessNativeRelease, "the count of copied values against the 
   }
 
   const cases = ["point", "rectangle", "circle", "arc", "ellipse", "spline", "mixed"] as const;
-  it.each(cases)("%s: the most places the application counts are solved, one more is refused by the engine with the same numbers", async (name) => {
+  it.each(cases)("%s: the most places of a pattern are solved, one more is refused by the application and by the engine", async (name) => {
     const all = await shapes();
     const sources = name === "mixed" ? [...all.circle, ...all.arc, ...all.point] : all[name];
     const room = patternRoom(all.s.now(), sources);
-    // The application refuses the place after the last one that fits, with the numbers of the engine.
-    expect(await all.s.editor.addShape("pattern", { kind: "rectangular", sources, count1: room.maxPlaces + 1, spacing1: mm(5) })).toMatchObject({
-      ok: false,
-      reason: "invalid",
-      code: "patternValues",
-      params: { places: room.maxPlaces, perPlace: room.perPlace, max: 800 },
-    });
-    // The same pattern with one place more, made without the application's check: the engine refuses it, naming the same numbers.
+    expect(room.maxPlaces).toBe(MAX_PATTERN_INSTANCES);
+    expect(room.perPlace * (MAX_PATTERN_INSTANCES - 1)).toBeLessThan(MAX_PATTERN_COPIED_VALUES);
+    // The application refuses the place after the last one.
+    expect(await all.s.editor.addShape("pattern", { kind: "rectangular", sources, count1: room.maxPlaces + 1, spacing1: mm(5) })).toMatchObject({ ok: false, reason: "invalid" });
+    // The same pattern made without the application's check: the engine refuses it as too many places.
     const bypass = await SketchEditorImpl.open({ link: realLink(engine), store: all.s.store, shapes: (id) => (id === "pattern" ? uncheckedPattern : shapeModule(id)) }, "f1", () => undefined);
     const refused = await bypass.addShape("pattern", { kind: "rectangular", sources, count1: room.maxPlaces + 1, spacing1: mm(5) });
     expect(refused).toMatchObject({ ok: false, reason: "engine", error: expect.any(EngineCommandError) });
-    expect((refused as unknown as { error: EngineCommandError }).error.limit).toMatchObject({ what: "patternValues", perPlace: room.perPlace, maxPlaces: room.maxPlaces });
+    expect((refused as unknown as { error: EngineCommandError }).error.limit).toMatchObject({ what: "patternInstances", actual: room.maxPlaces + 1 });
     await bypass.finish();
-    // The last place that fits is taken by the engine.
+    // The last place is taken by the engine, every copy placed.
     expect(await all.s.editor.addShape("pattern", { kind: "rectangular", sources, count1: room.maxPlaces, spacing1: mm(5) })).toEqual({ ok: true });
-  }, 60_000);
+    const pattern = all.s.now().patterns![0]!;
+    expect(pattern.instances).toHaveLength(MAX_PATTERN_INSTANCES - 1);
+    expect(copiedValues(all.s.now())).toBe(room.perPlace * (MAX_PATTERN_INSTANCES - 1));
+  }, 120_000);
 
-  it("two patterns of one sketch share the room: the second has what the first leaves", async () => {
+  it("two patterns of one sketch share the room: the second has what the first leaves, here still the most places", async () => {
     const all = await shapes();
-    const first = patternRoom(all.s.now(), all.point);
     expect(await all.s.editor.addShape("pattern", { kind: "rectangular", sources: all.point, count1: 301, spacing1: mm(5) })).toEqual({ ok: true });
     const second = patternRoom(all.s.now(), all.circle);
-    expect(first.maxPlaces).toBe(401);
-    // 600 values are used: the circle copies 3 a place, 1 + 200 / 3 = 67 places fit.
-    expect(second).toEqual({ perPlace: 3, maxPlaces: 67 });
+    expect(second).toEqual({ perPlace: 3, maxPlaces: Math.min(MAX_PATTERN_INSTANCES, 1 + Math.floor((MAX_PATTERN_COPIED_VALUES - 600) / 3)) });
     expect(await all.s.editor.addShape("pattern", { kind: "rectangular", sources: all.circle, count1: 67, spacing1: mm(5) })).toEqual({ ok: true });
-    expect(await all.s.editor.addShape("pattern", { kind: "rectangular", sources: all.rectangle, count1: 2, spacing1: mm(5) })).toMatchObject({ ok: false, code: "patternNoRoom" });
-  });
+    expect(await all.s.editor.addShape("pattern", { kind: "rectangular", sources: all.rectangle, count1: 2, spacing1: mm(5) })).toEqual({ ok: true });
+  }, 60_000);
 
   it("sent and received nothing the protocol schema refuses", () => {
     expect(engine.schemaErrors).toEqual([]);

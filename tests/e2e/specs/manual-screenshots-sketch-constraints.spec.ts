@@ -314,9 +314,17 @@ test.describe("manual figures: constraints of the sketch", () => {
           await badge(page, box, 2, "l");
           await frame(page, box, 3);
           const column = (await page.getByTestId("sketch-column-scroll").boundingBox())!;
-          // The column is scrolled by the box: the top of the palette is cut off, so the picture starts a little above the heading of the display switches (the first whole block).
-          const display = (await page.getByTestId("show-constraints").boundingBox())!;
-          const shown: Rect = { x: column.x, y: display.y - 44, width: column.width, height: column.y + column.height - (display.y - 44) };
+          // The column is scrolled by the box: the top of the palette is cut off (the display has six rows now), so the picture starts a little above the first
+          // checkbox of the display that is wholly in view; above it the next one would be cut in half.
+          let top = column.y;
+          for (const id of ["show-constraints", "show-dimensions", "show-profile", "show-points", "show-helpers", "show-projected"]) {
+            const row = (await page.getByTestId(id).locator("xpath=..").boundingBox())!; // the whole row (its label), not only the 18 px box
+            if (row.y >= column.y + 2) {
+              top = row.y - 6;
+              break;
+            }
+          }
+          const shown: Rect = { x: column.x, y: top, width: column.width, height: column.y + column.height - top };
           const left = await sketchAt(page, -50, 2);
           // Up to v = 38 mm: the lock of the top point and its number badge lie above the top of the ellipse (v = 26 mm).
           const right = await sketchAt(page, 8, 38);

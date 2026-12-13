@@ -122,11 +122,12 @@ export const INVALID_CODES = {
   polygonChain: [],
   polygonCircle: [],
   // Projections (model/sketch-projections.ts): a body made at or after the sketch, a pick that brings nothing new, an element
-  // that came from no projection (the face's own edges), a rational spline that has no own form.
+  // that came from no projection (the face's own edges) to unlink or to remove, a rational spline that has no own form.
   projectLate: [],
   projectMesh: [],
   projectNothing: [],
   unlinkNotLinked: [],
+  removeNotProjected: [],
   unlinkRational: [],
 } as const satisfies Record<string, readonly string[]>;
 

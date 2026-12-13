@@ -146,8 +146,10 @@ TEST_CASE("solver cancel: every phase boundary is a cancel point, and a solve th
     CHECK(checked.status == sketch::SolveStatus::Solved);
     CHECK(checked.dof == plain.dof);
     CHECK(samePoints(checked.geometry, plain.geometry));
-    // Entry, after the validation, after building, after the diagnosis, after solving, after the second build, at the end.
-    CHECK(points == 7);
+    // Entry, after the validation, after building, after the diagnosis, after solving; then, because the lines start off their axes,
+    // the solve from the turned start (turnedStart): before building it, after its initialisation, after solving it; after the second
+    // build, at the end.
+    CHECK(points == 10);
 
     // A cancel at any of them ends the solve with the error and no result; nothing of planegcs is left half-done (the next
     // solve gives the same bits).
@@ -162,7 +164,7 @@ TEST_CASE("solver cancel: every phase boundary is a cancel point, and a solve th
     // Without the diagnosis the second system is never built: fewer cancel points.
     sketch::SolveOptions quick;
     quick.diagnose = false;
-    CHECK(solveCancelledAt(s, quick, 0, &cancelled) == 6);
+    CHECK(solveCancelledAt(s, quick, 0, &cancelled) == 9);
 }
 
 TEST_CASE("solver cancel: a drag is checked before every step") {

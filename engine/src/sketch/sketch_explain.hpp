@@ -45,6 +45,17 @@ inline constexpr double kProposalsBudgetMs = 2000.0;
 std::optional<std::vector<std::string>> explainDependency(const Sketch& sketch, const std::string& explain, SolveStatus status,
                                                           const SolveOptions& options, bool bySolving = false);
 
+// The smallest set of driving constraints and dimensions of `sketch` whose solution collapses a curve (SolveResult::collapsed: horizontal
+// and vertical on one line), for a solve that had no constraint to explain (a rebuild, an edit without explain; SolveOptions::nameCollapse).
+// `curve` is the curve the solve of the whole sketch collapsed; candidates are the driving constraints of its connected group (as for
+// explainDependency). Each subset is solved as solve() solves it and collapses when it is refused (Conflicting or Failed); a subset that
+// shrank a line only because of its start (a vertical on a line lying exactly horizontal) does not (solved once more with the line turned,
+// as explainDependency does). A deletion search with halving over the candidates, within kExplainBudgetMs.
+// Returns the set in sketch order when it has two or more constraints; nothing when the time ran out, the candidates do not collapse
+// anything on their own, or a single constraint is enough (it contradicts the shape of the curve, not another constraint: a coincidence
+// of both ends of one line). Polls options.cancelled between the trials (EngineError "cancelled").
+std::optional<std::vector<std::string>> explainCollapse(const Sketch& sketch, const std::string& curve, const SolveOptions& options);
+
 // What checkProposals kept and left out.
 struct ProposalOutcome {
     Sketch kept;                       // `sketch` without the dropped proposals; solve() solves this one

@@ -796,39 +796,39 @@ TEST_CASE("sketch format: curve ids are unique in the whole document") {
     CHECK(contains(r["message"].get<std::string>(), "document.timeline[0].sketch.arcs uses the id \"f1\", which is already used elsewhere in the document."));
 }
 
-TEST_CASE("sketch format: the patterns of a sketch copy at most 800 values into the solver; the refusal says how many places fit") {
-    // Rows of point copies of the points a and b, every copy a point of its own.
-    const auto pointRow = [](Json& s, const std::string& id, const std::string& source, double y, int places) {
-        Json instances = Json::array();
-        for (int i = 1; i < places; ++i) {
-            const std::string copy = id + "p" + std::to_string(i);
-            s["points"].push_back(point(copy, 10.0 * i, y));
-            instances.push_back({{"index", {i, 0}}, {"copies", {copy}}});
+TEST_CASE("sketch format: pattern equations count like constraints; a pattern of 500 places of a rectangle is read") {
+    // Every point a pattern copies gives 2 equations per place, counted with the constraints (maxSketchConstraints). Copied values
+    // (maxPatternCopiedValues, checked by the solver, sketch_relations_test.cpp) are at most 1.5 times those equations (a circle copies
+    // 3 values with 2 equations), so with the limit at 25000 the count of equations binds first.
+    const auto pointRows = [](int copies) {
+        Json pts = Json::array({point("a", 0, 0)});
+        Json s;
+        Json patterns = Json::array();
+        int left = copies, row = 0;
+        while (left > 0) {
+            const int places = std::min(500, left + 1);
+            const std::string id = "m" + std::to_string(row);
+            Json instances = Json::array();
+            for (int i = 1; i < places; ++i) {
+                const std::string copy = id + "p" + std::to_string(i);
+                pts.push_back(point(copy, 10.0 * i, 10.0 * (row + 1)));
+                instances.push_back({{"index", {i, 0}}, {"copies", {copy}}});
+            }
+            patterns.push_back({{"id", id}, {"kind", "rectangular"}, {"sources", {"a"}}, {"count1", places}, {"direction1", deg(0)},
+                                {"spacing1", mm(10)}, {"instances", instances}});
+            left -= places - 1;
+            ++row;
         }
-        s["patterns"].push_back({{"id", id}, {"kind", "rectangular"}, {"sources", {source}}, {"count1", places}, {"direction1", deg(0)},
-                                 {"spacing1", mm(10)}, {"instances", instances}});
-    };
-    const auto twoRows = [&](int second) {
-        Json s = plain(Json::array({point("a", 0, 0), point("b", 0, 10)}));
-        s["patterns"] = Json::array();
-        pointRow(s, "m1", "a", 0, 301);
-        pointRow(s, "m2", "b", 10, second);
+        s = plain(pts);
+        s["patterns"] = patterns;
         return s;
     };
-    // 300 + 100 copies of a point: 800 values, exactly the limit; one copy more is 802.
-    CHECK_NOTHROW(model::toSketch(data(twoRows(101)), "sketch"));
-    CHECK(refusal(twoRows(102)).limit()->actual == 802.0);
-    // 300 + 199 copies: 998 values. The second pattern is named; next to the first it may have 1 + (800 - 600) / 2 places.
-    const EngineError e = refusal(twoRows(200));
-    CHECK(e.code() == protocol::err::kLimitExceeded);
+    CHECK_NOTHROW(model::toSketch(data(pointRows(4990)), "sketch"));  // 9980 equations
+    const EngineError e = refusal(pointRows(5001));
     REQUIRE(e.limit());
-    CHECK(e.limit()->what == "patternValues");
-    CHECK(e.limit()->actual == 998.0);
-    CHECK(e.limit()->allowed == static_cast<double>(protocol::kMaxPatternCopiedValues));
-    CHECK(e.limit()->pattern == std::optional<std::string>("m2"));
-    CHECK(e.limit()->perPlace == std::optional<std::int64_t>(2));
-    CHECK(e.limit()->maxPlaces == std::optional<std::int64_t>(101));
-    CHECK(contains(e.what(), "sketch.patterns: The patterns of the sketch copy 998 values into the solver"));
+    CHECK(e.limit()->what == "sketchConstraints");
+    CHECK(e.limit()->actual == 10002.0);
+    CHECK(protocol::kMaxPatternCopiedValues >= 3 * protocol::kMaxSketchConstraints / 2);
 }
 
 // ------------------------------------------------------------------------------------------------ modify tools

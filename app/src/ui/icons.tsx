@@ -228,3 +228,44 @@ export const IconCopyPlus = outline(
 );
 export const IconArrowRight = outline(<path d="M5 12h14m-6 6l6-6m-6-6l6 6" />, 2);
 export const IconArrowDown = outline(<path d="M12 5v14m6-6l-6 6m-6-6l6 6" />, 2);
+
+// Tabler Icons (MIT), 24 px grid: the parameter dialog's import and export of a CSV file and its "Berechnen" button.
+export const IconFileImport = outline(
+  <>
+    <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+    <path d="M5 13V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2h-5.5M2 19h7m-3-3l3 3l-3 3" />
+  </>,
+  1.8,
+);
+export const IconFileExport = outline(
+  <>
+    <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+    <path d="M11.5 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v5m-5 6h7m-3-3l3 3l-3 3" />
+  </>,
+  1.8,
+);
+export const IconCalculator = outline(
+  <>
+    <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+    <path d="M8 8a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z" />
+    <path d="M8 14v.01M12 14v.01M16 14v.01M8 17v.01M12 17v.01M16 17v.01" />
+  </>,
+  1.8,
+);
+
+// Own drawings in the same outline style: the entries of the panel "Wird benutzt von" in the parameter dialog (a dimension, a step, a jump to another row).
+export const IconDimension = outline(
+  <>
+    <path d="M4 6v12M20 6v12M4 12h16" />
+    <path d="M8 9l-4 3l4 3M16 9l4 3l-4 3" />
+  </>,
+  1.8,
+);
+export const IconStepBox = outline(
+  <>
+    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+    <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+  </>,
+  1.8,
+);
+export const IconCornerDownRight = outline(<path d="M6 6v6a3 3 0 0 0 3 3h10l-4-4m0 8l4-4" />, 2);

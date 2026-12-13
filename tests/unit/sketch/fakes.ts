@@ -11,9 +11,10 @@ import type { ShapeId, ShapeInputs } from "../../../app/src/model/sketch-shape.t
 import { measureDimension } from "../../../app/src/screens/sketch/measure.ts";
 import { liveDimensionGraphic } from "../../../app/src/viewport/sketch/dimensions.ts";
 import type { SketchProjector } from "../../../app/src/viewport/sketch/frame.ts";
+import { snapCorner } from "../../../app/src/viewport/sketch/corners.ts";
 import { snapFractions } from "../../../app/src/viewport/sketch/fractions.ts";
 import { buildScene } from "../../../app/src/viewport/sketch/scene.ts";
-import type { FractionSnap, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "../../../app/src/viewport/sketch/types.ts";
+import type { CornerSnap, FractionSnap, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "../../../app/src/viewport/sketch/types.ts";
 
 export interface Call {
   name: string;
@@ -94,7 +95,7 @@ export class FakeEditor implements SketchEditor {
   private record(name: string, args: unknown[]): EditOutcome | undefined {
     this.calls.push({ name, args });
     const refused = this.refuse(name, args);
-    if (!refused && name !== "moveLabel") this.step();
+    if (!refused) this.step();
     return refused;
   }
 
@@ -225,6 +226,12 @@ export class FakeEditor implements SketchEditor {
   }
   cancelPreview(): void {
     this.calls.push({ name: "cancelPreview", args: [] });
+    if (this.labelBase.size > 0) {
+      const base = this.labelBase;
+      this.labelBase = new Map();
+      this.view = { ...this.view, dimensions: this.view.dimensions.map((d) => (base.has(d.id) ? { ...d, label: base.get(d.id)! } : d)) };
+      for (const l of [...this.listeners]) l();
+    }
   }
   setDimension(id: string, value: Quantity): Promise<EditOutcome> {
     const refused = this.record("setDimension", [id, value]);
@@ -234,8 +241,23 @@ export class FakeEditor implements SketchEditor {
     const refused = this.record("setDriving", [id, driving]);
     return Promise.resolve(refused ?? { ok: true });
   }
+  /** The labels the committed sketch has, while previewLabel shows others (cancelPreview puts them back). */
+  private labelBase = new Map<string, Vec2>();
+  previewLabel(id: string, label: Vec2): void {
+    this.calls.push({ name: "previewLabel", args: [id, label] });
+    const shown = this.view.dimensions.find((d) => d.id === id);
+    if (!shown) return;
+    if (!this.labelBase.has(id)) this.labelBase.set(id, shown.label);
+    this.view = { ...this.view, dimensions: this.view.dimensions.map((d) => (d.id === id ? { ...d, label } : d)) };
+    for (const l of [...this.listeners]) l();
+  }
   moveLabel(id: string, label: Vec2): Promise<EditOutcome> {
     const refused = this.record("moveLabel", [id, label]);
+    if (!refused) {
+      this.labelBase.delete(id);
+      this.view = { ...this.view, dimensions: this.view.dimensions.map((d) => (d.id === id ? { ...d, label } : d)) };
+      for (const l of [...this.listeners]) l();
+    }
     return Promise.resolve(refused ?? { ok: true });
   }
   remove(ids: string[]): Promise<EditOutcome> {
@@ -367,7 +389,7 @@ export class FakeLayer implements SketchLayer {
     }
     return null;
   }
-  snapFractions(x: number, y: number): FractionSnap | null {
+  private snapContext(): { scene: ReturnType<typeof buildScene>; projector: SketchProjector } {
     // The frame is never read by the snap points.
     const projector: SketchProjector = {
       frame: {} as SketchProjector["frame"],
@@ -376,7 +398,13 @@ export class FakeLayer implements SketchLayer {
       pxPerMm: PX_PER_MM,
       mmPerPx: 1 / PX_PER_MM,
     };
-    return snapFractions({ scene: buildScene(this.editor.view), projector }, x, y);
+    return { scene: buildScene(this.editor.view), projector };
+  }
+  snapFractions(x: number, y: number): FractionSnap | null {
+    return snapFractions(this.snapContext(), x, y);
+  }
+  snapCorner(x: number, y: number): CornerSnap | null {
+    return snapCorner(this.snapContext(), x, y);
   }
   toSketch(x: number, y: number): { u: number; v: number } | null {
     return { u: x / PX_PER_MM, v: -y / PX_PER_MM };

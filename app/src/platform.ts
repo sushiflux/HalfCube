@@ -1,6 +1,7 @@
 // The bridge between the UI and the desktop program: the preload script of the Electron window exposes it as window.desktopBridge.
 import type { EngineBridge } from "./engine/bridge.ts";
 import type { ExportBridge } from "./files/export-types.ts";
+import type { TableFileBridge } from "./files/table-file-types.ts";
 import type { FilesBridge } from "./files/types.ts";
 import type { SettingsBridge } from "./prefs/settings-bridge.ts";
 import type { PanelWindowsBridge } from "./screens/main/panels/panel-window-bridge.ts";
@@ -31,6 +32,8 @@ export interface DesktopBridge extends EngineBridge {
   files: FilesBridge;
   /** Writing an export file (the bill of materials as CSV, later the geometry formats); see app/src/files/export-types.ts. The page never names a path. */
   exporter: ExportBridge;
+  /** Saving and reading a table file (the parameter table as CSV); see app/src/files/table-file-types.ts. The page never names a path. */
+  tables: TableFileBridge;
   /** The program settings in the settings file the main process owns; see app/src/prefs/settings-bridge.ts. The page never names a path. */
   settings: SettingsBridge;
   /** Panels in their own windows: where the main process placed them and when the user closed one; see screens/main/panels/panel-window-bridge.ts. */

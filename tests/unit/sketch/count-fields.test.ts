@@ -12,11 +12,32 @@ import { PatternCircTool } from "../../../app/src/screens/sketch/draw/patternCir
 import { PatternRectTool } from "../../../app/src/screens/sketch/draw/patternRect.ts";
 import { FakeEditor, FakeLayer, px } from "./fakes.ts";
 import { setup as relationSetup, shapeCalls } from "./relation-fixture.ts";
+import { MAX_PATTERN_COPIED_VALUES, MAX_PATTERN_INSTANCES } from "../../../app/src/engine/generated/protocol.ts";
+import type { SketchPattern } from "../../../app/src/document/types.ts";
 
 const t = (language: Language) => (key: MessageKey, params?: Record<string, string | number>) => formatMessage(lookup(catalogues[language], key), params);
 
 const SIDES: CountRule = { min: 3, max: 100, word: "sides" };
 const PLACES: CountRule = { min: 2, max: 500, word: "places" };
+
+/**
+ * Patterns of the line l9 (4 values a place) that leave `leave` of the copied values of the sketch (MAX_PATTERN_COPIED_VALUES), so the room
+ * of a new pattern is what the test asks for: full rows of the most places, then one shorter row.
+ */
+function leaveRoom(editor: { view: { patterns?: SketchPattern[] } }, leave: number): void {
+  let fill = MAX_PATTERN_COPIED_VALUES - leave;
+  if (fill < 0 || fill % 4 !== 0) throw new Error(`cannot leave ${leave} values with rows of a line`);
+  const patterns: SketchPattern[] = [];
+  while (fill > 0) {
+    const copies = Math.min(MAX_PATTERN_INSTANCES - 1, fill / 4);
+    patterns.push({
+      id: `fill${patterns.length}`, kind: "rectangular", sources: ["l9"], count1: copies + 1, direction1: { value: 0, unit: "deg" }, spacing1: { value: 1, unit: "mm" },
+      instances: Array.from({ length: copies }, (_, i) => ({ index: [i + 1, 0], copies: [] })),
+    });
+    fill -= 4 * copies;
+  }
+  editor.view.patterns = patterns;
+}
 
 function failure(text: string, rule: CountRule) {
   const read = parseCount(text, rule);
@@ -158,20 +179,18 @@ describe("the pattern fields stay on the screen while a value is wrong", () => {
     expect(field(session, "count")!.error).toBeNull();
   });
 
-  it("says there is no room, not \"at most 1 places\", when the other patterns of the sketch use all the solver takes", () => {
+  it("says there is no room, not \"at most 1 places\", when the other patterns of the sketch use all the copied values it takes", () => {
     const { ctx, editor } = relationSetup(["l1"]);
-    // l9 (a line, 4 values a place) patterned 201 times: 200 copies of 4 values are the 800 the sketch takes.
-    editor.view.patterns = [
-      { id: "m1", kind: "rectangular", sources: ["l9"], count1: 201, direction1: { value: 0, unit: "deg" }, spacing1: { value: 1, unit: "mm" }, instances: Array.from({ length: 200 }, (_, i) => ({ index: [i + 1, 0], copies: [] })) },
-    ];
+    // l9 (a line, 4 values a place) patterned until its copies are all the sketch takes.
+    leaveRoom(editor, 0);
     for (const tool of [new PatternRectTool(ctx), new PatternCircTool(ctx)]) {
       tool.typed.setText("count", "2");
       const read = tool.typed.parse("count");
       if (!read || read.ok) throw new Error("no room, 2 places should not be taken");
       expect(read).toMatchObject({ error: "valuesTooMany", values: { places: 1 } });
       expect("rule" in read && read.rule.max >= read.rule.min).toBe(true);
-      expect(fieldErrorText(t("de"), read, "count")).toBe("Mit dieser Quelle ist in dieser Skizze kein Platz mehr für eine Anordnung (höchstens 800 kopierte Werte je Skizze).");
-      expect(fieldErrorText(t("en"), read, "count")).toBe("With this source this sketch has no room left for a pattern (at most 800 copied values per sketch).");
+      expect(fieldErrorText(t("de"), read, "count")).toBe(`Mit dieser Quelle ist in dieser Skizze kein Platz mehr für eine Anordnung (höchstens ${MAX_PATTERN_COPIED_VALUES} kopierte Werte je Skizze).`);
+      expect(fieldErrorText(t("en"), read, "count")).toBe(`With this source this sketch has no room left for a pattern (at most ${MAX_PATTERN_COPIED_VALUES} copied values per sketch).`);
     }
   });
 
@@ -238,6 +257,7 @@ describe("the pattern fields stay on the screen while a value is wrong", () => {
 describe("the circular pattern with a count field", () => {
   it("shows its count as a plain number and refuses one place or more than 500", async () => {
     const { ctx, editor, done } = relationSetup(["l1"]);
+    leaveRoom(editor, 800);
     const tool = new PatternCircTool(ctx);
     await tool.down({ x: 0, y: 0, at: [-10, 0], hit: null, shift: false });
     expect(tool.typed.defs.find((d) => d.id === "count")).toMatchObject({ kind: "count", rule: { min: 2, max: 500, word: "places" } });
@@ -249,9 +269,10 @@ describe("the circular pattern with a count field", () => {
     }
     expect(shapeCalls(editor)).toEqual([]);
     expect(done).not.toHaveBeenCalled();
-    // The line l1 copies 4 values a place (two points): 1 + 800 / 4 = 201 places fit, so 201 is the most and 202 is said with that number.
+    // The line l1 copies 4 values a place (two points): with 800 values left, 1 + 800 / 4 = 201 places fit, so 201 is the most and 202 is
+    // said with that number.
     tool.typed.setText("count", "202");
-    expect(tool.typed.parse("count")).toMatchObject({ ok: false, error: "valuesTooMany", values: { places: 201, perPlace: 4, max: 800 } });
+    expect(tool.typed.parse("count")).toMatchObject({ ok: false, error: "valuesTooMany", values: { places: 201, perPlace: 4, max: MAX_PATTERN_COPIED_VALUES } });
     await tool.commitTyped();
     expect(shapeCalls(editor)).toEqual([]);
     tool.typed.setText("count", "201");
@@ -261,13 +282,14 @@ describe("the circular pattern with a count field", () => {
   });
 
   it("says the most places that fit, in both languages, in the words of the field", () => {
-    const { ctx } = relationSetup(["l1"]);
+    const { ctx, editor } = relationSetup(["l1"]);
+    leaveRoom(editor, 800);
     const tool = new PatternCircTool(ctx);
     tool.typed.setText("count", "300");
     const read = tool.typed.parse("count");
     if (!read || read.ok) throw new Error("300 places should not fit");
-    expect(fieldErrorText(t("de"), read, "count")).toBe("Mit dieser Quelle gehen höchstens 201 Plätze (jeder Platz kopiert 4 Werte, höchstens 800 je Skizze).");
-    expect(fieldErrorText(t("en"), read, "count")).toBe("With this source at most 201 places fit (each place copies 4 values, at most 800 per sketch).");
+    expect(fieldErrorText(t("de"), read, "count")).toBe(`Mit dieser Quelle gehen höchstens 201 Plätze (jeder Platz kopiert 4 Werte, höchstens ${MAX_PATTERN_COPIED_VALUES} je Skizze).`);
+    expect(fieldErrorText(t("en"), read, "count")).toBe(`With this source at most 201 places fit (each place copies 4 values, at most ${MAX_PATTERN_COPIED_VALUES} per sketch).`);
     // Above 500 the rule of the count says so first.
     tool.typed.setText("count", "501");
     expect(tool.typed.parse("count")).toMatchObject({ error: "tooMany" });
@@ -330,13 +352,14 @@ describe("the rectangular pattern with two count fields", () => {
     expect(shapeCalls(editor)).toEqual([]);
   });
 
-  it("says on both fields how many places fit when the product is within 500 but more than the solver takes for the sources", () => {
+  it("says on both fields how many places fit when the product is within 500 but more than the other patterns leave for the sources", () => {
     const { ctx, editor } = relationSetup(["l1"]);
+    leaveRoom(editor, 800);
     const tool = new PatternRectTool(ctx);
     tool.typed.setText("count", "15");
     tool.typed.setText("count2", "14");
     for (const id of ["count", "count2"] as const) {
-      expect(failureOf(tool, id)).toMatchObject({ error: "valuesTooMany", total: { a: 15, b: 14, product: 210 }, values: { places: 201, perPlace: 4, max: 800 } });
+      expect(failureOf(tool, id)).toMatchObject({ error: "valuesTooMany", total: { a: 15, b: 14, product: 210 }, values: { places: 201, perPlace: 4, max: MAX_PATTERN_COPIED_VALUES } });
     }
     expect(tool.preview()).toBeNull();
     expect(tool.liveFields().map((f) => f.id)).toEqual(["count", "spacing", "angle", "count2", "spacing2"]);

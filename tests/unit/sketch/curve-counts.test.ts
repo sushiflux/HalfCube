@@ -135,10 +135,11 @@ describe("the sketch is not empty with only arcs, an ellipse or a spline", () =>
   });
 
   it("the chip of what is still missing counts them as something drawn", () => {
-    for (const sketch of [lens, ellipseOnly, splineOnly, conicOnly]) {
-      expect(chipState(view(sketch, false)).kind).not.toBe("none");
-      expect(chipState(view(sketch))).toEqual({ kind: "open", count: 3 });
-    }
+    for (const sketch of [lens, ellipseOnly, splineOnly, conicOnly]) expect(chipState(view(sketch, false)).kind).not.toBe("none");
+    // Arcs and an ellipse: the engine's facts are missing in this view, so the chip counts the degrees of freedom.
+    for (const sketch of [lens, ellipseOnly]) expect(chipState(view(sketch))).toEqual({ kind: "open", count: 3 });
+    // A spline or a conic is listed by its free points (screens/sketch/missing-curves.ts): one entry each, and the chip counts the entries.
+    for (const sketch of [splineOnly, conicOnly]) expect(chipState(view(sketch))).toEqual({ kind: "open", count: 1 });
     expect(chipState(view(empty))).toEqual({ kind: "none" });
   });
 });

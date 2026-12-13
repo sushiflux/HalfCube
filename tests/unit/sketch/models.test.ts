@@ -2,6 +2,7 @@
 // typed values, snapping and measuring.
 import { describe, expect, it } from "vitest";
 import { DocumentStore, createEmptyDocument } from "../../../app/src/document/index.ts";
+import { EngineCommandError } from "../../../app/src/engine/errors.ts";
 import { makeState } from "../../../app/src/i18n/core.ts";
 import { SketchHistory } from "../../../app/src/model/sketch-history.ts";
 import { measureDimension, pointPairKind } from "../../../app/src/screens/sketch/measure.ts";
@@ -178,6 +179,22 @@ describe("texts of a refused edit", () => {
     const invalid = rejectText(t, base({ outcome: { ok: false, reason: "invalid", message: "no such point" } }), true);
     expect(invalid.code).toBe("HC-SKETCH-INVALID");
     expect(invalid.blocks[0]!.text).toContain("no such point");
+  });
+
+  it("a solver group that is too large has its own code, the numbers and the advice, and no engine text in the dialog", () => {
+    const error = new EngineCommandError({ type: "error", replyTo: 1, code: "limit_exceeded", message: "The connected group is too large.", limit: { what: "solverGroup", actual: 1620, allowed: 1500 } }, 1);
+    const r = rejectText(t, base({ outcome: { ok: false, reason: "engine", error } }), true);
+    expect(r.code).toBe("HC-SKETCH-SOLVER-GROUP");
+    expect(r.offerReference).toBe(false);
+    const shown = r.blocks.filter((b) => !("copyOnly" in b && b.copyOnly)).map((b) => b.text).join("\n");
+    expect(shown).toContain("1.620");
+    expect(shown).toContain("1.500");
+    expect(shown).toContain("Teile die Skizze auf");
+    expect(shown).not.toContain("The connected group");
+    expect(r.blocks.some((b) => "copyOnly" in b && b.copyOnly && b.text.includes("The connected group"))).toBe(true);
+    // Another limit or another error stays the general engine message.
+    const other = new EngineCommandError({ type: "error", replyTo: 1, code: "limit_exceeded", message: "x", limit: { what: "curveCuts", actual: 2, allowed: 1 } }, 1);
+    expect(rejectText(t, base({ outcome: { ok: false, reason: "engine", error: other } }), true).code).toBe("HC-SKETCH-ENGINE");
   });
 
   it("moveBound names what holds the selection like the sketch does, never by id; without ids the old name text stays", () => {

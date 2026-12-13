@@ -1,17 +1,21 @@
 // The model side of the projections of a sketch: writing them into the document, the refusal of a body made after the
-// sketch, which projection a projected element came from, undoing the link of one source (model/sketch-projections.ts), and where a
+// sketch, which projection a projected element came from, undoing the link of one source and what goes when one source is removed
+// (model/sketch-projections.ts), and where a
 // sketch with projections lies (model/sketch-frames.ts: it needs the engine's rebuild on an origin plane too).
 import { describe, expect, it } from "vitest";
 import type { HalfCubeDocument, ProjectionSource, SketchFeature, SketchProjection } from "../../../app/src/document/types.ts";
 import type { ProjectedGeometry, StepStatus } from "../../../app/src/engine/generated/protocol.ts";
 import { EMPTY_PROJECTED, originSketchFrame, sketchNeedsEngineState, sketchPlaneKey, sketchPlaneState, solvePlaneOf } from "../../../app/src/model/sketch-frames.ts";
 import {
+  constraintsOn,
+  idsOfSource,
   projectionOf,
   projectionRefusal,
   removeSourceAt,
   sameProjections,
   sourceIndex,
   unlinkSource,
+  withoutProjected,
   withProjections,
   type UnlinkDraft,
 } from "../../../app/src/model/sketch-projections.ts";
@@ -354,6 +358,54 @@ describe("undoing the link of one source", () => {
     expect(error).toBeInstanceOf(Invalid);
     expect((error as Invalid).code).toBe("unlinkRational");
     expect(r.curves).toEqual([]);
+  });
+});
+
+describe("removing one source", () => {
+  it("takes its curves and the points only it uses; the face's own corner stays, and so does the other source", () => {
+    const p = tagged();
+    // Source 0: the line l9 (from the face corner p2 to p9), the ellipse around p9, and p9 itself; the face corner p2 is the face's.
+    expect([...idsOfSource(p, 0, 0)].sort()).toEqual(["@edge:b1/@sil:f3:x#1", "@edge:b1/f2:start:l9", "@vertex:b1/f2:start:p9"]);
+    // Source 1: the circle and its centre.
+    expect([...idsOfSource(p, 0, 1)].sort()).toEqual(["@center:b1/f2:end:c1", "@edge:b1/f2:end:c1"]);
+    const rest = withoutProjected(p, idsOfSource(p, 0, 0));
+    expect(rest.lines.map((l) => l.id)).toEqual(topFaceProjected.lines.map((l) => l.id));
+    expect(rest.points.map((x) => x.id)).toEqual([...topFaceProjected.points.map((x) => x.id), "@center:b1/f2:end:c1"]);
+    expect(rest.circles).toHaveLength(1);
+    expect(rest.ellipses).toEqual([]);
+    // Lists the input did not have stay absent.
+    expect("splines" in rest).toBe(false);
+  });
+
+  it("keeps a point it shares with another source (named after the first one that uses it)", () => {
+    const p: ProjectedGeometry = {
+      ...EMPTY_PROJECTED,
+      points: [
+        { id: "@vertex:b1/v1", x: 0, y: 0, projection: 0, source: 0 },
+        { id: "@vertex:b1/v2", x: 10, y: 0, projection: 0, source: 0 },
+        { id: "@vertex:b1/v3", x: 10, y: 10, projection: 0, source: 1 },
+      ],
+      lines: [
+        { id: "@edge:b1/e1", p1: "@vertex:b1/v1", p2: "@vertex:b1/v2", projection: 0, source: 0 },
+        { id: "@edge:b1/e2", p1: "@vertex:b1/v2", p2: "@vertex:b1/v3", projection: 0, source: 1 },
+      ],
+    };
+    expect([...idsOfSource(p, 0, 0)].sort()).toEqual(["@edge:b1/e1", "@vertex:b1/v1"]);
+    expect([...idsOfSource(p, 0, 1)].sort()).toEqual(["@edge:b1/e2", "@vertex:b1/v3"]);
+  });
+
+  it("names the constraints and dimensions that refer to what goes", () => {
+    const sketch = {
+      points: [],
+      lines: [],
+      circles: [],
+      constraints: [
+        { id: "k1", kind: "coincident" as const, refs: ["q1", "@vertex:b1/f2:start:p9"] },
+        { id: "k2", kind: "coincident" as const, refs: ["q2", "@vertex:f2:end:p2"] },
+        { id: "d1", kind: "distance" as const, refs: ["q3", "@edge:b1/f2:start:l9"], value: { value: 5, unit: "mm" as const }, driving: true, label: { x: 0, y: 0 } },
+      ],
+    };
+    expect([...constraintsOn(sketch, idsOfSource(tagged(), 0, 0))].sort()).toEqual(["d1", "k1"]);
   });
 });
 

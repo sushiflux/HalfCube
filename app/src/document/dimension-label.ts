@@ -72,9 +72,11 @@ export function geometryOf(sketch: Pick<SketchData, "points" | "lines" | "circle
   for (const l of projected?.lines ?? []) lines.set(l.id, l);
   const circles = new Map<string, { center: string; radius: number }>(sketch.circles.map((c) => [c.id, c]));
   for (const c of projected?.circles ?? []) circles.set(c.id, c);
-  const arcs = new Map((sketch.arcs ?? []).map((a) => [a.id, a]));
+  // Projected arcs, ellipses and elliptical arcs are references of dimensions too (reference dimensions: their values are given).
+  const arcs = new Map<string, { center: string; start: string; end: string }>([...(sketch.arcs ?? []), ...(projected?.arcs ?? [])].map((a) => [a.id, a]));
   // An elliptical arc answers as the ellipse it is cut from (its radii are those of the whole ellipse).
   const ellipses = new Map([...(sketch.ellipses ?? []), ...(sketch.ellipseArcs ?? [])].map((e) => [e.id, e]));
+  const projectedEllipses = new Map([...(projected?.ellipses ?? []), ...(projected?.ellipseArcs ?? [])].map((e) => [e.id, e]));
   const arcOf = (ref: string): { c: UV; r: number; start: number; sweep: number } | null => {
     const a = arcs.get(ref);
     const c = a && point(a.center), s = a && point(a.start), e = a && point(a.end);
@@ -101,6 +103,11 @@ export function geometryOf(sketch: Pick<SketchData, "points" | "lines" | "circle
     },
     arc: arcOf,
     ellipse: (ref) => {
+      const pe = projectedEllipses.get(ref);
+      if (pe) {
+        const c = point(pe.center);
+        return c ? { c, a: pe.majorRadius, angle: Math.atan2(pe.majorAxis.y, pe.majorAxis.x), b: pe.minorRadius } : null;
+      }
       const e = ellipses.get(ref);
       const c = e && point(e.center), major = e && point(e.majorEnd), minor = e && point(e.minorEnd);
       if (!c || !major || !minor) return null;

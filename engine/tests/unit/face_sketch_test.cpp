@@ -323,8 +323,8 @@ TEST_CASE("face sketch: a face notched by a cylinder brings a projected arc, cou
     CHECK(joined.header["outcome"] == "ok");
     CHECK(bodyResult(joined, "b1")["volume"].get<double>() ==
           doctest::Approx(bodyResult(r, "b1")["volume"].get<double>() + (60.0 * 40.0 - kPi * 100.0 / 4.0) * 5.0).epsilon(1e-6));
-    // Its end points are references like any point; a constraint on the arc itself is left out (the solver has no arcs of
-    // the face), like one on an edge the face does not have.
+    // Its end points are references like any point, and so is the arc itself: a fixed arc of the solver (a constant), which own
+    // geometry takes with the ordinary constraints.
     Json sketch = emptySketch();
     sketch["points"].push_back(point("q7", 40, 35));
     sketch["constraints"].push_back(constraint("k71", "coincident", {"q7", arc["start"].get<std::string>()}));
@@ -332,13 +332,13 @@ TEST_CASE("face sketch: a face notched by a cylinder brings a projected arc, cou
     bound["timeline"][4]["sketch"] = sketch;
     const Reply rb = client.sync(bound);
     CHECK(stepOf(rb, "f5")["state"] == "ok");
-    sketch["constraints"].push_back(constraint("k72", "pointOnCurve", {"q7", arc["id"].get<std::string>()}));
+    sketch["points"].push_back(point("q8", 45, 25));
+    sketch["constraints"].push_back(constraint("k72", "pointOnCurve", {"q8", arc["id"].get<std::string>()}));
     bound["timeline"][4]["sketch"] = sketch;
     const Reply onArc = client.sync(bound);
     REQUIRE(onArc.header["type"] == "modelResult");
-    CHECK(stepOf(onArc, "f5")["state"] == "warning");
-    CHECK(stepOf(onArc, "f5")["problem"]["code"] == "projected_lost");
-    CHECK(stepOf(onArc, "f5")["problem"]["refs"] == Json::array({"k72", arc["id"]}));
+    CHECK(stepOf(onArc, "f5")["state"] == "ok");
+    CHECK_FALSE(stepOf(onArc, "f5").contains("problem"));
 }
 
 TEST_CASE("face sketch: the sketch follows its face when an earlier step changes the box height") {

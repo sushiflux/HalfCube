@@ -11,6 +11,8 @@ export type SolveCommand = Extract<Parameters<EngineLink["request"]>[0], { type:
 export interface SolveLinkOptions {
   /** Return a status to refuse the proposed sketch with it, or null to solve it. */
   refuse?: (sketch: SketchData) => "conflicting" | "redundant" | null;
+  /** The constraints a solved sketch names as already fixing the explained one (the solved answer of a redundant constraint); absent: none. */
+  explainedWhenSolved?: (sketch: SketchData) => string[] | null;
 }
 
 export function solveLink(options: SolveLinkOptions = {}): EngineLink {
@@ -44,6 +46,7 @@ export function solveLink(options: SolveLinkOptions = {}): EngineLink {
         conflicting: refused === "conflicting" ? ["k9"] : [],
         redundant: refused === "redundant" ? ["d3"] : [],
         partiallyRedundant: [],
+        ...(!refused && command.explain !== undefined ? ((e) => (e && e.length > 0 ? { explained: e } : {}))(options.explainedWhenSolved?.(sketch)) : {}),
         reference,
         profiles: [],
         freedom: [],

@@ -49,17 +49,21 @@ export type PointInput =
    */
   | { snap: string }
   /**
-   * A new point on an existing line or circle (pointOnCurve), also a projected line or circle of a sketch on a body face. A projected
-   * arc is no reference: a point snapped onto it is a free point at that place.
+   * A new point on an existing curve (pointOnCurve), also a projected curve of a sketch on a body face that the engine takes as a fixed
+   * reference (line, circle, arc, ellipse, elliptical arc, spline: model/projected-references.ts). A projected curve the engine keeps out of
+   * the solver (a rational spline, ...) is no reference: a point snapped onto it is a free point at that place. With `alsoOnCurve` the point
+   * lies on a second curve as well (the imagined sharp corner of a rounded corner: the crossing of the two neighbours); both must be references.
    */
-  | { x: number; y: number; onCurve: string };
+  | { x: number; y: number; onCurve: string; alsoOnCurve?: string };
 
 export type EditOutcome =
   /**
    * The change was made (one undo step, or none when nothing changed). notes: what a modification wants the user to know (constraints and
    * dimensions its rules took away, an offset contour that is not closed); only present when there is something to say.
+   * explained: a constraint or dimension that repeats what the sketch fixes already and is kept because the sketch still solves (a perpendicular next to a
+   * horizontal and a vertical on lines drawn a little off): the other constraints and dimensions that already fix it (sketch.solve explain); only present then.
    */
-  | { ok: true; notes?: readonly ModifyNote[] }
+  | { ok: true; notes?: readonly ModifyNote[]; explained?: string[] }
   /**
    * The engine solved the proposed sketch and refused it (conflicting, redundant or not solvable). Nothing was
    * committed. For a contradicting dimension the UI offers "add as reference dimension" (addDimension / setDriving
@@ -174,8 +178,8 @@ export interface SketchView {
   frame: PlaneFrame;
   /**
    * A sketch on a body face: the edges of the face as fixed geometry (projected lines, circles, arcs and their points), drawn in
-   * the line kind "projected", snapped to and usable as references of constraints and dimensions (points, lines and circles; an
-   * arc only through its points), never dragged or deleted. Absent on an origin plane.
+   * the line kind "projected", snapped to and usable as references of constraints and dimensions (points, lines, circles, arcs and the
+   * ellipses, elliptical arcs and splines the engine takes), never dragged or deleted. Absent on an origin plane.
    */
   projected?: ProjectedGeometry;
   points: SketchPointView[];
@@ -290,6 +294,11 @@ export interface SketchEditor {
   setDriving(id: string, driving: boolean): Promise<EditOutcome>;
   /** Puts the number of a dimension at an absolute point (sketch coordinates); it follows the geometry from there on. */
   moveLabel(id: string, label: Vec2): Promise<EditOutcome>;
+  /**
+   * While a number is dragged: the view shows the number of the dimension at the absolute point `label`, and nothing else changes (no solve, no
+   * document change, no undo step). cancelPreview() shows the committed sketch again; moveLabel commits the place as one undo step.
+   */
+  previewLabel(id: string, label: Vec2): void;
   remove(ids: string[]): Promise<EditOutcome>;
   /**
    * Sets the line type of existing elements: "normal", "construction" (belongs to no profile) or "centerline" (a line only; a construction
@@ -336,6 +345,12 @@ export interface SketchEditor {
    * constraints, and the source leaves the projections (ONE undo step). The face's own edges cannot be unlinked (unlinkNotLinked).
    */
   unlinkProjected?(id: string): Promise<EditOutcome>;
+  /**
+   * "Projektion entfernen": the projection source of the projected element id leaves the projections; what it brought in is gone at once,
+   * with the constraints and dimensions that named it (ONE undo step). The face's own edges cannot be removed (removeNotProjected); a
+   * dimension that formulas use refuses it like remove does.
+   */
+  removeProjected?(id: string): Promise<EditOutcome>;
 }
 
 /** The handle of a drag in progress (SketchEditor.beginDrag). */

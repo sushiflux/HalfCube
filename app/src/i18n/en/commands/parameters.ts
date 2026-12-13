@@ -9,6 +9,9 @@ const texts: CommandTexts<"parameters"> = {
   },
   parameters: {
     open: "Open the parameters dialog",
+    exportCsv: "Export the parameters as a CSV file",
+    importCsv: "Import parameters from a CSV file",
+    apply: "Set several values together",
   },
 };
 

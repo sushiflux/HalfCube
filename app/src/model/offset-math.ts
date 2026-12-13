@@ -15,6 +15,7 @@
 //   - Ellipses, elliptical arcs, splines and conics cannot be kept at a distance by the solver. A chain that holds one is offset without a link:
 //     its lines, arcs and circles exactly, those curves as the approximation the engine works out (sketch.curveOps, offsetApprox); the plan only
 //     says which curves need it.
+import { endPointsOf, JoinedPoints, type JointSketch } from "./sketch-joints.ts";
 import { copyIds } from "./sketch-relations.ts";
 import { Invalid } from "./sketch-shape.ts";
 import { evaluateSpline } from "./spline-math.ts";
@@ -46,7 +47,7 @@ export interface OffsetGeometry {
   patterns?: readonly { instances: readonly { copies: readonly string[] }[] }[];
   /** Only coincident constraints are read. */
   constraints?: readonly { kind: string; refs: readonly string[] }[];
-  /** The edges of the face a sketch lies on (fixed geometry); lines and circles may be offset, an arc may not (nothing can refer to it). */
+  /** The edges of the face a sketch lies on (fixed geometry); its lines, circles and arcs may be offset (the ellipses, elliptical arcs and splines are not read here). */
   projected?: ProjectedGeometry | undefined;
 }
 
@@ -95,33 +96,25 @@ function buildIndex(geo: OffsetGeometry): Index {
   for (const p of geo.points) point.set(p.id, [p.x, p.y]);
   for (const p of geo.projected?.points ?? []) point.set(p.id, [p.x, p.y]);
   const curves = new Map<string, CurveRec>();
-  const put = (id: string, kind: LinkKind, projected: boolean, construction: boolean, ends: readonly [string, string] | null): void => {
-    curves.set(id, { id, kind, projected, construction, ends });
+  // The ends of a curve and the places points are joined at are the one rule of the application (sketch-joints.ts), not read again here.
+  const own: JointSketch = { ...geo, constraints: geo.constraints ?? [] };
+  const fixed: JointSketch = { lines: geo.projected?.lines ?? [], arcs: geo.projected?.arcs ?? [], constraints: [] };
+  const put = (id: string, kind: LinkKind, projected: boolean, construction: boolean): void => {
+    curves.set(id, { id, kind, projected, construction, ends: endPointsOf(projected ? fixed : own, id) });
   };
-  for (const l of geo.lines) put(l.id, "line", false, l.construction, [l.p1, l.p2]);
-  for (const c of geo.circles) put(c.id, "circle", false, c.construction, null);
-  for (const a of geo.arcs ?? []) put(a.id, "arc", false, a.construction, [a.start, a.end]);
-  for (const e of geo.ellipses ?? []) put(e.id, "ellipse", false, e.construction, null);
-  for (const e of geo.ellipseArcs ?? []) put(e.id, "ellipseArc", false, e.construction, [e.start, e.end]);
-  for (const s of geo.splines ?? []) put(s.id, "spline", false, s.construction, s.periodic ? null : [s.poles[0]!, s.poles[s.poles.length - 1]!]);
-  for (const o of geo.conics ?? []) put(o.id, "conic", false, o.construction, [o.start, o.end]);
-  for (const l of geo.projected?.lines ?? []) put(l.id, "line", true, false, [l.p1, l.p2]);
-  for (const c of geo.projected?.circles ?? []) put(c.id, "circle", true, false, null);
-  for (const a of geo.projected?.arcs ?? []) put(a.id, "arc", true, false, [a.start, a.end]);
+  for (const l of geo.lines) put(l.id, "line", false, l.construction);
+  for (const c of geo.circles) put(c.id, "circle", false, c.construction);
+  for (const a of geo.arcs ?? []) put(a.id, "arc", false, a.construction);
+  for (const e of geo.ellipses ?? []) put(e.id, "ellipse", false, e.construction);
+  for (const e of geo.ellipseArcs ?? []) put(e.id, "ellipseArc", false, e.construction);
+  for (const s of geo.splines ?? []) put(s.id, "spline", false, s.construction);
+  for (const o of geo.conics ?? []) put(o.id, "conic", false, o.construction);
+  for (const l of geo.projected?.lines ?? []) put(l.id, "line", true, false);
+  for (const c of geo.projected?.circles ?? []) put(c.id, "circle", true, false);
+  for (const a of geo.projected?.arcs ?? []) put(a.id, "arc", true, false);
   // Points that are joined by a coincident constraint are one place for the chain.
-  const parent = new Map<string, string>();
-  const find = (id: string): string => {
-    let root = id;
-    while (parent.has(root) && parent.get(root) !== root) root = parent.get(root)!;
-    return root;
-  };
-  for (const c of geo.constraints ?? []) {
-    if (c.kind !== "coincident" || c.refs.length !== 2) continue;
-    const a = find(c.refs[0]!);
-    const b = find(c.refs[1]!);
-    if (a !== b) parent.set(a, b);
-  }
-  return { geo, point, curves, canon: find };
+  const joined = new JoinedPoints(own);
+  return { geo, point, curves, canon: (id) => joined.place(id) };
 }
 
 function pos(ix: Index, id: string): Pt {
@@ -157,8 +150,8 @@ const ccw = (from: number, to: number): number => ((to - from) % TAU + TAU) % TA
 
 /**
  * The chain a click on `id` offsets: that curve alone (`chain` false), or with every curve joined to it at an end point. Throws Invalid when the
- * curve cannot be offset: unknown (no code), a text (modifyText), a copy of a pattern anywhere in the chain (modifyPatternCopy), a projected arc
- * (projectedArc: nothing can refer to it, so the offset dimension could not hold it).
+ * curve cannot be offset: unknown (no code), a text (modifyText), a copy of a pattern anywhere in the chain (modifyPatternCopy). A projected arc
+ * is a source like a projected line or circle: the engine takes it as a fixed arc of the solver, so the offset dimension can hold its copy.
  */
 export function findChain(geo: OffsetGeometry, id: string, chain: boolean): Chain {
   if ((geo.texts ?? []).some((t) => t.id === id)) throw new Invalid("A text cannot be offset.", "modifyText");
@@ -225,7 +218,6 @@ export function findChain(geo: OffsetGeometry, id: string, chain: boolean): Chai
   const copies = copyIds({ points: geo.points as never, lines: geo.lines as never, circles: geo.circles as never, patterns: geo.patterns as never });
   for (const l of links) {
     if (copies.has(l.id)) throw new Invalid(`"${l.id}" is a copy of a pattern and cannot be offset; offset its source.`, "modifyPatternCopy");
-    if (l.projected && l.kind === "arc") throw new Invalid(`"${l.id}" is a projected arc; nothing can refer to it, so it cannot be offset.`, "projectedArc");
   }
   return { links, closed, start };
 }

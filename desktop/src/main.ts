@@ -37,6 +37,7 @@ import { addressWithRenderer, parseRendererChoice, type RendererChoice } from ".
 import { chooseDisplay, parseDisplayTarget, sameRect, windowRectOn, type DisplayInfo, type DisplayTarget, type Rect } from "./display-choice.ts";
 import { installEngineIpc } from "./engine-ipc.ts";
 import { installExport } from "./files/export-main.ts";
+import { installTables } from "./files/table-main.ts";
 import { installFiles } from "./files/files-main.ts";
 import { installRecovery } from "./recovery/recovery-main.ts";
 import { installPanelWindows } from "./panel-windows.ts";
@@ -384,6 +385,8 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
 
     // Export files (the bill of materials as CSV): the page hands over the bytes, the system's save dialog picks the target.
     installExport({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    // Table files (the parameter table as CSV): saved and read through the system's own dialogs, never a path from the page.
+    installTables({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
 
     // Autosave entries and the offer after a crash. A clean end removes this instance's entries.
     const recovery = installRecovery({

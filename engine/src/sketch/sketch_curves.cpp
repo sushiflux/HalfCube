@@ -53,7 +53,7 @@ EllipseShape ellipseShape(const Sketch& s, const Ellipse& e) {
     return out;
 }
 
-Ellipse wholeEllipse(const EllipseArc& e) { return Ellipse{e.id, e.center, e.majorEnd, e.minorEnd, e.construction}; }
+Ellipse wholeEllipse(const EllipseArc& e) { return Ellipse{e.id, e.center, e.majorEnd, e.minorEnd, e.construction, e.fixed}; }
 
 EllipseShape ellipseShape(const Sketch& s, const EllipseArc& e) { return ellipseShape(s, wholeEllipse(e)); }
 
@@ -248,17 +248,21 @@ namespace detail {
 void PlanegcsModel::addCurves() {
     const Sketch& s = sketch_;
     // Ellipses: centre, majorEnd and minorEnd are points of the sketch; focus 1 and the minor radius are hidden unknowns,
-    // tied to the axis ends by four internal alignment equations (tag 0).
+    // tied to the axis ends by four internal alignment equations (tag 0). A fixed ellipse (projected) has the same three
+    // parameters as constants and no equations: its points are constants too, so nothing would be left to solve in them.
     for (const Ellipse& e : s.ellipses) {
         const EllipseShape shape = ellipseShape(s, e);
         const Vec2 f = ellipseFocus(shape);
+        const auto value = [&](double v) { return e.fixed ? constant(v) : unknown(v); };
         GCS::Ellipse g;
         g.center = points_.at(e.center);
-        g.focus1 = GCS::Point(unknown(f.x), unknown(f.y));
-        g.radmin = unknown(shape.b);
+        // The same expression as always for own curves, so their parameters keep their order in the block.
+        g.focus1 = e.fixed ? GCS::Point(constant(f.x), constant(f.y)) : GCS::Point(unknown(f.x), unknown(f.y));
+        g.radmin = value(shape.b);
         ellipses_[e.id] = g;
     }
     for (const Ellipse& e : s.ellipses) {
+        if (e.fixed) continue;
         GCS::Ellipse& g = ellipses_.at(e.id);
         GCS::Point& major = points_.at(e.majorEnd);
         GCS::Point& minor = points_.at(e.minorEnd);
@@ -276,17 +280,21 @@ void PlanegcsModel::addCurves() {
         const double startAngle = ellipseParameter(shape, {*points_.at(e.start).x, *points_.at(e.start).y});
         double endAngle = ellipseParameter(shape, {*points_.at(e.end).x, *points_.at(e.end).y});
         if (endAngle <= startAngle) endAngle += 2.0 * std::numbers::pi;
+        // A fixed ellipse arc (projected): the same five parameters as constants, no equations (as a fixed ellipse).
+        const auto value = [&](double v) { return e.fixed ? constant(v) : unknown(v); };
         GCS::ArcOfEllipse g;
         g.center = points_.at(e.center);
-        g.focus1 = GCS::Point(unknown(f.x), unknown(f.y));
-        g.radmin = unknown(shape.b);
-        g.startAngle = unknown(startAngle);
-        g.endAngle = unknown(endAngle);
+        // The same expression as always for own curves, so their parameters keep their order in the block.
+        g.focus1 = e.fixed ? GCS::Point(constant(f.x), constant(f.y)) : GCS::Point(unknown(f.x), unknown(f.y));
+        g.radmin = value(shape.b);
+        g.startAngle = value(startAngle);
+        g.endAngle = value(endAngle);
         g.start = points_.at(e.start);
         g.end = points_.at(e.end);
         ellipseArcs_[e.id] = g;
     }
     for (const EllipseArc& e : s.ellipseArcs) {
+        if (e.fixed) continue;
         GCS::ArcOfEllipse& g = ellipseArcs_.at(e.id);
         GCS::Point& major = points_.at(e.majorEnd);
         GCS::Point& minor = points_.at(e.minorEnd);
@@ -297,7 +305,7 @@ void PlanegcsModel::addCurves() {
         sys.addConstraintArcOfEllipseRules(g, 0, true);
     }
     // Splines: the poles are points of the sketch; weights (1) and knots are constants. An open spline starts and ends at its
-    // end poles (aliases, no parameters of their own).
+    // end poles (aliases, no parameters of their own). A fixed spline (projected) differs only in that its poles are fixed points.
     for (const Spline& sp : s.splines) {
         GCS::BSpline b;
         for (const std::string& id : sp.poles) b.poles.push_back(points_.at(id));

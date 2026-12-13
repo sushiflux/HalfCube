@@ -113,6 +113,21 @@ describe("problemText", () => {
     expect(en.text).toContain("number of places of a pattern");
   });
 
+  it("HC-FILE-006 names a connected group too large for the solver with its size and the advice, in both languages", () => {
+    const limit = { what: "solverGroup", actual: 2996, allowed: 1500 } as const;
+    expect(limitValue("solverGroup", 2996, "de")).toBe("2.996");
+    const de = text("de", { code: "HC-FILE-006", name: "x.hcube", limit }).text;
+    expect(de).toContain("Größe der größten zusammenhängenden Gruppe einer Skizze für den Löser");
+    expect(de).toContain("2.996");
+    expect(de).toContain("1.500");
+    expect(de).toContain("Teile die Skizze auf");
+    const en = text("en", { code: "HC-FILE-006", name: "x.hcube", limit }).text;
+    expect(en).toContain("size of the largest connected group of a sketch for the solver");
+    expect(en).toContain("Split the sketch");
+    // The advice belongs to this limit only.
+    expect(text("de", { code: "HC-FILE-006", name: "x.hcube", limit: { what: "patternInstances", actual: 520, allowed: 500 } }).text).not.toContain("Teile die Skizze auf");
+  });
+
   it("HC-FILE-006 names the copied values of the patterns of a sketch; the sentence for the tool says how many places fit", () => {
     const limit = { what: "patternValues", actual: 998, allowed: 800, pattern: "m2", perPlace: 2, maxPlaces: 101 } as const;
     expect(limitValue("patternValues", 998, "de")).toBe("998");

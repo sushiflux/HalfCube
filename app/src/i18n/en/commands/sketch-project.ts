@@ -5,7 +5,7 @@ const texts: CommandTexts<"sketch-project"> = {
   sketch: {
     project: "Project",
     intersect: "Intersect",
-    projection: { unlink: "Break link" },
+    projection: { unlink: "Break link", remove: "Remove projection" },
   },
 };
 

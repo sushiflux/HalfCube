@@ -343,11 +343,15 @@ test.describe("manual figures: sketch tools and the parameter dialog", () => {
           await comment.press("Enter");
           // The keyboard leaves the comment (its counter would stand in the message line): a click on the title.
           await page.locator("[role='dialog'] h2").first().click();
+          // The row of the width is chosen: the side panel shows where it is used.
+          await page.getByTestId(`param-row-${first}`).locator("td").nth(2).click();
+          await expect(page.getByTestId("param-usage-count")).toBeVisible();
           await pointerAway(page);
           await settle(page);
           await badge(page, page.getByTestId("param-add"), 1, "t");
           await badge(page, page.locator("[data-testid^='param-expression-model:']").first(), 2, "r");
           await badge(page, page.getByTestId(`param-favorite-${first}`), 3, "l");
+          await badge(page, page.getByTestId("param-usage-count"), 4, "t");
           const dialog: Locator = page.getByTestId("parameters-dialog").locator("xpath=ancestor::*[@role='dialog'][1]");
           save("parameter-aendern", await capture(cdp, padded((await dialog.boundingBox())!, 12)));
         });

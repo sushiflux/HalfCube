@@ -57,11 +57,10 @@ export function fractionMarks(c: SceneCurve): FractionMark[] {
 }
 
 /**
- * The curve whose snap points the pointer at the pixel (x, y) is near, with its marks and the mark that would be taken (the one nearest
- * to the pointer within `FRACTION_SNAP_PX`, on any curve). Null when an existing point or the origin is under the pointer, or when no
- * curve is within `FRACTION_REVEAL_PX`.
+ * The test "an existing point or the origin is within the snap tolerance of this pixel". Those win over every automatic snap point (the marks of
+ * a curve and the imagined corners of rounded corners alike). A point the display leaves out is not in the scene, so it never wins.
  */
-export function snapFractions(ctx: FractionContext, x: number, y: number): FractionSnap | null {
+export function pointTakenTest(ctx: FractionContext): (px: number, py: number) => boolean {
   const { scene, projector: proj } = ctx;
   const pointsOnScreen: { x: number; y: number }[] = [];
   for (const p of scene.points) {
@@ -69,8 +68,18 @@ export function snapFractions(ctx: FractionContext, x: number, y: number): Fract
     if (s) pointsOnScreen.push(s);
   }
   const origin = proj.toScreen(0, 0);
-  const takenByPoint = (px: number, py: number): boolean =>
+  return (px, py) =>
     pointsOnScreen.some((q) => Math.hypot(q.x - px, q.y - py) <= FRACTION_SNAP_PX) || (origin !== null && Math.hypot(origin.x - px, origin.y - py) <= ORIGIN_PX);
+}
+
+/**
+ * The curve whose snap points the pointer at the pixel (x, y) is near, with its marks and the mark that would be taken (the one nearest
+ * to the pointer within `FRACTION_SNAP_PX`, on any curve). Null when an existing point or the origin is under the pointer, or when no
+ * curve is within `FRACTION_REVEAL_PX`.
+ */
+export function snapFractions(ctx: FractionContext, x: number, y: number): FractionSnap | null {
+  const { scene, projector: proj } = ctx;
+  const takenByPoint = pointTakenTest(ctx);
   // The pointer is on an existing point or the origin: that point is the target and no mark is offered.
   if (takenByPoint(x, y)) return null;
 

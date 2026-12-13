@@ -7,6 +7,9 @@ const texts = {
   },
   parameters: {
     open: "Parameterdialog öffnen",
+    exportCsv: "Parameter als CSV-Datei exportieren",
+    importCsv: "Parameter aus einer CSV-Datei importieren",
+    apply: "Mehrere Werte zusammen setzen",
   },
 };
 

@@ -8,6 +8,7 @@ import type { Region, SketchSolveResult } from "../../../app/src/engine/generate
 import { DocumentStore } from "../../../app/src/document/store.ts";
 import type { SketchData } from "../../../app/src/document/types.ts";
 import type { EngineLink } from "../../../app/src/model/engine-link.ts";
+import { MIN_DRAGGED_LENGTH_MM } from "../../../app/src/model/drag-guard.ts";
 import { DRAG_PROFILES_BUDGET_MS } from "../../../app/src/model/drag-session.ts";
 import { sketchFeature } from "../../../app/src/model/doc-edit.ts";
 import { SketchEditorImpl } from "../../../app/src/model/sketch-editor.ts";
@@ -316,5 +317,41 @@ describe("SketchEditor.beginDrag", () => {
     await t.editor.finish();
     expect(t.released()).toBe(true);
     expect(await t.editor.beginDrag(["p1"]).end()).toMatchObject({ ok: false, reason: "invalid" });
+  });
+});
+
+describe("SketchEditor.beginDrag: minimum length of a line pulled by one end", () => {
+  it("an end dragged onto the other end of its line stops at the minimum length, and the committed line keeps it", async () => {
+    const t = await open();
+    // p3 ends l2 (to p2) and l3 (to p4): aim exactly at p4.
+    const p4 = pointOf(committed(t.store), "p4");
+    const drag = t.editor.beginDrag(["p3"]);
+    drag.moveTo(p4.x, p4.y);
+    await flush();
+    const asked = t.requests[1]!.drag!.points[0]!;
+    // Not on p4 (0.00005 mm and less is what the solver would have been asked for), but the minimum away from it.
+    expect(Math.hypot(asked.x - p4.x, asked.y - p4.y)).toBeCloseTo(MIN_DRAGGED_LENGTH_MM, 9);
+    t.answer(1);
+    await flush();
+    const ended = drag.end();
+    await flush();
+    t.answer(2);
+    expect(await ended).toEqual({ ok: true });
+    const s = committed(t.store);
+    const kept = Math.hypot(pointOf(s, "p3").x - pointOf(s, "p4").x, pointOf(s, "p3").y - pointOf(s, "p4").y);
+    expect(kept).toBeGreaterThanOrEqual(MIN_DRAGGED_LENGTH_MM - 1e-9);
+  });
+
+  it("a drag of a whole line (two points) is not touched", async () => {
+    const t = await open();
+    const drag = t.editor.beginDrag(["p3", "p4"]);
+    drag.moveTo(10, 10);
+    await flush();
+    const asked = t.requests[1]!.drag!.points;
+    expect(asked).toHaveLength(2);
+    // Offsets are kept exactly: the length of l3 did not change.
+    const before = committed(t.store);
+    expect(asked[1]!.x - asked[0]!.x).toBeCloseTo(pointOf(before, "p4").x - pointOf(before, "p3").x, 9);
+    drag.cancel();
   });
 });

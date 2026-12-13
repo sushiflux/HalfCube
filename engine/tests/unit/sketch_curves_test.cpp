@@ -143,14 +143,16 @@ Spline controlSpline(const std::string& id, int degree, const std::vector<std::s
 // --------------------------------------------------------------------------------------------- parameter order (bit for bit)
 
 TEST_CASE("curves: sketches of points, lines, circles and arcs solve bit for bit as before the general curves (parameter order)") {
-    // Recorded with the solver before the general curves (same sketches, same build options).
+    // Recorded with the solver before the general curves (same sketches, same build options). r1 and r3 have horizontals and verticals
+    // on lines drawn off their axes: since the solve also starts from those lines turned along their axes (turnedStart) and keeps that
+    // solution, which changes the lengths less, their values are re-recorded from it; the parameter order is checked the same way.
     Sketch r1 = selftestSketch();
     removeConstraint(r1, "heightBC");
     const SolveResult s1 = solve(r1);
     checkBits(s1, {"solved", 1, 19,
                    {0x0000000000000000ull, 0x0000000000000000ull, 0x404e000000000000ull, 0x0000000000000000ull, 0x404e000000000000ull,
-                    0x40464442b36b6834ull, 0x0000000000000000ull, 0x40464442b36b6834ull, 0x404e000000000000ull, 0x404b4442b36b6835ull,
-                    0x40517fffffffffffull, 0x404b4442b36b6835ull, 0x4024000000000000ull}});
+                    0x404462bee35104f9ull, 0x0000000000000000ull, 0x404462bee35104f9ull, 0x404e000000000000ull, 0x404962bee35104f9ull,
+                    0x4051800000000010ull, 0x404962bee35103e1ull, 0x4024000000000000ull}});
 
     SolveOptions drag;
     drag.drag = {{"D", s1.geometry.point("D")->x, 52.0}};
@@ -167,8 +169,8 @@ TEST_CASE("curves: sketches of points, lines, circles and arcs solve bit for bit
     r3.constraints = {{"h1", T::Horizontal, {"l1"}, 0.0, true}, {"h3", T::Horizontal, {"l3"}, 0.0, true}, {"v2", T::Vertical, {"l2"}, 0.0, true},
                       {"w", T::Distance, {"l1"}, 40.0, true},   {"mo", T::PointOnCircle, {"o", "k"}, 0.0, true}, {"ml", T::Distance, {"m"}, 40.0, true}};
     checkBits(solve(r3), {"solved", 7, 15,
-                          {0x3fe6f2f3d7004e52ull, 0x3fd3333333333333ull, 0x40445bcbcf5c0139ull, 0x3fd3333333333333ull, 0x40445bcbcf5c0139ull,
-                           0x403f000000000000ull, 0xbfd3333333333333ull, 0x403f000000000000ull, 0x403b14f9ef6a13c8ull, 0x402a7583084af61bull,
+                          {0x3fdfe43d75593f92ull, 0x3fa56fc5d1f8cc00ull, 0x40443fc87aeab27full, 0x3fa56fc5d1f8cc00ull, 0x40443fc87aeab27full,
+                           0x403e8214e9e3d068ull, 0xbfd398d2739cbd66ull, 0x403e8214e9e3d068ull, 0x403b14f9ef6a13c8ull, 0x402a7583084af61bull,
                            0x4050a3a5fbb8bbceull, 0x401b14f9ef6a13c8ull, 0x4044000000000000ull}});
 
     Sketch r4;

@@ -1132,40 +1132,51 @@ std::optional<sketch::Sketch> withProjectedCurves(const sketch::Sketch& solved, 
     const bool any = (projected->ellipses && !projected->ellipses->empty()) || (projected->ellipseArcs && !projected->ellipseArcs->empty()) ||
                      (projected->splines && !projected->splines->empty());
     if (!any) return std::nullopt;
+    // The curves the solver took as fixed curves (model::readSketch) are in the solved sketch already, with their helper points;
+    // only the others are added here (a rational spline, an ellipse whose radii nearly meet).
+    const bool missing = (projected->ellipses && std::any_of(projected->ellipses->begin(), projected->ellipses->end(), [&](const auto& e) { return !solved.ellipse(e.id); })) ||
+                         (projected->ellipseArcs && std::any_of(projected->ellipseArcs->begin(), projected->ellipseArcs->end(), [&](const auto& e) { return !solved.ellipseArc(e.id); })) ||
+                         (projected->splines && std::any_of(projected->splines->begin(), projected->splines->end(), [&](const auto& sp) { return !solved.spline(sp.id); }));
+    if (!missing) return std::nullopt;
     sketch::Sketch s = solved;
     std::map<std::string, gp_Pnt2d> at;
     for (const auto& p : projected->points) at.emplace(p.id, gp_Pnt2d(p.x, p.y));
-    const auto add = [&](const std::string& id, gp_Pnt2d p) { s.points.push_back({id, p.X(), p.Y(), true}); };
+    const auto add = [&](const std::string& id, gp_Pnt2d p) {
+        if (!solved.point(id)) s.points.push_back({id, p.X(), p.Y(), true});
+    };
     const auto axisEnds = [&](const std::string& id, const std::string& center, const protocol::Vec2& axis, double major, double minor) {
         const gp_Pnt2d c = at.at(center);
         const gp_Dir2d d(axis.x, axis.y);
-        add("@major:" + id, gp_Pnt2d(c.X() + d.X() * major, c.Y() + d.Y() * major));
-        add("@minor:" + id, gp_Pnt2d(c.X() - d.Y() * minor, c.Y() + d.X() * minor));
+        add(std::string(sketch::kMajorEndPrefix) + id, gp_Pnt2d(c.X() + d.X() * major, c.Y() + d.Y() * major));
+        add(std::string(sketch::kMinorEndPrefix) + id, gp_Pnt2d(c.X() - d.Y() * minor, c.Y() + d.X() * minor));
     };
     if (projected->ellipses)
         for (const auto& e : *projected->ellipses) {
+            if (solved.ellipse(e.id)) continue;
             axisEnds(e.id, e.center, e.majorAxis, e.majorRadius, e.minorRadius);
             sketch::Ellipse k;
             k.id = e.id;
             k.center = e.center;
-            k.majorEnd = "@major:" + e.id;
-            k.minorEnd = "@minor:" + e.id;
+            k.majorEnd = std::string(sketch::kMajorEndPrefix) + e.id;
+            k.minorEnd = std::string(sketch::kMinorEndPrefix) + e.id;
             s.ellipses.push_back(std::move(k));
         }
     if (projected->ellipseArcs)
         for (const auto& e : *projected->ellipseArcs) {
+            if (solved.ellipseArc(e.id)) continue;
             axisEnds(e.id, e.center, e.majorAxis, e.majorRadius, e.minorRadius);
             sketch::EllipseArc k;
             k.id = e.id;
             k.center = e.center;
-            k.majorEnd = "@major:" + e.id;
-            k.minorEnd = "@minor:" + e.id;
+            k.majorEnd = std::string(sketch::kMajorEndPrefix) + e.id;
+            k.minorEnd = std::string(sketch::kMinorEndPrefix) + e.id;
             k.start = e.start;
             k.end = e.end;
             s.ellipseArcs.push_back(std::move(k));
         }
     if (projected->splines)
         for (const auto& sp : *projected->splines) {
+            if (solved.spline(sp.id)) continue;
             // Regions take non-rational splines only (the sketch's own splines have no weights).
             if (sp.weights && std::any_of(sp.weights->begin(), sp.weights->end(), [](double w) { return w != 1.0; })) continue;
             sketch::Spline k;
@@ -1179,7 +1190,7 @@ std::optional<sketch::Sketch> withProjectedCurves(const sketch::Sketch& solved, 
                 if (!k.periodic && i == 0 && sp.start) k.poles.push_back(*sp.start);
                 else if (!k.periodic && i + 1 == sp.poles.size() && sp.end) k.poles.push_back(*sp.end);
                 else {
-                    const std::string id = "@pole:" + sp.id + ":" + std::to_string(i);
+                    const std::string id = std::string(sketch::kPolePrefix) + sp.id + ":" + std::to_string(i);
                     add(id, gp_Pnt2d(sp.poles[i].x, sp.poles[i].y));
                     k.poles.push_back(id);
                 }

@@ -22,6 +22,7 @@
 // take part in the coincident and point-on-curve rules); the origin, the axes and projected geometry are no target; the copies a pattern makes
 // are left out (the pattern owns their place).
 import type { ConstraintProposal } from "./editors.ts";
+import { UnionFind } from "./union-find.ts";
 
 /** Two points closer than this (mm) are taken to mean the same place; also how far from a curve a point still counts as lying on it. */
 export const AUTO_POINT_TOLERANCE_MM = 0.05;
@@ -54,36 +55,6 @@ export interface AutoSketch {
 
 // ------------------------------------------------------------------------------------------------ small tools
 
-/** Union-find over ids. */
-class Groups {
-  private readonly parent = new Map<string, string>();
-
-  find(id: string): string {
-    let root = id;
-    for (let next = this.parent.get(root); next !== undefined; next = this.parent.get(root)) root = next;
-    // Path compression: everything on the way points at the root.
-    for (let at = id; at !== root; ) {
-      const next = this.parent.get(at)!;
-      this.parent.set(at, root);
-      at = next;
-    }
-    return root;
-  }
-
-  same(a: string, b: string): boolean {
-    return this.find(a) === this.find(b);
-  }
-
-  /** Joins the two; false when they were joined already. */
-  union(a: string, b: string): boolean {
-    const ra = this.find(a);
-    const rb = this.find(b);
-    if (ra === rb) return false;
-    this.parent.set(rb, ra);
-    return true;
-  }
-}
-
 /**
  * The directions of lines as classes (parallel lines are one class) with the right-angle relation between classes. The class of the horizontal
  * lines is the virtual line "@H", that of the vertical ones "@V"; they stand at a right angle to each other. Two classes that are both at a
@@ -91,7 +62,7 @@ class Groups {
  * opposite sides need no parallel at all.
  */
 class Directions {
-  private readonly groups = new Groups();
+  private readonly groups = new UnionFind();
   private readonly perps: [string, string][] = [];
 
   constructor() {
@@ -357,11 +328,11 @@ export function proposeAutoConstraints(sketch: AutoSketch): ConstraintProposal[]
   const candidates: Pt[] = sketch.points.filter((p) => points.has(p.id) && !derived.has(p.id) && (ends.has(p.id) || !used.has(p.id)));
 
   // ---- what is there: points that are joined, curves that are tied together.
-  const joined = new Groups();
+  const joined = new UnionFind();
   const tied = new Set<string>(); // "a|b" of curves with a tangent or a curvature constraint
   const onCurve = new Set<string>(); // "<point group root>|<curve>" for a pointOnCurve constraint
   const existingOnCurve: [string, string][] = [];
-  const concentric = new Groups();
+  const concentric = new UnionFind();
   const directions = new Directions();
   const lineByPoints = new Map(sketch.lines.map((l) => [pairKey(l.p1, l.p2), l.id]));
   const direction = (ref: string): string => (ref === "@axisU" ? "@H" : ref === "@axisV" ? "@V" : ref);
@@ -497,7 +468,7 @@ export function proposeAutoConstraints(sketch: AutoSketch): ConstraintProposal[]
   };
 
   // ---- 4. tangent
-  const runningOn = new Groups(); // curves already tangent to each other at a meeting point: "<root>#<curve>"
+  const runningOn = new UnionFind(); // curves already tangent to each other at a meeting point: "<root>#<curve>"
   for (const [root, list] of meetings) {
     const distinct = new Set(list.map((m) => m.curve.id));
     if (distinct.size < 2) continue;

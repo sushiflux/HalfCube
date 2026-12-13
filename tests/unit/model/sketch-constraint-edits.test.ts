@@ -100,3 +100,14 @@ it("addDimension asks the engine to explain a refusal, unless the caller says it
   expect(asked.at(-1)!.explain).toBeUndefined();
   expect(s.now().constraints.at(-1)!.refs).toEqual(["l2"]);
 });
+
+it("a constraint that the sketch fixes already but that still solves comes back as ok with the constraints that fix it (explained); without a hint from the engine, a plain ok", async () => {
+  const inner = solveLink({ explainedWhenSolved: (sk) => (sk.constraints.some((c) => c.kind === "perpendicular") ? ["k1", "k2"] : null) });
+  const s = await openWith(sketch(), inner);
+  expect(await s.editor.addConstraint("vertical", ["l2"])).toEqual({ ok: true });
+  expect(await s.editor.addConstraint("perpendicular", ["l1", "l2"])).toEqual({ ok: true, explained: ["k1", "k2"] });
+  // Kept: the sketch took it.
+  expect(s.now().constraints.at(-1)!.kind).toBe("perpendicular");
+  // A caller that does not ask for the explanation (explain false) gets none.
+  expect(await s.editor.addConstraint("perpendicular", ["l1", "l2"], { explain: false })).toEqual({ ok: true });
+});

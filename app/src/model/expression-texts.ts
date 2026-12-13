@@ -9,7 +9,7 @@ import type { Translate } from "../i18n/core.ts";
 const KNOWN_FIELDS: ReadonlySet<string> = new Set(["distance", ...PATTERN_FIELDS.map(patternFieldName)]);
 
 /** The name of the field in the texts below: "Abstand" / "Distance" for the distance of a step, any other field by its own key. */
-function fieldText(t: Translate, field: string): string {
+export function bindingFieldText(t: Translate, field: string): string {
   return KNOWN_FIELDS.has(field) ? t(`expression.binding.fieldName.${field as "distance" | PatternFieldName}`) : field;
 }
 
@@ -24,7 +24,7 @@ export function bindingWhereText(t: Translate, where: BindingWhere): string {
     case "dimension":
       return t("expression.binding.where.dimension", { name: where.name, sketch: where.sketch });
     case "field":
-      return t("expression.binding.where.field", { field: fieldText(t, where.field), feature: where.feature });
+      return t("expression.binding.where.field", { field: bindingFieldText(t, where.field), feature: where.feature });
   }
 }
 
@@ -36,7 +36,7 @@ export function bindingSubjectText(t: Translate, where: BindingWhere): string {
     case "dimension":
       return t("expression.binding.subject.dimension", { name: where.name, sketch: where.sketch });
     case "field":
-      return t("expression.binding.subject.field", { field: fieldText(t, where.field), feature: where.feature });
+      return t("expression.binding.subject.field", { field: bindingFieldText(t, where.field), feature: where.feature });
   }
 }
 

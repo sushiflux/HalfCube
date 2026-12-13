@@ -2396,7 +2396,7 @@
       }
     },
     "SketchPattern": {
-      "description": "A rectangular or circular pattern of sketch elements. The copies are ordinary elements of the sketch; the engine ties every point of a copy to its source point by the pattern's transformation (linear in the coordinates, with the values below as constants), so the copies follow the sources and need no constraints of their own. rectangular: copy = source + i * spacing1 * (cos direction1, sin direction1) + j * spacing2 * (cos direction2, sin direction2). circular: copy = source turned about center by i * step, step = angle / count when angle is 360 degrees, otherwise angle / (count - 1). A pattern has at most maxPatternInstances places, and all patterns of a sketch together copy at most maxPatternCopiedValues values into the solver (limit_exceeded otherwise).",
+      "description": "A rectangular or circular pattern of sketch elements. The copies are ordinary elements of the sketch; the engine ties every point of a copy to its source point by the pattern's transformation (linear in the coordinates, with the values below as constants), so the copies follow the sources and need no constraints of their own. rectangular: copy = source + i * spacing1 * (cos direction1, sin direction1) + j * spacing2 * (cos direction2, sin direction2). circular: copy = source turned about center by i * step, step = angle / count when angle is 360 degrees, otherwise angle / (count - 1). A pattern has at most maxPatternInstances places, and all patterns of a sketch together copy at most maxPatternCopiedValues values (limit_exceeded otherwise). A place whose copies no constraint names and no other element uses is placed after the solve from its sources; the solver sees only the places whose copies something holds (maxSolverGroupSize).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -7016,7 +7016,7 @@
       ],
       "properties": {
         "what": {
-          "description": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs).",
+          "description": "Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs).",
           "type": "string",
           "enum": [
             "fileBytes",
@@ -7035,6 +7035,7 @@
             "projectedGeometry",
             "patternInstances",
             "patternValues",
+            "solverGroup",
             "curveCuts",
             "meshBytes",
             "meshTriangles",
@@ -7240,7 +7241,7 @@
       }
     },
     "ProjectedArc": {
-      "description": "A circular arc edge of the face, counter-clockwise (seen from the sketch normal) from start to end around center. id @edge:<edge name>; center (@center:<edge name>), start and end (@vertex:) are ids of ProjectedPoints. Its end points and centre are references like any point; the arc itself is drawn and snapped to and bounds regions like a line, but it is no reference of constraints (a constraint that names it is left out, projected_lost).",
+      "description": "A circular arc edge of the face, counter-clockwise (seen from the sketch normal) from start to end around center. id @edge:<edge name>; center (@center:<edge name>), start and end (@vertex:) are ids of ProjectedPoints. Its end points and centre are references like any point, and so is the arc itself: a fixed arc of the solver (radius and angles constants), which own geometry takes with the ordinary constraints (tangent, pointOnCurve, concentric, equal, distances; radius, diameter and arcLength only as reference dimensions). It is drawn and snapped to and bounds regions like a line.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -7444,7 +7445,7 @@
       }
     },
     "ProjectedGeometry": {
-      "description": "The edges of the face a sketch lies on and what its projections give (SketchFeature.projections), in sketch coordinates: fixed geometry of the sketch. The engine works them out at every rebuild from the edges of the face on the body just before the sketch step and names them after the persistent edge and vertex names, so they follow the face; they are not stored in the document (a stored list could not follow edges a later change adds to the face). Every value is a constant of the solver, never an unknown: own geometry is tied to them with the ordinary constraints (coincident, pointOnCurve, distance, ...), all solved together; a contradiction is an ordinary conflict. Projected curves bound regions like own curves (splines only when not rational). Edges of other curve types (ellipses, splines) of the face itself are not projected. Each list is sorted by id. The lists ellipses, ellipseArcs and splines come only from the projections of a sketch; like projected arcs they are no references of constraints (their end points and centres are).",
+      "description": "The edges of the face a sketch lies on and what its projections give (SketchFeature.projections), in sketch coordinates: fixed geometry of the sketch. The engine works them out at every rebuild from the edges of the face on the body just before the sketch step and names them after the persistent edge and vertex names, so they follow the face; they are not stored in the document (a stored list could not follow edges a later change adds to the face). Every value is a constant of the solver, never an unknown: own geometry is tied to them with the ordinary constraints (coincident, pointOnCurve, distance, ...), all solved together; a contradiction is an ordinary conflict. Projected curves bound regions like own curves (splines only when not rational). Edges of other curve types (ellipses, splines) of the face itself are not projected. Each list is sorted by id. The lists ellipses, ellipseArcs and splines come only from the projections of a sketch. Projected arcs, ellipses, ellipse arcs and splines are fixed curves of the solver like the lines and circles (constants, no constraint kind of their own, no separate solve), so constraints name them like own curves of their kind; the engine adds fixed points for the axis ends of an ellipse and the inner poles of a spline (@major:, @minor:, @pole: ids, no projected geometry of their own). Kept out of the solver, and so no references (a constraint that names one is left out, projected_lost), are what the solver's rules for own curves of that kind would refuse: a radius beyond maxProjectedReachMm, an ellipse whose radii differ by less than 2e-6 mm, a rational spline, a spline of a degree other than 2 to 5 or a knot layout own splines cannot have.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -9753,7 +9754,7 @@
           "$ref": "#/$defs/SketchDrag"
         },
         "explain": {
-          "description": "The id of a constraint or dimension of the sketch that is new (the one just added). When the sketch is redundant or conflicting, the engine also looks for the smallest set of the other constraints and dimensions that, together with this one, repeat each other or contradict each other, and names it in sketchSolveResult.explained. Only a diagnosis: nothing more is solved or changed, and the status and the lists conflicting and redundant stay as without it, with one exception: a sketch whose solve failed although the solver named no constraint (status failed without anything named, for example a vertical next to a horizontal against an angle dimension of 89.7 degrees, whose rows the diagnosis does not see as dependent) is searched by solving the same way (not for a drag); when the sketch without this constraint solves and a set is found, the answer is status conflicting with the set and this constraint in conflicting (in the order of the sketch) and the set in explained, so it is answered like any other contradiction. A rebuild (model.sync) has no explain and keeps status failed for such a sketch. No effect on a sketch that is solved. The search stops after 1 s (explained is then absent). An id that is no constraint or dimension of the sketch is refused (bad_message).",
+          "description": "The id of a constraint or dimension of the sketch that is new (the one just added). When the sketch is redundant or conflicting, the engine also looks for the smallest set of the other constraints and dimensions that, together with this one, repeat each other or contradict each other, and names it in sketchSolveResult.explained. Only a diagnosis: nothing more is solved or changed, and the status and the lists conflicting and redundant stay as without it, with one exception: a sketch whose solve failed although the solver named no constraint (status failed without anything named, for example a vertical next to a horizontal against an angle dimension of 89.7 degrees, whose rows the diagnosis does not see as dependent) is searched by solving the same way (not for a drag); when the sketch without this constraint solves and a set is found, the answer is status conflicting with the set and this constraint in conflicting (in the order of the sketch) and the set in explained, so it is answered like any other contradiction. A rebuild (model.sync) has no explain and keeps status failed for such a sketch, except for a solve whose solution collapsed a curve (see sketchSolveResult.conflicting). A sketch that is solved is searched only when the diagnosis at the solved geometry names a redundancy (rows that depend on each other only at the solution, such as a perpendicular next to a horizontal and a vertical on lines drawn a little off): the status stays solved and explained names what this constraint repeats there. The search stops after 1 s (explained is then absent). An id that is no constraint or dimension of the sketch is refused (bad_message).",
           "type": "string"
         },
         "proposals": {
@@ -10742,7 +10743,7 @@
           }
         },
         "conflicting": {
-          "description": "Conflicting constraint ids (correct, not necessarily complete).",
+          "description": "Conflicting constraint ids (correct, not necessarily complete). A solve without drag whose solution would shrink a curve to nothing (horizontal and vertical on one line, all poles of a spline in one point) names here the smallest set of two or more constraints that does it, with status conflicting, also without explain; a single constraint against the shape of its curve (both ends of one line joined) stays status failed with problem sketch_unsolvable naming the curve.",
           "type": "array",
           "items": {
             "type": "string"
@@ -10762,7 +10763,7 @@
           }
         },
         "explained": {
-          "description": "Present when the request had explain and the sketch is redundant or conflicting (also when the search turned a failed solve into conflicting, see explain): the smallest set of other constraints and dimensions found that, together with the explained one, repeat or contradict each other, without the explained one itself, in the order of the sketch. It only names what takes part; it proposes nothing to change. Absent when the search ran out of its time (1 s) or found nothing.",
+          "description": "Present when the request had explain and the sketch is redundant or conflicting (also when the search turned a failed solve into conflicting, see explain), or solved with a redundancy that only the diagnosis at the solved geometry names (status solved, see explain): the smallest set of other constraints and dimensions found that, together with the explained one, repeat or contradict each other, without the explained one itself, in the order of the sketch. It only names what takes part; it proposes nothing to change. Absent when the search ran out of its time (1 s) or found nothing.",
           "type": "array",
           "items": {
             "type": "string"

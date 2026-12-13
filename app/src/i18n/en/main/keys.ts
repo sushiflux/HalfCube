@@ -13,7 +13,7 @@ const texts: MainTexts<"keys"> = {
     presetStandard: "{product}",
     presetFusion: "Fusion-like",
     helpStandard: "{product}'s own keys: only the keys it has always had. Everything else is free and can be assigned.",
-    helpFusion: "Keys as in Autodesk Fusion for the commands {product} has: H, Q, F, M and I in 3D, T and O in a sketch on top. Your own changes are kept.",
+    helpFusion: "Keys as in Autodesk Fusion for the commands {product} has: H, Q, F, M and I in 3D on top. Your own changes are kept.",
     brandNotice: "Autodesk Fusion is a trademark of Autodesk, Inc. {product} is not affiliated with Autodesk.",
     search: "Search command or key",
     clearSearch: "Clear search",

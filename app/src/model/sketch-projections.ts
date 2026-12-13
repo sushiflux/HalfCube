@@ -4,7 +4,7 @@
 // sketch, held where they are by fix constraints, and every constraint that named them names the copy. Pure functions, tested in Node.
 import { meshBodyIds } from "../document/analysis-resolve.ts";
 import { bodiesBefore } from "../document/extrude-input.ts";
-import type { HalfCubeDocument, ProjectionSource, SketchFeature, SketchProjection } from "../document/types.ts";
+import type { HalfCubeDocument, ProjectionSource, SketchData, SketchFeature, SketchProjection } from "../document/types.ts";
 import type { ProjectedGeometry, ProjectedPoint } from "../engine/generated/protocol.ts";
 import type { ModifyDraft } from "./sketch-modify.ts";
 import { Invalid } from "./sketch-shape.ts";
@@ -76,6 +76,51 @@ export function projectionOf(projected: ProjectedGeometry | null | undefined, id
 /** True when the projected geometry has something that came from the source at (entry, source). */
 export function hasGeometryOf(projected: ProjectedGeometry | null | undefined, entry: number, source: number): boolean {
   return projected ? elementsOf(projected).some((x) => x.projection === entry && x.source === source) : false;
+}
+
+/**
+ * The ids of the projected geometry that goes away with the source (entry, source) when that source leaves the projections: its curves,
+ * and its points that no curve of another source (or of the face the sketch lies on) still uses. A point shared with another source names
+ * the first source that uses it (protocol ProjectedOrigin), so it can carry this source's tag and still stay; the engine names it after the
+ * other source at the next rebuild.
+ */
+export function idsOfSource(projected: ProjectedGeometry, entry: number, source: number): ReadonlySet<string> {
+  const mine = (x: Tagged) => x.projection === entry && x.source === source;
+  const curves: (Tagged & { ends: (string | undefined)[] })[] = [
+    ...projected.lines.map((l) => ({ ...l, ends: [l.p1, l.p2] })),
+    ...projected.circles.map((c) => ({ ...c, ends: [c.center] })),
+    ...projected.arcs.map((a) => ({ ...a, ends: [a.center, a.start, a.end] })),
+    ...(projected.ellipses ?? []).map((e) => ({ ...e, ends: [e.center] })),
+    ...(projected.ellipseArcs ?? []).map((e) => ({ ...e, ends: [e.center, e.start, e.end] })),
+    ...(projected.splines ?? []).map((s) => ({ ...s, ends: [s.start, s.end] })),
+  ];
+  const out = new Set<string>();
+  const used = new Set<string>();
+  for (const c of curves) {
+    if (mine(c)) out.add(c.id);
+    else for (const end of c.ends) if (end !== undefined) used.add(end);
+  }
+  for (const p of projected.points) if (mine(p) && !used.has(p.id)) out.add(p.id);
+  return out;
+}
+
+/** The projected geometry without the elements of ids (what the sketch is solved with until the engine answers again). */
+export function withoutProjected(projected: ProjectedGeometry, ids: ReadonlySet<string>): ProjectedGeometry {
+  const stays = (x: { id: string }) => !ids.has(x.id);
+  return {
+    points: projected.points.filter(stays),
+    lines: projected.lines.filter(stays),
+    circles: projected.circles.filter(stays),
+    arcs: projected.arcs.filter(stays),
+    ...(projected.ellipses ? { ellipses: projected.ellipses.filter(stays) } : {}),
+    ...(projected.ellipseArcs ? { ellipseArcs: projected.ellipseArcs.filter(stays) } : {}),
+    ...(projected.splines ? { splines: projected.splines.filter(stays) } : {}),
+  };
+}
+
+/** The ids of the constraints and dimensions of the sketch that name one of ids (they go with a removed projection, as with a removed curve). */
+export function constraintsOn(sketch: SketchData, ids: ReadonlySet<string>): ReadonlySet<string> {
+  return new Set(sketch.constraints.filter((c) => c.refs.some((r) => ids.has(r))).map((c) => c.id));
 }
 
 /** The parts of the draft the copy of a projection needs. */

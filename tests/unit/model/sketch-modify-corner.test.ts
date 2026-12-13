@@ -448,4 +448,22 @@ describe("a blend curve", () => {
     expect(await s.blend({ a: "l1", endA: "end", b: "l2", endB: "start" })).toMatchObject({ ok: false, code: "pointsSame" });
     expect(s.now().splines).toBeUndefined();
   });
+
+  it("an end is not free when another curve reaches its place through a chain of coincident constraints (the joint rule of sketch-joints.ts)", async () => {
+    const sketch = gap();
+    // l3 ends at "z", which joins "y", which joins the end "b" of l1: two coincident constraints, no direct one.
+    sketch.points.push({ id: "y", x: 10, y: 0 }, { id: "z", x: 10, y: 0 }, { id: "w", x: 10, y: -8 });
+    sketch.lines.push({ id: "l3", p1: "z", p2: "w", construction: false });
+    sketch.constraints.push({ id: "k1", kind: "coincident", refs: ["b", "y"] }, { id: "k2", kind: "coincident", refs: ["y", "z"] });
+    s = await open(sketch);
+    expect(await s.blend({ a: "l1", endA: "end", b: "l2", endB: "start" })).toMatchObject({ ok: false, code: "blendNoEnds" });
+    expect(s.now().splines).toBeUndefined();
+    // Without the chain the same end is free.
+    const open2 = gap();
+    open2.points.push({ id: "y", x: 10, y: 0 }, { id: "z", x: 10, y: 0 }, { id: "w", x: 10, y: -8 });
+    open2.lines.push({ id: "l3", p1: "z", p2: "w", construction: false });
+    open2.constraints.push({ id: "k1", kind: "coincident", refs: ["b", "y"] });
+    s = await open(open2);
+    expect(await s.blend({ a: "l1", endA: "end", b: "l2", endB: "start" })).toEqual({ ok: true });
+  });
 });

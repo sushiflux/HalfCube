@@ -5,7 +5,7 @@
 // looks, chosen in the settings dialog: "dimension" (the value is calm text on its dimension line, the field that is typed
 // into a light surface with an accent line) and "tag" (filled labels with a leader line to the geometry). Everything is an
 // overlay (absolute, no layout space), so showing, hiding or resizing a field moves nothing else.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { liveLengthText, unitLabelOf } from "../../document/display.ts";
 import type { ConstraintKind, DocumentSettings } from "../../document/types.ts";
 import { useI18n } from "../../i18n/runtime.ts";
@@ -35,6 +35,43 @@ function useLayerVersion(layer: SketchLayer): number {
       }),
     () => version.current,
   );
+}
+
+/**
+ * The pointer events of the number of a dimension while the select tool is active: a press on it, moving and releasing are what a press, a move and a
+ * release on the dimension are in the view (the select tool drags the dimension, select-tool.ts), with the number as what was pressed whatever lies
+ * under it. The button keeps the pointer (its click and double-click still select and edit). Other tools, other buttons, Alt (orbit) and Shift
+ * (add to the selection) leave it alone.
+ */
+function numberPointer(session: SketchSession, id: string, tool: string) {
+  const rel = (e: ReactPointerEvent<HTMLElement>) => {
+    const r = (e.currentTarget.closest("[data-testid='sketch-overlay']") ?? e.currentTarget).getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  return {
+    onPointerDown(e: ReactPointerEvent<HTMLElement>): void {
+      if (tool !== "select" || e.button !== 0 || e.altKey || e.shiftKey) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const p = rel(e);
+      void session.pointerDown(p.x, p.y, false, e.ctrlKey, { kind: "dimension", id });
+    },
+    onPointerMove(e: ReactPointerEvent<HTMLElement>): void {
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+      const p = rel(e);
+      session.pointerMove(p.x, p.y, false, e.ctrlKey);
+    },
+    onPointerUp(e: ReactPointerEvent<HTMLElement>): void {
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+      e.currentTarget.releasePointerCapture(e.pointerId);
+      const p = rel(e);
+      void session.pointerUp(p.x, p.y, false, e.ctrlKey);
+    },
+    onPointerCancel(e: ReactPointerEvent<HTMLElement>): void {
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+      e.currentTarget.releasePointerCapture(e.pointerId);
+      session.cancelOpen();
+    },
+  };
 }
 
 /** The value of a dimension: calm text in the colour of the view (it hides the line under the digits), no box and no frame. */
@@ -90,6 +127,7 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
                 data-reference={reference || undefined}
                 aria-label={t("sketch.dim.edit", { name: dimName(a.id) })}
                 aria-pressed={selected.has(a.id)}
+                {...numberPointer(session, a.id, state.tool)}
                 onClick={() => session.select([a.id])}
                 onDoubleClick={() => session.editDimension(a.id)}
                 onKeyDown={(e) => {

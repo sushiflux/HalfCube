@@ -81,8 +81,9 @@ std::optional<protocol::Problem> solveProblem(const sketch::SolveResult& r) {
         return makeProblem(protocol::problem::kSketchUnsolvable,
                            "The solved sketch turns the ellipse " + *r.degenerate + " into a circle (major radius = minor radius); it was not solved.",
                            {*r.degenerate});
-    // A curve the solution shrank to nothing (horizontal and vertical on one line): the constraints hold only that way, so some of them
-    // contradict each other; which ones, only the search of explain finds (it then answers conflicting instead).
+    // A curve the solution shrank to nothing: the constraints hold only that way. Two or more that do it together (horizontal and vertical
+    // on one line) are found by the solver's search and answered as conflicting instead; left here are a single constraint against the
+    // shape of the curve (a coincidence of both ends of one line) and a search that ran out of its time.
     if (r.collapsed)
         return makeProblem(protocol::problem::kSketchUnsolvable,
                            "The solved sketch shrinks " + r.collapsed->how +

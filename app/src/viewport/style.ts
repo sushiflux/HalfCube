@@ -51,6 +51,10 @@ export interface ViewportStyle {
     originCrossPx: number;
     /** Guide lines and hint strokes of a tool preview. */
     guide: LineStyle;
+    /** The thin dashed extension hints of an imagined sharp corner (from the ends of a rounding to the corner). */
+    extension: LineStyle;
+    /** The thin dashed guides of a dimension that is dragged: what its number rests on (the colour of dimension texts, a dash of its own). */
+    dimensionGuide: LineStyle;
     hint: LineStyle;
     /** Sketch points: disc radius and ring stroke; the halo of a hovered or selected point. CSS px. */
     pointRadiusPx: number;
@@ -229,6 +233,8 @@ export function styleFromTheme(themeKey: ThemeKey, mode: Mode, overrides?: LineO
       originCross: { color: lines.bodyEdge.color, width: d.originCrossWeight, dash: [] },
       originCrossPx: d.originCrossSize,
       guide: { color: tokens.primary, width: d.guideWeight, dash: parseDash(d.guideDash) },
+      extension: { color: tokens.primary, width: d.guideWeight, dash: [3, 3] },
+      dimensionGuide: { color: tokens.dimText, width: d.guideWeight, dash: [6, 2.5, 1.5, 2.5] },
       hint: { color: tokens.primary, width: d.hintWeight, dash: [] },
       pointRadiusPx: d.pointRadius,
       pointStrokePx: d.pointStroke,

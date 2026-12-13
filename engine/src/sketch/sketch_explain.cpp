@@ -74,6 +74,7 @@ std::optional<Trial> solveTrial(const Sketch& s, const SolveOptions& options, bo
     plain.cancelled = options.cancelled;
     plain.diagnose = lists;
     plain.freedom = false;
+    plain.nameCollapse = false;  // judged by its status; a trial never searches again
     try {
         SolveResult r = solve(s, plain);
         if (r.unsupported) return std::nullopt;
@@ -184,6 +185,51 @@ Groups connect(const Sketch& s) {
 // Thrown inside the searches when their time is up.
 struct OutOfTime {};
 
+// Whether `s` is refused when solved as solve() solves it (a search by solving, within kExplainBudgetMs from t0): its status is
+// Conflicting, or Failed when failedCounts. A sketch whose solution shrank a line can owe that to the start alone: a vertical on a line
+// that lies exactly horizontal (as a horizontal constraint just solved it) moves only the x coordinates of its ends, so it pulls them
+// onto one point although the line could turn instead. Taken as it is, the vertical would fail without the horizontal too, and a search
+// would leave the horizontal out and end with nothing of the user's. Such a sketch is solved once more with that line turned
+// (turnedLine); a solution from there shows that it holds without shrinking anything, so it is not refused. A sketch that forces the line
+// to nothing (horizontal and vertical together) shrinks it from every start and stays refused.
+bool refusedBySolving(const Sketch& s, const SolveOptions& options, Clock::time_point t0, bool failedCounts) {
+    const auto solvedTimed = [&](const Sketch& x) {
+        if (msSince(t0) > kExplainBudgetMs) throw OutOfTime{};
+        return solveTrial(x, options, false);
+    };
+    const std::optional<Trial> t = solvedTimed(s);
+    if (!t || !(t->status == SolveStatus::Conflicting || (failedCounts && t->status == SolveStatus::Failed))) return false;
+    if (!t->collapsed) return true;
+    const std::optional<Sketch> turned = turnedLine(s, *t->collapsed);
+    if (!turned) return true;
+    const std::optional<Trial> again = solvedTimed(*turned);
+    return !(again && again->status == SolveStatus::Solved);
+}
+
+// Deletion with halving (QuickXplain-like) over `keep`: leave a block of it out; when `dependent` still holds without the block, the
+// block is not needed; otherwise split it. Ends with a set from which no single element can be left out.
+template <typename Dependent>
+void reduceByHalving(std::vector<std::size_t>& keep, const Dependent& dependent) {
+    // keep[from, to) is the block under test, everything outside it stays. Recursion as a function: the second half first, so the
+    // indexes of the first half stay valid when the second half shrinks.
+    const auto reduce = [&](const auto& self, std::size_t from, std::size_t to) -> void {
+        if (from >= to) return;
+        std::vector<std::size_t> without;
+        without.reserve(keep.size());
+        for (std::size_t k = 0; k < keep.size(); ++k)
+            if (k < from || k >= to) without.push_back(keep[k]);
+        if (dependent(without)) {
+            keep = std::move(without);
+            return;
+        }
+        if (to - from == 1) return;  // this one is needed
+        const std::size_t mid = from + (to - from) / 2;
+        self(self, mid, to);
+        self(self, from, mid);
+    };
+    reduce(reduce, 0, keep.size());
+}
+
 } // namespace
 
 // ------------------------------------------------------------------------------------------------ explain
@@ -222,32 +268,13 @@ std::optional<std::vector<std::string>> explainDependency(const Sketch& sketch, 
 
     // A conflict that only the solution showed (bySolving): every subset is solved; it depends when it is refused as conflicting, and for
     // a sketch whose solve failed also when it fails (the solver's own way of finding no solution for rows that contradict each other).
-    const auto solvedTimed = [&](const Sketch& s) {
-        if (msSince(t0) > kExplainBudgetMs) throw OutOfTime{};
-        return solveTrial(s, options, false);
-    };
-    const auto refused = [&](const std::optional<Trial>& t) {
-        return t && (t->status == SolveStatus::Conflicting || (status == SolveStatus::Failed && t->status == SolveStatus::Failed));
-    };
-    // A subset with `explain` whose solution shrank a line can owe that to the start alone: a vertical on a line that lies exactly
-    // horizontal (as a horizontal constraint just solved it) moves only the x coordinates of its ends, so it pulls them onto one point
-    // although the line could turn instead. Taken as it is, the vertical would fail without the horizontal too, the search would leave
-    // the horizontal out and end with nothing of the user's. Such a subset is solved once more with that line turned (turnedLine); a
-    // solution from there shows that the subset holds without shrinking anything, so it does not depend. A subset that forces the
-    // line to nothing (horizontal and vertical together) shrinks it from every start and stays refused.
-    const auto refusedBySolving = [&](const Sketch& s) {
-        const std::optional<Trial> t = solvedTimed(s);
-        if (!refused(t)) return false;
-        if (!t->collapsed) return true;
-        const std::optional<Sketch> turned = turnedLine(s, *t->collapsed);
-        if (!turned) return true;
-        const std::optional<Trial> again = solvedTimed(*turned);
-        return !(again && again->status == SolveStatus::Solved);
-    };
+    // A subset whose solution shrank a line only because of its start does not depend (refusedBySolving).
+    const bool failedCounts = status == SolveStatus::Failed;
 
     try {
         if (bySolving) {
-            const std::optional<Trial> base = solvedTimed(withConstraints(sketch, candidates));
+            if (msSince(t0) > kExplainBudgetMs) throw OutOfTime{};
+            const std::optional<Trial> base = solveTrial(withConstraints(sketch, candidates), options, false);
             if (!base || base->status != SolveStatus::Solved) return std::nullopt;
         }
         // A partial redundancy the group already has without the explained constraint (a text whose anchor and direction are both
@@ -258,7 +285,7 @@ std::optional<std::vector<std::string>> explainDependency(const Sketch& sketch, 
         // Whether the explained constraint is still redundant (any list names a row; a redundant sketch can turn partly redundant as
         // rows are left out) or still conflicting together with the kept candidates.
         const auto dependent = [&](const std::vector<std::size_t>& keep) {
-            if (bySolving) return refusedBySolving(withExplained(keep));
+            if (bySolving) return refusedBySolving(withExplained(keep), options, t0, failedCounts);
             const std::optional<Lists> d = timed(withExplained(keep));
             if (!d) return false;
             if (status == SolveStatus::Conflicting) return !d->conflicting.empty();
@@ -267,28 +294,39 @@ std::optional<std::vector<std::string>> explainDependency(const Sketch& sketch, 
         };
         if (!dependent(candidates)) return std::nullopt;
 
-        // Deletion with halving (QuickXplain-like): leave a block of the kept candidates out; when the dependency stays, the block is
-        // not needed; otherwise split it. keep[from, to) is the block under test, everything outside it stays.
         std::vector<std::size_t> keep = candidates;
-        // Recursion as a function: the second half first, so the indexes of the first half stay valid when the second half shrinks.
-        const auto reduce = [&](const auto& self, std::size_t from, std::size_t to) -> void {
-            if (from >= to) return;
-            std::vector<std::size_t> without;
-            without.reserve(keep.size());
-            for (std::size_t k = 0; k < keep.size(); ++k)
-                if (k < from || k >= to) without.push_back(keep[k]);
-            if (dependent(without)) {
-                keep = std::move(without);
-                return;
-            }
-            if (to - from == 1) return;  // this one is needed
-            const std::size_t mid = from + (to - from) / 2;
-            self(self, mid, to);
-            self(self, from, mid);
-        };
-        reduce(reduce, 0, keep.size());
+        reduceByHalving(keep, dependent);
         // Nothing of the user's: the explained constraint alone repeats or contradicts internal equations of the curves.
         if (keep.empty()) return std::nullopt;
+        std::vector<std::string> ids;
+        ids.reserve(keep.size());
+        for (std::size_t i : keep) ids.push_back(sketch.constraints[i].id);
+        return ids;
+    } catch (const OutOfTime&) {
+        return std::nullopt;
+    }
+}
+
+std::optional<std::vector<std::string>> explainCollapse(const Sketch& sketch, const std::string& curve, const SolveOptions& options) {
+    const auto t0 = Clock::now();
+    // Candidates: the driving constraints of the connected group of the curve (the rest cannot move it).
+    Groups groups = connect(sketch);
+    const std::string group = groups.find(curve);
+    std::vector<std::size_t> candidates;
+    for (std::size_t i = 0; i < sketch.constraints.size(); ++i) {
+        const Constraint& c = sketch.constraints[i];
+        if (c.driving && groups.find(c.id) == group) candidates.push_back(i);
+    }
+    // One constraint alone can only contradict the shape of a curve (a coincidence of both ends of one line), never another constraint.
+    if (candidates.size() < 2) return std::nullopt;
+    // A set collapses when its sketch is refused (Failed counts: a collapse is a failure); a line shrunk only because of its start does not
+    // (refusedBySolving).
+    const auto dependent = [&](const std::vector<std::size_t>& keep) { return refusedBySolving(withConstraints(sketch, keep), options, t0, true); };
+    try {
+        if (!dependent(candidates)) return std::nullopt;
+        std::vector<std::size_t> keep = candidates;
+        reduceByHalving(keep, dependent);
+        if (keep.size() < 2) return std::nullopt;
         std::vector<std::string> ids;
         ids.reserve(keep.size());
         for (std::size_t i : keep) ids.push_back(sketch.constraints[i].id);

@@ -241,6 +241,7 @@ if(HALFCUBE_BUILD_TESTS)
         tests/unit/sketch_curvature_test.cpp
         tests/unit/sketch_explain_test.cpp
         tests/unit/sketch_satisfied_test.cpp
+        tests/unit/sketch_projected_curves_test.cpp
         tests/unit/model_test.cpp
         tests/unit/profiles_curves_test.cpp
         tests/unit/face_extrude_test.cpp
@@ -296,6 +297,9 @@ if(HALFCUBE_BUILD_TESTS)
         set_target_properties(halfcube-sandbox-fake-engine-tests PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
         add_dependencies(halfcube-engine-tests halfcube-sandbox-probe-tests halfcube-sandbox-fake-engine-tests halfcube-engine-sandbox halfcube-engine)
     endif()
+
+    # The solver regression suite (the catalogue of the solver test, the timing tests P01 to P04): its own program and CTest entries.
+    add_subdirectory(tests/regression)
 endif()
 
 if(UNIX)

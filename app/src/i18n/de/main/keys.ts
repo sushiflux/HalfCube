@@ -16,7 +16,7 @@ const texts = {
     presetStandard: "{product}",
     presetFusion: "Fusion-ähnlich",
     helpStandard: "Die eigene Belegung von {product}: nur die Tasten, die es schon gab. Alles andere ist frei und lässt sich belegen.",
-    helpFusion: "Tasten wie in Autodesk Fusion für die Befehle, die {product} hat: zusätzlich H, Q, F, M und I in 3D, T und O in der Skizze. Eigene Änderungen bleiben erhalten.",
+    helpFusion: "Tasten wie in Autodesk Fusion für die Befehle, die {product} hat: zusätzlich H, Q, F, M und I in 3D. Eigene Änderungen bleiben erhalten.",
     brandNotice: "Autodesk Fusion ist eine Marke der Autodesk, Inc. {product} steht in keiner Verbindung zu Autodesk.",
     search: "Befehl oder Taste suchen",
     clearSearch: "Suche leeren",

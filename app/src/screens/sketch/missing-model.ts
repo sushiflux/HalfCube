@@ -5,12 +5,14 @@
 import { curveElements } from "../../document/sketch-elements.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { SketchView } from "../../model/index.ts";
+import { curveFacts, othersUnanalysed, type CurveFact } from "./missing-curves.ts";
 import { nameOfElements } from "./shape-name.ts";
 
 export interface MissingEntry {
   /** Stable key of the entry (kind and elements), for React and the tests. */
   key: string;
-  kind: SketchView["freedom"][number]["kind"];
+  /** What the engine reports (SketchView.freedom), or what is read from the points of a spline, a conic or a text (missing-curves.ts). */
+  kind: SketchView["freedom"][number]["kind"] | CurveFact["kind"];
   label: string;
   text: string;
   /** What lights up in the view while the entry is hovered, focused or picked, and what a click brings into view. */
@@ -112,9 +114,32 @@ function entryOf(t: Translate, view: SketchView, fact: Fact): MissingEntry {
   }
 }
 
-/** All entries, in the engine's order. Empty for a sketch the engine has no facts for (fully defined, drawn nothing, not analysed). */
+/** The entry of a fact about a spline, a conic or a text (missing-curves.ts): the curve and the points that are free light up, a click centres them. */
+function curveEntryOf(t: Translate, view: SketchView, fact: CurveFact): MissingEntry {
+  const fallback = t(fact.kind === "conicPoints" ? "sketch.element.conic" : fact.kind === "textPosition" || fact.kind === "textRotation" ? "sketch.element.text" : "sketch.element.spline");
+  const name = nameOfElements(t, view, [fact.curve], fallback);
+  const free = fact.kind === "splineShape" ? [] : fact.free;
+  const elements = [fact.curve, ...free];
+  const base = { key: `${fact.kind}:${elements.join(",")}`, kind: fact.kind, elements };
+  switch (fact.kind) {
+    case "splinePoints": {
+      const text = fact.free.length === 1 ? t("sketch.missing.splinePointsOne", { name }) : fact.free.length === fact.total ? t("sketch.missing.splinePointsAll", { name, count: fact.total }) : t("sketch.missing.splinePointsMany", { name, count: fact.free.length, total: fact.total });
+      return { ...base, label: t("sketch.missing.splinePointsLabel"), text };
+    }
+    case "splineShape":
+      return { ...base, label: t("sketch.missing.splineShapeLabel"), text: t("sketch.missing.splineShape", { name }) };
+    case "conicPoints":
+      return { ...base, label: t("sketch.missing.conicPointsLabel"), text: t("sketch.missing.conicPoints", { name, roles: fact.roles.map((role) => t(`sketch.missing.conicRole.${role}`)).join(", ") }) };
+    case "textPosition":
+      return { ...base, label: t("sketch.missing.textPositionLabel"), text: t("sketch.missing.textPosition", { name }) };
+    case "textRotation":
+      return { ...base, label: t("sketch.missing.textRotationLabel"), text: t("sketch.missing.textRotation", { name }) };
+  }
+}
+
+/** All entries: what the engine reports in its order, then the splines, conics and texts (missing-curves.ts). Empty for a sketch that is fully defined, drawn nothing or not analysed. */
 export function missingEntries(t: Translate, view: SketchView): MissingEntry[] {
-  return view.freedom.map((fact) => entryOf(t, view, fact));
+  return [...view.freedom.map((fact) => entryOf(t, view, fact)), ...curveFacts(view).map((fact) => curveEntryOf(t, view, fact))];
 }
 
 export interface MissingList {
@@ -129,12 +154,20 @@ export function missingList(t: Translate, view: SketchView): MissingList {
 }
 
 /**
- * Whether the sketch holds curves the facts do not cover (splines, conics, text): the engine reports what is free of points, lines, circles, arcs,
- * ellipses and elliptical arcs, and leaves a sketch with one of these three whole unanalysed, so for it the list shows nothing and says so
- * (sketch.missing.uncovered). Construction curves count: they are as free as any other.
+ * Whether the sketch holds splines, conics or text. The engine's analysis of what is free leaves a sketch with one of these three whole
+ * unanalysed (no facts at all), so their entries are read from their points (missing-curves.ts) and the other shapes get no entry here.
+ * Construction curves count: they are as free as any other.
  */
 export function hasUncoveredCurves(view: SketchView): boolean {
   return view.splines.length + view.conics.length + view.texts.length > 0;
+}
+
+/**
+ * Whether the list owes the note that it cannot say what is missing for the other shapes (sketch.missing.uncovered): the sketch holds a spline,
+ * a conic or a text and some other shape can still move without a fact naming it. A sketch of only those curves needs no note, its entries are complete.
+ */
+export function needsUncoveredNote(view: SketchView): boolean {
+  return hasUncoveredCurves(view) && othersUnanalysed(view);
 }
 
 /**
@@ -158,6 +191,7 @@ export function chipState(view: SketchView): ChipState {
   if (view.status === "conflicting" || view.status === "redundant" || view.status === "failed") return { kind: "problem" };
   if (view.points.length === 0 && curveElements(view).length === 0) return { kind: "none" };
   if (view.dof === 0) return { kind: "full" };
-  // An engine without the facts (or a sketch it does not analyse) still says that something is open: count its degrees of freedom.
-  return { kind: "open", count: view.freedom.length > 0 ? view.freedom.length : view.dof };
+  // The entries of the list; with none (an engine without the facts, a sketch it does not analyse) it still says that something is open: count its degrees of freedom.
+  const entries = view.freedom.length + curveFacts(view).length;
+  return { kind: "open", count: entries > 0 ? entries : view.dof };
 }

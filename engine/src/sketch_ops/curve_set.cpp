@@ -240,10 +240,16 @@ std::vector<CurveRec> collectCurves(const model::SketchInput& input) {
         for (const sketch::Circle& c : s.circles)
             if (sketch::isReserved(c.id) == projected) out.push_back(makeCircle(s, c, projected));
         if (!projected) {
-            for (const sketch::Arc& a : s.arcs) out.push_back(makeArc(s, a, false));
-            for (const sketch::Ellipse& e : s.ellipses) out.push_back(makeEllipse(s, e));
-            for (const sketch::EllipseArc& e : s.ellipseArcs) out.push_back(makeEllipseArc(s, e));
-            for (const sketch::Spline& sp : s.splines) out.push_back(makeSpline(s, sp));
+            // The fixed (projected) arcs, ellipses, ellipse arcs and splines the sketch holds for the solver are no own curves;
+            // the projected arcs come below from input.arcs, the other projected curves take no part here.
+            for (const sketch::Arc& a : s.arcs)
+                if (!a.fixed) out.push_back(makeArc(s, a, false));
+            for (const sketch::Ellipse& e : s.ellipses)
+                if (!e.fixed) out.push_back(makeEllipse(s, e));
+            for (const sketch::EllipseArc& e : s.ellipseArcs)
+                if (!e.fixed) out.push_back(makeEllipseArc(s, e));
+            for (const sketch::Spline& sp : s.splines)
+                if (!sp.fixed) out.push_back(makeSpline(s, sp));
             for (const sketch::Conic& c : s.conics) out.push_back(makeConic(s, c));
         } else {
             for (const sketch::Arc& a : input.arcs) out.push_back(makeArc(s, a, true));

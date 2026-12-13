@@ -235,6 +235,24 @@ test("the entries of the Create menu are one line each: the name is not repeated
     expect(hints, id + " has no second line").toBe(0);
     expect(height, id + " is one line high").toBeLessThan(40);
   }
+  // An entry with a key shows it as a key cap on the same line, and is exactly as high as an entry without one.
+  const rows = await list.getByRole("menuitem").evaluateAll((items) =>
+    items.map((el) => {
+      const cap = el.querySelector("kbd");
+      const name = cap?.previousElementSibling;
+      const c = cap?.getBoundingClientRect();
+      const n = name?.getBoundingClientRect();
+      return { id: el.getAttribute("data-testid"), height: el.getBoundingClientRect().height, cap: cap !== null, sameLine: c && n ? Math.abs(c.top + c.height / 2 - (n.top + n.height / 2)) < 6 : null, right: c ? c.left > (n?.right ?? 0) : null };
+    }),
+  );
+  const withKey = rows.filter((r) => r.cap);
+  const without = rows.filter((r) => !r.cap);
+  expect(withKey.length, "entries with a key cap").toBeGreaterThan(0);
+  for (const r of withKey) {
+    expect(r.sameLine, r.id + " key cap on the name's line").toBe(true);
+    expect(r.right, r.id + " key cap right of the name").toBe(true);
+  }
+  if (without.length > 0) for (const r of withKey) expect(r.height, r.id + " as high as an entry without a key").toBeCloseTo(without[0]!.height, 0);
   expect(app.errors).toEqual([]);
 });
 

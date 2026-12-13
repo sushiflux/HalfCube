@@ -35,6 +35,7 @@ import { SketchSession } from "../sketch/session.ts";
 import { viewportBodyPicker } from "../sketch/project/view-picker.ts";
 import { SketchMode } from "../sketch/SketchMode.tsx";
 import { SketchColumn } from "../sketch/SketchColumn.tsx";
+import { layerDisplayOf, SHOWN_ALL, withShown, type SketchShown, type SketchShownKey } from "../sketch/display-model.ts";
 import { SketchToolbar } from "../sketch/SketchToolbar.tsx";
 import { isRepeatableTool } from "../sketch/tools.ts";
 import { systemPartWord } from "../../steps/coordinateSystem/part-words.ts";
@@ -93,7 +94,9 @@ import { faceReferenceOf, restingProfiles } from "./profile-bridge.ts";
 import { profileNumber } from "./profile-catalogue.ts";
 import { buildTimeline, problemSteps, type TimelineText } from "./timeline-model.ts";
 import { TitleBar } from "./TitleBar.tsx";
+import { ParametersBack } from "./ParametersBack.tsx";
 import { ParametersHost } from "./ParametersDialog.tsx";
+import { createParametersBack, type ShowPlace, type ShowResult } from "./parameters-return.ts";
 import { Toolbar } from "./Toolbar.tsx";
 import type { ToolbarWiring } from "./toolbar-types.ts";
 import { COORDINATE_SYSTEM_PARTS, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
@@ -225,8 +228,9 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const [projection, setProjection] = useState<Projection>(() => settingsStore.getState().startProjection);
   const [orbitMode, setOrbitMode] = useState<OrbitMode>(() => settingsStore.getState().startOrbitMode);
   const [grid, setGrid] = useState(() => settingsStore.getState().startGrid === "on");
-  const [showConstraints, setShowConstraints] = useState(true);
-  const [showDimensions, setShowDimensions] = useState(true);
+  // The display checkboxes of the sketch palette: work switches of this window like the ones above, all on at the start (display-model.ts).
+  const [sketchShown, setSketchShown] = useState<SketchShown>(SHOWN_ALL);
+  const showSketchPart = useCallback((key: SketchShownKey, on: boolean) => setSketchShown((shown) => withShown(shown, key, on)), []);
   const [sketchSession, setSketchSession] = useState<SketchSession | null>(null);
   // The last command the user started, one for the part and one for an open sketch: the Space bar starts it again (use-repeat-last.ts).
   const [repeatMemory] = useState(() => new RepeatMemory());
@@ -313,8 +317,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // The sketch layer of the 3D view: draws the open sketch and tells the tools what lies under the pointer.
   const layer = useMemo<SketchLayer | null>(() => (viewport ? viewport.sketchLayer() : null), [viewport]);
   const layerOptions = useMemo<SketchLayerOptions>(
-    () => ({ highlight: settings.sketchFill, colour: sketchColour, showConstraints, showDimensions, liveDimensions: settings.fieldLook === "dimension" }),
-    [settings.sketchFill, sketchColour, settings.fieldLook, showConstraints, showDimensions],
+    () => ({ highlight: settings.sketchFill, colour: sketchColour, ...layerDisplayOf(sketchShown), liveDimensions: settings.fieldLook === "dimension" }),
+    [settings.sketchFill, sketchColour, settings.fieldLook, sketchShown],
   );
   const optionsRef = useRef(layerOptions);
   useEffect(() => {
@@ -625,6 +629,61 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       setFinishing(false);
     }
   }, [editor, finishing, runCommand, t]);
+
+  // ---- the parameter dialog shows a place of the model (Konzept E148): a dimension in its sketch, the step of a field ----------------
+
+  /** The row the user came from after a jump; the control "Zurück zu Parameter ändern" over the view leads back. */
+  const [parametersBack] = useState(createParametersBack);
+  /** A dimension to select as soon as the session of the sketch that was just opened exists. */
+  const pendingFocus = useRef<{ sketchId: string; ids: readonly string[] } | null>(null);
+  const showPlace = useCallback(
+    async (place: ShowPlace): Promise<ShowResult> => {
+      const gone: ShowResult = { ok: false, reason: t("main.parameters.jumpGone") };
+      const snapshot = model.document.getSnapshot();
+      if (place.kind === "field") {
+        if (!snapshot.timeline.some((f) => f.id === place.step)) return gone;
+        // The same as a click on the step in the timeline; the timeline scrolls to it.
+        setSelectedStepId(place.step);
+        setSelectedSubId(null);
+        setSelectedTreeId(rows.find((r) => r.featureId === place.step && r.kind === "sketch")?.id ?? null);
+        requestAnimationFrame(() => document.querySelector(`[data-testid="timeline-step-${place.step}"]`)?.scrollIntoView({ block: "nearest", inline: "center" }));
+        return { ok: true };
+      }
+      const feature = snapshot.timeline.find((f) => f.id === place.sketch);
+      if (!feature || feature.type !== "sketch" || !feature.sketch.constraints.some((c) => c.id === place.constraint)) return gone;
+      // The sketch is open already: the dimension is selected there and brought into sight.
+      if (sketchSession && sketchSession.sketchId === place.sketch) {
+        sketchSession.focusFact([place.constraint]);
+        return { ok: true };
+      }
+      if (isCommandRunning()) return { ok: false, reason: t("main.parameters.jumpBusy") };
+      // Another sketch is open: it is finished first, the way "Skizze beenden" does it.
+      if (editor) {
+        await finishSketch();
+        if (workspace.sketch !== null) return { ok: false, reason: t("main.parameters.jumpFailed", { reason: t("main.errors.sketchFinishText") }) };
+      }
+      const blocked = openBlock(place.sketch);
+      if (blocked) return { ok: false, reason: blocked };
+      if (model.sketchPlane(place.sketch)?.state === "failed") {
+        const words = failureWordsOf.get(place.sketch);
+        return { ok: false, reason: words ? markerReason(words) : t("main.parameters.jumpFailed", { reason: feature.name }) };
+      }
+      setPlanePick(null);
+      pendingFocus.current = { sketchId: place.sketch, ids: [place.constraint] };
+      const answer = await model.commands.run("sketch.edit", { sketch: place.sketch });
+      if (answer.ok) return { ok: true };
+      pendingFocus.current = null;
+      return { ok: false, reason: answer.error.code === "busy" ? t("main.parameters.jumpBusy") : t("main.parameters.jumpFailed", { reason: commandErrorText(t, answer.error) }) };
+    },
+    [model, workspace, editor, sketchSession, isCommandRunning, finishSketch, openBlock, failureWordsOf, rows, t],
+  );
+  // The sketch opened for a jump has its session: the dimension is selected there (the session of an earlier sketch does not count).
+  useEffect(() => {
+    const pending = pendingFocus.current;
+    if (!pending || !sketchSession || sketchSession.sketchId !== pending.sketchId) return;
+    pendingFocus.current = null;
+    sketchSession.focusFact(pending.ids);
+  }, [sketchSession]);
 
   // A reload while a sketch was open: open it again once the engine answers. A failure is shown in our own dialog (with the id from
   // the address and the technical error under the details) and the page starts without the sketch.
@@ -1216,8 +1275,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
             colour={sketchColour}
             fieldLook={settings.fieldLook}
             settings={doc.settings}
-            onShowConstraints={setShowConstraints}
-            onShowDimensions={setShowDimensions}
+            shown={sketchShown}
+            onShow={showSketchPart}
             onLineType={(ids, type) => void runCommand("sketch.element.linetype", { ids, type }, (error) => ({ title: t("sketch.palette.lineTypeFailed"), code: "HC-MAIN-031", text: t("main.errors.lineTypeText"), error }))}
             onFinish={() => void finishSketch()}
             finishing={finishing}
@@ -1291,11 +1350,10 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
           <SketchColumn
             session={sketchSession}
             view={sketchView}
-            options={layerOptions}
             colour={sketchColour}
             settings={doc.settings}
-            onShowConstraints={setShowConstraints}
-            onShowDimensions={setShowDimensions}
+            shown={sketchShown}
+            onShow={showSketchPart}
             onLineType={(ids, type) => void runCommand("sketch.element.linetype", { ids, type }, (error) => ({ title: t("sketch.palette.lineTypeFailed"), code: "HC-MAIN-031", text: t("main.errors.lineTypeText"), error }))}
             onFinish={() => void finishSketch()}
             finishing={finishing}
@@ -1409,6 +1467,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
                 <kbd className="mono rounded-sm border border-line-strong px-1.5 text-[11px] text-muted">{t("main.context.pickPlaneKey")}</kbd>
               </div>
             ) : null}
+            <ParametersBack store={parametersBack} onRefused={(reason) => showStatus({ text: reason, tone: "warning" })} />
             {stepCommands.overlay}
             {analyses.overlay}
             {/* The material and appearance dialogs use the function-dialog frame, which sits absolutely over the view. */}
@@ -1505,7 +1564,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         unit={unitShort(t, doc.settings.lengthUnit)}
       />
       <SettingsDialog tab={settingsTab} onTab={setSettingsTab} onClose={() => setSettingsTab(null)} focusRow={settingsFocus} />
-      <ParametersHost model={model} />
+      <ParametersHost model={model} back={parametersBack} onShowPlace={showPlace} />
       <MaterialsHost model={model} />
       <BomHost
         model={model}

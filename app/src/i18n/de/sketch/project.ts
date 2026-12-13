@@ -18,6 +18,8 @@ const texts = {
     wholeBody: "Ganzer Körper",
     unlink: "Verknüpfung lösen",
     unlinkHint: "Macht die projizierte Geometrie zu eigener, fester Geometrie der Skizze.",
+    remove: "Projektion entfernen",
+    removeHint: "Nimmt die Projektion aus der Skizze: alles, was sie gebracht hat, verschwindet mit den Abhängigkeiten und Maßen daran. Entf macht dasselbe.",
   },
   reject: {
     projectTitle: "Projektion nicht geändert",

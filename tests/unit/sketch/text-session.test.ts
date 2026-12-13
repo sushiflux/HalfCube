@@ -45,8 +45,8 @@ describe("the text tool in the session", () => {
     session.setTool("text");
     expect(tool().id).toBe("text");
     expect(session.getState()).toMatchObject({ tool: "text", prompt: "textPlace", inProgress: false });
-    // No letter starts it: the letters of the other tools still do their own things.
-    expect(key("T")).toBe(false);
+    // No letter starts it, and a letter that no tool has does nothing.
+    expect(key("Q")).toBe(false);
     expect(session.getState().tool).toBe("text");
   });
 

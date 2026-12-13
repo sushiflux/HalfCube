@@ -9,6 +9,7 @@ import { bodyPickOf, type BodyPick, type BodyPicker, type BodyPickWhat } from ".
 import { ProjectionPickTool } from "../../../app/src/screens/sketch/project/projection-tool.ts";
 import projectModule from "../../../app/src/screens/sketch/project/tools/project.ts";
 import intersectModule from "../../../app/src/screens/sketch/project/tools/intersect.ts";
+import { deleteSelection, removeProjectedSelection } from "../../../app/src/screens/sketch/project/remove.ts";
 import { unlinkableIds, unlinkSelection } from "../../../app/src/screens/sketch/project/unlink.ts";
 import { pointer, setup } from "./draw-curves-fixture.ts";
 
@@ -186,5 +187,80 @@ describe("Verknüpfung lösen on the selection", () => {
     const s = unlinkSetup();
     expect(await unlinkSelection(s.editor, ["@vertex:f2:end:p1"])).toMatchObject({ ok: false, reason: "invalid", code: "unlinkNotLinked" });
     expect(s.unlinked).toEqual([]);
+  });
+});
+
+describe("Projektion entfernen and the Delete key on the selection", () => {
+  const projected: ProjectedGeometry = {
+    points: [{ id: "@vertex:f2:end:p1", x: 0, y: 0 }, { id: "@vertex:b1/a:start", x: 0, y: -5, projection: 0, source: 0 }],
+    lines: [{ id: "@edge:b1/a", p1: "@vertex:f2:end:p1", p2: "@vertex:b1/a:start", projection: 0, source: 0 }],
+    circles: [{ id: "@edge:b1/c", center: "@vertex:f2:end:p1", radius: 3, projection: 1, source: 0 }],
+    arcs: [],
+  };
+
+  function removeSetup() {
+    const s = setup();
+    s.editor.view = { ...s.editor.view, projected };
+    const removed: string[] = [];
+    Object.assign(s.editor, {
+      removeProjected: (id: string): Promise<EditOutcome> => {
+        // As the editor: only what a projection brought in can be removed.
+        if (![...s.editor.view.projected!.lines, ...s.editor.view.projected!.circles].some((c) => c.id === id)) return Promise.resolve({ ok: false, reason: "invalid", message: "No projection.", code: "removeNotProjected" });
+        removed.push(id);
+        const p = s.editor.view.projected!;
+        s.editor.view = {
+          ...s.editor.view,
+          projected: { ...p, lines: p.lines.filter((l) => l.id !== id), circles: p.circles.filter((c) => c.id !== id), points: p.points.filter((q) => !q.id.startsWith("@vertex:b1/a")) },
+        };
+        return Promise.resolve({ ok: true });
+      },
+    });
+    return { ...s, removed };
+  }
+  const groups = (editor: { calls: { name: string }[] }) => editor.calls.filter((c) => c.name === "beginGroup").length;
+
+  it("removes one source directly and several in one undo group", async () => {
+    const one = removeSetup();
+    expect(await removeProjectedSelection(one.editor, ["@edge:b1/a", "@vertex:b1/a:start"])).toEqual({ ok: true });
+    expect(one.removed).toEqual(["@edge:b1/a"]);
+    expect(groups(one.editor)).toBe(0);
+
+    const two = removeSetup();
+    expect(await removeProjectedSelection(two.editor, ["@edge:b1/a", "@edge:b1/c"])).toEqual({ ok: true });
+    expect(two.removed).toEqual(["@edge:b1/a", "@edge:b1/c"]);
+    expect(groups(two.editor)).toBe(1);
+  });
+
+  it("refuses a selection without projected geometry from a projection", async () => {
+    const s = removeSetup();
+    expect(await removeProjectedSelection(s.editor, ["@vertex:f2:end:p1"])).toMatchObject({ ok: false, reason: "invalid", code: "removeNotProjected" });
+    expect(s.removed).toEqual([]);
+  });
+
+  it("Delete takes the sketch's own elements and the projection sources in ONE undo group", async () => {
+    const s = removeSetup();
+    expect(await deleteSelection(s.editor, ["p1", "@edge:b1/a", "@vertex:f2:end:p1"])).toEqual({ ok: true });
+    expect(s.removed).toEqual(["@edge:b1/a"]);
+    // The face's own corner is left out; the own point goes in the same group.
+    expect(s.editor.calls.filter((c) => c.name === "remove").map((c) => c.args)).toEqual([[["p1"]]]);
+    expect(groups(s.editor)).toBe(1);
+  });
+
+  it("Delete without projected geometry is the plain removal; only the face's own edges give the refusal, never silence", async () => {
+    const plain = removeSetup();
+    expect(await deleteSelection(plain.editor, ["p1"])).toEqual({ ok: true });
+    expect(plain.removed).toEqual([]);
+    expect(groups(plain.editor)).toBe(0);
+
+    const own = removeSetup();
+    expect(await deleteSelection(own.editor, ["@vertex:f2:end:p1"])).toMatchObject({ ok: false, reason: "invalid", code: "removeNotProjected" });
+  });
+
+  it("stops at the first refusal and says so", async () => {
+    const s = removeSetup();
+    const refused: EditOutcome = { ok: false, reason: "invalid", message: "A formula uses it." };
+    Object.assign(s.editor, { removeProjected: () => Promise.resolve(refused) });
+    expect(await deleteSelection(s.editor, ["p1", "@edge:b1/a"])).toBe(refused);
+    expect(s.editor.calls.some((c) => c.name === "remove")).toBe(false);
   });
 });

@@ -85,7 +85,8 @@ import { LatestOnly } from "./latest-only.ts";
 import { applySolved, sketchViewOf } from "./sketch-view.ts";
 import { MAX_MODEL_EXTENT_MM, sketchLimitFindings } from "../document/model-limits.ts";
 import { EMPTY_PROJECTED, type SolvePlane } from "./sketch-frames.ts";
-import { addSources, hasGeometryOf, modeFor, projectionOf, projectionRefusal, projectionsOf, removeSourceAt, sameProjections, sourceBody, sourceIndex, unlinkSource, withProjections, type ProjectionTool } from "./sketch-projections.ts";
+import { isProjectedReferenceCurve } from "./projected-references.ts";
+import { addSources, constraintsOn, hasGeometryOf, idsOfSource, modeFor, projectionOf, projectionRefusal, projectionsOf, removeSourceAt, sameProjections, sourceBody, sourceIndex, unlinkSource, withoutProjected, withProjections, type ProjectionTool } from "./sketch-projections.ts";
 import { planeNeedsFrame } from "../document/sketch-plane.ts";
 import { withLineType, type LineType } from "./sketch-linetype.ts";
 import { normalizeSketch } from "./sketch-normalize.ts";
@@ -532,6 +533,14 @@ export class SketchEditorImpl implements SketchEditor {
     });
   }
 
+  previewLabel(id: string, label: Vec2): void {
+    if (this.finished || this.activeDrag) return;
+    const committed = this.committedView;
+    if (!committed.dimensions.some((x) => x.id === id)) return;
+    // Display only, like moveLabel: the geometry is the committed one and the engine never reads a label.
+    this.setView({ ...committed, dimensions: committed.dimensions.map((x) => (x.id === id ? { ...x, label } : x)) });
+  }
+
   moveLabel(id: string, label: Vec2): Promise<EditOutcome> {
     return this.serial(async () => {
       const base = this.workBasis();
@@ -675,6 +684,39 @@ export class SketchEditorImpl implements SketchEditor {
       const before = this.plane;
       // Solved with what stays projected; the engine names the rest again (with the new indices) once the change is committed.
       this.plane = this.planeWith(feature, unlinked.projected, projections);
+      const out = await this.solveWith(feature, sketch, { projections });
+      if (!out.outcome.ok) {
+        this.plane = before;
+        return out.outcome;
+      }
+      await this.refreshProjected(this.current());
+      await this.showDocumentSketch(this.current());
+      return out.outcome;
+    });
+  }
+
+  /**
+   * "Projektion entfernen": the projection source of the projected element id leaves the projections, so nothing it brought in is worked
+   * out any more, and the constraints and dimensions that named what goes with it go too, as with a removed curve (model/sketch-projections.ts,
+   * idsOfSource). ONE undo step. Refused (nothing changes): an element that came from no projection, an edge or corner of the face the
+   * sketch lies on (removeNotProjected), and a dimension among those that formulas use (the binding refusal of remove).
+   */
+  removeProjected(id: string): Promise<EditOutcome> {
+    return this.serial(async () => {
+      const feature = this.current();
+      const projected = this.projected;
+      const origin = projectionOf(projected, id);
+      if (!projected || !origin) throw new Invalid(`"${id}" came from no projection of the sketch; only what a projection brought in can be removed.`, "removeNotProjected");
+      const leaving = idsOfSource(projected, origin.projection, origin.source);
+      const base = this.workBasis();
+      const sketch = withoutConstraints(base, constraintsOn(base, leaving));
+      const gone = removedDimensionSlots(this.sketchId, base.constraints.filter(isDimension), sketch.constraints);
+      const refusal = gone.length > 0 ? removalRefusal(this.deps.store.getSnapshot(), gone) : null;
+      if (refusal) return { ok: false, reason: "invalid", message: refusalMessage(refusal), binding: refusal } as const;
+      const projections = removeSourceAt(projectionsOf(feature), origin.projection, origin.source);
+      const before = this.plane;
+      // Solved without what goes; the engine names the rest again (with the new indices) once the change is committed.
+      this.plane = this.planeWith(feature, withoutProjected(projected, leaving), projections);
       const out = await this.solveWith(feature, sketch, { projections });
       if (!out.outcome.ok) {
         this.plane = before;
@@ -944,7 +986,9 @@ export class SketchEditorImpl implements SketchEditor {
       return projections ? withProjections(next, this.sketchId, projections) : next;
     });
     this.setView(view);
-    return { outcome: { ok: true }, answer: m };
+    // A kept constraint that the sketch repeats (solved, but redundant at the solution) comes with the ones that already fix it.
+    const explained = opts.explain !== undefined ? (m.explained ?? []) : [];
+    return { outcome: { ok: true, ...(explained.length > 0 ? { explained } : {}) }, answer: m };
   }
 
   /** Undo or redo changed the sketch under the editor: show the document's sketch again. */
@@ -1047,9 +1091,15 @@ class Draft implements ModifyDraft {
     return this.projected?.points.some((p) => p.id === id) ?? false;
   }
 
-  /** A projected line or circle (a projected arc is no reference of constraints). */
+  /** Any projected curve, also one no constraint can name. */
+  private projectedAny(id: string): boolean {
+    const g = this.projected;
+    return g !== null && [g.lines, g.circles, g.arcs, g.ellipses ?? [], g.ellipseArcs ?? [], g.splines ?? []].some((list) => list.some((c) => c.id === id));
+  }
+
+  /** A projected curve constraints can name: a line, circle, arc, ellipse, elliptical arc or spline the engine takes (model/projected-references.ts). */
   private projectedCurve(id: string): boolean {
-    return (this.projected?.lines.some((l) => l.id === id) ?? false) || (this.projected?.circles.some((c) => c.id === id) ?? false);
+    return isProjectedReferenceCurve(this.projected, id);
   }
 
   id(kind: IdKind): string {
@@ -1107,10 +1157,16 @@ class Draft implements ModifyDraft {
     }
     const id = this.newPoint(input.x, input.y);
     if ("onCurve" in input) {
-      // A projected arc is drawn and snapped to, but it is no reference: the point stays free where it was put.
-      if (this.projected?.arcs.some((a) => a.id === input.onCurve)) return id;
+      // A projected curve the engine keeps out of the solver is drawn and snapped to, but it is no reference: the point stays free where it was put.
+      if (isProjectedId(input.onCurve) && !this.projectedCurve(input.onCurve)) return id;
       if (!this.isCurve(input.onCurve)) throw new Invalid(`The sketch has no curve "${input.onCurve}" a point can lie on.`);
       this.constraint("pointOnCurve", [id, input.onCurve]);
+      // The second curve of an imagined sharp corner: the same binding, so the solver keeps the point at the crossing of the two (extended) curves.
+      if (input.alsoOnCurve !== undefined) {
+        if (input.alsoOnCurve === input.onCurve) throw new Invalid("A point on two curves needs two different curves.");
+        if ((isProjectedId(input.alsoOnCurve) && !this.projectedCurve(input.alsoOnCurve)) || !this.isCurve(input.alsoOnCurve)) throw new Invalid(`The sketch has no curve "${input.alsoOnCurve}" a point can lie on.`);
+        this.constraint("pointOnCurve", [id, input.alsoOnCurve]);
+      }
     }
     return id;
   }
@@ -1253,8 +1309,8 @@ class Draft implements ModifyDraft {
   requireRef(id: string): void {
     if (isProjectedId(id)) {
       if (this.projectedPoint(id) || this.projectedCurve(id)) return;
-      if (this.projected?.arcs.some((a) => a.id === id)) throw new Invalid(`"${id}" is a projected arc; only its end points and centre can be referred to.`, "projectedArc");
-      throw new Invalid(`The sketch has no projected point, line or circle "${id}".`);
+      if (this.projectedAny(id)) throw new Invalid(`"${id}" is a projected curve the solver does not take (a rational spline, an ellipse whose radii nearly meet); only its end points and centre can be referred to.`, "projectedArc");
+      throw new Invalid(`The sketch has no projected point or curve "${id}".`);
     }
     if (id.startsWith("@")) return;
     const s = this.sketch;

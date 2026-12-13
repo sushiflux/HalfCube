@@ -8,8 +8,8 @@
 import { elementKindOfId } from "../../document/element-kind.ts";
 import { PROJECTED_EDGE, SKETCH_AXIS_U, SKETCH_AXIS_V, SKETCH_ORIGIN, isProjectedId, isProjectedPointId, type ConstraintKind } from "../../document/types.ts";
 import type { EditOutcome, SketchEditor, SketchView } from "../../model/index.ts";
+import { projectedReferenceKind, withProjectedEnds } from "../../model/projected-references.ts";
 import type { SketchHit } from "../../viewport/sketch/types.ts";
-import { isProjectedNonReference } from "./project/reference.ts";
 import { centreOf, constraintsOn, endPointsOf, fixesOf, sameSplineShape, shareEndPoint } from "./constraint-ends.ts";
 import { BaseTool, type NoticeId, type PromptId, type Pointer, type ToolContext, type ToolId } from "./tool.ts";
 
@@ -70,30 +70,36 @@ export interface Ref {
   kind: RefKind;
 }
 
-export function refOfHit(hit: SketchHit | null): Ref | null {
+/**
+ * The reference a hit stands for. A projected arc, ellipse, elliptical arc or spline is a reference like one of the sketch (a fixed curve of
+ * the solver), unless the engine keeps it out of the solver (model/projected-references.ts); that is read from the view's projected geometry,
+ * and without the view only a projected arc counts.
+ */
+export function refOfHit(hit: SketchHit | null, view?: SketchView): Ref | null {
   if (!hit) return null;
   if (hit.kind === "point") return { id: hit.id, kind: "point" };
   if (hit.kind === "origin") return { id: SKETCH_ORIGIN, kind: "point" };
   if (hit.kind === "line") return { id: hit.id, kind: "line" };
   if (hit.kind === "circle") return { id: hit.id, kind: "circle" };
-  // A projected arc, ellipse, elliptical arc or spline is no reference of constraints; one of the sketch itself is.
-  if (hit.kind === "arc") return isProjectedId(hit.id) ? null : { id: hit.id, kind: "arc" };
-  if (hit.kind === "ellipse" || hit.kind === "ellipseArc" || hit.kind === "spline" || hit.kind === "conic") return isProjectedNonReference(hit.kind, hit.id) ? null : { id: hit.id, kind: hit.kind };
+  if (hit.kind === "arc" || hit.kind === "ellipse" || hit.kind === "ellipseArc" || hit.kind === "spline" || hit.kind === "conic") {
+    if (!isProjectedId(hit.id)) return { id: hit.id, kind: hit.kind };
+    const kind = view ? projectedReferenceKind(view.projected, hit.id) : hit.kind === "arc" ? "arc" : null;
+    return kind === hit.kind ? { id: hit.id, kind } : null;
+  }
   if (hit.kind === "axis") return { id: hit.axis === "u" ? SKETCH_AXIS_U : SKETCH_AXIS_V, kind: "axis" };
   return null;
 }
 
 /**
  * The kind of a sketch element from its id letter (p point, l line, c circle, r arc, e ellipse, u elliptical arc, n spline, o conic; document/element-kind.ts).
- * Projected geometry: a projected point by its id, a projected edge by what the view says it is (a line or a circle; an arc is no
- * reference, and without the view nothing is known).
+ * Projected geometry: a projected point by its id, a projected edge by what the view says it is (a line, circle, arc, ellipse, elliptical arc
+ * or spline the engine takes as a reference, model/projected-references.ts; without the view nothing is known).
  */
 export function refOfId(id: string, view?: SketchView): Ref | null {
   if (isProjectedPointId(id)) return { id, kind: "point" };
   if (id.startsWith(PROJECTED_EDGE)) {
-    if (view?.projected?.lines.some((l) => l.id === id)) return { id, kind: "line" };
-    if (view?.projected?.circles.some((c) => c.id === id)) return { id, kind: "circle" };
-    return null;
+    const kind = projectedReferenceKind(view?.projected, id);
+    return kind !== null && kind !== "point" ? { id, kind } : null;
   }
   if (id === SKETCH_AXIS_U || id === SKETCH_AXIS_V) return { id, kind: "axis" };
   const kind = elementKindOfId(id);
@@ -152,7 +158,7 @@ export const isFixedId = (id: string): boolean => id === SKETCH_ORIGIN || id ===
 
 /** Whether the curve has ends: a line, an arc, an elliptical arc, a conic or an open spline (a circle, an ellipse and a closed spline have none). */
 function hasEnds(r: Ref, view?: SketchView): boolean {
-  if (r.kind === "spline") return view ? endPointsOf(view, r.id) !== null : true;
+  if (r.kind === "spline") return view ? endPointsOf(withProjectedEnds(view, view.projected), r.id) !== null : true;
   return r.kind === "line" || r.kind === "arc" || r.kind === "ellipseArc" || r.kind === "conic";
 }
 
@@ -174,7 +180,8 @@ function tangentFit(a: Ref, b: Ref, view?: SketchView): Verdict {
   if (everywhere(a, b) || everywhere(b, a)) return true;
   // An ellipse has no ends, so it can only touch a line (the engine does not map it against a circle, an arc or another ellipse).
   if (a.kind === "ellipse" || b.kind === "ellipse") return "tangentEllipse";
-  return view && hasEnds(a, view) && hasEnds(b, view) && shareEndPoint(view, a.id, b.id) ? true : "tangentNoJoint";
+  // A projected curve with ends meets an own one at a joint like an own curve (the tangent there is the same planegcs equation).
+  return view && hasEnds(a, view) && hasEnds(b, view) && shareEndPoint(withProjectedEnds(view, view.projected), a.id, b.id) ? true : "tangentNoJoint";
 }
 
 /** What a curvature joint of these two curves can be, or the notice that says why not (the sentences of the codes of model/sketch-shape.ts). */
@@ -450,15 +457,16 @@ export class ConstraintTool extends BaseTool {
   }
 
   canTake(hit: SketchHit): boolean {
-    const ref = refOfHit(hit);
-    return ref !== null && judgePick(this.id, this.picks, ref, this.ctx.view()) === true;
+    const view = this.ctx.view();
+    const ref = refOfHit(hit, view);
+    return ref !== null && judgePick(this.id, this.picks, ref, view) === true;
   }
 
   override async down(pointer: Pointer): Promise<void> {
     if (this.working) return;
-    const ref = refOfHit(pointer.hit);
-    if (!ref) return;
     const view = this.ctx.view();
+    const ref = refOfHit(pointer.hit, view);
+    if (!ref) return;
     const verdict = judgePick(this.id, this.picks, ref, view);
     if (verdict !== true) {
       // A pick that does not fit changes nothing; the notice says why where that is not obvious from the hint.

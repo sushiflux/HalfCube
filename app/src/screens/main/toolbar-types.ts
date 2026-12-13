@@ -98,6 +98,8 @@ export interface ToolView {
   repeatable: boolean;
   /** The key that starts the tool now, from the key map (keys/), as the interface shows it ("E"); absent: the tool has no key. */
   key?: string | undefined;
+  /** The tooltip without the key part (the key is drawn as a key cap in a menu); absent: the tool says nothing beyond its name. */
+  plainTip?: string | undefined;
   state: ToolState;
 }
 

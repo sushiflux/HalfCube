@@ -294,7 +294,12 @@ export function vec2(opts: { description?: string } = {}): Param<Vec2> {
 export function point(opts: { description?: string } = {}): Param<PointInput> {
   const free = object({ x: coordinate, y: coordinate });
   const snap = object({ snap: string({ minLength: 1, description: "An existing point id, or \"@origin\"." }) });
-  const onCurve = object({ x: coordinate, y: coordinate, onCurve: string({ minLength: 1, description: "The line or circle the new point lies on." }) });
+  const onCurve = object({
+    x: coordinate,
+    y: coordinate,
+    onCurve: string({ minLength: 1, description: "The line or circle the new point lies on." }),
+    alsoOnCurve: optional(string({ minLength: 1, description: "A second line or circle the new point lies on (the crossing of the two, e.g. the sharp corner of a rounded corner)." })),
+  });
   return {
     schema: withDescription({ oneOf: [free.schema, snap.schema, onCurve.schema] }, opts.description),
     optional: false,

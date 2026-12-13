@@ -1,6 +1,6 @@
 // Preload script (sandboxed, context-isolated). Exposes the smallest possible bridge: static facts, one call to
 // (re)start the engine, the installer's first-start choices, and two calls that open something outside the window
-// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts), the export call (app/src/files/export-types.ts)
+// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts), the export call (app/src/files/export-types.ts), the table file calls (app/src/files/table-file-types.ts)
 // the program settings (app/src/prefs/settings-bridge.ts: read once synchronously, written in the background) and the events of panel windows
 // (app/src/screens/main/panels/panel-window-bridge.ts). Engine messages never pass through this script; they
 // travel on a MessagePort that is handed straight to the page, so no generic IPC channel is reachable from the page.
@@ -16,6 +16,7 @@ import {
 } from "../../app/src/engine/bridge.ts";
 import { createCloseResponder } from "../../app/src/files/close-responder.ts";
 import { IPC_EXPORT_SAVE, type ExportBridge, type ExportSaveResult } from "../../app/src/files/export-types.ts";
+import { IPC_TABLE_OPEN, IPC_TABLE_SAVE, type TableFileBridge, type TableOpenResult, type TableSaveResult } from "../../app/src/files/table-file-types.ts";
 import {
   IPC_FILES_CLOSE_ACK,
   IPC_FILES_CLOSE_ANSWER,
@@ -102,6 +103,12 @@ const exporter: ExportBridge = {
   save: (request) => ipcRenderer.invoke(IPC_EXPORT_SAVE, request) as Promise<ExportSaveResult>,
 };
 
+// Thin wrapper over the table file channels (the parameter table as CSV); the main process checks the sender and the arguments again.
+const tables: TableFileBridge = {
+  save: (request) => ipcRenderer.invoke(IPC_TABLE_SAVE, request) as Promise<TableSaveResult>,
+  open: (request) => ipcRenderer.invoke(IPC_TABLE_OPEN, request) as Promise<TableOpenResult>,
+};
+
 // The program settings: the values of this page, read synchronously before the page's own scripts run; the rules are in
 // settings-client.ts, the main process checks every write again.
 const settings = createSettingsClient({
@@ -139,6 +146,7 @@ const bridge: DesktopBridge = {
   updates,
   files,
   exporter,
+  tables,
   settings,
   panels,
 };

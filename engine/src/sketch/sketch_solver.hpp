@@ -20,6 +20,9 @@
 //   constraint refers to them. Fix is two coordinate constraints per point (plus the radius of a circle) with the
 //   constraint's tag, so a conflict can name the fixing.
 // - Every constraint is an equation of the same rank, solved together with all others; none has a direction.
+// - Fixed geometry (projected points, lines, circles, arcs, ellipses, ellipse arcs and splines; sketch.hpp) is constants of the
+//   block and nothing else: no constraint kind of its own, no equations of its own, no separate or ordered solve. A constraint
+//   between own geometry and a fixed curve is the same planegcs equation as between two own curves.
 // - Dragging (SolveOptions::drag) follows FreeCAD's Sketch::initMove: every dragged point gets a temporary coincident
 //   constraint to a constant target point, tagged GCS::DefaultTemporaryConstraint (-1). planegcs keeps these out of the
 //   diagnosis and solves them in a second subsystem with SQP, after the real constraints (tag >= 0), which therefore
@@ -103,6 +106,12 @@ struct SolveOptions {
     // the rest and lists the others in SolveResult::dropped (SolveResult::proposalsCut when kProposalsBudgetMs ran out). Never
     // together with drag; the caller checks both.
     std::vector<std::string> proposals;
+    // A solve without drag whose solution collapsed an own curve (SolveResult::collapsed) and that the search of `explain` did not turn
+    // into a conflict: search the smallest set of driving constraints and dimensions that collapses it (explainCollapse, within
+    // kExplainBudgetMs). A set of two or more turns the answer into status Conflicting with the set in conflicting, so a rebuild names
+    // the constraints that contradict each other (horizontal and vertical on one line) instead of only the curve. The trials of
+    // sketch_explain.cpp switch it off: they are judged by their status only and must not search again.
+    bool nameCollapse = true;
 };
 
 // What a drag step did with each dragged point.
@@ -176,16 +185,19 @@ std::optional<OffsetTurned> turnedOffset(const Sketch& input, const Sketch& solv
 
 // An own curve that a solution shrank to nothing although it had a size in the input: a line whose end points met, a circle or arc
 // whose radius, an ellipse or ellipse arc whose minor radius fell to kSatisfiedTolerance or below, an arc or ellipse arc whose ends met
-// (no opening left). planegcs meets horizontal and vertical on one line, a coincidence of both ends of one line or a point on a circle
-// at its own centre by shrinking the curve: every equation holds, the measuring of unsatisfiedBy too, and nothing of what was drawn is
-// left. Such constraints contradict each other as much as any conflict; the solution is refused.
+// (no opening left), a spline whose poles (and fit points) all met in one point, a conic whose ends met (no chord left), a text whose
+// anchor and direction point met (no frame left; its constant advance normally keeps them apart). planegcs meets horizontal and
+// vertical on one line, a coincidence of both ends of one line or a point on a circle at its own centre by shrinking the curve: every
+// equation holds, the measuring of unsatisfiedBy too, and nothing of what was drawn is left. Such constraints contradict each other as
+// much as any conflict; the solution is refused.
 struct Collapsed {
     std::string curve;  // its id
     std::string how;    // what happened to it, for the message ("the line l1 to a length of 0 mm")
 };
 
 // The first own curve of `solved` (the solution of `input`) that collapsed (Collapsed), or nothing. A curve that had no size in the
-// input already is left alone. Splines, conics and texts are not judged.
+// input already is left alone (each measure on its own: a spline drawn with all poles in one point, a conic drawn with its ends on one
+// point).
 std::optional<Collapsed> collapsedCurve(const Sketch& input, const Sketch& solved);
 
 // What of the sketch the solver cannot map as it stands (SketchUnsupported): the words and the ids named, constraint or pattern
@@ -235,7 +247,8 @@ struct SolveResult {
     // explains: status is then Failed and geometry the input. The id of the first such curve.
     std::optional<std::string> nonPositiveRadius;
     // Set when the solution collapsed an own curve that had a size in the input (Collapsed, collapsedCurve): status is then Failed and
-    // geometry the input; a drag is refused as a whole (drag.complete false, no step).
+    // geometry the input; a drag is refused as a whole (drag.complete false, no step). A solve without drag searches the constraints
+    // that collapse it (SolveOptions::nameCollapse); a set of two or more turns the answer into status Conflicting and clears this.
     std::optional<Collapsed> collapsed;
     // Set when the sketch as it stands holds something the solver cannot map (SketchUnsupported): status is then Failed,
     // geometry the input, nothing diagnosed.
@@ -244,7 +257,9 @@ struct SolveResult {
     // dimensions that repeat or contradict each other together with the explained one, without it, in sketch order. Unset when the
     // search ran out of its time or found nothing (and always without explain). A solve without drag that failed although planegcs named
     // nothing (status Failed, no check failed) is searched by solving too; a set found turns the answer into status Conflicting with the
-    // set and the explained constraint in conflicting (sketch_solver.cpp, explainIfAsked).
+    // set and the explained constraint in conflicting (sketch_solver.cpp, explainIfAsked). A solved sketch whose second diagnosis (at the
+    // solved geometry) names a redundancy is searched there as well, as a redundant one: the status stays Solved, explained holds the
+    // constraints the explained one repeats at the solution (a perpendicular next to a horizontal and a vertical on a drawn sketch).
     std::optional<std::vector<std::string>> explained;
     // With SolveOptions::proposals: the proposals left out, in the order of the options. The geometry and the diagnosis are
     // those of the sketch without them.
@@ -278,7 +293,7 @@ private:
 // A sketch beyond one of the model limits: a length or coordinate of its own geometry beyond protocol::kMaxModelExtentMm, or
 // of its fixed geometry beyond protocol::kMaxProjectedReachMm ("modelExtent"), more constraints than
 // protocol::kMaxSketchConstraints ("sketchConstraints"), more own points, lines, circles and arcs than
-// protocol::kMaxSketchGeometry ("sketchGeometry"), more fixed points, lines and circles than protocol::kMaxProjectedGeometry
+// protocol::kMaxSketchGeometry ("sketchGeometry"), more fixed points and curves than protocol::kMaxProjectedGeometry
 // ("projectedGeometry"), a pattern with more places than protocol::kMaxPatternInstances ("patternInstances"), patterns that
 // copy more values into the solver than protocol::kMaxPatternCopiedValues ("patternValues", with the pattern, the values a place
 // of it copies and the most places it may have). limit() holds the LimitDetail values.
@@ -300,6 +315,31 @@ private:
 // protocol::kMaxPatternCopiedValues (sketch_relations.hpp, patternValuesOverrun). solve() checks it first thing; the document
 // reader calls it too, so model.sync refuses such a sketch before the rebuild.
 void checkPatternValues(const Sketch& s);
+
+// The largest connected group of unknowns of a sketch as the solver sees it (no copies detached here): planegcs splits a system into
+// groups that share no equation and solves each group with dense decompositions of the whole group, so the time of one solve (and
+// of one drag step) grows steeply with the size of its largest group, not with the size of the sketch (developer manual, chapter 45).
+// Counted from the sketch before anything is built: every own point brings 2 unknowns, an own circle 1 (its radius), an own arc 3,
+// an own ellipse 3, an own ellipse arc 5 (their hidden parameters), a point on a spline or conic and the middle of an arc 1 each;
+// they are joined by the equations planegcs gets: the internal equations of arcs, ellipses, ellipse arcs, fit point splines and texts,
+// every driving constraint and dimension (over every unknown of what it names), and every pattern place that is not suppressed.
+// Fixed geometry and the fixed references are constants: they bring and join nothing. A line has no equation of its own.
+// planegcs substitutes one value for another where an equality ties them (coincident points, the ends of a horizontal or vertical
+// line, concentric centres, equal radii; System::initSolution, reductionmaps) and factorises only what is left, while its diagnosis
+// works on every unknown. The size that bounds the time is therefore the values left after merging plus a quarter of all unknowns
+// (rounded up), the weight fitted to the measurement of chapter 45.5: both families measured there take the same time at the same size.
+struct SolverGroup {
+    std::size_t size = 0;      // merged + unknowns / 4, rounded up: what protocol::kMaxSolverGroupSize bounds
+    std::size_t unknowns = 0;  // every unknown of the group
+    std::size_t merged = 0;    // the values left after the solver merges equalities
+    std::string element;       // the first point or curve of the group in sketch order (for the message)
+};
+SolverGroup largestSolverGroup(const Sketch& s);
+
+// Throws SketchLimitError "solverGroup" when the largest connected group of the sketch, without the pattern places whose copies are
+// placed after the solve (detachCopies, sketch_relations.hpp), is larger than protocol::kMaxSolverGroupSize. solve()
+// checks the sketch it hands to the solver; the document reader calls it too, so model.sync refuses such a sketch before the rebuild.
+void checkSolverGroups(const Sketch& s);
 
 // Throws SketchError (SketchLimitError) for a sketch that cannot be mapped, EngineError "cancelled" when options.cancelled
 // asked to stop.

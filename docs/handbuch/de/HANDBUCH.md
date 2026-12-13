@@ -45,7 +45,7 @@ Die Kapitel folgen deiner Arbeit: erst starten, dann skizzieren, dann Körper ba
 | 4 Skizzen anlegen und zeichnen | Alle Zeichenwerkzeuge, Text, Spiegeln und Anordnen, Linienart, Einrasten, Auswählen |
 | 5 Skizzen festlegen: Maße und Abhängigkeiten | Eine Skizze so festlegen, dass sich nichts mehr verschiebt, und in Wertfeldern rechnen |
 | 6 Skizze ändern | Stutzen, Dehnen, Unterbrechen, Abrunden, Fasen, Verschmelzkurve, Versatz, Verschieben, Skalieren, Anordnung bearbeiten |
-| 7 Parameter ändern | Benannte Werte anlegen und ändern, Favoriten, Kommentare |
+| 7 Parameter ändern | Benannte Werte anlegen und ändern, Favoriten, Kommentare, CSV-Import und -Export, Automatische Berechnung |
 | 8 Skizzen auf Körperflächen | Eine Skizze auf eine ebene Fläche eines Körpers legen und Körper in die Skizze projizieren |
 | 9 Körper: Funktionen, Zeitleiste, Durchsichtigkeit | Körper erstellen (Extrudieren, Drehen, Bohrung und mehr), Konstruktionsgeometrie und Koordinatensysteme, Körper ändern (Abrunden, Fase, Schale, Kombinieren, Teilen, Verschieben und mehr), STL- und OBJ-Dateien als Netz einfügen, sie später ändern und die Schritte der Zeitleiste bearbeiten |
 | 10 Die Ansicht bewegen und einstellen | Drehen, Verschieben, Zoomen, Gegenseite, Darstellung, Durchsicht, Raster, Ringmenü |
@@ -644,7 +644,7 @@ Sie hat vier Gruppen und rechts den Knopf **Skizze beenden**. Die Nummern in der
 | 4 | **Abhängig&shy;keiten** | acht Knöpfe, in zwei Reihen zu je vier: **Koinzident**, **Horizontal**, **Vertikal**, **Fest**, **Tangential**, **Parallel**, **Senkrecht**, **Gleich**, und im Gruppenmenü alle weiteren Werkzeuge (siehe Abschnitt 5.5) |
 | 5 | **Skizze beenden** | der Knopf ganz rechts: beendet die Skizze (siehe Abschnitt 4.2) |
 
-Vier Werkzeuge haben eine Taste. Zeige auf einen Knopf, um Namen und Taste zu sehen, zum Beispiel „Linie (L)“.
+Zwölf Werkzeuge haben eine Taste. Zeige auf einen Knopf, um Namen und Taste zu sehen, zum Beispiel „Linie (L)“.
 
 | Werkzeug | Taste | Wofür |
 |---|---|---|
@@ -652,6 +652,14 @@ Vier Werkzeuge haben eine Taste. Zeige auf einen Knopf, um Namen und Taste zu se
 | **Rechteck** | R | Rechtecke zeichnen (Abschnitt 4.7) |
 | **Kreis** | C | Kreise zeichnen (Abschnitt 4.8) |
 | **Maß** | D | Längen, Durchmesser, Abstände und Winkel festlegen (Abschnitt 5.2) |
+| **Bogen über 3 Punkte** | A | Einen Bogen durch drei Punkte zeichnen |
+| **Polygon innen (in einem Kreis)** | P | Ein regelmäßiges Vieleck zeichnen |
+| **Spline durch Punkte** | B | Einen Spline durch Punkte zeichnen |
+| **Stutzen** | T | Linien bis zum nächsten Schnitt kürzen |
+| **Versatz** | O | Eine Kontur im Abstand kopieren |
+| **Spiegeln** | M | Formen an einer Linie spiegeln |
+| **Abrunden** | F | Eine Ecke runden |
+| **Projizieren** | J | Kanten von Körpern in die Skizze projizieren |
 
 Die Tasten wirken, solange eine Skizze offen ist und du nicht gerade in ein Feld tippst. Die Werkzeuge der Gruppe **Abhängigkeiten** haben keine Taste (Abschnitt 5.5).
 
@@ -828,9 +836,24 @@ So zeigen sich die Fangpunkte:
 Ein Klick auf einen Fangpunkt hat diese Wirkung:
 
 - Bei einer **Linie**, einem **Kreis**, einem **Bogen** der Skizze und einer **Ellipse** ist der neue Punkt an die Kurve gebunden (Abhängigkeit **Punkt auf Kurve**). Er bleibt auch beim späteren Ändern auf der Kurve.
-- Bei einem **Bogen**, der eine Kante der Fläche ist, übernimmt der Punkt nur die Lage. Er ist nicht gebunden.
+- Bei einer Kurve, die eine Kante der Fläche ist, gilt dasselbe, solange HalfCube sie als feste Kurve nimmt (Linie, Kreis, Bogen, Ellipse, Ellipsenbogen, Spline). Nur bei einem rationalen Spline und einer Ellipse, die fast ein Kreis ist, übernimmt der Punkt nur die Lage. Er ist dann nicht gebunden.
 
 **Vorrang:** Ein vorhandener Punkt und der Ursprung gehen vor. In ihrer Nähe zeigt HalfCube keine Fangpunkte an. Ein Fangpunkt, der so nahe an einem Punkt liegt, dass du ihn nie treffen könntest, wird nicht gezeigt.
+
+### Die gedachte scharfe Ecke einer Rundung
+
+Wo eine **Rundung** eine Ecke abgetragen hat (ein Bogen, der tangential in zwei andere Kurven übergeht, zum Beispiel an einem abgerundeten Rechteck), bietet HalfCube die **gedachte scharfe Ecke** als Fangpunkt an: den Schnittpunkt der beiden Nachbarkurven, wenn man sie verlängert denkt. Auch sie ist immer da, du musst nichts einschalten. Die beiden Enden der Rundung sind gewöhnliche Punkte der Skizze.
+
+1. Schalte ein Zeichenwerkzeug ein, zum Beispiel **Linie**, und bewege den Zeiger an die Stelle, an der die Ecke wäre, bis auf etwa 24 Bildpunkte. Dort erscheint ein kleiner Punkt.
+2. Ist der Zeiger nahe genug, wird der Punkt größer, und zwei dünne gestrichelte Linien laufen von den Enden der Rundung zur Ecke. Den größeren Punkt nimmt ein Klick.
+3. Der Klick legt dort einen neuen Punkt an und bindet ihn mit **Punkt auf Kurve** an beide Nachbarkurven. Er bleibt an der Stelle, an der sich die beiden verlängerten Seiten kreuzen, auch wenn du später den Radius der Rundung änderst. Ein Maß von diesem Punkt zum Ursprung bleibt dabei erhalten. Der Klick, mit allem, was dort beginnt, ist ein einziger Schritt für Rückgängig.
+
+Dazu gilt:
+
+- Liegt an der Ecke schon ein Punkt, rastest du auf diesen ein, und es entsteht kein zweiter. Eine **Fase** behält ihren Eckpunkt immer, eine Rundung nur, wenn ein Maß oder eine Abhängigkeit an der Ecke hängt.
+- Nachbarn können Linien und Bögen der Skizze sein, beim Skizzieren auf einem Körper auch die Linien und Bögen der Fläche. Der neue Punkt wird dann auch an einen projizierten Bogen gebunden. Projizierte Ellipsen und Splines sind keine Nachbarn.
+- Sind die Nachbarn parallel (zum Beispiel an der Kappe eines Langlochs), gibt es keine Ecke und keinen Fangpunkt.
+- Ausgeblendete Hilfsgeometrie zählt nicht (siehe Abschnitt 5.6, „Die Anzeige umschalten“): Eine ausgeblendete Rundung oder Nachbarkurve bietet keine Ecke an. Auch hier gilt der feste Abstand in Bildpunkten.
 
 ## 4.11 Der Zeiger beim Zeichnen
 
@@ -1081,7 +1104,7 @@ Ein **Polygon** ist ein Vieleck mit gleich langen Seiten, zum Beispiel ein Sechs
 
 ![Polygon innen: 6 Seiten (1) und Durchmesser 44 mm (2); gestrichelt der Hilfskreis durch die Ecken](bilder/skizze-polygon-innen.png)
 
-Beim **Polygon innen** liegen die Ecken auf einem Kreis. Die erste Ecke liegt dort, wohin du zeigst. Liegt sie auf einem vorhandenen Punkt oder auf einer Kurve, ist sie daran gebunden und legt die Größe fest. Beim **Polygon außen** berühren die Seiten einen Kreis. Der Zeiger zeigt auf die Mitte einer Seite.
+Beim **Polygon innen (in einem Kreis)** liegen die Ecken auf einem Kreis. Die erste Ecke liegt dort, wohin du zeigst. Liegt sie auf einem vorhandenen Punkt oder auf einer Kurve, ist sie daran gebunden und legt die Größe fest. Beim **Polygon außen** berühren die Seiten einen Kreis. Der Zeiger zeigt auf die Mitte einer Seite.
 
 Es entstehen die Seiten als Linien, die Ecken und zwei **Hilfskreise** beim Polygon außen, einer beim Polygon innen (siehe Abschnitt 4.28). Der eine Hilfskreis geht durch alle Ecken, beim Polygon außen berührt der zweite die Seiten. Die Abhängigkeit **Polygon** hält es regelmäßig: Alle Ecken liegen auf dem Hilfskreis, und alle Seiten sind gleich lang. Sie hat nur ein Symbol und lässt sich mit einem Entf löschen (siehe Abschnitt 5.5). Beim Polygon außen kommt **Tangential** für die Berührung dazu. Ein **Durchmessermaß** des Kreises, den du aufgezogen hast, entsteht nur, wenn du den Durchmesser getippt hast und die erste Ecke nicht schon an einem vorhandenen Punkt hängt.
 
@@ -1325,9 +1348,11 @@ Bei 360° verteilen sich die Kopien gleichmäßig rund herum. Bei einem kleinere
 - Die Kopien einer Anordnung lassen sich nicht noch einmal anordnen. Kopiere ihre Quellen. Die Meldung „Anordnung nicht übernommen“ sagt: „Kopien einer Anordnung lassen sich nicht erneut anordnen. Ordne stattdessen die Quellen an.“
 - Der Mittelpunkt einer runden Anordnung darf keiner der kopierten Punkte sein.
 - Mehr als 500 Plätze nimmt HalfCube nicht.
-- Mehr als 800 kopierte Werte je Skizze nimmt HalfCube nicht (siehe „Grenzen“).
+- Mehr als 25 000 kopierte Werte je Skizze nimmt HalfCube nicht (siehe „Grenzen“).
 
-**Grenzen.** Eine Anordnung hat höchstens **500 Plätze**. Dazu gibt es eine zweite Grenze, die von der Quelle abhängt: **800 kopierte Werte je Skizze**. Sie zählt über alle Anordnungen der Skizze zusammen. Der Grund: Jede Kopie hängt mit ihrer Quelle zusammen, und HalfCube rechnet alle Kopien einer Skizze gemeinsam. Je mehr Werte das sind, desto länger dauert jede Änderung. Bei 800 Werten dauert sie ungefähr eine Sekunde, bei dreimal so vielen schon rund eine halbe Minute.
+**Grenzen.** Eine Anordnung hat höchstens **500 Plätze**. Solange keine Abhängigkeit und kein Maß eine Kopie nennt, rechnet HalfCube nur die Quelle und setzt die Kopien danach an ihre Plätze. Auch 500 Plätze ändern sich darum fast so schnell wie die Quelle allein. Legst du Abhängigkeiten oder Maße an Kopien, rechnet HalfCube diese Kopien mit der Quelle zusammen. Dann gilt die Grenze für **zusammenhängende Gruppen** (siehe unten). Dazu gibt es eine Grenze von **25 000 kopierten Werten je Skizze**, gezählt über alle Anordnungen zusammen. Mit gewöhnlichen Quellen erreichst du vorher die 500 Plätze.
+
+**Zusammenhängende Gruppen.** Elemente, die über Abhängigkeiten und Maße miteinander verbunden sind, rechnet HalfCube als eine Gruppe. Je größer eine Gruppe ist, desto länger dauert jede Änderung, und ein Rechenschritt lässt sich nicht unterbrechen. Darum nimmt HalfCube keine Gruppe, die mehr als einige Sekunden bräuchte. Zum Beispiel geht ein Gitter aus 250 Rechtecken, die an ihren Ecken verbunden sind, ein Gitter aus 500 nicht mehr. 150 Rechtecke, die alle über Maße an ein einziges Rechteck gebunden sind, gehen gerade noch. Wird eine Gruppe zu groß, übernimmt HalfCube die Änderung nicht. Teile die Skizze dann auf, oder entferne Abhängigkeiten, die ihre Teile verbinden, zum Beispiel an Kopien einer Anordnung.
 
 So zählt HalfCube die Werte, die ein Platz kopiert:
 
@@ -1338,15 +1363,9 @@ So zählt HalfCube die Werte, die ein Platz kopiert:
 | ein Bogen zusätzlich | 3 |
 | eine Ellipse zusätzlich | 3 |
 
-Die Quelle selbst steht auf einem Platz und kopiert nichts. Ein Punkt, den mehrere Teile der Quelle benutzen, zählt nur einmal. Beispiele für eine einzelne Anordnung in einer sonst leeren Skizze:
+Die Quelle selbst steht auf einem Platz und kopiert nichts. Ein Punkt, den mehrere Teile der Quelle benutzen, zählt nur einmal. Ein Rechteck aus vier Linien kopiert zum Beispiel 8 Werte je Platz, 500 Plätze sind also knapp 4000 Werte.
 
-| Quelle | Werte je Platz | Höchstens so viele Plätze |
-|---|---|---|
-| ein Punkt | 2 | 401 |
-| ein Kreis | 3 | 267 |
-| ein Rechteck aus vier Linien | 8 | 101 |
-
-Während du die **Anzahl** tippst, rechnet das Feld mit. Ist sie zu groß, wird das Feld rot und nennt den Höchstwert, zum Beispiel: „Mit dieser Quelle gehen höchstens 101 Plätze (jeder Platz kopiert 8 Werte, höchstens 800 je Skizze).“ Enter und ein Klick tun dann nichts. Mach die Anordnung kleiner, oder verteile sie auf mehrere Skizzen. Hat die Skizze schon eine Anordnung, bleibt für die nächste weniger Platz. Ist gar kein Platz mehr, sagt das Feld: „Mit dieser Quelle ist in dieser Skizze kein Platz mehr für eine Anordnung (höchstens 800 kopierte Werte je Skizze).“ Dieselbe Meldung kommt als „Anordnung nicht übernommen“, wenn du es trotzdem versuchst. Verteile die Anordnungen dann auf mehrere Skizzen.
+Während du die **Anzahl** tippst, rechnet das Feld mit. Ist sie zu groß, wird das Feld rot und nennt den Höchstwert, zum Beispiel „höchstens 500 Plätze“. Enter und ein Klick tun dann nichts. Mach die Anordnung kleiner, oder verteile sie auf mehrere Skizzen. Hätte die Skizze einmal keinen Platz mehr für kopierte Werte, sagt das Feld: „Mit dieser Quelle ist in dieser Skizze kein Platz mehr für eine Anordnung (höchstens 25000 kopierte Werte je Skizze).“
 
 **Was beim Löschen passiert:**
 
@@ -1396,7 +1415,7 @@ Manche Felder nehmen eine **Anzahl**: die Seiten eines Polygons und die Plätze 
 
 | Feld | Werkzeug | Erlaubt | Standard |
 |---|---|---|---|
-| **Seiten** | **Polygon außen**, **Polygon innen**, **Polygon über eine Kante** | 3 bis 100 | 6 |
+| **Seiten** | **Polygon außen**, **Polygon innen (in einem Kreis)**, **Polygon über eine Kante** | 3 bis 100 | 6 |
 | **Anzahl** | **Runde Anordnung** | 2 bis 500 | 2 |
 | **Anzahl** | **Rechteckige Anordnung** | ab 1, zusammen mit **Anzahl 2** 2 bis 500 Plätze | 2 |
 | **Anzahl 2** | **Rechteckige Anordnung** | ab 1 | 1 |
@@ -1506,6 +1525,22 @@ Ein Ellipsenbogen hat kein Maß für die Bogenlänge. Einen Abstand zu einer Ell
 
 **Ein Maß löschen:** Klicke die Zahl an und drücke **Entf**. Benutzt noch eine Formel das Maß, lehnt HalfCube das Löschen ab (siehe Abschnitt 5.10).
 
+**Ein Maß verschieben:** Die Zahl eines Maßes und mit ihr die Maßlinie lassen sich an eine andere Stelle ziehen. Das geht beim Auswählen, also wenn kein anderes Werkzeug eingeschaltet ist.
+
+1. Drücke auf die Zahl oder auf die Maßlinie und halte die Maustaste.
+2. Ziehe das Maß dorthin, wo es stehen soll. Die Zahl bleibt unter dem Zeiger, die Maßlinie folgt ihr.
+3. Lass die Maustaste los. Das ganze Ziehen ist **ein** Schritt für **Rückgängig**.
+
+Verschoben wird nur die Stelle der Zahl. Der Wert bleibt, und die Skizze wird nicht neu gelöst. Mit **Esc** oder einem Rechtsklick während des Ziehens kommt die Zahl an ihre alte Stelle zurück. Ein Doppelklick auf die Zahl ändert weiter den Wert.
+
+**Einrasten an Nachbarmaßen:** Beim Ziehen eines Längenmaßes (**Länge**, **Horizontaler Abstand**, **Vertikaler Abstand**) rastet die Zahl an den Maßen ein, die in dieselbe Richtung laufen. Eine dünne gestrichelte Hilfslinie in der Farbe der Maßzahlen zeigt dann, woran sie hängt. Das Einrasten reicht 8 Bildpunkte weit, bei jedem Zoom gleich.
+
+- **Gleiche Reihe:** Die Maßlinie liegt auf einer Linie mit der Maßlinie eines parallelen Nachbarn. Zwei Maße, die nebeneinander stehen, liegen so in einer Flucht.
+- **Gleiche Abstände:** Die Maßlinie liegt hinter der äußersten Reihe so weit von ihr entfernt, wie die beiden äußersten Reihen voneinander entfernt sind, oder genau in der Mitte zwischen zwei Reihen. So entsteht eine Folge gleicher Abstände.
+- **Zahlen untereinander:** Die Zahl steht genau über oder unter der Zahl eines Nachbarn aus einer anderen Reihe.
+
+Halte **Strg** gedrückt, um das Einrasten abzuschalten und das Maß frei zu setzen. Lässt du die Taste los, rastet es sofort wieder ein, auch ohne dass du die Maus bewegst. **Alt** ist dafür nicht frei: Alt und Ziehen dreht die Ansicht. Winkel, Radien, Durchmesser, Bogenlängen und Ellipsenradien lassen sich ebenfalls verschieben, rasten aber nirgends ein. HalfCube ordnet Maße nie von selbst an. Das Einrasten hilft nur, solange du ein Maß ziehst.
+
 Das Kästchen **Maße** in der Skizzen-Palette blendet alle Maße der Skizze aus und wieder ein (siehe Abschnitt 5.6).
 
 ## 5.3 Welche Maße es gibt
@@ -1557,13 +1592,22 @@ Gibt es zwischen zwei Dingen keinen Abstand, setzt HalfCube kein Maß und sagt e
 
 Ein **Referenzmaß** zeigt nur eine Zahl an. Es legt nichts fest. Du erkennst es an den **Klammern** um die Zahl und an der blasseren Farbe, zum Beispiel „(40)“. Es zeigt immer den Wert, den die Skizze gerade hat, und ändert sich mit ihr mit.
 
-Ein Referenzmaß entsteht auf drei Wegen:
+Ein Referenzmaß entsteht auf vier Wegen:
 
 - **Von selbst:** Du setzt ein Maß für etwas, das die Skizze schon festlegt. Ein Beispiel ist der Abstand zweier Ecken, wenn Breite und Höhe schon bemaßt sind. Dann legt HalfCube es gleich als Referenzmaß an und sagt: „Schon festgelegt: als Referenzmaß angelegt. Zum Ändern das vorhandene Maß doppelklicken.“
 - **Durch deine Wahl:** Du tippst einen Wert, der der Skizze widerspricht. Dann bietet die Meldung **Als Referenzmaß anlegen** an (siehe Abschnitt 5.8).
 - **An fester Geometrie:** Misst du nur zwischen Dingen, die ohnehin festliegen (Ursprung, Achsen, Kanten einer Körperfläche), legt HalfCube ein Referenzmaß an (siehe Abschnitt 8.4).
+- **Durch Umschalten:** Du schaltest ein vorhandenes Maß um (siehe unten).
 
 Ein Referenzmaß lässt sich nicht auf einen Wert setzen. Du kannst es mit **Entf** löschen.
+
+**Ein vorhandenes Maß umschalten**
+
+1. Wähle genau ein Maß, mit einem Klick auf seine Zahl.
+2. Unter der Hinweiszeile erscheint eine Karte. Bei einem treibenden Maß heißt sie **Als Referenzmaß**, bei einem Referenzmaß **Als treibendes Maß**.
+3. Klicke auf die Karte. Das Maß wechselt seine Art. Das ist ein Schritt, den **Rückgängig** zurücknimmt.
+
+Die Zahl bleibt dabei dieselbe, und nichts in der Skizze bewegt sich. Ein Maß, das zum Referenzmaß wird, zeigt seinen Wert jetzt nur noch in Klammern. Ein Referenzmaß, das wieder treibt, übernimmt den Wert, den es gerade misst. Würde das Maß die Skizze überbestimmen oder ihr widersprechen, schaltet HalfCube nicht still um. Die Meldung **Maß widerspricht der Skizze** nennt dann, was im Weg steht, bietet aber kein Referenzmaß an, denn das Maß ist schon eins. Die Skizze bleibt, wie sie war. Benutzt eine Formel das Maß, lehnt HalfCube das Umschalten zum Referenzmaß mit einer Meldung ab. Die Karte erscheint nur, solange kein Werkzeug arbeitet und kein Wert getippt wird.
 
 ## 5.5 Abhängigkeiten
 
@@ -1810,10 +1854,11 @@ Die Abbildung zeigt das Ergebnis an vier lose gezeichneten Linien. Die vier Ecke
 ### Was nicht geht
 
 - Der Ursprung und die Achsen liegen fest. Eine Abhängigkeit zwischen nur solchen Dingen legt HalfCube nicht an. Das gilt auch für die Kanten einer Körperfläche. Der Hinweis lautet: „Kanten der Fläche, Ursprung und Achsen liegen fest. Die Abhängigkeit braucht ein eigenes Element der Skizze.“
-- Ein Bogen, der eine Kante der Fläche ist, ist kein Ziel für Abhängigkeiten (siehe Abschnitt 8.4).
+- An projizierten Kurven gehen nicht alle Abhängigkeiten. Welche gehen, steht in Abschnitt 8.4.
 - **Horizontal** und **Vertikal** nehmen eine Linie. Zwei Punkte allein richtest du damit nicht aus.
 - Widerspricht eine Abhängigkeit der Skizze, wird sie nicht übernommen (siehe Abschnitt 5.8).
-- Eine Abhängigkeit, die eine Kurve auf die Länge oder den Radius null zusammenfallen ließe, wird abgelehnt. Die Kurve bleibt, wie sie ist. Ein Beispiel: **Horizontal** und **Vertikal** auf derselben Linie. Die Meldung nennt die Abhängigkeit, der die neue widerspricht, zum Beispiel „Widerspricht: Horizontal: Linie 1“.
+- Eine Abhängigkeit, die eine Kurve auf die Länge oder den Radius null zusammenfallen ließe, wird abgelehnt. Das gilt auch für einen Spline, dessen Punkte alle auf einen Punkt fielen, und einen Kegelschnitt, dessen Enden sich träfen. Die Kurve bleibt, wie sie ist. Ein Beispiel: **Horizontal** und **Vertikal** auf derselben Linie. Die Meldung nennt die Abhängigkeit, der die neue widerspricht, zum Beispiel „Widerspricht: Horizontal: Linie 1“. Steht so ein Paar schon in einer Datei, nennt der fehlgeschlagene Skizzenschritt beide Abhängigkeiten (siehe Abschnitt 9.12).
+- Eine Linie, die quer oder fast quer zur gewählten Richtung liegt, wird mit **Horizontal** oder **Vertikal** in diese Richtung gedreht; ihre Länge bleibt dabei gleich. Dasselbe gilt für **Parallel** und **Senkrecht**: Die Linie wird in die verlangte Richtung zur anderen Linie gedreht und behält ihre Länge.
 - Ziehst du einen Endpunkt auf den anderen Endpunkt derselben Linie, bleibt er auf der letzten Stellung, die noch erlaubt ist.
 
 ## 5.6 Der Zustand der Skizze und die Skizzen-Palette
@@ -1822,11 +1867,11 @@ Die **Skizzen-Palette** ist ein Feld rechts in der Ansicht, unter dem Achsen-Nav
 
 - Den **Namen der Skizze** (zum Beispiel „Skizze1“) und rechts davon die **Ebene** („Oben (XY)“) oder die Fläche („Fläche von Körper1“).
 - Den **Status** mit einem Linienmuster, einem Wort und einer kurzen Erklärung. Rechts steht ein kleines Feld für „Was noch fehlt“ (siehe Abschnitt 5.7).
-- Die **Anzeige** mit den Kästchen **Abhängigkeiten** und **Maße**. Sie blenden die Symbole der Abhängigkeiten und die Maße ein und aus. Am Anfang sind beide an.
+- Die **Anzeige** mit sechs Kästchen: **Abhängigkeiten**, **Maße**, **Profil**, **Punkte**, **Hilfsgeometrie** und **Projizierte Geometrie**. Sie blenden die Symbole der Abhängigkeiten, die Maße, die Hervorhebung der geschlossenen Bereiche, die Punkte, die Hilfs- und Mittellinien und die projizierten Kanten ein und aus. Am Anfang sind alle an. Was sie genau ausblenden, steht unter „Die Anzeige umschalten“ weiter unten.
 - Die **Linienart** mit den Wahlmöglichkeiten **Standard**, **Hilfslinie** und **Mittellinie**. Sie wirken auf das, was du gewählt hast (siehe Abschnitt 4.28).
 - Den Knopf **Skizze beenden**.
 
-Die Palette ändert ihre Größe nicht, wenn sich der Status ändert. Abbildung 45<!--abb:mass-zustand--> zeigt drei Zustände. Sie zeigt nur den oberen Teil der Palette: den Namen, den Status mit seinem Feld, die Anzeige und die Linienart. Der Knopf **Skizze beenden** ist unten angeschnitten.
+Die Palette ändert ihre Größe nicht, wenn sich der Status ändert. Ist das Fenster zu niedrig für die ganze Palette, scrollt die Spalte, in der sie steht. Abbildung 45<!--abb:mass-zustand--> zeigt drei Zustände. Sie zeigt den sichtbaren oberen Teil der Palette: den Namen, den Status mit seinem Feld und die Anzeige. Der Rest der Palette ist unten angeschnitten.
 
 ![Die Skizzen-Palette zeigt den Zustand der Skizze](bilder/mass-zustand.png)
 
@@ -1845,7 +1890,18 @@ Der Status hat sechs Zustände:
 
 Die Linien in der Skizze haben dieselben Farben wie das Muster. Sie gelten für jedes Element einzeln: Eine Linie, die schon festliegt, ist grün, auch wenn eine andere Linie noch beweglich ist. Die Farbtöne hängen vom Farbthema ab (siehe Abschnitt 15.2). Die Angaben oben beschreiben das Standardthema „Präzision“.
 
-**Zum Teil schon festgelegt:** Manchmal legt eine Abhängigkeit etwas fest, das andere schon zum Teil festlegen. Ein Beispiel: Du setzt bei einer Ellipse den Mittelpunkt und beide Achsenenden mit **Fest** fest. Das dritte Festsetzen wiederholt einen Teil von dem, was die ersten beiden schon bestimmen. Das ist kein Fehler. HalfCube nimmt die Abhängigkeit an und löst die Skizze. Es zeigt dir zwei Dinge (siehe Abbildung 46<!--abb:skizze-abhaengigkeit-teilweise-->). Die Abbildung zeigt nur den unteren Teil der Palette mit **Anzeige**, **Linienart** und **Skizze beenden**, darunter das Hinweisfeld. Der obere Teil der Palette ist abgeschnitten.
+**Die Anzeige umschalten:** Die sechs Kästchen unter **Anzeige** sind Schalter für deine Arbeit. Sie ändern nur, was du siehst: Die Skizze selbst bleibt, wie sie ist, nichts wird gespeichert, und es entsteht kein Schritt für **Rückgängig**. Die Kästchen gelten für das ganze Fenster. Bei der nächsten Skizze stehen sie noch so, und beim nächsten Start des Programms sind alle wieder an. Die ersten beiden blenden die Symbole der Abhängigkeiten und die Maße aus (siehe Abschnitte 5.2 und 5.5). Die anderen vier:
+
+| Kästchen | Blendet aus |
+|---|---|
+| **Profil** | Das Innenband oder die Füllung der geschlossenen Bereiche (siehe Abschnitt 5.9). |
+| **Punkte** | Die Punkte der Skizze: Endpunkte, Mittelpunkte und freie Punkte, auch die projizierten Ecken. Der Ursprung bleibt. |
+| **Hilfsgeometrie** | Hilfslinien, Mittellinien und andere Hilfselemente (siehe Abschnitt 4.28), dazu die Punkte, die nur zu ihnen gehören. Eine Ecke, an der auch eine normale Linie hängt, bleibt. |
+| **Projizierte Geometrie** | Die Kanten der Körperfläche, auf der die Skizze liegt, mit ihren Ecken und Mittelpunkten (siehe Abschnitt 8.3). |
+
+Was ausgeblendet ist, ist wirklich weg: Du siehst es nicht, und du kannst es weder anklicken noch auswählen. Neue Punkte rasten nicht mehr darauf ein, und die Fangpunkte auf Kurven gelten dort nicht mehr. Ein Beispiel: Mit ausgeschaltetem **Profil** wählt ein Klick in eine geschlossene Fläche keinen Bereich. Mit ausgeschalteten **Punkten** wählt ein Klick auf einen Endpunkt die Linie. Was schon gewählt war und nun ausgeblendet wird, ist danach nicht mehr gewählt. Zeichnest du bei ausgeschalteter **Hilfsgeometrie** eine Hilfslinie, siehst du sie nur, solange du sie zeichnest. Danach ist sie ausgeblendet. Schalte das Kästchen wieder ein, um sie zu sehen. Die Symbole der Abhängigkeiten und die Maße gehören den Kästchen **Abhängigkeiten** und **Maße**: Sie bleiben sichtbar, auch wenn das Element, an dem sie hängen, ausgeblendet ist.
+
+**Zum Teil schon festgelegt:** Manchmal legt eine Abhängigkeit etwas fest, das andere schon zum Teil festlegen. Ein Beispiel: Du setzt bei einer Ellipse den Mittelpunkt und beide Achsenenden mit **Fest** fest. Das dritte Festsetzen wiederholt einen Teil von dem, was die ersten beiden schon bestimmen. Das ist kein Fehler. HalfCube nimmt die Abhängigkeit an und löst die Skizze. Es zeigt dir zwei Dinge (siehe Abbildung 46<!--abb:skizze-abhaengigkeit-teilweise-->). Die Abbildung zeigt nur den unteren Teil der Palette: die letzten Kästchen der **Anzeige**, die **Linienart** und **Skizze beenden**, darunter das Hinweisfeld. Der obere Teil der Palette ist abgeschnitten.
 
 1. Das Symbol der Abhängigkeit hat einen gestrichelten Rahmen in der Hinweisfarbe.
 2. Ein kleines Feld unter der Skizzen-Palette, unter dem Knopf **Skizze beenden**, sagt „Zum Teil schon festgelegt:“ und nennt die Abhängigkeiten und Maße, um die es geht. Danach steht: „Die Skizze wird trotzdem gelöst.“
@@ -1853,6 +1909,8 @@ Die Linien in der Skizze haben dieselben Farben wie das Muster. Sie gelten für 
 ![Eine Abhängigkeit, die zum Teil schon festgelegt ist: gestricheltes Symbol (1) und Hinweisfeld unter der Palette (2)](bilder/skizze-abhaengigkeit-teilweise.png)
 
 Das Feld erscheint nur, solange es so etwas gibt. Du musst nichts tun. Willst du das Feld loswerden, lösche die genannte Abhängigkeit oder das genannte Maß.
+
+**Schon festgelegt durch:** Dasselbe Feld meldet sich auch, wenn du eine Abhängigkeit oder ein Maß setzt, das die Skizze schon festlegt, und die Skizze es trotzdem annimmt und löst. Ein Beispiel: Zwei Linien liegen ein wenig schief, und eine Senkrecht-Abhängigkeit kommt zu einer Horizontal- und einer Vertikal-Abhängigkeit hinzu, die dasselbe schon bewirken. Das Feld sagt dann „Schon festgelegt durch:“ und zeigt die Abhängigkeiten und Maße, die es schon festlegen, jeweils als Knopf. Ein Klick auf einen Namen wählt das Element aus, und beim Überfahren leuchtet es auf. Ein Dialog öffnet sich nicht. Das Feld verschwindet bei deiner nächsten Aktion: einem Klick in die Skizze, einer Taste, einer neuen Bearbeitung oder einem Werkzeugwechsel. Der Klick auf einen Namen im Feld gehört nicht dazu. Wird die Abhängigkeit schon beim Setzen abgelehnt, siehst du stattdessen den Dialog mit „Schon festgelegt durch:“ (siehe Abschnitt 5.8).
 
 ## 5.7 „Was noch fehlt“
 
@@ -1862,9 +1920,9 @@ Ist die Skizze noch beweglich, sagt dir HalfCube, was noch fehlt und wie du es f
 - einen **Haken**, wenn alles bestimmt ist,
 - ein **Warnzeichen**, wenn die Skizze ein Problem hat (Widerspruch oder nicht lösbar).
 
-Zeigst du darauf, nennt der Hinweis es zum Beispiel: „Was noch fehlt: 2 offen. Liste zeigen.“ Enthält die Skizze Splines, Kegelschnitte oder Text, zählt das Feld stattdessen die Freiheitsgrade. Die Liste hat dann keine Einträge. Sie sagt es mit dem Satz „Splines, Kegelschnitte und Text werden in dieser Liste nicht berücksichtigt.“
+Zeigst du darauf, nennt der Hinweis es zum Beispiel: „Was noch fehlt: 2 offen. Liste zeigen.“ Splines, Kegelschnitte und Text haben eigene Einträge (siehe die Tabelle unten), und das Feld zählt sie mit.
 
-Alle anderen Formen kennt die Liste: Punkte, Linien, Kreise, Bögen, Ellipsen und Ellipsenbögen. Langlöcher und Polygone gehören dazu, weil sie aus Linien, Bögen und Kreisen bestehen. Kann die Liste bei einer Skizze trotzdem nicht nennen, was fehlt, steht dort: „Die Skizze ist noch nicht vollständig bestimmt (*n* offen), aber diese Liste kann für sie nicht sagen, was fehlt.“
+Die Liste kennt Punkte, Linien, Kreise, Bögen, Ellipsen und Ellipsenbögen. Enthält die Skizze aber einen Spline, einen Kegelschnitt oder Text, kann die Liste für diese anderen Formen nicht sagen, was fehlt. Liegt eine davon noch frei, steht unter den Einträgen der Satz „Für die übrigen Formen dieser Skizze kann die Liste nicht sagen, was fehlt, solange sie Splines, Kegelschnitte oder Text enthält.“ Ohne eine solche freie Form erscheint er nicht. Langlöcher und Polygone gehören dazu, weil sie aus Linien, Bögen und Kreisen bestehen. Kann die Liste bei einer Skizze trotzdem nicht nennen, was fehlt, steht dort: „Die Skizze ist noch nicht vollständig bestimmt (*n* offen), aber diese Liste kann für sie nicht sagen, was fehlt.“
 
 **So öffnest du die Liste:**
 
@@ -1903,6 +1961,10 @@ Das sind die Einträge und was sie bedeuten:
 | **Länge frei** (Ellipsenbogen) | Es ist nicht festgelegt, wie weit ein Ellipsenbogen um die Ellipse reicht. | Anfang und Ende mit anderen Elementen verbinden oder festsetzen. |
 | **Lage frei** (Ellipsenbogen) | Ein Ellipsenbogen lässt sich noch entlang seiner Ellipse verschieben. | Einen Endpunkt festsetzen oder mit einem anderen Element verbinden. |
 | **Punkt frei** | Ein Punkt lässt sich noch gegen den Rest verschieben. | Ihn bemaßen oder mit einer Abhängigkeit festlegen. |
+| **Punkte frei** | Punkte eines Splines oder eines Kegelschnitts lassen sich noch verschieben. Der Eintrag nennt, wie viele es sind, oder bei einem Kegelschnitt, welche (Anfang, Scheitel, Ende). | Die Punkte mit **Fest** festsetzen, bemaßen oder mit einer Abhängigkeit festlegen. |
+| **Form frei** | Die Form eines Splines ist noch nicht festgelegt, obwohl alle seine Punkte feststehen. | Die Tangente an einem Ende festlegen oder einen Punkt festsetzen. |
+| **Lage frei** (Text) | Ein Text lässt sich noch verschieben. | Den Startpunkt der Grundlinie mit **Fest** festsetzen, an den Ursprung legen oder seinen Abstand zum Ursprung bemaßen. |
+| **Drehung frei** (Text) | Ein Text lässt sich noch drehen. | Den Endpunkt der Grundlinie mit **Fest** festsetzen, mit einem anderen Element verbinden oder seinen Abstand bemaßen. |
 | **Mittelpunkt frei** | Der Mittelpunkt eines Kreises, Bogens oder einer Ellipse lässt sich noch verschieben. | Seinen Abstand zu einer Linie oder einem Punkt bemaßen. |
 
 Betrifft es Kreise und Bögen zugleich, steht **Radius frei**. Du kannst dann den Radius oder den Durchmesser eines davon bemaßen.
@@ -1973,7 +2035,7 @@ Eine Folge von Linien, die sich zu einem Ring schließt, ist eine **geschlossene
 
 ![Geschlossene, vollständig bestimmte Bereiche: links als Innenband, rechts als Vollfläche](bilder/mass-bereiche.png)
 
-HalfCube hebt geschlossene Flächen in der Skizze hervor:
+HalfCube hebt geschlossene Flächen in der Skizze hervor. Das Kästchen **Profil** in der Skizzen-Palette blendet die Hervorhebung ein und aus (siehe Abschnitt 5.6):
 
 - Eine Fläche, deren Umriss **vollständig bestimmt** ist, bekommt die Farbe des bestimmten Zustands, am Anfang Grün (im hellen Farbthema **Farbsicher** Blau, siehe Abschnitt 15.11).
 - Eine geschlossene Fläche, in der noch etwas beweglich ist, bekommt dieselbe Hervorhebung im Ton der unterbestimmten Linien (gedämpftes Rot). Sie lässt sich trotzdem extrudieren.
@@ -2388,7 +2450,7 @@ Hältst du beim Zeigen und Klicken die **Umschalt**-Taste, gilt die Einstellung 
 
 **Wann es nicht geht:** Ein Abstand, der eine Kurve umkehren oder verschwinden ließe, steht rot am Feld. Kennt HalfCube den größten passenden Abstand, nennt die Meldung ihn, zum Beispiel: „Der Versatz ist zu groß: Die Kurve ist auf dieser Seite so eng gebogen, dass sich die Kopie umkehren würde. Wähle einen Abstand unter 4,9 mm.“ Sonst lautet sie: „Der Versatz ist zu groß: Eine Kurve würde sich umkehren oder verschwinden. Wähle einen kleineren Abstand.“ Ein Beispiel ist ein Langloch, das du um mehr als den Radius seiner runden Enden nach innen versetzt. Enter und ein Klick tun dann nichts. Eine Näherung, die nicht genau genug wird, lehnt HalfCube mit der Meldung **Versatz nicht übernommen** ab: „Der Versatz dieser Kurve lässt sich nicht genau genug berechnen. Wähle einen anderen Abstand oder eine andere Kurve.“
 
-Text, projizierte Bögen und Kopien einer Anordnung lassen sich nicht versetzen. Der Klick darauf öffnet dieselbe Meldung.
+Text und Kopien einer Anordnung lassen sich nicht versetzen. Der Klick darauf öffnet dieselbe Meldung. Ein projizierter Bogen lässt sich wie eine projizierte Linie oder ein projizierter Kreis versetzen: Die Kopie bekommt einen eigenen Mittelpunkt an derselben Stelle, und das Maß **Versatz** hält sie im Abstand. Eine projizierte Ellipse oder ein projizierter Spline lässt sich nicht versetzen.
 
 ## 6.9 Verschieben und Kopieren
 
@@ -2549,16 +2611,17 @@ Das Fenster liegt über dem Programm. Es ist **modal**: Solange es offen ist, ni
 
 Abbildung 66<!--abb:parameter-aendern--> zeigt das Fenster mit einem Beispiel.
 
-![Das Fenster „Parameter ändern“: Parameter hinzufügen (1), das Maß „d0“ der Skizze folgt dem Parameter „breite“ (2), ein Favorit mit Stern (3)](bilder/parameter-aendern.png)
+![Das Fenster „Parameter ändern“: Parameter hinzufügen (1), das Maß „d0“ der Skizze folgt dem Parameter „breite“ (2), ein Favorit mit Stern (3), die Zahl der Verwendungen im Seitenfeld (4)](bilder/parameter-aendern.png)
 
-Das Fenster hat von oben nach unten drei Teile:
+Das Fenster hat links die Tabelle mit ihrer Leiste und rechts das **Seitenfeld „Wird benutzt von“** (siehe Abschnitt 7.11). Links gibt es von oben nach unten vier Teile:
 
 - **Die Leiste oben** mit der Filterleiste, dem Filterfeld und den Knöpfen:
   - Die **Filterleiste** hat die Ansichten **Alle**, **Favoriten**, **Benutzer** und **Modell**. Hinter jedem Namen steht die Zahl der Zeilen. Du wählst mit einem Klick, welche Zeilen die Tabelle zeigt.
   - Das **Filterfeld** daneben sucht in Name, Ausdruck, Kommentar und Schritt. Die Tabelle zeigt nur Zeilen, die zur gewählten Ansicht und zum Suchtext passen. Das Kreuz im Feld löscht den Text.
-  - Rechts stehen drei Symbolknöpfe: **Parameter hinzufügen** (das Plus, Nummer 1 in der Abbildung), **Parameter kopieren** und **Parameter löschen**. Bei Kopieren und Löschen nennt der Hinweis den gewählten Parameter, zum Beispiel „Parameter breite kopieren“.
+  - Rechts stehen fünf Symbolknöpfe: **Parameter hinzufügen** (das Plus, Nummer 1 in der Abbildung), **Parameter kopieren** und **Parameter löschen**, nach einem kleinen Strich **Parameter importieren (CSV)** und **Parameter exportieren (CSV)** (siehe Abschnitt 7.9). Ganz rechts steht das Kästchen **Automatische Berechnung** (siehe Abschnitt 7.10). Bei Kopieren und Löschen nennt der Hinweis den gewählten Parameter, zum Beispiel „Parameter breite kopieren“.
 - **Die Tabelle** mit **einer** Liste aller Parameter. Es gibt keine Gruppen.
 - **Die Meldungszeile** unter der Tabelle (siehe Abschnitt 7.8).
+- **Die Fußzeile** mit den Knöpfen **Berechnen** und **Schließen**. **Berechnen** ist nur sichtbar, wenn **Automatische Berechnung** aus ist (siehe Abschnitt 7.10).
 
 Es gibt zwei Arten von Parametern:
 
@@ -2648,7 +2711,7 @@ HalfCube legt einen neuen Parameter an. Er hat denselben Ausdruck und dieselbe A
 2. Klicke auf das Symbol **Parameter löschen**.
 3. Der Parameter verschwindet.
 
-Benutzt noch eine Formel den Parameter, lehnt HalfCube das Löschen ab. Die Meldung **Löschen nicht möglich** nennt die Formeln, die ihn benutzen. Mit **Kopieren** in der Meldung legst du ihren Text in die Zwischenablage. Ändere oder entferne zuerst diese Formeln, dann geht das Löschen.
+Benutzt noch ein Maß, ein Feld oder eine Formel den Parameter, lehnt HalfCube das Löschen ab. Die Meldung **Löschen nicht möglich** nennt die Stellen, die ihn benutzen. Das Seitenfeld zeigt dieselben Stellen als Liste, zum Anklicken (siehe Abschnitt 7.11). Mit **Kopieren** in der Meldung legst du ihren Text in die Zwischenablage. Ändere oder entferne zuerst diese Stellen, dann geht das Löschen.
 
 Kopieren und Löschen sind je ein Schritt für Rückgängig.
 
@@ -2672,9 +2735,82 @@ Unter der Tabelle steht die Meldungszeile. Sie zeigt etwas zu dem Feld, in dem d
 | Änderung nicht möglich | Eine Formel würde ungültig, zum Beispiel durch eine Länge von 0. |
 | Name nicht möglich | Der Name verstößt gegen eine der Regeln aus Abschnitt 7.3. |
 | Kommentar zu lang | Der Kommentar hat mehr als 500 Zeichen. |
-| Löschen nicht möglich | Eine Formel benutzt den Parameter noch. |
+| Löschen nicht möglich | Ein Maß, ein Feld oder eine Formel benutzt den Parameter noch. |
+| Stelle nicht zu zeigen | Ein Sprung aus dem Seitenfeld ging nicht, zum Beispiel weil noch ein Befehl offen ist oder Änderungen auf **Berechnen** warten (siehe Abschnitt 7.11). |
 | Änderung fehlgeschlagen | Die Änderung ließ sich nicht übernehmen. Die Meldung nennt den Grund. |
 | Parameter nicht mehr da | Den Parameter gibt es nicht mehr, zum Beispiel weil du eine Änderung zurückgenommen hast. |
+| Export fehlgeschlagen / Import fehlgeschlagen | Die Datei ließ sich nicht schreiben oder lesen. Die Meldung nennt den Fehlercode und den Grund. |
+| Datei nicht lesbar | Die Datei ist keine Parametertabelle (siehe Abschnitt 7.9). |
+
+## 7.9 Parameter als CSV-Datei exportieren und importieren
+
+Eine **CSV-Datei** ist eine einfache Textdatei, in der die Zellen einer Tabelle durch ein Trennzeichen getrennt sind. Excel und andere Tabellenprogramme öffnen sie. Mit den zwei Knöpfen rechts neben den Knöpfen für Kopieren und Löschen holst du Parameter aus einer solchen Datei oder schreibst sie in eine. Beides gibt es nur im Programm, nicht in der Webdemo.
+
+**Es geht nur um Benutzerparameter.** Modellparameter (die Maße der Skizzen und die Werte der Schritte) gehören zu ihren Schritten: Sie haben weder Namen noch Kommentar noch Favorit, und ihre Kennungen ändern sich, wenn Schritte neu entstehen. Ein Import würde sonst still Maße in Skizzen umschreiben. Die Datei enthält sie darum nicht, und ein Import ändert sie nicht.
+
+**Exportieren:**
+
+1. Klicke auf **Parameter exportieren (CSV)**. Der Knopf ist grau, solange es keinen Benutzerparameter gibt.
+2. Wähle im Speichern-Fenster Ordner und Namen. Der Vorschlag lautet zum Beispiel „Teil-Parameter.csv“. Brichst du ab, geschieht nichts.
+3. Unter der Tabelle steht „3 Parameter nach Teil-Parameter.csv exportiert.“ Das Dokument ändert sich nicht, es gibt keinen Schritt für Rückgängig.
+
+Die Datei hat eine Kopfzeile und je Benutzerparameter eine Zeile. Die Spalten sind **Name**, **Einheit**, **Ausdruck**, **Kommentar** und **Favorit** (ja oder nein). In der deutschen Oberfläche trennt ein Semikolon, in der englischen ein Komma, und die Kopfzeile steht in der Sprache der Oberfläche. Die Datei ist UTF-8 mit Kennung am Anfang, damit Excel Umlaute und das Gradzeichen richtig zeigt. Beginnt eine Zelle mit `=`, `+`, `-` oder `@`, schreibt HalfCube ein Hochkomma davor, damit ein Tabellenprogramm sie nicht als Formel ausführt; beim Import wird es wieder entfernt. Die Datei darf höchstens 1 MiB groß sein.
+
+**Importieren:**
+
+1. Klicke auf **Parameter importieren (CSV)** und wähle die Datei. Der Knopf ist grau, solange noch nicht berechnete Änderungen warten (siehe Abschnitt 7.10).
+2. Es öffnet sich ein Fenster mit einer **Zusammenfassung**. **Noch ist nichts geändert.** Es nennt die Datei, die Zahlen („1 neu · 1 geändert · 0 unverändert · 2 übersprungen“) und eine Zeile je Zeile der Datei mit dem Ergebnis **Neu**, **Ändern**, **Unverändert** oder **Übersprungen** und dem Grund. Der Knopf **Hinweise kopieren** legt die Gründe der übersprungenen Zeilen in die Zwischenablage.
+3. Klicke auf **Importieren**. Alles zusammen ist **ein** Schritt für Rückgängig. Mit **Abbrechen** bleibt alles, wie es war.
+
+So liest HalfCube die Datei:
+
+- Die Spalten werden an der Kopfzeile erkannt, in beliebiger Reihenfolge, deutsch oder englisch (Name, Einheit/Unit, Ausdruck/Expression, Kommentar/Comment, Favorit/Favorite). Nötig sind nur **Name** und **Ausdruck**. Das Trennzeichen (Semikolon, Komma oder Tab), Anführungszeichen, Zeilenumbrüche in Zellen und eine Excel-Zeile `sep=` werden erkannt. Eine Datei, die Excel als „CSV“ ohne UTF-8 gespeichert hat, wird als Windows-Text gelesen.
+- Ein Name, den es schon gibt (Groß- und Kleinschreibung zählt nicht), wird **geändert**, aber nur in den Spalten, die die Datei hat; Name und Art (Länge oder Winkel) bleiben. Ein neuer Name wird **angelegt**. Steht ein Name zweimal in der Datei, gilt die erste Zeile.
+- Die Spalte **Einheit** entscheidet, ob ein neuer Parameter eine Länge (mm, cm, m, in, ft) oder ein Winkel (°) ist. Steht in **Ausdruck** nur eine Zahl, bekommt sie die Einheit der Spalte.
+- Eine Zeile wird **übersprungen**, wenn der Name fehlt oder ungültig ist, die Einheit unbekannt ist, eine Länge ein Winkel werden soll (oder umgekehrt), der Ausdruck sich nicht lesen lässt oder abgelehnt wird, der Kommentar mehr als 500 Zeichen hat, ein neuer Parameter keinen Ausdruck hat oder die Zelle **Favorit** weder ja noch nein bedeutet. Eine übersprungene Zeile hält die anderen nie auf.
+- Die Reihenfolge der Zeilen ist egal: Eine Zeile darf einen Parameter benutzen, der erst weiter unten steht. Zeilen, die sich gegenseitig benutzen würden (ein Kreis), werden mit dem Grund übersprungen.
+- Mehr als 1000 Zeilen und Dateien über 1 MiB werden abgelehnt. Eine Datei ohne die Spalten **Name** und **Ausdruck** oder mit einem nie geschlossenen Anführungszeichen meldet das Fenster unter der Tabelle („Datei nicht lesbar“) und nennt, was es gefunden hat.
+
+## 7.10 Automatische Berechnung und Berechnen
+
+Das Kästchen **Automatische Berechnung** steht ganz rechts in der Leiste oben und ist **an**. Dann gilt jede Änderung sofort und ist ein Schritt für Rückgängig, wie in den Abschnitten 7.4 bis 7.7 beschrieben.
+
+Schaltest du es **aus**, werden die **Ausdrücke** nur **vorgemerkt**:
+
+1. Tippe einen Ausdruck und bestätige mit Enter. Das Feld bekommt einen dünnen Rahmen. In der Spalte **Wert** steht der alte Wert durchgestrichen, ein Pfeil und der Wert, der entstünde, auch bei Zeilen, die dem Parameter folgen. Das Modell ändert sich noch nicht.
+2. Unten links steht „2 Änderungen noch nicht berechnet.“ Der Knopf **Berechnen** (neben **Schließen**) ist jetzt blau, **Schließen** grau.
+3. Klicke auf **Berechnen**. Alle vorgemerkten Änderungen gelten zusammen, als **ein** Schritt für Rückgängig. Scheitert eine, auch erst im Zusammenspiel mit den anderen (zwei Formeln, die sich gegenseitig benutzen würden), ändert sich nichts. Das betroffene Feld ist rot, und die Meldungszeile nennt die Zeile und den Grund.
+
+Ein Text wird beim Tippen wie sonst geprüft; ein unlesbarer Text kommt nicht in die Liste. Esc nimmt in einem Feld zuerst den getippten Text zurück und danach einen vorgemerkten Text aus der Liste. Namen, Kommentare, Favoriten, Anlegen, Kopieren und Löschen gelten auch bei ausgeschalteter Berechnung sofort. Während Änderungen warten, ist der Import grau.
+
+Schaltest du **Automatische Berechnung** wieder ein, während etwas wartet, wird es berechnet; schlägt das fehl, bleibt das Kästchen aus und die Meldungszeile sagt warum. Der Zustand des Kästchens bleibt beim Schließen und Öffnen des Fensters, wie du ihn gelassen hast.
+
+**Schließen mit wartenden Änderungen:** Klickst du auf **Schließen**, auf das Kreuz oder drückst Esc (nicht in einem Feld), während etwas wartet, fragt ein eigenes Fenster „Änderungen noch nicht berechnet“. Du hast drei Antworten: **Berechnen und schließen**, **Verwerfen und schließen** (die Änderungen gehen verloren, das Modell bleibt, wie es ist) und **Zurück** (Esc), das Fenster bleibt offen.
+
+## 7.11 Wo ein Wert benutzt wird
+
+**Dein Ziel:** Du willst wissen, was sich ändert, wenn du einen Parameter änderst, oder warum du ihn nicht löschen kannst.
+
+Rechts neben der Tabelle steht das Seitenfeld. Es gehört zur gewählten Zeile und ist immer da, das Fenster wird dadurch nie größer oder kleiner. Ist keine Zeile gewählt, steht dort ein Hinweis.
+
+**Ein Benutzerparameter ist gewählt.** Das Seitenfeld zeigt oben seinen Namen und seinen Ausdruck. Darunter steht die Zahl der **Verwendungen**, zum Beispiel „4 Verwendungen“, und dahinter, woraus sie bestehen: „2 Maße, 2 Formeln · dazu 3 mittelbar“. Gezählt werden nur die **unmittelbaren** Verwendungen, also genau die Stellen, die das Löschen verhindern. Darunter steht für jede eine Schaltfläche mit
+
+- dem Ort: „Maß d5 in Skizze1“, „Feld „Abstand“ von Extrusion1“ oder „Parameter „Innen““ (die Formel eines anderen Parameters),
+- der Formel, in der der gewählte Name **hervorgehoben** ist: fett und in der Farbe der Auswahl, etwas zum Text hin gezogen, damit er in allen Farbschemen, hell wie dunkel, gut lesbar bleibt,
+- dem ausgerechneten Wert.
+
+Danach folgen, eingerückt und nach der Formel gruppiert, die **mittelbaren** Verwendungen: „Mittelbar, über „Innen““ heißt, dass ein Maß den Parameter „Innen“ benutzt und „Innen“ wiederum den gewählten Parameter. Das Seitenfeld zeigt diese Stellen, damit du siehst, was sich am Ende mitändert. Sie zählen beim Löschen nicht mit, weil der Parameter dazwischen das Löschen schon verhindert.
+
+Benutzt nichts den Parameter, steht dort „Wird nirgends benutzt“ und der Satz, dass er sich ohne Folgen löschen lässt.
+
+**Ein Modellwert ist gewählt** (zum Beispiel „d3“ von „Skizze1“). Das Seitenfeld zeigt zuerst, wo dieser Wert benutzt wird, wie oben. Darunter steht die Gegenrichtung: „Benutzt 2 Parameter“, mit je einem Knopf für jeden Parameter, den seine Formel nennt. Ein Klick darauf wählt dessen Zeile in der Tabelle.
+
+**Ein Klick auf eine Stelle** hat zwei Wege:
+
+- **Maß oder Feld:** Das Fenster schließt sich, und HalfCube zeigt die Stelle. Bei einem Maß öffnet sich die Skizze und das Maß ist gewählt. Ist schon dieselbe Skizze offen, wählt HalfCube das Maß dort. Ist eine andere Skizze offen, beendet HalfCube sie zuerst. Bei einem Feld wählt HalfCube den Schritt in der Zeitleiste. Über der Ansicht steht danach die Schaltfläche **Zurück zu „Parameter ändern“** mit dem Namen der Zeile. Ein Klick darauf öffnet das Fenster wieder mit derselben gewählten Zeile. Das Kreuz daneben blendet die Schaltfläche aus. Öffnest du das Fenster auf anderem Weg, verschwindet sie auch.
+- **Formel eines anderen Parameters:** Das Fenster bleibt offen, und die Tabelle wählt die Zeile dieses Parameters und blendet sie kurz hell ein. Verbirgt die gewählte Ansicht oder der Suchtext diese Zeile, setzt HalfCube den Filter zurück.
+
+Geht ein Sprung nicht, sagt die Meldungszeile warum, zum Beispiel „Ein Befehl ist noch offen“ oder „Es gibt noch nicht berechnete Änderungen“ (siehe Abschnitt 7.10). Ändert oder löscht du eine Stelle, benennst du einen Parameter um oder nimmst etwas zurück, stimmt das Seitenfeld sofort wieder.
 
 # 8 Skizzen auf Körperflächen
 
@@ -2744,7 +2880,7 @@ Gibt es die Fläche, auf der die gewählte Skizze liegt, im Modell nicht mehr, s
 
 ## 8.3 Die Kanten der Fläche in der Skizze (projizierte Geometrie)
 
-Sobald eine Skizze auf einer Körperfläche liegt, erscheinen die **Randkanten der Fläche** von selbst in der Skizze. Du musst sie nicht zeichnen. Man nennt das **projizierte Geometrie**: Die Kanten der Fläche werden in die Ebene der Skizze übernommen.
+Sobald eine Skizze auf einer Körperfläche liegt, erscheinen die **Randkanten der Fläche** von selbst in der Skizze. Du musst sie nicht zeichnen. Man nennt das **projizierte Geometrie**: Die Kanten der Fläche werden in die Ebene der Skizze übernommen. Stören sie dich beim Zeichnen, schaltest du in der Skizzen-Palette das Kästchen **Projizierte Geometrie** aus (siehe Abschnitt 5.6). Die Kanten sind dann nur ausgeblendet. Sie bleiben Teil der Skizze und sind wieder da, sobald du das Kästchen einschaltest.
 
 Was du dort siehst:
 
@@ -2773,15 +2909,19 @@ Was dabei entsteht, hängt davon ab, worauf der Punkt einrastet:
 
 - Auf einer **Ecke** oder einem **Mittelpunkt** wird dein Punkt mit ihm verbunden (Abhängigkeit „Koinzident“).
 - Auf einer **Linie** oder einem **Kreis** liegt dein Punkt danach auf dieser Kurve (Abhängigkeit „Punkt auf Kurve“).
-- Auf einem **Bogen** übernimmt dein Punkt nur die Position. Er wird nicht gebunden, weil ein Bogen selbst kein Ziel für Abhängigkeiten ist. Seine Endpunkte und sein Mittelpunkt sind es aber.
+- Auf einem **Bogen**, einer **Ellipse**, einem **Ellipsenbogen** oder einem **Spline** liegt dein Punkt danach ebenfalls auf dieser Kurve (Abhängigkeit „Punkt auf Kurve“), genau wie auf deinen eigenen Kurven.
+- Nur auf einem rationalen Spline und auf einer Ellipse, die fast ein Kreis ist, übernimmt dein Punkt nur die Position. Diese Kurven kennt die Berechnung nicht als feste Kurven, an ihnen geht auch keine spätere Abhängigkeit.
 
 **Abhängigkeiten und Maße**
 
-Abhängigkeiten (siehe Abschnitt 5.5) und Maße (siehe Abschnitt 5.2) binden deine eigene Geometrie an projizierte Ecken, Mittelpunkte, Linien und Kreise. Beispiele:
+Abhängigkeiten (siehe Abschnitt 5.5) und Maße (siehe Abschnitt 5.2) binden deine eigene Geometrie an projizierte Ecken, Mittelpunkte, Linien, Kreise und Bögen. Beispiele:
 
 - Der Mittelpunkt eines Kreises liegt 20 mm von einer Kante der Fläche entfernt: Maß zwischen Mittelpunkt und Kante.
 - Eine Linie läuft parallel zu einer Kante: Abhängigkeit „Parallel“.
 - Ein Punkt liegt genau auf einer Ecke der Fläche: Abhängigkeit „Koinzident“.
+- Eine Linie berührt einen gerundeten Rand der Fläche: Abhängigkeit „Tangential“ zwischen Linie und projiziertem Bogen.
+
+**Welche Abhängigkeiten an projizierten Kurven gehen:** An projizierten Linien, Kreisen und Bögen gehen dieselben Abhängigkeiten wie an eigenen Kurven dieser Art, etwa **Tangential**, **Punkt auf Kurve**, **Konzentrisch**, **Gleich** und **Mittelpunkt**. Radius, Durchmesser und Bogenlänge eines projizierten Bogens gibt es nur als Referenzmaß. An projizierten Ellipsen, Ellipsenbögen und Splines (aus **Projizieren**, siehe Abschnitt 8.7) gehen **Punkt auf Kurve** und **Tangential**: an einer Ellipse für eine Linie, an einem Spline oder Ellipsenbogen dort, wo deine Kurve an seinem Ende anschließt. Nur **Krümmung** geht an keiner projizierten Kurve. Ein rationaler Spline und eine Ellipse, die fast ein Kreis ist, nehmen nur Fangpunkte an. Ihre Endpunkte und Mittelpunkte sind trotzdem Ziele.
 
 Weil die projizierten Kanten fest sind, gelten drei Regeln:
 
@@ -2902,9 +3042,9 @@ Der Hinweis lautet: „Schnittmenge: Fläche oder Kante eines Körpers anklicken
 
 ### So verhält sich die projizierte Geometrie
 
-- Sie ist **fest**. Du kannst sie weder ziehen noch löschen. Sie hat dieselbe eigene Linienart wie die Kanten der Fläche in Abschnitt 8.3.
+- Sie ist **fest**. Du kannst sie nicht ziehen. Mit **Projektion entfernen** (siehe unten) nimmst du sie aus der Skizze. Sie hat dieselbe eigene Linienart wie die Kanten der Fläche in Abschnitt 8.3.
 - Sie bleibt mit dem Körper **verknüpft**. HalfCube berechnet sie bei jedem Neuaufbau neu. Ändert sich der Körper, wandert sie mit.
-- Du kannst daran einrasten, Abhängigkeiten setzen und Maße anlegen wie in Abschnitt 8.4. Auch Ellipsen, Ellipsenbögen und Splines nehmen Fangpunkte an und begrenzen Flächen. Wie projizierte Bögen sind sie aber selbst kein Ziel für Abhängigkeiten. Ihre Endpunkte und Mittelpunkte sind es.
+- Du kannst daran einrasten, Abhängigkeiten setzen und Maße anlegen wie in Abschnitt 8.4. Auch Ellipsen, Ellipsenbögen und Splines nehmen Fangpunkte an und begrenzen Flächen. Welche Abhängigkeiten an ihnen gehen, steht in Abschnitt 8.4.
 - Du kannst nur Körper projizieren, die **vor der Skizze** in der Zeitleiste entstehen. Sonst sagt die Meldung: „Dieser Körper entsteht erst nach der Skizze in der Zeitleiste. Projizieren lässt sich nur, was vor der Skizze schon da ist.“
 - Bringt ein Klick nichts Neues, sagt die Meldung: „Daraus entsteht in der Skizze nichts Neues: Es trifft die Skizzenebene nicht oder liegt schon in der Skizze.“
 
@@ -2921,6 +3061,20 @@ Danach gehört die Geometrie dir. Sie bleibt, wo sie ist, und ist **fest**. Abh�
 Die Kanten der Fläche, auf der die Skizze liegt, lassen sich nicht lösen. Sie gehören zur Skizzenebene. Die Meldung sagt dann: „Nur projizierte Geometrie lässt sich lösen. Die Kanten der Fläche, auf der die Skizze liegt, gehören zur Skizzenebene.“
 
 ![Die Karte „Verknüpfung lösen“ bei gewählter projizierter Geometrie](bilder/skizze-verknuepfung-loesen.png)
+
+### Die Projektion entfernen
+
+Du kannst eine Projektion auch ganz aus der Skizze nehmen. Dann ist nichts davon übrig, auch keine Kopie.
+
+1. Wähle im Werkzeug **Auswählen** die projizierte Geometrie.
+2. Klicke auf der Karte unter der Hinweiszeile auf **Projektion entfernen**. Sie steht neben **Verknüpfung lösen**. Oder drücke **Entf**.
+
+Die Quelle verlässt die Skizze. Alles, was sie gebracht hat, verschwindet, und mit ihm die Abhängigkeiten und Maße, die sich darauf bezogen. Deine eigene Geometrie bleibt, wo sie ist, nur ohne diese Abhängigkeiten. Hast du eigene Elemente und projizierte Geometrie zusammen gewählt, nimmt **Entf** beides mit **einem** Schritt für Rückgängig. Das gilt auch für Geometrie mehrerer Quellen.
+
+HalfCube lehnt das Entfernen ab und ändert nichts, wenn:
+
+- nur Kanten der Fläche gewählt sind, auf der die Skizze liegt. Die Meldung sagt: „Nur Geometrie, die eine Projektion in die Skizze gebracht hat, lässt sich so entfernen. Die Kanten der Fläche, auf der die Skizze liegt, gehören zur Skizzenebene.“ Sind zusammen mit eigenen Elementen auch solche Kanten gewählt, bleiben die Kanten einfach stehen.
+- ein Maß, das mit der Projektion verschwinden würde, in der Formel eines Werts oder Parameters vorkommt. Die Meldung nennt die Formel.
 
 # 9 Körper: Funktionen, Zeitleiste, Durchsichtigkeit
 
@@ -7061,7 +7215,7 @@ Abbildung 182<!--abb:einstellungen-tastatur--> zeigt den Reiter mit der Vorlage 
 
 Oben wählst du eine von zwei Vorlagen:
 
-- **HalfCube** (Voreinstellung): genau die Tasten, die HalfCube schon immer hatte, zum Beispiel E für **Extrudieren**, S für die Befehlssuche und L, R, C, D in der Skizze. Alle anderen Befehle haben keine Taste.
+- **HalfCube** (Voreinstellung): zum Beispiel E für **Extrudieren**, S für die Befehlssuche und in einer offenen Skizze die Buchstaben L, R, C, D, A, P, B, T, O, M, F und J für die meistgenutzten Zeichen- und Änderungswerkzeuge (die Liste steht in Abschnitt 22.1). Alle anderen Befehle haben keine Taste; du kannst sie hier selbst belegen.
 - **Fusion-ähnlich:** dieselben Tasten und zusätzlich Tasten, wie sie Nutzer von Autodesk Fusion kennen, für die Befehle, die HalfCube hat:
 
 | Taste | Befehl | Wo |
@@ -7071,8 +7225,6 @@ Oben wählst du eine von zwei Vorlagen:
 | F | **Abrunden** | 3D |
 | M | **Verschieben/Kopieren** | 3D |
 | I | **Messen** | 3D |
-| T | **Stutzen** | Skizze |
-| O | **Versatz** | Skizze |
 
 Deine eigenen Änderungen bleiben erhalten, wenn du die Vorlage wechselst. Hat eine eigene Änderung eine Taste schon belegt, die die neue Vorlage einem anderen Befehl gibt, bleibt diese Taste beim anderen Befehl frei. Die Zeile über der Liste nennt dann, welche Tasten der Vorlage frei geblieben sind.
 
@@ -7862,7 +8014,7 @@ Jede Meldung nennt die Datei und einen Fehlercode. Mit **Kopieren** legst du den
 | HC-FILE-003 | Die Datei ist keine HalfCube-Projektdatei. | Prüfe, ob es die richtige Datei ist. |
 | HC-FILE-004 | Die Datei ist beschädigt: abgeschnitten, verändert, oder die Prüfsumme stimmt nicht. | Stelle sie aus einer Sicherung wieder her. |
 | HC-FILE-005 | Die Datei stammt aus einer neueren HalfCube-Version. | Aktualisiere HalfCube. Die Meldung nennt das Dateiformat der Datei, das höchste lesbare Format und, wenn bekannt, die Version, die sie schrieb. |
-| HC-FILE-006 | HalfCube hat die Datei abgelehnt, weil ihr Aufbau oder eine Größe nicht den Regeln entspricht. | Öffne nur Dateien aus Quellen, denen du vertraust. Die Meldung nennt die überschrittene Grenze. Dazu gehören die Größe einer Netzdatei (erlaubt sind 256 MiB), die Zahl ihrer Dreiecke (erlaubt sind 5 Millionen) und die Zahl der Körperpaare, die sich überlappen könnten (erlaubt sind 2000). Bei sehr großen Anordnungen steht dort zum Beispiel „Anzahl der Werte, die die Anordnungen einer Skizze für den Löser kopieren“ mit der gefundenen und der erlaubten Zahl (erlaubt sind 800). Danach folgt, wie viele Plätze eine solche Anordnung haben dürfte: „Die Anordnungen dieser Skizze sind zu groß für den Löser: Mit dieser Quelle gehen höchstens … Plätze (jeder Platz kopiert … Werte, höchstens 800 je Skizze).“ Geht auch keine Kopie mehr: „Mit dieser Quelle ist in der Skizze kein Platz für eine Kopie mehr …“ (siehe Abschnitt 4.27). |
+| HC-FILE-006 | HalfCube hat die Datei abgelehnt, weil ihr Aufbau oder eine Größe nicht den Regeln entspricht. | Öffne nur Dateien aus Quellen, denen du vertraust. Die Meldung nennt die überschrittene Grenze. Dazu gehören die Größe einer Netzdatei (erlaubt sind 256 MiB), die Zahl ihrer Dreiecke (erlaubt sind 5 Millionen) und die Zahl der Körperpaare, die sich überlappen könnten (erlaubt sind 2000). Hat eine Skizze eine zu große zusammenhängende Gruppe, steht dort „Größe der größten zusammenhängenden Gruppe einer Skizze für den Löser“ mit der gefundenen und der erlaubten Zahl (erlaubt sind 1500), dazu der Rat, die Skizze aufzuteilen oder Abhängigkeiten zu entfernen, die ihre Teile verbinden. Bei Anordnungen, die mehr als 25 000 Werte kopieren, steht dort „Anzahl der Werte, die die Anordnungen einer Skizze kopieren“ und danach, wie viele Plätze eine solche Anordnung haben dürfte (siehe Abschnitt 4.27). |
 | HC-FILE-007 | Die Engine ist an dieser Datei zweimal hängen geblieben oder abgestürzt. HalfCube öffnet genau diesen Stand in dieser Sitzung nicht mehr. Es gibt drei Varianten: Die Datei wurde nicht geöffnet. Oder sie war schon geöffnet und wurde wieder geschlossen. Oder ein Dokument aus einer Sicherung bleibt offen, zeigt aber keine Körper. | Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten, teile sie in mehrere Skizzen auf. Das Dokument aus einer Sicherung sicherst du mit **Speichern unter…**. Mehr steht in Abschnitt 20.2. |
 | HC-FILE-008 | Du wolltest mit **Netz einfügen** eine Datei einfügen, die weder die Endung `.stl` noch `.obj` hat. Die Datei wurde nicht gelesen, es wurde nichts geändert. | Wähle eine STL- oder OBJ-Datei (siehe Abschnitt 9.51). |
 | HC-FILE-016 | Die Berechnungseinheit von HalfCube (die „Engine“) hat die Datei nicht gelesen. | Warte einen Moment und öffne die Datei erneut. |
@@ -8063,6 +8215,7 @@ Wird eine Änderung in der Skizze abgelehnt, bleibt die Skizze unverändert. Abb
 | Die Skizze ist mit diesen Maßen und Abhängigkeiten nicht lösbar (`HC-SKETCH-UNSOLVABLE`) | Die Skizze lässt sich mit diesem Wert nicht lösen. Die Skizzen-Palette zeigt „Nicht lösbar“. Bei einer Ellipse kann es daran liegen, dass ihre beiden Radien bis auf wenige Millionstel Millimeter gleich werden. Die Meldung nennt dann die Ellipse. | Drücke Esc. Dann kommt der alte Wert zurück. Tippe danach einen anderen Wert. |
 | Überbestimmt (Status in der Skizzen-Palette) | Der Wert im offenen Feld widerspricht der Skizze. | Enter öffnet die Meldung. Esc stellt den alten Wert wieder her. |
 | Die Engine hat die Skizze nicht berechnet (`HC-SKETCH-ENGINE`) | Die Engine hat nicht geantwortet, zum Beispiel wegen eines Neustarts. Die Skizze ist unverändert. | Versuche es noch einmal (siehe Abschnitt 20.2). |
+| Die Skizze wäre für den Löser zu groß (`HC-SKETCH-SOLVER-GROUP`) | Mit dieser Änderung würden so viele Teile der Skizze zusammenhängen, dass der Löser sie nicht mehr in sinnvoller Zeit lösen kann. Die Meldung nennt die Größe und die erlaubte Größe. Die Skizze ist unverändert. | Teile die Skizze auf mehrere Skizzen auf, oder entferne Abhängigkeiten, die ihre Teile miteinander verbinden, etwa Abhängigkeiten an Kopien einer Anordnung. |
 | Diese Änderung ist nicht möglich (`HC-SKETCH-INVALID`) | HalfCube lehnt die Änderung ab. Die Meldung nennt den Grund. Beispiele: Du wolltest ein Maß löschen, das eine Formel noch benutzt. Du wolltest einen Text oder die Kopie einer Anordnung spiegeln, eine Kopie einer Anordnung noch einmal anordnen, einen Kreis über drei Punkte auf einer Linie zeichnen oder eine Ellipse mit gleichen Radien. Du hast eine Anordnung mit zu vielen Plätzen oder Werten angelegt („Mit dieser Quelle gehen höchstens … Plätze …“) oder mehr als 360° für eine runde Anordnung getippt. Auch wenn nichts zum Spiegeln übrig bleibt, weil alles auf der Spiegellinie liegt, kommt diese Meldung (siehe Abschnitte 4.17, 4.21, 4.26 und 4.27). Der Titel nennt, was du gemacht hast, zum Beispiel „Ellipse nicht übernommen“ oder „Spiegeln nicht möglich“. | Lies den Grund in der Meldung. Bei einer Formel ändere oder entferne zuerst die Formeln, die die Meldung nennt (siehe Abschnitt 5.10). |
 | Die Skizze lässt sich so nicht lösen (`HC-SKETCH-UNSUPPORTED`) | Eine Abhängigkeit oder Anordnung verlangt etwas, das HalfCube so nicht rechnet, zum Beispiel „Tangential“ zwischen zwei Linien. Die Meldung nennt unter „Beteiligt sind:“ die Elemente. Die Änderung wurde nicht übernommen. In einer geöffneten Datei scheitert nur dieser Skizzenschritt (siehe Abschnitt 9.12). | Entferne oder ändere die genannten Abhängigkeiten oder Anordnungen. |
 | Dieser Punkt ist vollständig bestimmt und lässt sich nicht verschieben. | Ein Maß oder eine Abhängigkeit hält den Punkt fest. | Lösche das Maß oder die Abhängigkeit, die ihn festhält, wenn du ihn bewegen willst. |
@@ -8359,6 +8512,14 @@ Diese Tasten gelten, solange eine Skizze offen ist.
 | R | Wählt das Werkzeug **Rechteck**. | Wie L. |
 | C | Wählt das Werkzeug **Kreis**. | Wie L. |
 | D | Wählt das Werkzeug **Maß**. | Wie L. |
+| A | Wählt das Werkzeug **Bogen über 3 Punkte**. | Wie L. |
+| P | Wählt das Werkzeug **Polygon innen (in einem Kreis)**. | Wie L. |
+| B | Wählt das Werkzeug **Spline durch Punkte**. | Wie L. |
+| T | Wählt das Werkzeug **Stutzen**. | Wie L. |
+| O | Wählt das Werkzeug **Versatz**. | Wie L. |
+| M | Wählt das Werkzeug **Spiegeln**. | Wie L. |
+| F | Wählt das Werkzeug **Abrunden**. | Wie L. |
+| J | Wählt das Werkzeug **Projizieren**. | Wie L. Außerhalb einer Skizze starten diese Buchstaben nichts. Für Punkt, Langloch und die übrigen Werkzeuge vergibst du bei Bedarf selbst eine Taste (Abschnitt 15.13). |
 | Ziffer, Komma, Punkt, Plus oder Minus | Beginnt, einen Wert zu tippen, wenn ein Zeichenwerkzeug auf den nächsten Punkt wartet. | Danach schreibst du die Zahl und gegebenenfalls die Einheit (siehe Abschnitt 19.4). |
 | Tab | Wechselt zum nächsten Feld, zum Beispiel von **Länge** zu **Winkel**. | Beim Zeichnen einer Linie oder eines Rechtecks. |
 | Enter | Übernimmt den getippten Wert. | Im Maßfeld und in den Feldern beim Zeichnen. |
@@ -8441,8 +8602,6 @@ Diese Tasten gelten nur, wenn du auf dem Reiter **Tastatur** die Vorlage **Fusio
 | F | Startet **Abrunden**. | Wie H. |
 | M | Startet **Verschieben/Kopieren**. | Wie H. |
 | I | Startet **Messen**. | Wie H. |
-| T | Wählt das Werkzeug **Stutzen**. | In einer offenen Skizze. |
-| O | Wählt das Werkzeug **Versatz**. | In einer offenen Skizze. |
 
 ### Browser und Listen
 

@@ -7,10 +7,10 @@ import { onLine, pointer, setup, shapeCalls } from "./relation-fixture.ts";
 import { PRESETS } from "../../../app/src/keys/presets.ts";
 
 describe("the mirror tool module", () => {
-  it("is registered in the create group, family relation, with its symbol, a pointer symbol and no key", () => {
+  it("is registered in the create group, family relation, with its symbol, a pointer symbol and the key M of the HalfCube preset", () => {
     expect(drawToolOf("mirror")).toBe(mirror);
     expect(mirror).toMatchObject({ id: "mirror", glyph: "toolSketchMirror", draws: true, order: 90, repeatable: true, toolbar: { group: "create", family: "relation" } });
-    expect(PRESETS.standard["sketch:mirror"]).toBeUndefined();
+    expect(PRESETS.standard["sketch:mirror"]).toBe("M");
   });
 });
 

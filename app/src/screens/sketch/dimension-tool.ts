@@ -30,6 +30,7 @@ import { angleSectorAt, linesParallel } from "../../document/angle-sector.ts";
 import { geometryOf } from "../../document/dimension-label.ts";
 import type { UndoGroup } from "../../document/store.ts";
 import type { DimensionKind } from "../../document/types.ts";
+import type { SketchView } from "../../model/index.ts";
 import { SKETCH_ORIGIN } from "../../document/types.ts";
 import type { SketchHit, SketchPreview } from "../../viewport/sketch/types.ts";
 import { isFixedId, refOfHit } from "./constraint-tool.ts";
@@ -52,8 +53,8 @@ interface Pick {
  * What a click picks for a dimension: points (a circle's or arc's centre too), the origin, lines, the rims of circles and arcs, ellipses and
  * elliptical arcs (the axes are no dimension targets; splines, conics and texts have no dimension of this kind).
  */
-function pickOf(hit: SketchHit | null): Pick | null {
-  const ref = refOfHit(hit);
+function pickOf(hit: SketchHit | null, view: SketchView): Pick | null {
+  const ref = refOfHit(hit, view);
   if (!ref) return null;
   if (ref.kind === "point" || ref.kind === "line" || ref.kind === "circle" || ref.kind === "arc") return { id: ref.id, kind: ref.kind };
   if (ref.kind === "ellipse" || ref.kind === "ellipseArc") {
@@ -182,7 +183,7 @@ export class DimensionTool extends BaseTool {
   override async down(pointer: Pointer): Promise<void> {
     if (this.working) return;
     this.cursor = pointer;
-    const pick = pickOf(pointer.hit);
+    const pick = pickOf(pointer.hit, this.ctx.view());
     const [first] = this.picks;
     if (!first) {
       if (pick) this.picks = [pick];

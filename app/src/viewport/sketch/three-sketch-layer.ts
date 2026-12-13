@@ -17,8 +17,10 @@ import { LineLayer } from "../three-lines.ts";
 import { constraintAnchors as placeConstraintAnchors, dimensionAnchors as placeDimensionAnchors, jointPositions } from "./anchors.ts";
 import { bandOfLoops, determinedLoops, underLoops } from "./band.ts";
 import { linearAlpha } from "./band-colour.ts";
+import { displayOf, filterScene, hiddenParts, SHOW_ALL, type HiddenParts, type SketchDisplay } from "./display.ts";
 import { arrowTriangle, dimensionGraphic, dimensionGraphics, liveDimensionGraphic, type DimensionGraphic, type Seg } from "./dimensions.ts";
 import { focusedView, frameOfView, framesEqual, fittedViewOnto, makeProjector, sketchToWorld, type Frame3, type SketchProjector } from "./frame.ts";
+import { snapCorner } from "./corners.ts";
 import { snapFractions } from "./fractions.ts";
 import { pickSketch } from "./pick.ts";
 import { hintSegments, previewPolylines } from "./preview.ts";
@@ -27,7 +29,7 @@ import { buildScene, curveBox, curveKinds, curvePolylines, curveSegments, emptyS
 import { DiscSet } from "./three-discs.ts";
 import { FlatMesh } from "./three-flat.ts";
 import { filledProfiles, ProfileFill, unfilledProfiles } from "./three-profile-fill.ts"; // profile fill
-import type { FractionSnap, LiveTone, ScreenAnchor, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "./types.ts";
+import type { CornerSnap, FractionSnap, LiveTone, ScreenAnchor, SketchHit, SketchLayer, SketchLayerOptions, SketchPreview } from "./types.ts";
 
 /** What the layer needs from the viewport that owns it. */
 export interface SketchHost {
@@ -73,6 +75,11 @@ export class ThreeSketchLayer implements SketchLayer {
   private scene: SketchScene = emptyScene();
   /** The scene with only the points that are shown now (see pointsToShow); what the points are drawn, picked and snapped from. */
   private shownScene: SketchScene = this.scene;
+  /** What the display checkboxes of the palette leave out (see display.ts), null when nothing of the curves and points; the display itself. */
+  private hidden: HiddenParts | null = null;
+  private display: SketchDisplay = SHOW_ALL;
+  /** The scene without the hidden curves and points: what is drawn as curves. */
+  private drawn: SketchScene = this.scene;
   private frame: Frame3 | null = null;
   private curveSegs: CurveSegments[] = [];
   private graphics: DimensionGraphic[] = [];
@@ -118,6 +125,10 @@ export class ThreeSketchLayer implements SketchLayer {
   /** The rubber band of a centre line: the centre line pattern in the preview colour. */
   private readonly previewCentre = LineLayer.empty({ renderOrder: ORDER.preview, polygonOffset: true }, true);
   private readonly previewGuides = LineLayer.empty({ renderOrder: ORDER.preview, polygonOffset: true }, true);
+  /** The extension hints of an imagined sharp corner: thin dashed lines from the ends of the rounding to the corner (a look of their own, not the guides'). */
+  private readonly previewExtensions = LineLayer.empty({ renderOrder: ORDER.preview, polygonOffset: true }, true);
+  /** The guides of a dimension that is dragged: dashed lines through the row or the number it rests on, in the colour of dimension texts. */
+  private readonly previewDimensionGuides = LineLayer.empty({ renderOrder: ORDER.preview, polygonOffset: true }, true);
   /** What a click would take away: a gap in the view colour, and a dashed line in the error colour on it. */
   private readonly removeGap = LineLayer.empty({ renderOrder: ORDER.preview - 1, polygonOffset: true });
   private readonly removeMark = LineLayer.empty({ renderOrder: ORDER.preview, polygonOffset: true }, true);
@@ -144,10 +155,10 @@ export class ThreeSketchLayer implements SketchLayer {
   constructor(host: SketchHost) {
     this.host = host;
     for (const kind of curveKinds) this.curveLayers.set(kind, LineLayer.empty({ renderOrder: ORDER.curves, polygonOffset: true }, true));
-    this.dashLayers = [...this.curveLayers.values(), this.previewSolid, this.previewConstruction, this.previewCentre, this.previewGuides, this.removeMark];
+    this.dashLayers = [...this.curveLayers.values(), this.previewSolid, this.previewConstruction, this.previewCentre, this.previewGuides, this.previewExtensions, this.previewDimensionGuides, this.removeMark];
     this.lineLayers = [
       ...this.curveLayers.values(), this.axisU, this.axisV, this.originCross, this.dimLines, this.dimProblemLines,
-      this.removeGap, this.removeMark, this.previewSolid, this.previewConstruction, this.previewCentre, this.previewGuides, this.previewHints, ...Object.values(this.liveLines),
+      this.removeGap, this.removeMark, this.previewSolid, this.previewConstruction, this.previewCentre, this.previewGuides, this.previewExtensions, this.previewDimensionGuides, this.previewHints, ...Object.values(this.liveLines),
     ];
     const g = host.group;
     for (const l of this.lineLayers) g.add(l.group);
@@ -160,6 +171,7 @@ export class ThreeSketchLayer implements SketchLayer {
 
   setSketch(view: SketchView | null, options: SketchLayerOptions): void {
     this.options = options;
+    this.display = displayOf(options);
     this.view = view;
     this.contentVersion++;
     this.scaleKey = "";
@@ -168,6 +180,8 @@ export class ThreeSketchLayer implements SketchLayer {
       this.frame = null;
       this.scene = emptyScene();
       this.shownScene = this.scene;
+      this.drawn = this.scene;
+      this.hidden = null;
       this.curveSegs = [];
       this.graphics = [];
       this.arcLevel = null;
@@ -184,9 +198,11 @@ export class ThreeSketchLayer implements SketchLayer {
       if (!framesEqual(this.frame, frame)) this.host.setGridFrame(frame);
       this.frame = frame;
       this.scene = buildScene(view);
-      this.shownScene = { ...this.scene, points: pointsToShow(this.scene, this.activeIds()) };
+      this.hidden = hiddenParts(this.scene, view, this.display);
+      this.drawn = filterScene(this.scene, this.hidden);
+      this.shownScene = this.sceneToShow();
       this.arcLevel = nextArcLevel(this.arcLevel, this.arcScaleNow(frame));
-      this.curveSegs = curveSegments(frame, this.scene, arcScaleOfLevel(this.arcLevel));
+      this.curveSegs = curveSegments(frame, this.drawn, arcScaleOfLevel(this.arcLevel));
       this.applyStyles();
       this.updateCurveLayers(frame);
       this.updatePointItems();
@@ -237,13 +253,28 @@ export class ThreeSketchLayer implements SketchLayer {
   pick(x: number, y: number, tolerancePx?: number): SketchHit | null {
     const proj = this.ensureScale();
     if (!this.view || !proj) return null;
-    return pickSketch({ scene: this.shownScene, dimensions: this.graphics, profiles: this.view.drag?.profilesSkipped ? [] : this.view.profiles, projector: proj }, x, y, tolerancePx);
+    return pickSketch({ scene: this.shownScene, dimensions: this.graphics, profiles: this.display.profile ? this.shownProfiles(this.view) : [], projector: proj }, x, y, tolerancePx);
+  }
+
+  hiddenIds(): ReadonlySet<string> {
+    const ids = new Set<string>();
+    if (!this.view) return ids;
+    for (const id of this.hidden?.curves ?? []) ids.add(id);
+    for (const id of this.hidden?.points ?? []) ids.add(id);
+    if (!this.display.profile) for (const p of this.view.profiles) ids.add(p.key);
+    return ids;
   }
 
   snapFractions(x: number, y: number): FractionSnap | null {
     const proj = this.ensureScale();
     if (!this.view || !proj) return null;
     return snapFractions({ scene: this.shownScene, projector: proj }, x, y);
+  }
+
+  snapCorner(x: number, y: number): CornerSnap | null {
+    const proj = this.ensureScale();
+    if (!this.view || !proj) return null;
+    return snapCorner({ scene: this.shownScene, projector: proj }, x, y);
   }
 
   toSketch(x: number, y: number): { u: number; v: number } | null {
@@ -411,6 +442,8 @@ export class ThreeSketchLayer implements SketchLayer {
     this.previewConstruction.applyStyle({ color: preview, width: s.lines.construction.width, dash: s.lines.construction.dash });
     this.previewCentre.applyStyle({ color: preview, width: s.lines.centre.width, dash: s.lines.centre.dash });
     this.previewGuides.applyStyle(s.sketch.guide);
+    this.previewExtensions.applyStyle(s.sketch.extension);
+    this.previewDimensionGuides.applyStyle(s.sketch.dimensionGuide);
     this.removeGap.applyStyle({ color: s.background, width: s.sketch.haloWidthPx + 2, dash: [] });
     this.removeMark.applyStyle({ color: s.sketch.liveInvalid, width: s.lines.sketchUnder.width, dash: s.lines.construction.dash });
     this.previewHints.applyStyle(s.sketch.hint);
@@ -472,11 +505,16 @@ export class ThreeSketchLayer implements SketchLayer {
   /** Hover or selection changed: shows or hides the poles of fixed splines, and redraws the points when that changed anything. */
   private refreshShownPoints(): void {
     if (!this.view || this.scene.quietOwner.size === 0) return;
-    const next = pointsToShow(this.scene, this.activeIds());
+    const next = this.sceneToShow();
     const old = this.shownScene.points;
-    if (next.length === old.length && next.every((p, i) => p === old[i])) return;
-    this.shownScene = { ...this.scene, points: next };
+    if (next.points.length === old.length && next.points.every((p, i) => p === old[i])) return;
+    this.shownScene = next;
     this.updatePointItems();
+  }
+
+  /** The scene that is picked and snapped to and whose points are drawn: the points that are awake (see pointsToShow), without what the display leaves out. */
+  private sceneToShow(): SketchScene {
+    return filterScene({ ...this.scene, points: pointsToShow(this.scene, this.activeIds()) }, this.hidden);
   }
 
   private updatePointItems(): void {
@@ -497,9 +535,9 @@ export class ThreeSketchLayer implements SketchLayer {
 
   private updateFill(view: SketchView, frame: Frame3): void { // profile fill
     // profile fill: the lines below are all of it on this side.
-    this.fill.set(frame, this.options.highlight === "fill" ? filledProfiles(this.shownProfiles(view)) : []);
+    this.fill.set(frame, this.options.highlight === "fill" && this.display.profile ? filledProfiles(this.shownProfiles(view)) : []);
     // The closed loops that are not fully constrained get the same fill in the colour of the under-constrained lines.
-    this.fillUnder.set(frame, this.options.highlight === "fill" ? unfilledProfiles(this.shownProfiles(view)) : []);
+    this.fillUnder.set(frame, this.options.highlight === "fill" && this.display.profile ? unfilledProfiles(this.shownProfiles(view)) : []);
   }
 
   // --- content that depends on the scale -----------------------------------------------------------------------------------
@@ -528,7 +566,7 @@ export class ThreeSketchLayer implements SketchLayer {
     const next = nextArcLevel(this.arcLevel, this.arcScaleNow(frame));
     if (next === this.arcLevel) return;
     this.arcLevel = next;
-    this.curveSegs = curveSegments(frame, this.scene, arcScaleOfLevel(next));
+    this.curveSegs = curveSegments(frame, this.drawn, arcScaleOfLevel(next));
     this.updateCurveLayers(frame);
     this.highlightDirty = true;
   }
@@ -573,7 +611,7 @@ export class ThreeSketchLayer implements SketchLayer {
     this.originCross.replaceGeometry(toLayerGeometry(frame, [[[-c, 0], [c, 0]], [[0, -c], [0, c]]]));
 
     // The highlight of determined regions: the band is sized in pixels, the fill was built with the sketch.
-    if (this.options.highlight === "band") {
+    if (this.options.highlight === "band" && this.display.profile) {
       const mesh = bandOfLoops(determinedLoops(this.shownProfiles(view)), s.sketch.bandWidthPx * mm);
       this.band.set(frame, mesh.positions, mesh.indices);
       // The closed loops that are not fully constrained: the same band in the colour of the under-constrained lines.
@@ -630,6 +668,8 @@ export class ThreeSketchLayer implements SketchLayer {
     this.removeGap.replaceGeometry(toLayerGeometry(frame, lines.removing));
     this.removeMark.replaceGeometry(toLayerGeometry(frame, lines.removing));
     this.previewGuides.replaceGeometry(toLayerGeometry(frame, (p?.guides ?? []).map((g) => [g.a, g.b])));
+    this.previewExtensions.replaceGeometry(toLayerGeometry(frame, (p?.extensions ?? []).map((g) => [g.a, g.b])));
+    this.previewDimensionGuides.replaceGeometry(toLayerGeometry(frame, (p?.dimensionGuides ?? []).map((g) => [g.a, g.b])));
     this.previewHints.replaceGeometry(toLayerGeometry(frame, segPolylines(hintSegments(p?.hints ?? [], mm))));
     const s = this.host.getStyle();
     // The snap points of the curve under the pointer: small quiet dots in the preview colour, the one a click would take as big as a point.
@@ -663,6 +703,8 @@ export class ThreeSketchLayer implements SketchLayer {
       const ribbons: RibbonMesh[] = [];
       const regions: RibbonMesh[] = [];
       for (const id of group.ids) {
+        // What the display leaves out is not lit up (it can be selected from before it was hidden, or be named by a hovered symbol).
+        if (this.hidden?.curves.has(id) || this.hidden?.points.has(id)) continue;
         const curve = this.scene.curveById.get(id);
         if (curve) {
           const closed = isClosedCurve(curve);
@@ -686,7 +728,7 @@ export class ThreeSketchLayer implements SketchLayer {
           continue;
         }
         const profile = view.profiles.find((p) => p.key === id);
-        if (profile && !view.drag?.profilesSkipped) {
+        if (profile && !view.drag?.profilesSkipped && this.display.profile) {
           regions.push({ positions: profile.fill.positions, indices: profile.fill.indices });
           continue;
         }

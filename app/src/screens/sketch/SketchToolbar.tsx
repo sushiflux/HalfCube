@@ -38,6 +38,7 @@ export function SketchToolbar({ session, wiring }: { session: SketchSession | nu
         glyph: module.glyph,
         label: t(`sketch.tools.${module.id}`),
         tip: tip(module.id, t(`sketch.tools.${module.id}`)),
+        ...(sketchToolKeyLabel(module.id) ? { key: sketchToolKeyLabel(module.id) } : {}),
         variant: "tool",
         compact: module.toolbar.group === "constraints",
         group: module.toolbar.group,

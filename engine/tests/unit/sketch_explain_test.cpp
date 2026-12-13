@@ -120,6 +120,30 @@ TEST_CASE("explain: a contradiction names the smallest set; the status, lists an
     CHECK(r.geometry.point("q2")->x == 20.0);
 }
 
+// Catalogue case C03: a triangle with sides 3, 4 and 10 breaks the triangle inequality without any structural dependency (the three
+// rows are independent at the drawn geometry), so planegcs names nothing and the solve just fails. Without explain the engine answers
+// Failed with no names (nothing says which constraint to explain); with the constraint the user just added as explain, the search by
+// solving names the other two.
+TEST_CASE("explain: a triangle that breaks the triangle inequality is named by solving (catalogue C03)") {
+    Sketch s;
+    s.points = {{"P1", 0, 0}, {"P2", 3.2, 0.2}, {"P3", 0.5, 4.1}};
+    s.lines = {{"L12", "P1", "P2"}, {"L23", "P2", "P3"}, {"L31", "P3", "P1"}};
+    s.constraints = {con("fix", T::Fix, {"P1"}), con("c1", T::Distance, {"L12"}, 3.0), con("c2", T::Distance, {"L23"}, 4.0)};
+    const SolveResult ok = solve(s);
+    CHECK(ok.status == SolveStatus::Solved);
+    const SolveResult r = explained(s, con("c3", T::Distance, {"L31"}, 10.0));
+    CHECK(r.status == SolveStatus::Conflicting);
+    CHECK(r.conflicting == Ids{"c1", "c2", "c3"});
+    REQUIRE(r.explained);
+    CHECK(*r.explained == Ids{"c1", "c2"});
+    Sketch plain = s;
+    plain.constraints.push_back(con("c3", T::Distance, {"L31"}, 10.0));
+    const SolveResult without = solve(plain);
+    CHECK(without.status == SolveStatus::Failed);
+    CHECK(without.conflicting.empty());
+    CHECK_FALSE(without.explained);
+}
+
 TEST_CASE("explain: only the connected group takes part; a partial redundancy the group had before stays out of the answer") {
     // Two separate lines, each with fixed ends; the second already carries a redundant horizontal. The new horizontal on the first is
     // explained by the fixings of the first only.
@@ -169,6 +193,44 @@ TEST_CASE("explain: nothing when the sketch is solved or the explained one is a 
     const SolveResult measured = explained(s, reference);
     CHECK(measured.status == SolveStatus::Solved);
     CHECK_FALSE(measured.explained);
+}
+
+TEST_CASE("explain: a redundancy only the solved geometry shows is explained there; the sketch stays solved") {
+    // Two lines from a shared corner, drawn at about 3 and 93 degrees, with a horizontal on the first and a vertical on the second that are
+    // not solved yet. A perpendicular between them has a row of its own at the drawn geometry (planegcs names nothing before solving);
+    // at the solution, where the lines lie along the axes, it repeats the horizontal and the vertical. The second diagnosis names it,
+    // the status stays solved, and explain names the two it repeats.
+    Sketch s;
+    s.points = {{"q0", 0, 0}, {"q1", 20, 1}, {"q2", 19.5, 11}};
+    s.lines = {{"m0", "q0", "q1"}, {"m1", "q1", "q2"}};
+    s.constraints = {con("h0", T::Horizontal, {"m0"}), con("v1", T::Vertical, {"m1"})};
+    const Constraint perpendicular = con("new", T::Perpendicular, {"m0", "m1"});
+    const SolveResult r = explained(s, perpendicular);
+    CHECK(r.status == SolveStatus::Solved);
+    const bool named = std::find(r.redundant.begin(), r.redundant.end(), "new") != r.redundant.end() ||
+                       std::find(r.partiallyRedundant.begin(), r.partiallyRedundant.end(), "new") != r.partiallyRedundant.end();
+    CHECK(named);
+    REQUIRE(r.explained.has_value());
+    CHECK(*r.explained == Ids{"h0", "v1"});
+    CHECK(std::abs(r.geometry.point("q1")->y - r.geometry.point("q0")->y) < 1e-9);
+
+    // Without explain: the same status, lists and solution, nothing explained.
+    Sketch plain = s;
+    plain.constraints.push_back(perpendicular);
+    const SolveResult without = solve(plain);
+    CHECK(without.status == r.status);
+    CHECK(without.redundant == r.redundant);
+    CHECK(without.partiallyRedundant == r.partiallyRedundant);
+    CHECK(without.geometry.point("q2")->x == r.geometry.point("q2")->x);
+    CHECK_FALSE(without.explained);
+
+    // A solved sketch whose new constraint repeats nothing at the solution is not searched.
+    Sketch free = s;
+    free.constraints = {con("h0", T::Horizontal, {"m0"})};
+    const SolveResult ok = explained(free, perpendicular);
+    CHECK(ok.status == SolveStatus::Solved);
+    CHECK(ok.redundant.empty());
+    CHECK_FALSE(ok.explained);
 }
 
 TEST_CASE("explain: a staircase of 500 links runs out of its time and answers without explained (budget + one diagnosis)") {

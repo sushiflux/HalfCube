@@ -15,6 +15,7 @@ import { Glyph } from "./Glyph.tsx";
 import { useHostWindow } from "./host-window.tsx";
 import { menuColumnStep, nextMenuIndex } from "./menu-keys.ts";
 import { placeFloatingMenu, type MenuPlace } from "./menu-placement.ts";
+import { KeyCap } from "./KeyCap.tsx";
 import { ScrollArea } from "./ScrollArea.tsx";
 
 export type MenuAnchor = { el: HTMLElement } | { x: number; y: number };
@@ -152,6 +153,8 @@ export interface MenuItemProps {
   label: string;
   /** A second, smaller line; for an entry that cannot be used it says why. */
   hint?: string | undefined;
+  /** The key that starts the entry, drawn as a key cap at the right of the name (on the same line). */
+  keyLabel?: string | undefined;
   /** The icon in front of the name. */
   icon?: ReactNode;
   /** Chosen (radio) or ticked (check box): check mark and accent line. */
@@ -166,7 +169,7 @@ export interface MenuItemProps {
 }
 
 /** One row of a menu: shared by the floating menus and the menus of the navigation bar. */
-export function MenuItem({ role = "menuitem", label, hint, icon, checked, disabled, initial, autoFocus, testId, onSelect }: MenuItemProps) {
+export function MenuItem({ role = "menuitem", label, hint, keyLabel, icon, checked, disabled, initial, autoFocus, testId, onSelect }: MenuItemProps) {
   const isCheckbox = role === "menuitemcheckbox";
   return (
     <button
@@ -196,7 +199,14 @@ export function MenuItem({ role = "menuitem", label, hint, icon, checked, disabl
         </span>
       )}
       <span className={cx(disabled && "text-muted")}>
-        {label}
+        {keyLabel ? (
+          <span className="flex items-center justify-between gap-2">
+            <span>{label}</span>
+            <KeyCap className="shrink-0">{keyLabel}</KeyCap>
+          </span>
+        ) : (
+          label
+        )}
         {hint ? <small className="block text-[11.5px] leading-[1.3] font-normal text-muted">{hint}</small> : null}
       </span>
       <span aria-hidden="true" className="text-[16px] text-primary">

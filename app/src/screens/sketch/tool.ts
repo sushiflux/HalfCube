@@ -10,7 +10,7 @@ import type { ModifyNote } from "../../model/sketch-modify.ts";
 import type { Invalid, InvalidCode } from "../../model/sketch-shape.ts";
 import type { GlyphName } from "../../ui/glyph-data.ts";
 import type { ToolbarGroupId } from "../main/toolbar-types.ts";
-import type { FractionSnap, LiveDimension, SketchHit, SketchPreview } from "../../viewport/sketch/types.ts";
+import type { CornerSnap, FractionSnap, LiveDimension, SketchHit, SketchPreview } from "../../viewport/sketch/types.ts";
 import type { P } from "./geometry.ts";
 import type { BodyPicker } from "./project/body-pick.ts";
 import type { TypedFields } from "./typed-fields.ts";
@@ -47,7 +47,11 @@ export interface Pointer {
   hit: SketchHit | null;
   /** The snap points of the curve near the pointer (25, 50, 75 %, quarter points), only asked for while a drawing tool is active. */
   fraction?: FractionSnap | null;
+  /** The imagined sharp corner of a rounded corner near the pointer (only asked for with a drawing tool); at most one of it and `fraction.active` is active. */
+  corner?: CornerSnap | null;
   shift: boolean;
+  /** Ctrl is held: the snapping of a dragged dimension is off. Absent: not held. */
+  ctrl?: boolean;
 }
 
 /** What the user was doing when the editor refused, for the message. */
@@ -66,6 +70,11 @@ export interface PendingDimension {
   value: Quantity | null;
   /** The dimension is already in the sketch and only its new value was refused. */
   existingId?: string;
+  /**
+   * The user switched the existing reference dimension (existingId) to a driving one and the sketch refused it: it contradicts or repeats what
+   * is there. The dialog then does not offer a reference dimension, the dimension is one already.
+   */
+  switchToDriving?: boolean;
 }
 
 export interface ToolContext {
@@ -134,6 +143,7 @@ export type PromptId =
   | "typing"
   | "dimensionValue"
   | "dragBlocked"
+  | "dragLabel"
   | keyof DrawPromptIds;
 
 /** One value of the shape being drawn (a length, an angle, a diameter) and where its field belongs. */

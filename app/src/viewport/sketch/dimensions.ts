@@ -5,6 +5,7 @@
 import { angleRays, measuredSegment } from "../../document/dimension-label.ts";
 import type { SketchDimensionView } from "../../model/editors.ts";
 import { arcSteps } from "../geometry.ts";
+import { ANGLE_MIN_RADIUS_PX, displayedLabel } from "./label-clearance.ts";
 import { arcSweep, type SketchScene, type UV } from "./scene.ts";
 import type { LiveDimension } from "./types.ts";
 
@@ -27,7 +28,7 @@ export interface Arrow {
 
 export interface DimensionGraphic {
   id: string;
-  /** Centre of the value text (sketch coordinates), as stored with the dimension. */
+  /** Centre of the value text (sketch coordinates): the stored label kept clear of the geometry by a pixel minimum (label-clearance.ts). */
   label: UV;
   segments: Seg[];
   arrows: Arrow[];
@@ -342,7 +343,8 @@ export function liveDimensionGraphic(id: string, live: LiveDimension, mmPerPx: n
 /** The graphics of one dimension, or null when its references cannot be resolved (the view is then drawn without it). */
 export function dimensionGraphic(d: SketchDimensionView, scene: SketchScene, mmPerPx: number): DimensionGraphic | null {
   const r = resolver(scene);
-  const label: UV = [d.label.x, d.label.y];
+  // Where the number is drawn: the stored point, kept a text box away from the geometry in screen pixels (see label-clearance.ts).
+  const label = displayedLabel(d, r, mmPerPx);
   // Every state but "ok" is drawn as a problem, "lost" too (a reference to projected geometry the face no longer has).
   const problem = d.state !== "ok";
   switch (d.kind) {
@@ -375,7 +377,7 @@ export function dimensionGraphic(d: SketchDimensionView, scene: SketchScene, mmP
       // The two rays the angle is measured between (against the line direction where d.reverse says so).
       const { vertex, start: a1, sweep } = rays;
       const d1: UV = [Math.cos(a1), Math.sin(a1)], d2: UV = [Math.cos(a1 + sweep), Math.sin(a1 + sweep)];
-      const radius = Math.max(len2(sub2(label, vertex)), 24 * mmPerPx);
+      const radius = Math.max(len2(sub2(label, vertex)), ANGLE_MIN_RADIUS_PX * mmPerPx);
       const reachOf = (dir: UV, l: { a: UV; b: UV }) => Math.max(dot2(sub2(l.a, vertex), dir), dot2(sub2(l.b, vertex), dir));
       return angular(d.id, label, vertex, a1, sweep, radius, reachOf(d1, l1), reachOf(d2, l2), mmPerPx, d.driving, problem);
     }

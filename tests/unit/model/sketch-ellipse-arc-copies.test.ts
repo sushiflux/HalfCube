@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { copyGroups, copyableSources, curveOf, layPatternCopies, ownMirrorImage, sourcePoints } from "../../../app/src/model/sketch-relations.ts";
 import { copiedValues, copiedValuesPerPlace, patternRoom } from "../../../app/src/model/pattern-values.ts";
-import { COPIED_VALUES_ELLIPSE_ARC, MAX_PATTERN_COPIED_VALUES } from "../../../app/src/engine/generated/protocol.ts";
+import { COPIED_VALUES_ELLIPSE_ARC, MAX_PATTERN_COPIED_VALUES, MAX_PATTERN_INSTANCES } from "../../../app/src/engine/generated/protocol.ts";
 import { curveElements, curvePoints } from "../../../app/src/document/sketch-elements.ts";
 import type { SketchData } from "../../../app/src/document/types.ts";
 import { mirrorLineSketch, mm, openWith, type Opened } from "./copy-fixture.ts";
@@ -50,7 +50,7 @@ describe("what a pattern of an elliptical arc copies", () => {
 
   it("counts for the room of a pattern like any source", () => {
     const sk = withArc();
-    expect(patternRoom(sk, ["u1"])).toEqual({ perPlace: 15, maxPlaces: 1 + Math.floor(MAX_PATTERN_COPIED_VALUES / 15) });
+    expect(patternRoom(sk, ["u1"])).toEqual({ perPlace: 15, maxPlaces: Math.min(MAX_PATTERN_INSTANCES, 1 + Math.floor(MAX_PATTERN_COPIED_VALUES / 15)) });
     const patterned: SketchData = {
       ...sk,
       patterns: [{ id: "m1", kind: "rectangular", sources: ["u1"], count1: 5, spacing1: mm(10), instances: [1, 2, 3, 4].map((i) => ({ index: [i, 0], copies: [] })) }],
@@ -178,10 +178,12 @@ describe("a pattern of an elliptical arc", () => {
     expect(pos(laid, source.minorEnd)).toEqual(pos(sk, source.minorEnd));
   });
 
-  it("is refused where there is no room, with the same numbers the engine names (15 values a place)", async () => {
+  it("has room for the most places of a pattern (15 values a place stay within the copied values of a sketch); one more is refused", async () => {
     const s = await openWith(withArc());
-    const outcome = await s.editor.addShape("pattern", { kind: "rectangular", sources: ["u1"], count1: 60, spacing1: mm(1), direction1: { value: 0, unit: "deg" } });
-    expect(outcome).toMatchObject({ ok: false, reason: "invalid", code: "patternValues", params: { perPlace: 15, max: 800, places: 54 } });
+    expect(15 * (MAX_PATTERN_INSTANCES - 1)).toBeLessThan(MAX_PATTERN_COPIED_VALUES);
+    const outcome = await s.editor.addShape("pattern", { kind: "rectangular", sources: ["u1"], count1: MAX_PATTERN_INSTANCES + 1, spacing1: mm(1), direction1: { value: 0, unit: "deg" } });
+    expect(outcome).toMatchObject({ ok: false, reason: "invalid" });
+    expect(s.now().patterns).toBeUndefined();
   });
 
   it("deleting the source ellipse arc takes its pattern", async () => {

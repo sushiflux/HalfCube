@@ -1191,10 +1191,11 @@ TEST_CASE("model.sync stops between two steps when cancelled") {
     protocol::ModelSyncCommand command;
     protocol::parse(Json{{"revision", 1}, {"document", document(rectangle(3))}, {"purpose", "commit"}}, command);
     int polls = 0;
-    // Poll 1 is the rebuild's check before the sketch step, polls 2 to 7 are the solver's cancel points inside it (model.sync
+    // Poll 1 is the rebuild's check before the sketch step, polls 2 to 10 are the solver's cancel points inside it (model.sync
     // solves without the diagnosis of the element states: entry, after the validation, after building, after the diagnosis,
-    // after solving, at the end), poll 8 is the check after the sketch step was built, before it goes into the cache.
-    const CancelCheck cancelAfterFirstStep = [&polls] { return ++polls > 7; };
+    // after solving, three for the solve from the turned start because the sides of the rectangle start off their axes, at the
+    // end), poll 11 is the check after the sketch step was built, before it goes into the cache.
+    const CancelCheck cancelAfterFirstStep = [&polls] { return ++polls > 10; };
     bool cancelled = false;
     try {
         (void)m.sync(command, cancelAfterFirstStep);
@@ -1883,27 +1884,52 @@ TEST_CASE("sketch.solve: a sketch on a body face needs the frame of its face; a 
     CHECK(bad.header["message"].get<std::string>().find("frame.normal") != std::string::npos);
 }
 
-TEST_CASE("sketch.solve: patterns beyond the copied values of a sketch are refused with the pattern, its values a place and its places") {
-    Json s{{"points", Json::array({point("a", 0, 0), point("b", 0, 10)})}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}};
-    s["patterns"] = Json::array();
-    for (const auto& [id, source, places] : {std::tuple<std::string, std::string, int>{"m1", "a", 301}, {"m2", "b", 200}}) {
+TEST_CASE("sketch.solve: a pattern of 300 rectangles is answered with every copy placed; one group too large is refused (solverGroup)") {
+    // A rectangle (four lines, horizontal and vertical) and 299 copies of it, 20 x 15 places.
+    const auto sketch = [](bool holdCopies) {
+        Json s{{"points", Json::array()}, {"lines", Json::array()}, {"circles", Json::array()}, {"constraints", Json::array()}};
+        const auto rectangle = [&s](const std::string& n, double x, double y) {
+            for (const auto& [c, px, py] : {std::tuple<const char*, double, double>{"a", x, y}, {"b", x + 10, y}, {"c", x + 10, y + 6}, {"d", x, y + 6}})
+                s["points"].push_back(point(n + c, px, py));
+            for (const auto& [l, p1, p2] : {std::tuple<const char*, const char*, const char*>{"1", "a", "b"}, {"2", "b", "c"}, {"3", "c", "d"}, {"4", "d", "a"}})
+                s["lines"].push_back(line(n + l, n + p1, n + p2));
+        };
+        rectangle("s", 0, 0);
+        s["constraints"] = Json::array({constraint("h", "horizontal", {"s1"}), constraint("v", "vertical", {"s2"}), constraint("h2", "horizontal", {"s3"}),
+                                        constraint("v2", "vertical", {"s4"})});
         Json instances = Json::array();
-        for (int i = 1; i < places; ++i) {
-            const std::string copy = id + "p" + std::to_string(i);
-            s["points"].push_back(point(copy, 10.0 * i, source == "a" ? 0.0 : 10.0));
-            instances.push_back({{"index", {i, 0}}, {"copies", {copy}}});
-        }
-        s["patterns"].push_back({{"id", id}, {"kind", "rectangular"}, {"sources", {source}}, {"count1", places}, {"direction1", deg(0)},
-                                 {"spacing1", mm(10)}, {"instances", instances}});
-    }
+        for (int j = 0; j < 15; ++j)
+            for (int i = 0; i < 20; ++i) {
+                if (i == 0 && j == 0) continue;
+                const std::string n = "q" + std::to_string(i) + "_" + std::to_string(j) + "_";
+                rectangle(n, 15.0 * i + 0.5, 12.0 * j - 0.25);
+                instances.push_back({{"index", {i, j}}, {"copies", {n + "1", n + "2", n + "3", n + "4"}}});
+                if (holdCopies)
+                    s["constraints"].push_back(dimension(n + "w", "distance", {n + "1"}, mm(10), false));
+            }
+        s["patterns"] = Json::array({{{"id", "grid"}, {"kind", "rectangular"}, {"sources", {"s1", "s2", "s3", "s4"}}, {"count1", 20}, {"count2", 15},
+                                      {"direction1", deg(0)}, {"spacing1", mm(15)}, {"direction2", deg(90)}, {"spacing2", mm(12)}, {"instances", instances}}});
+        return s;
+    };
     Client c;
-    const Reply r = c.solve(s);
-    CHECK(r.header["type"] == "error");
-    CHECK(r.header["code"] == "limit_exceeded");
-    CHECK(r.header["limit"]["what"] == "patternValues");
-    CHECK(r.header["limit"]["actual"] == 998);
-    CHECK(r.header["limit"]["allowed"] == 800);
-    CHECK(r.header["limit"]["pattern"] == "m2");
-    CHECK(r.header["limit"]["perPlace"] == 2);
-    CHECK(r.header["limit"]["maxPlaces"] == 101);
+    const Reply r = c.solve(sketch(false));
+    REQUIRE(r.header["type"] == "sketchSolveResult");
+    CHECK(r.header["status"] == "solved");
+    CHECK(r.header["dof"] == 4);
+    CHECK(r.header["timeMs"].get<double>() < 1000.0);
+    double sx = 0, sy = 0, qx = 0, qy = 0;
+    for (const auto& p : r.header["points"]) {
+        if (p["id"] == "sc") sx = p["x"], sy = p["y"];
+        if (p["id"] == "q19_14_c") qx = p["x"], qy = p["y"];
+    }
+    CHECK(qx == doctest::Approx(sx + 15.0 * 19).epsilon(1e-12));
+    CHECK(qy == doctest::Approx(sy + 12.0 * 14).epsilon(1e-12));
+    CHECK(r.header["entities"]["q19_14_3"] == "under");
+    // A reference dimension on every copy holds the copies: they stay with the solver, size 2996 (2400 unknowns, 2396 left after the horizontals and verticals merge 4, plus a quarter of 2400).
+    const Reply big = c.solve(sketch(true));
+    CHECK(big.header["type"] == "error");
+    CHECK(big.header["code"] == "limit_exceeded");
+    CHECK(big.header["limit"]["what"] == "solverGroup");
+    CHECK(big.header["limit"]["actual"] == 2996);
+    CHECK(big.header["limit"]["allowed"] == hc::protocol::kMaxSolverGroupSize);
 }

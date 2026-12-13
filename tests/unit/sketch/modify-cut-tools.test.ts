@@ -106,7 +106,8 @@ describe("the three tool modules", () => {
     expect(breakModule.toolbar.button).toBeUndefined();
     for (const id of ["trim", "extend", "break"] as const) {
       expect(isRepeatableTool(id)).toBe(true);
-      expect(PRESETS.standard[`sketch:${id}`]).toBeUndefined();
+      // Only trim has a key (T, Konzept E147).
+      expect(PRESETS.standard[`sketch:${id}`]).toBe(id === "trim" ? "T" : undefined);
     }
   });
 });

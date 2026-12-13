@@ -12,6 +12,7 @@ import type { ProjectedGeometry, SketchData } from "../../document/types.ts";
 import { curveOfDraft } from "../corner-build.ts";
 import { modifyRefusal } from "../curve-rewrite.ts";
 import { endIds, planBlend } from "../fillet-math.ts";
+import { JoinedPoints } from "../sketch-joints.ts";
 import { defineModifyCommand, type ModifyDraft, type ModifyModule } from "../sketch-modify.ts";
 import { Invalid } from "../sketch-shape.ts";
 import { controlKnots } from "../spline-math.ts";
@@ -35,28 +36,11 @@ declare module "../sketch-modify.ts" {
   }
 }
 
-/** The points joined to a point by coincident constraints, itself included. */
-function placeOf(s: SketchData, id: string): Set<string> {
-  const out = new Set([id]);
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const c of s.constraints) {
-      if (c.kind !== "coincident" || c.refs.length !== 2) continue;
-      const [x, y] = [c.refs[0]!, c.refs[1]!];
-      if (out.has(x) !== out.has(y)) {
-        out.add(x);
-        out.add(y);
-        grew = true;
-      }
-    }
-  }
-  return out;
-}
-
 /** Whether no other curve has an end (or any point) at the place of this end: only then it is a free end a blend may join. */
 function isFreeEnd(s: SketchData, curve: string, end: string): boolean {
-  const place = placeOf(s, end);
-  return !curveElements(s).some((c) => c.id !== curve && c.points.some((p) => place.has(p)));
+  // The place of an end is the one rule of the application (sketch-joints.ts): the same point, or points joined to it by coincident constraints.
+  const joined = new JoinedPoints(s);
+  return !curveElements(s).some((c) => c.id !== curve && c.points.some((p) => joined.same(end, p)));
 }
 
 function apply(draft: ModifyDraft, input: BlendInput): void {

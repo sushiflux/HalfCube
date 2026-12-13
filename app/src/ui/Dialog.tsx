@@ -20,7 +20,7 @@ export interface DialogProps {
    * The width. "page": one fixed size (about 1000 x 800, smaller only when the window is smaller) for a dialog with pages that must not jump when
    * the page changes (the settings dialog); its body does not scroll as a whole, the content fills the height and scrolls its own parts.
    */
-  size?: "sm" | "md" | "wide" | "lg" | "xl" | "page";
+  size?: "sm" | "md" | "wide" | "lg" | "xl" | "xxl" | "page";
   initialFocus?: RefObject<HTMLElement | null>;
   closeOnBackdrop?: boolean;
   /** Text the dialog is about, for screen readers (alertdialog). */
@@ -33,6 +33,8 @@ const widths = {
   wide: "w-[600px]",
   lg: "w-[680px]",
   xl: "w-[980px]",
+  // xl plus a fixed side panel of 200 px (the parameter dialog with "Wird benutzt von"); never wider than the window.
+  xxl: "w-[min(1180px,calc(100vw-32px))]",
   // The panel stands 5 vh (at most 40 px) from the top (Modal "compact"), so the same room is kept below it.
   page: "w-[min(1000px,calc(100vw-32px))] h-[min(800px,calc(100vh-min(10vh,80px)))]",
 } as const;
@@ -78,7 +80,7 @@ export function Dialog({
       {size === "page" ? (
         <div className="flex min-h-0 flex-1 flex-col px-5 pt-2 text-sm leading-relaxed">{children}</div>
       ) : (
-        <ScrollArea className="px-5 py-2" viewportClassName={cx("text-sm leading-relaxed", size === "xl" ? "max-h-[min(66vh,600px)]" : "max-h-[min(60vh,480px)]")}>
+        <ScrollArea className="px-5 py-2" viewportClassName={cx("text-sm leading-relaxed", size === "xl" || size === "xxl" ? "max-h-[min(66vh,600px)]" : "max-h-[min(60vh,480px)]")}>
           {children}
         </ScrollArea>
       )}

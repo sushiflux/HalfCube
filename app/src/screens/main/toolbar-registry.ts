@@ -136,7 +136,7 @@ export function toolViews(tab: ToolbarTab, context: ToolbarContext, tools: reado
         rank: tool.rank,
         button: tool.button === true,
         repeatable: tool.repeatable,
-        ...(key !== "" ? { key } : {}),
+        ...(key !== "" ? { key, plainTip: tip } : {}),
         state,
       };
     });
@@ -180,9 +180,10 @@ export function menuSections(menu: readonly ToolView[]): ToolView[][] {
  * The second line of a tool's entry in its group's menu: the reason the tool cannot be used, otherwise its tooltip, but only when that says
  * something the name does not (a tooltip that is the name again, which is every tool without a key, is no line).
  */
-export function menuHint(view: Pick<ToolView, "label" | "tip" | "state">): string | undefined {
+export function menuHint(view: Pick<ToolView, "label" | "tip" | "state"> & Partial<Pick<ToolView, "key" | "plainTip">>): string | undefined {
   if (view.state.unavailable !== undefined) return view.state.unavailable;
-  const tip = view.tip?.trim();
+  // A tool with a key: the tooltip carries the key ("Name · Taste A"), which the menu draws as a key cap, so only the part before it counts.
+  const tip = (view.key ? view.plainTip : view.tip)?.trim();
   return tip && tip.toLocaleLowerCase() !== view.label.trim().toLocaleLowerCase() ? tip : undefined;
 }
 

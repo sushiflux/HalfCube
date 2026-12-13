@@ -298,15 +298,16 @@ describe("the limit of the sketch", () => {
   it("is checked before any increase and refuses with the numbers; nothing is changed", async () => {
     await s.editor.addShape("line", { a: { x: 100, y: 0 }, b: { x: 110, y: 0 } });
     const source = s.now().lines.at(-1)!.id;
-    // A line copies 2 points of 2 values: 4 values per place, 800 values per sketch, so 201 places at most.
+    // A line copies 2 points of 2 values: 4 values per place, far below the copied values of a sketch (25000), so the most places of a
+    // pattern (500) bind.
     expect(await s.editor.addShape("pattern", { kind: "rectangular", sources: [source], count1: 200, spacing1: mm(1) })).toEqual({ ok: true });
     const before = s.store.getSnapshot();
-    const refused = await edit({ count1: 202 });
-    expect(refused).toMatchObject({ ok: false, reason: "invalid", code: "patternValues", params: { places: 201, perPlace: 4, max: 800 } });
+    const refused = await edit({ count1: 501 });
+    expect(refused).toMatchObject({ ok: false, reason: "invalid", code: "patternTooMany", params: { max: 500, got: 501 } });
     expect(s.store.getSnapshot()).toBe(before);
-    expect(await edit({ count1: 201 })).toEqual({ ok: true });
-    // Places that are off copy nothing: with some off, more places fit.
-    expect(await edit({ count1: 203, suppressed: [[1, 0], [2, 0]] })).toEqual({ ok: true });
+    expect(await edit({ count1: 500 })).toEqual({ ok: true });
+    // Places that are off still count as places.
+    expect(await edit({ count1: 501, suppressed: [[1, 0], [2, 0]] })).toMatchObject({ ok: false, code: "patternTooMany" });
   });
 
   it("the counts the shape knows: too few, too many, a circular angle", async () => {

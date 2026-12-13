@@ -71,6 +71,12 @@ describe("the second line of an entry in a group's menu", () => {
   it("is the tooltip when it says more than the name", () => {
     expect(menuHint(tool("Analysis", "Shows zebra stripes and curvature on a body."))).toBe("Shows zebra stripes and curvature on a body.");
   });
+  it("is none when the tooltip is only the name and the key (the key is drawn as a key cap)", () => {
+    expect(menuHint({ label: "Bogen", tip: "Bogen · Taste A", key: "A", plainTip: undefined, state: {} })).toBeUndefined();
+  });
+  it("keeps the words of a tooltip with a key that say more than the name", () => {
+    expect(menuHint({ label: "Extrude", tip: "Pulls a face · Key E", key: "E", plainTip: "Pulls a face", state: {} })).toBe("Pulls a face");
+  });
   it("is none when the tooltip is the name again, whatever its case or spacing", () => {
     expect(menuHint(tool("Mittellinie", "Mittellinie"))).toBeUndefined();
     expect(menuHint(tool("Mittellinie", " mittellinie "))).toBeUndefined();

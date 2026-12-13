@@ -364,3 +364,49 @@ TEST_CASE("polygon: outside a circle (its sides touch it: a second circle on the
     CHECK(checkConstraints(r.geometry).maxResidual <= 1e-9);
     CHECK(r.geometry.circles[0].radius == doctest::Approx(10.0).epsilon(1e-9));
 }
+
+// Catalogue case C06 (regression suite): a symmetry of A and B about a fixed axis and the midpoint M of the line AB on that axis share
+// one equation. planegcs sets one row of the midpoint aside as redundant and, after solving, measures it at the start geometry
+// instead of the solution (GCS.cpp, System::solve), so it answered Converged; solveSystem solves once more from the solution.
+TEST_CASE("a partly redundant symmetry and midpoint solve from a start that does not meet them (C06)") {
+    for (const bool fixedPoints : {false, true}) {
+        INFO("fixed points " << fixedPoints << " (otherwise held by fix constraints, as the catalogue driver maps them)");
+        Sketch s;
+        s.points = {{"X1", 0.0, 0.0, fixedPoints}, {"X2", 0.0, 10.0, fixedPoints}, {"A", -2.0, 6.0}, {"B", 3.0, 4.0}, {"M", 0.0, 5.0, fixedPoints}};
+        s.lines = {{"Axis", "X1", "X2"}, {"LAB", "A", "B"}};
+        if (!fixedPoints)
+            for (const char* p : {"M", "X1", "X2"}) s.constraints.push_back({std::string("fix/") + p, ConstraintType::Fix, {p}, 0.0, true});
+        s.constraints.push_back({"c1", ConstraintType::Symmetric, {"A", "B", "Axis"}, 0.0, true});
+        s.constraints.push_back({"c2", ConstraintType::Midpoint, {"M", "LAB"}, 0.0, true});
+        const SolveResult r = solve(s);
+        REQUIRE(r.status == SolveStatus::Solved);
+        CHECK(r.dof == 1);
+        CHECK(r.redundant.empty());
+        CHECK(checkConstraints(r.geometry).maxResidual <= 1e-9);
+        const Point* a = r.geometry.point("A");
+        const Point* b = r.geometry.point("B");
+        CHECK(a->y == doctest::Approx(5.0).epsilon(1e-9));
+        CHECK(b->y == doctest::Approx(5.0).epsilon(1e-9));
+        CHECK(a->x == doctest::Approx(-b->x).epsilon(1e-9));
+        CHECK(std::abs(b->x - a->x) > 1.0);  // the line keeps a length
+
+        // A drag of A at the solution: the drag's diagnosis now runs with the target on the point (as FreeCAD's initMove), so planegcs sets
+        // the shared row aside and the steps solve a full-rank system; before, the target out of reach made the diagnosis find a
+        // conflict, nothing was set aside, and A did not move at all.
+        SolveOptions drag;
+        drag.drag = {{"A", -4.0, 7.0}};
+        Sketch at = s;
+        at.points[2].x = -2.5;
+        at.points[2].y = 5.0;
+        at.points[3].x = 2.5;
+        at.points[3].y = 5.0;
+        const SolveResult d = solve(at, drag);
+        REQUIRE(d.status == SolveStatus::Solved);
+        REQUIRE(d.drag);
+        CHECK(d.drag->steps > 0);
+        CHECK(checkConstraints(d.geometry).maxResidual <= 1e-9);
+        CHECK(d.geometry.point("A")->x == doctest::Approx(-4.0).epsilon(1e-6));
+        CHECK(d.geometry.point("A")->y == doctest::Approx(5.0).epsilon(1e-9));
+        CHECK(d.geometry.point("B")->x == doctest::Approx(4.0).epsilon(1e-6));
+    }
+}

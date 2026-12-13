@@ -1,6 +1,6 @@
 // Automatic snap points in the sketch, in the real window with the real mouse: a drawing tool snaps onto 25, 50 and 75 % of a line, the
 // four quarter points of a circle and 25, 50 and 75 % of an arc (a projected arc of a sketch on a body face). A line or circle point is
-// bound to its curve exactly at the snap point (pointOnCurve), an arc point only takes the position. An existing end point wins over a snap
+// bound to its curve exactly at the snap point (pointOnCurve), a point on a projected arc likewise (the engine takes it as a fixed arc). An existing end point wins over a snap
 // point (short line). While a drawing tool is active and the pointer is near a curve, that curve shows its snap points as small dots in the
 // theme's accent colour (at least 3:1 against the background in the light and the dark theme); far from every curve nothing shows.
 // Positions are asked from the sketch layer (the dev channel exposes it as window.__halfcube.layer). Runs in the Electron program.
@@ -228,7 +228,7 @@ test("an end point wins over a snap point: on a short line the click takes the e
   expect(app.errors).toEqual([]);
 });
 
-test("the middle of an arc: the point takes the position only, nothing is bound", async ({ app }) => {
+test("the middle of a projected arc: the point is bound to it like to an own arc (point on curve)", async ({ app }) => {
   // The 60 x 40 x 10 box with a cylinder (radius 10, 20 high) around its corner (60, 40) joined to it: the top face loses a quarter disc, so its
   // outline has an arc around (60, 40) from (50, 40) to (60, 30).
   const doc = sampleDocument(rectangle(3));
@@ -272,8 +272,8 @@ test("the middle of an arc: the point takes the position only, nothing is bound"
   const start = pointOf(after, after.lines[0]!.p1);
   expect(Math.abs(start.x - u)).toBeLessThan(EPS);
   expect(Math.abs(start.y - v)).toBeLessThan(EPS);
-  // Free: no constraint of any kind ties the new point to the arc, its centre or its end points.
-  expect(after.constraints.filter((c) => c.refs.includes(after.lines[0]!.p1))).toEqual([]);
+  // Bound to the projected arc by one point-on-curve constraint, and to nothing else (not to its centre or its end points).
+  expect(after.constraints.filter((c) => c.refs.includes(after.lines[0]!.p1))).toMatchObject([{ kind: "pointOnCurve", refs: [after.lines[0]!.p1, arc.id] }]);
   expect(app.errors).toEqual([]);
 });
 

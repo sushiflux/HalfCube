@@ -7,6 +7,7 @@
 #include "sketch/sketch_solver.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
@@ -785,6 +786,131 @@ void checkMaterials(const protocol::HalfCubeDocument& doc, features::DocumentSca
         }
 }
 
+// ------------------------------------------------------------------------------------------------ projected curves for the solver
+
+// Projected arcs, ellipses, ellipse arcs and splines as fixed curves of the solver (sketch.hpp, "Fixed geometry"): every value is a
+// constant, own geometry is tied to them with the ordinary constraints. A curve the solver's rules for its kind would refuse (a radius
+// beyond the fixed reach, an ellipse whose radii nearly meet, a rational spline or one of a degree or knot layout the sketch's own
+// splines cannot have) stays out: it still bounds regions and is drawn, and a constraint on it is left out like one on missing
+// projected geometry (projected_lost). The checks repeat the solver's (validate, validateSpline in sketch_solver.cpp) so a projection
+// never makes the whole sketch fail.
+class FixedCurves {
+public:
+    FixedCurves(const protocol::ProjectedGeometry& g, sketch::Sketch& s, std::set<std::string>& ids) : g_(g), s_(s), ids_(ids) {
+        for (const auto& p : g.points) at_.emplace(p.id, std::array<double, 2>{p.x, p.y});
+    }
+
+    void add() {
+        for (const auto& a : g_.arcs) {
+            if (!within(a.radius) || !(a.radius > 0.0)) continue;
+            s_.arcs.push_back({a.id, a.center, a.start, a.end, a.radius, false, true});
+            ids_.insert(a.id);
+        }
+        if (g_.ellipses)
+            for (const auto& e : *g_.ellipses) {
+                if (!axisEnds(e.id, e.center, e.majorAxis, e.majorRadius, e.minorRadius)) continue;
+                sketch::Ellipse k;
+                k.id = e.id;
+                k.center = e.center;
+                k.majorEnd = std::string(sketch::kMajorEndPrefix) + e.id;
+                k.minorEnd = std::string(sketch::kMinorEndPrefix) + e.id;
+                k.fixed = true;
+                s_.ellipses.push_back(std::move(k));
+                ids_.insert(e.id);
+            }
+        if (g_.ellipseArcs)
+            for (const auto& e : *g_.ellipseArcs) {
+                if (e.start == e.end || !at_.count(e.start) || !at_.count(e.end)) continue;
+                if (!axisEnds(e.id, e.center, e.majorAxis, e.majorRadius, e.minorRadius)) continue;
+                sketch::EllipseArc k;
+                k.id = e.id;
+                k.center = e.center;
+                k.majorEnd = std::string(sketch::kMajorEndPrefix) + e.id;
+                k.minorEnd = std::string(sketch::kMinorEndPrefix) + e.id;
+                k.start = e.start;
+                k.end = e.end;
+                k.fixed = true;
+                s_.ellipseArcs.push_back(std::move(k));
+                ids_.insert(e.id);
+            }
+        if (g_.splines)
+            for (const auto& sp : *g_.splines) {
+                if (!takesSpline(sp)) continue;
+                sketch::Spline k;
+                k.id = sp.id;
+                k.degree = static_cast<int>(sp.degree);
+                k.periodic = sp.periodic.value_or(false);
+                k.knots = sp.knots;
+                for (const auto m : sp.mults) k.mults.push_back(static_cast<int>(m));
+                k.fixed = true;
+                for (std::size_t i = 0; i < sp.poles.size(); ++i) {
+                    // An open spline starts and ends at its projected points (clamped: its first and last pole), as for regions.
+                    if (!k.periodic && i == 0) k.poles.push_back(*sp.start);
+                    else if (!k.periodic && i + 1 == sp.poles.size()) k.poles.push_back(*sp.end);
+                    else {
+                        const std::string id = std::string(sketch::kPolePrefix) + sp.id + ":" + std::to_string(i);
+                        helpers_.push_back({id, sp.poles[i].x, sp.poles[i].y, true});
+                        k.poles.push_back(id);
+                    }
+                }
+                s_.splines.push_back(std::move(k));
+                ids_.insert(sp.id);
+            }
+        // The helper points after every other point (own, then projected), so the points before them keep their place in the block.
+        s_.points.insert(s_.points.end(), helpers_.begin(), helpers_.end());
+    }
+
+private:
+    static bool within(double v) { return std::isfinite(v) && std::abs(v) <= static_cast<double>(protocol::kMaxProjectedReachMm); }
+
+    // The fixed points at the ends of the major and minor axis (the minor end a quarter turn counter-clockwise from the major end, as
+    // for own ellipses); false when the ellipse is one the solver would refuse.
+    bool axisEnds(const std::string& id, const std::string& center, const protocol::Vec2& axis, double major, double minor) {
+        // Twice the solver's least gap between the radii (kMinEllipseGap), so the radii measured from the points still keep it.
+        constexpr double kGap = 2e-6;
+        const auto c = at_.find(center);
+        const double len = std::hypot(axis.x, axis.y);
+        if (c == at_.end() || !(len > 0.0) || !(minor > 0.0) || !(major - minor >= kGap)) return false;
+        const double dx = axis.x / len, dy = axis.y / len;
+        const auto [cx, cy] = c->second;
+        const sketch::Point m{std::string(sketch::kMajorEndPrefix) + id, cx + dx * major, cy + dy * major, true};
+        const sketch::Point n{std::string(sketch::kMinorEndPrefix) + id, cx - dy * minor, cy + dx * minor, true};
+        if (!within(m.x) || !within(m.y) || !within(n.x) || !within(n.y)) return false;
+        helpers_.push_back(m);
+        helpers_.push_back(n);
+        return true;
+    }
+
+    // The rules of the sketch's own splines (validateSpline), without weights: degree 2 to 5, clamped open or periodic, strictly
+    // increasing knots within the model extent, poles within the fixed reach.
+    bool takesSpline(const protocol::ProjectedSpline& sp) const {
+        if (sp.weights && std::any_of(sp.weights->begin(), sp.weights->end(), [](double w) { return w != 1.0; })) return false;
+        const bool periodic = sp.periodic.value_or(false);
+        if (sp.degree < 2 || sp.degree > 5 || sp.poles.size() < 2 || sp.knots.size() < 2 || sp.knots.size() != sp.mults.size()) return false;
+        if (!periodic && (!sp.start || !sp.end || !at_.count(*sp.start) || !at_.count(*sp.end))) return false;
+        for (std::size_t k = 0; k < sp.knots.size(); ++k) {
+            if (!std::isfinite(sp.knots[k]) || std::abs(sp.knots[k]) > static_cast<double>(protocol::kMaxModelExtentMm)) return false;
+            if (k > 0 && !(sp.knots[k] > sp.knots[k - 1])) return false;
+        }
+        std::int64_t sum = 0;
+        for (std::size_t k = 0; k < sp.mults.size(); ++k) {
+            const std::int64_t m = sp.mults[k];
+            const bool end = !periodic && (k == 0 || k + 1 == sp.mults.size());
+            if (end ? m != sp.degree + 1 : (m < 1 || m > sp.degree)) return false;
+            sum += m;
+        }
+        const auto poles = static_cast<std::int64_t>(sp.poles.size());
+        if (periodic ? (sp.mults.front() != sp.mults.back() || sum - sp.mults.back() != poles) : sum != poles + sp.degree + 1) return false;
+        return std::all_of(sp.poles.begin(), sp.poles.end(), [](const protocol::Vec2& p) { return within(p.x) && within(p.y); });
+    }
+
+    const protocol::ProjectedGeometry& g_;
+    sketch::Sketch& s_;
+    std::set<std::string>& ids_;
+    std::map<std::string, std::array<double, 2>> at_;
+    std::vector<sketch::Point> helpers_;
+};
+
 } // namespace
 
 sketch::Sketch toSketch(const protocol::SketchData& data, const std::string& path) { return readSketch(data, path, nullptr).sketch; }
@@ -824,9 +950,8 @@ SketchInput readSketch(const protocol::SketchData& data, const std::string& path
     // ones, so a sketch without them keeps exactly the parameters of the solver it always had.
     readCurveLists(data, path, s);
     // Projected geometry after the sketch's own elements, as constants of the solver (the order of the parameters is fixed:
-    // own elements in list order, then the projected lists, each sorted by id).
+    // own elements in list order, then the projected lists, each sorted by id, then the helper points of fixed ellipses and splines).
     std::set<std::string> projectedIds;
-    std::set<std::string> projectedArcs;
     if (projected) {
         for (const auto& p : projected->points) {
             s.points.push_back({p.id, p.x, p.y, true});
@@ -840,25 +965,24 @@ SketchInput readSketch(const protocol::SketchData& data, const std::string& path
             s.circles.push_back({c.id, c.center, c.radius, false, true});
             projectedIds.insert(c.id);
         }
-        for (const auto& a : projected->arcs) {
-            projectedIds.insert(a.id);
-            projectedArcs.insert(a.id);
-            input.arcs.push_back({a.id, a.center, a.start, a.end, a.radius});
-        }
+        // Every projected arc bounds regions (input.arcs); the solver takes it, and the ellipses, ellipse arcs and splines it can,
+        // as fixed curves.
+        for (const auto& a : projected->arcs) input.arcs.push_back({a.id, a.center, a.start, a.end, a.radius});
+        FixedCurves(*projected, s, projectedIds).add();
     }
 
     for (std::size_t i = 0; i < data.constraints.size(); ++i) {
         const std::string where = at(path + ".constraints", i);
         const std::vector<std::string> refs = std::visit([](const auto& x) { return x.refs; }, data.constraints[i]);
         const std::string id = std::visit([](const auto& x) { return x.id; }, data.constraints[i]);
-        // Projected geometry the face does not have (any more), or has as a kind the constraint cannot take (an arc is
-        // never a reference of the solver): the constraint is left out, never re-attached.
+        // Projected geometry the face does not have (any more), or a projected curve the solver does not take (FixedCurves): the
+        // constraint is left out, never re-attached. One of a kind the constraint cannot take is left out below (wrongKind).
         const auto lose = [&](const std::string& r) {
             if (std::find(input.lostRefs.begin(), input.lostRefs.end(), r) == input.lostRefs.end()) input.lostRefs.push_back(r);
         };
         bool lost = false;
         for (const std::string& r : refs) {
-            if (!isProjectedId(r) || (projectedIds.count(r) && !projectedArcs.count(r))) continue;
+            if (!isProjectedId(r) || projectedIds.count(r)) continue;
             lost = true;
             lose(r);
         }
@@ -1113,21 +1237,31 @@ SketchInput readSketch(const protocol::SketchData& data, const std::string& path
                 if ((c.type == T::MajorRadius || c.type == T::MinorRadius) && !c.refs.empty() && !isElliptic(kindOf(s, c.refs[0])))
                     wrongKind(where + " (" + d.id + ", " + k + ") needs an ellipse or an ellipse arc, got \"" + c.refs[0] + "\".", {c.refs[0]});
             }
-            // A projected reference of a kind this constraint cannot take (checked here, before the solver refuses it).
+            // A projected reference of a kind this constraint cannot take (checked here, before the solver refuses it). A projected
+            // arc counts as its circle wherever a circle is needed, as an own arc does (the solver takes it as its whole circle).
             const std::vector<Kind> needed = neededKinds(c);
-            for (std::size_t n = 0; n < needed.size() && n < c.refs.size(); ++n)
-                if (isProjectedId(c.refs[n]) && kindOf(s, c.refs[n]) != needed[n]) throw KindChanged{c.refs[n]};
+            for (std::size_t n = 0; n < needed.size() && n < c.refs.size(); ++n) {
+                if (!isProjectedId(c.refs[n])) continue;
+                const Kind got = kindOf(s, c.refs[n]);
+                if (got != needed[n] && !(needed[n] == Kind::Circle && got == Kind::Arc)) throw KindChanged{c.refs[n]};
+            }
             s.constraints.push_back(std::move(c));
         } catch (const KindChanged& changed) {
             input.lostConstraints.push_back(id);
             lose(changed.ref);
         }
     }
-    // The values the patterns copy into the solver, counted from the sources once they are read (sketch_relations.hpp).
+    // The values the patterns copy, counted from the sources once they are read (sketch_relations.hpp).
     try {
         sketch::checkPatternValues(s);
     } catch (const sketch::SketchLimitError& e) {
         throw EngineError(err::kLimitExceeded, path + ".patterns: " + e.what()).withLimit(e.limit());
+    }
+    // The largest connected group the solver would get (sketch_solver.hpp, checkSolverGroups), so model.sync refuses it before the rebuild.
+    try {
+        sketch::checkSolverGroups(s);
+    } catch (const sketch::SketchLimitError& e) {
+        throw EngineError(err::kLimitExceeded, path + ": " + e.what()).withLimit(e.limit());
     }
     return input;
 }

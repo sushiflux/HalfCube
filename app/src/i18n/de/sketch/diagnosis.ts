@@ -4,6 +4,8 @@
 const texts = {
   status: {
     partialHint: "Zum Teil schon festgelegt: {list}. Die Skizze wird trotzdem gelöst.",
+    explainedLead: "Schon festgelegt durch:",
+    explainedTail: "Die Skizze wird trotzdem gelöst.",
   },
   reject: {
     unnamed: "Die Skizze ist unlösbar. Die Engine hat nicht gemeldet, welche Abhängigkeiten oder Maße beteiligt sind.",

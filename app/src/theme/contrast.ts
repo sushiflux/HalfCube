@@ -35,6 +35,9 @@ export const PROGRESS_TRACK_SHARE = 0.18;
 /** The share of the primary colour in the ghost rectangle of the dock preview (screens/main/panels/PanelDock.tsx: bg-primary/[0.15]). */
 export const DOCK_TINT_SHARE = 0.15;
 
+/** The share of the primary colour in the mark of a parameter name inside a formula (index.css: --c-usage-mark = primary 75 % over the text colour). */
+export const USAGE_MARK_SHARE = 0.75;
+
 /** A colour mixed over the surface as index.css's color-mix does it (srgb, rounded per channel). */
 export function mixOverSurface(colour: string, surface: string, share: number): string {
   const [pr, pg, pb] = parseHex(colour);
@@ -46,7 +49,7 @@ export function mixOverSurface(colour: string, surface: string, share: number): 
 export type PairKind = "text" | "brand" | "ui" | "line";
 
 /** Colours that are mixed in the stylesheet, not stored in a theme: the tints behind the value field (index.css). */
-export type DerivedColourName = "fieldTint" | "fieldTintError" | "progressTrack" | "dockTint" | "dockTintView";
+export type DerivedColourName = "fieldTint" | "fieldTintError" | "progressTrack" | "dockTint" | "dockTintView" | "usageMark";
 
 /** Foreground: a theme token, a derived tint, or a fixed brand colour per mode (the wordmark). */
 export type PairColour = ColourTokenName | DerivedColourName | { fixed: Record<Mode, string> };
@@ -63,6 +66,8 @@ export interface ContrastPair {
 function resolveColour(tokens: Theme["tokens"][Mode], name: ColourTokenName | DerivedColourName): string {
   if (name === "fieldTint") return mixOverSurface(tokens.primary, tokens.surface, FIELD_TINT_SHARE);
   if (name === "fieldTintError") return mixOverSurface(tokens.error, tokens.surface, FIELD_TINT_ERROR_SHARE);
+  // The accent pulled toward the text colour (mixed over the text colour, not over the surface).
+  if (name === "usageMark") return mixOverSurface(tokens.primary, tokens.text, USAGE_MARK_SHARE);
   if (name === "progressTrack") return mixOverSurface(tokens.muted, tokens.surface, PROGRESS_TRACK_SHARE);
   // The ghost rectangle lies over a panel (surface) or over the 3D view (its lighter end, viewport).
   if (name === "dockTint") return mixOverSurface(tokens.primary, tokens.surface, DOCK_TINT_SHARE);
@@ -101,6 +106,8 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "t14", label: "Text on destructive button", kind: "text", fg: "onDestructive", bgs: ["destructive"] },
   { id: "t15", label: "Text in the view", kind: "text", fg: "text", bgs: view },
   { id: "t16", label: "Muted text in the view", kind: "text", fg: "muted", bgs: view },
+  // The panel "Wird benutzt von" of the parameter dialog: the marked parameter name inside a formula on the panel (surface), on an entry under the pointer (surface 2) and on a chosen table row (selected surface).
+  { id: "t29", label: "Parameter name marked in a formula of the usage panel (primary pulled toward the text colour) on the surface, its hover surface and the selected surface", kind: "text", fg: "usageMark", bgs: ["surface", "surface2", "primarySoft"] },
   { id: "t18", label: "Error colour as text on surface (status bar)", kind: "text", fg: "error", bgs: ["surface"] },
   { id: "t17", label: "Dimension text in the view", kind: "text", fg: "dimText", bgs: view },
   { id: "t19", label: "Dimension text on its value label (surface)", kind: "text", fg: "dimText", bgs: ["surface"] },

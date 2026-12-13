@@ -10,11 +10,13 @@ import type { FieldLook } from "../../prefs/settings.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { keysBelongToTarget } from "../../ui/typing-target.ts";
 import type { SketchFullColour, SketchLayer, SketchLayerOptions } from "../../viewport/sketch/types.ts";
+import type { SketchShown, SketchShownKey } from "./display-model.ts";
 import { noticeKey, noticeLines } from "./notice-text.ts";
 import { SketchCursor } from "./SketchCursor.tsx";
 import { SketchOverlay } from "./SketchOverlay.tsx";
 import { COLUMN_BOTTOM_PX, COLUMN_RIGHT_PX, COLUMN_WIDTH_PX, SketchColumn } from "./SketchColumn.tsx";
 import { SketchToolOptions } from "./SketchToolOptions.tsx";
+import { DimensionModeCard } from "./DimensionModeCard.tsx";
 import { UnlinkCard } from "./project/UnlinkCard.tsx";
 import { TextToolDialog } from "./TextDialog.tsx";
 import type { SketchSession } from "./session.ts";
@@ -39,19 +41,20 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
       host.setPointerCapture(e.pointerId);
       active = e.pointerId;
       const p = rel(e);
-      void session.pointerDown(p.x, p.y, e.shiftKey);
+      void session.pointerDown(p.x, p.y, e.shiftKey, e.ctrlKey);
     };
     const move = (e: PointerEvent) => {
-      if (active === null && inOverlay(e.target)) return session.clearHover();
+      // The number of a dimension that is dragged is the overlay's own (SketchOverlay): its moves reach the session from there.
+      if (active === null && inOverlay(e.target)) return session.getState().inProgress ? undefined : session.clearHover();
       const p = rel(e);
-      session.pointerMove(p.x, p.y, e.shiftKey);
+      session.pointerMove(p.x, p.y, e.shiftKey, e.ctrlKey);
     };
     const up = (e: PointerEvent) => {
       if (active !== e.pointerId) return;
       active = null;
       if (host.hasPointerCapture(e.pointerId)) host.releasePointerCapture(e.pointerId);
       const p = rel(e);
-      void session.pointerUp(p.x, p.y, e.shiftKey);
+      void session.pointerUp(p.x, p.y, e.shiftKey, e.ctrlKey);
     };
     const leave = () => session.clearHover();
     // The right button cancels what is open but not confirmed yet, like Esc (and opens no menu then). With nothing open it does
@@ -61,7 +64,12 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
       e.preventDefault();
       e.stopPropagation();
     };
+    // Ctrl alone switches the snapping of a dragged dimension off and on, without waiting for the pointer to move.
+    const ctrl = (e: KeyboardEvent) => {
+      if (e.key === "Control") session.setCtrl(e.type === "keydown");
+    };
     const key = (e: KeyboardEvent) => {
+      ctrl(e);
       if (e.defaultPrevented) return;
       // Text fields and dialogs keep their keys; a ticked checkbox does not (the sketch keys work after clicking one).
       if (keysBelongToTarget(e.target)) return;
@@ -77,6 +85,7 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
     host.addEventListener("pointerleave", leave);
     host.addEventListener("contextmenu", context, true);
     window.addEventListener("keydown", key, true);
+    window.addEventListener("keyup", ctrl, true);
     return () => {
       host.removeEventListener("pointerdown", down, true);
       host.removeEventListener("pointermove", move);
@@ -85,6 +94,7 @@ function useSketchInput(host: HTMLElement | null, session: SketchSession): void 
       host.removeEventListener("pointerleave", leave);
       host.removeEventListener("contextmenu", context, true);
       window.removeEventListener("keydown", key, true);
+      window.removeEventListener("keyup", ctrl, true);
     };
   }, [host, session]);
 }
@@ -130,8 +140,9 @@ export interface SketchModeProps {
   fieldLook: FieldLook;
   /** The document settings: the unit and decimals of the lengths shown in the sketch. */
   settings: DocumentSettings;
-  onShowConstraints: (on: boolean) => void;
-  onShowDimensions: (on: boolean) => void;
+  /** The display checkboxes of the palette: which are on, and the change of one. */
+  shown: SketchShown;
+  onShow: (key: SketchShownKey, on: boolean) => void;
   /** The line type choice of the palette: sets the line type of elements (the window runs the command sketch.element.linetype). */
   onLineType: (ids: string[], type: LineType) => void;
   onFinish: () => void;
@@ -142,7 +153,7 @@ export interface SketchModeProps {
   badgeHere?: boolean;
 }
 
-export function SketchMode({ session, layer, view, options, colour, fieldLook, settings, onShowConstraints, onShowDimensions, onLineType, onFinish, finishing, palette, badgeHere }: SketchModeProps) {
+export function SketchMode({ session, layer, view, options, colour, fieldLook, settings, shown, onShow, onLineType, onFinish, finishing, palette, badgeHere }: SketchModeProps) {
   const { t, language } = useI18n();
   const state = useSessionState(session);
   // The element the layer measures in is the parent of this component's root.
@@ -171,6 +182,8 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
         <SketchToolOptions session={session} state={state} />
         {/* "Verknüpfung lösen" for selected projected geometry. */}
         <UnlinkCard session={session} state={state} view={view} />
+        {/* "Als Referenzmaß" / "Als treibendes Maß" for one selected dimension. */}
+        <DimensionModeCard session={session} state={state} view={view} />
         {/* The dialog of the text tool (nothing while another tool is active). */}
         <TextToolDialog session={session} settings={settings} />
       </div>
@@ -182,11 +195,10 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
         <SketchColumn
           session={session}
           view={view}
-          options={options}
           colour={colour}
           settings={settings}
-          onShowConstraints={onShowConstraints}
-          onShowDimensions={onShowDimensions}
+          shown={shown}
+          onShow={onShow}
           onLineType={onLineType}
           onFinish={onFinish}
           finishing={finishing}

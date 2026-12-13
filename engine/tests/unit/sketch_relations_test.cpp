@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
+#include <map>
 #include <numbers>
 #include <string>
 
@@ -471,64 +473,63 @@ Pattern rowPattern(const std::string& id, const std::string& source, int places)
 
 } // namespace
 
-TEST_CASE("relations: at most 800 copied values per sketch, counted over every pattern of it") {
-    REQUIRE(hc::protocol::kMaxPatternCopiedValues == 800);
+TEST_CASE("relations: at most maxPatternCopiedValues copied values per sketch, counted over every pattern of it") {
+    // Rows of 500 places of a point copy 998 values each; the rest of the limit is filled with a shorter row of point copies.
+    constexpr std::size_t kLimit = hc::protocol::kMaxPatternCopiedValues;
+    constexpr std::size_t kRow = 998;
+    const std::size_t rows = kLimit / kRow, rest = kLimit - rows * kRow;
+    REQUIRE(rest % 2 == 0);
     Sketch s;
-    s.points = {{"a", 0, 0}, {"b", 0, 10}, {"kc", 0, 20}};
+    std::vector<Pattern> full;
+    for (std::size_t r = 0; r < rows; ++r) {
+        const std::string id = "a" + std::to_string(r);
+        s.points.push_back({id, 0, 10.0 * static_cast<double>(r)});
+        full.push_back(rowPattern("m" + std::to_string(r), id, 500));
+    }
+    s.points.insert(s.points.end(), {{"b", 0, -10}, {"kc", 0, -20}});
     s.circles = {{"k", "kc", 2.0}};
-    // 300 + 100 copies of a point: 600 + 200 = 800 values, exactly the limit.
-    s.patterns = {rowPattern("m1", "a", 301), rowPattern("m2", "b", 101)};
-    CHECK(copiedValues(s) == 800);
+    const int fits = static_cast<int>(1 + rest / 2);
+    // Exactly the limit.
+    s.patterns = full;
+    s.patterns.push_back(rowPattern("last", "b", fits));
+    CHECK(copiedValues(s) == kLimit);
     CHECK_NOTHROW(checkPatternValues(s));
-    // One value more: 600 + 198 + one copy of a circle (3) = 801. The pattern at which the total passes the limit is named,
+    // One value more: one point copy less and one copy of a circle (3). The pattern at which the total passes the limit is named,
     // with what one place of it copies and that it may have only its place of the sources.
-    s.patterns = {rowPattern("m1", "a", 301), rowPattern("m2", "b", 100), rowPattern("m3", "k", 2)};
-    CHECK(copiedValues(s) == 801);
+    s.patterns = full;
+    s.patterns.push_back(rowPattern("last", "b", fits - 1));
+    s.patterns.push_back(rowPattern("ring", "k", 2));
+    CHECK(copiedValues(s) == kLimit + 1);
     try {
         checkPatternValues(s);
         FAIL("not refused");
     } catch (const SketchLimitError& e) {
         CHECK(e.which() == "patternValues");
-        CHECK(e.actual() == 801.0);
-        CHECK(e.allowed() == 800.0);
+        CHECK(e.actual() == static_cast<double>(kLimit + 1));
+        CHECK(e.allowed() == static_cast<double>(kLimit));
         REQUIRE(e.limit().pattern);
-        CHECK(*e.limit().pattern == "m3");
+        CHECK(*e.limit().pattern == "ring");
         CHECK(e.limit().perPlace == 3);
         CHECK(e.limit().maxPlaces == 1);
     }
     // The solver refuses it before anything else (the instances here name no copies).
-    CHECK_THROWS_WITH_AS((void)solve(s), doctest::Contains("copy 801 values into the solver"), SketchLimitError);
-
-    // Two patterns, each within its places, together beyond the limit: the second is named, with the places it may have next to
-    // the first (1 + (800 - 600) / 2 = 101).
-    s.patterns = {rowPattern("m1", "a", 301), rowPattern("m2", "b", 200)};
-    CHECK(copiedValues(s) == 600 + 398);
+    CHECK_THROWS_WITH_AS((void)solve(s), doctest::Contains("copy " + std::to_string(kLimit + 1) + " values"), SketchLimitError);
+    // A row beyond what is left: it is named, with the places it may have next to the others (1 + rest / 2).
+    s.patterns = full;
+    s.patterns.push_back(rowPattern("last", "b", fits + 10));
     try {
         checkPatternValues(s);
         FAIL("not refused");
     } catch (const SketchLimitError& e) {
-        CHECK(e.actual() == 998.0);
-        CHECK(*e.limit().pattern == "m2");
+        CHECK(e.actual() == static_cast<double>(kLimit + 20));
+        CHECK(*e.limit().pattern == "last");
         CHECK(e.limit().perPlace == 2);
-        CHECK(e.limit().maxPlaces == 101);
-        CHECK(std::string(e.what()).find("Pattern \"m2\" copies 2 values a place and may have at most 101 places") != std::string::npos);
+        CHECK(e.limit().maxPlaces == fits);
     }
-    // Suppressed places copy nothing: with 99 of the second pattern suppressed it fits (600 + 2 x 100).
-    for (int i = 0; i < 99; ++i) s.patterns[1].instances[static_cast<std::size_t>(i)].suppressed = true;
-    CHECK(copiedValues(s) == 800);
+    // Suppressed places copy nothing.
+    for (int i = 0; i < 10; ++i) s.patterns.back().instances[static_cast<std::size_t>(i)].suppressed = true;
+    CHECK(copiedValues(s) == kLimit);
     CHECK_NOTHROW(checkPatternValues(s));
-    // The most places a pattern can be offered: one point alone, 1 + 800 / 2 = 401, below maxPatternInstances (500), so that
-    // cap never binds with this limit; it stays as a guard should the limit grow.
-    s.patterns = {rowPattern("m1", "a", 500)};
-    try {
-        checkPatternValues(s);
-        FAIL("not refused");
-    } catch (const SketchLimitError& e) {
-        CHECK(e.actual() == 998.0);
-        CHECK(*e.limit().pattern == "m1");
-        CHECK(e.limit().maxPlaces == 401);
-        CHECK(*e.limit().maxPlaces < static_cast<std::int64_t>(hc::protocol::kMaxPatternInstances));
-    }
 }
 
 namespace {
@@ -656,4 +657,258 @@ TEST_CASE("relations: pattern sizes with and without one redundant constraint (m
                 if (redundant) CHECK(contains(r.redundant, "again"));
             }
         }
+}
+
+// ------------------------------------------------------------------------------------------------ copies placed after the solve
+
+namespace {
+
+// A rectangle (four lines) as the source of a columns x rows pattern (spacing 15 and 12), the copies drawn a little off. With
+// constraints the source is horizontal and vertical (dof 4: position and size), without it is free (dof 8).
+Sketch rectanglePattern(int columns, int rows, bool constrained) {
+    Sketch s;
+    const auto rectangle = [&s](const std::string& n, double x, double y) {
+        s.points.insert(s.points.end(), {{n + "a", x, y}, {n + "b", x + 10, y + 0.2}, {n + "c", x + 10.3, y + 6}, {n + "d", x - 0.1, y + 6.2}});
+        s.lines.insert(s.lines.end(), {{n + "1", n + "a", n + "b"}, {n + "2", n + "b", n + "c"}, {n + "3", n + "c", n + "d"}, {n + "4", n + "d", n + "a"}});
+    };
+    rectangle("s", 0, 0);
+    if (constrained)
+        s.constraints = {{"h", T::Horizontal, {"s1"}, 0.0, true}, {"v", T::Vertical, {"s2"}, 0.0, true}, {"h2", T::Horizontal, {"s3"}, 0.0, true},
+                         {"v2", T::Vertical, {"s4"}, 0.0, true}};
+    Pattern p;
+    p.id = "grid";
+    p.kind = PatternKind::Rectangular;
+    p.sources = {"s1", "s2", "s3", "s4"};
+    p.count1 = columns;
+    p.count2 = rows;
+    p.direction1 = 0.0;
+    p.spacing1 = 15.0;
+    p.direction2 = std::numbers::pi / 2.0;
+    p.spacing2 = 12.0;
+    for (int j = 0; j < rows; ++j)
+        for (int i = 0; i < columns; ++i) {
+            if (i == 0 && j == 0) continue;
+            const std::string n = "q" + std::to_string(i) + "_" + std::to_string(j);
+            rectangle(n, 15.0 * i + 0.4, 12.0 * j - 0.3);
+            p.instances.push_back({{i, j}, {n + "1", n + "2", n + "3", n + "4"}, false});
+        }
+    s.patterns = {p};
+    return s;
+}
+
+// Every copy point of the pattern in `g` at its source point moved by the place's offset.
+double copyDeviation(const Sketch& g) {
+    double worst = 0.0;
+    const Pattern& p = g.patterns[0];
+    for (const PatternInstance& inst : p.instances) {
+        if (inst.suppressed) continue;
+        const std::string n = "q" + std::to_string(inst.index[0]) + "_" + std::to_string(inst.index[1]);
+        for (const char* corner : {"a", "b", "c", "d"}) {
+            const Point* src = g.point(std::string("s") + corner);
+            const Point* copy = g.point(n + corner);
+            worst = std::max(worst, std::hypot(copy->x - src->x - 15.0 * static_cast<double>(inst.index[0]),
+                                               copy->y - src->y - 12.0 * static_cast<double>(inst.index[1])));
+        }
+    }
+    return worst;
+}
+
+} // namespace
+
+TEST_CASE("relations: copies nothing holds are placed after the solve, not solved (300 rectangles)") {
+    const Sketch s = rectanglePattern(20, 15, true);
+    REQUIRE(s.patterns[0].instances.size() == 299);
+    const std::optional<DetachedCopies> d = detachCopies(s);
+    REQUIRE(d);
+    CHECK(d->places.size() == 299);
+    CHECK(d->reduced.lines.size() == 4);
+    CHECK(d->reduced.points.size() == 4);
+    const SolveResult r = solve(s);
+    MESSAGE("300 rectangles, copies placed after the solve: " << std::string(nameOf(r.status)) << ", " << r.timeMs << " ms (25 s while every copy was an unknown)");
+    REQUIRE(r.status == SolveStatus::Solved);
+    CHECK(r.dof == 4);
+    CHECK(r.unknownCount == 8);  // the source rectangle only
+    CHECK(maxResidual(r) < kExact);
+    CHECK(copyDeviation(r.geometry) < kExact);
+    CHECK(r.geometry.points.size() == s.points.size());
+    // The source can still move and change size: so can every copy.
+    const std::map<std::string, EntityState> states = entityStates(r.geometry, r);
+    CHECK(states.at("s1") == EntityState::Under);
+    CHECK(states.at("q19_143") == EntityState::Under);
+    CHECK(r.freePoints.count("q19_14c") == 1);
+    // Bit for bit the same again.
+    const SolveResult again = solve(s);
+    for (std::size_t i = 0; i < r.geometry.points.size(); ++i) {
+        CHECK(std::memcmp(&r.geometry.points[i].x, &again.geometry.points[i].x, sizeof(double)) == 0);
+        CHECK(std::memcmp(&r.geometry.points[i].y, &again.geometry.points[i].y, sizeof(double)) == 0);
+    }
+    // Fully determined source: every copy is full too.
+    Sketch fixed = s;
+    fixed.constraints.push_back({"fix", T::Fix, {"sa"}, 0.0, true});
+    fixed.constraints.push_back({"w", T::Distance, {"s1"}, 10.0, true});
+    fixed.constraints.push_back({"hgt", T::Distance, {"s2"}, 6.0, true});
+    const SolveResult f = solve(fixed);
+    REQUIRE(f.status == SolveStatus::Solved);
+    CHECK(f.dof == 0);
+    CHECK(entityStates(f.geometry, f).at("q19_143") == EntityState::Full);
+    CHECK(copyDeviation(f.geometry) < kExact);
+}
+
+TEST_CASE("relations: a place whose copy a constraint names stays with the solver; a redundant one is still named") {
+    Sketch s = rectanglePattern(4, 3, true);
+    // A dimension on one copy line sizes the source through the pattern.
+    s.constraints.push_back({"w", T::Distance, {"q2_11"}, 11.0, true});
+    const std::optional<DetachedCopies> d = detachCopies(s);
+    REQUIRE(d);
+    CHECK(d->places.size() == 10);  // all but the place of q2_1
+    const SolveResult r = solve(s);
+    REQUIRE(r.status == SolveStatus::Solved);
+    CHECK(r.dof == 3);
+    CHECK(r.unknownCount == 16);  // the source and the one copy that is held
+    CHECK(maxResidual(r) < kExact);
+    CHECK(copyDeviation(r.geometry) < kExact);
+    const Point* a = r.geometry.point("sa");
+    const Point* b = r.geometry.point("sb");
+    CHECK(std::hypot(b->x - a->x, b->y - a->y) == doctest::Approx(11.0).epsilon(1e-9));
+    // A horizontal on a copy whose source is horizontal already repeats the pattern: redundant, and named.
+    s.constraints.push_back({"hq", T::Horizontal, {"q1_01"}, 0.0, true});
+    const SolveResult red = solve(s);
+    CHECK(red.status == SolveStatus::Redundant);
+    CHECK((contains(red.redundant, "hq") || contains(red.redundant, "h")));
+    // A conflict on the source is named; the geometry stays as sent, copies included.
+    Sketch c = rectanglePattern(4, 3, true);
+    // Opposite sides of a rectangle of horizontals and verticals with two different lengths.
+    c.constraints.push_back({"w1", T::Distance, {"s1"}, 10.0, true});
+    c.constraints.push_back({"w3", T::Distance, {"s3"}, 12.0, true});
+    const SolveResult con = solve(c);
+    CHECK(con.status == SolveStatus::Conflicting);
+    CHECK((contains(con.conflicting, "w1") || contains(con.conflicting, "w3")));
+    CHECK(con.geometry.point("q3_2c")->x == c.point("q3_2c")->x);
+}
+
+TEST_CASE("relations: dragging a copy pulls its source; dragging a copy with its source keeps that place with the solver") {
+    Sketch s = rectanglePattern(5, 4, true);
+    const SolveResult start = solve(s);
+    REQUIRE(start.status == SolveStatus::Solved);
+    const Point* c0 = start.geometry.point("q3_2c");
+    SolveOptions drag;
+    drag.drag = {{"q3_2c", c0->x + 4.0, c0->y + 3.0}};
+    const SolveResult r = solve(start.geometry, drag);
+    REQUIRE(r.status == SolveStatus::Solved);
+    REQUIRE(r.drag);
+    REQUIRE(r.drag->points.size() == 1);
+    CHECK(r.drag->points[0].point == "q3_2c");
+    CHECK(r.drag->points[0].moved);
+    CHECK(r.drag->points[0].error < 1e-6);
+    CHECK(maxResidual(r) < kExact);
+    CHECK(copyDeviation(r.geometry) < kExact);
+    // The source corner moved by the same amount.
+    CHECK(r.geometry.point("sc")->x == doctest::Approx(start.geometry.point("sc")->x + 4.0).epsilon(1e-9));
+    CHECK(r.geometry.point("sc")->y == doctest::Approx(start.geometry.point("sc")->y + 3.0).epsilon(1e-9));
+
+    // The copy and its source pulled together, to places 1 mm apart from what the pattern allows: the pattern wins (it is an equation of
+    // the solver again), each ends as near as it can.
+    SolveOptions both;
+    const Point* sc = start.geometry.point("sc");
+    both.drag = {{"sc", sc->x + 2.0, sc->y}, {"q3_2c", c0->x + 3.0, c0->y}};
+    const SolveResult t = solve(start.geometry, both);
+    REQUIRE(t.status == SolveStatus::Solved);
+    REQUIRE(t.drag);
+    CHECK(t.drag->points.size() == 2);
+    CHECK(maxResidual(t) < kExact);
+    CHECK(copyDeviation(t.geometry) < kExact);
+    CHECK(t.geometry.point("sc")->x > sc->x + 2.0 - 1e-6);
+}
+
+TEST_CASE("relations: a circular pattern about a free centre point: copies follow source and centre; their freedom too") {
+    Sketch s;
+    s.points = {{"m", 0, 0}, {"c", 20, 0}};
+    s.circles = {{"k", "c", 3}};
+    s.constraints = {{"r", T::Radius, {"k"}, 3.0, true}, {"d", T::Distance, {"m", "c"}, 20.0, true}};
+    Pattern p;
+    p.id = "ring";
+    p.kind = PatternKind::Circular;
+    p.sources = {"k"};
+    p.count1 = 8;
+    p.center = "m";
+    p.angle = 2.0 * std::numbers::pi;
+    for (int i = 1; i < 8; ++i) {
+        const double a = std::numbers::pi / 4.0 * i;
+        s.points.push_back({"c" + std::to_string(i), 20.0 * std::cos(a) + 0.2, 20.0 * std::sin(a) - 0.1});
+        s.circles.push_back({"k" + std::to_string(i), "c" + std::to_string(i), 2.8});
+        p.instances.push_back({{i}, {"k" + std::to_string(i)}, false});
+    }
+    s.patterns = {p};
+    const SolveResult r = solve(s);
+    REQUIRE(r.status == SolveStatus::Solved);
+    CHECK(r.dof == 3);  // the centre anywhere (2) and the source around it (1)
+    CHECK(maxResidual(r) < kExact);
+    CHECK(r.unknownCount == 5);  // m, c and the source radius
+    CHECK(r.freePoints.count("c5") == 1);
+    CHECK(r.freeRadii.count("k5") == 0);
+    CHECK(r.geometry.circles.back().radius == doctest::Approx(3.0).epsilon(1e-12));
+    // Centre and source held: the copies are full.
+    s.constraints = {{"r", T::Radius, {"k"}, 3.0, true}, {"fm", T::Fix, {"m"}, 0.0, true}, {"fc", T::Fix, {"c"}, 0.0, true}};
+    const SolveResult f = solve(s);
+    REQUIRE(f.status == SolveStatus::Solved);
+    CHECK(f.dof == 0);
+    CHECK(entityStates(f.geometry, f).at("k5") == EntityState::Full);
+}
+
+TEST_CASE("relations: the largest connected group the solver would get, and its limit") {
+    // A free chain of lines that share their points: no equation joins anything, every point is a group of its own.
+    Sketch chain;
+    for (int i = 0; i <= 1500; ++i) chain.points.push_back({"p" + std::to_string(i), 3.0 * i, 0.0});
+    for (int i = 0; i < 1500; ++i) chain.lines.push_back({"l" + std::to_string(i), "p" + std::to_string(i), "p" + std::to_string(i + 1)});
+    CHECK(largestSolverGroup(chain).unknowns == 2);
+    CHECK(largestSolverGroup(chain).size == 3);  // 2 + 2 / 4 rounded up
+    CHECK_NOTHROW(checkSolverGroups(chain));
+    // Equal lengths along the chain join it into one group of 3002 unknowns, none merged (an equal length is no equality of two values):
+    // size 3002 + 751, refused before the solver runs, the first point named.
+    for (int i = 1; i < 1500; ++i) chain.constraints.push_back({"e" + std::to_string(i), T::EqualLength, {"l0", "l" + std::to_string(i)}, 0.0, true});
+    const SolverGroup g = largestSolverGroup(chain);
+    CHECK(g.unknowns == 3002);
+    CHECK(g.merged == 3002);
+    CHECK(g.size == 3753);
+    CHECK(g.element == "p0");
+    try {
+        (void)solve(chain);
+        FAIL("not refused");
+    } catch (const SketchLimitError& e) {
+        CHECK(e.which() == "solverGroup");
+        CHECK(e.actual() == 3753.0);
+        CHECK(e.allowed() == static_cast<double>(hc::protocol::kMaxSolverGroupSize));
+        CHECK(std::string(e.what()).find("with \"p0\"") != std::string::npos);
+    }
+    // The count is the unknowns of the solver for one group less the values an equality merges: 36 rectangles with every copy held
+    // by a reference dimension (it never reaches the solver, but it names the copy, so the place stays with the solver); the
+    // horizontals and verticals of the source merge 4 of its 288 unknowns.
+    Sketch held = rectanglePattern(6, 6, true);
+    for (const PatternInstance& inst : held.patterns[0].instances) held.constraints.push_back({"w" + inst.copies[0], T::Distance, {inst.copies[2]}, 10.0, false});
+    CHECK_FALSE(detachCopies(held));
+    CHECK(largestSolverGroup(held).unknowns == 288);
+    CHECK(largestSolverGroup(held).merged == 284);
+    CHECK(largestSolverGroup(held).size == 284 + 72);
+    const SolveResult r = solve(held);
+    REQUIRE(r.status == SolveStatus::Solved);
+    CHECK(r.unknownCount == 288);
+    // Coincident corners merge two values each, a fixed point none: two rectangles of free points sharing a corner.
+    Sketch two;
+    two.points = {{"a", 0, 0}, {"b", 10, 0}, {"c", 10, 5}, {"d", 0, 5}, {"e", 10, 0}, {"f", 20, 0}, {"g", 20, 5}, {"h", 10, 5}};
+    two.lines = {{"l1", "a", "b"}, {"l2", "b", "c"}, {"l3", "c", "d"}, {"l4", "d", "a"}, {"m1", "e", "f"}, {"m2", "f", "g"}, {"m3", "g", "h"}, {"m4", "h", "e"}};
+    two.constraints = {{"k1", T::Coincident, {"b", "e"}, 0.0, true}, {"k2", T::Coincident, {"c", "h"}, 0.0, true}, {"h1", T::Horizontal, {"l1"}, 0.0, true},
+                       {"h2", T::Horizontal, {"m1"}, 0.0, true}, {"v1", T::Vertical, {"l2"}, 0.0, true}, {"v2", T::Vertical, {"m4"}, 0.0, true}};
+    // d and g are named by no constraint: each a group of its own. The rest, a, b, c, e, f, h, has 12 values; k1 and k2 merge 4, h1 and
+    // h2 one each (b.y = e.y already), v1 one, v2 none (e.x = h.x through b and c already).
+    const SolverGroup tg = largestSolverGroup(two);
+    CHECK(tg.unknowns == 12);
+    CHECK(tg.merged == 12 - 4 - 1 - 1 - 1);
+    CHECK(tg.size == 5 + 3);
+    // 300 such rectangles: 2400 unknowns, 2396 after merging, size 2996: refused as one group (no longer by the copied values).
+    Sketch big = rectanglePattern(20, 15, true);
+    for (const PatternInstance& inst : big.patterns[0].instances) big.constraints.push_back({"w" + inst.copies[0], T::Distance, {inst.copies[2]}, 10.0, false});
+    CHECK(largestSolverGroup(big).size == 2996);
+    CHECK_THROWS_WITH_AS((void)solve(big), doctest::Contains("size 2996 (2396 values after merging equalities plus a quarter of its 2400 unknowns)"), SketchLimitError);
+    // Without those constraints the copies are placed after the solve and the group is the source alone.
+    CHECK_NOTHROW(checkSolverGroups(rectanglePattern(20, 15, true)));
 }

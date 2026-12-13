@@ -10,6 +10,7 @@ import { NARROWEST_WIDTH, type Lang } from "../support/paths.ts";
 import { colourDistance, decodePng, meanColour } from "../support/png.ts";
 import { serializeDocument } from "../../../app/src/document/validate.ts";
 import { document as sampleDocument, rectangle } from "../../fixtures/engine/cases.ts";
+import { sessionState } from "../support/sketch-drive.ts";
 
 interface PlainView {
   points: { id: string; x: number; y: number }[];
@@ -2261,4 +2262,30 @@ test("screenshots of the value field frames: active, editable, invalid, dimensio
     await shoot("masszahl");
     await page.keyboard.press("Escape");
   }
+});
+
+test("the sketch tool letters of the HalfCube key preset start their tools only in an open sketch (E147)", async ({ app }) => {
+  const { page } = app;
+  await openMain(app, "lang=en");
+  // In 3D without a sketch the letters start nothing: no sketch opens and no dialog appears.
+  for (const key of ["a", "p", "b", "t", "o", "m", "f", "j"]) await page.keyboard.press(key);
+  await expect(page.getByTestId("sketch-palette")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByTestId("tool-sketch").click();
+  await page.getByTestId("tree-row-plane:xy").click();
+  await expect(page.getByTestId("sketch-palette")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("tool-line")).toBeEnabled();
+  await settled(page);
+  expect((await sessionState(page)).tool).toBe("select");
+  const expected: Record<string, string> = { a: "arc3p", p: "polygonInner", b: "splineFit", t: "trim", o: "offset", m: "mirror", f: "fillet", j: "project" };
+  for (const [key, tool] of Object.entries(expected)) {
+    await page.keyboard.press(key);
+    await expect.poll(async () => (await sessionState(page)).tool, { message: `key ${key}` }).toBe(tool);
+  }
+  // Two of them also show on the buttons of the toolbar.
+  await page.keyboard.press("t");
+  await expect(page.getByTestId("tool-trim")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("o");
+  await expect(page.getByTestId("tool-offset")).toHaveAttribute("aria-pressed", "true");
+  expect(app.errors).toEqual([]);
 });

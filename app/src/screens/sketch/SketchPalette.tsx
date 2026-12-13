@@ -1,5 +1,5 @@
-// The sketch palette (palette variant): the sketch and its plane, the status with its line pattern and a short explanation, the two
-// display switches, the line type and "Skizze beenden". The status texts of every state share one grid cell, so the palette is as tall as
+// The sketch palette (palette variant): the sketch and its plane, the status with its line pattern and a short explanation, the six
+// display checkboxes (display-model.ts), the line type and "Skizze beenden". The status texts of every state share one grid cell, so the palette is as tall as
 // the longest one and nothing moves when the state changes. At its home place under the axis navigator it is a card of its own; docked in a
 // side column or floating (screens/main/panels/) the panel frame draws the edge and the header, so the palette has neither. Its header is
 // the panel's header (grip, sketch name, plane), which drags, docks and opens "Andocken an …".
@@ -13,6 +13,7 @@ import { cx } from "../../ui/cx.ts";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { Checkbox } from "../../ui/Checkbox.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
+import { SHOWN_ROWS, type SketchShown, type SketchShownKey } from "./display-model.ts";
 import { lineTypeChoice } from "./line-type-model.ts";
 import { sketchStatus, statusKinds, type StatusKind } from "./status-model.ts";
 
@@ -88,10 +89,9 @@ export interface SketchPaletteProps {
   /** A tool has begun an element in a sketch that has nothing yet. */
   drawing: boolean;
   colour: SketchFullColour;
-  showConstraints: boolean;
-  showDimensions: boolean;
-  onShowConstraints: (on: boolean) => void;
-  onShowDimensions: (on: boolean) => void;
+  /** Which display checkboxes are on (work switches of the window, nothing of the document). */
+  shown: SketchShown;
+  onShow: (key: SketchShownKey, on: boolean) => void;
   /** What is selected in the sketch: the line type choice acts on the selected elements that have one. */
   selection: readonly string[];
   /** Sets the line type of elements (the command sketch.element.linetype). */
@@ -106,7 +106,7 @@ export interface SketchPaletteProps {
   frame?: "card" | "panel";
 }
 
-export function SketchPalette({ view, drawing, colour, showConstraints, showDimensions, onShowConstraints, onShowDimensions, selection, onLineType, onFinish, finishing, missingChip, head, frame = "card" }: SketchPaletteProps) {
+export function SketchPalette({ view, drawing, colour, shown, onShow, selection, onLineType, onFinish, finishing, missingChip, head, frame = "card" }: SketchPaletteProps) {
   const t = useT();
   const status = sketchStatus(view, drawing);
   const lineType = lineTypeChoice(view, selection);
@@ -157,24 +157,18 @@ export function SketchPalette({ view, drawing, colour, showConstraints, showDime
       </div>
       <div className={section}>
         <div className={heading}>{t("sketch.palette.display")}</div>
-        <Checkbox
-          checked={showConstraints}
-          onChange={onShowConstraints}
-          tone="text"
-          icon={<Glyph name="constraintsShown" />}
-          label={t("sketch.palette.constraints")}
-          className="h-7 w-full"
-          data-testid="show-constraints"
-        />
-        <Checkbox
-          checked={showDimensions}
-          onChange={onShowDimensions}
-          tone="text"
-          icon={<Glyph name="dimensionsShown" />}
-          label={t("sketch.palette.dimensions")}
-          className="h-7 w-full"
-          data-testid="show-dimensions"
-        />
+        {SHOWN_ROWS.map((row) => (
+          <Checkbox
+            key={row.key}
+            checked={shown[row.key]}
+            onChange={(on) => onShow(row.key, on)}
+            tone="text"
+            icon={<Glyph name={row.glyph} />}
+            label={t(row.label)}
+            className="h-6 w-full"
+            data-testid={row.testId}
+          />
+        ))}
       </div>
       <div className={section} data-testid="line-type-section">
         <div className={heading}>{t("sketch.palette.lineType")}</div>

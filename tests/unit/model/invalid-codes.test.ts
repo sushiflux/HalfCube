@@ -119,6 +119,7 @@ const COMMAND_ONLY: readonly (readonly [file: string, message: string, reason: s
   ["model/sketch-editor.ts", "An offset dimension always drives; it cannot be a reference dimension.", "The tool of the offset (2v) never makes a reference dimension of it: only a command can ask for one."],
   ["model/sketch-editor.ts", "The sketch has no element ", ID],
   ["model/sketch-editor.ts", "A point needs finite coordinates.", UNIT],
+  ["model/sketch-editor.ts", "A point on two curves needs two different curves.", "The imagined corner of a rounded corner always names the two different neighbours: only a command can name one curve twice."],
   ["model/sketch-editor.ts", 'The sketch has no projected point "', ID],
   ["model/sketch-editor.ts", 'The sketch has no point "${input.snap}"', ID],
   ["model/sketch-editor.ts", 'The sketch has no curve "', ID],
@@ -127,7 +128,7 @@ const COMMAND_ONLY: readonly (readonly [file: string, message: string, reason: s
   ["model/sketch-editor.ts", "A drag needs at least one point.", COUNT],
   ["model/sketch-editor.ts", "A point can only be dragged once.", COUNT],
   ["model/sketch-editor.ts", "A ${kind} constraint takes one to three references", COUNT],
-  ["model/sketch-editor.ts", "The sketch has no projected point, line or circle ", ID],
+  ["model/sketch-editor.ts", "The sketch has no projected point or curve ", ID],
   ["model/sketch-editor.ts", "The sketch has no point or curve ", ID],
   ["model/sketch-editor.ts", "A ${kind} dimension needs a value in ", UNIT],
   ["model/sketch-editor.ts", "A ${kind} dimension needs a finite value.", UNIT],
@@ -298,19 +299,9 @@ describe("the dialog of a refusal", () => {
       { title: "Anordnung nicht übernommen", text: "Eine Anordnung hat höchstens 500 Plätze, du hast 501." },
       { title: "Pattern not applied", text: "A pattern has at most 500 places, you have 501." },
     ],
-    [
-      "no room is left in the sketch for another pattern",
-      "patternRect",
-      async (s) => {
-        const first = await line(s, [10, 0], [20, 5]);
-        const second = await line(s, [10, 20], [20, 25]);
-        // 201 places of a line copy 800 values, all the sketch takes.
-        expect(await s.editor.addShape("pattern", { kind: "rectangular", sources: [first], count1: 201, spacing1: mm(1) })).toEqual({ ok: true });
-        return s.editor.addShape("pattern", { kind: "rectangular", sources: [second], count1: 2, spacing1: mm(1) });
-      },
-      { title: "Anordnung nicht übernommen", text: "Mit dieser Quelle ist in dieser Skizze kein Platz mehr für eine Anordnung (höchstens 800 kopierte Werte je Skizze)." },
-      { title: "Pattern not applied", text: "With this source this sketch has no room left for a pattern (at most 800 copied values per sketch)." },
-    ],
+    // "No room is left in the sketch for another pattern" (patternNoRoom) is not reached through the editor any more: with
+    // maxPatternCopiedValues at 25000 the most places of a pattern and the count of constraints and pattern equations
+    // (maxSketchConstraints) refuse first. The room it is based on is checked in tests/unit/model/pattern-values.test.ts.
     [
       "a start point on the centre of an arc",
       "arcCenter",

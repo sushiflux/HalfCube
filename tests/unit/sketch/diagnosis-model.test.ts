@@ -6,7 +6,7 @@ import { makeState } from "../../../app/src/i18n/core.ts";
 import { buildErrorText } from "../../../app/src/ui/errorText.ts";
 import { rejectText } from "../../../app/src/screens/sketch/reject-model.ts";
 import type { Rejection } from "../../../app/src/screens/sketch/session.ts";
-import { partlyFixedHint, partlyFixedIds, sketchStatus } from "../../../app/src/screens/sketch/status-model.ts";
+import { explainedEntries, partlyFixedHint, partlyFixedIds, sketchStatus } from "../../../app/src/screens/sketch/status-model.ts";
 import { FakeEditor } from "./fakes.ts";
 
 const base = new FakeEditor().getView();
@@ -49,6 +49,27 @@ describe("the palette line for partly redundant constraints", () => {
   });
   it("has no line when nothing is partly redundant", () => {
     expect(partlyFixedHint(makeState("de").t, { ...solved, constraints: [solved.constraints[0]!], dimensions: [] }, true)).toBeNull();
+  });
+});
+
+describe("the note for a kept constraint that the sketch fixes already (explained)", () => {
+  const view = {
+    ...solved,
+    constraints: [
+      { id: "k1", kind: "fix" as const, refs: ["p1"], state: "ok" as const },
+      { id: "k2", kind: "fix" as const, refs: ["p1"], state: "ok" as const },
+      { id: "k3", kind: "vertical" as const, refs: ["l2"], state: "ok" as const },
+    ],
+  };
+  it("names the constraints in the words of the sketch, equal words once with their number, each entry with the ids it stands for", () => {
+    const entries = explainedEntries(makeState("en").t, view, ["k1", "k2", "k3"], false);
+    expect(entries.map((e) => e.ids)).toEqual([["k1", "k2"], ["k3"]]);
+    expect(entries[0]!.label).toMatch(/\(2×\)$/);
+    expect(entries.map((e) => e.label).join(" ")).not.toMatch(/\bk\d+\b/);
+  });
+  it("leaves out ids the sketch does not know (a constraint removed since)", () => {
+    expect(explainedEntries(makeState("de").t, view, ["k3", "k99"], true).map((e) => e.ids)).toEqual([["k3"]]);
+    expect(explainedEntries(makeState("de").t, view, [], true)).toEqual([]);
   });
 });
 

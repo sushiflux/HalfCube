@@ -141,7 +141,7 @@ describe("picking and snapping projected geometry", () => {
     expect(pickSketch(ctx, off.x, off.y)).not.toMatchObject({ kind: "arc" });
   });
 
-  it("snaps onto a projected point and curve; onto an arc only as a free point", () => {
+  it("snaps onto a projected point and curve; onto an arc the point is bound like to an own arc", () => {
     const view = faceView();
     const at: [number, number] = [0, 0];
     expect(anchorOf({ x: 0, y: 0, at, shift: false, hit: { kind: "point", id: "@center:f2:end:h" } }, view)).toEqual({
@@ -151,7 +151,7 @@ describe("picking and snapping projected geometry", () => {
       kind: "curve", input: { x: 40, y: 0, onCurve: "@edge:f2:end:ab" }, curve: "@edge:f2:end:ab",
     });
     expect(anchorOf({ x: 0, y: 0, at, shift: false, hit: { kind: "arc", id: "@edge:f2:end:r", u: 97, v: 57 } }, view)).toEqual({
-      kind: "free", input: { x: 97, y: 57 }, at: [97, 57],
+      kind: "curve", input: { x: 97, y: 57, onCurve: "@edge:f2:end:r" }, at: [97, 57], curve: "@edge:f2:end:r",
     });
   });
 
@@ -167,13 +167,16 @@ describe("picking and snapping projected geometry", () => {
     expect(dragTargets({ kind: "arc", id: "@edge:f2:end:r", u: 1, v: 0 }, view)).toEqual([]);
   });
 
-  it("highlights a projected arc under the pointer only for the drawing tools, not for selecting, dimensioning or constraining; an arc of the sketch for all", () => {
+  it("highlights a projected arc under the pointer for the drawing tools, and with the view for dimensioning and constraining, never for selecting; an arc of the sketch for all", () => {
     const arc = { kind: "arc", id: "@edge:f2:end:r", u: 1, v: 0 } as const;
     // Every drawing tool of the registry (the three first ones and every tool a package adds), not a fixed list.
     const drawing = drawTools.filter((m) => m.draws).map((m) => m.id);
     for (const tool of ["line", "rectangle", "circle"] as const) expect(drawing).toContain(tool);
     for (const tool of drawing) expect(hoverHit(arc, tool), `${tool}`).toBe(arc);
     for (const tool of ["select", "dimension", "coincident", "parallel", "fix"] as const) expect(hoverHit(arc, tool), `${tool}`).toBeNull();
+    // With the view, the tools that pick references show the projected arc (the engine takes it as a fixed arc); selecting still does not.
+    for (const tool of ["dimension", "coincident", "parallel", "fix"] as const) expect(hoverHit(arc, tool, faceView()), `${tool}`).toBe(arc);
+    expect(hoverHit(arc, "select", faceView())).toBeNull();
     const own = { kind: "arc", id: "r3", u: 1, v: 0 } as const;
     for (const tool of [...drawing, "select", "dimension", "coincident", "parallel", "fix"] as const) expect(hoverHit(own, tool), `${tool}`).toBe(own);
     // Everything else is highlighted as before, whatever the tool.
@@ -186,14 +189,14 @@ describe("picking and snapping projected geometry", () => {
 describe("projected geometry as references", () => {
   const view = faceView();
 
-  it("names projected points, lines and circles; an arc is no reference", () => {
+  it("names projected points, lines, circles and arcs (a projected arc is a fixed arc of the solver)", () => {
     expect(refOfId("@vertex:f2:end:a")).toEqual({ id: "@vertex:f2:end:a", kind: "point" });
     expect(refOfId("@center:f2:end:h")).toEqual({ id: "@center:f2:end:h", kind: "point" });
     expect(refOfId("@edge:f2:end:ab", view)).toEqual({ id: "@edge:f2:end:ab", kind: "line" });
     expect(refOfId("@edge:f2:end:h", view)).toEqual({ id: "@edge:f2:end:h", kind: "circle" });
-    expect(refOfId("@edge:f2:end:r", view)).toBeNull();
+    expect(refOfId("@edge:f2:end:r", view)).toEqual({ id: "@edge:f2:end:r", kind: "arc" });
     expect(refOfId("@edge:f2:end:ab")).toBeNull();
-    expect(refOfHit({ kind: "arc", id: "@edge:f2:end:r", u: 0, v: 0 })).toBeNull();
+    expect(refOfHit({ kind: "arc", id: "@edge:f2:end:r", u: 0, v: 0 })).toEqual({ id: "@edge:f2:end:r", kind: "arc" });
   });
 
   it("ties own geometry to projected geometry, but makes no constraint of fixed geometry alone", () => {

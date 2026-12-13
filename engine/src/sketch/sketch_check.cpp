@@ -490,7 +490,9 @@ ResidualReport checkConstraints(const Sketch& s) {
         worst = std::max(worst, relationResidual(s, e));
     }
     for (const auto& [id, r] : relations) record(id, r);
+    // Fixed curves (projected) are constants the solver never touches: their shape is no equation of the sketch.
     for (const Arc& a : s.arcs) {
+        if (a.fixed) continue;
         const Constraint ctx{"arc " + a.id, ConstraintType::Radius, {a.id}, 0.0, true};
         const Vec center = pointAt(s, a.center, ctx);
         const double r = std::max(std::abs(length(pointAt(s, a.start, ctx) - center) - a.radius),
@@ -500,12 +502,14 @@ ResidualReport checkConstraints(const Sketch& s) {
     // The internal equations of the curves: the minor axis end at right angles to the major axis (counter-clockwise), the fit
     // points on their spline at their knots, the natural ends of a fit point spline, the advance of a text.
     for (const Ellipse& e : s.ellipses) {
+        if (e.fixed) continue;
         const Constraint ctx{"ellipse " + e.id, ConstraintType::MinorRadius, {e.id}, 0.0, true};
         const EllipseShape shape = ellipseShape(s, e);
         const Vec minor = pointAt(s, e.minorEnd, ctx) - vec(shape.center);
         record("ellipse " + e.id, length(Vec{minor.x + shape.b * shape.major.y, minor.y - shape.b * shape.major.x}));
     }
     for (const EllipseArc& e : s.ellipseArcs) {
+        if (e.fixed) continue;
         const Constraint ctx{"ellipse arc " + e.id, ConstraintType::MinorRadius, {e.id}, 0.0, true};
         const EllipseShape shape = ellipseShape(s, e);
         const Vec minor = pointAt(s, e.minorEnd, ctx) - vec(shape.center);

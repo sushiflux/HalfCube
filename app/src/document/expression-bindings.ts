@@ -371,21 +371,120 @@ export function sketchScopeProvider(getDoc: () => HalfCubeDocument, sketchId: st
 // Who uses what
 
 /**
+ * Where a value that uses another one sits, as the interface needs it to show the place and to go there: the formula of another parameter, a driving
+ * dimension of a sketch (the sketch step and the constraint), or a formula field of a step (the step; a quantity of a sketch pattern is a field of its
+ * sketch step).
+ */
+export type UsePlace =
+  | { readonly kind: "parameter"; readonly id: string }
+  | { readonly kind: "dimension"; readonly sketch: string; readonly constraint: string }
+  | { readonly kind: "field"; readonly step: string };
+
+/** A value of the graph as the panel "Wird benutzt von" sees it. */
+export interface ValueUse {
+  /** The id of the value in the graph (parameterSlotId, dimensionSlotId ...). */
+  readonly slot: string;
+  readonly where: BindingWhere;
+  readonly place: UsePlace;
+  /** What formulas call it (the name of a parameter, d3 for a numbered driving dimension); none for a field of a step. */
+  readonly name?: string;
+  readonly kind: ValueKind;
+  readonly value: number;
+  /** The formula text; absent for a value that is a plain number. */
+  readonly expression?: string;
+}
+
+/** Values that use a value through another value's formula: the uses of `via`, which itself uses the value (directly or through an earlier group). */
+export interface UsageGroup {
+  readonly via: ValueUse;
+  readonly uses: readonly ValueUse[];
+}
+
+export interface ValueUsage {
+  /** The values whose own formulas name the value: the set that keeps it from being removed. Dimensions first, then fields, then parameters. */
+  readonly direct: readonly ValueUse[];
+  /** The values that use it only through a value of `direct` (or of an earlier group); each value stands in one group only and never also in `direct`. */
+  readonly indirect: readonly UsageGroup[];
+}
+
+/** The order a list of uses is shown in: the dimensions, then the fields of steps, then the formulas of other parameters; the order of the document within each. */
+const USE_RANK: Readonly<Record<UsePlace["kind"], number>> = { dimension: 0, field: 1, parameter: 2 };
+
+function placeOf(target: Target): UsePlace {
+  if (target.t === "parameter") return { kind: "parameter", id: target.id };
+  if (target.t === "dimension") return { kind: "dimension", sketch: target.feature, constraint: target.id };
+  return { kind: "field", step: target.feature };
+}
+
+export interface UsageIndex {
+  /** The value with this id as the panel shows it, or undefined (a plain field of a step has no value in the graph). */
+  valueOf(slot: string): ValueUse | undefined;
+  /** The values whose own formulas name this value: what keeps it from being removed. */
+  direct(slot: string): readonly ValueUse[];
+  /** The values this value's own formula names (what it uses). */
+  references(slot: string): readonly ValueUse[];
+  /** Everything that uses this value: directly, and through other values. */
+  usage(slot: string): ValueUsage;
+}
+
+/** The graph of the document read for "who uses what"; built once per document, asked for any number of values. */
+export function buildUsageIndex(doc: HalfCubeDocument): UsageIndex {
+  const slots = collectSlots(doc);
+  const graph = hasFormula(slots) ? buildExpressionGraph(slots.map(inputOf)) : null;
+  const byId = new Map<string, ValueUse>(
+    slots.map((s) => [
+      s.id,
+      {
+        slot: s.id,
+        where: s.where,
+        place: placeOf(s.target),
+        ...(s.name !== undefined ? { name: s.name } : {}),
+        kind: s.kind,
+        value: s.value,
+        ...(s.expression !== undefined ? { expression: s.expression } : {}),
+      },
+    ]),
+  );
+  const pick = (ids: readonly string[] | undefined): ValueUse[] => (ids ?? []).flatMap((id) => byId.get(id) ?? []);
+  // Array.prototype.sort is stable: the order of the document stays within a kind.
+  const direct = (slot: string): ValueUse[] => pick(graph?.nodes.get(slot)?.dependents).sort((a, b) => USE_RANK[a.place.kind] - USE_RANK[b.place.kind]);
+  return {
+    valueOf: (slot) => byId.get(slot),
+    direct,
+    references: (slot) => pick(graph?.nodes.get(slot)?.dependencies),
+    usage: (slot) => {
+      const first = direct(slot);
+      const shown = new Set<string>([slot, ...first.map((u) => u.slot)]);
+      const groups: UsageGroup[] = [];
+      // Breadth first from the direct uses: each value that has users of its own opens a group, the users not shown yet are its list.
+      const queue = [...first];
+      const visited = new Set<string>();
+      for (let via = queue.shift(); via !== undefined; via = queue.shift()) {
+        if (visited.has(via.slot)) continue;
+        visited.add(via.slot);
+        const uses = direct(via.slot).filter((u) => !shown.has(u.slot));
+        if (uses.length === 0) continue;
+        for (const u of uses) shown.add(u.slot);
+        groups.push({ via, uses });
+        queue.push(...uses);
+      }
+      return { direct: first, indirect: groups };
+    },
+  };
+}
+
+/**
  * Whether the given values may go away (a parameter is removed, a dimension is deleted or stops driving): null, or the refusal naming the
- * first one that formulas of other values still use. Values that go away together may use each other.
+ * first one that formulas of other values still use. Values that go away together may use each other. The users are the `direct` uses of
+ * buildUsageIndex, so the refusal and the panel "Wird benutzt von" of the parameter dialog always name the same values in the same order.
  */
 export function removalRefusal(doc: HalfCubeDocument, slotIds: readonly string[]): BindingRefusal | null {
-  const slots = collectSlots(doc);
-  if (!hasFormula(slots)) return null;
-  const graph = buildExpressionGraph(slots.map(inputOf));
-  const where = new Map(slots.map((s) => [s.id, s.where] as const));
+  const index = buildUsageIndex(doc);
   const going = new Set(slotIds);
   for (const id of slotIds) {
-    const users = (graph.nodes.get(id)?.dependents ?? []).filter((user) => !going.has(user));
-    const what = where.get(id);
-    if (users.length > 0 && what) {
-      return { kind: "inUse", what, users: users.flatMap((u) => (where.get(u) ? [where.get(u) as BindingWhere] : [])) };
-    }
+    const users = index.direct(id).filter((user) => !going.has(user.slot));
+    const what = index.valueOf(id)?.where;
+    if (users.length > 0 && what) return { kind: "inUse", what, users: users.map((u) => u.where) };
   }
   return null;
 }

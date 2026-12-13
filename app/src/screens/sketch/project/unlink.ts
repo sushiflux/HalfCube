@@ -9,19 +9,22 @@ export function unlinkableIds(view: SketchView, ids: readonly string[]): string[
   return ids.filter((id) => projectionOf(view.projected, id) !== null);
 }
 
-/** Unlinks the sources of the selected projected elements; refused (unlinkNotLinked) when none of them came from a projection. */
-export async function unlinkSelection(editor: SketchEditor, ids: readonly string[]): Promise<EditOutcome> {
-  const unlink = editor.unlinkProjected?.bind(editor);
-  // One id per source: the elements of one source are unlinked together.
-  const view = editor.getView();
+/** One selected id per projection source (the elements of one source are handled together), in selection order. */
+export function onePerSource(view: SketchView, ids: readonly string[]): string[] {
   const seen = new Set<string>();
-  const targets = unlinkableIds(view, ids).filter((id) => {
+  return unlinkableIds(view, ids).filter((id) => {
     const at = projectionOf(view.projected, id)!;
     const key = `${at.projection}/${at.source}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
+}
+
+/** Unlinks the sources of the selected projected elements; refused (unlinkNotLinked) when none of them came from a projection. */
+export async function unlinkSelection(editor: SketchEditor, ids: readonly string[]): Promise<EditOutcome> {
+  const unlink = editor.unlinkProjected?.bind(editor);
+  const targets = onePerSource(editor.getView(), ids);
   if (!unlink || targets.length === 0) {
     return { ok: false, reason: "invalid", message: "Nothing selected came from a projection of the sketch.", code: "unlinkNotLinked" };
   }

@@ -3,6 +3,9 @@
 import type { DimensionKind } from "../../document/types.ts";
 import type { SketchView } from "../../model/editors.ts";
 import type { SketchFullColour } from "../../theme/sketch-colour-default.ts";
+import type { CornerSnap } from "./corners.ts";
+
+export type { CornerSnap };
 
 /** How determined regions are highlighted: a narrow band on the inner side of the contour, or a 25 % fill. */
 export type SketchHighlight = "band" | "fill";
@@ -13,6 +16,14 @@ export interface SketchLayerOptions {
   colour: SketchFullColour;
   showConstraints: boolean;
   showDimensions: boolean;
+  /**
+   * The other display checkboxes of the palette (display.ts says what each leaves out; hidden geometry is neither drawn, hovered, picked nor
+   * snapped to). A missing member means shown.
+   */
+  showProfile?: boolean;
+  showPoints?: boolean;
+  showHelpers?: boolean;
+  showProjected?: boolean;
   /** Draw the measuring graphics of the values of a shape being drawn (the look "Maßlinie"). Default true; the look "Etikett" leaves them out. */
   liveDimensions?: boolean;
 }
@@ -83,6 +94,10 @@ export interface SketchPreview {            // tool rubber band, sketch coordina
   guides?: { a: [number, number]; b: [number, number] }[];   // dashed alignment guides
   /** The snap points of the curve under the pointer: quiet dots, the one a click would take larger. */
   marks?: { at: [number, number]; active: boolean }[];
+  /** Thin dashed extension hints (the imagined sharp corner of a rounded corner: from the ends of the rounding to the corner); own look, see the layer. */
+  extensions?: { a: [number, number]; b: [number, number] }[];
+  /** The guides of a dimension that is dragged: thin dashed lines through what its number rests on (the row of a neighbour, its number); a look of their own, see the layer. */
+  dimensionGuides?: { a: [number, number]; b: [number, number] }[];
   /** The dimension being placed: drawn with the graphics of a real dimension (extension lines, dimension line, arrowheads, angle arc). */
   dimension?: { kind: DimensionKind; refs: string[]; reverse?: boolean[]; label: [number, number] };
   /** The values of the shape being drawn, each with its measuring graphics; the layer reports where their texts go (liveAnchors). */
@@ -102,8 +117,18 @@ export interface SketchLayer {
   /** The id of the element under the pointer (what setHover got), null when none; the overlay emphasises that element's symbols. Subscribers are told when it changes. */
   hoveredId?(): string | null;
   pick(x: number, y: number, tolerancePx?: number): SketchHit | null;   // priority: point > dimension > line/circle/arc > region > origin/axis
+  /**
+   * The ids of the curves, points and regions the display checkboxes of the palette leave out now (see display.ts); they are neither drawn nor picked.
+   * Optional so test fakes need not implement it.
+   */
+  hiddenIds?(): ReadonlySet<string>;
   /** The automatic snap points (25, 50, 75 % of a line, arc or elliptical arc, the quarter points of a circle, the axis ends of an ellipse) of the curve near the pixel; null when no curve is near. */
   snapFractions(x: number, y: number): FractionSnap | null;
+  /**
+   * The imagined sharp corner of a rounded corner near the pixel (see corners.ts); null when none is near or an existing point wins. Optional so
+   * test fakes need not implement it.
+   */
+  snapCorner?(x: number, y: number): CornerSnap | null;
   toSketch(x: number, y: number): { u: number; v: number } | null;
   toScreen(u: number, v: number): { x: number; y: number };
   pxPerMm(): number;

@@ -109,11 +109,12 @@ describe("the chain", () => {
     expect(code(() => findChain({ ...geo, texts: [{ id: "t1" }] }, "t1", true))).toBe("modifyText");
     expect(code(() => findChain(geo, "l9", true))).toBe("no code");
     expect(code(() => findChain({ ...geo, patterns: [{ instances: [{ copies: ["l3"] }] }] }, "l1", true))).toBe("modifyPatternCopy");
+    // A projected arc is a source like a projected line or circle (the engine takes it as a fixed arc of the solver).
     const face: OffsetGeometry = {
       ...geo,
       projected: { points: [{ id: "@vertex:a", x: 0, y: 0 }, { id: "@vertex:b", x: 5, y: 0 }, { id: "@center:e", x: 2, y: 2 }], lines: [], circles: [], arcs: [{ id: "@edge:e", center: "@center:e", start: "@vertex:a", end: "@vertex:b", radius: 2 }] },
     };
-    expect(code(() => findChain(face, "@edge:e", true))).toBe("projectedArc");
+    expect(code(() => findChain(face, "@edge:e", true))).toBeUndefined();
   });
 });
 
@@ -270,6 +271,31 @@ describe("a circle", () => {
     const face: OffsetGeometry = { points: [], lines: [], circles: [], projected: { points: [{ id: "@center:e", x: 4, y: 6 }], lines: [], circles: [{ id: "@edge:e", center: "@center:e", radius: 5 }], arcs: [] } };
     const plan = planOffset(face, findChain(face, "@edge:e", true), 3, -1);
     expect(plan.copies[0]).toMatchObject({ kind: "circle", radius: 8, centre: { at: [4, 6] } });
+  });
+});
+
+describe("a projected arc", () => {
+  // The arc of radius 5 around (4, 6) from (9, 6) counter-clockwise to (4, 11): a quarter circle.
+  const face: OffsetGeometry = {
+    points: [],
+    lines: [],
+    circles: [],
+    projected: {
+      points: [{ id: "@center:e", x: 4, y: 6 }, { id: "@vertex:a", x: 9, y: 6 }, { id: "@vertex:b", x: 4, y: 11 }],
+      lines: [],
+      circles: [],
+      arcs: [{ id: "@edge:e", center: "@center:e", start: "@vertex:a", end: "@vertex:b", radius: 5 }],
+    },
+  };
+
+  it("is offset like a projected circle: the copy gets a centre of its own at the same place, the dimension holds the pair", () => {
+    const chain = findChain(face, "@edge:e", true);
+    expect(chain.links).toEqual([{ id: "@edge:e", kind: "arc", projected: true, construction: false, reversed: false }]);
+    const outside = planOffset(face, chain, 3, sideTowards(face, chain, [10, 12]));
+    expect(outside.linked).toBe(true);
+    expect(outside.copies[0]).toMatchObject({ kind: "arc", radius: 8, source: "@edge:e", centre: { at: [4, 6] } });
+    const inside = planOffset(face, chain, 3, sideTowards(face, chain, [5, 7]));
+    expect(inside.copies[0]).toMatchObject({ kind: "arc", radius: 2, centre: { at: [4, 6] } });
   });
 });
 

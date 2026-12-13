@@ -266,10 +266,11 @@ describe("copy", () => {
     expect(s.now().patterns).toHaveLength(2);
   });
 
-  it("refuses a pattern whose copy would not fit in the sketch, and a copy on its source", async () => {
+  it("copies a pattern with all its places (the copied values of the sketch leave room), and refuses a copy on its source", async () => {
     const s = await open();
     await s.editor.addShape("pattern", { kind: "rectangular", sources: ["c1"], count1: 201, spacing1: mm(1) });
-    expect(await s.modify("copy", { ids: [s.now().patterns![0]!.id], dx: 0, dy: 30 })).toMatchObject({ ok: false, code: expect.stringMatching(/^pattern(Values|NoRoom)$/) });
+    expect(await s.modify("copy", { ids: [s.now().patterns![0]!.id], dx: 0, dy: 30 })).toEqual({ ok: true });
+    expect(s.now().patterns).toHaveLength(2);
     expect(await s.modify("copy", { ids: RECT, dx: 0, dy: 0 })).toMatchObject({ ok: false, code: "copyNoMove" });
   });
 

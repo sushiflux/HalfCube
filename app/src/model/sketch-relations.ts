@@ -11,6 +11,7 @@
 import { curveElements, type CurveElement } from "../document/sketch-elements.ts";
 import { SKETCH_ORIGIN, type SketchData, type SketchPattern, type SketchSpline, type SketchText } from "../document/types.ts";
 import { Invalid, type ShapeDraft } from "./sketch-shape.ts";
+import { UnionFind } from "./union-find.ts";
 
 export type P = readonly [number, number];
 
@@ -194,30 +195,21 @@ export function ownMirrorImage(s: SketchData, curve: CurveElement, t: Transform 
 export function copyGroups(s: SketchData): string[][] {
   const curves = curveElements(s).map((c) => c.id);
   const known = new Set(curves);
-  const parent = new Map<string, string>();
-  const find = (id: string): string => {
-    let root = id;
-    while (parent.has(root) && parent.get(root) !== root) root = parent.get(root)!;
-    return root;
-  };
-  const join = (a: string, b: string): void => {
-    const [ra, rb] = [find(a), find(b)];
-    if (ra !== rb) parent.set(ra, rb);
-  };
+  const groups = new UnionFind();
   for (const c of s.constraints) {
-    if (c.kind === "symmetric" && c.refs.length === 3 && known.has(c.refs[0]!) && known.has(c.refs[1]!)) join(c.refs[0]!, c.refs[1]!);
+    if (c.kind === "symmetric" && c.refs.length === 3 && known.has(c.refs[0]!) && known.has(c.refs[1]!)) groups.union(c.refs[0]!, c.refs[1]!);
   }
   for (const p of s.patterns ?? []) {
     for (const instance of p.instances) {
       instance.copies.forEach((copy, k) => {
         const source = p.sources[k];
-        if (source !== undefined && known.has(source) && known.has(copy)) join(source, copy);
+        if (source !== undefined && known.has(source) && known.has(copy)) groups.union(source, copy);
       });
     }
   }
   const byRoot = new Map<string, string[]>();
   for (const id of curves) {
-    const root = find(id);
+    const root = groups.find(id);
     byRoot.set(root, [...(byRoot.get(root) ?? []), id]);
   }
   return [...byRoot.values()].filter((group) => group.length > 1);

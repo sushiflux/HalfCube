@@ -37,6 +37,9 @@ test("the page lists the commands with their keys, the preset with the trademark
   await expect(row(page, "body:extrude")).toHaveAttribute("data-key", "E");
   await expect(row(page, "body:extrude").getByTestId("keys-scope")).toHaveText("Everywhere");
   await expect(row(page, "sketch:line")).toHaveAttribute("data-key", "L");
+  // The sketch letters of the HalfCube preset (E147).
+  await expect(row(page, "sketch:arc3p")).toHaveAttribute("data-key", "A");
+  await expect(row(page, "sketch:project")).toHaveAttribute("data-key", "J");
   await expect(row(page, "select:filters")).toHaveAttribute("data-key", "Shift+F");
   await expect(row(page, "body:hole")).toHaveAttribute("data-key", "");
   await expect(page.getByTestId("keys-fixed-repeat")).toContainText("The Space bar always repeats the last action");
@@ -175,6 +178,26 @@ test("a new key starts its command in the 3D view and shows in the tooltip; the 
   await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
   await page.keyboard.press("j");
   await expect(page.getByTestId("measure-hint")).toBeVisible({ timeout: 15_000 });
+  expect(app.errors).toEqual([]);
+});
+
+test("a key recorded for a sketch tool starts it in an open sketch and shows in the tooltip", async ({ app }) => {
+  const page = await openKeys(app);
+  // Trim has T in the preset; give it Y: T becomes free, Y starts Trim.
+  await record(page, "sketch:trim", "y");
+  await expect(row(page, "sketch:trim")).toHaveAttribute("data-key", "Y");
+  await expect.poll(() => app.settings.read(OVERRIDES)).toBe('{"sketch:trim":"Y"}');
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("settings-dialog")).toHaveCount(0);
+  await page.getByTestId("tool-sketch").click();
+  await page.getByTestId("tree-row-plane:xy").click();
+  await expect(page.getByTestId("sketch-palette")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("tool-line")).toBeEnabled();
+  await expect(page.locator(".hc-tip", { has: page.getByTestId("tool-trim") })).toHaveAttribute("data-tip", "Trim (Y)");
+  await page.keyboard.press("t");
+  await expect(page.getByTestId("tool-trim")).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("y");
+  await expect(page.getByTestId("tool-trim")).toHaveAttribute("aria-pressed", "true");
   expect(app.errors).toEqual([]);
 });
 

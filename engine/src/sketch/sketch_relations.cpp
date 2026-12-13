@@ -702,6 +702,277 @@ std::optional<PatternValuesOverrun> patternValuesOverrun(const Sketch& s) {
     return o;
 }
 
+// ------------------------------------------------------------------------------------------------ copies placed after the solve
+
+namespace {
+
+// Elements by id (Sketch's lookups walk the lists; a sketch with hundreds of copies needs them by the thousand).
+template <typename T>
+std::map<std::string, T*> byId(std::vector<T>& list) {
+    std::map<std::string, T*> m;
+    for (T& e : list) m.emplace(e.id, &e);
+    return m;
+}
+
+template <typename T>
+T* lookup(const std::map<std::string, T*>& m, const std::string& id) {
+    const auto it = m.find(id);
+    return it == m.end() ? nullptr : it->second;
+}
+
+struct ElementIndex {
+    explicit ElementIndex(const Sketch& sketch) {
+        Sketch& s = const_cast<Sketch&>(sketch);  // only read through the const accessors below
+        points = byId(s.points);
+        lines = byId(s.lines);
+        circles = byId(s.circles);
+        arcs = byId(s.arcs);
+        ellipses = byId(s.ellipses);
+        ellipseArcs = byId(s.ellipseArcs);
+        splines = byId(s.splines);
+        conics = byId(s.conics);
+        texts = byId(s.texts);
+    }
+    const Point* point(const std::string& id) const { return lookup(points, id); }
+    const Line* line(const std::string& id) const { return lookup(lines, id); }
+    const Circle* circle(const std::string& id) const { return lookup(circles, id); }
+    const Arc* arc(const std::string& id) const { return lookup(arcs, id); }
+    const Ellipse* ellipse(const std::string& id) const { return lookup(ellipses, id); }
+    const EllipseArc* ellipseArc(const std::string& id) const { return lookup(ellipseArcs, id); }
+    const Spline* spline(const std::string& id) const { return lookup(splines, id); }
+    const Conic* conic(const std::string& id) const { return lookup(conics, id); }
+    const Text* text(const std::string& id) const { return lookup(texts, id); }
+
+    std::map<std::string, Point*> points;
+    std::map<std::string, Line*> lines;
+    std::map<std::string, Circle*> circles;
+    std::map<std::string, Arc*> arcs;
+    std::map<std::string, Ellipse*> ellipses;
+    std::map<std::string, EllipseArc*> ellipseArcs;
+    std::map<std::string, Spline*> splines;
+    std::map<std::string, Conic*> conics;
+    std::map<std::string, Text*> texts;
+};
+
+// Collects the pairs of one place; false when a copy is not built like its source or a copy point would follow two source points.
+class PairCollector {
+public:
+    explicit PairCollector(const ElementIndex& s) : s_(s) {}
+
+    bool element(const std::string& a, const std::string& b) {
+        if (s_.point(a)) return s_.point(b) && point(a, b);
+        if (const Line* la = s_.line(a)) {
+            const Line* lb = s_.line(b);
+            return lb && point(la->p1, lb->p1) && point(la->p2, lb->p2);
+        }
+        if (const Circle* ca = s_.circle(a)) {
+            const Circle* cb = s_.circle(b);
+            if (!cb || !point(ca->center, cb->center)) return false;
+            out.rounds.emplace_back(a, b);
+            return true;
+        }
+        if (const Arc* aa = s_.arc(a)) {
+            const Arc* ab = s_.arc(b);
+            if (!ab || !point(aa->start, ab->start) || !point(aa->end, ab->end) || !point(aa->center, ab->center)) return false;
+            out.rounds.emplace_back(a, b);
+            out.curves.emplace_back(a, b);
+            return true;
+        }
+        if (const Ellipse* ea = s_.ellipse(a)) {
+            const Ellipse* eb = s_.ellipse(b);
+            if (!eb || !point(ea->center, eb->center) || !point(ea->majorEnd, eb->majorEnd) || !point(ea->minorEnd, eb->minorEnd)) return false;
+            out.curves.emplace_back(a, b);
+            return true;
+        }
+        if (const EllipseArc* xa = s_.ellipseArc(a)) {
+            const EllipseArc* xb = s_.ellipseArc(b);
+            if (!xb || !point(xa->center, xb->center) || !point(xa->majorEnd, xb->majorEnd) || !point(xa->minorEnd, xb->minorEnd) ||
+                !point(xa->start, xb->start) || !point(xa->end, xb->end))
+                return false;
+            out.curves.emplace_back(a, b);
+            return true;
+        }
+        if (const Spline* sa = s_.spline(a)) {
+            const Spline* sb = s_.spline(b);
+            if (!sb || sa->degree != sb->degree || sa->poles.size() != sb->poles.size() || sa->mults != sb->mults || sa->periodic != sb->periodic ||
+                sa->fit.size() != sb->fit.size() || sa->freeStart != sb->freeStart || sa->freeEnd != sb->freeEnd || sa->knots.size() != sb->knots.size())
+                return false;
+            for (std::size_t i = 0; i < sa->knots.size(); ++i)
+                if (!sameValue(sa->knots[i], sb->knots[i])) return false;
+            for (std::size_t i = 0; i < sa->poles.size(); ++i)
+                if (!point(sa->poles[i], sb->poles[i])) return false;
+            for (std::size_t i = 0; i < sa->fit.size(); ++i)
+                if (sa->fit[i].knot != sb->fit[i].knot || !point(sa->fit[i].point, sb->fit[i].point)) return false;
+            return true;
+        }
+        if (const Conic* ka = s_.conic(a)) {
+            const Conic* kb = s_.conic(b);
+            return kb && sameValue(ka->rho, kb->rho) && point(ka->start, kb->start) && point(ka->apex, kb->apex) && point(ka->end, kb->end);
+        }
+        if (const Text* ta = s_.text(a)) {
+            const Text* tb = s_.text(b);
+            return tb && sameValue(ta->advance, tb->advance) && point(ta->anchor, tb->anchor) && point(ta->direction, tb->direction);
+        }
+        return false;
+    }
+
+    CopyPairs out;
+
+private:
+    // A copy point follows exactly one source point; a point that is its own image (or a reserved one) is no copy point of its own.
+    bool point(const std::string& a, const std::string& b) {
+        if (a == b || isReserved(a) || isReserved(b) || !s_.point(a) || !s_.point(b)) return false;
+        const auto [it, added] = sourceOf_.emplace(b, a);
+        if (!added) return it->second == a;
+        out.points.emplace_back(a, b);
+        return true;
+    }
+
+    const ElementIndex& s_;
+    std::map<std::string, std::string> sourceOf_;
+};
+
+std::optional<CopyPairs> pairsOf(const ElementIndex& index, const Pattern& pattern, const PatternInstance& instance) {
+    if (instance.suppressed || instance.copies.size() != pattern.sources.size()) return std::nullopt;
+    PairCollector collect(index);
+    for (std::size_t k = 0; k < pattern.sources.size(); ++k)
+        if (!collect.element(pattern.sources[k], instance.copies[k])) return std::nullopt;
+    return std::move(collect.out);
+}
+
+} // namespace
+
+std::optional<CopyPairs> copyPairs(const Sketch& s, const Pattern& pattern, const PatternInstance& instance) {
+    return pairsOf(ElementIndex(s), pattern, instance);
+}
+
+std::optional<DetachedCopies> detachCopies(const Sketch& s, const std::set<std::string>& pinned) {
+    if (s.patterns.empty()) return std::nullopt;
+    // Everything that holds an element or point from outside its own place: constraints and dimensions (any), sources and centres of
+    // patterns, the caller's pins; and an element that is the copy in more than one place.
+    std::set<std::string> held(pinned.begin(), pinned.end());
+    for (const Constraint& c : s.constraints) held.insert(c.refs.begin(), c.refs.end());
+    std::map<std::string, int> copyCount;
+    for (const Pattern& p : s.patterns) {
+        held.insert(p.sources.begin(), p.sources.end());
+        // The points of a source are held too: a copy point that is also a source point is no point of its own.
+        for (const std::string& id : p.sources)
+            for (std::string& pt : pointsUsed(s, id)) held.insert(std::move(pt));
+        if (p.kind == PatternKind::Circular) held.insert(p.center);
+        for (const PatternInstance& inst : p.instances)
+            for (const std::string& id : inst.copies) ++copyCount[id];
+    }
+    for (const auto& [id, n] : copyCount)
+        if (n > 1) held.insert(id);
+    // The elements that use each point.
+    std::map<std::string, std::vector<const std::string*>> users;
+    const auto use = [&](const std::string& element, std::initializer_list<const std::string*> pts) {
+        for (const std::string* pt : pts) users[*pt].push_back(&element);
+    };
+    for (const Line& l : s.lines) use(l.id, {&l.p1, &l.p2});
+    for (const Circle& c : s.circles) use(c.id, {&c.center});
+    for (const Arc& a : s.arcs) use(a.id, {&a.center, &a.start, &a.end});
+    for (const Ellipse& e : s.ellipses) use(e.id, {&e.center, &e.majorEnd, &e.minorEnd});
+    for (const EllipseArc& e : s.ellipseArcs) use(e.id, {&e.center, &e.majorEnd, &e.minorEnd, &e.start, &e.end});
+    for (const Spline& sp : s.splines) {
+        for (const std::string& pt : sp.poles) users[pt].push_back(&sp.id);
+        for (const SplineFit& f : sp.fit) users[f.point].push_back(&sp.id);
+    }
+    for (const Conic& k : s.conics) use(k.id, {&k.start, &k.apex, &k.end});
+    for (const Text& t : s.texts) use(t.id, {&t.anchor, &t.direction});
+
+    const ElementIndex index(s);
+    DetachedCopies d;
+    std::set<std::string> removed;  // copy elements and copy points of the detached places
+    for (std::size_t pi = 0; pi < s.patterns.size(); ++pi) {
+        const Pattern& p = s.patterns[pi];
+        for (std::size_t ii = 0; ii < p.instances.size(); ++ii) {
+            const PatternInstance& inst = p.instances[ii];
+            if (inst.suppressed) continue;
+            std::optional<CopyPairs> pairs = pairsOf(index, p, inst);
+            if (!pairs) continue;
+            const std::set<std::string> own(inst.copies.begin(), inst.copies.end());
+            const auto fixedElement = [&](const std::string& id) {
+                if (const Point* q = index.point(id)) return q->fixed;
+                if (const Line* l = index.line(id)) return l->fixed;
+                if (const Circle* c = index.circle(id)) return c->fixed;
+                if (const Arc* a = index.arc(id)) return a->fixed;
+                if (const Ellipse* e = index.ellipse(id)) return e->fixed;
+                if (const EllipseArc* e = index.ellipseArc(id)) return e->fixed;
+                if (const Spline* sp = index.spline(id)) return sp->fixed;
+                return false;
+            };
+            bool free = std::none_of(inst.copies.begin(), inst.copies.end(), [&](const std::string& id) { return held.count(id) > 0 || fixedElement(id); });
+            for (std::size_t k = 0; free && k < pairs->points.size(); ++k) {
+                const std::string& b = pairs->points[k].second;
+                if (held.count(b) || index.point(b)->fixed) free = false;
+                else if (const auto it = users.find(b); it != users.end())
+                    free = std::all_of(it->second.begin(), it->second.end(), [&](const std::string* e) { return own.count(*e) > 0; });
+            }
+            if (!free) continue;
+            removed.insert(inst.copies.begin(), inst.copies.end());
+            for (const auto& pr : pairs->points) removed.insert(pr.second);
+            d.places.push_back({pi, ii, std::move(*pairs)});
+        }
+    }
+    if (d.places.empty()) return std::nullopt;
+
+    // The reduced sketch: the same lists without what the detached places own, their instances suppressed.
+    Sketch& r = d.reduced;
+    r = s;
+    const auto drop = [&removed](auto& list) {
+        list.erase(std::remove_if(list.begin(), list.end(), [&removed](const auto& e) { return removed.count(e.id) > 0; }), list.end());
+    };
+    drop(r.points);
+    drop(r.lines);
+    drop(r.circles);
+    drop(r.arcs);
+    drop(r.ellipses);
+    drop(r.ellipseArcs);
+    drop(r.splines);
+    drop(r.conics);
+    drop(r.texts);
+    for (const DetachedPlace& place : d.places) {
+        PatternInstance& inst = r.patterns[place.pattern].instances[place.instance];
+        inst.suppressed = true;
+        inst.copies.clear();
+    }
+    return d;
+}
+
+void placeCopies(const DetachedCopies& d, Sketch& g) {
+    const std::map<std::string, Point*> points = byId(g.points);
+    const std::map<std::string, Circle*> circles = byId(g.circles);
+    const std::map<std::string, Arc*> arcs = byId(g.arcs);
+    for (const DetachedPlace& place : d.places) {
+        const Pattern& p = g.patterns[place.pattern];
+        const PatternMotion motion = patternMotion(p, p.instances[place.instance]);
+        double cx = 0.0, cy = 0.0;
+        if (p.kind == PatternKind::Circular && p.center != kOrigin) {
+            const Point* c = points.at(p.center);
+            cx = c->x;
+            cy = c->y;
+        }
+        const double cs = std::cos(motion.angle), sn = std::sin(motion.angle);
+        for (const auto& [a, b] : place.pairs.points) {
+            const Point* from = points.at(a);
+            Point* to = points.at(b);
+            if (p.kind == PatternKind::Rectangular) {
+                to->x = from->x + motion.dx;
+                to->y = from->y + motion.dy;
+            } else {
+                const double dx = from->x - cx, dy = from->y - cy;
+                to->x = cx + cs * dx - sn * dy;
+                to->y = cy + sn * dx + cs * dy;
+            }
+        }
+        for (const auto& [a, b] : place.pairs.rounds) {
+            if (const Circle* from = lookup(circles, a)) circles.at(b)->radius = from->radius;
+            else if (const Arc* fromArc = lookup(arcs, a)) arcs.at(b)->radius = fromArc->radius;
+        }
+    }
+}
+
 // ------------------------------------------------------------------------------------------------ offset dimensions
 
 const char* nameOf(OffsetRowKind k) {

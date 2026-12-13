@@ -179,6 +179,7 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-SHELL-INVALID": { surface: "notice", where: "shell dialog" },
   "HC-SKETCH-ENGINE": { surface: "notice", where: "sketch tool rejection" },
   "HC-SKETCH-INVALID": { surface: "notice", where: "sketch tool rejection" },
+  "HC-SKETCH-SOLVER-GROUP": { surface: "notice", where: "sketch tool rejection" },
   "HC-SWEEP-ENGINE": { surface: "notice", where: "sweep dialog" },
   "HC-SWEEP-INVALID": { surface: "notice", where: "sweep dialog" },
   "HC-THICKEN-ENGINE": { surface: "notice", where: "thicken dialog" },

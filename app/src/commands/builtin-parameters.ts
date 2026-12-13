@@ -14,11 +14,14 @@ import { boolean, object, quantityInput, quantityText, string } from "./params.t
 export const OPEN_PARAMETERS_EVENT = `${branding.slug}:open-parameters`;
 
 /** What travels with the event: the window sets handled when it opened the dialog, or refused when it cannot (and says why). */
-export type OpenParametersRequest = DialogRequest;
+export interface OpenParametersRequest extends DialogRequest {
+  /** The key of the row to choose when the dialog opens (the way back from a jump to a dimension or a field, ParametersBack.tsx). */
+  select?: string;
+}
 
 /** Asks the main window to open the parameter dialog. ok: false says why none opened (no window listens, or a dialog or a function holds the preview). */
-export function requestParametersDialog(): DialogAnswer {
-  return askForDialog<OpenParametersRequest>(OPEN_PARAMETERS_EVENT, { handled: false });
+export function requestParametersDialog(select?: string): DialogAnswer {
+  return askForDialog<OpenParametersRequest>(OPEN_PARAMETERS_EVENT, { handled: false, ...(select !== undefined ? { select } : {}) });
 }
 
 const needsParameters = (ctx: AvailabilityContext): true | Unavailable =>

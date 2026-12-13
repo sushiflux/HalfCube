@@ -65,6 +65,9 @@ const actions = {
   onCreateNew: noop,
   onCancelNew: noop,
   onFocusNew: noop,
+  onAuto: noop,
+  onImport: noop,
+  onExport: noop,
 };
 const note = stripMessage({ focusedProblem: null, notice: null, otherProblem: null, info: null, note: "Hinweis" });
 
@@ -87,6 +90,11 @@ function view(over: Record<string, unknown> = {}, rows: ParameterRows = buildRow
     decimalComma: true,
     sketchOpen: false,
     lengthUnit: "mm",
+    auto: true,
+    pending: {},
+    previews: {},
+    importOff: null,
+    exportOff: null,
     actions,
     ...over,
   };
@@ -207,11 +215,6 @@ describe("the chosen row and the actions", () => {
     const adding = { name: "", expression: "", kind: null };
     expect(off(view({ adding, addCheck: checkNew(document(), "", "", "length") }), "param-add")).toBe(true);
   });
-
-  it("has no CSV import or export and no automatic calculation (roadmap 2.4)", () => {
-    const html = view();
-    for (const word of ["CSV", "Importieren", "Exportieren", "Automatische Berechnung", "Berechnen"]) expect(html).not.toContain(word);
-  });
 });
 
 describe("a field that is wrong", () => {
@@ -305,5 +308,40 @@ describe("the new parameter", () => {
     expect(order).toEqual([...rows.all.slice(0, 2).map((r) => `param-row-${r.id}`), "param-new", ...rows.model.map((r) => `param-row-${r.id}`)]);
     const alone = view({ adding, addCheck: checkNew(document(), "", "", "length"), filter: "user", query: "Zylinder" }, rows);
     expect(alone).toContain('data-testid="param-new"');
+  });
+});
+
+describe("the CSV buttons and the automatic calculation", () => {
+  it("has the import and export buttons after the three actions, then the checkbox \"Automatische Berechnung\", checked by default", () => {
+    const html = view();
+    const order = Array.from(html.matchAll(/data-testid="(param-add|param-copy|param-delete|param-import|param-export|param-auto)"/g), (m) => m[1]);
+    expect(order).toEqual(["param-add", "param-copy", "param-delete", "param-import", "param-export", "param-auto"]);
+    expect(tag(html, "param-import")).toContain('aria-label="Parameter importieren (CSV)"');
+    expect(tag(html, "param-export")).toContain('aria-label="Parameter exportieren (CSV)"');
+    expect(html).toContain("Automatische Berechnung");
+    expect(html).toMatch(/<input[^>]*data-testid="param-auto"[^>]*checked=""/);
+  });
+
+  it("does not check the box when the calculation is off", () => {
+    expect(view({ auto: false })).not.toMatch(/<input[^>]*data-testid="param-auto"[^>]*checked=""/);
+  });
+
+  it("says why a button cannot act in its label and marks it aria-disabled", () => {
+    const html = view({ importOff: "Zum Importieren zuerst berechnen.", exportOff: "Noch kein Benutzerparameter." });
+    expect(tag(html, "param-import")).toContain('aria-label="Zum Importieren zuerst berechnen."');
+    expect(tag(html, "param-import")).toContain('aria-disabled="true"');
+    expect(tag(html, "param-export")).toContain('aria-disabled="true"');
+  });
+
+  it("shows a queued expression in its field, framed, and the value as the old one struck out and the one the queue gives", () => {
+    const rows = buildRows(document(), { decimalComma: true, sketchOpen: false });
+    const user = rows.all.find((r) => r.kind === "user")!;
+    const html = view({ auto: false, pending: { [user.key]: "55 mm" }, previews: { [user.key]: { from: user.value, to: "55" } } }, rows);
+    const input = tag(html, `param-expression-${user.id}`);
+    expect(input).toContain('value="55 mm"');
+    expect(input).toContain('data-queued="true"');
+    expect(html).toMatch(new RegExp(`data-testid="param-preview-${user.id}"[^>]*><s[^>]*>${user.value}</s>`));
+    expect(html).toContain("<b");
+    expect(html).toContain("Vorgemerkt, noch nicht berechnet");
   });
 });

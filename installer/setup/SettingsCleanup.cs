@@ -18,24 +18,31 @@ internal sealed record SettingsRemoval(int RemovedCount, IReadOnlyList<string> N
 /// that is a symbolic link or junction is not touched and is reported.
 /// <para>
 /// Removed: the settings file with its write-ahead log, shared-memory index and the copies of damaged files
-/// (<c>settings.damaged-*</c>), and the setup's first-start file <c>setup-choices.json</c>. The <c>recovery</c> folder holds autosaved
-/// copies of unsaved work: it is left completely alone while it contains an entry (a record or its container); only when it holds no
-/// entry are its housekeeping files (instance markers, interrupted temporary writes) and the then empty folders removed.
+/// (<c>settings.damaged-*</c>), the setup's first-start file <c>setup-choices.json</c>, the file in which "3D drucken" remembers the
+/// slicers it found and the one the user chose (<c>print-slicer.json</c>), and the plain files of that feature's cache folder
+/// <c>print-cache</c> (the 3MF files handed to the slicer; the program itself deletes every plain file there when the cache is emptied)
+/// with the folder once it is empty; a sub-folder or link inside <c>print-cache</c> is not the program's and is left alone and reported.
+/// The <c>recovery</c> folder holds autosaved copies of unsaved work: it is left completely alone while it contains an entry (a record or
+/// its container); only when it holds no entry are its housekeeping files (instance markers, interrupted temporary writes) and the then
+/// empty folders removed.
 /// </para>
 /// </summary>
 internal static class SettingsCleanup
 {
     public const string RecoveryFolder = "recovery";
+    public const string PrintCacheFolder = "print-cache";
     private const string InstancesFolder = "instances";
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture;
 
     // settings.sqlite, its WAL, shm and the (rare) rollback journal, the WAL copy taken before a damage check, damaged copies
-    // (settings.damaged-<date>-<time>[-<n>].sqlite with -wal / -shm) and the first-start file with its temporary name.
+    // (settings.damaged-<date>-<time>[-<n>].sqlite with -wal / -shm), the first-start file with its temporary name, and the slicer memory
+    // of "3D drucken" with the temporary name of an interrupted atomic write (~print-slicer.json.<8 hex>.tmp).
     private static readonly Regex SettingsName = new(
         @"^(?:settings\.sqlite(?:-wal|-shm|-journal|-wal\.before-check)?"
         + @"|settings\.damaged-\d{8}-\d{6}(?:-\d+)?\.sqlite(?:-wal|-shm)?"
-        + @"|setup-choices\.json(?:\.tmp)?)$", Options);
+        + @"|setup-choices\.json(?:\.tmp)?"
+        + @"|print-slicer\.json|~print-slicer\.json\.[0-9a-f]{8}\.tmp)$", Options);
 
     // Recovery: <id>.json (record) and <id>.<8 hex>.hcube (container), ids as the program generates them.
     private static readonly Regex RecoveryEntryName = new(@"^[A-Za-z0-9_-]{8,64}(?:\.json|\.[0-9a-f]{8}\.hcube)$", Options);
@@ -65,6 +72,20 @@ internal static class SettingsCleanup
             {
                 var name = Path.GetFileName(path);
                 if (SettingsName.IsMatch(name)) DeleteFile(path, name);
+            }
+
+            // The print cache: every plain file directly in it (what the program's own "Leeren" deletes), then the folder when it is empty.
+            // A folder link is not entered; a sub-folder or a link inside is reported by DeleteFile and stays.
+            var printCache = Path.Combine(dataDir, PrintCacheFolder);
+            if (Directory.Exists(printCache))
+            {
+                if (IsLink(printCache)) notRemoved.Add(PrintCacheFolder);
+                else
+                {
+                    foreach (var path in Directory.EnumerateFileSystemEntries(printCache))
+                        DeleteFile(path, PrintCacheFolder + "\\" + Path.GetFileName(path));
+                    if (!Directory.EnumerateFileSystemEntries(printCache).Any()) TryDeleteEmptyFolder(printCache);
+                }
             }
 
             var recovery = Path.Combine(dataDir, RecoveryFolder);

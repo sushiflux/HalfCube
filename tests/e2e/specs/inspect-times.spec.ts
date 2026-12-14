@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { addAnalysis, backendLabel, bodiesBuilt, boxOn, command, documentWith, idle, info, look, openScene, renderers, roundScene, stlBall, writeMesh, type V3 } from "../support/inspect.ts";
 import { expect, test } from "../support/files.ts";
 import { clientOf } from "../support/section.ts";
+import { runImport } from "../support/import.ts";
 
 const FRONT: V3 = [0.45, -0.75, 0.55];
 const mm = (value: number) => ({ value, unit: "mm" as const });
@@ -134,13 +135,12 @@ test.describe("times", () => {
       await files.answerOpen(writeMesh(files.path("large.stl"), stlBall(25, 1_000_000)));
       let stop = await watchFrames(page);
       let from = performance.now();
-      await page.getByTestId("tool-meshImport").click();
-      await expect(page.getByTestId("mesh-import-dialog")).toBeVisible({ timeout: 120_000 });
-      const content = await page.getByTestId("mesh-import-content").innerText();
+      await page.getByTestId("file-menu-button").click();
+      await page.getByTestId("file-menu-import").click();
+      await expect(page.getByTestId("import-content")).toBeVisible({ timeout: 120_000 });
+      const content = await page.getByTestId("import-file-detail").innerText();
       console.log(`TIME ${renderer} mesh: ${since(from)} ms until the dialog is there (${content.replace(/\s+/g, " ")})`);
-      await expect(page.getByTestId("mesh-import-ok")).toBeEnabled();
-      await page.getByTestId("mesh-import-ok").click();
-      await expect(page.getByTestId("mesh-import-dialog")).toHaveCount(0, { timeout: 120_000 });
+      await runImport(page);
       await bodiesBuilt(page, 2);
       await idle(page);
       console.log(`TIME ${renderer} mesh: ${since(from)} ms until it is in the model and the view rests, window ${JSON.stringify(await stop())}`);

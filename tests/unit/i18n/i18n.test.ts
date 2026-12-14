@@ -108,6 +108,8 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "sketch.tools.ellipse",
       "sketch.tools.text",
       "sketch.text.text",
+      // The names of the formats in the filter of the open dialog ("STEP, IGES, 3MF").
+      "files.nativeDialog.importFilterName",
       // The torus is called "Torus" in both languages.
       "steps.torus.title",
       "steps.torus.toolLabel",
@@ -180,6 +182,17 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "steps.export.formats.step.name",
       "steps.export.formats.iges.name",
       "steps.export.mesh.normal",
+      // The import dialog: the list of file formats of the file dialog, the heading "Format", the line "size · format" and "In <product>" are the same in both languages.
+      "steps.import.filterName",
+      "steps.import.format",
+      "steps.import.fileSizeDetail",
+      "steps.import.unitInApp",
+      // The short unit names on the buttons of the unit choice are symbols.
+      "steps.import.unitButtons.mm",
+      "steps.import.unitButtons.cm",
+      "steps.import.unitButtons.m",
+      // The settings page "Drucken": the row "Slicer" names the kind of program, the same word in both languages.
+      "steps.print.settings.slicer",
       // The command search's key caps: "Enter" is the name of the key on both keyboards.
       "main.search.keyEnter",
       // The keyboard page: the standard preset is named by the product, "Filter" is the same word in both languages, and AltGr is the name of the key.

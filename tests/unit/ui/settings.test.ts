@@ -36,6 +36,8 @@ describe("settings store", () => {
       startOrbitMode: "turntable",
       startGrid: "on",
       displayAccuracy: "normal",
+      // The page "Drucken": the 3MF for the slicer in the mesh quality Normal (0.02 mm), enough for 3D printing.
+      printQuality: "normal",
       // The graphics tab: level High, and the own set starts equal to it.
       graphicsQuality: "high",
       graphicsBase: "high",

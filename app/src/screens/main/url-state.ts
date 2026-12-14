@@ -9,7 +9,7 @@
 // touches the address bar, with replaceState, so the back button does not collect a step for every click.
 
 /** The pages of the settings dialog. "display" and "lines" are the two sub-tabs "Farbthema" and "Linien" of the tab "Darstellung". */
-export const settingsTabs = ["display", "lines", "view", "graphics", "navigation", "sketch", "keys", "updates"] as const;
+export const settingsTabs = ["display", "lines", "view", "graphics", "navigation", "sketch", "keys", "print", "updates"] as const;
 export type SettingsTab = (typeof settingsTabs)[number];
 
 export const aboutTabs = ["info", "licenses"] as const;

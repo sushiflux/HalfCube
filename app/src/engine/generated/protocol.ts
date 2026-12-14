@@ -15,7 +15,7 @@ export const MAX_HEADER_BYTES = 16777216;
 export const MAX_PAYLOAD_BYTES = 1073741824;
 /** Every buffer inside a payload starts at a multiple of this many bytes from the payload start. */
 export const PAYLOAD_ALIGNMENT = 16;
-/** Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Every one of them is optional or a new kind, so a document of 1 or 2 is also one of 3 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one. */
+/** Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). Every one of them is optional or a new kind, so a document of 1 or 2 is also one of 3 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one. */
 export const DOCUMENT_FORMAT = 3;
 /** When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then " (", what it was doing, ")". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step. */
 export const CRASH_NOTE_PREFIX = "halfcube-engine: crashed in step ";
@@ -105,6 +105,18 @@ export const MAX_PARAMETER_COMMENT_CHARS = 500;
 export const MAX_MESH_BYTES = 268435456;
 /** Largest number of triangles of one mesh file, counted after faces with more corners are cut into triangles; a binary STL of that size has 250 MB. More is refused with limit_exceeded (meshTriangles), before the triangles are read where the file says how many it has. */
 export const MAX_MESH_TRIANGLES = 5000000;
+/** Largest STEP or IGES file cad.read reads (256 MiB, as maxMeshBytes). More is refused with limit_exceeded (cadBytes) before anything of the file is looked at. */
+export const MAX_CAD_FILE_BYTES = 268435456;
+/** Largest shape file (the kernel's binary format of the shapes of a cadImport step) cad.read writes, shape.load reads and a project file keeps (256 MiB, as maxMeshBytes). More is refused with limit_exceeded (shapeBytes). */
+export const MAX_SHAPE_BYTES = 268435456;
+/** Most bodies one cad.read makes of a file (every solid of every placed part counts), and most parts of one 3MF file mesh.load reads (its build items). More is refused with limit_exceeded (importBodies) before the shapes are kept. */
+export const MAX_IMPORT_BODIES = 2000;
+/** Most faces of all bodies one cad.read makes together; every face is named and sent with every model.sync. More is refused with limit_exceeded (importFaces). */
+export const MAX_IMPORT_FACES = 500000;
+/** Deepest nesting of assemblies cad.read follows, and of components inside components a 3MF object may have; deeper is limit_exceeded (assemblyDepth). */
+export const MAX_IMPORT_ASSEMBLY_DEPTH = 32;
+/** Deepest nesting of elements accepted in the XML parts of a 3MF package; deeper is mesh_unreadable (reason syntax). */
+export const MAX_XML_DEPTH = 64;
 /** Largest number of pairs of bodies whose bounding boxes meet that one inspect.interference compares (each costs a boolean operation, some ms for simple bodies). More is refused with limit_exceeded (interferencePairs) before any pair is computed. */
 export const MAX_INTERFERENCE_PAIRS = 2000;
 /** Largest file export.bodies and export.sketch return (256 MiB, as maxMeshBytes). A file that would be larger is refused with limit_exceeded (exportBytes); for STL the size is known from the triangle count before anything is written. */
@@ -133,6 +145,7 @@ export const ERROR_CODES = [
   "unknown_body",
   "unsuitable_body",
   "mesh_unreadable",
+  "cad_unreadable",
   "internal",
   "export_failed",
   "unknown_sketch",
@@ -175,6 +188,8 @@ export const STEP_PROBLEM_CODES = [
   "taper_closes",
   "taper_unsupported",
   "to_object_misses",
+  "shape_missing",
+  "import_invalid",
   "chamfer_failed",
   "chamfer_chain_shared",
   "draft_failed",
@@ -1172,6 +1187,22 @@ export interface SketchFeature {
   projections?: SketchProjection[];
 }
 
+/** The base step: solid bodies read from an exchange file (STEP, IGES) once, kept as they were read without any history of how they were made. The shapes are kept in the project file as one shape file in the kernel's binary format (shapes/<checksum>.brep), so the document opens without the original file; the step only names it. Each top-level part of that shape is one body, in the order of bodies. The bodies' names and colours were taken from the file when it was read (cad.read) and live in the components list (Body.name, Body.appearance, Body.faceAppearances) like those of every body. Faces are named <step>:face:<n>, edges <step>:edge:<n> and vertices <step>:vertex:<n>, numbered from 1 in the kernel's order of the body's shape, which the shape file keeps. Nothing is recognised as a feature and nothing is repaired: a body with faults is built as it is, with the remark import_invalid. */
+export interface CadImportFeature {
+  id: string;
+  type: "cadImport";
+  name: string;
+  component: string;
+  /** SHA-256 of the shape file, 64 lowercase hex characters (cadReadResult.checksum). */
+  checksum: string;
+  /** The format the shapes were read from; for display only, the engine reads the shape file. */
+  source: "step" | "iges";
+  /** Ids of the bodies the step creates, one per top-level part of the shape file, in that order; as many as the file has parts (otherwise the step fails with kernel_failed), at least one, at most maxImportBodies. */
+  bodies: string[];
+  /** The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts. */
+  suppressed?: true;
+}
+
 /** Edges chamfered the same way. The kernel always takes the whole chain of smooth edges of a given edge (one edge of a slot gives all four, and the chain goes on over a rounded corner), so there is no option to stop it; a chain has one set of values, and the chain takes the values of the first of its edges that this set names. */
 export interface ChamferSet {
   /** Edges of the step's body (all sets name the same body); not empty. Found as a set. */
@@ -1601,9 +1632,11 @@ export interface MeshImportFeature {
   /** SHA-256 of the mesh file, 64 lowercase hex characters (meshLoadResult.checksum). */
   checksum: string;
   /** How the file is read (mesh.load.format). */
-  format: "stl" | "obj";
-  /** What one unit of the file's coordinates means; mesh files carry no unit of their own. */
+  format: "stl" | "obj" | "3mf";
+  /** What one unit of the file's coordinates means; STL and OBJ files carry no unit of their own. A 3MF file names its unit, and the engine has converted its coordinates to mm already (meshLoadResult.unitFromFile): mm, unless the user means it otherwise. */
   unit: "mm" | "cm" | "m" | "in" | "ft";
+  /** 3mf only: the number of the part of the file the body is made of (meshLoadResult.parts, counted from 0), so each object of a 3MF build becomes a body of its own. A number the file has no part for fails the step with kernel_failed. Absent: every triangle of the file in one body (for stl and obj always). */
+  part?: number;
   placement: MeshPlacement;
   /** Id of the body this step creates. */
   body: string;
@@ -2231,7 +2264,7 @@ export interface ThreadGeometry {
 }
 
 /** A step of the timeline, told apart by type. */
-export type Feature = ConstructionAxisFeature | CoordinateSystemFeature | Curve3dFeature | ConstructionPlaneFeature | ConstructionPointFeature | SketchFeature | ChamferFeature | CoilFeature | CombineFeature | DraftFeature | EmbossFeature | ExtrudeFeature | FilletFeature | HoleFeature | LoftFeature | MeshImportFeature | MirrorFeature | MoveFeature | AlignFeature | OffsetFaceFeature | PatternFeature | PipeFeature | BoxFeature | CylinderFeature | SphereFeature | TorusFeature | RemoveFeature | ReplaceFaceFeature | RevolveFeature | RibFeature | WebFeature | ScaleFeature | ShellFeature | SplitBodyFeature | SplitFaceFeature | SplitSilhouetteFeature | SweepFeature | ThickenFeature | ThreadFeature;
+export type Feature = ConstructionAxisFeature | CoordinateSystemFeature | Curve3dFeature | ConstructionPlaneFeature | ConstructionPointFeature | SketchFeature | CadImportFeature | ChamferFeature | CoilFeature | CombineFeature | DraftFeature | EmbossFeature | ExtrudeFeature | FilletFeature | HoleFeature | LoftFeature | MeshImportFeature | MirrorFeature | MoveFeature | AlignFeature | OffsetFaceFeature | PatternFeature | PipeFeature | BoxFeature | CylinderFeature | SphereFeature | TorusFeature | RemoveFeature | ReplaceFaceFeature | RevolveFeature | RibFeature | WebFeature | ScaleFeature | ShellFeature | SplitBodyFeature | SplitFaceFeature | SplitSilhouetteFeature | SweepFeature | ThickenFeature | ThreadFeature;
 
 /** A body of a component. Its geometry is computed, never stored. */
 export interface Body {
@@ -2556,7 +2589,7 @@ export interface Limits {
 /** Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values. */
 export interface LimitDetail {
   /** Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes). */
-  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "solverGroup" | "curveCuts" | "meshBytes" | "meshTriangles" | "interferencePairs" | "exportBytes";
+  what: "fileBytes" | "entries" | "manifestBytes" | "historyBytes" | "thumbnailBytes" | "thumbnailPixels" | "unpackedBytes" | "compressionRatio" | "jsonDepth" | "entryNameBytes" | "modelExtent" | "sketchConstraints" | "sketchGeometry" | "projectedGeometry" | "patternInstances" | "patternValues" | "solverGroup" | "curveCuts" | "meshBytes" | "meshTriangles" | "interferencePairs" | "exportBytes" | "cadBytes" | "shapeBytes" | "importBodies" | "importFaces" | "assemblyDepth";
   /** What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it. */
   actual: number;
   /** The limit (the matching constant). */
@@ -3146,12 +3179,50 @@ export interface CombSamples {
   curvature: BufferRef;
 }
 
-/** A mesh file inside a .hcube container, unchanged as it was inserted (entry meshes/<checksum>.bin). */
+/** A file a step of the document names by its checksum, inside a .hcube container: a mesh file of a meshImport step, unchanged as it was inserted (entry meshes/<checksum>.bin), or the shape file of a cadImport step (entry shapes/<checksum>.brep). Both travel in the same lists; the engine knows from the step which entry a checksum belongs to. */
 export interface ProjectMesh {
-  /** SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum). */
+  /** SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum, CadImportFeature.checksum). */
   checksum: string;
   /** The bytes inside the payload. */
   data: BufferRef;
+}
+
+/** A face of an imported body whose colour in the file differs from the body's own. */
+export interface ImportedFaceColor {
+  /** Its number: the step names it <step>:face:<face>. */
+  face: number;
+  /** sRGB as #rrggbb (lowercase). */
+  color: string;
+}
+
+/** One body cad.read made of a file, in the order of the parts of the shape file. */
+export interface ImportedBody {
+  /** The name of its part in the file (STEP: the product, else the instance; IGES: the entity name), with a number after it when one part gives several bodies; empty when the file names none. At most 200 characters, control characters removed. */
+  name: string;
+  /** Its surface colour in the file, sRGB as #rrggbb (lowercase); absent when the file gives none. */
+  color?: string;
+  /** Faces with a colour of their own that differs from color. Absent: none. */
+  faceColors?: ImportedFaceColor[];
+  faces: number;
+  /** mm^3, from the shape as read. */
+  volume: number;
+  /** The kernel's check (BRepCheck_Analyzer) finds no fault in the shape as read. A body with faults is kept as it is: nothing is repaired. */
+  valid: boolean;
+  /** The file had a closed shell here and no solid; the body is the solid of that shell, with the same faces. */
+  fromShell?: true;
+  /** The file had loose faces here (IGES writes a solid as single faces): they were joined into a closed shell along the edges they share, within the file's own resolution, and the body is the solid of that shell. The surfaces of the faces are as read; loose faces that give no closed shell are left out (cadReadResult.skipped). */
+  sewn?: true;
+}
+
+/** One part of a 3MF file: a build item with the triangles of its object and of the components it is made of, placed by their transforms. */
+export interface MeshPart {
+  /** The name of its object (attribute name), or empty. At most 200 characters, control characters removed. */
+  name: string;
+  /** sRGB as #rrggbb (lowercase) of the base material its object names (pid and pindex), alpha left out; absent when it names none. */
+  color?: string;
+  triangleCount: number;
+  /** As meshLoadResult.closed, for this part alone. */
+  closed: boolean;
 }
 
 /** An endless plane in model coordinates. */
@@ -3516,7 +3587,7 @@ export interface ModelSyncCommand {
   heldMeshes?: HeldMesh[];
 }
 
-/** Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail and the mesh files of its meshImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business. Carries a binary payload (send it with the request): The parts named by history, thumbnail and meshes, each starting at a multiple of payloadAlignment: the UTF-8 text of history.json and, optionally, the PNG of the thumbnail and the mesh files. history.json is hashed exactly as given, so the caller must send the canonical text. */
+/** Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail, the mesh files of its meshImport steps and the shape files of its cadImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business. Carries a binary payload (send it with the request): The parts named by history, thumbnail and meshes, each starting at a multiple of payloadAlignment: the UTF-8 text of history.json and, optionally, the PNG of the thumbnail and the mesh files. history.json is hashed exactly as given, so the caller must send the canonical text. */
 export interface DocumentPackCommand {
   type: "document.pack";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
@@ -3525,11 +3596,11 @@ export interface DocumentPackCommand {
   history: BufferRef;
   /** A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none. */
   thumbnail?: BufferRef;
-  /** The mesh files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes, all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none. */
+  /** The mesh files and the shape files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none. */
   meshes?: ProjectMesh[];
 }
 
-/** Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files its meshImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business. Carries a binary payload (send it with the request): The .hcube file bytes, as named by file. */
+/** Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files and shape files its meshImport and cadImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file and shape file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business. Carries a binary payload (send it with the request): The .hcube file bytes, as named by file. */
 export interface DocumentUnpackCommand {
   type: "document.unpack";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
@@ -3664,13 +3735,13 @@ export interface InspectMeasureCommand {
   b?: MeasureRef;
 }
 
-/** Reads a mesh file (STL binary or ASCII, OBJ) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles). Carries a binary payload (send it with the request): The bytes of the mesh file, as named by file. */
+/** Reads a mesh file (STL binary or ASCII, OBJ, 3MF) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles). Carries a binary payload (send it with the request): The bytes of the mesh file, as named by file. */
 export interface MeshLoadCommand {
   type: "mesh.load";
   /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
   id: number;
-  /** stl: binary or ASCII, told apart by the content. obj: only the points (v) and faces (f) are read; faces with more than three corners are cut into triangles. */
-  format: "stl" | "obj";
+  /** stl: binary or ASCII, told apart by the content. obj: only the points (v) and faces (f) are read; faces with more than three corners are cut into triangles. 3mf: a 3MF package of the core specification (the model part named by the package relationship): the mesh objects of the build items with their transforms and those of the components they are made of, converted to mm from the unit of the model; each build item is one part (meshLoadResult.parts) with its name and the colour of its base material. A package that needs an extension (requiredextensions) or has no mesh is mesh_unreadable (reasons unsupported, empty); the package is read with the limits of project files (maxProjectEntries, maxUnpackedBytes, maxCompressionRatio, maxEntryNameBytes, no path outside the package) and its XML with at most maxXmlDepth levels. */
+  format: "stl" | "obj" | "3mf";
   /** The file inside the payload; at most maxMeshBytes. */
   file: BufferRef;
   /** SHA-256 of the file bytes the caller expects, 64 lowercase hex characters; other bytes are mesh_unreadable (reason checksum). Absent: the engine works it out (meshLoadResult.checksum). */
@@ -3741,6 +3812,26 @@ export interface SketchCurveOpsCommand {
   op: CurveOp;
 }
 
+/** Reads an exchange file with solid bodies (STEP AP203, AP214 or AP242, IGES) and returns its shapes as one shape file for a cadImport step, with the name and colour of every body. The format is found from the content (STEP: the header ISO-10303-21; IGES: the fixed 80-column records with the section letters S, G, D, P, T), never from a file name. Lengths are converted to mm from the unit the file names. Assemblies are flattened: every solid of every placed part becomes a body of its own, placed where the assembly puts it, named after its part (several solids of one part, and several placements of one part, get a number after the name); a closed shell without a solid becomes a solid of that shell, loose faces of one part are joined along the edges they share and become a solid where they close (ImportedBody.sewn; IGES writes solids as single faces), everything else that is no solid (open shells, faces that close nothing, curves, points) is left out and counted. Nothing is repaired: the kernel's shape fixing of the readers is switched off, and each body is checked as read (ImportedBody.valid). The engine keeps the shapes for the steps that name the checksum, as after shape.load. Not cancellable while the file is parsed, cancellable while it is translated. A file that cannot be read is cad_unreadable, one over maxCadFileBytes or with more than maxImportBodies bodies, maxImportFaces faces or assemblies deeper than maxImportAssemblyDepth is limit_exceeded (cadBytes, importBodies, importFaces, assemblyDepth). Carries a binary payload (send it with the request): The bytes of the exchange file, as named by file. */
+export interface CadReadCommand {
+  type: "cad.read";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** The file inside the payload; at most maxCadFileBytes. */
+  file: BufferRef;
+}
+
+/** Hands the engine a shape file of a cadImport step (from a project file, or one cad.read made in an earlier run of the engine) and keeps it for the steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every shape file when it ends, and of those no built step uses it drops the oldest once they take more than 256 MiB; the application sends a file again when a step fails with shape_missing. Sending a file the engine already has is answered at once. A file that is no shape file of this engine is cad_unreadable, one over maxShapeBytes limit_exceeded (shapeBytes). Carries a binary payload (send it with the request): The bytes of the shape file, as named by file. */
+export interface ShapeLoadCommand {
+  type: "shape.load";
+  /** Client-chosen request id, 1..MAX_REQUEST_ID, unique per connection. */
+  id: number;
+  /** The file inside the payload; at most maxShapeBytes. */
+  file: BufferRef;
+  /** SHA-256 of the bytes the caller expects, 64 lowercase hex characters; other bytes are cad_unreadable (reason checksum). Absent: the engine works it out. */
+  checksum?: string;
+}
+
 export type Command =
   | HelloCommand
   | PingCommand
@@ -3767,7 +3858,9 @@ export type Command =
   | ExportBodiesCommand
   | ExportSketchCommand
   | ModelMaxValueCommand
-  | SketchCurveOpsCommand;
+  | SketchCurveOpsCommand
+  | CadReadCommand
+  | ShapeLoadCommand;
 export type CommandType = Command["type"];
 
 export const COMMAND_TYPES = [
@@ -3797,6 +3890,8 @@ export const COMMAND_TYPES = [
   "export.sketch",
   "model.maxValue",
   "sketch.curveOps",
+  "cad.read",
+  "shape.load",
 ] as const;
 /** Answered at once by the reader, even while another command runs (native engine). */
 export const IMMEDIATE_COMMAND_TYPES = [
@@ -3809,6 +3904,8 @@ export const PAYLOAD_COMMAND_TYPES = [
   "document.pack",
   "document.unpack",
   "mesh.load",
+  "cad.read",
+  "shape.load",
 ] as const;
 /** Only accepted by engines built with test commands. */
 export const TEST_COMMAND_TYPES = [
@@ -4019,7 +4116,7 @@ export interface DocumentUnpackResult {
   history: BufferRef;
   /** The thumbnail PNG inside the payload; absent when the file has none. */
   thumbnail?: BufferRef;
-  /** The mesh files the meshImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load. */
+  /** The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load and shape.load. */
   meshes?: ProjectMesh[];
 }
 
@@ -4220,7 +4317,7 @@ export interface MeshLoadResult {
   replyTo: number | null;
   /** SHA-256 of the file bytes, 64 lowercase hex characters: what a meshImport step stores. */
   checksum: string;
-  format: "stl" | "obj";
+  format: "stl" | "obj" | "3mf";
   triangleCount: number;
   /** Points after the ones at the same place were joined. */
   vertexCount: number;
@@ -4228,6 +4325,48 @@ export interface MeshLoadResult {
   bbox: BoundingBox;
   /** Every edge is shared by exactly two triangles that run along it in opposite directions, so the mesh encloses a volume. */
   closed: boolean;
+  /** 3mf only: the parts of the file in the order of its build (MeshImportFeature.part counts from 0 in this order). Absent for stl and obj. */
+  parts?: MeshPart[];
+  /** 3mf only: the unit the model names; its coordinates are converted to mm already, so bbox is in mm. Absent for stl and obj. */
+  unitFromFile?: "micron" | "millimeter" | "centimeter" | "inch" | "foot" | "meter";
+  timeMs: number;
+}
+
+/** Answer to cad.read. The shape file is in the payload. */
+export interface CadReadResult {
+  type: "cadReadResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** SHA-256 of the shape file, 64 lowercase hex characters: what a cadImport step stores. */
+  checksum: string;
+  /** The shape file inside the payload (the application keeps it and stores it in the project file); at most maxShapeBytes. */
+  file: BufferRef;
+  /** The format found from the content. */
+  format: "step" | "iges";
+  /** STEP only: the schema the header names (e.g. AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF, AUTOMOTIVE_DESIGN, CONFIG_CONTROL_DESIGN), as the file writes it, at most 200 characters. */
+  schema?: string;
+  /** The length unit the file names, as the reader reports it (e.g. MM, INCH, M); the shapes are converted to mm. */
+  unitFromFile?: string;
+  /** At least one. */
+  bodies: ImportedBody[];
+  /** How many assemblies the file has; each was flattened into its bodies (the document has a single component). */
+  assemblies: number;
+  /** Top-level shapes that are no solid and no closed shell (open shells, faces, curves, points) and were left out. */
+  skipped: number;
+  /** Of all bodies together, mm. */
+  bbox: BoundingBox;
+  timeMs: number;
+}
+
+/** Answer to shape.load. */
+export interface ShapeLoadResult {
+  type: "shapeLoadResult";
+  /** Id of the command this answers; null only for errors about unreadable messages. */
+  replyTo: number | null;
+  /** SHA-256 of the shape file, 64 lowercase hex characters. */
+  checksum: string;
+  /** The top-level parts of the shape file: the bodies a cadImport step naming it must list. */
+  bodyCount: number;
   timeMs: number;
 }
 
@@ -4283,8 +4422,8 @@ export interface ErrorMessage {
   limit?: LimitDetail;
   /** Only with newer_format: the format version the file names. */
   fileFormat?: number;
-  /** Only with mesh_unreadable: checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles. */
-  reason?: "checksum" | "truncated" | "syntax" | "notFinite" | "badIndex" | "empty";
+  /** Only with mesh_unreadable and cad_unreadable (see there): checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles (cad_unreadable: no solid); unsupported, a 3MF package needs an extension this engine does not read (requiredextensions). */
+  reason?: "checksum" | "truncated" | "syntax" | "notFinite" | "badIndex" | "empty" | "unsupported";
 }
 
 export type EngineMessage =
@@ -4310,6 +4449,8 @@ export type EngineMessage =
   | IsocurvesResult
   | AccessibilityResult
   | MeshLoadResult
+  | CadReadResult
+  | ShapeLoadResult
   | MeshFaceGroupsResult
   | HangResult
   | ErrorMessage;
@@ -4343,6 +4484,8 @@ export interface CommandReplies {
   "export.sketch": ExportResult;
   "model.maxValue": MaxValueResult;
   "sketch.curveOps": SketchCurveOpsResult;
+  "cad.read": CadReadResult;
+  "shape.load": ShapeLoadResult;
 }
 
 /** Message type of the successful answer of each command (null: the command never answers on success). */
@@ -4373,4 +4516,6 @@ export const REPLY_TYPES = {
   "export.sketch": "exportResult",
   "model.maxValue": "maxValueResult",
   "sketch.curveOps": "sketchCurveOpsResult",
+  "cad.read": "cadReadResult",
+  "shape.load": "shapeLoadResult",
 } as const satisfies Record<CommandType, EngineMessageType | null>;

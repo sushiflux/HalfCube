@@ -355,7 +355,7 @@ test.describe("manual figures: bodies, create", () => {
           // The picture starts above the button of the group (Offset plane), so it shows what stands in the group itself next to the menu. It reaches
           // to the right edge of the last group of the row, so no button of the groups beside is cut at the picture's edge.
           const offsetButton = await boxOf(page.getByTestId("tool-constructionPlane-offset"));
-          const lastButton = await boxOf(page.getByTestId("tool-meshImport"));
+          const lastButton = await boxOf(page.getByTestId("tool-analysis"));
           const top = offsetButton.y - 6;
           const width = Math.max(listBox.width, lastButton.x + lastButton.width + 8 - listBox.x);
           save("konstruktion-menue", await grab([{ x: listBox.x, y: top, width, height: listBox.y + listBox.height - top }], 8));

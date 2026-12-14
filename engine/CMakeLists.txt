@@ -172,7 +172,7 @@ target_sources(halfcube_engine_core PRIVATE ${HC_SKETCH_OPS_SOURCES})
 # The commands that only look at built bodies (src/inspect/commands.hpp), one source for each, mesh files (src/mesh) and the export of
 # bodies and sketches (src/export): every source of these modules is compiled in.
 file(GLOB HC_INSPECT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/inspect/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/mesh/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/export/*.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/export/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/exchange/*.cpp")
 list(SORT HC_INSPECT_SOURCES)
 target_sources(halfcube_engine_core PRIVATE ${HC_INSPECT_SOURCES})
 target_include_directories(halfcube_engine_core PUBLIC
@@ -187,6 +187,10 @@ target_compile_definitions(halfcube_engine_core PRIVATE "HC_BUILD_TYPE=\"$<CONFI
 if(NOT EMSCRIPTEN)
     find_package(Threads REQUIRED)
     target_link_libraries(halfcube_engine_core PUBLIC Threads::Threads)
+endif()
+if(WIN32)
+    # advapi32: the token and the access rule of the IGES pipe (src/exchange/iges_source.cpp).
+    target_link_libraries(halfcube_engine_core PRIVATE advapi32)
 endif()
 
 # Linux: binaries in the build tree find the OCCT shared libraries without LD_LIBRARY_PATH. DT_RPATH instead of the
@@ -302,7 +306,7 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
     # picked up without editing this list.
     file(GLOB HC_FEATURE_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/features/*_test.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/inspect/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/mesh/*_test.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/export/*_test.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/export/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/exchange/*_test.cpp")
     target_sources(halfcube-engine-tests PRIVATE ${HC_FEATURE_TESTS})
     target_include_directories(halfcube-engine-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit")
     # hc::planegcs: sketch_curvature_test.cpp checks the gradient of the curvature equation directly on its planegcs class.
@@ -326,6 +330,18 @@ if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
         hc_linux_build_rpath(halfcube-engine-tests)
     endif()
     add_test(NAME engine-unit-tests COMMAND halfcube-engine-tests)
+
+    # Deterministic fuzzing of the readers of outside files (STEP, IGES, 3MF, STL, OBJ, project file, shape file): fixed seed, changes on the
+    # raw bytes, a time cap per input. Its name ends in "-tests", so it is never shipped. More inputs: halfcube-engine-fuzz-tests <count> [seed].
+    add_executable(halfcube-engine-fuzz-tests tests/fuzz/fuzz_main.cpp)
+    target_link_libraries(halfcube-engine-fuzz-tests PRIVATE halfcube_engine_core)
+    target_compile_options(halfcube-engine-fuzz-tests PRIVATE ${HC_WARNING_FLAGS})
+    if(UNIX)
+        hc_linux_build_rpath(halfcube-engine-fuzz-tests)
+    endif()
+    add_dependencies(halfcube-engine-tests halfcube-engine-fuzz-tests)
+    add_test(NAME engine-reader-fuzz COMMAND halfcube-engine-fuzz-tests 150)
+    set_tests_properties(engine-reader-fuzz PROPERTIES TIMEOUT 1800)
 
     # The engine sandbox: its rules on every platform; on Windows also real launches of the probe program (never shipped,
     # its name ends in "-tests") next to the test program.

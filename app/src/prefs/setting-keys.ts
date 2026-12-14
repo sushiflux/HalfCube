@@ -53,6 +53,7 @@ const DIALOG_KEYS = [
   "graphicsRestSamples",
   "graphicsAmbientOcclusion",
   "graphicsReflections",
+  "printQuality",
 ] as const;
 
 /** Every key a stored setting may have. */

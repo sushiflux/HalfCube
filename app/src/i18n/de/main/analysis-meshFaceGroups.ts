@@ -10,7 +10,7 @@ const texts = {
       crease: "Knickwinkel",
       list: "Gruppen",
       countOf: "{shown} größte von {n}",
-      noMesh: "Es gibt keinen Netzkörper. Füge zuerst mit „Netz einfügen“ eine STL- oder OBJ-Datei ein.",
+      noMesh: "Es gibt keinen Netzkörper. Importiere zuerst eine STL- oder OBJ-Datei.",
       noMeshBody: "Das ist kein Netzkörper. Nur Netzkörper haben Flächengruppen.",
     },
   },

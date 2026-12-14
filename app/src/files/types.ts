@@ -50,6 +50,15 @@ export type FileErrorCode =
   | "HC-FILE-007"
   /** The chosen mesh file is neither an STL nor an OBJ file by its extension; nothing was read. */
   | "HC-FILE-008"
+  /** The file chosen to import is no STEP, IGES or 3MF file by its content (whatever its extension says); nothing was imported. */
+  | "HC-FILE-009"
+  /**
+   * The engine could not read the file chosen to import (engine: cad_unreadable or mesh_unreadable with the reason, limit_exceeded, the engine not
+   * running); systemCode carries the engine's code and reason, systemText its message. Nothing was imported.
+   */
+  | "HC-FILE-017"
+  /** The report after an import (assemblies flattened, shapes left out, faces joined, bodies with faults): a notice, never an error. */
+  | "HC-FILE-018"
   /** Saving failed: no space left on the target drive (or the quota is used up). */
   | "HC-FILE-010"
   /** Saving failed: no permission to write (also a read-only file, folder or drive). */
@@ -117,6 +126,8 @@ export interface DialogLabels {
   title?: string;
   /** Name of the file filter, e.g. "HalfCube-Projekt". The extension list is added by the main process. */
   filterName?: string;
+  /** Open dialog only: name of the second filter, the files that can be imported (IMPORT_FILE_EXTENSIONS), e.g. "STEP, IGES, 3MF". */
+  importFilterName?: string;
 }
 
 export interface FileOpenRequest {
@@ -128,6 +139,11 @@ export interface FileOpenRequest {
   /** Take over a lock of someone else. Only sensible after the page showed "Trotzdem öffnen" for a "locked" answer. */
   force?: boolean;
   labels?: DialogLabels;
+  /**
+   * The command "Importieren…": the native dialog offers only the files that can be imported (IMPORT_FILE_EXTENSIONS) and whatever it chooses is read as a
+   * file to import (answer "imported"), never opened as a project. Not together with a token.
+   */
+  importOnly?: boolean;
 }
 
 export type FileOpenResult =
@@ -141,6 +157,11 @@ export type FileOpenResult =
       bytes: Uint8Array;
       lock: LockState;
     }
+  /**
+   * A file to import (one of IMPORT_FILE_EXTENSIONS): its bytes and its name, no token and no lock, because the program never writes it and does not
+   * come back to it. The page finds out from the content what it is.
+   */
+  | { kind: "imported"; displayName: string; bytes: Uint8Array }
   /** The user closed the dialog without choosing a file. */
   | { kind: "cancelled" }
   /**
@@ -152,6 +173,12 @@ export type FileOpenResult =
 
 /** File extensions of the mesh files that can be inserted, without the dot; each is also the name of its format. */
 export const MESH_FILE_FORMATS = ["stl", "obj"] as const;
+
+/**
+ * Extensions the open dialog offers besides project files: files that are imported into a new document instead of being opened. The extension only
+ * decides that the file is read without a token and a lock file (the program never writes it); what the file is, is found from its content.
+ */
+export const IMPORT_FILE_EXTENSIONS = ["step", "stp", "iges", "igs", "3mf", "stl", "obj"] as const;
 export type MeshFileFormat = (typeof MESH_FILE_FORMATS)[number];
 
 export interface MeshOpenRequest {

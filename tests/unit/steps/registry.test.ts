@@ -64,6 +64,7 @@ const treeText: TreeText = { origin: "Ursprung", planes: { xy: "XY", xz: "XZ", y
 const ALL_KINDS = [
   "align",
   "box",
+  "cadImport",
   "chamfer",
   "coil",
   "combine",
@@ -104,8 +105,8 @@ const ALL_KINDS = [
 ];
 
 // The kinds that are still stubs: a descriptor and rules, but no dialog and no UI module yet. A kind adds its steps/<kind>/ui.tsx and takes itself
-// out of this list in the same change.
-const STUBS_WITHOUT_UI: string[] = [];
+// out of this list in the same change. The base step is made by opening a file and has no dialog of its own (yet).
+const STUBS_WITHOUT_UI: string[] = ["cadImport"];
 // The commands with a UI module of their own that are no step kind: "Drücken/Ziehen" writes offsetFace steps, "Messen" writes none.
 const COMMANDS_WITHOUT_KIND = ["measure", "pressPull"];
 

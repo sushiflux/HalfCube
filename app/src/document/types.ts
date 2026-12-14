@@ -113,6 +113,7 @@ export type {
 // The step types.
 export type {
   AlignFeature,
+  CadImportFeature,
   ChamferFeature,
   ChamferSet,
   CombineFeature,

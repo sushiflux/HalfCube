@@ -1,6 +1,7 @@
 // User settings that only the settings dialog changes (no setting control lives in the work area). Colour theme,
 // light or dark and the language have their own stores (theme/, i18n/); this is the rest. Values are validated when read,
 // so a stored value that no longer exists falls back to the default instead of breaking the window.
+import { MESH_QUALITIES, type MeshQuality } from "../files/export-types.ts";
 import { defaultDisplayAccuracy, displayAccuracies, type DisplayAccuracy } from "../model/display-accuracy.ts";
 import { defaultGraphicsSettings, graphicsAllowed, type GraphicsSettings } from "./graphics-settings.ts";
 import { updateCheckModes, type UpdateCheckMode } from "../updates/schedule.ts";
@@ -99,6 +100,8 @@ export interface UiSettings extends GraphicsSettings {
    * to the engine with every model.sync and a change rebuilds the current state at once. Display only.
    */
   displayAccuracy: DisplayAccuracy;
+  /** How finely "3D drucken" cuts curved faces into triangles (the settings page "Drucken"; the same three steps as the mesh export). */
+  printQuality: MeshQuality;
 }
 
 export const defaultSettings: UiSettings = {
@@ -118,6 +121,7 @@ export const defaultSettings: UiSettings = {
   startOrbitMode: "turntable",
   startGrid: "on",
   displayAccuracy: defaultDisplayAccuracy,
+  printQuality: "normal",
   // The graphics tab: the level, the level an own set started from, and the own set (graphics-settings.ts).
   ...defaultGraphicsSettings,
 };
@@ -139,6 +143,7 @@ const allowed: { [K in keyof UiSettings]: readonly UiSettings[K][] } = {
   startOrbitMode: orbitModes,
   startGrid: onOffValues,
   displayAccuracy: displayAccuracies,
+  printQuality: MESH_QUALITIES,
   ...graphicsAllowed,
 } as { [K in keyof UiSettings]: readonly UiSettings[K][] };
 

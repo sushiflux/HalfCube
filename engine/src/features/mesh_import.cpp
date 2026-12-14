@@ -36,14 +36,26 @@ double millimetresPer(const std::string& unit) {
 // Keeps the mesh as it was read: the engine's store drops what nobody holds, and the step is built from it again when its unit or its
 // place changes.
 struct MeshStepData final : StepData {
-    std::shared_ptr<const mesh::TriangleMesh> source;
+    std::shared_ptr<const mesh::TriangleMesh> source;  // what the body is made of
+    std::shared_ptr<const mesh::TriangleMesh> file;    // the file it comes from (the same for STL and OBJ), so the store keeps it
 };
 
 // What key() found and build() reuses.
 struct MeshResolved final : Resolved {
-    std::shared_ptr<const mesh::TriangleMesh> source;
+    std::shared_ptr<const mesh::TriangleMesh> source;  // the file as the engine keeps it
+    bool badPart = false;        // the step names a part the file does not have
+    std::uint64_t triangles = 0;  // of what the step makes a body of: its part, or the whole file
     std::uint64_t together = 0;  // the triangles of this step and of the mesh steps before it that were built
 };
+
+// The triangles of the step's choice: one part of a file with parts, else the whole file.
+std::uint64_t trianglesOf(const mesh::TriangleMesh& file, const std::optional<std::int64_t>& part) {
+    if (part) return file.parts[static_cast<std::size_t>(*part)].mesh->triangles.size();
+    if (file.parts.empty()) return file.triangles.size();
+    std::uint64_t sum = 0;
+    for (const mesh::MeshPart& p : file.parts) sum += p.mesh->triangles.size();
+    return sum;
+}
 
 std::uint64_t trianglesBefore(const std::string& id, const StepContext& ctx) {
     std::uint64_t sum = 0;
@@ -73,6 +85,7 @@ public:
         checkLength(f.placement.x, scan, where + ".placement.x", f.id);
         checkLength(f.placement.y, scan, where + ".placement.y", f.id);
         checkLength(f.placement.z, scan, where + ".placement.z", f.id);
+        if (f.part && f.format != "3mf") scan.bad(where + ".part (" + f.id + ") is only for 3MF files; a " + f.format + " file has no parts.");
         const std::string operation = "newBody";
         const std::optional<std::vector<std::string>> noTargets;
         checkBodyOperation({operation, f.body, noTargets}, scan, where, f.id);
@@ -90,10 +103,16 @@ public:
         StepKey key;
         key.text = "meshImport\n" + f.id + "\n" + f.body + "\n" + f.checksum + " " + f.format + " " + f.unit + "\nat " + exactNumber(f.placement.x.value) + " " +
                    exactNumber(f.placement.y.value) + " " + exactNumber(f.placement.z.value);
+        // Only steps with a part get it in their key, so the keys (and mesh keys) of every earlier step stay as they were.
+        if (f.part) key.text += "\npart " + std::to_string(*f.part);
+        if (resolved->source && f.part && static_cast<std::uint64_t>(*f.part) >= resolved->source->parts.size()) resolved->badPart = true;
         if (!resolved->source) {
             key.text += "\nmissing";
+        } else if (resolved->badPart) {
+            key.text += "\nno such part";
         } else {
-            resolved->together = trianglesBefore(f.id, ctx) + resolved->source->triangles.size();
+            resolved->triangles = trianglesOf(*resolved->source, f.part);
+            resolved->together = trianglesBefore(f.id, ctx) + resolved->triangles;
             if (resolved->together > kMostTrianglesTogether) key.text += "\ntoo many " + std::to_string(resolved->together);
         }
         key.resolved = std::move(resolved);
@@ -108,6 +127,11 @@ public:
         if (!found->source)
             return failedWith(makeProblem(protocol::problem::kMeshMissing, what + " names the mesh file " + f.checksum + " (" + f.format + "), which the engine was not given. Send it with mesh.load.",
                                           {f.id, f.checksum}));
+        if (found->badPart)
+            return failedWith(makeProblem(protocol::problem::kKernelFailed,
+                                          what + " names part " + std::to_string(*f.part) + " of its 3MF file, which has " + std::to_string(found->source->parts.size()) +
+                                              " parts (counted from 0).",
+                                          {f.id}));
         if (found->together > kMostTrianglesTogether) {
             auto p = makeProblem(protocol::problem::kKernelFailed,
                                  what + " is not built: with it, the inserted meshes have " + std::to_string(found->together) + " triangles together; " +
@@ -117,7 +141,11 @@ public:
             return failedWith(std::move(p));
         }
 
-        const mesh::TriangleMesh& source = *found->source;
+        throwIfCancelled(ctx.cancelled(), "Building the mesh step " + f.id);
+        // The mesh of the step's choice: a part of a file with parts, or every part together.
+        const std::shared_ptr<const mesh::TriangleMesh> chosen =
+            f.part ? found->source->parts[static_cast<std::size_t>(*f.part)].mesh : mesh::wholeOf(found->source);
+        const mesh::TriangleMesh& source = *chosen;
         const double scale = millimetresPer(f.unit);
         const mesh::Point to{f.placement.x.value, f.placement.y.value, f.placement.z.value};
         double reach = 0.0;
@@ -129,11 +157,12 @@ public:
         StepOutcome out;
         out.status.state = "ok";
         auto data = std::make_shared<MeshStepData>();
-        data->source = found->source;
+        data->source = chosen;
+        data->file = found->source;
         out.data = std::move(data);
         model::BodyShape shape;
         if (scale == 1.0 && to == mesh::Point{}) {
-            shape.mesh = found->source;
+            shape.mesh = chosen;
         } else {
             throwIfCancelled(ctx.cancelled(), "Building the mesh step " + f.id);
             auto placed = std::make_shared<mesh::TriangleMesh>(source);

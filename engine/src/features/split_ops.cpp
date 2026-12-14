@@ -63,8 +63,6 @@ using model::detail::ShapeMap;
 
 namespace {
 
-constexpr double kPi = 3.14159265358979323846;
-
 gp_Pnt centreOfBox(const Bnd_Box& box, double& diagonal) {
     double x0, y0, z0, x1, y1, z1;
     box.Get(x0, y0, z0, x1, y1, z1);

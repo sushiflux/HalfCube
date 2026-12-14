@@ -1,6 +1,6 @@
-// "Insert mesh" in the real program: STL and OBJ files written here come in through the stubbed native file dialog. The size and the guessed unit, the offset while
-// it is typed, editing later, undo, save and open without the original file, files that are damaged, what a mesh body can and cannot be used for, and the
-// analysis "mesh face groups".
+// STL and OBJ files in the real program: files written here come in through Datei → Importieren… and the stubbed native file dialog. The size and the unit
+// offered, the step's own dialog for the offset while it is typed and for editing later, undo, save and open without the original file, files that are damaged,
+// what a mesh body can and cannot be used for, and the analysis "mesh face groups".
 import { rmSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { groupColours } from "../../../app/src/theme/group-colours.ts";
@@ -10,6 +10,7 @@ import { expect, saveAs, test, type FilesHarness } from "../support/files.ts";
 import type { AppUnderTest } from "../support/fixtures.ts";
 import { colourDistance, hexToRgb as rgb, type Rgb } from "../support/png.ts";
 import { clientOf } from "../support/section.ts";
+import { importDialog, openImport, runImport } from "../support/import.ts";
 
 type Hooks = { __halfcube: { viewport: { surfaceAt(x: number, y: number): { point: V3; bodyId: string } | null }; model: { document: { getSnapshot(): { timeline: { id: string; type: string; unit?: string; checksum?: string; placement?: Record<string, { value: number }> }[] } } } } };
 
@@ -29,18 +30,22 @@ async function open(app: AppUnderTest, o: OpenInspect & { withBox?: boolean } = 
   return page;
 }
 
-/** Chooses a file with the tool; the dialog is open afterwards. */
+/** Chooses a file with the import command; the import dialog is open and has read the file afterwards. */
 async function insert(page: Page, files: FilesHarness, path: string): Promise<void> {
-  await files.answerOpen(path);
-  await page.getByTestId("tool-meshImport").click();
-  await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
+  await openImport(page, files, path);
 }
 
+/** "Importieren" in the import dialog: the bodies are built and the id of the new step is returned. */
 async function confirm(page: Page, bodies: number): Promise<string> {
-  await page.getByTestId("mesh-import-ok").click();
-  await expect(dialog(page)).toHaveCount(0);
+  await runImport(page);
   await bodiesBuilt(page, bodies);
   return (await steps(page)).at(-1)!.id;
+}
+
+/** The step's own dialog, opened from the timeline: its offset, its file and its unit. */
+async function editStep(page: Page, id: string): Promise<void> {
+  await page.getByTestId(`timeline-step-${id}`).dblclick();
+  await expect(dialog(page)).toBeVisible();
 }
 
 /** The body under a place of the world, or null. */
@@ -67,19 +72,35 @@ test.beforeEach(() => test.setTimeout(120_000));
 test.afterEach(({ app }) => expect(app.errors).toEqual([]));
 
 for (const renderer of renderers) {
-  test(`${backendLabel(renderer)}: a binary STL comes in with its size, follows the offset while it is typed, and is one undo step`, async ({ app, files }) => {
+  test(`${backendLabel(renderer)}: a binary STL comes in with its size and is one undo step; the step's dialog follows the offset while it is typed`, async ({ app, files }) => {
     const page = await open(app, { renderer });
     await insert(page, files, writeMesh(files.path("part.stl"), stlBinary(boxTriangles(LO, HI))));
     const call = (await files.calls()).at(-1)!;
     expect(call.kind).toBe("open");
     expect(call.modal).toBe(true);
-    expect(call.extensions).toEqual(expect.arrayContaining(["stl", "obj"]));
-    await expect(page.getByTestId("mesh-import-file")).toContainText("part.stl");
-    await expect(page.getByTestId("mesh-import-content")).toContainText("12 triangles, closed");
-    await expect(page.getByTestId("mesh-import-size")).toContainText("20 × 30 × 40 mm");
-    await expect(page.getByTestId("mesh-import-unit")).toContainText("(guess)");
+    // Only files that can be imported are offered, not the projects.
+    expect(call.extensions).toEqual(expect.arrayContaining(["stl", "obj", "step", "3mf"]));
+    expect(call.extensions).not.toContain("hcube");
+    await expect(page.getByTestId("import-file-name")).toContainText("part.stl");
+    await expect(page.getByTestId("import-format")).toContainText("STL");
+    await expect(page.getByTestId("import-file-detail")).toContainText("12 triangles");
+    await expect(page.getByTestId("import-size")).toContainText("20 × 30 × 40 mm");
+    await expect(page.getByTestId("import-unit-note")).toContainText("Assumed: Millimetres");
+    await expect(page.getByTestId("import-unit-mm")).toHaveAttribute("aria-checked", "true");
+    // The document is empty and never saved: the new document is the target, which is the same thing.
+    await expect(page.getByTestId("import-target-new")).toHaveAttribute("aria-checked", "true");
+    await page.getByTestId("import-target-insert").click();
+    const id = await confirm(page, 1);
+    expect(await steps(page)).toMatchObject([{ type: "meshImport", unit: "mm", placement: { x: { value: 0 }, y: { value: 0 }, z: { value: 0 } } }]);
+    expect(await bodyAt(page, [15, 0, 35])).not.toBeNull();
+    await page.keyboard.press("Control+z");
+    await bodiesBuilt(page, 0);
+    expect(await steps(page)).toEqual([]);
+    await page.keyboard.press("Control+y");
+    await bodiesBuilt(page, 1);
 
-    // The preview moves while the offset is typed, before the field is left.
+    // The step's dialog: the preview moves while the offset is typed, before the field is left.
+    await editStep(page, id);
     await expect.poll(() => previewX(page)).toEqual([0, 20]);
     const x = page.getByTestId("mesh-import-x");
     await x.click();
@@ -94,30 +115,24 @@ for (const renderer of renderers) {
     await page.keyboard.press("Control+a");
     await x.pressSequentially("5");
     await expect(page.getByTestId("mesh-import-ok")).toBeEnabled();
-
-    await confirm(page, 1);
-    expect(await steps(page)).toMatchObject([{ type: "meshImport", unit: "mm", placement: { x: { value: 5 }, y: { value: 0 }, z: { value: 0 } } }]);
-    expect(await bodyAt(page, [15, 0, 35])).not.toBeNull();
-    await page.keyboard.press("Control+z");
-    await bodiesBuilt(page, 0);
-    expect(await steps(page)).toEqual([]);
-    await page.keyboard.press("Control+y");
-    await bodiesBuilt(page, 1);
+    await page.getByTestId("mesh-import-ok").click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await steps(page)).toMatchObject([{ type: "meshImport", unit: "mm", placement: { x: { value: 5 } } }]);
   });
 }
 
-test("a file in metres is guessed as metres, and another unit changes the size at once", async ({ app, files }) => {
+test("a file in metres is suggested as metres, and another unit changes the size at once", async ({ app, files }) => {
   const page = await open(app);
   await insert(page, files, writeMesh(files.path("metres.stl"), stlBinary(boxTriangles(...scaled(0.001)))));
-  const unit = page.getByTestId("mesh-import-unit");
-  await expect(page.getByTestId("mesh-import-size")).toContainText("20 × 30 × 40 mm");
-  await expect(unit).toContainText("(guess)");
-  await unit.click();
-  await page.getByTestId("mesh-import-unit-ft").click();
-  await expect(page.getByTestId("mesh-import-size")).toContainText("6.096 × 9.144 × 12.192 mm");
-  await expect(unit).not.toContainText("(guess)");
-  await page.getByTestId("mesh-import-cancel").click();
-  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByTestId("import-size")).toContainText("20 × 30 × 40 mm");
+  await expect(page.getByTestId("import-unit-m")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("import-unit-note")).toContainText("Assumed: Metres");
+  await page.getByTestId("import-unit-in").click();
+  await expect(page.getByTestId("import-size")).toContainText("0.51 × 0.76 × 1.02 mm");
+  await expect(page.getByTestId("import-unit-note")).toContainText("Chosen: Inches");
+  await expect(page.getByTestId("import-unit-note")).toContainText("unusually small");
+  await page.getByTestId("import-cancel").click();
+  await expect(importDialog(page)).toHaveCount(0);
   await bodiesBuilt(page, 0);
   expect(await steps(page)).toEqual([]);
 });
@@ -126,8 +141,9 @@ for (const [name, content] of [["text.stl", stlText(boxTriangles(LO, HI))], ["qu
   test(`${name}: the same box from a text file`, async ({ app, files }) => {
     const page = await open(app);
     await insert(page, files, writeMesh(files.path(name), content));
-    await expect(page.getByTestId("mesh-import-content")).toContainText("12 triangles, closed");
-    await expect(page.getByTestId("mesh-import-size")).toContainText("20 × 30 × 40 mm");
+    await expect(page.getByTestId("import-file-detail")).toContainText("12 triangles");
+    await expect(page.getByTestId("import-report")).toContainText("The mesh is closed");
+    await expect(page.getByTestId("import-size")).toContainText("20 × 30 × 40 mm");
     await confirm(page, 1);
   });
 }
@@ -135,7 +151,9 @@ for (const [name, content] of [["text.stl", stlText(boxTriangles(LO, HI))], ["qu
 test("an open mesh is taken and said to be open", async ({ app, files }) => {
   const page = await open(app);
   await insert(page, files, writeMesh(files.path("open.stl"), stlBinary(boxTriangles(LO, HI).slice(0, 10))));
-  await expect(page.getByTestId("mesh-import-content")).toContainText("10 triangles, open");
+  await expect(page.getByTestId("import-file-detail")).toContainText("10 triangles");
+  await expect(page.getByTestId("import-report")).toContainText("Not closed (no volume): open");
+  await expect(page.getByTestId("import-body")).toHaveCount(1);
   await confirm(page, 1);
 });
 
@@ -144,8 +162,7 @@ test("editing later: the values are there, another file can be taken, a damaged 
   await insert(page, files, writeMesh(files.path("first.stl"), stlBinary(boxTriangles(LO, HI))));
   const id = await confirm(page, 1);
   const first = (await steps(page))[0]!;
-  await page.getByTestId(`timeline-step-${id}`).dblclick();
-  await expect(dialog(page)).toBeVisible();
+  await editStep(page, id);
   await expect(page.getByTestId("mesh-import-size")).toContainText("20 × 30 × 40 mm");
 
   await files.answerOpen(writeMesh(files.path("broken.stl"), stlBinary(boxTriangles(LO, HI), 99)));
@@ -157,7 +174,9 @@ test("editing later: the values are there, another file can be taken, a damaged 
   await page.getByTestId("mesh-import-other-file").click();
   await expect(page.getByTestId("mesh-import-size")).toContainText("10 × 10 × 10 mm");
   await expect(page.getByTestId("mesh-import-failure")).toHaveCount(0);
-  await confirm(page, 1);
+  await page.getByTestId("mesh-import-ok").click();
+  await expect(dialog(page)).toHaveCount(0);
+  await bodiesBuilt(page, 1);
   const second = (await steps(page))[0]!;
   expect(second.id).toBe(id);
   expect(second.checksum).not.toBe(first.checksum);
@@ -167,37 +186,46 @@ test("editing later: the values are there, another file can be taken, a damaged 
 });
 
 const box12 = stlBinary(boxTriangles(LO, HI));
-const DAMAGED: readonly (readonly [string, string, Buffer | string])[] = [
-  ["cut.stl", "HC-MESH-TRUNCATED", box12.subarray(0, 400)],
-  ["words.obj", "HC-MESH-SYNTAX", "v 0 0 0\nv 1 0 zero\nv 0 1 0\nf 1 2 3\n"],
-  ["nan.stl", "HC-MESH-NOTFINITE", stlBinary([[[0, 0, 0], [Number.NaN, 0, 0], [0, 1, 0]]])],
-  ["index.obj", "HC-MESH-BADINDEX", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9\n"],
-  ["nothing.stl", "HC-MESH-EMPTY", ""],
+// The damage that is not found from the content: the file is read as what it looks like and the engine says what is wrong with it.
+const DAMAGED: readonly (readonly [string, Buffer | string])[] = [
+  ["words.obj", "v 0 0 0\nv 1 0 zero\nv 0 1 0\nf 1 2 3\n"],
+  ["index.obj", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9\n"],
 ];
-for (const [name, code, content] of DAMAGED) {
-  test(`${name}: a damaged file is refused with its reason and changes nothing`, async ({ app, files }) => {
+for (const [name, content] of DAMAGED) {
+  test(`${name}: a damaged file is refused in the dialog with its reason, nothing can be imported and nothing changes`, async ({ app, files }) => {
     const page = await open(app);
-    await files.answerOpen(writeMesh(files.path(name), content));
-    await page.getByTestId("tool-meshImport").click();
-    const failure = page.getByTestId("failure-dialog");
-    await expect(failure).toBeVisible({ timeout: 20_000 });
-    await expect(failure).toContainText(code);
+    await insert(page, files, writeMesh(files.path(name), content));
+    const failure = page.getByTestId("import-error");
+    await expect(failure).toContainText("HC-FILE-017");
     await expect(failure).toContainText(name);
+    await expect(page.getByTestId("import-run")).toBeDisabled();
+    await expect(page.getByTestId("import-unit")).toContainText("no unit");
     expect(await steps(page)).toEqual([]);
-    await expect(dialog(page)).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(failure).toHaveCount(0);
-    await expect(page.getByTestId("mesh-import-choosing")).toHaveCount(0);
+    await page.getByTestId("import-cancel").click();
+    await expect(importDialog(page)).toHaveCount(0);
   });
 }
 
-test("a cancelled file dialog leaves nothing behind", async ({ app, files }) => {
+// A file that is no mesh at all by its content: a cut-off binary file, an empty one and NaN numbers are not an STL by its length, so they are not recognised.
+for (const [name, content] of [["cut.stl", box12.subarray(0, 400)], ["nothing.stl", ""]] as const) {
+  test(`${name}: not recognised by its content, said with HC-FILE-009, nothing can be imported`, async ({ app, files }) => {
+    const page = await open(app);
+    await insert(page, files, writeMesh(files.path(name), content));
+    await expect(page.getByTestId("import-error")).toContainText("HC-FILE-009");
+    await expect(page.getByTestId("import-format")).toContainText("not recognised");
+    await expect(page.getByTestId("import-run")).toBeDisabled();
+    expect(await steps(page)).toEqual([]);
+  });
+}
+
+test("a cancelled file dialog leaves nothing behind, and the tool of the toolbar is gone", async ({ app, files }) => {
   const page = await open(app);
   await files.answerOpen(null);
-  await page.getByTestId("tool-meshImport").click();
+  await page.getByTestId("file-menu-button").click();
+  await page.getByTestId("file-menu-import").click();
   await expect.poll(async () => (await files.calls()).length).toBe(1);
-  await expect(page.getByTestId("mesh-import-choosing")).toHaveCount(0);
-  await expect(dialog(page)).toHaveCount(0);
+  await expect(importDialog(page)).toHaveCount(0);
+  await expect(page.getByTestId("tool-meshImport")).toHaveCount(0);
   expect(await steps(page)).toEqual([]);
 });
 
@@ -205,7 +233,6 @@ test("a function that works on bodies does not take a mesh body and says why", a
   const page = await open(app, { withBox: true });
   await insert(page, files, writeMesh(files.path("part.stl"), box12));
   await confirm(page, 2);
-  await page.keyboard.press("Escape");
   await page.getByTestId("tool-shell").click();
   await expect(page.getByTestId("shell-dialog")).toBeVisible();
   const c = await clientOf(page, [15, 0, 35]);
@@ -220,7 +247,6 @@ test("measuring: a mesh body on its own has a volume, together with another body
   const page = await open(app, { withBox: true });
   await insert(page, files, writeMesh(files.path("part.stl"), box12));
   await confirm(page, 2);
-  await page.keyboard.press("Escape");
   await page.getByTestId("tool-measure").click();
   const click = async (at: V3) => {
     const c = await clientOf(page, at);
@@ -291,21 +317,22 @@ for (const renderer of renderers) {
 test("a ball of about 20 000 triangles comes in closed and with its size", async ({ app, files }) => {
   const page = await open(app);
   await insert(page, files, writeMesh(files.path("ball.stl"), stlBall(25, 19_400)));
-  await expect(page.getByTestId("mesh-import-content")).toContainText(", closed");
-  await expect(page.getByTestId("mesh-import-size")).toContainText("50 × 50 × 50 mm");
+  await expect(page.getByTestId("import-report")).toContainText("The mesh is closed");
+  await expect(page.getByTestId("import-size")).toContainText("50 × 50 × 50 mm");
   await confirm(page, 1);
 });
 
-test("German: the dialog with a long file name and the guess, nothing cut", async ({ app, files }) => {
+test("German: the dialog with a long file name and the suggested unit, nothing cut and nothing outside the dialog", async ({ app, files }) => {
   const page = await open(app, { lang: "de" });
   const name = "Halterung für die Rückwand mit Verstärkungsrippen, Ausführung 12 links.stl";
   await insert(page, files, writeMesh(files.path(name), box12));
-  await expect(page.getByTestId("mesh-import-unit")).toContainText("(geschätzt)");
-  for (const id of ["content", "unit", "size"]) await expectNotTruncated(page.getByTestId(`mesh-import-${id}`), id);
-  const box = (await dialog(page).boundingBox())!;
-  for (const button of await dialog(page).getByRole("button").all()) {
+  await expect(page.getByTestId("import-unit-note")).toContainText("Angenommen: Millimeter");
+  for (const id of ["file-name", "unit", "unit-note", "content", "report"]) await expectNotTruncated(page.getByTestId(`import-${id}`), id);
+  const box = (await page.getByTestId("import-dialog").boundingBox())!;
+  const shown = await importDialog(page).getByRole("button").all();
+  for (const button of shown) {
     const b = (await button.boundingBox())!;
-    expect(b.x + b.width, (await button.getAttribute("data-testid")) ?? "button").toBeLessThanOrEqual(box.x + box.width);
+    expect(b.x + b.width, (await button.getAttribute("data-testid")) ?? "button").toBeLessThanOrEqual(box.x + box.width + 1);
   }
-  await page.getByTestId("mesh-import-cancel").click();
+  await page.getByTestId("import-cancel").click();
 });

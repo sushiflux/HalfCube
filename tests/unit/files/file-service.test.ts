@@ -960,3 +960,55 @@ describe("choosing a mesh file", () => {
     expect(await chosen(mesh)).toMatchObject({ kind: "error", error: { code: "HC-FILE-001", systemCode: "EISDIR" } });
   });
 });
+
+describe("choosing a file to import in the open dialog", () => {
+  let ctx: Ctx;
+  beforeEach(() => {
+    ctx = setup();
+  });
+
+  it.each(["Halter.step", "Halter.STP", "teil.iges", "teil.igs", "druck.3mf"])("reads %s without a token and without a lock file, and names it without its folder", async (name) => {
+    const path = join("downloads", name);
+    ctx.fs.put(path, "ISO-10303-21;");
+    ctx.dialogs.openPicks.push(path);
+    expect(await ctx.service.open(1, {})).toEqual({ kind: "imported", displayName: name, bytes: bytesOf("ISO-10303-21;") });
+    expect(ctx.service.tokenCount(1)).toBe(0);
+    expect([...ctx.fs.files.keys()]).toEqual([path]);
+  });
+
+  it.each(["Teil.stl", "Gitter.OBJ"])("reads %s as a file to import too", async (name) => {
+    const path = join("downloads", name);
+    ctx.fs.put(path, "solid x");
+    ctx.dialogs.openPicks.push(path);
+    expect(await ctx.service.open(1, {})).toMatchObject({ kind: "imported", displayName: name });
+  });
+
+  it("with importOnly the dialog is asked for import files only, and what is chosen is read as an import whatever its extension, never as a project", async () => {
+    const path = join("downloads", "ohne-endung");
+    ctx.fs.put(path, "ISO-10303-21;");
+    ctx.dialogs.openPicks.push(path);
+    expect(await ctx.service.open(1, { importOnly: true })).toEqual({ kind: "imported", displayName: "ohne-endung", bytes: bytesOf("ISO-10303-21;") });
+    expect(ctx.dialogs.openCalls.at(-1)).toMatchObject({ importOnly: true });
+    expect(ctx.service.tokenCount(1)).toBe(0);
+    ctx.fs.put("p.hcube", "{}");
+    ctx.dialogs.openPicks.push("p.hcube");
+    expect(await ctx.service.open(1, { importOnly: true })).toMatchObject({ kind: "imported", displayName: "p.hcube" });
+    expect(ctx.service.tokenCount(1)).toBe(0);
+  });
+
+  it("without importOnly the dialog is not told about it", async () => {
+    ctx.fs.put("a.step", "x");
+    ctx.dialogs.openPicks.push("a.step");
+    await ctx.service.open(1, {});
+    expect(ctx.dialogs.openCalls.at(-1)).not.toHaveProperty("importOnly");
+  });
+
+  it("a file to import larger than allowed is refused before it is read, without its folder", async () => {
+    const path = join("home", "somebody", "big.step");
+    ctx.fs.put(path, new Uint8Array(MAX_MESH + 1));
+    ctx.dialogs.openPicks.push(path);
+    const result = await ctx.service.open(1, {});
+    expect(result).toMatchObject({ kind: "error", error: { code: "HC-FILE-002", path: "big.step" } });
+    expect(JSON.stringify(result)).not.toContain("somebody");
+  });
+});

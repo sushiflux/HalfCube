@@ -19,7 +19,7 @@ import { SETTINGS_GLYPH, SETTINGS_INDEX, SETTINGS_TAB_LABEL, targetOf, type Sett
 import type { Point, SearchEntry } from "./search-model.ts";
 
 /** The icon of each entry of the Datei menu (the menu itself shows none). */
-const MENU_GLYPH: Record<FileCommandKey, GlyphName> = { new: "document", open: "folder", save: "deviceFloppy", saveAs: "deviceFloppy", export: "fileExport" };
+const MENU_GLYPH: Record<FileCommandKey, GlyphName> = { new: "document", open: "folder", save: "deviceFloppy", saveAs: "deviceFloppy", import: "fileImport", export: "fileExport", print: "printer" };
 
 /** The separator of a place: "Körper › Ändern". */
 export const WHERE_SEPARATOR = " › ";

@@ -5,6 +5,7 @@
 #include "diagnostics/test_commands.hpp"
 #endif
 
+#include "features/imported_bodies.hpp"
 #include "features/sketch.hpp"
 #include "features/sketch_project.hpp"
 #include "mesh/mesh_body.hpp"
@@ -274,8 +275,9 @@ struct LiveBody {
 // The running rebuild, as the step kinds see it (features::StepContext), and the body states it keeps.
 class Rebuild final : public features::StepContext {
 public:
-    Rebuild(const protocol::HalfCubeDocument& doc, DisplayAccuracy accuracy, const mesh::MeshStore& meshes, const CancelCheck& cancelled)
-        : doc_(doc), accuracy_(accuracy), meshes_(meshes), cancelled_(cancelled) {
+    Rebuild(const protocol::HalfCubeDocument& doc, DisplayAccuracy accuracy, const mesh::MeshStore& meshes, const exchange::ShapeStore& shapes,
+            const CancelCheck& cancelled)
+        : doc_(doc), accuracy_(accuracy), meshes_(meshes), shapes_(shapes), cancelled_(cancelled) {
         // body id -> creating step (checkDocument made sure every listed body has one)
         for (const auto& c : doc.components)
             for (const auto& b : c.bodies) creator_[b.id] = b.createdBy;
@@ -297,6 +299,7 @@ public:
     std::optional<features::BodyState> body(const std::string& id) const override {
         const auto it = bodies_.find(id);
         if (it == bodies_.end() || it->second.entry->shape.mesh) return std::nullopt;
+        if (const auto c = creator_.find(id); c != creator_.end() && features::importedBodyLocked(doc_, c->second)) return std::nullopt;
         readFrom(*it->second.step);
         return features::BodyState{it->second.entry->shape, it->second.stepId, it->second.step->key};
     }
@@ -307,6 +310,7 @@ public:
     std::shared_ptr<const mesh::TriangleMesh> loadedMesh(const std::string& checksum, const std::string& format) const override {
         return meshes_.find(checksum, format);
     }
+    std::shared_ptr<const exchange::ShapeFile> loadedShape(const std::string& checksum) const override { return shapes_.find(checksum); }
     const std::string& creatorOf(const std::string& body) const override {
         const auto it = creator_.find(body);
         if (it == creator_.end()) throw EngineError(protocol::err::kInternal, "No component lists the body " + body + ".");
@@ -386,6 +390,7 @@ private:
     const protocol::HalfCubeDocument& doc_;
     DisplayAccuracy accuracy_;
     const mesh::MeshStore& meshes_;
+    const exchange::ShapeStore& shapes_;
     const CancelCheck& cancelled_;
     std::string path_;
     std::map<std::string, std::string> creator_;
@@ -595,7 +600,7 @@ Answer<protocol::ModelResult> Model::sync(const protocol::ModelSyncCommand& comm
     };
     std::optional<Rebuild> walked;
     for (;;) {
-        walked.emplace(doc, accuracy, meshes_, cancelled);
+        walked.emplace(doc, accuracy, meshes_, shapes_, cancelled);
         if (walk(*walked)) break;
         again = true;
     }
@@ -668,7 +673,7 @@ const CachedBody* Model::builtBody(const std::string& bodyId) const {
 
 bool Model::probe(const protocol::HalfCubeDocument& doc, DisplayAccuracy accuracy, const std::string& stepId, const CancelCheck& cancelled, const ProbeAt& at) {
     checkDocument(doc, registry_);
-    Rebuild rebuild(doc, accuracy, meshes_, cancelled);
+    Rebuild rebuild(doc, accuracy, meshes_, shapes_, cancelled);
     // The same rules of what is not built as in sync: behind the marker, switched off, or in need of a step that is switched off.
     std::set<std::string> off;
     bool behindMarker = false;

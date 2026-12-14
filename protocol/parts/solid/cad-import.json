@@ -1,0 +1,42 @@
+{
+  "$comment": "The base step of the timeline: solid bodies read from a STEP or IGES file, kept without any history of how they were made. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs. The answers cadReadResult and shapeLoadResult, the types ImportedBody and ImportedFaceColor, the constants maxCadFileBytes, maxShapeBytes, maxImportBodies, maxImportFaces and maxImportAssemblyDepth and the error cad_unreadable are in engine-protocol.json (parts cannot hold them).",
+  "problems": [
+    { "code": "shape_missing", "doc": "A cadImport step names a shape file the engine does not have: it was started again since the file was loaded, no step used it for a while and the engine dropped it (shape.load), or it never was loaded. The application sends it with shape.load and the document again. refs: the step, then the checksum." },
+    { "code": "import_invalid", "doc": "A cadImport step built, but the kernel's check (BRepCheck_Analyzer) finds faults in some of its bodies, exactly as they were read from the file: nothing was repaired or changed. Later steps that work on such a body may fail. A remark: the step still built (state warning). refs: the step, then the ids of the faulty bodies." }
+  ],
+  "documentTypes": {
+    "CadImportFeature": {
+      "include": ["TimelineStep"],
+      "doc": "The base step: solid bodies read from an exchange file (STEP, IGES) once, kept as they were read without any history of how they were made. The shapes are kept in the project file as one shape file in the kernel's binary format (shapes/<checksum>.brep), so the document opens without the original file; the step only names it. Each top-level part of that shape is one body, in the order of bodies. The bodies' names and colours were taken from the file when it was read (cad.read) and live in the components list (Body.name, Body.appearance, Body.faceAppearances) like those of every body. Faces are named <step>:face:<n>, edges <step>:edge:<n> and vertices <step>:vertex:<n>, numbered from 1 in the kernel's order of the body's shape, which the shape file keeps. Nothing is recognised as a feature and nothing is repaired: a body with faults is built as it is, with the remark import_invalid.",
+      "fields": {
+        "id": { "type": "string" },
+        "type": { "type": "string", "const": "cadImport" },
+        "name": { "type": "string" },
+        "component": { "type": "string" },
+        "checksum": { "type": "string", "doc": "SHA-256 of the shape file, 64 lowercase hex characters (cadReadResult.checksum)." },
+        "source": { "type": "string", "enum": ["step", "iges"], "doc": "The format the shapes were read from; for display only, the engine reads the shape file." },
+        "bodies": { "type": "array", "items": { "type": "string" }, "doc": "Ids of the bodies the step creates, one per top-level part of the shape file, in that order; as many as the file has parts (otherwise the step fails with kernel_failed), at least one, at most maxImportBodies." }
+      }
+    }
+  },
+  "unionVariants": { "Feature": ["CadImportFeature"] },
+  "commands": {
+    "cad.read": {
+      "doc": "Reads an exchange file with solid bodies (STEP AP203, AP214 or AP242, IGES) and returns its shapes as one shape file for a cadImport step, with the name and colour of every body. The format is found from the content (STEP: the header ISO-10303-21; IGES: the fixed 80-column records with the section letters S, G, D, P, T), never from a file name. Lengths are converted to mm from the unit the file names. Assemblies are flattened: every solid of every placed part becomes a body of its own, placed where the assembly puts it, named after its part (several solids of one part, and several placements of one part, get a number after the name); a closed shell without a solid becomes a solid of that shell, loose faces of one part are joined along the edges they share and become a solid where they close (ImportedBody.sewn; IGES writes solids as single faces), everything else that is no solid (open shells, faces that close nothing, curves, points) is left out and counted. Nothing is repaired: the kernel's shape fixing of the readers is switched off, and each body is checked as read (ImportedBody.valid). The engine keeps the shapes for the steps that name the checksum, as after shape.load. Not cancellable while the file is parsed, cancellable while it is translated. A file that cannot be read is cad_unreadable, one over maxCadFileBytes or with more than maxImportBodies bodies, maxImportFaces faces or assemblies deeper than maxImportAssemblyDepth is limit_exceeded (cadBytes, importBodies, importFaces, assemblyDepth).",
+      "payloadIn": { "doc": "The bytes of the exchange file, as named by file." },
+      "fields": {
+        "file": { "ref": "BufferRef", "doc": "The file inside the payload; at most maxCadFileBytes." }
+      },
+      "reply": "cadReadResult"
+    },
+    "shape.load": {
+      "doc": "Hands the engine a shape file of a cadImport step (from a project file, or one cad.read made in an earlier run of the engine) and keeps it for the steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every shape file when it ends, and of those no built step uses it drops the oldest once they take more than 256 MiB; the application sends a file again when a step fails with shape_missing. Sending a file the engine already has is answered at once. A file that is no shape file of this engine is cad_unreadable, one over maxShapeBytes limit_exceeded (shapeBytes).",
+      "payloadIn": { "doc": "The bytes of the shape file, as named by file." },
+      "fields": {
+        "file": { "ref": "BufferRef", "doc": "The file inside the payload; at most maxShapeBytes." },
+        "checksum": { "type": "string", "optional": true, "doc": "SHA-256 of the bytes the caller expects, 64 lowercase hex characters; other bytes are cad_unreadable (reason checksum). Absent: the engine works it out." }
+      },
+      "reply": "shapeLoadResult"
+    }
+  }
+}

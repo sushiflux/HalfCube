@@ -122,7 +122,6 @@ describe("the register", () => {
       coordinateSystem: "body/construct/70",
       measure: "body/inspect/10",
       analysis: "body/inspect/20",
-      meshImport: "body/insert/10",
       // The parameter dialog: one entry in the Ändern group of each tab, at the end of its menu.
       parameters: "body/modify/900",
       // The material dialog: an entry of the Ändern menu after the parameter dialog.
@@ -250,7 +249,7 @@ describe("the body tab", () => {
 
   it("shows the same tools in the same groups as the fixed toolbar did, empty groups left out", () => {
     const built = groups();
-    expect(built.map((g) => g.id)).toEqual(["create", "modify", "construct", "inspect", "insert"]);
+    expect(built.map((g) => g.id)).toEqual(["create", "modify", "construct", "inspect"]);
     // Erstellen: the four most used are the buttons, every other kind is in the menu in the order of its rank.
     expect(ids(built[0]!.buttons)).toEqual(["sketch", "extrude", "revolve", "hole"]);
     expect(ids(built[0]!.menu)).toEqual(["sweep", "loft", "box", "cylinder", "sphere", "torus", "coil", "pipe", "pattern", "mirror", "rib", "web", "emboss", "thread", "thicken"]);
@@ -303,9 +302,8 @@ describe("the body tab", () => {
       "materials",
       "bom",
     ]);
-    // Prüfen has no menu.
+    // Prüfen has no menu. The group Einfügen has no tool: STL, OBJ and 3MF files come in through the import dialog.
     expect(built[3]!.menu).toEqual([]);
-    expect([ids(built[4]!.buttons), ids(built[4]!.menu)]).toEqual([["meshImport"], []]);
   });
 
   it("keeps the test ids the tests and the manual use", () => {
@@ -356,7 +354,6 @@ describe("the body tab", () => {
         "tool-material",
         "tool-materials",
         "tool-measure",
-        "tool-meshImport",
         "tool-mirror",
         "tool-move",
         "tool-offsetFace",

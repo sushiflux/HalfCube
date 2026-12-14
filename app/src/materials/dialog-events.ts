@@ -5,6 +5,7 @@
 import { branding } from "../branding.ts";
 import { askForDialog, type DialogAnswer, type DialogRequest } from "../commands/dialog-request.ts";
 import type { ExportFormatId } from "../files/export-types.ts";
+import type { ImportSource } from "../files/flow.ts";
 
 /** The main window listens for this event and opens the export dialog. */
 export const OPEN_EXPORT_EVENT = `${branding.slug}:open-export`;
@@ -20,6 +21,22 @@ export interface OpenExportRequest extends DialogRequest {
 /** Asks the main window to open the export dialog. ok: false says why none opened (no window listens, or a dialog or a function holds the preview). */
 export function requestExportDialog(options: { format?: ExportFormatId; bodies?: readonly string[] } = {}): DialogAnswer {
   return askForDialog<OpenExportRequest>(OPEN_EXPORT_EVENT, { handled: false, ...options });
+}
+
+/** The main window listens for this event and opens the import dialog with a file. */
+export const OPEN_IMPORT_EVENT = `${branding.slug}:open-import`;
+
+/** What travels with OPEN_IMPORT_EVENT: the file to import, the target the dialog starts with (absent: the open document, or a new one when it is empty), and the answer of the window. */
+export interface OpenImportRequest extends DialogRequest {
+  source: ImportSource;
+  target?: "new" | "insert";
+  /** The question about unsaved changes was asked already (Open does that before the file dialog). */
+  confirmed?: boolean;
+}
+
+/** Asks the main window to open the import dialog for a file. ok: false says why none opened (no window listens, or a dialog or a function holds the preview). */
+export function requestImportDialog(request: { source: ImportSource; target?: "new" | "insert"; confirmed?: boolean }): DialogAnswer {
+  return askForDialog<OpenImportRequest>(OPEN_IMPORT_EVENT, { handled: false, ...request });
 }
 
 /** The bill of materials dialog is asked for (the tool of the toolbar sends this). */

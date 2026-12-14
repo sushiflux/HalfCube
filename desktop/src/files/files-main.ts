@@ -3,8 +3,8 @@
 import { join } from "node:path";
 import { app, BrowserWindow, dialog, webContents } from "electron";
 import { branding } from "../../../app/src/branding.ts";
-import { MAX_MESH_BYTES, MAX_PROJECT_FILE_BYTES } from "../../../app/src/engine/generated/protocol.ts";
-import { MESH_FILE_FORMATS, PROJECT_FILE_EXTENSION } from "../../../app/src/files/types.ts";
+import { MAX_CAD_FILE_BYTES, MAX_MESH_BYTES, MAX_PROJECT_FILE_BYTES } from "../../../app/src/engine/generated/protocol.ts";
+import { IMPORT_FILE_EXTENSIONS, MESH_FILE_FORMATS, PROJECT_FILE_EXTENSION } from "../../../app/src/files/types.ts";
 import { CloseGuard } from "./close-guard.ts";
 import { FileService, type DialogPort } from "./file-service.ts";
 import { installFilesIpc, type FilesIpcHandle } from "./files-ipc.ts";
@@ -21,12 +21,13 @@ function parentWindow(ownerId: number): BrowserWindow | undefined {
 
 /** Native dialogs filtered to project files and to mesh files; the texts come from the page (the main process has no translations). */
 export const electronDialogs: DialogPort = {
-  async open(ownerId, { labels, defaultDir }) {
+  async open(ownerId, { labels, defaultDir, importOnly }) {
+    const importFilter = { name: labels?.importFilterName ?? "STEP, IGES, 3MF, STL, OBJ", extensions: [...IMPORT_FILE_EXTENSIONS] };
     const options: Electron.OpenDialogOptions = {
       title: labels?.title,
       defaultPath: defaultDir,
       properties: ["openFile"],
-      filters: [{ name: labels?.filterName ?? `${branding.name} project`, extensions }],
+      filters: importOnly === true ? [importFilter] : [{ name: labels?.filterName ?? `${branding.name} project`, extensions }, importFilter],
     };
     const parent = parentWindow(ownerId);
     const result = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options);
@@ -80,6 +81,8 @@ export function installFiles(opts: { isTrustedFrame: (frame: { url: string; pare
     },
     maxFileBytes: MAX_PROJECT_FILE_BYTES,
     maxMeshBytes: MAX_MESH_BYTES,
+    // A 3MF file goes to the engine as a mesh file (at most MAX_MESH_BYTES), STEP and IGES as CAD files; the engine checks its own limit per format.
+    maxImportBytes: Math.max(MAX_CAD_FILE_BYTES, MAX_MESH_BYTES),
     log: opts.log,
   });
   const keepBackupsListeners = new Set<(webContentsId: number) => void>();

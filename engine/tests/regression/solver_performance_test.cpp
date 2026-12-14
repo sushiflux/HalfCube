@@ -48,7 +48,9 @@ constexpr Threshold kP04{"P04-drag-chain-100-steps", 1600.0};
 constexpr Threshold kP05Solve{"P05-pattern-500-solve", 320.0};
 constexpr Threshold kP05Drag{"P05-pattern-500-drag", 220.0};
 
-const Json& caseOf(const std::vector<Json>& cases, const std::string& id) {
+// The id is a plain C string: a std::string parameter would make a temporary at every call, and GCC's -Wdangling-reference then flags a
+// reference to the result (which lives in cases, not in the temporary).
+const Json& caseOf(const std::vector<Json>& cases, const char* id) {
     for (const Json& c : cases)
         if (c.at("id") == id) return c;
     FAIL("the catalogue has no case " << id);

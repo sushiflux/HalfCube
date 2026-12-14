@@ -26,6 +26,7 @@ import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import type { FeatureFailure } from "../../../app/src/ui/feature-dialog/failure.ts";
 import { failureText as exportFailureText, type ExportFailure } from "../../../app/src/screens/main/export-model.ts";
+import { printFailureText, type PrintFailure } from "../../../app/src/print/print-model.ts";
 import { buildErrorText, type ErrorBlock } from "../../../app/src/ui/errorText.ts";
 import { currentVersion } from "../../../app/src/version.ts";
 
@@ -58,6 +59,9 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-FILE-006": { surface: "notice", where: "open: refused structure or limit" },
   "HC-FILE-007": { surface: "notice", where: "engine watch refused the document" },
   "HC-FILE-008": { surface: "notice", where: "file flow" },
+  "HC-FILE-009": { surface: "notice", where: "open: file to import is no STEP, IGES or 3MF by its content" },
+  "HC-FILE-017": { surface: "notice", where: "open: the engine could not read the file to import" },
+  "HC-FILE-018": { surface: "notice", where: "open: import report" },
   "HC-FILE-010": { surface: "notice", where: "save: no space" },
   "HC-FILE-011": { surface: "notice", where: "save: no rights" },
   "HC-FILE-012": { surface: "notice", where: "save: name or path invalid" },
@@ -77,6 +81,15 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-EXPORT-005": { surface: "notice", where: "export: other system reason" },
   "HC-EXPORT-006": { surface: "notice", where: "export: the engine refused (too large or other)" },
   "HC-EXPORT-007": { surface: "notice", where: "export: the engine built no geometry file (no engine, only meshes, model changed, sketch, writer)" },
+  // 3D print.
+  "HC-PRINT-001": { surface: "notice", where: "3D print: no space in the cache folder" },
+  "HC-PRINT-002": { surface: "notice", where: "3D print: no rights in the cache folder" },
+  "HC-PRINT-003": { surface: "notice", where: "3D print: cache path invalid" },
+  "HC-PRINT-004": { surface: "notice", where: "3D print: file in use (open in the slicer)" },
+  "HC-PRINT-005": { surface: "notice", where: "3D print: other system reason while writing" },
+  "HC-PRINT-006": { surface: "notice", where: "3D print: the slicer could not be started" },
+  "HC-PRINT-007": { surface: "notice", where: "3D print: the 3MF file could not be built or was refused" },
+  "HC-PRINT-008": { surface: "notice", where: "3D print: the cache folder could not be emptied" },
   // Settings file, updates, the 3D view.
   "HC-SETTINGS-001": { surface: "notice", where: "settings file damaged" },
   "HC-SETTINGS-002": { surface: "notice", where: "settings file not writable" },
@@ -452,8 +465,8 @@ describe("the words of every error with a pure text builder, in German and Engli
 
   it("files: every code of the file flow", () => {
     const codes: FileErrorCode[] = [
-      "HC-FILE-001", "HC-FILE-002", "HC-FILE-003", "HC-FILE-004", "HC-FILE-005", "HC-FILE-006", "HC-FILE-007", "HC-FILE-008", "HC-FILE-010", "HC-FILE-011", "HC-FILE-012",
-      "HC-FILE-013", "HC-FILE-014", "HC-FILE-015", "HC-FILE-016", "HC-FILE-020", "HC-FILE-021", "HC-FILE-030",
+      "HC-FILE-001", "HC-FILE-002", "HC-FILE-003", "HC-FILE-004", "HC-FILE-005", "HC-FILE-006", "HC-FILE-007", "HC-FILE-008", "HC-FILE-009", "HC-FILE-010", "HC-FILE-011",
+      "HC-FILE-012", "HC-FILE-013", "HC-FILE-014", "HC-FILE-015", "HC-FILE-016", "HC-FILE-017", "HC-FILE-018", "HC-FILE-020", "HC-FILE-021", "HC-FILE-030",
     ];
     const problems: string[] = [];
     for (const language of languages) {
@@ -492,6 +505,26 @@ describe("the words of every error with a pure text builder, in German and Engli
       for (const failure of failures) {
         const text = exportFailureText(t, language, failure);
         problems.push(...complaints({ code: text.code, headline: text.headline, blocks: text.details }, language, `${failure.code} ${failure.cause ?? ""}`));
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("3D print: every code, with the file, the program and the system's message", () => {
+    const problems: string[] = [];
+    const path = "C:\\Users\\x\\AppData\\Roaming\\HalfCube\\print-cache\\Halter.3mf";
+    for (const language of languages) {
+      const { t } = stateOf(language);
+      const failures: PrintFailure[] = [
+        ...(["HC-PRINT-001", "HC-PRINT-002", "HC-PRINT-003", "HC-PRINT-004", "HC-PRINT-005"] as const).map((code) => ({ code, path, systemCode: "ENOSPC", systemText: "no space left on device" })),
+        { code: "HC-PRINT-006", path: "C:\\Programs\\Bambu Studio\\bambu-studio.exe", systemCode: "ENOENT", systemText: "spawn ENOENT", slicerName: "Bambu Studio", filePath: path },
+        { code: "HC-PRINT-007", message: "The engine built no file." },
+        { code: "HC-PRINT-007", size: 300 * 1024 * 1024, maxSize: 256 * 1024 * 1024, message: "The 3MF file would be too large." },
+        { code: "HC-PRINT-008", path, systemCode: "EBUSY", systemText: "resource busy or locked" },
+      ];
+      for (const failure of failures) {
+        const text = printFailureText(t, language, failure);
+        problems.push(...complaints({ code: text.code, headline: text.headline, blocks: text.details }, language, failure.code));
       }
     }
     expect(problems).toEqual([]);

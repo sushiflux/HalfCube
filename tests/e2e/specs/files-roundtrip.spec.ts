@@ -100,7 +100,7 @@ test("a sketch with an extrude and the unit survive Save, New and Open; the tab 
   await page.keyboard.press("Control+o");
   await expectSaved(page, "part.hcube");
   const opens = (await files.calls()).filter((c) => c.kind === "open");
-  expect(opens[1]).toMatchObject({ modal: true, extensions: ["hcube"] });
+  expect(opens[1]).toMatchObject({ modal: true, extensions: expect.arrayContaining(["hcube"]) });
   expect(opens[1]!.title).toBe("Open project");
 
   // Everything came back: both steps with their values, the unit, and the body (rebuilt by the engine).
@@ -197,13 +197,13 @@ test("the welcome screen's \"Open project\" runs the real file dialog and opens 
 
   // Cancelling the file dialog keeps the welcome screen.
   await files.answerOpen(null);
-  await second.getByRole("button", { name: /Open project/ }).click();
+  await second.getByRole("button", { name: /Open or import/ }).click();
   await expect.poll(async () => (await files.calls()).filter((c) => c.kind === "open").length).toBe(1);
   await expect(second).toBeVisible();
 
   // A chosen file opens, and the welcome screen goes.
   await files.answerOpen(path);
-  await second.getByRole("button", { name: /Open project/ }).click();
+  await second.getByRole("button", { name: /Open or import/ }).click();
   await expect(second).toHaveCount(0);
   await expect(page.getByTestId("document-name")).toHaveText("welcome.hcube");
   expect((await readDocument(page)).timeline).toMatchObject([{ type: "sketch" }, { type: "extrude", distance: 9 }]);

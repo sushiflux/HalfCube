@@ -10,7 +10,7 @@ const texts: MainTexts<"analysis-meshFaceGroups"> = {
       crease: "Crease angle",
       list: "Groups",
       countOf: "{shown} largest of {n}",
-      noMesh: "There is no mesh body. Insert an STL or OBJ file with “Insert mesh” first.",
+      noMesh: "There is no mesh body. Import an STL or OBJ file first.",
       noMeshBody: "That is no mesh body. Only mesh bodies have face groups.",
     },
   },

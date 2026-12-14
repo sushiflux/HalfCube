@@ -3,6 +3,7 @@ import type { EngineBridge } from "./engine/bridge.ts";
 import type { ExportBridge } from "./files/export-types.ts";
 import type { TableFileBridge } from "./files/table-file-types.ts";
 import type { FilesBridge } from "./files/types.ts";
+import type { PrintBridge } from "./print/print-types.ts";
 import type { SettingsBridge } from "./prefs/settings-bridge.ts";
 import type { PanelWindowsBridge } from "./screens/main/panels/panel-window-bridge.ts";
 import type { SetupChoices } from "./setup-choices.ts";
@@ -32,6 +33,8 @@ export interface DesktopBridge extends EngineBridge {
   files: FilesBridge;
   /** Writing an export file (the bill of materials as CSV, later the geometry formats); see app/src/files/export-types.ts. The page never names a path. */
   exporter: ExportBridge;
+  /** "3D drucken": the found slicers, the chosen one, writing the 3MF into the cache folder and starting the slicer; see app/src/print/print-types.ts. The page never names a program or a path. */
+  print: PrintBridge;
   /** Saving and reading a table file (the parameter table as CSV); see app/src/files/table-file-types.ts. The page never names a path. */
   tables: TableFileBridge;
   /** The program settings in the settings file the main process owns; see app/src/prefs/settings-bridge.ts. The page never names a path. */

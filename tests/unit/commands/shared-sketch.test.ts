@@ -138,6 +138,7 @@ describe("the extrude dialog owns the model preview", () => {
     const files: FileService = {
       newDocument: () => Promise.resolve(calls.push("new")),
       open: () => Promise.resolve(calls.push("open")),
+      importFile: () => Promise.resolve(calls.push("import")),
       save: () => Promise.resolve(calls.push("save")),
       saveAs: () => Promise.resolve(calls.push("saveAs")),
     };

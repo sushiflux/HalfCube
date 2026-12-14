@@ -24,6 +24,8 @@ export interface FileService {
   open(params: { token?: string }): Promise<unknown>;
   save(): Promise<unknown>;
   saveAs(params: { token?: string }): Promise<unknown>;
+  /** Asks for a file to import with the native dialog and opens the import dialog with it; nothing happens when the user cancels. */
+  importFile(): Promise<unknown>;
 }
 
 /**

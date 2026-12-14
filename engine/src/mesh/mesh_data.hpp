@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,14 +17,31 @@ namespace hc::mesh {
 using Point = std::array<double, 3>;
 using Triangle = std::array<std::uint32_t, 3>;
 
+struct TriangleMesh;
+
+// One part of a file that holds several objects (a build item of a 3MF file): its own triangles, already placed and in mm.
+struct MeshPart {
+    std::string name;                                   // may be empty
+    std::optional<std::array<std::uint8_t, 3>> color;   // sRGB of its base material
+    std::shared_ptr<const TriangleMesh> mesh;
+};
+
 struct TriangleMesh {
     std::vector<Point> points;        // each place once (points at exactly the same place are joined)
     std::vector<Triangle> triangles;  // indices into points, counter-clockwise seen from outside
     // Every edge is used by exactly two triangles, once in each direction: the mesh bounds a volume.
     bool closed = false;
+    // Files with several objects (3MF): the parts, each with its own mesh; points and triangles above then stay empty, and the whole file is the
+    // parts together (wholeOf). Empty for STL and OBJ.
+    std::vector<MeshPart> parts;
+    // 3MF: the unit its model named (micron, millimeter, centimeter, inch, foot, meter); the points are in mm already. Empty for STL and OBJ.
+    std::string sourceUnit;
 
-    std::size_t bytes() const { return points.size() * sizeof(Point) + triangles.size() * sizeof(Triangle); }
+    std::size_t bytes() const;
 };
+
+// The triangles of all parts in one mesh, in the order of the parts (points of different parts are not joined); the mesh itself when it has no parts.
+std::shared_ptr<const TriangleMesh> wholeOf(const std::shared_ptr<const TriangleMesh>& mesh);
 
 // The meshes the engine was given, by the SHA-256 of their file (64 lowercase hex characters), in the units and the place of the file.
 // A mesh is never changed once it is here; steps and bodies share it. The same bytes read as another format are another mesh, so the

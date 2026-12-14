@@ -47,7 +47,7 @@ Die Kapitel folgen deiner Arbeit: erst starten, dann skizzieren, dann Körper ba
 | 6 Skizze ändern | Stutzen, Dehnen, Unterbrechen, Abrunden, Fasen, Verschmelzkurve, Versatz, Verschieben, Skalieren, Anordnung bearbeiten |
 | 7 Parameter ändern | Benannte Werte anlegen und ändern, Favoriten, Kommentare, CSV-Import und -Export, Automatische Berechnung |
 | 8 Skizzen auf Körperflächen | Eine Skizze auf eine ebene Fläche eines Körpers legen und Körper in die Skizze projizieren |
-| 9 Körper: Funktionen, Zeitleiste, Durchsichtigkeit | Körper erstellen (Extrudieren, Drehen, Bohrung und mehr), Konstruktionsgeometrie und Koordinatensysteme, Körper ändern (Abrunden, Fase, Schale, Kombinieren, Teilen, Verschieben und mehr), STL- und OBJ-Dateien als Netz einfügen, sie später ändern und die Schritte der Zeitleiste bearbeiten |
+| 9 Körper: Funktionen, Zeitleiste, Durchsichtigkeit | Körper erstellen (Extrudieren, Drehen, Bohrung und mehr), Konstruktionsgeometrie und Koordinatensysteme, Körper ändern (Abrunden, Fase, Schale, Kombinieren, Teilen, Verschieben und mehr), Dateien importieren (siehe Abschnitt 14.9), STL- und OBJ-Dateien als Netzkörper, sie später ändern und die Schritte der Zeitleiste bearbeiten |
 | 10 Die Ansicht bewegen und einstellen | Drehen, Verschieben, Zoomen, Gegenseite, Darstellung, Durchsicht, Raster, Ringmenü |
 | 11 Mehrere und gespeicherte Ansichten | Bis zu vier Fenster und Ansichten auf Tastendruck |
 | 12 Auswählen | Fenster, Freihand, Malen, Filter |
@@ -328,7 +328,6 @@ Die Reiter wechseln von selbst, du klickst sie nicht an:
 | **Konstruktion** | **Ebene versetzt** | Legt eine Hilfsebene im Abstand an. Im Gruppenmenü stehen die übrigen Ebenen, die Achsen, die Punkte, die **3D-Kurve** und das **Koordinatensystem** (siehe Abschnitt 9.30). |
 | **Prüfen** | **Messen** | Liest Längen, Abstände, Winkel, Flächen und Volumen ab (siehe Abschnitt 13.5). |
 | | **Analyse** | Öffnet ein Menü mit elf Analysen, geordnet unter **Flächen**, **Körper** und **Kurven** (siehe Kapitel 13). |
-| **Einfügen** | **Netz einfügen** | Fügt eine STL- oder OBJ-Datei als Netzkörper ein (siehe Abschnitt 9.51). |
 
 **Reiter „Skizze“:**
 
@@ -3734,7 +3733,7 @@ Die Tabelle nennt die Funktionen der Gruppe in dieser Reihenfolge. **Extrudieren
 | **Gewinde** | Legt ein Normgewinde auf eine runde Fläche. | 9.28 |
 | **Verdicken** | Macht aus Flächen eines Körpers ein Volumen. | 9.29 |
 
-Eine eigene Gruppe **Konstruktion** legt Hilfsebenen, Hilfsachsen und Hilfspunkte an (siehe Abschnitt 9.30). Die Gruppe **Einfügen** holt Netzdateien in das Dokument (siehe Abschnitt 9.51). Die Werkzeuge, die einen vorhandenen Körper ändern, stehen in der Gruppe **Ändern** (siehe Abschnitt 9.32). **Parameter ändern** steht dort im Gruppenmenü (siehe Kapitel 7).
+Eine eigene Gruppe **Konstruktion** legt Hilfsebenen, Hilfsachsen und Hilfspunkte an (siehe Abschnitt 9.30). Dateien aus anderen Programmen holst du mit **Datei › Importieren…** in das Dokument (siehe Abschnitt 14.9). Die Werkzeuge, die einen vorhandenen Körper ändern, stehen in der Gruppe **Ändern** (siehe Abschnitt 9.32). **Parameter ändern** steht dort im Gruppenmenü (siehe Kapitel 7).
 
 War eine dieser Funktionen dein letzter Befehl, startet die **Leertaste** sie noch einmal (siehe Abschnitt 3.3).
 
@@ -5259,43 +5258,41 @@ Abbildung 128<!--abb:engine-neustart-absturz--> zeigt das Fenster mit dem Schrit
 
 Tritt der Absturz bei Werten auf, die dir völlig normal vorkommen, melde ihn (siehe Abschnitt 20.6).
 
-## 9.51 Netz einfügen
+## 9.51 Netzkörper aus STL- und OBJ-Dateien
 
-Mit **Netz einfügen** holst du eine **STL-** oder **OBJ-Datei** in dein Dokument. Solche Dateien beschreiben eine Form nicht mit Flächen und Kanten, sondern mit vielen kleinen **Dreiecken**. Ein 3D-Scan oder ein Modell aus einem anderen Programm ist oft so gebaut. HalfCube macht daraus einen **Netzkörper**.
+STL- und OBJ-Dateien beschreiben eine Form nicht mit Flächen und Kanten, sondern mit vielen kleinen **Dreiecken**. Ein 3D-Scan oder ein Modell aus einem anderen Programm ist oft so gebaut. Du holst sie mit **Datei › Importieren…** in dein Dokument (siehe Abschnitt 14.9); HalfCube macht daraus einen **Netzkörper**.
 
-Das Einfügen ist ein Schritt der Zeitleiste. Du kannst ihn später ändern, unterdrücken und löschen wie jeden anderen Schritt (siehe Abschnitt 9.11).
+Das Importieren einer Netzdatei ist ein Schritt der Zeitleiste mit dem Namen **Netz einfügen**. Du kannst ihn später ändern, unterdrücken und löschen wie jeden anderen Schritt (siehe Abschnitt 9.11).
 
-### Eine Datei einfügen
+### Eine Datei importieren
 
-1. Wechsle in der Werkzeugleiste auf den Reiter **Körper**.
-2. Klicke in der Gruppe **Einfügen** auf **Netz einfügen**.
-3. Wähle im Dateifenster eine Datei mit der Endung `.stl` oder `.obj`. Große Dateien brauchen danach ein paar Sekunden.
-4. Prüfe im Fenster **Netz einfügen** die Angaben (siehe unten). Das Netz erscheint schon als Vorschau in der Ansicht.
-5. Bestätige mit **OK**. Mit **Abbrechen** oder Esc bleibt das Dokument unverändert.
+1. Wähle **Datei › Importieren…**, oder ziehe die Datei auf das HalfCube-Fenster.
+2. Wähle im Dateifenster eine Datei mit der Endung `.stl` oder `.obj`. Große Dateien brauchen danach ein paar Sekunden.
+3. Prüfe im Fenster **Importieren** die Angaben (siehe unten und Abschnitt 14.9).
+4. Bestätige mit **Importieren**. Mit **Abbrechen** oder Esc bleibt das Dokument unverändert.
 
-Der Knopf ist nur im installierten Programm benutzbar. Sonst steht dort: „Dateien lassen sich nur im installierten Programm einfügen.“ Abbildung 129<!--abb:netz-dialog--> zeigt das Fenster mit einer Datei und die Vorschau in der Ansicht.
+Importieren geht nur im installierten Programm. Abbildung 129<!--abb:netz-dialog--> zeigt das Fenster mit einer STL-Datei.
 
-![Das Fenster „Netz einfügen“ mit Datei, Inhalt, Einheit, Größe und Versatz](bilder/netz-dialog.png)
+![Das Fenster „Importieren“ mit einer STL-Datei: Datei, Ziel, Einheit und Größe, Inhalt und die Liste „Beim Lesen gefunden“](bilder/netz-dialog.png)
 
-**Die Angaben im Fenster:**
+**Die Angaben für eine Netzdatei:**
 
 | Feld | Was es zeigt oder tut |
 |---|---|
-| **Datei** | Der Name der Datei. Sie wird im Projekt **mitgespeichert**, das Original brauchst du danach nicht mehr. Mit **Andere …** wählst du eine andere Datei. Bis sie gelesen ist, bleibt die bisherige. |
-| **Inhalt** | Wie viele Dreiecke das Netz hat und ob es **geschlossen** oder **offen** ist. Ein geschlossenes Netz umschließt einen Raum und hat ein Volumen. Ein offenes Netz hat Lücken oder Ränder; sein Volumen lässt sich nicht bestimmen. |
-| **Einheit** | Was eine Einheit der Datei bedeutet: mm, cm, m, in oder ft. STL- und OBJ-Dateien enthalten nur Zahlen ohne Einheit. HalfCube **schätzt** sie und schreibt „(geschätzt)“ dazu: Ist das Netz in keiner Richtung länger als 1, nimmt es Meter an, sonst Millimeter. Prüfe, ob die Größe stimmt, und wähle sonst die richtige Einheit. |
-| **Größe** | Die Ausdehnung des Netzes in X, Y und Z mit der gewählten Einheit. |
-| **Versatz X**, **Versatz Y**, **Versatz Z** | Verschiebt das Netz gegenüber den Koordinaten in der Datei. 0 lässt es dort, wo die Datei es hinlegt. Auch eine Formel mit Parametern ist möglich (siehe Abschnitt 5.10). |
+| **Datei** | Der Name der Datei. Sie wird im Projekt **mitgespeichert**, das Original brauchst du danach nicht mehr. Mit **Andere Datei…** wählst du eine andere Datei. |
+| **Einheit** | Was eine Einheit der Datei bedeutet. STL- und OBJ-Dateien enthalten nur Zahlen ohne Einheit. HalfCube **schlägt** Millimeter **vor** und sagt „Angenommen: Millimeter“. Ist das Netz in keiner Richtung länger als 1, schlägt es Meter vor. Du kannst Millimeter, Zentimeter, Meter oder Zoll wählen. |
+| **Größe** | Die Ausdehnung des Netzes in X, Y und Z in Millimetern, mit der gewählten Einheit gerechnet. Ist das Ergebnis ungewöhnlich (länger als ein Meter oder in jeder Richtung kürzer als 2 mm), steht ein Hinweis dabei. |
+| **Inhalt** | Ein Netzkörper mit dem Namen der Datei, mit einer Marke **Netzkörper**, und ob das Netz geschlossen ist. Ein geschlossenes Netz umschließt einen Raum und hat ein Volumen. Ein offenes Netz hat Lücken oder Ränder; sein Volumen lässt sich nicht bestimmen. |
 
-Das Netz lässt sich beim Einfügen nicht drehen.
+Das Netz lässt sich beim Importieren nicht drehen. Seine Lage legst du danach im Schritt fest (siehe unten).
 
-Der Schritt heißt voreingestellt „Netz1“, „Netz2“ und so weiter; der Körper bekommt den nächsten freien Körpernamen („Körper1“). Im Browser steht am Körper eine Marke **Netzkörper**. Abbildung 130<!--abb:netz-koerper--> zeigt zwei Netzkörper in der Ansicht und im Browser.
+Der Schritt heißt nach der Datei; der Körper bekommt denselben Namen. Im Browser steht am Körper eine Marke **Netzkörper**. Abbildung 130<!--abb:netz-koerper--> zeigt zwei Netzkörper in der Ansicht und im Browser.
 
 ![Zwei Netzkörper in der Ansicht; im Browser trägt jeder die Marke „Netzkörper“](bilder/netz-koerper.png)
 
 ### Einen eingefügten Schritt ändern
 
-Doppelklicke den Schritt in der Zeitleiste oder im Browser. Der Dialog heißt dann **Netz bearbeiten**. Du kannst Einheit, Versatz und die Datei ändern. Fehlt die Datei, steht dort „Datei fehlt“, und du wählst sie neu. Einheit und Lage bleiben dabei erhalten.
+Doppelklicke den Schritt in der Zeitleiste oder im Browser. Der Dialog heißt dann **Netz bearbeiten**. Du kannst Einheit, die Datei und den **Versatz X**, **Versatz Y** und **Versatz Z** ändern. Der Versatz verschiebt das Netz gegenüber den Koordinaten in der Datei; 0 lässt es dort, wo die Datei es hinlegt. Auch eine Formel mit Parametern ist möglich (siehe Abschnitt 5.10). Das Netz erscheint dabei als Vorschau in der Ansicht. Fehlt die Datei, steht dort „Datei fehlt“, und du wählst sie neu. Einheit und Lage bleiben dabei erhalten.
 
 ### Wie ein Netzkörper aussieht und was er kann
 
@@ -5311,7 +5308,7 @@ Eine eingefügte Netzdatei wird **im Projekt gespeichert** (siehe Abschnitt 19.9
 
 ### Wenn eine Datei nicht eingefügt wird
 
-HalfCube prüft die Datei, bevor es sie einfügt. Das Fenster **Netz einfügen** nennt den Grund und, wenn bekannt, die Zeile oder das Dreieck („Stelle: Zeile 12.“ oder „Stelle: Dreieck 7.“). Der Schritt behält die Datei, die er hatte.
+HalfCube prüft die Datei, bevor es sie übernimmt. Das Fenster **Importieren** und der Dialog **Netz bearbeiten** nennen den Grund und, wenn bekannt, die Zeile oder das Dreieck („Stelle: Zeile 12.“ oder „Stelle: Dreieck 7.“). Der Schritt behält die Datei, die er hatte.
 
 | Meldung | Was sie bedeutet | Was du tun kannst |
 |---|---|---|
@@ -5328,7 +5325,7 @@ HalfCube prüft die Datei, bevor es sie einfügt. Das Fenster **Netz einfügen**
 | Alle Netze des Modells hätten zusammen … Dreiecke, erlaubt sind … | Die Summe aller Netze im Dokument ist zu groß (10 Millionen Dreiecke). | Entferne oder unterdrücke ein anderes Netz, oder vereinfache dieses. |
 | Die Netzdatei dieses Schritts ist nicht mehr da. | Die Datei im Projekt fehlt. | Öffne den Schritt und wähle die Datei neu; Einheit und Lage bleiben erhalten. |
 
-Wählst du eine Datei mit einer anderen Endung, zeigt HalfCube `HC-FILE-008` (siehe Abschnitt 19.8).
+Passt die Endung nicht zum Inhalt (eine `.step`-Datei, die ein STL ist), liest HalfCube, was die Datei ist, und sagt es im Fenster (siehe Abschnitt 14.9). Nur beim Wechseln der Datei in **Netz bearbeiten** gilt eine Netzdatei als Voraussetzung: Eine andere Endung zeigt `HC-FILE-008` (siehe Abschnitt 19.8).
 
 # 10 Die Ansicht bewegen und einstellen
 
@@ -6729,7 +6726,7 @@ Das erste Rechnen kann bei Teilen mit sehr vielen Löchern ein paar Sekunden dau
 
 Die Analyse **Netzflächengruppen** färbt die Flächen eines **Netzkörpers** (siehe Abschnitt 9.51). Ein Netzkörper besteht aus Dreiecken. HalfCube fasst Dreiecke, zwischen denen kein **Knick** liegt, zu einer **Gruppe** zusammen und gibt jeder Gruppe eine Farbe und eine Nummer. Weiche Übergänge trennen nicht. Andere Körper bleiben, wie sie sind.
 
-**So legst du die Analyse an:** Wähle im Menü **Analyse** den Eintrag **Netzflächengruppen** (siehe Abschnitt 13.1). Es muss einen Netzkörper geben. Sonst steht dort: „Es gibt keinen Netzkörper. Füge zuerst mit „Netz einfügen“ eine STL- oder OBJ-Datei ein.“
+**So legst du die Analyse an:** Wähle im Menü **Analyse** den Eintrag **Netzflächengruppen** (siehe Abschnitt 13.1). Es muss einen Netzkörper geben. Sonst steht dort: „Es gibt keinen Netzkörper. Importiere zuerst eine STL- oder OBJ-Datei.“
 
 **Die Eigenschaften:**
 
@@ -7048,6 +7045,128 @@ Die Datei ist ein DXF in der Version R12, das fast jedes Laser-, Fräs- und Zeic
 
 **Wenn das Exportieren fehlschlägt:** Eine Meldung nennt die Datei, die Meldung des Systems und einen Code `HC-EXPORT-001` bis `-007`. Mit **Kopieren** übernimmst du die ganze Meldung samt Details. Es wird nie eine Datei halb geschrieben. Die Codes stehen mit Abhilfe in Abschnitt 19.8.
 
+## 14.9 Importieren (STEP, IGES, 3MF, STL, OBJ)
+
+**Dein Ziel:** Du hast ein Teil aus einem anderen CAD-Programm, ein Druckmodell oder einen Scan und willst es in HalfCube weiterverwenden oder vermessen.
+
+**Importieren** liest eine STEP-, IGES-, 3MF-, STL- oder OBJ-Datei und zeigt dir vorher, was darin steht. Erst mit dem Knopf **Importieren** übernimmt HalfCube die Datei. Die Datei selbst bleibt unverändert; HalfCube schreibt nie hinein und braucht sie danach nicht mehr.
+
+**So importierst du eine Datei:**
+
+1. Wähle **Datei › Importieren…** (der Eintrag steht über **Exportieren…**), suche **Importieren** in der Suche, oder **ziehe die Datei** auf das HalfCube-Fenster. Auf der Startseite wählst du **Öffnen oder importieren**.
+2. Wähle im Dateifenster die Datei. HalfCube liest sie und füllt das Fenster **Importieren**.
+3. Prüfe die Angaben (siehe unten) und klicke auf **Importieren**. Mit **Abbrechen** oder Esc passiert nichts.
+
+Was die Datei ist, erkennt HalfCube an ihrem **Inhalt**, nicht an der Endung. Passt die Endung nicht, steht unter dem Format ein Hinweis („Die Endung „.stl“ passt nicht: Die Datei ist ein 3MF-Paket.“), und HalfCube liest die Datei trotzdem als das, was sie ist. Eine Datei, die HalfCube nicht erkennt, wird abgelehnt (Code `HC-FILE-009`). Wählst du über **Öffnen** eine Datei, die kein Projekt ist, öffnet sich dasselbe Fenster mit dem Ziel **Als neues Dokument**.
+
+**Das Fenster hat zwei Spalten:**
+
+| Bereich | Was er zeigt oder tut |
+|---|---|
+| **Datei** (links) | Der Name, die Größe und das erkannte Format. **Andere Datei…** liest eine andere Datei in dasselbe Fenster. Ein Hinweis zur Endung steht hier. |
+| **Ziel** (links) | **In das aktuelle Dokument einfügen** (Voreinstellung; der Import wird ein weiterer Schritt hinter dem letzten, ein Schritt zurück nimmt ihn wieder weg) oder **Als neues Dokument** (ersetzt das offene Dokument; ungespeicherte Änderungen werden vorher gefragt). Ist das offene Dokument leer und nie gespeichert, ist das neue Dokument voreingestellt. |
+| **Einheit und Größe** (links) | Die Einheit der Datei und die Größe in Millimetern (siehe unten). |
+| **Inhalt der Datei** (rechts) | Jeder Körper mit seinem Namen und, wenn die Datei eine nennt, seiner Farbe. Ein Körper, bei dem die Prüfung Fehler findet, und ein offenes Netz tragen eine Marke. |
+| **Aufbau** (rechts) | **Einzelne Körper** ist die Wahl dieser Version: Jeder Körper kommt für sich in die eine Komponente des Dokuments. **Komponenten behalten** und **Ein Bauteil** sind ausgegraut, mit dem Grund daneben: Ein Dokument kennt bisher nur eine Komponente. Die Zahl der Baugruppen der Datei steht dabei. |
+| **Beim Lesen gefunden** (rechts) | Eine Liste in einfachen Sätzen, was die Datei enthält und was beim Lesen auffiel (siehe unten). |
+
+**Die Einheit:**
+
+- **Nennt die Datei eine Einheit** (STEP, IGES und 3MF tun das meist), steht sie da mit dem Faktor zu Millimetern, zum Beispiel „Zoll, mal 25,4“. HalfCube hat die Längen schon umgerechnet; die Größe steht in Millimetern, die Zahlen der Datei in ihrer eigenen Einheit daneben. Die Einheit ist dann nicht zu wählen. Im Dokument rechnet HalfCube immer in Millimetern.
+- **Nennt die Datei keine** (STL und OBJ), schlägt HalfCube **Millimeter** vor und sagt „Angenommen: Millimeter“. Du wählst **Millimeter**, **Zentimeter**, **Meter** oder **Zoll**; die Größe in der Zeile darunter ändert sich sofort, und eine ungewöhnliche Größe (länger als ein Meter, oder in jeder Richtung kürzer als 2 mm) bekommt einen Hinweis. Ist das Netz in keiner Richtung länger als 1, schlägt HalfCube Meter vor.
+- Eine STEP- oder IGES-Datei ohne Einheit liest HalfCube als Millimeter und sagt es in der Liste.
+
+**Was aus der Datei wird:**
+
+| Format | Was entsteht |
+|---|---|
+| **STEP** (AP203, AP214, AP242) und **IGES** | Ein **Basisschritt** in der Zeitleiste. Er enthält jeden Volumenkörper der Datei als eigenen Körper, mit dem Namen und der Farbe aus der Datei. Farben einzelner Flächen bleiben erhalten. Der Schritt trägt den Namen der Datei ohne Endung. |
+| **3MF** | Je Objekt der Datei ein Schritt **Netz einfügen** (siehe Abschnitt 9.51), zusammen in einer Gruppe der Zeitleiste. Jedes Objekt wird ein Netzkörper mit seinem Namen und seiner Farbe. |
+| **STL** und **OBJ** | Ein Schritt **Netz einfügen** mit einem **Netzkörper**, benannt nach der Datei (siehe Abschnitt 9.51). Ein Netz bleibt ein Netz: HalfCube macht daraus keine exakten Flächen. |
+
+Die Farben werden zu **Darstellungen** des Dokuments, je Farbe eine (siehe Abschnitt 14.4).
+
+**Der Basisschritt:** Seine Körper sind genau das, was in der Datei steht. Sie haben **keinen Verlauf**: HalfCube erkennt darin keine Bohrungen, Extrusionen oder Rundungen und baut keine Schritte nach. Du kannst die Körper aber wie andere Körper weiterverwenden: mit späteren Schritten ändern, eine Skizze auf eine ihrer Flächen legen, vermessen und exportieren. Das Projekt speichert die Körper selbst mit, du brauchst die ursprüngliche Datei danach nicht mehr.
+
+**Baugruppen:** Ein HalfCube-Dokument hat eine einzige Komponente, und die Datei liefert ihre Teile schon als einzelne Körper an ihrem Platz. Die Gliederung in Baugruppen geht deshalb verloren. Das Fenster sagt, wie viele Baugruppen die Datei hatte.
+
+**Die Liste „Beim Lesen gefunden“:** Sie nennt in einfachen Sätzen, ohne Wertung, zum Beispiel:
+
+- wie viele Baugruppen aufgelöst wurden,
+- wie viele Formen ausgelassen wurden, weil sie keine Körper sind (offene Flächen, Kurven, Punkte),
+- welche Körper aus einzelnen Flächen zusammengesetzt wurden (IGES speichert Körper als einzelne Flächen; HalfCube verbindet sie an ihren gemeinsamen Kanten, die Flächen selbst bleiben unverändert),
+- welche Körper laut Prüfung Fehler in der Geometrie haben,
+- welche Netze nicht geschlossen sind, und wie viele Körper eine Farbe aus der Datei tragen,
+- wenn die Datei keine Einheit nennt, welche Einheit gilt und wie groß der Körper dann ist.
+
+Unter der Liste steht, was HalfCube getan hat: „Nichts wurde repariert oder verändert.“ oder, wenn Flächen verbunden wurden, dass nur das Genannte verändert wurde.
+
+> [!HINWEIS]
+> HalfCube **repariert nichts** stillschweigend. Ein Körper mit Fehlern wird so übernommen, wie er in der Datei steht, und die Liste nennt ihn. Schritte, die an so einem Körper arbeiten, können fehlschlagen.
+
+**Grenzen:** Eine STEP- oder IGES-Datei darf höchstens 256 MiB groß sein, höchstens 2000 Körper mit zusammen höchstens 500 000 Flächen haben und Baugruppen höchstens 32 Ebenen tief verschachteln. Für 3MF, STL und OBJ gelten die Grenzen der Netzdateien (siehe Abschnitt 9.51). Alle Netzdateien eines Dokuments zusammen dürfen die Projektdatei nicht über die Grenze bringen (Code `HC-FILE-018`, es wird nichts übernommen). Eine größere Datei wird abgelehnt (Code `HC-FILE-017`), die Meldung nennt die Grenze.
+
+**Wenn die Datei nicht lesbar ist:** Statt des Inhalts steht im Fenster eine Meldung mit der Datei und einem Code (`HC-FILE-009` oder `HC-FILE-017`), kopierbar. Unter **Technische Details** steht der genaue Grund. **Importieren** ist gesperrt; mit **Andere Datei…** wählst du eine andere. Es wird nichts geändert; das bisherige Dokument bleibt offen.
+
+## 14.10 3D drucken
+
+**Dein Ziel:** Du willst deine Körper drucken und sie dafür ohne Umweg über eine gespeicherte Datei in deinem Slicer öffnen.
+
+Ein **Slicer** ist das Programm, das ein 3D-Modell für deinen Drucker in Schichten zerlegt, zum Beispiel Bambu Studio, OrcaSlicer oder PrusaSlicer. **3D drucken** schreibt deine Körper als 3MF-Datei (dieselbe Datei wie **Exportieren** im Format 3MF, siehe Abschnitt 14.8) und öffnet sie im Slicer. Das Ausrichten, die Stützen und das Slicen selbst machst du dort. Das Dokument ändert sich dabei nicht.
+
+**Wo du es findest:**
+
+- den Knopf **3D drucken** rechts in der Zeile mit dem Reiter **Körper**, über der Werkzeugleiste,
+- **Datei › 3D drucken…** (unter **Exportieren…**),
+- die Suche (Taste S): „3D drucken“.
+
+Der Knopf hat zwei Teile. Ein Klick auf **3D drucken** schickt die Körper sofort los. Der kleine Pfeil rechts daneben öffnet ein Menü mit den anderen Möglichkeiten. Gibt es noch keinen Körper, ist der Knopf ausgegraut.
+
+**Der erste Klick:**
+
+1. Klicke auf **3D drucken**. HalfCube sucht einmal nach Slicern auf deinem Rechner und merkt sich, was es findet.
+2. Hat es mehrere gefunden, fragt das Fenster **Welcher Slicer?**. Es zeigt jedes Programm mit seinem Ort. Wähle eins und klicke auf **In … öffnen**.
+3. HalfCube schreibt die Datei und startet den Slicer mit ihr. Unten rechts steht „Halter.3mf an OrcaSlicer übergeben“, darunter, wie viele Körper es waren und mit welcher Netzqualität.
+
+Ab dann fragt der Klick nicht mehr: Er schickt die eingeblendeten Körper in den gemerkten Slicer, mit der Netzqualität aus den Einstellungen. Der Hinweistext des Knopfs nennt den Slicer, zum Beispiel „In OrcaSlicer öffnen“.
+
+**Welche Körper in die Datei kommen:** Die eingeblendeten. Ein ausgeblendeter Körper fehlt, und die Meldung nach dem Senden nennt ihn: „„Schraube“ ist ausgeblendet und fehlt.“ Sind alle Körper ausgeblendet, kommen alle in die Datei. Jeder Körper wird ein eigenes Objekt mit seinem Namen und seiner Farbe, in Millimetern.
+
+**Das Menü am Pfeil:**
+
+| Eintrag | Was er tut |
+|---|---|
+| **Öffnen in** mit den gefundenen Slicern | Schickt die Körper in diesen Slicer und merkt ihn sich als neuen Slicer für den Klick. Der zuletzt benutzte ist markiert. |
+| **Anderes Programm wählen…** | Öffnet das Dateifenster des Systems. Wähle dort die Programmdatei (`.exe`) eines anderen Slicers, zum Beispiel UltiMaker Cura. HalfCube merkt sie sich und gibt ihr die 3MF-Datei beim Start als letzten Parameter. |
+| **Körper und Qualität…** | Öffnet ein kurzes Fenster: Du wählst die Körper (zu Beginn die eingeblendeten; ein ausgeblendeter steht mit „ausgeblendet“ in der Liste) und die Netzqualität für diesen einen Druck. **In … öffnen** schickt sie los. |
+| **Einstellungen…** | Öffnet die Einstellungen auf dem Reiter **Drucken** (siehe unten). |
+
+**Datei › 3D drucken…** öffnet direkt das Fenster **Körper und Qualität**; beim allerersten Mal fragt es vorher nach dem Slicer.
+
+**Wenn kein Slicer gefunden wird:** Das Fenster **Kein Slicer gefunden** bietet zwei Wege:
+
+- **Programm wählen…**: wie **Anderes Programm wählen…** oben.
+- **3MF speichern…**: speichert die Datei über das Speichern-Fenster an einen Ort deiner Wahl, wie **Exportieren**. Du öffnest sie dann selbst.
+
+HalfCube sucht unter Windows nach **Bambu Studio**, **OrcaSlicer** und **PrusaSlicer**: in den Einträgen der installierten Programme und in den üblichen Programmordnern. Unter Linux und macOS sucht es noch nicht selbst; dort wählst du das Programm mit **Programm wählen…**. Installierst du später einen Slicer, findet ihn der nächste Klick, solange noch keiner gemerkt ist. Sonst klicke in den Einstellungen auf **Erneut suchen**.
+
+**Farben in Bambu Studio:** Die Datei trägt für jeden Körper seine Farbe (die Darstellung oder die Farbe seines Materials, siehe Abschnitt 14.4). Bambu Studio fragt beim Öffnen, welches Filament zu welcher Farbe gehört. Die Meldung nach dem Senden erinnert daran. Welches Filament und welche Düse ein Körper bekommt, legst du im Slicer fest.
+
+**Der Reiter „Drucken“ in den Einstellungen:**
+
+| Einstellung | Was sie bewirkt |
+|---|---|
+| **Slicer** | Die gefundenen Programme und das selbst gewählte, jedes mit seinem Ort. Der gewählte bekommt die Datei beim Klick. **Anderes Programm wählen…** nimmt ein weiteres dazu, **Erneut suchen** sucht noch einmal nach Slicern. |
+| **Netzqualität** | **Grob**, **Normal** (Voreinstellung) oder **Fein**, wie beim Exportieren (siehe Abschnitt 14.8). Gilt für jeden Klick. |
+| **Zwischenspeicher** | Der Ordner, in den HalfCube die Dateien für den Slicer schreibt. **Ordner öffnen** zeigt ihn im Explorer, **Leeren** löscht alle Dateien darin. |
+
+**Der Zwischenspeicher:** HalfCube schreibt die Datei in einen eigenen Ordner in seinem Datenordner (`%APPDATA%\HalfCube\print-cache`), eine Datei je Dokument mit dem Namen des Dokuments, zum Beispiel „Halter.3mf“. Ein neuer Druck desselben Dokuments ersetzt sie. Dateien, die älter als 30 Tage sind, löscht HalfCube beim Start. Es löscht dabei nur Dateien direkt in diesem Ordner, nie etwas anderes.
+
+> [!HINWEIS]
+> HalfCube startet nur ein Programm, das es selbst gefunden hat oder das du im Dateifenster gewählt hast. Es übergibt ihm nur die 3MF-Datei und wartet nicht auf das Programm. Unter Windows nimmt es nur Programmdateien mit der Endung `.exe`.
+
+**Wenn etwas fehlschlägt:** Eine Meldung nennt die Datei oder das Programm, die Meldung des Systems und einen Code `HC-PRINT-001` bis `-008`. Mit **Kopieren** übernimmst du sie samt Details. Startet der Slicer nicht (`HC-PRINT-006`), ist die Datei trotzdem fertig: **Datei im Ordner zeigen** zeigt sie, **Anderen Slicer wählen…** öffnet die Einstellungen. Die Codes stehen mit Abhilfe in Abschnitt 19.8.
+
 # 15 Einstellungen
 
 In den **Einstellungen** passt du HalfCube an dich und an deinen Rechner an: Farben, Sprache, Bedienung der 3D-Ansicht, Aussehen der Skizze, Grafikqualität und Updates. Alle diese Einstellungen stehen nur hier. Im Arbeitsbereich gibt es keine Einstellungen, dort arbeitest du nur.
@@ -7072,7 +7191,7 @@ Der Reiter **Darstellung** hat zwei Seiten, **Farbthema** und **Linien**, die du
 
 Solange das Fenster offen ist, kannst du das Hauptfenster dahinter nicht bedienen.
 
-Das Fenster hat sieben Reiter:
+Das Fenster hat acht Reiter:
 
 | Reiter | Wofür er da ist | Abschnitt |
 |---|---|---|
@@ -7082,6 +7201,7 @@ Das Fenster hat sieben Reiter:
 | **Navigation** | Eingabegerät, Drehpunkt, Art des Drehens, Zoomrichtung | 15.10 |
 | **Skizze** | Hervorhebung geschlossener Flächen, Farbe, Eingabefelder | 15.11 |
 | **Tastatur** | Welche Taste welchen Befehl startet, Vorlage „HalfCube“ oder „Fusion-ähnlich“ | 15.13 |
+| **Drucken** | Slicer, Netzqualität und Zwischenspeicher für **3D drucken** | Abschnitt 14.10 |
 | **Updates** | Wie oft HalfCube nach Updates sucht, Kanal und Version | Abschnitt 18.4 |
 
 **Wann eine Einstellung wirkt:**
@@ -7857,7 +7977,7 @@ Unter den Karten steht das Kästchen **Einstellungen auch entfernen**. Es ist ni
 ![HalfCube deinstallieren](bilder/installation-deinstallieren.png)
 
 > [!HINWEIS]
-> Die Einstellungen des Programms, zum Beispiel Farbthema und Sprache, liegen im Datenordner `%APPDATA%\HalfCube` in der Datei `settings.sqlite`. Ohne Häkchen bleiben sie erhalten, nach einer Neuinstallation sind sie wieder da. Mit dem Häkchen löscht das Setup nach dem Entfernen des Programms die Einstellungsdatei samt ihrer Zusatzdateien (`-wal`, `-shm`) und der Kopien beschädigter Dateien (`settings.damaged-…`) sowie die Datei `setup-choices.json`, in der das Setup deine Sprach- und Farbwahl für den ersten Start ablegt.
+> Die Einstellungen des Programms, zum Beispiel Farbthema und Sprache, liegen im Datenordner `%APPDATA%\HalfCube` in der Datei `settings.sqlite`. Ohne Häkchen bleiben sie erhalten, nach einer Neuinstallation sind sie wieder da. Mit dem Häkchen löscht das Setup nach dem Entfernen des Programms die Einstellungsdatei samt ihrer Zusatzdateien (`-wal`, `-shm`) und der Kopien beschädigter Dateien (`settings.damaged-…`) sowie die Datei `setup-choices.json`, in der das Setup deine Sprach- und Farbwahl für den ersten Start ablegt. Außerdem entfernt es, was sich **3D drucken** merkt: die Datei `print-slicer.json` mit den gefundenen Slicern und deiner Wahl und die 3MF-Dateien im Ordner `print-cache`.
 >
 > **Nicht gespeicherte Arbeit bleibt erhalten:** Die automatischen Sicherungen im Ordner `recovery` (siehe Abschnitt 19.9) löscht das Setup nicht, solange sie Arbeit aus einem Absturz enthalten. HalfCube bietet sie dir nach einer Neuinstallation zur Wiederherstellung an. Das Setup löscht nur genau diese Dateien, keinen Ordner samt Inhalt. Willst du den Datenordner ganz entfernen, lösche ihn nach dem Deinstallieren selbst.
 
@@ -8246,8 +8366,11 @@ Jede Meldung nennt die Datei und einen Fehlercode. Mit **Kopieren** legst du den
 | HC-FILE-005 | Die Datei stammt aus einer neueren HalfCube-Version. | Aktualisiere HalfCube. Die Meldung nennt das Dateiformat der Datei, das höchste lesbare Format und, wenn bekannt, die Version, die sie schrieb. |
 | HC-FILE-006 | HalfCube hat die Datei abgelehnt, weil ihr Aufbau oder eine Größe nicht den Regeln entspricht. | Öffne nur Dateien aus Quellen, denen du vertraust. Die Meldung nennt die überschrittene Grenze. Dazu gehören die Größe einer Netzdatei (erlaubt sind 256 MiB), die Zahl ihrer Dreiecke (erlaubt sind 5 Millionen) und die Zahl der Körperpaare, die sich überlappen könnten (erlaubt sind 2000). Hat eine Skizze eine zu große zusammenhängende Gruppe, steht dort „Größe der größten zusammenhängenden Gruppe einer Skizze für den Löser“ mit der gefundenen und der erlaubten Zahl (erlaubt sind 1500), dazu der Rat, die Skizze aufzuteilen oder Abhängigkeiten zu entfernen, die ihre Teile verbinden. Bei Anordnungen, die mehr als 25 000 Werte kopieren, steht dort „Anzahl der Werte, die die Anordnungen einer Skizze kopieren“ und danach, wie viele Plätze eine solche Anordnung haben dürfte (siehe Abschnitt 4.27). |
 | HC-FILE-007 | Die Engine ist an dieser Datei zweimal hängen geblieben oder abgestürzt. HalfCube öffnet genau diesen Stand in dieser Sitzung nicht mehr. Es gibt drei Varianten: Die Datei wurde nicht geöffnet. Oder sie war schon geöffnet und wurde wieder geschlossen. Oder ein Dokument aus einer Sicherung bleibt offen, zeigt aber keine Körper. | Öffne eine ältere Sicherung der Datei. Hat eine Skizze sehr viele miteinander verbundene Abhängigkeiten, teile sie in mehrere Skizzen auf. Das Dokument aus einer Sicherung sicherst du mit **Speichern unter…**. Mehr steht in Abschnitt 20.2. |
-| HC-FILE-008 | Du wolltest mit **Netz einfügen** eine Datei einfügen, die weder die Endung `.stl` noch `.obj` hat. Die Datei wurde nicht gelesen, es wurde nichts geändert. | Wähle eine STL- oder OBJ-Datei (siehe Abschnitt 9.51). |
+| HC-FILE-008 | Du wolltest eine Datei wählen, die weder die Endung `.stl` noch `.obj` hat, wo eine Netzdatei gebraucht wird (zum Beispiel beim Ändern eines Netzschritts). Die Datei wurde nicht gelesen, es wurde nichts geändert. | Wähle eine STL- oder OBJ-Datei (siehe Abschnitt 9.51). |
+| HC-FILE-009 | Die Datei, die du importieren wolltest, ist nach ihrem Inhalt weder STEP noch IGES noch 3MF, egal was ihre Endung sagt. Es wurde nichts geändert. | Prüfe, ob es die richtige Datei ist. Ein HalfCube-Projekt hat die Endung `.hcube` (siehe Abschnitt 14.9). |
 | HC-FILE-016 | Die Berechnungseinheit von HalfCube (die „Engine“) hat die Datei nicht gelesen. | Warte einen Moment und öffne die Datei erneut. |
+| HC-FILE-017 | Die Engine konnte die Datei, die du importieren wolltest, nicht lesen: Sie ist beschädigt, leer, enthält keinen Körper oder überschreitet eine Grenze. Es wurde nichts geändert. | Die Meldung nennt unter **Technische Details** den Grund oder die Grenze. Exportiere die Datei im anderen Programm neu, wenn möglich als STEP (siehe Abschnitt 14.9). |
+| HC-FILE-018 | Das Fenster **Importieren** nimmt die Datei nicht auf: Zusammen mit den Netzdateien des Dokuments würde die Projektdatei zu groß. Es wurde nichts übernommen. | Entferne ein anderes Netz oder vereinfache dieses (siehe Abschnitt 14.9). |
 
 In jedem dieser Fälle bleibt die Datei auf dem Datenträger unverändert. Bis auf die dritte Variante von HC-FILE-007 wird sie nicht geöffnet.
 
@@ -8275,6 +8398,19 @@ In jedem dieser Fälle bleibt die Datei auf dem Datenträger unverändert. Bis a
 | HC-EXPORT-006 | Der Export ließ sich nicht vorbereiten: Die Datei konnte nicht erzeugt oder übergeben werden, oder sie wäre größer als erlaubt (256 MiB für eine Geometriedatei, 16 MiB für eine Stückliste). Es wurde nichts geschrieben. | Versuche es noch einmal. Hilft das nicht, starte HalfCube neu und melde den Fehler. Ist die Datei zu groß, wähle weniger Körper oder eine gröbere Netzqualität. |
 | HC-EXPORT-007 | Der Rechenkern konnte die Datei nicht erzeugen: Er läuft gerade nicht, die gewählten Körper sind für STEP oder IGES alle Netzkörper, das Modell hat sich währenddessen geändert, die Skizze ist nicht gelöst, oder das Schreiben des Formats scheiterte. Es wurde nichts geschrieben. | Die Meldung sagt, was davon zutrifft. Warte, bis der Rechenkern bereit ist; wähle für Netzkörper 3MF, STL oder OBJ; behebe den Fehler der Skizze im Zeitstrahl; oder versuche es erneut. Hilft nichts, kopiere die Details und melde den Fehler. |
 
+**Beim 3D-Drucken**
+
+| Code | Was ist passiert? | Was kannst du tun? |
+|---|---|---|
+| HC-PRINT-001 | Auf dem Laufwerk mit dem Zwischenspeicher ist nicht genug Platz. Der Slicer wurde nicht gestartet. | Schaffe Platz und versuche es erneut. |
+| HC-PRINT-002 | HalfCube darf in seinen Zwischenspeicher nicht schreiben. | Prüfe die Rechte des Ordners (Einstellungen › Drucken zeigt ihn) und versuche es erneut. |
+| HC-PRINT-003 | Der Ordner des Zwischenspeichers lässt sich nicht anlegen, oder der Pfad ist zu lang. | Versuche es erneut. Hilft das nicht, kopiere die Details und melde den Fehler. |
+| HC-PRINT-004 | Ein anderes Programm hat die Datei vom letzten Druck noch geöffnet, meist der Slicer. | Schließe die Datei im Slicer und versuche es erneut. |
+| HC-PRINT-005 | Das System hat das Schreiben in den Zwischenspeicher aus einem anderen Grund abgelehnt. | Versuche es erneut. Die Meldung nennt den Systemcode. |
+| HC-PRINT-006 | Der Slicer konnte nicht gestartet werden: Das Programm ist nicht mehr da, oder das System hat den Start abgelehnt. Die 3MF-Datei ist trotzdem geschrieben. | Öffne die Datei über **Datei im Ordner zeigen** von Hand, oder wähle mit **Anderen Slicer wählen…** ein anderes Programm (siehe Abschnitt 14.10). |
+| HC-PRINT-007 | Die Datei für den Slicer konnte nicht erzeugt werden: Der Rechenkern hat keine Datei gebaut, oder sie wäre größer als 256 MiB. Es wurde nichts geschrieben. | Versuche es erneut. Ist die Datei zu groß, wähle weniger Körper oder eine gröbere Netzqualität. |
+| HC-PRINT-008 | **Leeren** konnte nicht alle Dateien des Zwischenspeichers löschen, meist weil eine im Slicer geöffnet ist. | Schließe die Datei im Slicer und klicke erneut auf **Leeren**. |
+
 **Hinweise im Hintergrund**
 
 | Code | Bedeutung |
@@ -8290,7 +8426,7 @@ In jedem dieser Fälle bleibt die Datei auf dem Datenträger unverändert. Bis a
 ## 19.9 Was wo gespeichert wird
 
 - **Projektdateien** liegen dort, wo du sie speicherst, auch auf einem Netzlaufwerk. HalfCube legt sie nirgends sonst ab und sendet sie nirgendwohin.
-- Eine mit **Netz einfügen** eingefügte STL- oder OBJ-Datei wird **in der Projektdatei mitgespeichert**. Das Original wird danach nicht mehr gebraucht. Ihr früherer Name und Ort werden nicht gespeichert.
+- Eine importierte STL- oder OBJ-Datei wird **in der Projektdatei mitgespeichert**. Das Original wird danach nicht mehr gebraucht. Ihr früherer Name und Ort werden nicht gespeichert.
 - Eine **exportierte Tabelle** liegt dort, wo du sie im Speichern-Fenster wählst. HalfCube legt sie nirgends sonst ab und sendet sie nirgendwohin.
 - Die **Sperrdatei** liegt neben der Projektdatei. Sie enthält den Programmnamen, eine Prozessnummer, den Zeitpunkt des Öffnens und eine Prüfmarke. Deinen Benutzernamen und den Namen deines Rechners enthält sie nicht; nur dein eigenes HalfCube erkennt an der Prüfmarke, dass die Sperre von dir ist. Sie verschwindet beim Schließen.
 - Den Schlüssel für die Prüfmarke legt HalfCube beim ersten Öffnen einer Datei als `lock-key` im Datenordner an (`%APPDATA%\HalfCube`). Er verlässt deinen Rechner nicht. Löschst du ihn, legt HalfCube einen neuen an; eine nach einem Absturz liegengebliebene Sperre erkennt HalfCube dann einmal nicht mehr als deine und fragt.
@@ -8299,6 +8435,7 @@ In jedem dieser Fälle bleibt die Datei auf dem Datenträger unverändert. Bis a
 - Die **Einstellungen** liegen in der Datei `settings.sqlite` im selben Datenordner (`%APPDATA%\HalfCube`). Updates lassen sie stehen, das Deinstallieren ebenso, solange du dort **Einstellungen auch entfernen** nicht ankreuzt (siehe Abschnitt 17.4). Um alle Einstellungen auf die Voreinstellungen zurückzusetzen, beende HalfCube und lösche die Datei.
 - Ist die Datei mit den Einstellungen beschädigt, legt HalfCube sie unter dem Namen `settings.damaged-<Datum>-<Uhrzeit>.sqlite` im selben Ordner beiseite und beginnt mit den Voreinstellungen. Nichts wird gelöscht. Du siehst dazu nach dem Start einmal den Hinweis „Die Einstellungen ließen sich nicht lesen“ (HC-SETTINGS-001).
 - Kann HalfCube die Datei nicht öffnen oder nicht beschreiben, zum Beispiel weil der Speicherplatz fehlt, erscheint der Hinweis „Einstellungen werden nicht gespeichert“ (HC-SETTINGS-002). Deine Einstellungen gelten dann bis zum Beenden. Änderungen danach sind verloren. Schaffe Platz oder prüfe, ob du in den Ordner schreiben darfst, und starte HalfCube neu.
+- Die Dateien für **3D drucken** liegen im Zwischenspeicher `%APPDATA%\HalfCube\print-cache`, eine je Dokument; HalfCube löscht sie nach 30 Tagen (siehe Abschnitt 14.10). Welche Slicer es gefunden hat und welchen du gewählt hast, merkt es sich in der Datei `print-slicer.json` im selben Datenordner. Beides entfernt das Setup beim Deinstallieren nur, wenn du **Einstellungen auch entfernen** ankreuzt (siehe Abschnitt 17.4).
 - HalfCube schickt keine Dokumente ins Internet.
 
 # 20 Wenn etwas nicht klappt
@@ -8328,6 +8465,7 @@ Der Anfang des Fehlercodes sagt, wo das Problem liegt:
 | Der Code beginnt mit | Es geht um | Mehr dazu |
 |---|---|---|
 | `HC-FILE-` | Speichern, Öffnen, Sicherung, Sperrdatei | Abschnitt 19.8 |
+| `HC-PRINT-` | 3D drucken: die Datei für den Slicer schreiben, den Slicer starten | Abschnitt 19.8 |
 | `HC-UPDATE-` | Suchen und Laden von Updates | Abschnitt 18.8 |
 | `HC-VIEW-` | Die 3D-Ansicht | Abschnitt 20.3 |
 | `HC-SKETCH-` | Eine Änderung in einer Skizze, die abgelehnt wurde | Abschnitt 20.4 |
@@ -8517,7 +8655,7 @@ Die Fehlercodes `HC-FILE-001` bis `HC-FILE-040`, `HC-EXPORT-001` bis `HC-EXPORT-
 | Wobei die Meldung erscheint | Wo du mehr findest |
 |---|---|
 | Eine Datei lässt sich nicht öffnen (`HC-FILE-001` bis `-007`, `-016`), zum Beispiel, weil sie aus einer neueren Version stammt (Abbildung 212<!--abb:datei-fehler-neuere-version-->) | Abschnitt 19.8 |
-| Eine STL- oder OBJ-Datei lässt sich nicht einfügen (`HC-FILE-008`, Meldungen des Fensters „Netz einfügen“) | Abschnitte 19.8 und 9.51 |
+| Eine Datei lässt sich nicht importieren (`HC-FILE-009`, `HC-FILE-017`, `HC-FILE-018`, Meldungen des Fensters „Importieren“) | Abschnitte 19.8 und 14.9 |
 | Das Speichern schlägt fehl (`HC-FILE-010` bis `-015`), auch weil eine Netzdatei fehlt | Abschnitt 19.8 |
 | Das Exportieren schlägt fehl (`HC-EXPORT-001` bis `-006`) | Abschnitt 19.8 |
 | Hinweise im Hintergrund: Sicherung, Sperrdatei, Dateibefehl (`HC-FILE-020`, `-021`, `-030`, `-040`) | Abschnitt 19.8 |
@@ -8616,7 +8754,7 @@ Drücke die **Leertaste**, zum Beispiel nach einem Klick in die Ansicht. Sie wie
 Ohne Einheit gilt die Einheit des Dokuments. Schau im **Browser** unter **Dokumenteinstellungen** nach, welche Einheit eingestellt ist. Oder tippe die Einheit hinter die Zahl, zum Beispiel `40 mm` (siehe Abschnitt 19.4).
 
 **Kann ich Dateien anderer Programme öffnen, zum Beispiel STEP oder STL?**
-In dieser Version öffnet und speichert HalfCube nur seine eigenen Projektdateien mit der Endung `.hcube`. Eine STL- oder OBJ-Datei fügst du mit **Netz einfügen** in ein Dokument ein (siehe Abschnitt 9.51). Sie wird dort ein Netzkörper, den du ansehen und messen kannst. STEP-Dateien liest HalfCube nicht.
+In dieser Version öffnet und speichert HalfCube nur seine eigenen Projektdateien mit der Endung `.hcube`. Dateien aus anderen Programmen holst du mit **Datei › Importieren…** in ein Dokument (STEP, IGES, 3MF, STL und OBJ, siehe Abschnitt 14.9). Sie werden dort Körper, die du weiterverwenden kannst.
 
 **HalfCube sucht keine Updates.**
 Das hat einen der Gründe, die der Reiter **Updates** der Einstellungen nennt, zum Beispiel eine Entwicklungsversion, eine nicht installierte Kopie oder die Wahl **Nur von Hand** (siehe Abschnitt 18.4 und 18.8).

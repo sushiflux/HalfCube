@@ -21,8 +21,9 @@
         "name": { "type": "string" },
         "component": { "type": "string" },
         "checksum": { "type": "string", "doc": "SHA-256 of the mesh file, 64 lowercase hex characters (meshLoadResult.checksum)." },
-        "format": { "type": "string", "enum": ["stl", "obj"], "doc": "How the file is read (mesh.load.format)." },
-        "unit": { "type": "string", "enum": ["mm", "cm", "m", "in", "ft"], "doc": "What one unit of the file's coordinates means; mesh files carry no unit of their own." },
+        "format": { "type": "string", "enum": ["stl", "obj", "3mf"], "doc": "How the file is read (mesh.load.format)." },
+        "unit": { "type": "string", "enum": ["mm", "cm", "m", "in", "ft"], "doc": "What one unit of the file's coordinates means; STL and OBJ files carry no unit of their own. A 3MF file names its unit, and the engine has converted its coordinates to mm already (meshLoadResult.unitFromFile): mm, unless the user means it otherwise." },
+        "part": { "type": "integer", "minimum": 0, "optional": true, "doc": "3mf only: the number of the part of the file the body is made of (meshLoadResult.parts, counted from 0), so each object of a 3MF build becomes a body of its own. A number the file has no part for fails the step with kernel_failed. Absent: every triangle of the file in one body (for stl and obj always)." },
         "placement": { "ref": "MeshPlacement" },
         "body": { "type": "string", "doc": "Id of the body this step creates." }
       }

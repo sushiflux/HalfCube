@@ -99,8 +99,8 @@ export const en: CoreMessages = {
     startTitle: "How do you want to start?",
     newProject: "New project",
     newProjectHint: "Start with a sketch on a plane",
-    openProject: "Open project",
-    openProjectHint: "Open a .hcube file",
+    openProject: "Open or import",
+    openProjectHint: "A project (.hcube) or a file from another program",
     tour: "Short tour",
     tourHint: "Six steps through the interface",
     dontShowAgain: "Don’t show this at the next start",
@@ -960,6 +960,19 @@ export const en: CoreMessages = {
       openTitle: "Open project",
       saveTitle: "Save project",
       filterName: "{product} project",
+      importFilterName: "STEP, IGES, 3MF, STL, OBJ",
+    },
+    import: {
+      bodyName: "Body {n}",
+      colourName: "Colour {hex}",
+      report: {
+        title: "{name} imported",
+        flattened: "Assemblies in the file: {count}. Their parts are now separate bodies in their places; the assembly structure was not taken over.",
+        skipped: "Left out: {count} shapes that are no bodies (open faces, curves or points).",
+        sewn: "Joined from single faces into bodies: {names}. The faces themselves are unchanged.",
+        invalid: "Faults in the geometry as it is in the file: {names}. Nothing was repaired; steps on these bodies may fail.",
+        open: "Not closed (no volume): {names}.",
+      },
     },
     save: {
       title: "Save changes to {name}?",
@@ -1090,6 +1103,19 @@ export const en: CoreMessages = {
         headline: "{name} is no mesh file",
         text: "Files ending in .stl or .obj can be inserted. The file was not read and nothing was changed.",
       },
+      e009: {
+        headline: "{name} cannot be imported",
+        text: "By its content the file is neither STEP nor IGES nor 3MF, whatever its extension says. Nothing was changed. A {product} project is opened with the extension .hcube.",
+      },
+      e017: {
+        headline: "{name} could not be imported",
+        text: "The engine could not read the file: it is damaged, empty or holds something {product} does not read. Nothing was changed. The exact reason is under “Technical details”.",
+        textLimit: "The file exceeds a limit: {what} is {actual}, {allowed} are allowed. Nothing was changed.",
+      },
+      e018: {
+        headline: "Import report",
+        text: "What the import did beyond reading the bodies.",
+      },
       e015: {
         headlineMesh: "{name} could not be saved: a mesh file is missing",
         textMesh:
@@ -1137,6 +1163,11 @@ export const en: CoreMessages = {
       meshTriangles: "number of triangles of a mesh file",
       interferencePairs: "number of pairs of bodies that could overlap",
       exportBytes: "size of an exported file",
+      cadBytes: "size of a STEP or IGES file",
+      shapeBytes: "size of the shape file of a base step",
+      importBodies: "number of bodies of an imported file",
+      importFaces: "number of faces of all bodies of an imported file",
+      assemblyDepth: "nesting depth of the assemblies of an imported file",
       solverGroupHint:
         "The solver would take very long for a connected group this large. Split the sketch, or remove constraints that tie its parts together (such as constraints on copies of a pattern).",
       patternValuesNone: "With this source the sketch has no room left for a copy (each place copies {perPlace} values, at most {max} per sketch).",

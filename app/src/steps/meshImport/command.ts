@@ -10,7 +10,7 @@
 import type { DialogOwner } from "../../commands/workspace.ts";
 import type { NameScope } from "../../document/expression-input.ts";
 import type { Problem } from "../../engine/generated/protocol.ts";
-import type { MeshFacts } from "../../model/meshes.ts";
+import type { MeshFacts, MeshFormat } from "../../model/meshes.ts";
 import type { MeshImportEditor } from "./editor.ts";
 import { meshImportStep } from "./feature.ts";
 import { chooseAndRead, type ChooseMeshFile, type MeshFileFailure, type MeshFileResult, type ReadMeshFile } from "./file.ts";
@@ -40,7 +40,7 @@ export interface MeshImportState {
   fileName: string | null;
   /** What is in the file; null while the program does not have it (a lost file). */
   facts: MeshFacts | null;
-  format: "stl" | "obj";
+  format: MeshFormat;
   unit: MeshUnit;
   /** The unit is the program's guess and the user has not chosen one. */
   unitGuessed: boolean;

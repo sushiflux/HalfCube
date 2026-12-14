@@ -220,7 +220,6 @@ describe("what is repeatable is declared with the tools", () => {
       "loft",
       "material",
       "measure",
-      "meshImport",
       "mirror",
       "move",
       "offsetFace",

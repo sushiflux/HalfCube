@@ -67,7 +67,7 @@ test.describe("pictures of the layout of the inspect tools", () => {
       const cdp = await page.context().newCDPSession(page);
       const shot = saver(page, cdp, "tooltips", size);
       await openScene(app, cdp, overlapScene(), 4, { lang: "de", scale: 1, size });
-      for (const id of ["tool-meshImport", "tool-analysis", "tool-measure", "tool-extrude"]) {
+      for (const id of ["tool-analysis", "tool-measure", "tool-extrude"]) {
         await page.getByTestId(id).hover();
         await page.waitForTimeout(900);
         await shot(`${size.width}-${id}`, { keepPointer: true });

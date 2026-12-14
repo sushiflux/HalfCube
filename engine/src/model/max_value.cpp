@@ -278,11 +278,11 @@ protocol::MaxValueResult maxValue(Model& model, const protocol::ModelMaxValueCom
             const auto placeOf = [&](const std::string& body, const std::string& name, bool edge) -> bool {
                 const auto state = ctx.body(body);
                 if (!state) return false;
-                const naming::NameIndex index(edge ? state->shape.edges : state->shape.faces);
-                const Named* part = index.resolve(name, naming::RefUse::Single).part();
+                const naming::NameIndex names(edge ? state->shape.edges : state->shape.faces);
+                const Named* part = names.resolve(name, naming::RefUse::Single).part();
                 if (!part) {
                     // A set reference of an edge that became pieces: the first piece stands for it.
-                    const auto set = index.resolve(name, naming::RefUse::Set);
+                    const auto set = names.resolve(name, naming::RefUse::Set);
                     if (!set.found() || set.parts.empty()) return false;
                     part = set.parts.front();
                 }

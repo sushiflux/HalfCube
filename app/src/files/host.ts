@@ -11,6 +11,7 @@ import type { Translate } from "../i18n/core.ts";
 import type { MessageKey } from "../i18n/types.ts";
 import type { EngineSession } from "../engine/index.ts";
 import type { HalfCubeModelImpl } from "../model/index.ts";
+import { requestImportDialog } from "../materials/dialog-events.ts";
 import { linkSession } from "../model/engine-link.ts";
 import { featureNames } from "../model/texts.ts";
 import { getDesktopBridge } from "../platform.ts";
@@ -18,7 +19,7 @@ import { currentVersion } from "../version.ts";
 import { DocumentAutosave } from "./autosave-host.ts";
 import { createBackupPacker } from "./backup-pack.ts";
 import { createFileEngine } from "./file-engine.ts";
-import { FileFlow, noFile, type FileState, type IdentityStore, type StoredIdentity } from "./flow.ts";
+import { FileFlow, noFile, type FileState, type IdentityStore, type ImportSource, type StoredIdentity } from "./flow.ts";
 import { fileNotices, type NoticeStore } from "./notices.ts";
 import { packDocument } from "./pack.ts";
 import { filePrompts } from "./prompts.ts";
@@ -30,7 +31,7 @@ export interface FileServices {
   run(command: FileCommandId, source?: "ui" | "shortcut"): Promise<void>;
 }
 
-export type FileCommandId = "document.new" | "document.open" | "document.save" | "document.saveAs" | "export.open";
+export type FileCommandId = "document.new" | "document.open" | "document.save" | "document.saveAs" | "import.open" | "export.open" | "print.open";
 
 /** How often a file command is tried again while a gesture's undo group is open, and the pause between the tries. */
 export const FILE_COMMAND_ATTEMPTS = 8;
@@ -49,7 +50,9 @@ const COMMAND_LABEL: Record<FileCommandId, MessageKey> = {
   "document.open": "files.menu.open",
   "document.save": "files.menu.save",
   "document.saveAs": "files.menu.saveAs",
+  "import.open": "steps.import.menu",
   "export.open": "steps.export.menu",
+  "print.open": "steps.print.fileMenu",
 };
 
 export interface FileCommandDeps {
@@ -93,6 +96,28 @@ export async function runFileCommand(deps: FileCommandDeps, command: FileCommand
       { kind: "code", text: message },
     ],
   });
+}
+
+/**
+ * Opens the import dialog for a file. When the window cannot open it now (a dialog, a sketch or a running change is in the way) a quiet notice says why, like
+ * for any file command that did not run; nothing is imported. True when the dialog opened.
+ */
+export function showImportDialog(source: ImportSource, preset: { target?: "new" | "insert"; confirmed?: boolean } = {}): boolean {
+  const answer = requestImportDialog({ source, ...preset });
+  if (answer.ok) {
+    fileNotices.clear(FILE_COMMAND_NOTICE_KEY);
+    return true;
+  }
+  const { t } = i18n.getState();
+  const action = t("steps.import.menu").replace(/…$/, "");
+  fileNotices.clear(FILE_COMMAND_NOTICE_KEY);
+  fileNotices.show({
+    key: FILE_COMMAND_NOTICE_KEY,
+    code: FILE_COMMAND_CODE,
+    headline: t("files.notice.commandBusyTitle", { action }),
+    details: [{ kind: "text", text: t("files.notice.commandBusyText", { action }) }, { kind: "code", text: answer.reason }],
+  });
+  return false;
 }
 
 const identityKey = `${branding.slug}.session.file`;
@@ -182,6 +207,7 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     modelGuard: model.sync,
     identity: sessionIdentityStore(),
     meshes: model.meshes,
+    importDialog: showImportDialog,
     log: (line) => console.warn(line),
   });
   holder.flow = flow;
@@ -197,6 +223,10 @@ export function getFileServices(model: HalfCubeModelImpl, session: EngineSession
     open: ({ token }) => flow.open({ token }),
     save: () => flow.save(),
     saveAs: ({ token }) => flow.saveAs({ token }),
+    importFile: async () => {
+      const source = await flow.pickImport();
+      if (source !== null) showImportDialog(source);
+    },
   };
   model.commands.workspace.provideFiles(service);
   // The window asks before it closes; the flow answers after the "save changes?" question.

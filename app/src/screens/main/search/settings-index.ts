@@ -33,6 +33,7 @@ export const SETTINGS_TAB_LABEL: Readonly<Record<SettingsTab, MessageKey>> = {
   navigation: "main.settings.tabNavigation",
   sketch: "main.settings.tabSketch",
   keys: "main.keys.tab",
+  print: "steps.print.settings.tab",
   updates: "main.settings.tabUpdates",
 };
 
@@ -65,6 +66,9 @@ export const SETTINGS_INDEX: readonly SettingsIndexEntry[] = [
   // The page "Tastatur": the page itself (its list of commands and keys) and the preset choice.
   { id: "keys", tab: "keys", row: "setting-keys", label: "main.keys.pageName", alias: "main.keys.pageAlias" },
   { id: "keysPreset", tab: "keys", row: "setting-keys-preset", label: "main.keys.presetName", alias: "main.keys.presetAlias" },
+  { id: "printSlicer", tab: "print", row: "setting-print-slicer", label: "steps.print.settings.slicer" },
+  { id: "printQuality", tab: "print", row: "setting-print-quality", label: "steps.print.settings.quality" },
+  { id: "printCache", tab: "print", row: "setting-print-cache", label: "steps.print.settings.cache" },
   { id: "updateChannel", tab: "updates", row: "setting-update-channel", label: "updates.settings.channel" },
   { id: "updateFrequency", tab: "updates", row: "setting-update-frequency", label: "updates.settings.frequency" },
   { id: "updateCheck", tab: "updates", row: "setting-update-check", label: "updates.settings.checkNow" },

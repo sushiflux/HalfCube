@@ -82,7 +82,7 @@ export interface ExportViewProps {
 }
 
 /** A section heading in the style of the dialog: a thin line above, a tinted bar with the accent line on its left edge, an optional action at the right. */
-function SectionHead({ children, right, className }: { children: ReactNode; right?: ReactNode; className?: string }) {
+export function SectionHead({ children, right, className }: { children: ReactNode; right?: ReactNode; className?: string }) {
   return (
     <div
       className={cx(
@@ -98,7 +98,7 @@ function SectionHead({ children, right, className }: { children: ReactNode; righ
 }
 
 /** One row of a single choice (a format, a sketch): the radio dot, the label, a line under it; the active row tinted with the accent line on its left edge. */
-function ChoiceRow({
+export function ChoiceRow({
   active,
   busy,
   testId,
@@ -141,7 +141,7 @@ function ChoiceRow({
 }
 
 /** Arrow keys move through a list of single choices (wrapping), Enter and Space take the focused one. */
-function choiceKeys<T extends string>(event: KeyboardEvent<HTMLDivElement>, ids: readonly T[], index: number, pick: (id: T) => void, testId: (id: T) => string): void {
+export function choiceKeys<T extends string>(event: KeyboardEvent<HTMLDivElement>, ids: readonly T[], index: number, pick: (id: T) => void, testId: (id: T) => string): void {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     pick(ids[index]!);

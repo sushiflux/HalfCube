@@ -107,6 +107,15 @@ describe("files IPC", () => {
     expect(ctx.service.release).toHaveBeenCalledWith(7, token);
   });
 
+  it("passes importOnly on, and refuses it together with a token, as a string or with force", async () => {
+    await call(types.IPC_FILES_OPEN, own, { importOnly: true });
+    expect(ctx.service.open).toHaveBeenCalledWith(7, { importOnly: true });
+    for (const request of [{ importOnly: true, token }, { importOnly: "yes" }]) {
+      await expect(call(types.IPC_FILES_OPEN, own, request)).rejects.toThrow(TypeError);
+    }
+    expect(ctx.service.open).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["a path instead of a token", { token: "C:\\Users\\x\\a.hcube" }],
     ["an upper-case token", { token: "A".repeat(32) }],

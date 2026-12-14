@@ -1,6 +1,6 @@
 // Captures the figures of the inspect chapters of the user manual (docs/handbuch/de and docs/handbuch/en, folder "bilder"): chapter 13.5 to 13.14
 // (measure, section, find overlap, centre of mass, draft angle, minimum radius, isocurves, environment map, accessibility, mesh face groups),
-// 9.51 (insert mesh) and 14.7 (the tab "3D view").
+// 9.51 and 14.9 (the window "Import" with an STL file) and 14.7 (the tab "3D view").
 // Runs only when HALFCUBE_MANUAL_SHOTS is set (the value 1 writes into the manual folders, any other value is the target folder):
 //   HALFCUBE_MANUAL_SHOTS=1 npm run test:e2e -- manual-screenshots-inspect
 // The program is the suite's Electron program (inactive window on the secondary monitor); the figures are captured through the DevTools
@@ -15,6 +15,7 @@ import {
   around, capture, clearMarks, figureRunner, frame, languages, manualDisabled, openMain, pointerAway, restImageDone, saver, settle, type Lang, type Rect,
 } from "../support/manual-shots.ts";
 import { addSection, clientOf, sectionScene } from "../support/section.ts";
+import { editLastStep, importFile, openImport } from "../support/import.ts";
 
 const FRONT: V3 = [0.45, -0.75, 0.55];
 
@@ -206,39 +207,32 @@ test.describe("manual figures: inspect", () => {
           await shootView("analyse-zugaenglichkeit");
         });
 
-        // Chapter 9.51: the dialog "Insert mesh" with a file name, content, unit and size.
+        // Chapter 14.9: the dialog "Import" with an STL file: file, target, unit and size, content and what the reading found.
         await run("netz-dialog", async () => {
           await openDocument(documentWith([], []), 0);
           await look(page, [-25, 15, 10], FRONT, 200);
-          await files.answerOpen(writeMesh(files.path(lang === "de" ? "Halterung.stl" : "bracket.stl"), stlBinary(boxTriangles([0, 0, 0], [20, 30, 40]))));
-          await page.getByTestId("tool-meshImport").click();
-          const dialog = page.getByTestId("mesh-import-dialog");
-          await expect(dialog).toBeVisible();
-          await expect(page.getByTestId("mesh-import-size")).not.toBeEmpty();
+          await openImport(page, files, writeMesh(files.path(lang === "de" ? "Halterung.stl" : "bracket.stl"), stlBinary(boxTriangles([0, 0, 0], [20, 30, 40]))));
+          // The whole window with its title and buttons, not only its content.
+          const dialog = page.getByRole("dialog").filter({ has: page.getByTestId("import-dialog") });
+          await expect(page.getByTestId("import-size")).not.toBeEmpty();
           // The first field has the focus and shows its hint; the figure shows the dialog at rest.
           await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
           await expect(page.getByRole("tooltip")).toHaveCount(0);
           await settle(page);
           await restImageDone(page);
           await pointerAway(page);
-          // The dialog with the preview of the mesh beside it.
-          const box = (await dialog.boundingBox())!;
-          const view = await viewBox();
-          save("netz-dialog", await capture(cdp, { x: view.x, y: view.y, width: Math.min(view.width, 1000), height: box.y + box.height + 16 - view.y }));
+          // The whole window with a margin around it.
+          save("netz-dialog", await around(cdp, dialog, 14));
         });
 
         // Chapter 9.51: a mesh body in the view and its tag "Mesh body" in the browser; then the face groups with their numbers (13.14).
         await run("netz-koerper", async () => {
           await openDocument(documentWith([], []), 0);
           await look(page, [10, 15, 10], FRONT, 190);
-          await files.answerOpen(writeMesh(files.path(lang === "de" ? "Halterung.stl" : "bracket.stl"), stlBinary(boxTriangles([0, 0, 0], [20, 30, 40]))));
-          await page.getByTestId("tool-meshImport").click();
-          await expect(page.getByTestId("mesh-import-dialog")).toBeVisible();
-          await page.getByTestId("mesh-import-ok").click();
+          await importFile(page, files, writeMesh(files.path(lang === "de" ? "Halterung.stl" : "bracket.stl"), stlBinary(boxTriangles([0, 0, 0], [20, 30, 40]))));
           await bodiesBuilt(page, 1);
-          await files.answerOpen(writeMesh(files.path(lang === "de" ? "Rolle.stl" : "roller.stl"), stlBinary(cylinderTriangles([0, 0], 12, 30))));
-          await page.getByTestId("tool-meshImport").click();
-          await expect(page.getByTestId("mesh-import-dialog")).toBeVisible();
+          await importFile(page, files, writeMesh(files.path(lang === "de" ? "Rolle.stl" : "roller.stl"), stlBinary(cylinderTriangles([0, 0], 12, 30))));
+          await editLastStep(page);
           const x = page.getByTestId("mesh-import-x");
           await x.click();
           await page.keyboard.press("Control+a");

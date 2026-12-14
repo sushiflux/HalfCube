@@ -156,6 +156,11 @@ export function processAlive(pid: number): boolean {
   return r.stdout.includes(`"${pid}"`);
 }
 
+/** The folder "3D drucken" looks for slicers in during a test (as if it were Program Files); empty unless a test puts fake programs there. */
+export const printProgramsFolder = (userData: string): string => join(userData, "print-programs");
+/** The file a test's "3D drucken" writes its program starts to, one JSON line each, instead of starting anything. */
+export const printSpawnLog = (userData: string): string => join(userData, "print-spawn.log");
+
 export async function launchElectron(options: ElectronOptions = {}): Promise<LaunchedElectron> {
   const mainFile = join(desktopDir, "main.cjs");
   if (!existsSync(mainFile)) throw new Error(`${mainFile} does not exist; the desktop bundle was not built (tests/e2e/support/prepare.ts).`);
@@ -178,6 +183,10 @@ export async function launchElectron(options: ElectronOptions = {}): Promise<Lau
     HALFCUBE_USER_DATA: join(userData, "data"),
     HALFCUBE_ENGINE_EXE: engineExecutable(),
     HALFCUBE_SETUP_CHOICES_FILE: choices,
+    // "3D drucken" never finds or starts a real slicer in a test: it looks only in this folder (absent unless a test puts stand-in programs there),
+    // and a start is only written to the log.
+    HALFCUBE_PRINT_PROGRAMS_DIR: printProgramsFolder(userData),
+    HALFCUBE_PRINT_SPAWN_LOG: printSpawnLog(userData),
     ...options.env,
   });
 

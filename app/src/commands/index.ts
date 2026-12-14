@@ -10,6 +10,7 @@ import { defineClipboardCommands } from "./builtin-clipboard.ts";
 import { defineConstructionCommands } from "./builtin-construction.ts";
 import { defineDocumentCommands } from "./builtin-document.ts";
 import { defineExportCommands } from "./builtin-export.ts";
+import { definePrintCommands } from "./builtin-print.ts";
 import { defineMaterialCommands } from "./builtin-material.ts";
 import { defineOriginCommands } from "./builtin-origin.ts";
 import { defineParameterTableCommands } from "./builtin-parameter-table.ts";
@@ -32,6 +33,7 @@ export function createCommands(model: HalfCubeModel): CommandRegistry {
   defineBrokenReferenceCommands(registry);
   defineParameterTableCommands(registry);
   defineExportCommands(registry);
+  definePrintCommands(registry);
   // The commands of every step kind (steps/<kind>/), found through the step register.
   for (const step of allSteps()) step.defineCommands?.(registry);
   defineViewCommands(registry);

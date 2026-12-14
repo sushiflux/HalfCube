@@ -3219,12 +3219,12 @@ Steht `legacyImported` nicht in der Datei, liest die Seite beim Start die `halfc
 
 Entscheidung des Besitzers (2026-12-11): Das Deinstallationsfenster des Setups (`installer/setup/UninstallWindow.cs`) hat ein Kästchen **Einstellungen auch entfernen**, **standardmäßig nicht angekreuzt**. Ohne Häkchen bleibt alles wie in 36.1.
 
-- **Was das Häkchen entfernt** (`installer/setup/SettingsCleanup.cs`, nur bekannte Dateinamen, nie ein Ordner samt Inhalt): `settings.sqlite` mit `-wal`, `-shm`, `-journal` und `-wal.before-check`, die Kopien `settings.damaged-<Datum>-<Zeit>[-<n>].sqlite` (mit `-wal`/`-shm`) und `setup-choices.json` (mit `.tmp`). Der Datenordner `%APPDATA%\HalfCube` wird nur gelöscht, wenn er danach leer ist.
+- **Was das Häkchen entfernt** (`installer/setup/SettingsCleanup.cs`, nur bekannte Dateinamen, nie ein Ordner samt Inhalt): `settings.sqlite` mit `-wal`, `-shm`, `-journal` und `-wal.before-check`, die Kopien `settings.damaged-<Datum>-<Zeit>[-<n>].sqlite` (mit `-wal`/`-shm`) und `setup-choices.json` (mit `.tmp`), außerdem von „3D drucken“ (Kapitel 51) die Slicer-Datei `print-slicer.json` (mit der Temp-Datei `~print-slicer.json.<8 hex>.tmp` eines unterbrochenen Schreibens, `desktop/src/print/print-store.ts`) und im Ordner `print-cache\` (`desktop/src/print/print-cache.ts`) jede gewöhnliche Datei direkt darin, wie es auch „Leeren“ im Programm tut; danach der Ordner, wenn er leer ist. Ein Unterordner oder eine Verknüpfung in `print-cache\` wird nicht angefasst und gemeldet. Der Datenordner `%APPDATA%\HalfCube` wird nur gelöscht, wenn er danach leer ist.
 - **`recovery\` bleibt unberührt, solange ein Eintrag darin liegt** (`<id>.json` oder `<id>.<8 hex>.hcube`, Kapitel 3.15): Das ist nicht gespeicherte Arbeit nach einem Absturz, und HalfCube bietet sie nach einer Neuinstallation wieder an. Das Häkchen löscht sie nicht (Hinweistext des Kästchens nennt das). Liegt kein Eintrag darin, gehen nur die Betriebsdateien (Instanzmarken `instances\<32 hex>.json`, unterbrochene `~*.tmp`) und danach die leeren Ordner.
 - **Reihenfolge und Fehler:** `UninstallEngine.RunAsync(…, removeSettings)` räumt erst, nachdem Velopacks `Update.exe --uninstall --silent` mit Code 0 geendet hat und der Programmordner weg ist. Scheitert Velopack, bleiben die Einstellungen liegen. Eine Datei, die sich nicht löschen lässt (gesperrt, schreibgeschützt ohne Recht), kommt in `SettingsRemoval.NotRemoved`; die Fertig-Seite nennt sie in einer zweiten Karte, die Deinstallation gilt trotzdem als gelungen (Exitcode 0).
-- **Links:** Eine Verknüpfung oder Junction an der Stelle von `recovery\`, `instances\` oder einer der Dateien wird nicht betreten und nicht gelöscht, sondern gemeldet. Ist der Datenordner selbst eine Junction (der Nutzer hat ihn umgelegt), werden darin nur die bekannten Namen gelöscht und die Junction bleibt.
+- **Links:** Eine Verknüpfung oder Junction an der Stelle von `recovery\`, `instances\`, `print-cache\` oder einer der Dateien wird nicht betreten und nicht gelöscht, sondern gemeldet. Ist der Datenordner selbst eine Junction (der Nutzer hat ihn umgelegt), werden darin nur die bekannten Namen gelöscht und die Junction bleibt.
 - **Deinstallieren über „Apps“ in Windows:** Velopack trägt `UninstallString` = `"<Programmordner>\Update.exe" --uninstall` und `QuietUninstallString` = `… --uninstall --silent` ein (Velopack 1.2.161, `src/bins/src/windows/registry.rs`, `commands/uninstall.rs`). Dieser Weg führt direkt in Velopack, nicht durch unser Fenster: Velopacks eigener Systemdialog, kein Kästchen, die Einstellungen bleiben immer. Das steht im Handbuch (Abschnitt 17.4).
-- **Prüfung:** `HalfCube-Setup.exe --test-layout <Ordner>` prüft das Kästchen (Standard aus, Tastatur, Farben, beide Sprachen, hell und dunkel, 100/150/200 %), das Entfernen an echten Dateien in einem Temp-Ordner (bekannte Namen, `recovery` mit und ohne Eintrag, gesperrte Datei, Junction) und das Zusammenspiel mit dem Fenster (Wert geht an die Engine, ein Rest macht die Deinstallation nicht zum Fehler). `--selftest-gui <Ordner> --uninstall --remove-settings` fährt dieselbe Strecke mit der echten Engine und macht Bilder; `--headless --uninstall --remove-settings` ohne Fenster.
+- **Prüfung:** `HalfCube-Setup.exe --test-layout <Ordner>` prüft das Kästchen (Standard aus, Tastatur, Farben, beide Sprachen, hell und dunkel, 100/150/200 %), das Entfernen an echten Dateien in einem Temp-Ordner (bekannte Namen, `recovery` mit und ohne Eintrag, `print-cache` mit Unterordner, gesperrte Datei, Junction) und das Zusammenspiel mit dem Fenster (Wert geht an die Engine, ein Rest macht die Deinstallation nicht zum Fehler). `--selftest-gui <Ordner> --uninstall --remove-settings` fährt dieselbe Strecke mit der echten Engine und macht Bilder; `--headless --uninstall --remove-settings` ohne Fenster.
 - **Mehrere Fenster:** Bereiche in eigenen Fenstern (Kapitel 37.5) laufen in derselben Seite und demselben Renderer wie das Hauptfenster (React-Portal), ohne eigenen Preload. Ein zweiter Stand der Einstellungen entsteht nicht, eine Änderungsmeldung an andere Fenster ist nicht nötig.
 
 # 37 App: Bereiche verschieben und andocken
@@ -4039,3 +4039,142 @@ Tiefe: Eine 3D-Kurve liegt auf den Flächen, aus denen sie entsteht, oft in der 
 - Engine: `engine/tests/unit/features/curve3d_test.cpp` (jede Art, Namen, Ketten, Sweep, Leitung und Erhebung entlang einer Kurve, Fehlerfälle), `registry_test.cpp`.
 - App: `tests/unit/steps/curve3d.test.ts`, `tests/unit/viewport/curve3d-view.test.ts`, `tests/unit/model/curve3d-reasons.test.ts`.
 - Gegen die echte Engine: `tests/e2e/specs/curve3d.spec.ts` (Schnitt, Projektion, Kanten und Punkte, Leitung entlang einer Kurve) und `tests/e2e/specs/curve3d-contrast.spec.ts` (7 Themen, hell und dunkel).
+
+# 50 Import: STEP, IGES, 3MF, STL, OBJ und Härtung der Leser
+
+Eine STEP-, IGES-, 3MF-, STL- oder OBJ-Datei kommt über **Datei › Importieren…** in das Dokument: Das Fenster liest die Datei, zeigt, was darin steht, und übernimmt sie erst mit „Importieren“ (siehe 50.7). **Datei › Öffnen…** reicht eine Datei, die kein Projekt ist, an dasselbe Fenster weiter. Das Protokoll ist rein additiv gewachsen (Protokoll 10, Dokumentformat bleibt 3); für das Fenster waren keine Protokolländerung und keine Engine-Änderung nötig.
+
+## 50.1 Wege und Dateien
+
+- **Desktop:** `desktop/src/files/file-service.ts` erkennt eine Importdatei an der Endung des gewählten Pfads (`IMPORT_FILE_EXTENSIONS` in `app/src/files/types.ts`), liest sie ohne Token und ohne Sperre bis `maxImportBytes` und gibt `{kind: "imported", displayName, bytes}` zurück (`IMPORT_FILE_EXTENSIONS` enthält auch `stl` und `obj`). Das Öffnen-Fenster hat dafür einen zweiten Filter. Mit `importOnly: true` in der Anfrage (`FileOpenRequest`, `parseOpenRequest`, nie zusammen mit einem Token) zeigt das Fenster nur diesen Filter, und das Gewählte wird immer als Importdatei gelesen, egal welche Endung es hat; so wählt **Importieren…** (`FileFlow.pickImport`).
+- **App:** `app/src/files/import.ts` erkennt das Format am **Inhalt** (`detectImportKind`, gleiche Regeln wie `format_detect.cpp`, auch für STL und OBJ; die Endung zählt nicht und führt nur zu einem Hinweis, `extensionMismatch`) und baut die Dokumente (`cadImportDocument`, `threeMfDocument`, `meshFileDocument`). Das Lesen und die Regeln des Fensters stehen in `app/src/files/import-model.ts` (50.7), das Fenster in `app/src/screens/main/ImportDialog.tsx`. `FileFlow.importFile` (aus „Öffnen“) reicht die Datei an das Fenster weiter (`importDialog`, Ziel „neues Dokument“), `FileFlow.importAsNew` ersetzt das Dokument. Fehler kommen als `HC-FILE-009` (kein Importformat) und `HC-FILE-017` (Engine lehnt ab, mit Grund oder Grenze), `HC-FILE-018` ist die Grenze aller Netzdateien zusammen.
+- **Engine:** `engine/src/exchange/` – `format_detect.cpp` (Erkennung an Bytes), `cad_reader.cpp` (STEP und IGES über XCAF), `iges_check.cpp` (Spaltenprüfung vor dem IGES-Leser), `iges_source.cpp` (der IGES-Leser liest nur aus einer benannten Datei: die Bytes kommen über eine Named Pipe), `shape_file.cpp` (Formdatei und `ShapeStore`), `fault_guard.cpp`. Befehle: `cad.read` (Datei → Formdatei und Körperliste) und `shape.load` (Formdatei in die Engine, mit Prüfsumme).
+- **Schrittart** `cadImport` (`protocol/parts/solid/cad-import.json`, Engine `features/cad_import.cpp`, App `document/kinds/cadImport.ts`, `steps/cadImport/index.ts`).
+
+## 50.2 Der Basisschritt `cadImport`
+
+Er hält `checksum` (SHA-256 der Formdatei), `source` (`step` oder `iges`) und die Liste der Körper. Die Formdatei steht im Projekt als `shapes/<Prüfsumme>.brep` (`file/project_file.cpp`, `namedFiles`), Aufbau: `HCSHAPE1`, u32 Layout 1, u32 Körperzahl, dann ein BinTools-Compound. Fehlt sie, meldet der Schritt `shape_missing`, und die App schickt sie mit `shape.load` nach. Flächen, Kanten und Ecken heißen `<Schritt>:face:<n>` usw. in der Reihenfolge von `TopExp::MapShapes`; die Flächenfarben der Datei werden zu `faceAppearances`.
+
+Der Schritt hat **keinen Verlauf**: keine Erkennung von Formelementen, kein Nachbauen von Schritten, kein stilles Heilen. Lose Flächen (typisch IGES) werden mit `BRepBuilderAPI_Sewing` verbunden; ein geschlossener Verband wird ein Volumenkörper und trägt `sewn`, das im Bericht steht. Ein Körper, den `BRepCheck` bemängelt, bleibt unverändert und bekommt die Warnung `import_invalid`.
+
+**Schalter für spätere Schritte.** Ob spätere Schritte an importierten Körpern arbeiten dürfen, steht an einer einzigen Stelle: `engine/src/features/imported_bodies.hpp`, `kLaterStepsWorkOnImportedBodies`. Steht er auf `false`, liefert `Rebuild::body()` (`model/model.cpp`) solche Körper nicht mehr, und `missingBodyProblem` (`features/feature.cpp`) meldet `reference_unsuitable` mit eigener Meldung. Die App hat dafür noch kein Gegenstück.
+
+**Baugruppen** werden flachgeklopft (das Dokument hat nur die Wurzelkomponente); `flattenedAssemblies` steht im Bericht. Einheiten rechnet der Leser in Millimeter um (`XCAFDoc_DocumentTool::SetLengthUnit`).
+
+**3MF** geht über den Netzweg: `mesh/threemf_reader.cpp` auf dem eigenen `zip_reader`, `mesh.load` liefert `parts`, die App legt je Teil einen `meshImport`-Schritt mit `part` an (in einer Gruppe, wenn es mehrere sind). Netze bleiben reine Netze.
+
+## 50.3 Grenzen
+
+| Konstante | Wert | Wirkung |
+|---|---|---|
+| `maxCadFileBytes` | 256 MiB | Größte STEP- oder IGES-Datei, geprüft vor dem Lesen |
+| `maxShapeBytes` | 256 MiB | Größte Formdatei |
+| `maxImportBodies` | 2000 | Körper je Import, Teile je 3MF-Datei |
+| `maxImportFaces` | 500 000 | Flächen aller Körper zusammen |
+| `maxImportAssemblyDepth` | 32 | Verschachtelung von Baugruppen und 3MF-Komponenten |
+| `maxXmlDepth` | 64 | Verschachtelung im XML einer 3MF-Datei |
+
+Der 3MF-Leser lehnt DOCTYPE, unbekannte Entitäten (auch im Text), Selbstbezüge und nicht unterstützte Pflicht-Erweiterungen ab. Der Pfadcheck des Zip-Lesers (absolute Pfade, `..`, Laufwerksbuchstaben) gilt auch für 3MF.
+
+## 50.4 Speicherfehler im Kernel-Leser
+
+Die Leser des Kernels (STEP, IGES, BinTools) stürzen auf manchen veränderten Dateien mit einer Zugriffsverletzung ab. Unter Windows fängt `exchange::runGuarded` (SEH) Zugriffsverletzungen, Bereichsfehler, Division durch null, Fehlausrichtung, ungültige Befehle und Stapelüberlauf und macht daraus `cad_unreadable` mit dem Detail „memory fault …“. Danach ist der Speicher nicht mehr vertrauenswürdig: Die Engine schickt die Antwort und beendet sich (`Engine::runNext` prüft `exchange::kernelFaulted()`), die Sitzung der App startet sie neu.
+
+Ein IGES-Leser, der falsche Spalten bekommt, beschädigt den Heap, ohne dass sofort ein Fehler auftritt. Darum prüft `iges_check.cpp` vorher die feste Satzstruktur (80 Zeichen, Abschnittsbuchstabe, laufende Nummer, Zahlenfelder im Verzeichnisteil, Rückverweise der Parameterzeilen). Eine Datei, die nicht passt, ist `cad_unreadable` (`syntax`) mit Satz und Spalte; repariert wird nichts.
+
+## 50.5 Fuzzing
+
+`engine/tests/fuzz/fuzz_main.cpp` (Ziel `halfcube-engine-fuzz-tests`, CTest `engine-reader-fuzz` mit 150 Eingaben je Art). Deterministisch (Seed 20261214): Bits kippen, Randwerte, Abschneiden, Löschen, Wiederholen, riesige Zahlen im Text und als 4-Byte-Wert. Arten: `step`, `iges`, `iges-inplace` (nur Änderungen, die Länge und Zeilen erhalten, damit der Parser hinter der Spaltenprüfung erreicht wird), `3mf`, `stl-binary`, `stl-text`, `obj`, `project`, `shape`, `detect`. Jede Eingabe hat 10 s mit Abbruch, ein Wächter beendet nach 30 s.
+
+Jede Art läuft in einem Kindprozess. Nach einem gefangenen Speicherfehler endet das Kind wie die Engine, und der Elternprozess macht mit der nächsten Eingabe in einem neuen Kind weiter. Ein Kind, das ohne Bericht endet (Absturz oder Hänger), lässt den Lauf scheitern. Aufruf: `halfcube-engine-fuzz-tests [Eingaben je Art] [Seed] [Art]`; `HC_FUZZ_TRACE=1` nennt jede Eingabe, `HC_FUZZ_DUMP=<Ordner>` schreibt die aktuelle Eingabe nach `<Art>-current.bin`.
+
+## 50.6 Tests und offene Punkte
+
+- Engine: `engine/tests/unit/exchange/cad_import_test.cpp` (Erkennung, Rundreise STEP und IGES über den eigenen Export, Baugruppen, Einheiten, Spaltenprüfung, Formdatei, `cad.read`/`shape.load`/`model.sync`, Grenzen, Projektdatei), `threemf_test.cpp`, `registry_test.cpp`.
+- App: `tests/unit/files/import.test.ts` (Erkennung, Dokumente, Weiterreichen aus „Öffnen“, `importAsNew`), `tests/unit/files/import-model.test.ts` (Einheiten, Größe, Ziel, Inhalt, Bericht), `tests/unit/screens/import-dialog.test.ts` (das gezeichnete Fenster), `tests/unit/model/meshes-shapes.test.ts`, `tests/unit/files/file-service.test.ts` und `files-ipc.test.ts` (`importOnly`).
+- E2E: `tests/e2e/specs/cad-import.spec.ts` (STEP und 3MF über den Öffnen-Weg, STEP in Zoll, STL ohne Einheit, Endung und unlesbare Datei, Ablegen auf das Fenster), `tests/e2e/specs/mesh-import.spec.ts` (Netzdateien über das Fenster); die Hilfen stehen in `tests/e2e/support/import.ts`.
+- **Offen:** `iges_source.cpp` und `fault_guard.cpp` haben unter Linux nur einen einfachen Zweig (FIFO, kein Fangen von Signalen), beide ungetestet. Der STEP-Parser reagiert nicht auf Abbruch. Spätere Operationen auf einer manipulierten Formdatei können die Engine im Sandkasten noch abstürzen lassen (dann greift der Neustart). Der Basisschritt hat noch kein eigenes Symbol und keinen Dialog; ein Wiedereinlesen gibt es nicht. Die Wahl **Aufbau** im Fenster kennt „Komponenten behalten“ und „Ein Bauteil“ nur ausgegraut: Das Dokument hat nur die Wurzelkomponente, und die Engine liefert die Baugruppen flach (`CadReadResult.assemblies` ist nur eine Zahl). Beides kommt mit mehreren Komponenten. „Öffnen“ fragt nach ungespeicherten Änderungen, bevor das Dateifenster kommt, auch wenn danach eine Importdatei gewählt wird; das Fenster fragt dann nicht noch einmal (`confirmed`).
+
+## 50.7 Das Fenster „Importieren“
+
+**Wege hinein.** Der Befehl `import.open` (`commands/builtin-document.ts`, Dienst `FileService.importFile`, Menüeintrag `FILE_MENU.import` über „Exportieren…“, Suche über `MENU_GLYPH`) wählt eine Datei (`FileFlow.pickImport`) und öffnet das Fenster über das Fensterereignis `OPEN_IMPORT_EVENT` (`materials/dialog-events.ts`, `showImportDialog` in `files/host.ts`). Der Host `ImportHost` hängt im Hauptfenster; er lehnt ab, solange ein Dialog, eine Skizze oder eine laufende Änderung das Dokument besetzt (`workspace.claimBlock`). `ImportDrop.tsx` hört auf Ablegen von Dateien auf das Fenster, prüft die Größe gegen die größere der beiden Dateigrenzen (`HC-FILE-002`) und ruft dasselbe. Die Startseite („Öffnen oder importieren“) nutzt den Öffnen-Weg: ein Projekt wird geöffnet, alles andere kommt mit dem Ziel „neues Dokument“ in das Fenster.
+
+**Regeln ohne Oberfläche** (`files/import-model.ts`, in `tests/unit/files/import-model.test.ts` geprüft): `readImport` liest nach Format (STEP und IGES über `readCad`, 3MF über `readParts`, STL und OBJ über `read`) und gibt eine Vereinigung `ImportRead` zurück. `fileUnitOf` und `unitOfRead` machen aus dem Text des Lesers („INCH“, „MM“) die Einheit mit dem Faktor `MM_PER_FILE_UNIT`; eine Datei, die eine Einheit nennt, ist von der Engine schon in Millimeter umgerechnet, das Fenster zeigt nur Einheit und Faktor („Zoll, mal 25,4“) und die Größe in beiden Einheiten. Für STL und OBJ (keine Einheit in der Datei) schlägt `suggestedMeshUnit` Millimeter vor (Meter nur, wenn das Netz sonst winzig wäre, `guessUnit`), die Wahl `MESH_UNIT_CHOICES` (mm, cm, m, in) geht als `unit` in den Schritt `meshImport`; `sizeText` und `sizeWarning` (über 1000 mm oder unter 2 mm in jeder Richtung) liefern die Größenzeile. `defaultTarget` und `isEmptyUnsaved`: das offene Dokument ist das Ziel, ein leeres, nie gespeichertes Dokument wird ersetzt. `contentOf` listet die Körper, `reportOf` macht aus den Angaben der Engine die Liste „Beim Lesen gefunden“ (`ReportEntry` mit Ton, Textschlüssel und Werten; nur das, was die Engine liefert, ohne Zeilen- oder Stellenangaben), `joinedFaces` sagt, ob Flächen verbunden wurden (dann steht unter der Liste, dass nur das verändert wurde). `buildImport` baut das Dokument aus dem offenen oder aus einem leeren (die Ids kommen aus `max(doc.nextId, store.nextIdValue)`); der Schritt ist **eine** Übernahme (`store.commit`, ein Schritt zurück) oder, bei „neues Dokument“, `FileFlow.importAsNew`.
+
+**Das Fenster** (`ImportView` zeichnet nur aus Eigenschaften, `ImportDialog` hält Zustand und Engine-Aufrufe): zwei Spalten wie das Fenster „Exportieren“ (`size="xl"`, `SectionHead`, `ChoiceRow`), links Datei, Ziel, Einheit und Größe, rechts Inhalt, Aufbau und die Liste. Alle Zeilen haben feste Höhen, damit sich beim Wechsel der Wahl nichts verschiebt. Die Prüfsumme des gelesenen Netzes wird mit `ModelMeshes.hold` gehalten, solange das Fenster offen ist. Der Schalter `MESH_IMPORT_READY` (`steps/meshImport/ready.ts`) steht auf `false`: Das Werkzeug „Netz einfügen“ und seine Gruppe „Einfügen“ sind aus der Werkzeugleiste, der Schritt `meshImport` und sein Bearbeitungsdialog bleiben. Texte: `i18n/{de,en}/import.ts` (`steps.import.*`) und `commands/import.ts`.
+
+**Grenzen dieses Standes.** Nichts wird erkannt, repariert oder in Schritte zurückverwandelt: Der Bericht sagt nur, was die Engine gemeldet hat. Netzdateien bleiben Netzkörper. Die Aufbauwahl ist ausgegraut (siehe 50.6).
+
+# 51 3D drucken: 3MF an den Slicer
+
+„3D drucken“ schreibt die gewählten Körper als 3MF (genau die Datei des Exports, Kapitel 48) in einen eigenen Zwischenspeicher und startet den gewählten Slicer mit ihr. Die Druckvorbereitung (Ausrichten, Stützen, Slicen) bleibt im Slicer. Das Dokument ändert sich nicht, keiner der Befehle macht einen Undo-Schritt.
+
+## 51.1 Weg und Grenzen der Verantwortung
+
+1. Die Seite fragt den Hauptprozess nach dem Stand (`print.state`): gefundene Slicer, gewählter, Zwischenspeicher. Beim ersten Mal sucht der Hauptprozess dabei einmal nach Slicern.
+2. Ist keiner gewählt, fragt die Seite (Dialog „Welcher Slicer?“ oder „Kein Slicer gefunden“), bevor etwas gebaut wird.
+3. `print.run` baut die Datei mit `buildEngineExport({ format: "3mf" })` (dieselbe Prüfung von `meshKey` wie beim Export) und gibt die Bytes mit dem Dokumentnamen an `print.send`.
+4. Der Hauptprozess macht daraus den Dateinamen, schreibt atomar (`writeFileAtomically`) in `userData/print-cache` und startet das Programm mit dem Pfad als einzigem Argument.
+
+Die Seite nennt **nie** ein Programm oder einen Pfad: Ein Slicer ist eine Id (`bambu`, `orca`, `prusa`, `custom`). Einen Pfad hat nur, was der Hauptprozess selbst gefunden hat oder was der Nutzer im nativen Dateidialog des Hauptprozesses gewählt hat. Gemerkt wird das in `userData/print-slicer.json` (`print-store.ts`, Version 1, streng geprüft), nicht in den Einstellungen, die die Seite schreiben kann. Die Seite speichert nur die Netzqualität (`settings.printQuality`, Standard `normal`).
+
+## 51.2 Erkennung der Slicer (`desktop/src/print/slicer-detect.ts`)
+
+- **Einmal suchen, dann merken.** Erneut gesucht wird nur, solange die letzte Suche nichts fand und kein eigenes Programm gewählt ist, oder auf „Erneut suchen“ (`print.rescan`).
+- **Windows:** die Uninstall-Einträge (`HKLM`, `HKLM\…\WOW6432Node`, `HKCU`) über `%SystemRoot%\System32\reg.exe query <Wurzel> /s` (`execFile`, ohne Shell, Argumente als Array, Zeitgrenze 15 s). Passt `DisplayName` (`^bambu\s*studio`, `^orca\s*slicer`, `^prusa\s*slicer`), werden `InstallLocation` und die Ordner von `DisplayIcon` und `UninstallString` nach der Programmdatei abgesucht. Danach die Standardordner (`ProgramW6432`, `ProgramFiles`, `ProgramFiles(x86)`, `%LOCALAPPDATA%\Programs`) mit den üblichen Unterordnern. Gefunden ist ein Slicer nur, wenn die Programmdatei existiert.
+- **Programmdateien:** `bambu-studio.exe`, `orca-slicer.exe`, `prusa-slicer.exe` (die `OUTPUT_NAME` der Slicer-Quellen; OrcaSlicers CPack-Einstellungen nennen auch den Ordner `OrcaSlicer` und den Uninstall-Schlüssel). Die Installer von Bambu Studio und PrusaSlicer liegen nicht in deren Quellen; ihre Ordner kommen deshalb aus dem Uninstall-Eintrag, die Standardordner sind nur Rückfall.
+- **Linux und macOS:** keine Suche (`detection: false` im Stand, die Seite sagt es). TODO beim Ausbau dieser Plattformen: AppImage, Flatpak und `/usr/bin` unter Linux, `.app`-Pakete unter macOS (dort Start über `open -a`, nicht als Datei). „Anderes Programm wählen…“ geht überall.
+- `reg.exe` schreibt in der OEM-Codepage: Pfade mit Zeichen außerhalb davon kommen verfälscht an, die Prüfung `isFile` schlägt dann fehl, und der Slicer wird über die Standardordner gesucht.
+
+## 51.3 Start des Programms (`desktop/src/print/launcher.ts`)
+
+`spawn(program, [file], { shell: false, detached: true, stdio: "ignore", cwd: dirname(program), windowsHide: false })`, nach dem Ereignis `spawn` `unref()`; die Antwort kommt, sobald der Prozess existiert oder das System ablehnt (`error`, auch ein synchroner Wurf). Die Umgebung verliert `ELECTRON_*` und `NODE_OPTIONS` (`ELECTRON_RUN_AS_NODE` ließe ein anderes Electron-Programm als Node laufen). Nichts holt das Fenster des Slicers nach vorn, nichts wartet auf sein Ende. Ein eigenes Programm muss unter Windows ein absoluter Pfad auf eine `.exe` sein (`isProgramPath`): `.bat`/`.cmd` bräuchten eine Shell. Der Dokumentname geht nie als Argument durch, nur der daraus gemachte Dateiname im eigenen Ordner.
+
+## 51.4 Zwischenspeicher (`desktop/src/print/print-cache.ts`)
+
+- **Dateiname** (`printFileName`): Dokumentname ohne `.hcube`, Steuer- und Richtungszeichen und die unter Windows verbotenen Zeichen werden `_`, Leerraum zusammengefasst, höchstens 100 Zeichen, kein Punkt, Strich oder Leerzeichen am Anfang (ein Programm könnte `-x.3mf` als Option lesen), kein Punkt oder Leerzeichen am Ende, Gerätenamen (`CON`, `LPT1` …) mit `_`, Rückfall `HalfCube`. `isPrintFileName` prüft einen Namen, den die Seite zum Zeigen schickt.
+- **Aufräumen** beim Start (`removeOldFiles`, älter als 30 Tage) und „Leeren“ (`removeAllFiles`): nur gewöhnliche Dateien direkt im Ordner, per `lstat` (nie einem Link oder einer Junction folgen), nichts, wenn der Ordner selbst kein echter Ordner ist.
+
+## 51.5 IPC (`desktop/src/print/print-ipc.ts`, `app/src/print/print-types.ts`)
+
+Sieben Kanäle, jeder nur aus dem Hauptframe der eigenen Seite (`isTrustedFrame`), jedes Argument im Hauptprozess erneut geprüft wie in `files-ipc.ts` (`refuseUnknownKeys`, `parseText`):
+
+| Kanal | Argument | Antwort |
+|---|---|---|
+| `print-state` | keins | `PrintState` (`detection`, `slicers` mit Id, Name, Pfad zur Anzeige, `chosen`, `cacheDir`) |
+| `print-choose` | `{ slicer }` (bekannte Id, sonst `TypeError`) | `PrintState` |
+| `print-pick` | `{ labels }` oder nichts | `picked`, `cancelled` oder `refused` (keine `.exe`, Datei fehlt) |
+| `print-rescan` | keins | `PrintState` |
+| `print-send` | `{ bytes, documentName, slicer? }`: `Uint8Array`, nicht leer, höchstens 256 MiB, beginnt mit `PK\x03\x04`; Name höchstens 200 Zeichen | `sent`, `choose`, `none` oder `error` mit `PrintError` |
+| `print-reveal` | `{ target: "folder" }` oder `{ target: "file", fileName }` | `ok` oder Meldung; der Name muss `isPrintFileName` bestehen und im Ordner liegen |
+| `print-clear` | keins | `cleared` mit Anzahl oder `error` |
+
+Ein zweites `print-send` desselben Fensters während des ersten wird abgelehnt.
+
+## 51.6 Fehlercodes
+
+| Code | Fall |
+|---|---|
+| `HC-PRINT-001` bis `-005` | Schreiben in den Zwischenspeicher: kein Platz, keine Rechte, Pfad ungültig, Datei in Benutzung, anderer Grund (abgebildet von `HC-FILE-010` bis `-014` aus `classifyWriteError`; `EPERM`/`EBUSY` auf einer schon vorhandenen Datei ist „in Benutzung“: der Slicer hält die letzte Datei offen) |
+| `HC-PRINT-006` | Start fehlgeschlagen (Programmdatei fehlt: `ENOENT`, oder `spawn` lehnt ab); die Datei ist geschrieben, die Meldung nennt beide Pfade |
+| `HC-PRINT-007` | Datei nicht gebaut (Engine, `meshKey`, zu groß) oder nicht übergeben |
+| `HC-PRINT-008` | „Leeren“ konnte nicht alles löschen |
+
+Texte: `app/src/print/print-model.ts` (`printFailureText`), `i18n/{de,en}/print.ts` (`steps.print.error.e00N`).
+
+## 51.7 Seite
+
+- `app/src/commands/builtin-print.ts`: `print.open` (Fensterereignis, Dialog „Körper und Qualität“), `print.run` (`bodies?`, `quality?`, `slicer?`, `documentName?`; ohne gewählten Slicer `{ sent: false, reason: "choose" | "none" }`, ohne dass gebaut wird).
+- `app/src/print/PrintButton.tsx`: Teilknopf rechts in der Reiterzeile der Werkzeugleiste (`Toolbar` → `tabRowEnd`, nimmt der Werkzeugzeile keine Breite); Menü am Pfeil mit „Öffnen in“, „Anderes Programm wählen…“, „Körper und Qualität…“, „Einstellungen…“. Symbol: Tabler „printer“ (`ui/glyphs/print.ts`).
+- `app/src/print/PrintHost.tsx`: Fensterereignis `<slug>:print` (`print-events.ts`), die drei Dialoge, die Meldungen unten rechts (nach dem Senden mit den ausgeblendeten, ausgelassenen Körpern und bei Bambu Studio dem Hinweis auf die Farbzuordnung; Fehler mit `ErrorNotice`). „3MF speichern…“ ist `export.run` mit `format: "3mf"`.
+- `app/src/print/PrintSettings.tsx`: Reiter „Drucken“ (`settingsTabs`: `print`).
+- `app/src/print/print-runtime.ts`: der zuletzt bekannte Stand für Knopf, Menü, Dialoge und Einstellungen.
+- Datei-Menü: Eintrag `print` → `print.open` (`files/menu-model.ts`), damit auch in der Befehlssuche.
+
+Bewusst nicht: keine Liste je Objekt mit Zuordnung zu Programmen, keine Zuordnung von Düsen oder AMS-Fächern, eine Farbe je Körper, keine Druckvorbereitung.
+
+## 51.8 Tests
+
+`tests/unit/print/slicer-detect.test.ts` (falsche Registry und falsches Dateisystem), `print-cache.test.ts` (Dateiname, Aufräumen nur im eigenen Ordner, Links und Unterordner bleiben), `print-service.test.ts` (einmal suchen, erstes Senden fragt, Schreib- und Startfehler mit Codes, eigenes Programm, Zeigen, Leeren), `print-ipc.test.ts` (fremde Frames, unbekannte Felder, kein Pfad, ZIP-Prüfung; Start mit einer Attrappe von `spawn`: ohne Shell, Argumente als Array, losgelöst), `print-commands.test.ts`; `tests/e2e/specs/print.spec.ts` (960 px, DE und EN). **Kein Test startet einen echten Slicer:** Jeder E2E-Start setzt `HALFCUBE_PRINT_PROGRAMS_DIR` (gesucht wird nur dort, nie in der Registry) und `HALFCUBE_PRINT_SPAWN_LOG` (statt eines Starts eine JSON-Zeile mit Programm, Argumenten und Optionen); beide gelten nur in nicht gepackten Builds und nur mit absolutem Pfad.
+
+Offen: ein Durchlauf mit echtem Bambu Studio, OrcaSlicer und PrusaSlicer (Ordner der Installer, Verhalten mit der übergebenen Datei); die Programmdatei von PrusaSlicer 3.0 ist nicht geprüft.

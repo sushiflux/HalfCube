@@ -91,6 +91,19 @@ export function problemFromUnpack(error: unknown, name: string, supportedFormat:
   return { code: "HC-FILE-016", ...base, engineMessage: engineErrorText(error) };
 }
 
+/**
+ * The problem when the engine could not read a file to import (HC-FILE-017): its code and reason under the details, a limit with its numbers. Anything that is
+ * no engine answer (the engine not running) is the same code with the error's text.
+ */
+export function problemFromImport(error: unknown, name: string): FileProblem {
+  if (isCommandError(error)) {
+    const engineMessage = [error.message, error.detail].filter((x): x is string => typeof x === "string" && x !== "").join("\n");
+    const systemCode = error.reason !== undefined ? `${error.code} (${error.reason})` : error.code;
+    return { code: "HC-FILE-017", name, systemCode, engineMessage, limit: error.code === "limit_exceeded" ? error.limit : undefined };
+  }
+  return { code: "HC-FILE-017", name, engineMessage: engineErrorText(error) };
+}
+
 /** The problem when the engine could not pack the document (nothing was written). */
 export function problemFromPack(error: unknown, name: string): FileProblem {
   if (isCommandError(error)) {
@@ -126,7 +139,10 @@ function writtenByOf(message: string): string | undefined {
   return m?.[1];
 }
 
-const KEY: Record<Exclude<FileErrorCode, "HC-FILE-007">, "e001" | "e002" | "e003" | "e004" | "e005" | "e006" | "e008" | "e010" | "e011" | "e012" | "e013" | "e014" | "e015" | "e016" | "e020" | "e021" | "e030"> = {
+const KEY: Record<
+  Exclude<FileErrorCode, "HC-FILE-007">,
+  "e001" | "e002" | "e003" | "e004" | "e005" | "e006" | "e008" | "e009" | "e010" | "e011" | "e012" | "e013" | "e014" | "e015" | "e016" | "e017" | "e018" | "e020" | "e021" | "e030"
+> = {
   "HC-FILE-001": "e001",
   "HC-FILE-002": "e002",
   "HC-FILE-003": "e003",
@@ -134,6 +150,7 @@ const KEY: Record<Exclude<FileErrorCode, "HC-FILE-007">, "e001" | "e002" | "e003
   "HC-FILE-005": "e005",
   "HC-FILE-006": "e006",
   "HC-FILE-008": "e008",
+  "HC-FILE-009": "e009",
   "HC-FILE-010": "e010",
   "HC-FILE-011": "e011",
   "HC-FILE-012": "e012",
@@ -141,6 +158,8 @@ const KEY: Record<Exclude<FileErrorCode, "HC-FILE-007">, "e001" | "e002" | "e003
   "HC-FILE-014": "e014",
   "HC-FILE-015": "e015",
   "HC-FILE-016": "e016",
+  "HC-FILE-017": "e017",
+  "HC-FILE-018": "e018",
   "HC-FILE-020": "e020",
   "HC-FILE-021": "e021",
   "HC-FILE-030": "e030",
@@ -169,6 +188,11 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
   meshTriangles: "files.limit.meshTriangles",
   interferencePairs: "files.limit.interferencePairs",
   exportBytes: "files.limit.exportBytes",
+  cadBytes: "files.limit.cadBytes",
+  shapeBytes: "files.limit.shapeBytes",
+  importBodies: "files.limit.importBodies",
+  importFaces: "files.limit.importFaces",
+  assemblyDepth: "files.limit.assemblyDepth",
 };
 
 /**
@@ -189,6 +213,8 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "unpackedBytes":
     case "meshBytes":
     case "exportBytes":
+    case "cadBytes":
+    case "shapeBytes":
       return formatBytes(value, language);
     case "thumbnailPixels":
       return `${number} px`;
@@ -207,6 +233,9 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "curveCuts":
     case "meshTriangles":
     case "interferencePairs":
+    case "importBodies":
+    case "importFaces":
+    case "assemblyDepth":
       return number;
   }
 }
@@ -231,6 +260,11 @@ export function problemText(t: Translate, language: Language, problem: FileProbl
     headlineKey = k("headlineMesh");
     textKey = k("textMesh");
     params.steps = problem.missingMeshes.join(", ");
+  } else if (problem.code === "HC-FILE-017" && problem.limit) {
+    textKey = k("textLimit");
+    params.what = t(LIMIT_KEY[problem.limit.what]);
+    params.actual = limitValue(problem.limit.what, problem.limit.actual, language, problem.lengthUnit);
+    params.allowed = limitValue(problem.limit.what, problem.limit.allowed, language, problem.lengthUnit, true);
   } else if (problem.code === "HC-FILE-006") {
     if (problem.limit) {
       textKey = k("textLimit");

@@ -90,16 +90,23 @@ TEST_CASE("sandbox names: container names from the product name, one for the ins
 
 #ifdef _WIN32
 
+#include "core/frame.hpp"
+#include "export/export.hpp"
+#include "generated/protocol.hpp"
 #include "sandbox/sandbox_win.hpp"
+
+#include <BRepPrimAPI_MakeBox.hxx>
 
 #include <aclapi.h>
 #include <sddl.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <random>
+#include <thread>
 
 namespace {
 
@@ -225,6 +232,30 @@ void writePackagesFile(const std::filesystem::path& dir) {
     REQUIRE(ConvertStringSecurityDescriptorToSecurityDescriptorW(L"D:P(A;;FA;;;OW)(A;;FR;;;S-1-15-2-1)", SDDL_REVISION_1, &sd, nullptr));
     REQUIRE(SetFileSecurityW(file.c_str(), DACL_SECURITY_INFORMATION, sd));
     LocalFree(sd);
+}
+
+/** Reads exactly `n` bytes; false when the stream ended first. */
+bool readExactly(HANDLE h, void* to, std::size_t n) {
+    auto* at = static_cast<char*>(to);
+    while (n > 0) {
+        DWORD got = 0;
+        if (!ReadFile(h, at, static_cast<DWORD>(std::min<std::size_t>(n, 1u << 20)), &got, nullptr) || got == 0) return false;
+        at += got;
+        n -= got;
+    }
+    return true;
+}
+
+/** The JSON header of the next frame the engine writes (its payload is read and dropped); empty when the stream ended or broke. */
+std::string readFrameHeader(HANDLE h) {
+    std::uint8_t prefixBytes[hc::frame::kPrefixBytes];
+    if (!readExactly(h, prefixBytes, sizeof prefixBytes)) return {};
+    const hc::frame::Prefix prefix = hc::frame::decodePrefix(prefixBytes);
+    if (!hc::frame::checkPrefix(prefix).empty()) return {};
+    std::string header(prefix.headerBytes, '\0');
+    std::vector<char> payload(prefix.payloadBytes);
+    if (!readExactly(h, header.data(), header.size()) || !readExactly(h, payload.data(), payload.size())) return {};
+    return header;
 }
 
 } // namespace
@@ -547,6 +578,65 @@ TEST_CASE("sandbox (Windows): a level whose probe start dies while loading is sk
     CHECK(count(run.err, "halfcube-engine-sandbox: level ") == 1);
     CHECK(has(run.err, "halfcube-engine-sandbox: level low-integrity pid "));
     CHECK(has(run.out, "fake-engine appcontainer=no lpac=no bytes=5"));
+}
+
+TEST_CASE("sandbox (Windows): the real engine reads an IGES file at every level (the reader opens the engine's own pipe)") {
+    // OCCT reads IGES only from a named file, so the engine hands the bytes over through a named pipe it creates itself, with an access
+    // rule that names only its own user and, inside an AppContainer, its container (src/exchange/iges_source.cpp). Each level must still
+    // let the reader open that pipe.
+    const TopoDS_Shape box = BRepPrimAPI_MakeBox(20.0, 30.0, 40.0).Shape();
+    hc::exporting::CadBody body;
+    body.name = "Box";
+    body.shape = &box;
+    const std::vector<std::uint8_t> iges = hc::exporting::writeIges({body}, [] { return false; });
+    for (const Level level : {Level::Lpac, Level::AppContainer, Level::LowIntegrity, Level::JobOnly}) {
+        CAPTURE(levelName(level));
+        Pipe in, out, err;
+        Launched launched = launch(testFolder() + L"\\halfcube-engine.exe", {}, {in.read, out.write, err.write}, level);
+        for (const std::string& note : launched.notes) MESSAGE(note);
+        REQUIRE_MESSAGE(launched.ok, launched.error);
+        CHECK(launched.level == level);
+        in.closeRead();
+        out.closeWrite();
+        err.closeWrite();
+        std::string stderrText;
+        std::thread drain([&] { stderrText = readAll(err.read); });
+        // An engine that never answers would block the reads below: the job ends it after a minute, which closes its pipes.
+        HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        REQUIRE(done);
+        std::thread watchdog([&] {
+            if (WaitForSingleObject(done, 60000) == WAIT_TIMEOUT) TerminateJobObject(launched.job, 1);
+        });
+        const auto send = [&](const hc::protocol::Json& header, const std::vector<std::uint8_t>* payload) {
+            const std::vector<std::uint8_t> frame = hc::frame::encode(header.dump(), payload);
+            DWORD written = 0;
+            CHECK(WriteFile(in.write, frame.data(), static_cast<DWORD>(frame.size()), &written, nullptr));
+        };
+        send({{"type", "hello"}, {"id", 1}, {"protocol", hc::protocol::kVersion}, {"protocolId", std::string(hc::protocol::kProtocolId)}, {"client", "sandbox_test"}},
+             nullptr);
+        send({{"type", "cad.read"}, {"id", 2}, {"file", {{"offset", 0}, {"byteLength", iges.size()}}}}, &iges);
+        hc::protocol::Json answer;
+        for (std::string header = readFrameHeader(out.read); !header.empty(); header = readFrameHeader(out.read)) {
+            hc::protocol::Json message = hc::protocol::Json::parse(header);
+            if (message.value("replyTo", std::int64_t{-1}) == 2) {
+                answer = std::move(message);
+                break;
+            }
+        }
+        in.closeWrite();  // end of input: the engine ends
+        CHECK(WaitForSingleObject(launched.process, 30000) == WAIT_OBJECT_0);
+        SetEvent(done);
+        watchdog.join();
+        CloseHandle(done);
+        closeLaunched(launched);
+        drain.join();
+        CAPTURE(stderrText);
+        CAPTURE(answer.dump());
+        REQUIRE(answer.is_object());
+        CHECK(answer.value("type", std::string()) == "cadReadResult");
+        CHECK(answer.value("format", std::string()) == "iges");
+        CHECK(answer["bodies"].size() == 1);
+    }
 }
 
 #endif

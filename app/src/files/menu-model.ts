@@ -4,15 +4,17 @@ import type { MessageKey } from "../i18n/types.ts";
 import { chordOf } from "../keys/chord.ts";
 import { FIXED_CHORD } from "../keys/keymap-schema.ts";
 
-export type FileCommandKey = "new" | "open" | "save" | "saveAs" | "export";
+export type FileCommandKey = "new" | "open" | "save" | "saveAs" | "import" | "export" | "print";
 
 /** The command of the registry each entry runs. */
-export const FILE_COMMAND: Record<FileCommandKey, "document.new" | "document.open" | "document.save" | "document.saveAs" | "export.open"> = {
+export const FILE_COMMAND: Record<FileCommandKey, "document.new" | "document.open" | "document.save" | "document.saveAs" | "import.open" | "export.open" | "print.open"> = {
   new: "document.new",
   open: "document.open",
   save: "document.save",
   saveAs: "document.saveAs",
+  import: "import.open",
   export: "export.open",
+  print: "print.open",
 };
 
 export interface MenuEntry {
@@ -29,7 +31,9 @@ export const FILE_MENU: readonly MenuEntry[] = [
   { key: "open", label: "files.menu.open", shortcut: "files.menu.shortcutOpen", separatorAbove: false },
   { key: "save", label: "files.menu.save", shortcut: "files.menu.shortcutSave", separatorAbove: true },
   { key: "saveAs", label: "files.menu.saveAs", shortcut: "files.menu.shortcutSaveAs", separatorAbove: false },
+  { key: "import", label: "steps.import.menu", shortcut: null, separatorAbove: true },
   { key: "export", label: "steps.export.menu", shortcut: null, separatorAbove: false },
+  { key: "print", label: "steps.print.fileMenu", shortcut: null, separatorAbove: false },
 ];
 
 export interface MenuAvailability {

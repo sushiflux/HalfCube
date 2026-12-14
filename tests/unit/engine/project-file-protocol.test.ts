@@ -62,8 +62,8 @@ describe("project file constants", () => {
 });
 
 describe("document.pack and document.unpack", () => {
-  it("are payload commands with their own answers; besides them only mesh.load takes a payload", () => {
-    expect([...PAYLOAD_COMMAND_TYPES]).toEqual(["document.pack", "document.unpack", "mesh.load"]);
+  it("are payload commands with their own answers; besides them only the readers of outside files take a payload", () => {
+    expect([...PAYLOAD_COMMAND_TYPES]).toEqual(["document.pack", "document.unpack", "mesh.load", "cad.read", "shape.load"]);
     expect(REPLY_TYPES["document.pack"]).toBe("documentPackResult");
     expect(REPLY_TYPES["document.unpack"]).toBe("documentUnpackResult");
     for (const type of PAYLOAD_COMMAND_TYPES) {

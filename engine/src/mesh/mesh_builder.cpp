@@ -148,6 +148,7 @@ TriangleMesh MeshBuilder::finish(const CancelCheck& cancelled) {
 
 TriangleMesh readMesh(const std::string& format, std::span<const std::uint8_t> file, const ReadLimits& limits, const CancelCheck& cancelled) {
     if (file.empty()) unreadable("empty", "The mesh file is empty (0 bytes).");
+    if (format == "3mf") return read3mf(file, limits, cancelled);
     return format == "obj" ? readObj(file, limits, cancelled) : readStl(file, limits, cancelled);
 }
 

@@ -29,23 +29,28 @@ else
 fi
 
 # After the build: hand a freshly built OCCT out (/work/occt-build exists only when OCCT was compiled here), then give the files to the runner user.
+# The OCCT is handed out even when the engine build failed: it is the 20 minute part and its stamp file is written only after a complete
+# install, so the workflow can cache it and the next run after a fix does not build it again.
+code=0
 docker run --rm "${mounts[@]}" -e "JOBS=$(nproc)" -e TEST_COMMANDS=0 -e "HOST_UID=$(id -u)" -e "HOST_GID=$(id -g)" \
   "$EMSDK_IMAGE" bash -c '
     set -euo pipefail
     code=0
     bash /work/src/engine/docker/wasm-build.sh || code=$?
-    if [ "$code" = 0 ] && [ -d /work/occt-build ] && [ -f /work/occt-install/.halfcube-occt ]; then
+    if [ -d /work/occt-build ] && [ -f /work/occt-install/.halfcube-occt ]; then
       cp -a /work/occt-install /work/out/occt-install
     fi
     chown -R "$HOST_UID:$HOST_GID" /work/out
-    exit "$code"'
+    exit "$code"' || code=$?
 
-for f in halfcube-engine.mjs halfcube-engine.wasm; do
-  [ -f "$out/$f" ] || { echo "build-wasm-linux.sh: $f was not produced" >&2; exit 1; }
-done
 # A freshly built OCCT comes out as out/occt-install; move it next to the other build trees for the cache step.
 if [ -d "$out/occt-install" ]; then
   rm -rf "$occt_install"
   mv "$out/occt-install" "$occt_install"
 fi
+[ "$code" = 0 ] || { echo "build-wasm-linux.sh: the build in the container failed (exit $code)" >&2; exit "$code"; }
+
+for f in halfcube-engine.mjs halfcube-engine.wasm; do
+  [ -f "$out/$f" ] || { echo "build-wasm-linux.sh: $f was not produced" >&2; exit 1; }
+done
 ls -l "$out/halfcube-engine.mjs" "$out/halfcube-engine.wasm"

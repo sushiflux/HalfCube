@@ -44,6 +44,7 @@ const meshImport = {
   unreadable_notFinite: "{name} enthält eine Koordinate, die keine endliche Zahl ist. Exportiere das Netz neu.",
   unreadable_badIndex: "{name} enthält eine Fläche mit einem Punkt, den es in der Datei nicht gibt. Exportiere das Netz neu.",
   unreadable_empty: "{name} enthält kein Dreieck mit einer Fläche, also nichts, was sich anzeigen lässt.",
+  unreadable_unsupported: "{name} verlangt eine Erweiterung des 3MF-Formats, die {product} nicht liest. Exportiere die Datei ohne diese Erweiterung neu.",
   tooManyTriangles: "{name} hat zu viele Dreiecke. Erlaubt sind {allowed}. Vereinfache das Netz in dem Programm, aus dem es kommt.",
   tooLarge: "{name} ist zu groß. Erlaubt sind {allowed}. Vereinfache das Netz oder exportiere es als binäres STL.",
   tooMuch: "{name} passt nicht mehr in dieses Projekt: Alle Netzdateien zusammen hätten {bytes}, erlaubt sind {allowed}. Entferne ein anderes Netz oder vereinfache dieses.",

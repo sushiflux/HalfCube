@@ -56,6 +56,8 @@ private:
 // One reader per format, each in its own source file.
 TriangleMesh readStl(std::span<const std::uint8_t> file, const ReadLimits& limits, const CancelCheck& cancelled);
 TriangleMesh readObj(std::span<const std::uint8_t> file, const ReadLimits& limits, const CancelCheck& cancelled);
+// 3MF: a mesh with parts (TriangleMesh::parts), one per build item, in mm; the unit the model named is in TriangleMesh::sourceUnit.
+TriangleMesh read3mf(std::span<const std::uint8_t> file, const ReadLimits& limits, const CancelCheck& cancelled);
 
 // Bytes as text, without a UTF-8 byte order mark at the start.
 std::string_view textOf(std::span<const std::uint8_t> file);

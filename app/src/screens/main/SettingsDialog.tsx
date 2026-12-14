@@ -1,6 +1,6 @@
 // The settings dialog (every setting lives here and nowhere in the work area; the arrangement of the panels is changed in the work area by
 // moving them, and reset only here). Seven areas as a segmented tab bar (display,
-// 3D view, graphics, navigation, sketch, keyboard, updates), the active one in the URL (`?settings=display|lines|view|graphics|navigation|sketch|keys|updates`);
+// 3D view, graphics, navigation, sketch, keyboard, updates), the active one in the URL (`?settings=display|lines|view|graphics|navigation|sketch|keys|print|updates`);
 // the page "Tastatur" (`keys`) is KeysSettings.tsx; the area
 // "Darstellung" has two pages as sub-tabs, "Farbthema" (`display`) and "Linien" (`lines`, LinesSettings.tsx). The dialog has one fixed size for every
 // page, so it does not jump when the page changes; a page that is longer scrolls inside it. A choice
@@ -22,6 +22,7 @@ import { Glyph } from "../../ui/Glyph.tsx";
 import { ScrollArea } from "../../ui/ScrollArea.tsx";
 import { Segmented } from "../../ui/Segmented.tsx";
 import { Toggle } from "../../ui/Toggle.tsx";
+import { PrintSettings } from "../../print/PrintSettings.tsx";
 import { UpdatesSettings } from "../../updates/UpdatesSettings.tsx";
 import type { DisplayStyle, OrbitMode, Projection } from "../../viewport/types.ts";
 import { GraphicsSettingsTab } from "./GraphicsSettings.tsx";
@@ -133,6 +134,7 @@ export const SETTINGS_AREAS: readonly { id: string; label: MessageKey; pages: re
   { id: "navigation", label: "main.settings.tabNavigation", pages: [{ tab: "navigation" }] },
   { id: "sketch", label: "main.settings.tabSketch", pages: [{ tab: "sketch" }] },
   { id: "keys", label: "main.keys.tab", pages: [{ tab: "keys" }] },
+  { id: "print", label: "steps.print.settings.tab", pages: [{ tab: "print" }] },
   { id: "updates", label: "main.settings.tabUpdates", pages: [{ tab: "updates" }] },
 ];
 
@@ -382,6 +384,8 @@ export function SettingsDialog({ tab, onTab, onClose, focusRow = null }: Setting
               </Row>
               <p className="pt-3 text-[12.5px] leading-snug text-muted">{t("main.settings.navigationNote")}</p>
             </>
+          ) : shown === "print" ? (
+            <PrintSettings />
           ) : shown === "updates" ? (
             <UpdatesSettings />
           ) : (

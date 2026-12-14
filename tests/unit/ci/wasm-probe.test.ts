@@ -77,6 +77,14 @@ describe("the build scripts", () => {
     expect(ciScript).toContain('-e TEST_COMMANDS=0');
   });
 
+  it("hand a freshly built OCCT out even when the engine build fails, so the cache step can save the 20 minute part", () => {
+    expect(ciScript).toContain("if [ -d /work/occt-build ] && [ -f /work/occt-install/.halfcube-occt ]; then");
+    expect(ciScript).not.toMatch(/"\$code" = 0 \] && \[ -d \/work\/occt-build/);
+    // The move into the cache folder happens before the script reports the failure of the container.
+    expect(ciScript.indexOf('mv "$out/occt-install" "$occt_install"')).toBeGreaterThan(0);
+    expect(ciScript.indexOf('mv "$out/occt-install" "$occt_install"')).toBeLessThan(ciScript.indexOf("the build in the container failed"));
+  });
+
   it("give OCCT the flags the engine is compiled with", () => {
     expect(dockerScript).toContain('OCCT_CXX_FLAGS="-include mutex -fwasm-exceptions -UOCC_CONVERT_SIGNALS"');
     expect(cmake).toContain("set(HC_PLATFORM_FLAGS -fwasm-exceptions -UOCC_CONVERT_SIGNALS)");

@@ -12,6 +12,7 @@ import { expect, test } from "../support/files.ts";
 import { backendLabel, bodiesBuilt, boxOn, boxTriangles, colourAt, command, cylinderOn, documentWith, idle, info, look, massScene, openScene, picture, renderers, stlBinary, withoutOrigin, writeMesh, type Shot, type V3 } from "../support/inspect.ts";
 import { colourDistance, encodePng, hexToRgb, pixelAt } from "../support/png.ts";
 import { clientOf, type Hooks } from "../support/section.ts";
+import { openImport, runImport } from "../support/import.ts";
 
 const FRONT: V3 = [0.45, -0.75, 0.55];
 /** The pictures of this spec are kept here when the folder is set (a look at them by a person). */
@@ -263,11 +264,8 @@ for (const renderer of renderers) {
       const second = { ...doc, components: [doc.components[0]!, { ...doc.components[0]!, id: "c2", name: "Second", bodies: [{ id: "b1", name: "Solid", createdBy: "f1", visible: true }] }] };
       await openScene(app, cdp, second, 1, { renderer });
       await withoutOrigin(page);
-      await files.answerOpen(writeMesh(files.path("part.stl"), stlBinary(boxTriangles([-20, -20, 0], [20, 20, 20]))));
-      await page.getByTestId("tool-meshImport").click();
-      await expect(page.getByTestId("mesh-import-dialog")).toBeVisible({ timeout: 30_000 });
-      await page.getByTestId("mesh-import-ok").click();
-      await expect(page.getByTestId("mesh-import-dialog")).toHaveCount(0);
+      await openImport(page, files, writeMesh(files.path("part.stl"), stlBinary(boxTriangles([-20, -20, 0], [20, 20, 20]))));
+      await runImport(page);
       await bodiesBuilt(page, 2);
       await look(page, [45, 0, 0], FRONT, 260);
       await add(page, "meshFaceGroups", all);

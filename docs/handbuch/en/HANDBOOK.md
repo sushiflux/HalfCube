@@ -47,7 +47,7 @@ The chapters follow your work: start first, then sketch, then build bodies, and 
 | 6 Changing a sketch | Trim, extend, break, fillet, chamfers, blend curve, offset, move, scale, edit pattern |
 | 7 Changing parameters | Making and changing named values, favourites, comments, CSV import and export, automatic calculation |
 | 8 Sketches on body faces | Putting a sketch on a flat face of a body and projecting bodies into the sketch |
-| 9 Bodies: functions, timeline, transparency | Making bodies (extrude, revolve, hole and more), construction geometry and coordinate systems, changing bodies (fillet, chamfer, shell, combine, split, move and more), inserting STL and OBJ files as meshes, changing them later and editing the steps of the timeline |
+| 9 Bodies: functions, timeline, transparency | Making bodies (extrude, revolve, hole and more), construction geometry and coordinate systems, changing bodies (fillet, chamfer, shell, combine, split, move and more), importing files (see section 14.9), STL and OBJ files as mesh bodies, changing them later and editing the steps of the timeline |
 | 10 Moving and adjusting the view | Orbit, pan, zoom, opposite side, display, see-through, grid, ring menu |
 | 11 Several and saved views | Up to four windows and views at a key press |
 | 12 Selecting | Window, freehand, paint, filter |
@@ -328,7 +328,6 @@ The tabs change by themselves; you do not click them:
 | **Construct** | **Offset plane** | Creates an auxiliary plane at a distance. The group menu holds the other planes, the axes, the points, the **3D curve** and the **Coordinate system** (see section 9.30). |
 | **Inspect** | **Measure** | Reads lengths, distances, angles, areas and volumes (see section 13.5). |
 | | **Analysis** | Opens a menu with eleven analyses, ordered under **Faces**, **Bodies** and **Curves** (see chapter 13). |
-| **Insert** | **Insert mesh** | Inserts an STL or OBJ file as a mesh body (see section 9.51). |
 
 **Tab “Sketch”:**
 
@@ -3734,7 +3733,7 @@ The table lists the functions of the group in this order. **Extrude**, **Revolve
 | **Thread** | Puts a standard thread on a round face. | 9.28 |
 | **Thicken** | Turns faces of a body into a volume. | 9.29 |
 
-A group of its own, **Construct**, creates auxiliary planes, axes and points (see section 9.30). The group **Insert** brings mesh files into the document (see section 9.51). The tools that change an existing body are in the group **Modify** (see section 9.32). **Change parameters** is in its group menu (see chapter 7).
+A group of its own, **Construct**, creates auxiliary planes, axes and points (see section 9.30). Files from other programs come into the document with **File › Import…** (see section 14.9). The tools that change an existing body are in the group **Modify** (see section 9.32). **Change parameters** is in its group menu (see chapter 7).
 
 If one of these functions was your last command, the **Space bar** starts it again (see section 3.3).
 
@@ -5259,43 +5258,41 @@ Figure 128<!--abb:engine-neustart-absturz--> shows the window with the step that
 
 If the crash happens with values that look quite normal to you, report it (see section 20.6).
 
-## 9.51 Insert mesh
+## 9.51 Mesh bodies from STL and OBJ files
 
-With **Insert mesh** you bring an **STL** or **OBJ file** into your document. Such files describe a shape not with faces and edges but with many small **triangles**. A 3D scan or a model from another program is often built this way. HalfCube turns it into a **mesh body**.
+STL and OBJ files describe a shape not with faces and edges but with many small **triangles**. A 3D scan or a model from another program is often built this way. You bring them into your document with **File › Import…** (see section 14.9); HalfCube turns them into a **mesh body**.
 
-Inserting is a step of the timeline. You can change, suppress and delete it later like any other step (see section 9.11).
+Importing a mesh file is a step of the timeline called **Insert mesh**. You can change, suppress and delete it later like any other step (see section 9.11).
 
-### Inserting a file
+### Importing a file
 
-1. In the toolbar, switch to the tab **Body**.
-2. In the group **Insert**, click **Insert mesh**.
-3. In the file window, choose a file with the extension `.stl` or `.obj`. Large files need a few seconds afterwards.
-4. In the window **Insert mesh**, check the details (see below). The mesh already appears as a preview in the view.
-5. Confirm with **OK**. With **Cancel** or Esc the document stays unchanged.
+1. Choose **File › Import…**, or drag the file onto the HalfCube window.
+2. In the file window, choose a file with the extension `.stl` or `.obj`. Large files need a few seconds afterwards.
+3. In the window **Import**, check the details (see below and section 14.9).
+4. Confirm with **Import**. With **Cancel** or Esc the document stays unchanged.
 
-The button works only in the installed program. Otherwise it says: “Files can only be inserted in the installed program.” Figure 129<!--abb:netz-dialog--> shows the window with a file, and the preview in the view.
+Importing works only in the installed program. Figure 129<!--abb:netz-dialog--> shows the window with an STL file.
 
-![The window “Insert mesh” with file, content, unit, size and offsets](bilder/netz-dialog.png)
+![The window “Import” with an STL file: file, target, unit and size, content and the list “Found while reading”](bilder/netz-dialog.png)
 
-**The details in the window:**
+**The details for a mesh file:**
 
 | Field | What it shows or does |
 |---|---|
-| **File** | The name of the file. It is **saved inside the project**; you do not need the original afterwards. With **Other …** you choose another file. Until it has been read, the present one stays. |
-| **Content** | How many triangles the mesh has and whether it is **closed** or **open**. A closed mesh encloses a space and has a volume. An open mesh has gaps or borders; its volume cannot be determined. |
-| **Unit** | What one unit of the file means: mm, cm, m, in or ft. STL and OBJ files contain only numbers without a unit. HalfCube **guesses** it and adds “(guess)”: if the mesh is nowhere longer than 1, it assumes metres, otherwise millimetres. Check whether the size is right, and choose the correct unit if it is not. |
-| **Size** | The extent of the mesh in X, Y and Z with the chosen unit. |
-| **Offset X**, **Offset Y**, **Offset Z** | Moves the mesh from the coordinates in the file. 0 leaves it where the file puts it. A formula with parameters works too (see section 5.10). |
+| **File** | The name of the file. It is **saved inside the project**; you do not need the original afterwards. With **Other file…** you choose another file. |
+| **Unit** | What one unit of the file means. STL and OBJ files contain only numbers without a unit. HalfCube **suggests** millimetres and says “Assumed: Millimetres”. If the mesh is longer than 1 in no direction, it suggests metres. You can choose millimetres, centimetres, metres or inches. |
+| **Size** | The extent of the mesh in X, Y and Z in millimetres, calculated with the chosen unit. If the result is unusual (longer than a metre, or shorter than 2 mm in every direction), a note says so. |
+| **Content** | One mesh body named like the file, with the tag **Mesh body**, and whether the mesh is closed. A closed mesh encloses a space and has a volume. An open mesh has gaps or borders; its volume cannot be determined. |
 
-The mesh cannot be rotated when it is inserted.
+The mesh cannot be rotated when it is imported. You set its position afterwards in the step (see below).
 
-The step is called “Mesh1”, “Mesh2” and so on by default; the body gets the next free body name (“Body1”). In the browser the body carries the tag **Mesh body**. Figure 130<!--abb:netz-koerper--> shows two mesh bodies in the view and in the browser.
+The step is named after the file; the body gets the same name. In the browser the body carries the tag **Mesh body**. Figure 130<!--abb:netz-koerper--> shows two mesh bodies in the view and in the browser.
 
 ![Two mesh bodies in the view; in the browser each carries the tag “Mesh body”](bilder/netz-koerper.png)
 
 ### Changing an inserted step
 
-Double-click the step in the timeline or in the browser. The dialog is then called **Edit a mesh**. You can change the unit, the offset and the file. If the file is missing, it says “File missing”, and you choose it again. The unit and the position are kept.
+Double-click the step in the timeline or in the browser. The dialog is then called **Edit a mesh**. You can change the unit, the file and the **Offset X**, **Offset Y** and **Offset Z**. The offset moves the mesh from the coordinates in the file; 0 leaves it where the file puts it. A formula with parameters is possible too (see section 5.10). The mesh appears as a preview in the view meanwhile. If the file is missing, it says “File missing”, and you choose it again. The unit and the position are kept.
 
 ### What a mesh body looks like and what it can do
 
@@ -5309,9 +5306,9 @@ Double-click the step in the timeline or in the browser. The dialog is then call
 
 An inserted mesh file is **saved inside the project** (see section 19.9). The project file becomes larger as a result. All meshes of a document together may have at most 240 MiB and 10 million triangles. If a mesh file is missing when you save, HalfCube writes nothing and says so (see section 19.8). After a document with large meshes, automatic backups are made less often (see section 19.7).
 
-### When a file is not inserted
+### When a file is not taken
 
-HalfCube checks the file before it inserts it. The window **Insert mesh** names the reason and, if known, the line or the triangle (“Place: line 12.” or “Place: triangle 7.”). The step keeps the file it had.
+HalfCube checks the file before it takes it over. The window **Import** and the dialog **Edit a mesh** name the reason and, if known, the line or the triangle (“Place: line 12.” or “Place: triangle 7.”). The step keeps the file it had.
 
 | Message | What it means | What you can do |
 |---|---|---|
@@ -5328,7 +5325,7 @@ HalfCube checks the file before it inserts it. The window **Insert mesh** names 
 | All meshes of the model together would have … triangles; … are allowed. | The sum of all meshes in the document is too large (10 million triangles). | Remove or suppress another mesh, or simplify this one. |
 | The mesh file of this step is no longer there. | The file in the project is missing. | Open the step and choose the file again; the unit and the position are kept. |
 
-If you choose a file with another extension, HalfCube shows `HC-FILE-008` (see section 19.8).
+If the extension does not fit the content (a `.step` file that is an STL), HalfCube reads what the file is and says so in the window (see section 14.9). Only when you change the file in **Edit a mesh** is a mesh file required: another extension shows `HC-FILE-008` (see section 19.8).
 
 # 10 Moving and adjusting the view
 
@@ -6729,7 +6726,7 @@ The first computation can take a few seconds for parts with very many holes. Rev
 
 The analysis **Mesh face groups** colours the faces of a **mesh body** (see section 9.51). A mesh body is made of triangles. HalfCube joins triangles with no **crease** between them into a **group** and gives each group a colour and a number. Smooth transitions do not separate. Other bodies stay as they are.
 
-**To add the analysis:** In the menu **Analysis**, choose **Mesh face groups** (see section 13.1). There has to be a mesh body. Otherwise it says: “There is no mesh body. Insert an STL or OBJ file with “Insert mesh” first.”
+**To add the analysis:** In the menu **Analysis**, choose **Mesh face groups** (see section 13.1). There has to be a mesh body. Otherwise it says: “There is no mesh body. Import an STL or OBJ file first.”
 
 **The properties:**
 
@@ -7048,6 +7045,128 @@ The file is a DXF of version R12, which almost every laser, milling and drawing 
 
 **If exporting fails:** A message names the file, the message of the system and a code `HC-EXPORT-001` to `-007`. **Copy** takes the whole message with its details. A file is never written half. The codes with their remedies are in section 19.8.
 
+## 14.9 Importing (STEP, IGES, 3MF, STL, OBJ)
+
+**Your goal:** You have a part from another CAD program, a print model or a scan and want to keep working with it in HalfCube or measure it.
+
+**Importing** reads a STEP, IGES, 3MF, STL or OBJ file and shows you what is in it first. Only the button **Import** makes HalfCube take the file over. The file itself stays unchanged; HalfCube never writes to it and does not need it afterwards.
+
+**How to import a file:**
+
+1. Choose **File › Import…** (the entry is above **Export…**), look for **Import** in the search, or **drag the file** onto the HalfCube window. On the start page, choose **Open or import**.
+2. In the file window, choose the file. HalfCube reads it and fills the window **Import**.
+3. Check the details (see below) and click **Import**. With **Cancel** or Esc nothing happens.
+
+HalfCube recognises what the file is by its **content**, not by its extension. If the extension does not fit, a note under the format says so (“The extension “.stl” does not fit: the file is a 3MF package.”), and HalfCube reads the file anyway as what it is. A file HalfCube does not recognise is refused (code `HC-FILE-009`). If you choose a file that is no project through **Open**, the same window opens with the target **As a new document**.
+
+**The window has two columns:**
+
+| Area | What it shows or does |
+|---|---|
+| **File** (left) | The name, the size and the recognised format. **Other file…** reads another file into the same window. A note about the extension is here. |
+| **Target** (left) | **Insert into the current document** (the default; the import becomes another step after the last one, one step back takes it away again) or **As a new document** (replaces the open document; unsaved changes are asked about first). If the open document is empty and was never saved, the new document is the default. |
+| **Unit and size** (left) | The unit of the file and the size in millimetres (see below). |
+| **Content of the file** (right) | Each body with its name and, if the file names one, its colour. A body in which the check finds faults, and an open mesh, carry a tag. |
+| **Structure** (right) | **Single bodies** is the choice of this version: each body comes in on its own, in the one component of the document. **Keep components** and **One part** are greyed out, with the reason beside them: so far a document knows only one component. The number of assemblies of the file is shown with it. |
+| **Found while reading** (right) | A list in plain sentences of what the file contains and what was noticed while reading (see below). |
+
+**The unit:**
+
+- **If the file names a unit** (STEP, IGES and 3MF usually do), it is shown with the factor to millimetres, for example “Inches, times 25.4”. HalfCube has converted the lengths already; the size is in millimetres, the numbers of the file in their own unit beside it. There is nothing to choose then. In the document HalfCube always calculates in millimetres.
+- **If the file names none** (STL and OBJ), HalfCube suggests **millimetres** and says “Assumed: Millimetres”. You choose **Millimetres**, **Centimetres**, **Metres** or **Inches**; the size in the line below changes at once, and an unusual size (longer than a metre, or shorter than 2 mm in every direction) gets a note. If the mesh is longer than 1 in no direction, HalfCube suggests metres.
+- A STEP or IGES file without a unit is read as millimetres by HalfCube, and the list says so.
+
+**What becomes of the file:**
+
+| Format | What is created |
+|---|---|
+| **STEP** (AP203, AP214, AP242) and **IGES** | One **base step** in the timeline. It holds every solid of the file as a body of its own, with the name and the colour from the file. Colours of single faces are kept. The step carries the name of the file without its extension. |
+| **3MF** | One **Insert mesh** step per object of the file (see section 9.51), together in a group of the timeline. Each object becomes a mesh body with its name and colour. |
+| **STL** and **OBJ** | One **Insert mesh** step with one **mesh body** named after the file (see section 9.51). A mesh stays a mesh: HalfCube makes no exact faces from it. |
+
+The colours become **appearances** of the document, one per colour (see section 14.4).
+
+**The base step:** Its bodies are exactly what is in the file. They have **no history**: HalfCube recognises no holes, extrusions or fillets in them and rebuilds no steps. You can still use the bodies like other bodies: change them with later steps, put a sketch on one of their faces, measure and export them. The project stores the bodies themselves, so you no longer need the original file.
+
+**Assemblies:** A HalfCube document has a single component, and the file already delivers its parts as single bodies in their places. The assembly structure is therefore lost. The window says how many assemblies the file had.
+
+**The list “Found while reading”:** It names in plain sentences, without judging, for example:
+
+- how many assemblies were flattened,
+- how many shapes were left out because they are no bodies (open faces, curves, points),
+- which bodies were joined from single faces (IGES stores bodies as single faces; HalfCube joins them along their shared edges, the faces themselves stay unchanged),
+- which bodies have faults in their geometry according to the check,
+- which meshes are not closed, and how many bodies carry a colour from the file,
+- if the file names no unit, which unit applies and how big the body is then.
+
+Under the list it says what HalfCube did: “Nothing was repaired or changed.” or, if faces were joined, that only what is named was changed.
+
+> [!NOTE]
+> HalfCube **repairs nothing** silently. A body with faults is taken over as it is in the file, and the list names it. Steps that work on such a body may fail.
+
+**Limits:** A STEP or IGES file may be at most 256 MiB, have at most 2000 bodies with at most 500,000 faces together, and nest assemblies at most 32 levels deep. For 3MF, STL and OBJ the limits of mesh files apply (see section 9.51). All mesh files of a document together must not bring the project file over its limit (code `HC-FILE-018`, nothing is taken over). A larger file is refused (code `HC-FILE-017`); the message names the limit.
+
+**If the file cannot be read:** Instead of the content the window shows a message with the file and a code (`HC-FILE-009` or `HC-FILE-017`), which you can copy. The exact reason is under **Technical details**. **Import** is locked; with **Other file…** you choose another. Nothing is changed; the previous document stays open.
+
+## 14.10 3D printing
+
+**Your goal:** You want to print your bodies and open them in your slicer without the detour of saving a file first.
+
+A **slicer** is the program that cuts a 3D model into layers for your printer, for example Bambu Studio, OrcaSlicer or PrusaSlicer. **3D print** writes your bodies as a 3MF file (the same file as **Export** in the format 3MF, see section 14.8) and opens it in the slicer. Orienting, supports and the slicing itself are done there. The document does not change.
+
+**Where you find it:**
+
+- the button **3D print** on the right of the row with the tab **Body**, above the toolbar,
+- **File › 3D print…** (below **Export…**),
+- the search (key S): “3D print”.
+
+The button has two parts. A click on **3D print** sends the bodies at once. The small arrow next to it opens a menu with the other choices. While there is no body yet, the button is greyed out.
+
+**The first click:**
+
+1. Click **3D print**. HalfCube looks for slicers on your computer once and remembers what it finds.
+2. If it found more than one, the window **Which slicer?** asks. It shows each program with its location. Choose one and click **Open in …**.
+3. HalfCube writes the file and starts the slicer with it. At the bottom right it says “Halter.3mf handed to OrcaSlicer”, and below how many bodies it were and with which mesh quality.
+
+From then on the click asks nothing: it sends the shown bodies to the remembered slicer, with the mesh quality from the settings. The tooltip of the button names the slicer, for example “Open in OrcaSlicer”.
+
+**Which bodies go into the file:** The shown ones. A hidden body is left out, and the message after sending names it: “„Screw“ is hidden and left out.” If all bodies are hidden, all go into the file. Each body becomes an object of its own with its name and its colour, in millimetres.
+
+**The menu of the arrow:**
+
+| Entry | What it does |
+|---|---|
+| **Open in** with the slicers found | Sends the bodies to this slicer and remembers it as the new slicer of the click. The one used last is marked. |
+| **Choose another program…** | Opens the system's file window. Choose the program file (`.exe`) of another slicer there, for example UltiMaker Cura. HalfCube remembers it and gives it the 3MF file as the last argument when it starts it. |
+| **Bodies and quality…** | Opens a short window: you choose the bodies (at first the shown ones; a hidden one is listed with “hidden”) and the mesh quality for this one print. **Open in …** sends them. |
+| **Settings…** | Opens the settings on the tab **Printing** (see below). |
+
+**File › 3D print…** opens the window **Bodies and quality** directly; the very first time it asks for the slicer first.
+
+**If no slicer is found:** The window **No slicer found** offers two ways:
+
+- **Choose program…**: like **Choose another program…** above.
+- **Save 3MF…**: saves the file through the save window to a place of your choice, like **Export**. You then open it yourself.
+
+On Windows HalfCube looks for **Bambu Studio**, **OrcaSlicer** and **PrusaSlicer**: in the entries of the installed programs and in the usual program folders. On Linux and macOS it does not look by itself yet; there you choose the program with **Choose program…**. If you install a slicer later, the next click finds it as long as none is remembered yet. Otherwise click **Search again** in the settings.
+
+**Colours in Bambu Studio:** The file carries the colour of each body (its appearance or the colour of its material, see section 14.4). When Bambu Studio opens the file, it asks which filament belongs to which colour. The message after sending reminds you of that. Which filament and which nozzle a body gets, you set in the slicer.
+
+**The tab “Printing” in the settings:**
+
+| Setting | What it does |
+|---|---|
+| **Slicer** | The programs found and the one you chose yourself, each with its location. The chosen one gets the file on a click. **Choose another program…** adds one more, **Search again** looks for slicers once more. |
+| **Mesh quality** | **Coarse**, **Normal** (default) or **Fine**, as when exporting (see section 14.8). Applies to every click. |
+| **Cache folder** | The folder HalfCube writes the files for the slicer into. **Open folder** shows it in Explorer, **Empty** deletes all files in it. |
+
+**The cache folder:** HalfCube writes the file into a folder of its own in its data folder (`%APPDATA%\HalfCube\print-cache`), one file per document with the name of the document, for example “Halter.3mf”. A new print of the same document replaces it. Files older than 30 days are deleted when HalfCube starts. It only deletes files directly in this folder, never anything else.
+
+> [!NOTE]
+> HalfCube only starts a program it found itself or that you chose in the file window. It hands it only the 3MF file and does not wait for the program. On Windows it only takes program files with the extension `.exe`.
+
+**If something fails:** A message names the file or the program, the system's message and a code `HC-PRINT-001` to `-008`. **Copy** takes it with its details. If the slicer does not start (`HC-PRINT-006`), the file is ready anyway: **Show file in folder** shows it, **Choose another slicer…** opens the settings. The codes are listed with remedies in section 19.8.
+
 # 15 Settings
 
 In the **Settings** you adapt HalfCube to yourself and to your computer: colours, language, how the 3D view responds, how sketches look, graphics quality and updates. All of these settings live here and nowhere else. The work area has no settings. There you only work.
@@ -7072,7 +7191,7 @@ The tab **Display** has two pages, **Colour theme** and **Lines**, which you cho
 
 While the window is open, you cannot use the main window behind it.
 
-The window has seven tabs:
+The window has eight tabs:
 
 | Tab | What it is for | Section |
 |---|---|---|
@@ -7082,6 +7201,7 @@ The window has seven tabs:
 | **Navigation** | Input device, orbit point, kind of orbit, zoom direction | 15.10 |
 | **Sketch** | Highlight of closed areas, colour, input fields | 15.11 |
 | **Keyboard** | Which key starts which command, preset “HalfCube” or “Fusion-like” | 15.13 |
+| **Printing** | Slicer, mesh quality and cache folder for **3D print** | Section 14.10 |
 | **Updates** | How often HalfCube checks for updates, channel and version | Section 18.4 |
 
 **When a setting takes effect:**
@@ -7857,7 +7977,7 @@ Below the cards is the box **Also remove settings**. It is not ticked, so the se
 ![Uninstalling HalfCube](bilder/installation-deinstallieren.png)
 
 > [!NOTE]
-> The settings of the program, for example colour theme and language, are in the data folder `%APPDATA%\HalfCube` in the file `settings.sqlite`. Without the tick they stay, and after a new installation they are back. With the tick, the setup deletes the settings file with its extra files (`-wal`, `-shm`) and the copies of damaged files (`settings.damaged-…`) after the program has been removed, as well as the file `setup-choices.json`, in which the setup keeps your language and colour choice for the first start.
+> The settings of the program, for example colour theme and language, are in the data folder `%APPDATA%\HalfCube` in the file `settings.sqlite`. Without the tick they stay, and after a new installation they are back. With the tick, the setup deletes the settings file with its extra files (`-wal`, `-shm`) and the copies of damaged files (`settings.damaged-…`) after the program has been removed, as well as the file `setup-choices.json`, in which the setup keeps your language and colour choice for the first start. It also removes what **3D print** remembers: the file `print-slicer.json` with the slicers found and your choice, and the 3MF files in the folder `print-cache`.
 >
 > **Unsaved work is kept:** The setup does not delete the automatic backups in the folder `recovery` (see section 19.9) while they hold work from a crash. HalfCube offers them for restoring after a new installation. The setup deletes exactly these files and no folder with its content. If you want to remove the data folder completely, delete it yourself after uninstalling.
 
@@ -8246,8 +8366,11 @@ Each message names the file and an error code. **Copy** puts the whole text on t
 | HC-FILE-005 | The file comes from a newer HalfCube version. | Update HalfCube. The message names the file format of the file, the highest readable format and, if known, the version that wrote it. |
 | HC-FILE-006 | HalfCube refused the file because its structure or a size does not meet the rules. | Open only files from sources you trust. The message names the limit that was exceeded. These include the size of a mesh file (256 MiB are allowed), the number of its triangles (5 million are allowed) and the number of pairs of bodies that could overlap (2000 are allowed). If a sketch has a connected group that is too large, it says “size of the largest connected group of a sketch for the solver”, with the number found and the number allowed (1500 are allowed), plus the advice to split the sketch or remove constraints that tie its parts together. For patterns that copy more than 25,000 values it says “number of values the patterns of a sketch copy”, followed by how many places such a pattern could have (see section 4.27). |
 | HC-FILE-007 | The engine got stuck or crashed twice on this file. HalfCube will not open exactly this state again in this session. There are three variants: The file was not opened. Or it was already open and was closed again. Or a document from a backup stays open but shows no bodies. | Open an older backup of the file. If a sketch has very many connected constraints, split it into several sketches. Keep the document from a backup with **Save as…**. More is in section 20.2. |
-| HC-FILE-008 | With **Insert mesh** you wanted to insert a file that has neither the extension `.stl` nor `.obj`. The file was not read, nothing was changed. | Choose an STL or OBJ file (see section 9.51). |
+| HC-FILE-008 | You wanted to choose a file with neither the extension `.stl` nor `.obj` where a mesh file is needed (for example when changing a mesh step). The file was not read, nothing was changed. | Choose an STL or OBJ file (see section 9.51). |
+| HC-FILE-009 | By its content, the file you wanted to import is neither STEP nor IGES nor 3MF, whatever its extension says. Nothing was changed. | Check that it is the right file. A HalfCube project has the extension `.hcube` (see section 14.9). |
 | HC-FILE-016 | The calculation unit of HalfCube (the “engine”) did not read the file. | Wait a moment and open the file again. |
+| HC-FILE-017 | The engine could not read the file you wanted to import: it is damaged, empty, holds no body or exceeds a limit. Nothing was changed. | The message names the reason or the limit under **Technical details**. Export the file again in the other program, if possible as STEP (see section 14.9). |
+| HC-FILE-018 | The window **Import** does not take the file: together with the mesh files of the document the project file would become too large. Nothing was taken over. | Remove another mesh or simplify this one (see section 14.9). |
 
 In each of these cases the file on the drive stays unchanged. Except for the third variant of HC-FILE-007, it is not opened.
 
@@ -8275,6 +8398,19 @@ In each of these cases the file on the drive stays unchanged. Except for the thi
 | HC-EXPORT-006 | The export could not be prepared: the file could not be made or handed over, or it would be larger than allowed (256 MiB for a geometry file, 16 MiB for a bill of materials). Nothing was written. | Try once more. If that does not help, restart HalfCube and report the error. If the file is too large, choose fewer bodies or a coarser mesh quality. |
 | HC-EXPORT-007 | The engine could not make the file: it is not running right now, the chosen bodies are all mesh bodies for STEP or IGES, the model changed meanwhile, the sketch is not solved, or writing the format failed. Nothing was written. | The message says which of these applies. Wait until the engine is ready; choose 3MF, STL or OBJ for mesh bodies; fix the sketch's error in the timeline; or try again. If nothing helps, copy the details and report the error. |
 
+**When 3D printing**
+
+| Code | What happened? | What can you do? |
+|---|---|---|
+| HC-PRINT-001 | The drive of the cache folder does not have enough free space. The slicer was not started. | Free some space and try again. |
+| HC-PRINT-002 | HalfCube may not write into its cache folder. | Check the permissions of the folder (Settings › Printing shows it) and try again. |
+| HC-PRINT-003 | The cache folder cannot be created, or the path is too long. | Try again. If that does not help, copy the details and report the error. |
+| HC-PRINT-004 | Another program still has the file of the last print open, usually the slicer. | Close the file in the slicer and try again. |
+| HC-PRINT-005 | The system refused to write into the cache folder for another reason. | Try again. The message names the system code. |
+| HC-PRINT-006 | The slicer could not be started: the program is gone, or the system refused to start it. The 3MF file is written anyway. | Open the file by hand through **Show file in folder**, or choose another program with **Choose another slicer…** (see section 14.10). |
+| HC-PRINT-007 | The file for the slicer could not be made: the engine built no file, or it would be larger than 256 MiB. Nothing was written. | Try again. If the file is too large, choose fewer bodies or a coarser mesh quality. |
+| HC-PRINT-008 | **Empty** could not delete all files of the cache folder, usually because one is open in the slicer. | Close the file in the slicer and click **Empty** again. |
+
 **Notices in the background**
 
 | Code | Meaning |
@@ -8290,7 +8426,7 @@ In each of these cases the file on the drive stays unchanged. Except for the thi
 ## 19.9 What is stored where
 
 - **Project files** lie where you save them, also on a network drive. HalfCube stores them nowhere else and sends them nowhere.
-- An STL or OBJ file inserted with **Insert mesh** is **saved inside the project file**. You do not need the original afterwards. Its former name and place are not saved.
+- An imported STL or OBJ file is **saved inside the project file**. You do not need the original afterwards. Its former name and place are not saved.
 - An **exported table** lies where you choose it in the save window. HalfCube stores it nowhere else and sends it nowhere.
 - The **lock file** lies next to the project file. It holds the program name, a process number, the time of opening and a check mark. It does not hold your user name or the name of your computer; only your own HalfCube recognises from the check mark that the lock is yours. It disappears when you close the file.
 - HalfCube creates the key for the check mark as `lock-key` in the data folder (`%APPDATA%\HalfCube`) the first time you open a file. It does not leave your computer. If you delete it, HalfCube creates a new one; a lock left behind by a crash is then once no longer recognised as yours, and HalfCube asks.
@@ -8299,6 +8435,7 @@ In each of these cases the file on the drive stays unchanged. Except for the thi
 - The **settings** lie in the file `settings.sqlite` in the same data folder (`%APPDATA%\HalfCube`). Updates leave them in place, and so does uninstalling as long as you leave **Also remove settings** unticked there (see section 17.4). To reset all settings to the defaults, quit HalfCube and delete the file.
 - If the settings file is damaged, HalfCube puts it aside under the name `settings.damaged-<date>-<time>.sqlite` in the same folder and starts with the defaults. Nothing is deleted. After the start you see the notice “The settings could not be read” (HC-SETTINGS-001) once.
 - If HalfCube cannot open or write the file, for example because the disk is full, the notice “Settings are not being saved” (HC-SETTINGS-002) appears. Your settings then apply until you quit. Changes are lost after that. Make room or check that you may write to the folder, and start HalfCube again.
+- The files for **3D print** are in the cache folder `%APPDATA%\HalfCube\print-cache`, one per document; HalfCube deletes them after 30 days (see section 14.10). Which slicers it found and which one you chose, it remembers in the file `print-slicer.json` in the same data folder. The setup removes both on uninstall only if you tick **Also remove settings** (see section 17.4).
 - HalfCube does not send documents to the internet.
 
 # 20 When something goes wrong
@@ -8328,6 +8465,7 @@ The start of the error code tells you where the problem lies:
 | The code starts with | It is about | More |
 |---|---|---|
 | `HC-FILE-` | Saving, opening, backup, lock file | Section 19.8 |
+| `HC-PRINT-` | 3D printing: writing the file for the slicer, starting the slicer | Section 19.8 |
 | `HC-UPDATE-` | Checking for and downloading updates | Section 18.8 |
 | `HC-VIEW-` | The 3D view | Section 20.3 |
 | `HC-SKETCH-` | A change in a sketch that was refused | Section 20.4 |
@@ -8517,7 +8655,7 @@ The error codes `HC-FILE-001` to `HC-FILE-040`, `HC-EXPORT-001` to `HC-EXPORT-00
 | Where the message appears | Where to find more |
 |---|---|
 | A file cannot be opened (`HC-FILE-001` to `-007`, `-016`), for example because it comes from a newer version (Figure 212<!--abb:datei-fehler-neuere-version-->) | Section 19.8 |
-| An STL or OBJ file cannot be inserted (`HC-FILE-008`, messages of the window “Insert mesh”) | Sections 19.8 and 9.51 |
+| A file cannot be imported (`HC-FILE-009`, `HC-FILE-017`, `HC-FILE-018`, messages of the window “Import”) | Sections 19.8 and 14.9 |
 | Saving fails (`HC-FILE-010` to `-015`), also because a mesh file is missing | Section 19.8 |
 | Exporting fails (`HC-EXPORT-001` to `-006`) | Section 19.8 |
 | Notices in the background: backup, lock file, file command (`HC-FILE-020`, `-021`, `-030`, `-040`) | Section 19.8 |
@@ -8616,7 +8754,7 @@ Press the **Space bar**, for example after a click into the view. It repeats the
 Without a unit, the unit of the document is used. Look in the **browser** under **Document settings** to see which unit is set. Or type the unit after the number, for example `40 mm` (see section 19.4).
 
 **Can I open files from other programs, for example STEP or STL?**
-In this version HalfCube opens and saves only its own project files with the extension `.hcube`. You insert an STL or OBJ file into a document with **Insert mesh** (see section 9.51). It becomes a mesh body there that you can look at and measure. HalfCube does not read STEP files.
+In this version HalfCube opens and saves only its own project files with the extension `.hcube`. You bring files from other programs into a document with **File › Import…** (STEP, IGES, 3MF, STL and OBJ, see section 14.9). They become bodies there that you can keep working with.
 
 **HalfCube does not check for updates.**
 There is one of the reasons that the tab **Updates** of the settings names, for example a development build, a copy that is not installed, or the choice **Manually only** (see sections 18.4 and 18.8).

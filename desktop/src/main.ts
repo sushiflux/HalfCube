@@ -26,6 +26,8 @@
 //   HALFCUBE_UPDATE_FEED  where the installed program looks for updates instead of the GitHub releases: an absolute path of
 //                        an existing local folder (Velopack release files) or http://127.0.0.1:<port>/; anything else is
 //                        logged and ignored. For local update tests across skipped versions.
+//   HALFCUBE_PRINT_PROGRAMS_DIR  "3D drucken" looks for the slicers only in this folder, never in the registry (unpackaged only; tests)
+//   HALFCUBE_PRINT_SPAWN_LOG  "3D drucken" starts no program and appends the command line to this file instead (unpackaged only; tests)
 import { app, BrowserWindow, protocol, screen, session } from "electron";
 import { existsSync, statSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
@@ -37,6 +39,7 @@ import { addressWithRenderer, parseRendererChoice, type RendererChoice } from ".
 import { chooseDisplay, parseDisplayTarget, sameRect, windowRectOn, type DisplayInfo, type DisplayTarget, type Rect } from "./display-choice.ts";
 import { installEngineIpc } from "./engine-ipc.ts";
 import { installExport } from "./files/export-main.ts";
+import { installPrint } from "./print/print-main.ts";
 import { installTables } from "./files/table-main.ts";
 import { installFiles } from "./files/files-main.ts";
 import { installRecovery } from "./recovery/recovery-main.ts";
@@ -385,6 +388,9 @@ if (!app.requestSingleInstanceLock({ background: windowMode !== "normal" })) {
 
     // Export files (the bill of materials as CSV): the page hands over the bytes, the system's save dialog picks the target.
     installExport({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
+    // "3D drucken": the page hands over the 3MF; the file goes into the cache folder of the data folder and the slicer that was found or picked
+    // in the native dialog is started with it (never a program named by the page). Files older than 30 days are removed now.
+    installPrint({ dataFolder: app.getPath("userData"), packaged: app.isPackaged, isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
     // Table files (the parameter table as CSV): saved and read through the system's own dialogs, never a path from the page.
     installTables({ isTrustedFrame: (frame) => frame !== null && frame.parent === null && isOwnUrl(frame.url), log });
 

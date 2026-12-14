@@ -10,6 +10,7 @@
 #include "features/feature.hpp"
 #include "generated/protocol.hpp"
 #include "inspect/inspect_context.hpp"
+#include "exchange/cad_import.hpp"
 #include "mesh/mesh_data.hpp"
 #include "model/analysis.hpp"
 #include "model/answer.hpp"
@@ -140,6 +141,8 @@ public:
 
     // The mesh files the engine was given (mesh.load), for the meshImport steps of every later sync.
     mesh::MeshStore& meshes() { return meshes_; }
+    // The shape files the engine was given (cad.read, shape.load), for the cadImport steps of every later sync.
+    exchange::ShapeStore& shapes() { return shapes_; }
 
     // For tests: number of steps with a cached result.
     std::size_t cachedSteps() const { return steps_.size(); }
@@ -183,6 +186,7 @@ private:
     std::int64_t revision_ = 0;
     DisplayAccuracy accuracy_ = DisplayAccuracy::Normal;  // of the last sync
     mesh::MeshStore meshes_;
+    exchange::ShapeStore shapes_;
     InTurn inTurn_ = InTurn::WhereNeeded;
 };
 

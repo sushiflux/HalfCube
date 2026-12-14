@@ -251,40 +251,45 @@ export interface ToolbarProps {
   finishing: boolean;
   /** The sketch tools with their groups, shown in the sketch tab. */
   sketchTools: ReactNode;
+  /** What sits at the right end of the tab row (the split button "3D drucken"); it takes no width from the tool row below. */
+  tabRowEnd?: ReactNode;
 }
 
-export function Toolbar({ tab, wiring, onFinishSketch, finishing, sketchTools }: ToolbarProps) {
+export function Toolbar({ tab, wiring, onFinishSketch, finishing, sketchTools, tabRowEnd }: ToolbarProps) {
   const t = useT();
   const sketching = tab === "sketch";
   return (
     <section aria-label={t("main.toolbar.label")} className="flex-none bg-surface" data-testid="toolbar">
-      <div role="tablist" aria-label={t("main.toolbar.tabs")} className="flex h-7 items-stretch gap-0.5 px-3">
-        {(["body", "sketch"] as const).map((id) => {
-          if (id === "sketch" && !sketching) return null;
-          const active = tab === id;
-          const blocked = id === "body" && sketching;
-          return (
-            <Tip key={id} label={blocked ? t("main.toolbar.finishFirst") : ""} align="start" fixed>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-disabled={blocked || undefined}
-                tabIndex={active ? 0 : -1}
-                data-testid={`tab-${id}`}
-                onClick={() => undefined}
-                className={cx(
-                  "relative flex items-center px-3.5 text-[13.5px]",
-                  active ? "font-semibold text-fg" : "font-medium text-muted",
-                  blocked ? "cursor-not-allowed opacity-45" : "cursor-default",
-                )}
-              >
-                {id === "body" ? t("main.toolbar.tabBody") : t("main.toolbar.tabSketch")}
-                {active ? <span aria-hidden="true" className="absolute right-0 bottom-0 left-0 h-[3px] bg-primary" /> : null}
-              </button>
-            </Tip>
-          );
-        })}
+      <div className="flex h-7 items-stretch gap-2 px-3" data-testid="toolbar-tab-row">
+        <div role="tablist" aria-label={t("main.toolbar.tabs")} className="flex min-w-0 items-stretch gap-0.5">
+          {(["body", "sketch"] as const).map((id) => {
+            if (id === "sketch" && !sketching) return null;
+            const active = tab === id;
+            const blocked = id === "body" && sketching;
+            return (
+              <Tip key={id} label={blocked ? t("main.toolbar.finishFirst") : ""} align="start" fixed>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-disabled={blocked || undefined}
+                  tabIndex={active ? 0 : -1}
+                  data-testid={`tab-${id}`}
+                  onClick={() => undefined}
+                  className={cx(
+                    "relative flex items-center px-3.5 text-[13.5px]",
+                    active ? "font-semibold text-fg" : "font-medium text-muted",
+                    blocked ? "cursor-not-allowed opacity-45" : "cursor-default",
+                  )}
+                >
+                  {id === "body" ? t("main.toolbar.tabBody") : t("main.toolbar.tabSketch")}
+                  {active ? <span aria-hidden="true" className="absolute right-0 bottom-0 left-0 h-[3px] bg-primary" /> : null}
+                </button>
+              </Tip>
+            );
+          })}
+        </div>
+        {tabRowEnd ? <div className="ml-auto flex flex-none items-center">{tabRowEnd}</div> : null}
       </div>
       {/* overflow-x: clip keeps a tooltip that is not shown out of the width of the page, whatever sits at the right edge (the tooltips are fixed, so one that is shown is not clipped). */}
       <div className="flex h-[64px] items-stretch overflow-x-clip border-y border-line px-3 py-[3px]" data-testid="tool-row">

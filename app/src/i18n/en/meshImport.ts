@@ -45,6 +45,7 @@ const meshImport: StepTexts<"meshImport"> = {
   unreadable_notFinite: "{name} contains a coordinate that is no finite number. Export the mesh again.",
   unreadable_badIndex: "{name} contains a face with a point the file does not have. Export the mesh again.",
   unreadable_empty: "{name} contains no triangle with an area, so there is nothing to show.",
+  unreadable_unsupported: "{name} requires an extension of the 3MF format that {product} does not read. Export the file again without that extension.",
   tooManyTriangles: "{name} has too many triangles. {allowed} are allowed. Simplify the mesh in the program it comes from.",
   tooLarge: "{name} is too large. {allowed} are allowed. Simplify the mesh or export it as binary STL.",
   tooMuch: "{name} does not fit into this project any more: all mesh files together would have {bytes}, {allowed} are allowed. Remove another mesh or simplify this one.",

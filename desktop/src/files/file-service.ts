@@ -9,6 +9,7 @@
 import { randomBytes } from "node:crypto";
 import { basename, dirname, extname, join } from "node:path";
 import {
+  IMPORT_FILE_EXTENSIONS,
   MESH_FILE_FORMATS,
   PROJECT_FILE_EXTENSION,
   type DialogLabels,
@@ -55,8 +56,8 @@ export interface FsPort {
 }
 
 export interface DialogPort {
-  /** Native open dialog filtered to project files; null when the user cancels. */
-  open(ownerId: number, options: { labels?: DialogLabels; defaultDir?: string }): Promise<string | null>;
+  /** Native open dialog filtered to project files and, as a second filter, the files that can be imported (IMPORT_FILE_EXTENSIONS); null when the user cancels. */
+  open(ownerId: number, options: { labels?: DialogLabels; defaultDir?: string; importOnly?: boolean }): Promise<string | null>;
   /** Native open dialog filtered to mesh files (MESH_FILE_FORMATS); null when the user cancels. */
   openMesh(ownerId: number, options: { labels?: DialogLabels; defaultDir?: string }): Promise<string | null>;
   /** Native save dialog filtered to project files; null when the user cancels. */
@@ -90,6 +91,8 @@ export interface FileServiceOptions {
   maxFileBytes: number;
   /** Largest mesh file the engine reads; bigger files are refused before they are read. */
   maxMeshBytes: number;
+  /** Largest file to import (STEP, IGES, 3MF) the engine reads; bigger files are refused before they are read. Default: maxMeshBytes. */
+  maxImportBytes?: number;
   log: (line: string) => void;
 }
 
@@ -106,6 +109,8 @@ export interface OpenRequest {
   token?: string;
   force?: boolean;
   labels?: DialogLabels;
+  /** Only files to import are offered, and whatever is chosen is read as one (never opened as a project). */
+  importOnly?: boolean;
 }
 
 export interface SaveRequest {
@@ -448,8 +453,9 @@ export class FileService {
       token = request.token;
       entry = this.entry(ownerId, token);
     } else {
-      const picked = await this.options.dialogs.open(ownerId, { labels: request.labels, defaultDir: this.lastDir });
+      const picked = await this.options.dialogs.open(ownerId, { labels: request.labels, defaultDir: this.lastDir, ...(request.importOnly === true ? { importOnly: true } : {}) });
       if (picked === null) return { kind: "cancelled" };
+      if (request.importOnly === true || isImportPath(picked)) return this.readImport(picked);
       ({ token, entry } = this.issue(ownerId, picked));
     }
     return this.openEntry(ownerId, token, entry, request.force === true, true);
@@ -542,6 +548,28 @@ export class FileService {
     // The read stopped at limit + 1; the message names the size as it is now, if that can be read.
     const now = await fs.stat(path).then((i) => i.size, () => bytes.byteLength);
     return { ok: false, error: sizeError(Math.max(now, bytes.byteLength), maxBytes, path) };
+  }
+
+  /**
+   * A file to import, chosen in the open dialog: read like a mesh file (a real file, its size before and after reading), no token, no lock, no folder in
+   * what the page gets. What the file is, the page finds out from its content.
+   */
+  private async readImport(path: string): Promise<FileOpenResult> {
+    const { fs } = this.options;
+    const maxBytes = this.options.maxImportBytes ?? this.options.maxMeshBytes;
+    const failed = (error: FileError): FileOpenResult => ({ kind: "error", error: withoutFolder(error, path) });
+    let info: FileInfo;
+    try {
+      info = await fs.stat(path);
+    } catch (error) {
+      return failed(readError(error, path));
+    }
+    if (!info.isFile) return failed(readError(systemError("EISDIR", "The chosen path is not a file."), path));
+    if (info.size > maxBytes) return failed(sizeError(info.size, maxBytes, path));
+    const read = await this.readLimited(path, maxBytes);
+    if (!read.ok) return failed(read.error);
+    this.lastDir = dirname(path);
+    return { kind: "imported", displayName: basename(path), bytes: read.bytes };
   }
 
   // ---- mesh files ---------------------------------------------------------------------------------------------
@@ -738,6 +766,12 @@ function sizeError(size: number, maxSize: number, path: string): FileError {
 }
 
 /** The error with the name of the file in place of its path, also inside the system's own text ("ENOENT: no such file, open '...'"). */
+/** Whether the open dialog's choice is a file to import rather than a project (by its extension: only which way it is read). */
+function isImportPath(path: string): boolean {
+  const extension = extname(path).slice(1).toLowerCase();
+  return IMPORT_FILE_EXTENSIONS.some((e) => e === extension);
+}
+
 function withoutFolder(error: FileError, path: string): FileError {
   return { ...error, path: basename(path), systemText: error.systemText.replaceAll(path, basename(path)) };
 }

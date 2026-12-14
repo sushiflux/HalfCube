@@ -101,8 +101,8 @@ export const de = {
     startTitle: "Womit möchtest du anfangen?",
     newProject: "Neues Projekt",
     newProjectHint: "Mit einer Skizze auf einer Ebene beginnen",
-    openProject: "Projekt öffnen",
-    openProjectHint: "Eine .hcube-Datei öffnen",
+    openProject: "Öffnen oder importieren",
+    openProjectHint: "Ein Projekt (.hcube) oder eine Datei aus einem anderen Programm",
     tour: "Kurze Tour",
     tourHint: "In sechs Schritten zeigt dir {product} die Oberfläche",
     dontShowAgain: "Beim nächsten Start nicht mehr anzeigen",
@@ -967,6 +967,19 @@ export const de = {
       openTitle: "Projekt öffnen",
       saveTitle: "Projekt speichern",
       filterName: "{product}-Projekt",
+      importFilterName: "STEP, IGES, 3MF, STL, OBJ",
+    },
+    import: {
+      bodyName: "Körper {n}",
+      colourName: "Farbe {hex}",
+      report: {
+        title: "{name} importiert",
+        flattened: "Baugruppen der Datei: {count}. Ihre Teile sind jetzt einzelne Körper an ihrem Platz; die Gliederung in Baugruppen wurde nicht übernommen.",
+        skipped: "Ausgelassen: {count} Formen, die keine Körper sind (offene Flächen, Kurven oder Punkte).",
+        sewn: "Aus einzelnen Flächen zu Körpern verbunden: {names}. Die Flächen selbst sind unverändert.",
+        invalid: "Fehler in der Geometrie, so wie sie in der Datei steht: {names}. Es wurde nichts repariert; Schritte an diesen Körpern können fehlschlagen.",
+        open: "Nicht geschlossen (ohne Volumen): {names}.",
+      },
     },
     save: {
       title: "Änderungen an {name} speichern?",
@@ -1097,6 +1110,19 @@ export const de = {
         headline: "{name} ist keine Netzdatei",
         text: "Eingefügt werden können Dateien mit der Endung .stl oder .obj. Die Datei wurde nicht gelesen, es wurde nichts geändert.",
       },
+      e009: {
+        headline: "{name} lässt sich nicht importieren",
+        text: "Nach ihrem Inhalt ist die Datei weder STEP noch IGES noch 3MF, egal was ihre Endung sagt. Es wurde nichts geändert. Ein {product}-Projekt öffnest du mit der Endung .hcube.",
+      },
+      e017: {
+        headline: "{name} konnte nicht importiert werden",
+        text: "Die Engine konnte die Datei nicht lesen: Sie ist beschädigt, leer oder enthält etwas, das {product} nicht liest. Es wurde nichts geändert. Unter „Technische Details“ steht der genaue Grund.",
+        textLimit: "Die Datei überschreitet eine Grenze: {what} ist {actual}, erlaubt sind {allowed}. Es wurde nichts geändert.",
+      },
+      e018: {
+        headline: "Bericht zum Import",
+        text: "Was der Import über das Lesen der Körper hinaus getan hat.",
+      },
       e015: {
         headlineMesh: "{name} konnte nicht gespeichert werden: Eine Netzdatei fehlt",
         textMesh:
@@ -1144,6 +1170,11 @@ export const de = {
       meshTriangles: "Anzahl der Dreiecke einer Netzdatei",
       interferencePairs: "Anzahl der Körperpaare, die sich überlappen könnten",
       exportBytes: "Größe einer exportierten Datei",
+      cadBytes: "Größe einer STEP- oder IGES-Datei",
+      shapeBytes: "Größe der Formdatei eines Basisschritts",
+      importBodies: "Anzahl der Körper einer importierten Datei",
+      importFaces: "Anzahl der Flächen aller Körper einer importierten Datei",
+      assemblyDepth: "Verschachtelungstiefe der Baugruppen einer importierten Datei",
       solverGroupHint:
         "Eine so große zusammenhängende Gruppe würde der Löser nur sehr langsam lösen. Teile die Skizze auf oder entferne Abhängigkeiten, die ihre Teile miteinander verbinden (etwa Abhängigkeiten an Kopien einer Anordnung).",
       patternValuesNone: "Mit dieser Quelle ist in der Skizze kein Platz für eine Kopie mehr (jeder Platz kopiert {perPlace} Werte, höchstens {max} je Skizze).",

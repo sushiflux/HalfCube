@@ -36,7 +36,7 @@ inline constexpr std::uint32_t kMaxHeaderBytes = 16777216u;
 inline constexpr std::uint32_t kMaxPayloadBytes = 1073741824u;
 // Every buffer inside a payload starts at a multiple of this many bytes from the payload start.
 inline constexpr std::uint32_t kPayloadAlignment = 16u;
-// Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Every one of them is optional or a new kind, so a document of 1 or 2 is also one of 3 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one.
+// Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Also in 3: the step kind cadImport (the base step of an imported STEP or IGES file) and the shape files it names inside the container (shapes/<checksum>.brep), and 3MF files in meshImport (format 3mf, the field part). Every one of them is optional or a new kind, so a document of 1 or 2 is also one of 3 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one.
 inline constexpr std::uint32_t kDocumentFormat = 3u;
 // When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then " (", what it was doing, ")". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step.
 inline constexpr std::string_view kCrashNotePrefix = "halfcube-engine: crashed in step ";
@@ -126,6 +126,18 @@ inline constexpr std::uint32_t kMaxParameterCommentChars = 500u;
 inline constexpr std::uint32_t kMaxMeshBytes = 268435456u;
 // Largest number of triangles of one mesh file, counted after faces with more corners are cut into triangles; a binary STL of that size has 250 MB. More is refused with limit_exceeded (meshTriangles), before the triangles are read where the file says how many it has.
 inline constexpr std::uint32_t kMaxMeshTriangles = 5000000u;
+// Largest STEP or IGES file cad.read reads (256 MiB, as maxMeshBytes). More is refused with limit_exceeded (cadBytes) before anything of the file is looked at.
+inline constexpr std::uint32_t kMaxCadFileBytes = 268435456u;
+// Largest shape file (the kernel's binary format of the shapes of a cadImport step) cad.read writes, shape.load reads and a project file keeps (256 MiB, as maxMeshBytes). More is refused with limit_exceeded (shapeBytes).
+inline constexpr std::uint32_t kMaxShapeBytes = 268435456u;
+// Most bodies one cad.read makes of a file (every solid of every placed part counts), and most parts of one 3MF file mesh.load reads (its build items). More is refused with limit_exceeded (importBodies) before the shapes are kept.
+inline constexpr std::uint32_t kMaxImportBodies = 2000u;
+// Most faces of all bodies one cad.read makes together; every face is named and sent with every model.sync. More is refused with limit_exceeded (importFaces).
+inline constexpr std::uint32_t kMaxImportFaces = 500000u;
+// Deepest nesting of assemblies cad.read follows, and of components inside components a 3MF object may have; deeper is limit_exceeded (assemblyDepth).
+inline constexpr std::uint32_t kMaxImportAssemblyDepth = 32u;
+// Deepest nesting of elements accepted in the XML parts of a 3MF package; deeper is mesh_unreadable (reason syntax).
+inline constexpr std::uint32_t kMaxXmlDepth = 64u;
 // Largest number of pairs of bodies whose bounding boxes meet that one inspect.interference compares (each costs a boolean operation, some ms for simple bodies). More is refused with limit_exceeded (interferencePairs) before any pair is computed.
 inline constexpr std::uint32_t kMaxInterferencePairs = 2000u;
 // Largest file export.bodies and export.sketch return (256 MiB, as maxMeshBytes). A file that would be larger is refused with limit_exceeded (exportBytes); for STL the size is known from the triangle count before anything is written.
@@ -173,6 +185,8 @@ inline constexpr const char* kUnknownBody = "unknown_body";
 inline constexpr const char* kUnsuitableBody = "unsuitable_body";
 // mesh.load: the bytes are no mesh file of the format that was named, or a broken one. reason says why; the message names the place. Nothing is kept.
 inline constexpr const char* kMeshUnreadable = "mesh_unreadable";
+// cad.read or shape.load: the bytes are no file the command reads, or a broken one. reason says why (syntax: no STEP or IGES file by its content, or the reader refused it; empty: the file has no solid and no closed shell; checksum: shape.load got bytes of another checksum); the message names the format and what was found. Nothing is kept.
+inline constexpr const char* kCadUnreadable = "cad_unreadable";
 // An unexpected failure inside the engine; detail holds the raw exception text.
 inline constexpr const char* kInternal = "internal";
 // export.bodies or export.sketch: the file could not be written. The writer of the format refused the shapes or wrote nothing (STEP, IGES), a body has no triangles at the chosen mesh quality (STL, 3MF, OBJ), or a sketch has no curve to write (DXF). The message names the format and the body or sketch; detail holds the writer's status where there is one. Nothing is returned.
@@ -251,6 +265,10 @@ inline constexpr const char* kTaperCloses = "taper_closes";
 inline constexpr const char* kTaperUnsupported = "taper_unsupported";
 // Extruding up to an object: the extrusion of the profile never reaches the chosen face, body or plane in its direction. refs: the object.
 inline constexpr const char* kToObjectMisses = "to_object_misses";
+// A cadImport step names a shape file the engine does not have: it was started again since the file was loaded, no step used it for a while and the engine dropped it (shape.load), or it never was loaded. The application sends it with shape.load and the document again. refs: the step, then the checksum.
+inline constexpr const char* kShapeMissing = "shape_missing";
+// A cadImport step built, but the kernel's check (BRepCheck_Analyzer) finds faults in some of its bodies, exactly as they were read from the file: nothing was repaired or changed. Later steps that work on such a body may fail. A remark: the step still built (state warning). refs: the step, then the ids of the faulty bodies.
+inline constexpr const char* kImportInvalid = "import_invalid";
 // Chamfering: the kernel cannot chamfer the edges with these values (a distance too large for a face next to the edge, chamfers that run into each other), or what it made is no chamfer (it lost more volume than the chamfers can cut off, or a face of the body vanished), or an edge has no two faces to measure on. refs: the step. values: distance (mm) and, where they apply, distance2 (mm) and angle (deg) of the set concerned; set (1-based) when the set is known.
 inline constexpr const char* kChamferFailed = "chamfer_failed";
 // Chamfering: the edges of two sets lie on the same chain of smooth edges, and the kernel chamfers a chain with one set of values only. refs: the step. values: set and otherSet (1-based): the set of the edge that is refused and the set that has the chain already.
@@ -367,6 +385,8 @@ inline constexpr const char* kExportBodies = "export.bodies";
 inline constexpr const char* kExportSketch = "export.sketch";
 inline constexpr const char* kModelMaxValue = "model.maxValue";
 inline constexpr const char* kSketchCurveOps = "sketch.curveOps";
+inline constexpr const char* kCadRead = "cad.read";
+inline constexpr const char* kShapeLoad = "shape.load";
 } // namespace cmd
 
 // Engine message types.
@@ -393,6 +413,8 @@ inline constexpr const char* kMaxValueResult = "maxValueResult";
 inline constexpr const char* kIsocurvesResult = "isocurvesResult";
 inline constexpr const char* kAccessibilityResult = "accessibilityResult";
 inline constexpr const char* kMeshLoadResult = "meshLoadResult";
+inline constexpr const char* kCadReadResult = "cadReadResult";
+inline constexpr const char* kShapeLoadResult = "shapeLoadResult";
 inline constexpr const char* kMeshFaceGroupsResult = "meshFaceGroupsResult";
 inline constexpr const char* kHangResult = "hangResult";
 inline constexpr const char* kError = "error";
@@ -433,6 +455,8 @@ inline constexpr CommandInfo kCommands[] = {
     {"export.sketch", false, false, false, "exportResult"},
     {"model.maxValue", false, false, false, "maxValueResult"},
     {"sketch.curveOps", false, false, false, "sketchCurveOpsResult"},
+    {"cad.read", false, false, true, "cadReadResult"},
+    {"shape.load", false, false, true, "shapeLoadResult"},
 };
 
 // ---------------------------------------------------------------- stored document and shared types
@@ -1505,6 +1529,22 @@ struct SketchFeature {
     std::optional<std::vector<SketchProjection>> projections;
 };
 
+// The base step: solid bodies read from an exchange file (STEP, IGES) once, kept as they were read without any history of how they were made. The shapes are kept in the project file as one shape file in the kernel's binary format (shapes/<checksum>.brep), so the document opens without the original file; the step only names it. Each top-level part of that shape is one body, in the order of bodies. The bodies' names and colours were taken from the file when it was read (cad.read) and live in the components list (Body.name, Body.appearance, Body.faceAppearances) like those of every body. Faces are named <step>:face:<n>, edges <step>:edge:<n> and vertices <step>:vertex:<n>, numbered from 1 in the kernel's order of the body's shape, which the shape file keeps. Nothing is recognised as a feature and nothing is repaired: a body with faults is built as it is, with the remark import_invalid.
+struct CadImportFeature {
+    std::string id;
+    std::string type = "cadImport";
+    std::string name;
+    std::string component;
+    // SHA-256 of the shape file, 64 lowercase hex characters (cadReadResult.checksum).
+    std::string checksum;
+    // The format the shapes were read from; for display only, the engine reads the shape file.
+    std::string source;
+    // Ids of the bodies the step creates, one per top-level part of the shape file, in that order; as many as the file has parts (otherwise the step fails with kernel_failed), at least one, at most maxImportBodies.
+    std::vector<std::string> bodies;
+    // The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.
+    std::optional<bool> suppressed;
+};
+
 // Edges chamfered the same way. The kernel always takes the whole chain of smooth edges of a given edge (one edge of a slot gives all four, and the chain goes on over a rounded corner), so there is no option to stop it; a chain has one set of values, and the chain takes the values of the first of its edges that this set names.
 struct ChamferSet {
     // Edges of the step's body (all sets name the same body); not empty. Found as a set.
@@ -1861,8 +1901,10 @@ struct MeshImportFeature {
     std::string checksum;
     // How the file is read (mesh.load.format).
     std::string format;
-    // What one unit of the file's coordinates means; mesh files carry no unit of their own.
+    // What one unit of the file's coordinates means; STL and OBJ files carry no unit of their own. A 3MF file names its unit, and the engine has converted its coordinates to mm already (meshLoadResult.unitFromFile): mm, unless the user means it otherwise.
     std::string unit;
+    // 3mf only: the number of the part of the file the body is made of (meshLoadResult.parts, counted from 0), so each object of a 3MF build becomes a body of its own. A number the file has no part for fails the step with kernel_failed. Absent: every triangle of the file in one body (for stl and obj always).
+    std::optional<std::int64_t> part;
     MeshPlacement placement;
     // Id of the body this step creates.
     std::string body;
@@ -2490,7 +2532,7 @@ struct ThreadGeometry {
 };
 
 // A step of the timeline, told apart by type.
-using Feature = std::variant<ConstructionAxisFeature, CoordinateSystemFeature, Curve3dFeature, ConstructionPlaneFeature, ConstructionPointFeature, SketchFeature, ChamferFeature, CoilFeature, CombineFeature, DraftFeature, EmbossFeature, ExtrudeFeature, FilletFeature, HoleFeature, LoftFeature, MeshImportFeature, MirrorFeature, MoveFeature, AlignFeature, OffsetFaceFeature, PatternFeature, PipeFeature, BoxFeature, CylinderFeature, SphereFeature, TorusFeature, RemoveFeature, ReplaceFaceFeature, RevolveFeature, RibFeature, WebFeature, ScaleFeature, ShellFeature, SplitBodyFeature, SplitFaceFeature, SplitSilhouetteFeature, SweepFeature, ThickenFeature, ThreadFeature>;
+using Feature = std::variant<ConstructionAxisFeature, CoordinateSystemFeature, Curve3dFeature, ConstructionPlaneFeature, ConstructionPointFeature, SketchFeature, CadImportFeature, ChamferFeature, CoilFeature, CombineFeature, DraftFeature, EmbossFeature, ExtrudeFeature, FilletFeature, HoleFeature, LoftFeature, MeshImportFeature, MirrorFeature, MoveFeature, AlignFeature, OffsetFaceFeature, PatternFeature, PipeFeature, BoxFeature, CylinderFeature, SphereFeature, TorusFeature, RemoveFeature, ReplaceFaceFeature, RevolveFeature, RibFeature, WebFeature, ScaleFeature, ShellFeature, SplitBodyFeature, SplitFaceFeature, SplitSilhouetteFeature, SweepFeature, ThickenFeature, ThreadFeature>;
 
 // A body of a component. Its geometry is computed, never stored.
 struct Body {
@@ -3358,12 +3400,50 @@ struct CombSamples {
     BufferRef curvature;
 };
 
-// A mesh file inside a .hcube container, unchanged as it was inserted (entry meshes/<checksum>.bin).
+// A file a step of the document names by its checksum, inside a .hcube container: a mesh file of a meshImport step, unchanged as it was inserted (entry meshes/<checksum>.bin), or the shape file of a cadImport step (entry shapes/<checksum>.brep). Both travel in the same lists; the engine knows from the step which entry a checksum belongs to.
 struct ProjectMesh {
-    // SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum).
+    // SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum, CadImportFeature.checksum).
     std::string checksum;
     // The bytes inside the payload.
     BufferRef data;
+};
+
+// A face of an imported body whose colour in the file differs from the body's own.
+struct ImportedFaceColor {
+    // Its number: the step names it <step>:face:<face>.
+    std::int64_t face = 0;
+    // sRGB as #rrggbb (lowercase).
+    std::string color;
+};
+
+// One body cad.read made of a file, in the order of the parts of the shape file.
+struct ImportedBody {
+    // The name of its part in the file (STEP: the product, else the instance; IGES: the entity name), with a number after it when one part gives several bodies; empty when the file names none. At most 200 characters, control characters removed.
+    std::string name;
+    // Its surface colour in the file, sRGB as #rrggbb (lowercase); absent when the file gives none.
+    std::optional<std::string> color;
+    // Faces with a colour of their own that differs from color. Absent: none.
+    std::optional<std::vector<ImportedFaceColor>> faceColors;
+    std::int64_t faces = 0;
+    // mm^3, from the shape as read.
+    double volume = 0.0;
+    // The kernel's check (BRepCheck_Analyzer) finds no fault in the shape as read. A body with faults is kept as it is: nothing is repaired.
+    bool valid = false;
+    // The file had a closed shell here and no solid; the body is the solid of that shell, with the same faces.
+    std::optional<bool> fromShell;
+    // The file had loose faces here (IGES writes a solid as single faces): they were joined into a closed shell along the edges they share, within the file's own resolution, and the body is the solid of that shell. The surfaces of the faces are as read; loose faces that give no closed shell are left out (cadReadResult.skipped).
+    std::optional<bool> sewn;
+};
+
+// One part of a 3MF file: a build item with the triangles of its object and of the components it is made of, placed by their transforms.
+struct MeshPart {
+    // The name of its object (attribute name), or empty. At most 200 characters, control characters removed.
+    std::string name;
+    // sRGB as #rrggbb (lowercase) of the base material its object names (pid and pindex), alpha left out; absent when it names none.
+    std::optional<std::string> color;
+    std::int64_t triangleCount = 0;
+    // As meshLoadResult.closed, for this part alone.
+    bool closed = false;
 };
 
 // An endless plane in model coordinates.
@@ -3736,7 +3816,7 @@ struct ModelSyncCommand {
     std::optional<std::vector<HeldMesh>> heldMeshes;
 };
 
-// Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail and the mesh files of its meshImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business.
+// Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail, the mesh files of its meshImport steps and the shape files of its cadImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business.
 struct DocumentPackCommand {
     static constexpr std::string_view kType = "document.pack";
     static constexpr bool kImmediate = false;
@@ -3746,11 +3826,11 @@ struct DocumentPackCommand {
     BufferRef history;
     // A PNG thumbnail inside the payload; at most maxThumbnailBytes and maxThumbnailPixels wide and high. Absent: the container has none.
     std::optional<BufferRef> thumbnail;
-    // The mesh files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes, all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none.
+    // The mesh files and the shape files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none.
     std::optional<std::vector<ProjectMesh>> meshes;
 };
 
-// Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files its meshImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.
+// Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files and shape files its meshImport and cadImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file and shape file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.
 struct DocumentUnpackCommand {
     static constexpr std::string_view kType = "document.unpack";
     static constexpr bool kImmediate = false;
@@ -3897,13 +3977,13 @@ struct InspectMeasureCommand {
     std::optional<MeasureRef> b;
 };
 
-// Reads a mesh file (STL binary or ASCII, OBJ) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles).
+// Reads a mesh file (STL binary or ASCII, OBJ, 3MF) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles).
 struct MeshLoadCommand {
     static constexpr std::string_view kType = "mesh.load";
     static constexpr bool kImmediate = false;
     static constexpr bool kTestOnly = false;
     static constexpr bool kPayloadIn = true;
-    // stl: binary or ASCII, told apart by the content. obj: only the points (v) and faces (f) are read; faces with more than three corners are cut into triangles.
+    // stl: binary or ASCII, told apart by the content. obj: only the points (v) and faces (f) are read; faces with more than three corners are cut into triangles. 3mf: a 3MF package of the core specification (the model part named by the package relationship): the mesh objects of the build items with their transforms and those of the components they are made of, converted to mm from the unit of the model; each build item is one part (meshLoadResult.parts) with its name and the colour of its base material. A package that needs an extension (requiredextensions) or has no mesh is mesh_unreadable (reasons unsupported, empty); the package is read with the limits of project files (maxProjectEntries, maxUnpackedBytes, maxCompressionRatio, maxEntryNameBytes, no path outside the package) and its XML with at most maxXmlDepth levels.
     std::string format;
     // The file inside the payload; at most maxMeshBytes.
     BufferRef file;
@@ -3977,6 +4057,28 @@ struct SketchCurveOpsCommand {
     // A sketch on a body face: its projected geometry as the last model.sync gave it (StepStatus.projected), in sketch coordinates. Its lines, circles and arcs take part in op cuts like own curves (their ids as the result names them); it is checked as for sketch.solve (bad_message, limit_exceeded). Absent: none.
     std::optional<ProjectedGeometry> projected;
     CurveOp op;
+};
+
+// Reads an exchange file with solid bodies (STEP AP203, AP214 or AP242, IGES) and returns its shapes as one shape file for a cadImport step, with the name and colour of every body. The format is found from the content (STEP: the header ISO-10303-21; IGES: the fixed 80-column records with the section letters S, G, D, P, T), never from a file name. Lengths are converted to mm from the unit the file names. Assemblies are flattened: every solid of every placed part becomes a body of its own, placed where the assembly puts it, named after its part (several solids of one part, and several placements of one part, get a number after the name); a closed shell without a solid becomes a solid of that shell, loose faces of one part are joined along the edges they share and become a solid where they close (ImportedBody.sewn; IGES writes solids as single faces), everything else that is no solid (open shells, faces that close nothing, curves, points) is left out and counted. Nothing is repaired: the kernel's shape fixing of the readers is switched off, and each body is checked as read (ImportedBody.valid). The engine keeps the shapes for the steps that name the checksum, as after shape.load. Not cancellable while the file is parsed, cancellable while it is translated. A file that cannot be read is cad_unreadable, one over maxCadFileBytes or with more than maxImportBodies bodies, maxImportFaces faces or assemblies deeper than maxImportAssemblyDepth is limit_exceeded (cadBytes, importBodies, importFaces, assemblyDepth).
+struct CadReadCommand {
+    static constexpr std::string_view kType = "cad.read";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = true;
+    // The file inside the payload; at most maxCadFileBytes.
+    BufferRef file;
+};
+
+// Hands the engine a shape file of a cadImport step (from a project file, or one cad.read made in an earlier run of the engine) and keeps it for the steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every shape file when it ends, and of those no built step uses it drops the oldest once they take more than 256 MiB; the application sends a file again when a step fails with shape_missing. Sending a file the engine already has is answered at once. A file that is no shape file of this engine is cad_unreadable, one over maxShapeBytes limit_exceeded (shapeBytes).
+struct ShapeLoadCommand {
+    static constexpr std::string_view kType = "shape.load";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = true;
+    // The file inside the payload; at most maxShapeBytes.
+    BufferRef file;
+    // SHA-256 of the bytes the caller expects, 64 lowercase hex characters; other bytes are cad_unreadable (reason checksum). Absent: the engine works it out.
+    std::optional<std::string> checksum;
 };
 
 // ---------------------------------------------------------------- engine messages (fields without the envelope)
@@ -4160,7 +4262,7 @@ struct DocumentUnpackResult {
     BufferRef history;
     // The thumbnail PNG inside the payload; absent when the file has none.
     std::optional<BufferRef> thumbnail;
-    // The mesh files the meshImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load.
+    // The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load and shape.load.
     std::optional<std::vector<ProjectMesh>> meshes;
 };
 
@@ -4347,6 +4449,44 @@ struct MeshLoadResult {
     BoundingBox bbox;
     // Every edge is shared by exactly two triangles that run along it in opposite directions, so the mesh encloses a volume.
     bool closed = false;
+    // 3mf only: the parts of the file in the order of its build (MeshImportFeature.part counts from 0 in this order). Absent for stl and obj.
+    std::optional<std::vector<MeshPart>> parts;
+    // 3mf only: the unit the model names; its coordinates are converted to mm already, so bbox is in mm. Absent for stl and obj.
+    std::optional<std::string> unitFromFile;
+    double timeMs = 0.0;
+};
+
+// Answer to cad.read. The shape file is in the payload.
+struct CadReadResult {
+    static constexpr std::string_view kType = "cadReadResult";
+    // SHA-256 of the shape file, 64 lowercase hex characters: what a cadImport step stores.
+    std::string checksum;
+    // The shape file inside the payload (the application keeps it and stores it in the project file); at most maxShapeBytes.
+    BufferRef file;
+    // The format found from the content.
+    std::string format;
+    // STEP only: the schema the header names (e.g. AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF, AUTOMOTIVE_DESIGN, CONFIG_CONTROL_DESIGN), as the file writes it, at most 200 characters.
+    std::optional<std::string> schema;
+    // The length unit the file names, as the reader reports it (e.g. MM, INCH, M); the shapes are converted to mm.
+    std::optional<std::string> unitFromFile;
+    // At least one.
+    std::vector<ImportedBody> bodies;
+    // How many assemblies the file has; each was flattened into its bodies (the document has a single component).
+    std::int64_t assemblies = 0;
+    // Top-level shapes that are no solid and no closed shell (open shells, faces, curves, points) and were left out.
+    std::int64_t skipped = 0;
+    // Of all bodies together, mm.
+    BoundingBox bbox;
+    double timeMs = 0.0;
+};
+
+// Answer to shape.load.
+struct ShapeLoadResult {
+    static constexpr std::string_view kType = "shapeLoadResult";
+    // SHA-256 of the shape file, 64 lowercase hex characters.
+    std::string checksum;
+    // The top-level parts of the shape file: the bodies a cadImport step naming it must list.
+    std::int64_t bodyCount = 0;
     double timeMs = 0.0;
 };
 
@@ -4396,7 +4536,7 @@ struct ErrorMessage {
     std::optional<LimitDetail> limit;
     // Only with newer_format: the format version the file names.
     std::optional<std::int64_t> fileFormat;
-    // Only with mesh_unreadable: checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles.
+    // Only with mesh_unreadable and cad_unreadable (see there): checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles (cad_unreadable: no solid); unsupported, a 3MF package needs an extension this engine does not read (requiredextensions).
     std::optional<std::string> reason;
 };
 
@@ -4506,6 +4646,7 @@ inline Json toJsonValue(const FreeSectionPlane& v);
 inline Json toJsonValue(const SectionAnalysis& v);
 inline Json toJsonValue(const SketchProjection& v);
 inline Json toJsonValue(const SketchFeature& v);
+inline Json toJsonValue(const CadImportFeature& v);
 inline Json toJsonValue(const ChamferSet& v);
 inline Json toJsonValue(const ChamferFeature& v);
 inline Json toJsonValue(const CoilFeature& v);
@@ -4637,6 +4778,9 @@ inline Json toJsonValue(const CurvatureMesh& v);
 inline Json toJsonValue(const CombCurve& v);
 inline Json toJsonValue(const CombSamples& v);
 inline Json toJsonValue(const ProjectMesh& v);
+inline Json toJsonValue(const ImportedFaceColor& v);
+inline Json toJsonValue(const ImportedBody& v);
+inline Json toJsonValue(const MeshPart& v);
 inline Json toJsonValue(const InspectPlane& v);
 inline Json toJsonValue(const BodyStamp& v);
 inline Json toJsonValue(const InspectMesh& v);
@@ -5889,6 +6033,22 @@ inline Json toJsonValue(const SketchFeature& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const CadImportFeature& v) {
+    j["id"] = toJsonValue(v.id);
+    j["type"] = toJsonValue(v.type);
+    j["name"] = toJsonValue(v.name);
+    j["component"] = toJsonValue(v.component);
+    j["checksum"] = toJsonValue(v.checksum);
+    j["source"] = toJsonValue(v.source);
+    j["bodies"] = toJsonValue(v.bodies);
+    if (v.suppressed) j["suppressed"] = toJsonValue(*v.suppressed);
+}
+inline Json toJsonValue(const CadImportFeature& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const ChamferSet& v) {
     j["edges"] = toJsonValue(v.edges);
     j["kind"] = toJsonValue(v.kind);
@@ -6232,6 +6392,7 @@ inline void writeFields(Json& j, const MeshImportFeature& v) {
     j["checksum"] = toJsonValue(v.checksum);
     j["format"] = toJsonValue(v.format);
     j["unit"] = toJsonValue(v.unit);
+    if (v.part) j["part"] = toJsonValue(*v.part);
     j["placement"] = toJsonValue(v.placement);
     j["body"] = toJsonValue(v.body);
     if (v.suppressed) j["suppressed"] = toJsonValue(*v.suppressed);
@@ -7767,6 +7928,44 @@ inline Json toJsonValue(const ProjectMesh& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const ImportedFaceColor& v) {
+    j["face"] = toJsonValue(v.face);
+    j["color"] = toJsonValue(v.color);
+}
+inline Json toJsonValue(const ImportedFaceColor& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const ImportedBody& v) {
+    j["name"] = toJsonValue(v.name);
+    if (v.color) j["color"] = toJsonValue(*v.color);
+    if (v.faceColors) j["faceColors"] = toJsonValue(*v.faceColors);
+    j["faces"] = toJsonValue(v.faces);
+    j["volume"] = toJsonValue(v.volume);
+    j["valid"] = toJsonValue(v.valid);
+    if (v.fromShell) j["fromShell"] = toJsonValue(*v.fromShell);
+    if (v.sewn) j["sewn"] = toJsonValue(*v.sewn);
+}
+inline Json toJsonValue(const ImportedBody& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const MeshPart& v) {
+    j["name"] = toJsonValue(v.name);
+    if (v.color) j["color"] = toJsonValue(*v.color);
+    j["triangleCount"] = toJsonValue(v.triangleCount);
+    j["closed"] = toJsonValue(v.closed);
+}
+inline Json toJsonValue(const MeshPart& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const InspectPlane& v) {
     j["point"] = toJsonValue(v.point);
     j["normal"] = toJsonValue(v.normal);
@@ -8274,6 +8473,27 @@ inline void writeFields(Json& j, const MeshLoadResult& v) {
     j["vertexCount"] = toJsonValue(v.vertexCount);
     j["bbox"] = toJsonValue(v.bbox);
     j["closed"] = toJsonValue(v.closed);
+    if (v.parts) j["parts"] = toJsonValue(*v.parts);
+    if (v.unitFromFile) j["unitFromFile"] = toJsonValue(*v.unitFromFile);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const CadReadResult& v) {
+    j["checksum"] = toJsonValue(v.checksum);
+    j["file"] = toJsonValue(v.file);
+    j["format"] = toJsonValue(v.format);
+    if (v.schema) j["schema"] = toJsonValue(*v.schema);
+    if (v.unitFromFile) j["unitFromFile"] = toJsonValue(*v.unitFromFile);
+    j["bodies"] = toJsonValue(v.bodies);
+    j["assemblies"] = toJsonValue(v.assemblies);
+    j["skipped"] = toJsonValue(v.skipped);
+    j["bbox"] = toJsonValue(v.bbox);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const ShapeLoadResult& v) {
+    j["checksum"] = toJsonValue(v.checksum);
+    j["bodyCount"] = toJsonValue(v.bodyCount);
     j["timeMs"] = toJsonValue(v.timeMs);
 }
 
@@ -8563,6 +8783,7 @@ inline void read(const Json& v, SectionAnalysis& out, std::string_view cmd, cons
 inline void read(const Json& v, ProjectionSource& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchProjection& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchFeature& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, CadImportFeature& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ChamferSet& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ChamferFeature& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, CoilFeature& out, std::string_view cmd, const std::string& path);
@@ -8702,6 +8923,9 @@ inline void read(const Json& v, CurvatureMesh& out, std::string_view cmd, const 
 inline void read(const Json& v, CombCurve& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, CombSamples& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ProjectMesh& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, ImportedFaceColor& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, ImportedBody& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, MeshPart& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, InspectPlane& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, BodyStamp& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, InspectMesh& out, std::string_view cmd, const std::string& path);
@@ -12030,6 +12254,56 @@ inline void read(const Json& v, SketchFeature& out, std::string_view cmd, const 
     }
 }
 
+inline void read(const Json& v, CadImportFeature& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "type", "name", "component", "checksum", "source", "bodies", "suppressed"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "type")) {
+        out.type = readEnum((*p), cmd, path + ".type", {"cadImport"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".type") + " is missing.", path + ".type");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "component")) {
+        out.component = readString((*p), cmd, path + ".component");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".component") + " is missing.", path + ".component");
+    }
+    if (const Json* p = findField(v, "checksum")) {
+        out.checksum = readString((*p), cmd, path + ".checksum");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".checksum") + " is missing.", path + ".checksum");
+    }
+    if (const Json* p = findField(v, "source")) {
+        out.source = readEnum((*p), cmd, path + ".source", {"step", "iges"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".source") + " is missing.", path + ".source");
+    }
+    if (const Json* p = findField(v, "bodies")) {
+        requireArray((*p), cmd, path + ".bodies");
+        out.bodies.clear();
+        out.bodies.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.bodies.emplace_back();
+            e0 = readString((*p)[i0], cmd, path + ".bodies" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".bodies") + " is missing.", path + ".bodies");
+    }
+    if (const Json* p = findField(v, "suppressed")) {
+        out.suppressed.emplace();
+        (*out.suppressed) = readBoolConst((*p), cmd, path + ".suppressed", true);
+    }
+}
+
 inline void read(const Json& v, ChamferSet& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"edges", "kind", "distance", "distance2", "angle", "flip"});
@@ -13006,7 +13280,7 @@ inline void read(const Json& v, MeshPlacement& out, std::string_view cmd, const 
 
 inline void read(const Json& v, MeshImportFeature& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"id", "type", "name", "component", "checksum", "format", "unit", "placement", "body", "suppressed"});
+    rejectUnknownMembers(v, cmd, path, {"id", "type", "name", "component", "checksum", "format", "unit", "part", "placement", "body", "suppressed"});
     if (const Json* p = findField(v, "id")) {
         out.id = readString((*p), cmd, path + ".id");
     } else {
@@ -13033,7 +13307,7 @@ inline void read(const Json& v, MeshImportFeature& out, std::string_view cmd, co
         throw FieldError(fieldWhat(cmd, path + ".checksum") + " is missing.", path + ".checksum");
     }
     if (const Json* p = findField(v, "format")) {
-        out.format = readEnum((*p), cmd, path + ".format", {"stl", "obj"});
+        out.format = readEnum((*p), cmd, path + ".format", {"stl", "obj", "3mf"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".format") + " is missing.", path + ".format");
     }
@@ -13041,6 +13315,10 @@ inline void read(const Json& v, MeshImportFeature& out, std::string_view cmd, co
         out.unit = readEnum((*p), cmd, path + ".unit", {"mm", "cm", "m", "in", "ft"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".unit") + " is missing.", path + ".unit");
+    }
+    if (const Json* p = findField(v, "part")) {
+        out.part.emplace();
+        (*out.part) = readInteger((*p), cmd, path + ".part", 0, std::numeric_limits<std::int64_t>::max());
     }
     if (const Json* p = findField(v, "placement")) {
         read((*p), out.placement, cmd, path + ".placement");
@@ -14908,7 +15186,7 @@ inline void read(const Json& v, Feature& out, std::string_view cmd, const std::s
     requireObject(v, cmd, path);
     const Json* t = findField(v, "type");
     if (!t) throw FieldError(fieldWhat(cmd, path + ".type") + " is missing.", path + ".type");
-    const std::string tag = readEnum(*t, cmd, path + ".type", {"constructionAxis", "coordinateSystem", "curve3d", "constructionPlane", "constructionPoint", "sketch", "chamfer", "coil", "combine", "draft", "emboss", "extrude", "fillet", "hole", "loft", "meshImport", "mirror", "move", "align", "offsetFace", "pattern", "pipe", "box", "cylinder", "sphere", "torus", "remove", "replaceFace", "revolve", "rib", "web", "scale", "shell", "splitBody", "splitFace", "splitSilhouette", "sweep", "thicken", "thread"});
+    const std::string tag = readEnum(*t, cmd, path + ".type", {"constructionAxis", "coordinateSystem", "curve3d", "constructionPlane", "constructionPoint", "sketch", "cadImport", "chamfer", "coil", "combine", "draft", "emboss", "extrude", "fillet", "hole", "loft", "meshImport", "mirror", "move", "align", "offsetFace", "pattern", "pipe", "box", "cylinder", "sphere", "torus", "remove", "replaceFace", "revolve", "rib", "web", "scale", "shell", "splitBody", "splitFace", "splitSilhouette", "sweep", "thicken", "thread"});
     if (tag == "constructionAxis") {
         ConstructionAxisFeature x;
         read(v, x, cmd, path);
@@ -14941,6 +15219,12 @@ inline void read(const Json& v, Feature& out, std::string_view cmd, const std::s
     }
     if (tag == "sketch") {
         SketchFeature x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "cadImport") {
+        CadImportFeature x;
         read(v, x, cmd, path);
         out = std::move(x);
         return;
@@ -15982,7 +16266,7 @@ inline void read(const Json& v, LimitDetail& out, std::string_view cmd, const st
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"what", "actual", "allowed", "pattern", "perPlace", "maxPlaces"});
     if (const Json* p = findField(v, "what")) {
-        out.what = readEnum((*p), cmd, path + ".what", {"fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs", "exportBytes"});
+        out.what = readEnum((*p), cmd, path + ".what", {"fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs", "exportBytes", "cadBytes", "shapeBytes", "importBodies", "importFaces", "assemblyDepth"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".what") + " is missing.", path + ".what");
     }
@@ -16508,7 +16792,7 @@ inline void read(const Json& v, Problem& out, std::string_view cmd, const std::s
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"code", "message", "refs", "values", "reference", "reason"});
     if (const Json* p = findField(v, "code")) {
-        out.code = readEnum((*p), cmd, path + ".code", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "curve3d_empty", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mesh_missing", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
+        out.code = readEnum((*p), cmd, path + ".code", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "curve3d_empty", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "shape_missing", "import_invalid", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mesh_missing", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".code") + " is missing.", path + ".code");
     }
@@ -17705,6 +17989,92 @@ inline void read(const Json& v, ProjectMesh& out, std::string_view cmd, const st
     }
 }
 
+inline void read(const Json& v, ImportedFaceColor& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"face", "color"});
+    if (const Json* p = findField(v, "face")) {
+        out.face = readInteger((*p), cmd, path + ".face", 1, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".face") + " is missing.", path + ".face");
+    }
+    if (const Json* p = findField(v, "color")) {
+        out.color = readString((*p), cmd, path + ".color");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".color") + " is missing.", path + ".color");
+    }
+}
+
+inline void read(const Json& v, ImportedBody& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"name", "color", "faceColors", "faces", "volume", "valid", "fromShell", "sewn"});
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "color")) {
+        out.color.emplace();
+        (*out.color) = readString((*p), cmd, path + ".color");
+    }
+    if (const Json* p = findField(v, "faceColors")) {
+        out.faceColors.emplace();
+        requireArray((*p), cmd, path + ".faceColors");
+        (*out.faceColors).clear();
+        (*out.faceColors).reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = (*out.faceColors).emplace_back();
+            read((*p)[i0], e0, cmd, path + ".faceColors" + "[" + std::to_string(i0) + "]");
+        }
+    }
+    if (const Json* p = findField(v, "faces")) {
+        out.faces = readInteger((*p), cmd, path + ".faces", 0, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".faces") + " is missing.", path + ".faces");
+    }
+    if (const Json* p = findField(v, "volume")) {
+        out.volume = readNumber((*p), cmd, path + ".volume");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".volume") + " is missing.", path + ".volume");
+    }
+    if (const Json* p = findField(v, "valid")) {
+        out.valid = readBool((*p), cmd, path + ".valid");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".valid") + " is missing.", path + ".valid");
+    }
+    if (const Json* p = findField(v, "fromShell")) {
+        out.fromShell.emplace();
+        (*out.fromShell) = readBoolConst((*p), cmd, path + ".fromShell", true);
+    }
+    if (const Json* p = findField(v, "sewn")) {
+        out.sewn.emplace();
+        (*out.sewn) = readBoolConst((*p), cmd, path + ".sewn", true);
+    }
+}
+
+inline void read(const Json& v, MeshPart& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"name", "color", "triangleCount", "closed"});
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "color")) {
+        out.color.emplace();
+        (*out.color) = readString((*p), cmd, path + ".color");
+    }
+    if (const Json* p = findField(v, "triangleCount")) {
+        out.triangleCount = readInteger((*p), cmd, path + ".triangleCount", 1, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".triangleCount") + " is missing.", path + ".triangleCount");
+    }
+    if (const Json* p = findField(v, "closed")) {
+        out.closed = readBool((*p), cmd, path + ".closed");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".closed") + " is missing.", path + ".closed");
+    }
+}
+
 inline void read(const Json& v, InspectPlane& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"point", "normal"});
@@ -18274,7 +18644,7 @@ inline void read(const Json& v, MaxValueLimit& out, std::string_view cmd, const 
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"problem", "element", "body", "kind", "name", "point"});
     if (const Json* p = findField(v, "problem")) {
-        out.problem = readEnum((*p), cmd, path + ".problem", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "curve3d_empty", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mesh_missing", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
+        out.problem = readEnum((*p), cmd, path + ".problem", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "curve3d_empty", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "shape_missing", "import_invalid", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mesh_missing", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".problem") + " is missing.", path + ".problem");
     }
@@ -18759,7 +19129,7 @@ inline void parse(const Json& j, MeshLoadCommand& out) {
     constexpr std::string_view cmd = MeshLoadCommand::kType;
     rejectUnknownFields(j, cmd, {"format", "file", "checksum"});
     if (const Json* p = findField(j, "format")) {
-        out.format = readEnum((*p), cmd, std::string("format"), {"stl", "obj"});
+        out.format = readEnum((*p), cmd, std::string("format"), {"stl", "obj", "3mf"});
     } else {
         throw FieldError(fieldWhat(cmd, std::string("format")) + " is missing.", std::string("format"));
     }
@@ -18882,6 +19252,30 @@ inline void parse(const Json& j, SketchCurveOpsCommand& out) {
         read((*p), out.op, cmd, std::string("op"));
     } else {
         throw FieldError(fieldWhat(cmd, std::string("op")) + " is missing.", std::string("op"));
+    }
+}
+
+inline void parse(const Json& j, CadReadCommand& out) {
+    constexpr std::string_view cmd = CadReadCommand::kType;
+    rejectUnknownFields(j, cmd, {"file"});
+    if (const Json* p = findField(j, "file")) {
+        read((*p), out.file, cmd, std::string("file"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("file")) + " is missing.", std::string("file"));
+    }
+}
+
+inline void parse(const Json& j, ShapeLoadCommand& out) {
+    constexpr std::string_view cmd = ShapeLoadCommand::kType;
+    rejectUnknownFields(j, cmd, {"file", "checksum"});
+    if (const Json* p = findField(j, "file")) {
+        read((*p), out.file, cmd, std::string("file"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("file")) + " is missing.", std::string("file"));
+    }
+    if (const Json* p = findField(j, "checksum")) {
+        out.checksum.emplace();
+        (*out.checksum) = readString((*p), cmd, std::string("checksum"));
     }
 }
 
@@ -19014,6 +19408,16 @@ inline bool validateCommand(std::string_view type, const Json& j) {
     }
     if (type == SketchCurveOpsCommand::kType) {
         SketchCurveOpsCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == CadReadCommand::kType) {
+        CadReadCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == ShapeLoadCommand::kType) {
+        ShapeLoadCommand c;
         parse(j, c);
         return true;
     }

@@ -1,6 +1,6 @@
 // Preload script (sandboxed, context-isolated). Exposes the smallest possible bridge: static facts, one call to
 // (re)start the engine, the installer's first-start choices, and two calls that open something outside the window
-// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts), the export call (app/src/files/export-types.ts), the table file calls (app/src/files/table-file-types.ts)
+// (an https address, the Chromium licence file), the updater calls (app/src/updates/types.ts), the file calls (app/src/files/types.ts), the export call (app/src/files/export-types.ts), the calls of "3D drucken" (app/src/print/print-types.ts), the table file calls (app/src/files/table-file-types.ts)
 // the program settings (app/src/prefs/settings-bridge.ts: read once synchronously, written in the background) and the events of panel windows
 // (app/src/screens/main/panels/panel-window-bridge.ts). Engine messages never pass through this script; they
 // travel on a MessagePort that is handed straight to the page, so no generic IPC channel is reachable from the page.
@@ -16,6 +16,21 @@ import {
 } from "../../app/src/engine/bridge.ts";
 import { createCloseResponder } from "../../app/src/files/close-responder.ts";
 import { IPC_EXPORT_SAVE, type ExportBridge, type ExportSaveResult } from "../../app/src/files/export-types.ts";
+import {
+  IPC_PRINT_CHOOSE,
+  IPC_PRINT_CLEAR,
+  IPC_PRINT_PICK,
+  IPC_PRINT_RESCAN,
+  IPC_PRINT_REVEAL,
+  IPC_PRINT_SEND,
+  IPC_PRINT_STATE,
+  type PrintBridge,
+  type PrintClearResult,
+  type PrintPickResult,
+  type PrintRevealResult,
+  type PrintSendResult,
+  type PrintState,
+} from "../../app/src/print/print-types.ts";
 import { IPC_TABLE_OPEN, IPC_TABLE_SAVE, type TableFileBridge, type TableOpenResult, type TableSaveResult } from "../../app/src/files/table-file-types.ts";
 import {
   IPC_FILES_CLOSE_ACK,
@@ -103,6 +118,17 @@ const exporter: ExportBridge = {
   save: (request) => ipcRenderer.invoke(IPC_EXPORT_SAVE, request) as Promise<ExportSaveResult>,
 };
 
+// Thin wrapper over the channels of "3D drucken"; the main process checks the sender and the arguments again and never takes a program or a path.
+const print: PrintBridge = {
+  state: () => ipcRenderer.invoke(IPC_PRINT_STATE) as Promise<PrintState>,
+  choose: (slicer) => ipcRenderer.invoke(IPC_PRINT_CHOOSE, { slicer }) as Promise<PrintState>,
+  pickProgram: (labels) => ipcRenderer.invoke(IPC_PRINT_PICK, labels === undefined ? undefined : { labels }) as Promise<PrintPickResult>,
+  rescan: () => ipcRenderer.invoke(IPC_PRINT_RESCAN) as Promise<PrintState>,
+  send: (request) => ipcRenderer.invoke(IPC_PRINT_SEND, request) as Promise<PrintSendResult>,
+  reveal: (request) => ipcRenderer.invoke(IPC_PRINT_REVEAL, request) as Promise<PrintRevealResult>,
+  clear: () => ipcRenderer.invoke(IPC_PRINT_CLEAR) as Promise<PrintClearResult>,
+};
+
 // Thin wrapper over the table file channels (the parameter table as CSV); the main process checks the sender and the arguments again.
 const tables: TableFileBridge = {
   save: (request) => ipcRenderer.invoke(IPC_TABLE_SAVE, request) as Promise<TableSaveResult>,
@@ -146,6 +172,7 @@ const bridge: DesktopBridge = {
   updates,
   files,
   exporter,
+  print,
   tables,
   settings,
   panels,

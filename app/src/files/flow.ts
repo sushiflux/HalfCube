@@ -20,6 +20,7 @@ import type { Language } from "../i18n/types.ts";
 import { fileNotices, type NoticeStore } from "./notices.ts";
 import { DocumentCheckFailure, type FileEngine, type UnpackedDocument } from "./file-engine.ts";
 import type { ModelEngineEvent } from "../model/model-sync.ts";
+import type { ImportedDocument } from "./import.ts";
 import { problemFromBridge, problemFromDocumentCheck, problemFromPack, problemFromRefusal, problemFromUnpack, type FileProblem } from "./problem.ts";
 import type { Asker, SaveContext } from "./prompts.ts";
 import { RecoveryDialogModel } from "./recovery-model.ts";
@@ -68,6 +69,15 @@ export interface MeshFiles {
   missingOf(doc: HalfCubeDocument): string[];
 }
 
+/** A file chosen to import: its name and its bytes; what it is, is found from the content (files/import.ts). */
+export interface ImportSource {
+  displayName: string;
+  bytes: Uint8Array;
+}
+
+/** Hands a file to import to the import dialog; false when it did not open (what kept it was told to the user). */
+export type ImportDialogOpener = (source: ImportSource, preset: { target: "new"; confirmed: true }) => boolean;
+
 /** Where the page keeps the identity of the file across a reload (session storage). */
 export interface IdentityStore {
   read(): StoredIdentity | null;
@@ -95,6 +105,8 @@ export interface FileFlowDeps {
   modelGuard?: { refusalFor(document: HalfCubeDocument): Error | null };
   identity?: IdentityStore;
   meshes?: MeshFiles;
+  /** Shows the import dialog for a file the open dialog returned (STEP, IGES, 3MF, STL, OBJ); without it such a file cannot be imported (HC-FILE-016). */
+  importDialog?: ImportDialogOpener;
   newRecoveryId?: () => string;
   now?: () => Date;
   log?: (line: string) => void;
@@ -454,6 +466,7 @@ export class FileFlow {
       await this.showProblem(problemFromBridge(result.error, baseNameOf(result.error.path) ?? this.name));
       return "failed";
     }
+    if (result.kind === "imported") return this.importFile(result.displayName, result.bytes);
     let unpacked: UnpackedDocument;
     try {
       unpacked = await engine.unpack(result.bytes);
@@ -476,6 +489,63 @@ export class FileFlow {
     });
     if (result.lock === "unavailable") this.lockNotice(result.displayName);
     return "done";
+  }
+
+  /**
+   * A file the open dialog returned as one to import (STEP, IGES, 3MF, STL, OBJ) goes to the import dialog, with the target "new document": what the file is,
+   * the dialog finds out from its content and the engine reads it there. The document is replaced only when the user presses "Importieren".
+   */
+  private async importFile(displayName: string, bytes: Uint8Array): Promise<FileOutcome> {
+    if (!this.deps.importDialog) {
+      await this.showProblem({ code: "HC-FILE-016", name: displayName });
+      return "failed";
+    }
+    // "Open" asked about unsaved changes before the file dialog, so the dialog need not ask again when the user takes "as a new document".
+    return this.deps.importDialog({ displayName, bytes }, { target: "new", confirmed: true }) ? "done" : "cancelled";
+  }
+
+  /**
+   * "Importieren…": asks for a file to import with the native dialog, no project. Null when the user cancelled or the file could not be read (a problem is
+   * shown). The page never gets a path; nothing keeps hold of the file.
+   */
+  async pickImport(): Promise<ImportSource | null> {
+    const { bridge } = this.deps;
+    try {
+      const result = await bridge.open({ importOnly: true, labels: this.dialogLabels().open });
+      if (result.kind === "imported") return { displayName: result.displayName, bytes: result.bytes };
+      if (result.kind === "error") await this.showProblem(problemFromBridge(result.error, baseNameOf(result.error.path) ?? this.name));
+      else if (result.kind !== "cancelled") {
+        // The main process answers an import request only with these; anything else holds a token that is let go.
+        if (result.kind === "opened" || result.kind === "locked") await bridge.release(result.token);
+        await this.showProblem({ code: "HC-FILE-009", name: this.name });
+      }
+    } catch (error) {
+      this.log(`Importdatei nicht gewählt: ${error instanceof Error ? error.message : String(error)}`);
+      await this.showProblem({ code: "HC-FILE-001", name: this.name, systemCode: errorCodeOf(error), systemText: error instanceof Error ? error.message : String(error) });
+    }
+    return null;
+  }
+
+  /**
+   * The import dialog's "Importieren" with the target "new document": the document `make` builds from a fresh empty one takes the open document's place, as a
+   * new, untitled document with unsaved changes. Unsaved work in the open document is asked about first (nothing in a document that is empty and was never
+   * saved, nor when `confirmed` says the question was asked already); "cancelled" when the user keeps it. The model guard's refusal is shown as HC-FILE-007.
+   */
+  importAsNew(make: (empty: HalfCubeDocument) => ImportedDocument, name: string, options: { confirmed?: boolean } = {}): Promise<FileOutcome> {
+    return this.run("HC-FILE-001", async () => {
+      const { store } = this.deps;
+      const empty = store.getSnapshot().timeline.length === 0 && this.state.token === null;
+      if (!empty && options.confirmed !== true && !(await this.confirmReplace("open"))) return "cancelled";
+      const imported = make(this.deps.createDocument());
+      const refused = this.deps.modelGuard?.refusalFor(imported.doc);
+      if (refused) {
+        await this.showProblem(problemFromRefusal(refused, name, "notOpened"));
+        return "failed";
+      }
+      await this.host.prepareReplace?.();
+      await this.replaceWith(imported.doc, { file: noFile, dirty: true, meshes: imported.files });
+      return "done";
+    });
   }
 
   private unpackProblem(error: unknown, name: string, path?: string): FileProblem {
@@ -594,7 +664,10 @@ export class FileFlow {
   private dialogLabels(): { open: DialogLabels; save: DialogLabels } {
     const { t } = this.deps.text();
     const filterName = t("files.nativeDialog.filterName");
-    return { open: { title: t("files.nativeDialog.openTitle"), filterName }, save: { title: t("files.nativeDialog.saveTitle"), filterName } };
+    return {
+      open: { title: t("files.nativeDialog.openTitle"), filterName, importFilterName: t("files.nativeDialog.importFilterName") },
+      save: { title: t("files.nativeDialog.saveTitle"), filterName },
+    };
   }
 
   private lockNotice(name: string): void {

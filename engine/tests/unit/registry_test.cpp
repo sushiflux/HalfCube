@@ -108,7 +108,7 @@ TEST_CASE("registry: every step type of the protocol has exactly one kind, and e
     }
     // The kinds of today. The sketch, the construction steps, the coordinate system, the 3D curve and the remove step (it only ends bodies) have no
     // bodies.
-    CHECK(types == std::set<std::string>{"align",  "box",        "chamfer",     "coil",   "combine",         "constructionAxis", "constructionPlane",
+    CHECK(types == std::set<std::string>{"align",  "box",  "cadImport",  "chamfer",     "coil",   "combine",         "constructionAxis", "constructionPlane",
                                          "constructionPoint", "coordinateSystem", "curve3d", "cylinder", "draft", "emboss", "extrude",  "fillet",   "hole",   "loft",   "meshImport",
                                          "mirror", "move",       "offsetFace",  "pattern", "pipe",           "remove",           "replaceFace",
                                          "revolve", "rib",       "scale",       "shell",  "sketch",          "sphere",           "splitBody",

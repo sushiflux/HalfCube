@@ -35,6 +35,10 @@
 #include <variant>
 #include <vector>
 
+namespace hc::exchange {
+struct ShapeFile;
+}
+
 namespace hc::features {
 
 // ------------------------------------------------------------------------------------------------ what a step leaves
@@ -131,6 +135,8 @@ public:
     virtual bool isMeshBody(const std::string& /*id*/) const { return false; }
     // A mesh file the engine was given with mesh.load; null when it does not have it.
     virtual std::shared_ptr<const mesh::TriangleMesh> loadedMesh(const std::string& /*checksum*/, const std::string& /*format*/) const { return nullptr; }
+    // A shape file the engine was given with cad.read or shape.load; null when it does not have it.
+    virtual std::shared_ptr<const exchange::ShapeFile> loadedShape(const std::string& /*checksum*/) const { return nullptr; }
     // The step that creates a body, as the document's component lists say (Body.createdBy); checkDocument made sure that
     // every listed body has one. Throws EngineError(internal) for a body no component lists.
     virtual const std::string& creatorOf(const std::string& body) const = 0;

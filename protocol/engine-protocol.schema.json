@@ -3029,6 +3029,59 @@
         }
       }
     },
+    "CadImportFeature": {
+      "description": "The base step: solid bodies read from an exchange file (STEP, IGES) once, kept as they were read without any history of how they were made. The shapes are kept in the project file as one shape file in the kernel's binary format (shapes/<checksum>.brep), so the document opens without the original file; the step only names it. Each top-level part of that shape is one body, in the order of bodies. The bodies' names and colours were taken from the file when it was read (cad.read) and live in the components list (Body.name, Body.appearance, Body.faceAppearances) like those of every body. Faces are named <step>:face:<n>, edges <step>:edge:<n> and vertices <step>:vertex:<n>, numbered from 1 in the kernel's order of the body's shape, which the shape file keeps. Nothing is recognised as a feature and nothing is repaired: a body with faults is built as it is, with the remark import_invalid.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "name",
+        "component",
+        "checksum",
+        "source",
+        "bodies"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "cadImport"
+        },
+        "name": {
+          "type": "string"
+        },
+        "component": {
+          "type": "string"
+        },
+        "checksum": {
+          "description": "SHA-256 of the shape file, 64 lowercase hex characters (cadReadResult.checksum).",
+          "type": "string"
+        },
+        "source": {
+          "description": "The format the shapes were read from; for display only, the engine reads the shape file.",
+          "type": "string",
+          "enum": [
+            "step",
+            "iges"
+          ]
+        },
+        "bodies": {
+          "description": "Ids of the bodies the step creates, one per top-level part of the shape file, in that order; as many as the file has parts (otherwise the step fails with kernel_failed), at least one, at most maxImportBodies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suppressed": {
+          "description": "The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.",
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
     "ChamferSet": {
       "description": "Edges chamfered the same way. The kernel always takes the whole chain of smooth edges of a given edge (one edge of a slot gives all four, and the chain goes on over a rounded corner), so there is no option to stop it; a chain has one set of values, and the chain takes the values of the first of its edges that this set names.",
       "type": "object",
@@ -4332,11 +4385,12 @@
           "type": "string",
           "enum": [
             "stl",
-            "obj"
+            "obj",
+            "3mf"
           ]
         },
         "unit": {
-          "description": "What one unit of the file's coordinates means; mesh files carry no unit of their own.",
+          "description": "What one unit of the file's coordinates means; STL and OBJ files carry no unit of their own. A 3MF file names its unit, and the engine has converted its coordinates to mm already (meshLoadResult.unitFromFile): mm, unless the user means it otherwise.",
           "type": "string",
           "enum": [
             "mm",
@@ -4345,6 +4399,11 @@
             "in",
             "ft"
           ]
+        },
+        "part": {
+          "description": "3mf only: the number of the part of the file the body is made of (meshLoadResult.parts, counted from 0), so each object of a 3MF build becomes a body of its own. A number the file has no part for fails the step with kernel_failed. Absent: every triangle of the file in one body (for stl and obj always).",
+          "type": "integer",
+          "minimum": 0
         },
         "placement": {
           "$ref": "#/$defs/MeshPlacement"
@@ -6319,6 +6378,9 @@
           "$ref": "#/$defs/SketchFeature"
         },
         {
+          "$ref": "#/$defs/CadImportFeature"
+        },
+        {
           "$ref": "#/$defs/ChamferFeature"
         },
         {
@@ -7471,7 +7533,12 @@
             "meshBytes",
             "meshTriangles",
             "interferencePairs",
-            "exportBytes"
+            "exportBytes",
+            "cadBytes",
+            "shapeBytes",
+            "importBodies",
+            "importFaces",
+            "assemblyDepth"
           ]
         },
         "actual": {
@@ -8044,6 +8111,8 @@
             "taper_closes",
             "taper_unsupported",
             "to_object_misses",
+            "shape_missing",
+            "import_invalid",
             "chamfer_failed",
             "chamfer_chain_shared",
             "draft_failed",
@@ -9425,7 +9494,7 @@
       }
     },
     "ProjectMesh": {
-      "description": "A mesh file inside a .hcube container, unchanged as it was inserted (entry meshes/<checksum>.bin).",
+      "description": "A file a step of the document names by its checksum, inside a .hcube container: a mesh file of a meshImport step, unchanged as it was inserted (entry meshes/<checksum>.bin), or the shape file of a cadImport step (entry shapes/<checksum>.brep). Both travel in the same lists; the engine knows from the step which entry a checksum belongs to.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -9434,12 +9503,110 @@
       ],
       "properties": {
         "checksum": {
-          "description": "SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum).",
+          "description": "SHA-256 of the bytes, 64 lowercase hex characters (MeshImportFeature.checksum, CadImportFeature.checksum).",
           "type": "string"
         },
         "data": {
           "description": "The bytes inside the payload.",
           "$ref": "#/$defs/BufferRef"
+        }
+      }
+    },
+    "ImportedFaceColor": {
+      "description": "A face of an imported body whose colour in the file differs from the body's own.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "face",
+        "color"
+      ],
+      "properties": {
+        "face": {
+          "description": "Its number: the step names it <step>:face:<face>.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "color": {
+          "description": "sRGB as #rrggbb (lowercase).",
+          "type": "string"
+        }
+      }
+    },
+    "ImportedBody": {
+      "description": "One body cad.read made of a file, in the order of the parts of the shape file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "faces",
+        "volume",
+        "valid"
+      ],
+      "properties": {
+        "name": {
+          "description": "The name of its part in the file (STEP: the product, else the instance; IGES: the entity name), with a number after it when one part gives several bodies; empty when the file names none. At most 200 characters, control characters removed.",
+          "type": "string"
+        },
+        "color": {
+          "description": "Its surface colour in the file, sRGB as #rrggbb (lowercase); absent when the file gives none.",
+          "type": "string"
+        },
+        "faceColors": {
+          "description": "Faces with a colour of their own that differs from color. Absent: none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImportedFaceColor"
+          }
+        },
+        "faces": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "volume": {
+          "description": "mm^3, from the shape as read.",
+          "type": "number"
+        },
+        "valid": {
+          "description": "The kernel's check (BRepCheck_Analyzer) finds no fault in the shape as read. A body with faults is kept as it is: nothing is repaired.",
+          "type": "boolean"
+        },
+        "fromShell": {
+          "description": "The file had a closed shell here and no solid; the body is the solid of that shell, with the same faces.",
+          "type": "boolean",
+          "const": true
+        },
+        "sewn": {
+          "description": "The file had loose faces here (IGES writes a solid as single faces): they were joined into a closed shell along the edges they share, within the file's own resolution, and the body is the solid of that shell. The surfaces of the faces are as read; loose faces that give no closed shell are left out (cadReadResult.skipped).",
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "MeshPart": {
+      "description": "One part of a 3MF file: a build item with the triangles of its object and of the components it is made of, placed by their transforms.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "triangleCount",
+        "closed"
+      ],
+      "properties": {
+        "name": {
+          "description": "The name of its object (attribute name), or empty. At most 200 characters, control characters removed.",
+          "type": "string"
+        },
+        "color": {
+          "description": "sRGB as #rrggbb (lowercase) of the base material its object names (pid and pindex), alpha left out; absent when it names none.",
+          "type": "string"
+        },
+        "triangleCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "closed": {
+          "description": "As meshLoadResult.closed, for this part alone.",
+          "type": "boolean"
         }
       }
     },
@@ -10143,6 +10310,8 @@
             "taper_closes",
             "taper_unsupported",
             "to_object_misses",
+            "shape_missing",
+            "import_invalid",
             "chamfer_failed",
             "chamfer_chain_shared",
             "draft_failed",
@@ -10517,7 +10686,7 @@
       }
     },
     "DocumentPackCommand": {
-      "description": "Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail and the mesh files of its meshImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business.",
+      "description": "Builds a .hcube container (ZIP with manifest.json, history.json, an optional thumbnail, the mesh files of its meshImport steps and the shape files of its cadImport steps) from the canonical history.json text and returns its bytes; the engine writes the manifest (format id, format version, history digest, program version; no time, so the same document always gives the same bytes). It only works on bytes: where the file goes is not the engine's business.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -10541,7 +10710,7 @@
           "$ref": "#/$defs/BufferRef"
         },
         "meshes": {
-          "description": "The mesh files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes, all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none.",
+          "description": "The mesh files and the shape files of the document, each checksum once (otherwise bad_message), each at most maxMeshBytes (a shape file maxShapeBytes), all entries of the container together at most maxUnpackedBytes. Every checksum a meshImport or cadImport step of the history names must be among them (otherwise bad_document: the file would lose its mesh), and the bytes must match their checksum (bad_message). Files no step names are left out of the container, so the application can send all it has. Absent: none.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/ProjectMesh"
@@ -10550,7 +10719,7 @@
       }
     },
     "DocumentUnpackCommand": {
-      "description": "Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files its meshImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.",
+      "description": "Reads a .hcube container and returns what is in it: the manifest facts, the history.json text, the thumbnail and the mesh files and shape files its meshImport and cadImport steps name. It checks the container structure and every limit (maxProjectFileBytes ... maxEntryNameBytes) before it decompresses, verifies the history digest and the checksum of every mesh file and shape file (a missing or different one is damaged_project_file) and refuses files of a newer format. It only works on bytes: where they came from is not the engine's business.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -10929,7 +11098,7 @@
       }
     },
     "MeshLoadCommand": {
-      "description": "Reads a mesh file (STL binary or ASCII, OBJ) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles).",
+      "description": "Reads a mesh file (STL binary or ASCII, OBJ, 3MF) and keeps it for the meshImport steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every mesh when it ends, and of the meshes no built step uses it drops the oldest once they take more than 256 MiB; the application sends a mesh again when a step fails with mesh_missing. Sending a mesh the engine already has is answered at once. Points at exactly the same place are joined. A file that cannot be read is mesh_unreadable with the reason, a file with more than maxMeshBytes bytes or maxMeshTriangles triangles limit_exceeded (meshBytes, meshTriangles).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -10946,11 +11115,12 @@
           "$ref": "#/$defs/requestId"
         },
         "format": {
-          "description": "stl: binary or ASCII, told apart by the content. obj: only the points (v) and faces (f) are read; faces with more than three corners are cut into triangles.",
+          "description": "stl: binary or ASCII, told apart by the content. obj: only the points (v) and faces (f) are read; faces with more than three corners are cut into triangles. 3mf: a 3MF package of the core specification (the model part named by the package relationship): the mesh objects of the build items with their transforms and those of the components they are made of, converted to mm from the unit of the model; each build item is one part (meshLoadResult.parts) with its name and the colour of its base material. A package that needs an extension (requiredextensions) or has no mesh is mesh_unreadable (reasons unsupported, empty); the package is read with the limits of project files (maxProjectEntries, maxUnpackedBytes, maxCompressionRatio, maxEntryNameBytes, no path outside the package) and its XML with at most maxXmlDepth levels.",
           "type": "string",
           "enum": [
             "stl",
-            "obj"
+            "obj",
+            "3mf"
           ]
         },
         "file": {
@@ -11154,6 +11324,54 @@
         },
         "op": {
           "$ref": "#/$defs/CurveOp"
+        }
+      }
+    },
+    "CadReadCommand": {
+      "description": "Reads an exchange file with solid bodies (STEP AP203, AP214 or AP242, IGES) and returns its shapes as one shape file for a cadImport step, with the name and colour of every body. The format is found from the content (STEP: the header ISO-10303-21; IGES: the fixed 80-column records with the section letters S, G, D, P, T), never from a file name. Lengths are converted to mm from the unit the file names. Assemblies are flattened: every solid of every placed part becomes a body of its own, placed where the assembly puts it, named after its part (several solids of one part, and several placements of one part, get a number after the name); a closed shell without a solid becomes a solid of that shell, loose faces of one part are joined along the edges they share and become a solid where they close (ImportedBody.sewn; IGES writes solids as single faces), everything else that is no solid (open shells, faces that close nothing, curves, points) is left out and counted. Nothing is repaired: the kernel's shape fixing of the readers is switched off, and each body is checked as read (ImportedBody.valid). The engine keeps the shapes for the steps that name the checksum, as after shape.load. Not cancellable while the file is parsed, cancellable while it is translated. A file that cannot be read is cad_unreadable, one over maxCadFileBytes or with more than maxImportBodies bodies, maxImportFaces faces or assemblies deeper than maxImportAssemblyDepth is limit_exceeded (cadBytes, importBodies, importFaces, assemblyDepth).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "file"
+      ],
+      "properties": {
+        "type": {
+          "const": "cad.read"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "file": {
+          "description": "The file inside the payload; at most maxCadFileBytes.",
+          "$ref": "#/$defs/BufferRef"
+        }
+      }
+    },
+    "ShapeLoadCommand": {
+      "description": "Hands the engine a shape file of a cadImport step (from a project file, or one cad.read made in an earlier run of the engine) and keeps it for the steps that name its checksum, so the bytes are sent once and not with every model.sync. The engine forgets every shape file when it ends, and of those no built step uses it drops the oldest once they take more than 256 MiB; the application sends a file again when a step fails with shape_missing. Sending a file the engine already has is answered at once. A file that is no shape file of this engine is cad_unreadable, one over maxShapeBytes limit_exceeded (shapeBytes).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "file"
+      ],
+      "properties": {
+        "type": {
+          "const": "shape.load"
+        },
+        "id": {
+          "$ref": "#/$defs/requestId"
+        },
+        "file": {
+          "description": "The file inside the payload; at most maxShapeBytes.",
+          "$ref": "#/$defs/BufferRef"
+        },
+        "checksum": {
+          "description": "SHA-256 of the bytes the caller expects, 64 lowercase hex characters; other bytes are cad_unreadable (reason checksum). Absent: the engine works it out.",
+          "type": "string"
         }
       }
     },
@@ -11884,7 +12102,7 @@
           "$ref": "#/$defs/BufferRef"
         },
         "meshes": {
-          "description": "The mesh files the meshImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load.",
+          "description": "The mesh files the meshImport steps and the shape files the cadImport steps of the history name, each once, in the order the timeline first names them; absent when it names none. They are checked against their checksum but not read: send them with mesh.load and shape.load.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/ProjectMesh"
@@ -12618,7 +12836,8 @@
           "type": "string",
           "enum": [
             "stl",
-            "obj"
+            "obj",
+            "3mf"
           ]
         },
         "triangleCount": {
@@ -12637,6 +12856,146 @@
         "closed": {
           "description": "Every edge is shared by exactly two triangles that run along it in opposite directions, so the mesh encloses a volume.",
           "type": "boolean"
+        },
+        "parts": {
+          "description": "3mf only: the parts of the file in the order of its build (MeshImportFeature.part counts from 0 in this order). Absent for stl and obj.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MeshPart"
+          }
+        },
+        "unitFromFile": {
+          "description": "3mf only: the unit the model names; its coordinates are converted to mm already, so bbox is in mm. Absent for stl and obj.",
+          "type": "string",
+          "enum": [
+            "micron",
+            "millimeter",
+            "centimeter",
+            "inch",
+            "foot",
+            "meter"
+          ]
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "CadReadResult": {
+      "description": "Answer to cad.read. The shape file is in the payload.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "checksum",
+        "file",
+        "format",
+        "bodies",
+        "assemblies",
+        "skipped",
+        "bbox",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "cadReadResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checksum": {
+          "description": "SHA-256 of the shape file, 64 lowercase hex characters: what a cadImport step stores.",
+          "type": "string"
+        },
+        "file": {
+          "description": "The shape file inside the payload (the application keeps it and stores it in the project file); at most maxShapeBytes.",
+          "$ref": "#/$defs/BufferRef"
+        },
+        "format": {
+          "description": "The format found from the content.",
+          "type": "string",
+          "enum": [
+            "step",
+            "iges"
+          ]
+        },
+        "schema": {
+          "description": "STEP only: the schema the header names (e.g. AP242_MANAGED_MODEL_BASED_3D_ENGINEERING_MIM_LF, AUTOMOTIVE_DESIGN, CONFIG_CONTROL_DESIGN), as the file writes it, at most 200 characters.",
+          "type": "string"
+        },
+        "unitFromFile": {
+          "description": "The length unit the file names, as the reader reports it (e.g. MM, INCH, M); the shapes are converted to mm.",
+          "type": "string"
+        },
+        "bodies": {
+          "description": "At least one.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ImportedBody"
+          }
+        },
+        "assemblies": {
+          "description": "How many assemblies the file has; each was flattened into its bodies (the document has a single component).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "description": "Top-level shapes that are no solid and no closed shell (open shells, faces, curves, points) and were left out.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "bbox": {
+          "description": "Of all bodies together, mm.",
+          "$ref": "#/$defs/BoundingBox"
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "ShapeLoadResult": {
+      "description": "Answer to shape.load.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "replyTo",
+        "checksum",
+        "bodyCount",
+        "timeMs"
+      ],
+      "properties": {
+        "type": {
+          "const": "shapeLoadResult"
+        },
+        "replyTo": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checksum": {
+          "description": "SHA-256 of the shape file, 64 lowercase hex characters.",
+          "type": "string"
+        },
+        "bodyCount": {
+          "description": "The top-level parts of the shape file: the bodies a cadImport step naming it must list.",
+          "type": "integer",
+          "minimum": 1
         },
         "timeMs": {
           "type": "number",
@@ -12808,6 +13167,7 @@
             "unknown_body",
             "unsuitable_body",
             "mesh_unreadable",
+            "cad_unreadable",
             "internal",
             "export_failed",
             "unknown_sketch"
@@ -12835,7 +13195,7 @@
           "minimum": 1
         },
         "reason": {
-          "description": "Only with mesh_unreadable: checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles.",
+          "description": "Only with mesh_unreadable and cad_unreadable (see there): checksum, the bytes do not match the checksum that was sent; truncated, the file is shorter or longer than it says; syntax, the bytes or a line are nothing of the format; notFinite, a coordinate is not a finite number; badIndex, a face names a point the file does not have; empty, the file has no triangles (cad_unreadable: no solid); unsupported, a 3MF package needs an extension this engine does not read (requiredextensions).",
           "type": "string",
           "enum": [
             "checksum",
@@ -12843,7 +13203,8 @@
             "syntax",
             "notFinite",
             "badIndex",
-            "empty"
+            "empty",
+            "unsupported"
           ]
         }
       }
@@ -12927,6 +13288,12 @@
         },
         {
           "$ref": "#/$defs/SketchCurveOpsCommand"
+        },
+        {
+          "$ref": "#/$defs/CadReadCommand"
+        },
+        {
+          "$ref": "#/$defs/ShapeLoadCommand"
         }
       ]
     },
@@ -12997,6 +13364,12 @@
         },
         {
           "$ref": "#/$defs/MeshLoadResult"
+        },
+        {
+          "$ref": "#/$defs/CadReadResult"
+        },
+        {
+          "$ref": "#/$defs/ShapeLoadResult"
         },
         {
           "$ref": "#/$defs/MeshFaceGroupsResult"

@@ -12,7 +12,8 @@ The Windows installer of HalfCube: one file, `HalfCube-Setup-<version>-<channel>
   `%APPDATA%\HalfCube`: the program's settings (`settings.sqlite`), the autosave folder `recovery` and the setup's
   `setup-choices.json`, so a new installation finds the settings again. The uninstall page has a box "Also remove
   settings" (unticked by default). Ticked, and only after Velopack's removal succeeded, `setup/SettingsCleanup.cs` deletes
-  the known settings files there (`settings.sqlite` with `-wal`/`-shm`, `settings.damaged-*`, `setup-choices.json`) and
+  the known settings files there (`settings.sqlite` with `-wal`/`-shm`, `settings.damaged-*`, `setup-choices.json`,
+  `print-slicer.json`) and the plain files of the print cache folder `print-cache` (then the folder when it is empty), and
   nothing else: no folder tree, no link is followed, and `recovery` stays while it holds an autosave entry (unsaved
   work). A file that cannot be deleted is named on the done page; the uninstall still counts as done. Uninstalling from
   Windows' "Apps" list runs Velopack's `Update.exe --uninstall` directly (registry `UninstallString`), not this window,

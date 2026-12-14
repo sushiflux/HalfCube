@@ -3030,6 +3030,59 @@ export const DOCUMENT_SCHEMA = {
         }
       }
     },
+    "CadImportFeature": {
+      "description": "The base step: solid bodies read from an exchange file (STEP, IGES) once, kept as they were read without any history of how they were made. The shapes are kept in the project file as one shape file in the kernel's binary format (shapes/<checksum>.brep), so the document opens without the original file; the step only names it. Each top-level part of that shape is one body, in the order of bodies. The bodies' names and colours were taken from the file when it was read (cad.read) and live in the components list (Body.name, Body.appearance, Body.faceAppearances) like those of every body. Faces are named <step>:face:<n>, edges <step>:edge:<n> and vertices <step>:vertex:<n>, numbered from 1 in the kernel's order of the body's shape, which the shape file keeps. Nothing is recognised as a feature and nothing is repaired: a body with faults is built as it is, with the remark import_invalid.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "name",
+        "component",
+        "checksum",
+        "source",
+        "bodies"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "cadImport"
+        },
+        "name": {
+          "type": "string"
+        },
+        "component": {
+          "type": "string"
+        },
+        "checksum": {
+          "description": "SHA-256 of the shape file, 64 lowercase hex characters (cadReadResult.checksum).",
+          "type": "string"
+        },
+        "source": {
+          "description": "The format the shapes were read from; for display only, the engine reads the shape file.",
+          "type": "string",
+          "enum": [
+            "step",
+            "iges"
+          ]
+        },
+        "bodies": {
+          "description": "Ids of the bodies the step creates, one per top-level part of the shape file, in that order; as many as the file has parts (otherwise the step fails with kernel_failed), at least one, at most maxImportBodies.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suppressed": {
+          "description": "The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.",
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
     "ChamferSet": {
       "description": "Edges chamfered the same way. The kernel always takes the whole chain of smooth edges of a given edge (one edge of a slot gives all four, and the chain goes on over a rounded corner), so there is no option to stop it; a chain has one set of values, and the chain takes the values of the first of its edges that this set names.",
       "type": "object",
@@ -4333,11 +4386,12 @@ export const DOCUMENT_SCHEMA = {
           "type": "string",
           "enum": [
             "stl",
-            "obj"
+            "obj",
+            "3mf"
           ]
         },
         "unit": {
-          "description": "What one unit of the file's coordinates means; mesh files carry no unit of their own.",
+          "description": "What one unit of the file's coordinates means; STL and OBJ files carry no unit of their own. A 3MF file names its unit, and the engine has converted its coordinates to mm already (meshLoadResult.unitFromFile): mm, unless the user means it otherwise.",
           "type": "string",
           "enum": [
             "mm",
@@ -4346,6 +4400,11 @@ export const DOCUMENT_SCHEMA = {
             "in",
             "ft"
           ]
+        },
+        "part": {
+          "description": "3mf only: the number of the part of the file the body is made of (meshLoadResult.parts, counted from 0), so each object of a 3MF build becomes a body of its own. A number the file has no part for fails the step with kernel_failed. Absent: every triangle of the file in one body (for stl and obj always).",
+          "type": "integer",
+          "minimum": 0
         },
         "placement": {
           "$ref": "#/$defs/MeshPlacement"
@@ -6318,6 +6377,9 @@ export const DOCUMENT_SCHEMA = {
         },
         {
           "$ref": "#/$defs/SketchFeature"
+        },
+        {
+          "$ref": "#/$defs/CadImportFeature"
         },
         {
           "$ref": "#/$defs/ChamferFeature"

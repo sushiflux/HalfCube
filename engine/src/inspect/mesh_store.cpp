@@ -1,4 +1,5 @@
 // mesh.load: reads a mesh file and keeps it for the steps that name its checksum.
+#include "exchange/import_names.hpp"
 #include "file/checksum.hpp"
 #include "inspect/commands.hpp"
 #include "mesh/mesh_builder.hpp"
@@ -24,10 +25,12 @@ protocol::MeshLoadResult loadMesh(const protocol::MeshLoadCommand& command, std:
     protocol::MeshLoadResult out;
     out.checksum = checksum;
     out.format = command.format;
-    out.triangleCount = static_cast<std::int64_t>(read->triangles.size());
-    out.vertexCount = static_cast<std::int64_t>(read->points.size());
-    mesh::Point lo = read->points.front(), hi = lo;
-    for (const mesh::Point& p : read->points)
+    // A file with parts (3MF) is described by the parts together.
+    const std::shared_ptr<const mesh::TriangleMesh> whole = mesh::wholeOf(read);
+    out.triangleCount = static_cast<std::int64_t>(whole->triangles.size());
+    out.vertexCount = static_cast<std::int64_t>(whole->points.size());
+    mesh::Point lo = whole->points.front(), hi = lo;
+    for (const mesh::Point& p : whole->points)
         for (std::size_t i = 0; i < 3; ++i) {
             lo[i] = std::min(lo[i], p[i]);
             hi[i] = std::max(hi[i], p[i]);
@@ -38,7 +41,20 @@ protocol::MeshLoadResult loadMesh(const protocol::MeshLoadCommand& command, std:
     out.bbox.max.x = hi[0];
     out.bbox.max.y = hi[1];
     out.bbox.max.z = hi[2];
-    out.closed = read->closed;
+    out.closed = whole->closed;
+    if (!read->parts.empty()) {
+        std::vector<protocol::MeshPart> parts;
+        for (const mesh::MeshPart& part : read->parts) {
+            protocol::MeshPart p;
+            p.name = part.name;
+            if (part.color) p.color = exchange::colorText(*part.color);
+            p.triangleCount = static_cast<std::int64_t>(part.mesh->triangles.size());
+            p.closed = part.mesh->closed;
+            parts.push_back(std::move(p));
+        }
+        out.parts = std::move(parts);
+    }
+    if (!read->sourceUnit.empty()) out.unitFromFile = read->sourceUnit;
     out.timeMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     return out;
 }

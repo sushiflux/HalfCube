@@ -70,10 +70,11 @@ export function parseText(what: string, value: unknown, maxLength: number): stri
 function parseLabels(value: unknown): DialogLabels | undefined {
   if (value === undefined) return undefined;
   if (!isPlainObject(value)) throw new TypeError("labels: an object is expected.");
-  refuseUnknownKeys("labels", value, ["title", "filterName"]);
+  refuseUnknownKeys("labels", value, ["title", "filterName", "importFilterName"]);
   const labels: DialogLabels = {};
   if (value.title !== undefined) labels.title = parseText("labels.title", value.title, MAX_TEXT);
   if (value.filterName !== undefined) labels.filterName = parseText("labels.filterName", value.filterName, MAX_TEXT);
+  if (value.importFilterName !== undefined) labels.importFilterName = parseText("labels.importFilterName", value.importFilterName, MAX_TEXT);
   return labels;
 }
 
@@ -87,13 +88,15 @@ function parseSuggestedName(value: unknown): string {
 export function parseOpenRequest(raw: unknown): OpenRequest {
   if (raw === undefined || raw === null) return {};
   if (!isPlainObject(raw)) throw new TypeError("open: an object is expected.");
-  refuseUnknownKeys("open", raw, ["token", "force", "labels"]);
+  refuseUnknownKeys("open", raw, ["token", "force", "labels", "importOnly"]);
   const request: OpenRequest = {};
   if (raw.token !== undefined) request.token = parseToken("open.token", raw.token);
   if (raw.force !== undefined) request.force = parseFlag("open.force", raw.force);
   const labels = parseLabels(raw.labels);
   if (labels) request.labels = labels;
   if (request.force === true && request.token === undefined) throw new TypeError("open.force: needs the token of a \"locked\" answer.");
+  if (raw.importOnly !== undefined) request.importOnly = parseFlag("open.importOnly", raw.importOnly);
+  if (request.importOnly === true && request.token !== undefined) throw new TypeError("open.importOnly: not together with a token.");
   return request;
 }
 

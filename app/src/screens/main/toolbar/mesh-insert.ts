@@ -1,4 +1,4 @@
-// The tool "Netz einfügen" of the group "Einfügen". It is left out until inserting a mesh file is offered (steps/meshImport/ready.ts); the group is not
+// The tool "Netz einfügen" of the group "Einfügen". It is left out (steps/meshImport/ready.ts): the import dialog takes its place; the group is not
 // shown while it holds no tool.
 import { MESH_IMPORT_READY } from "../../../steps/meshImport/ready.ts";
 import { defineToolbarTools, type ToolbarTool } from "../toolbar-types.ts";

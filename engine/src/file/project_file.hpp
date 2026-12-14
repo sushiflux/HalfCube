@@ -7,6 +7,7 @@
 //   thumbnails/preview.png   stored (PNG is already compressed); only when the program sent a thumbnail
 //   meshes/<checksum>.bin    the mesh files the meshImport steps of the history name, unchanged, each once, named by the SHA-256 of
 //                            its bytes; deflated
+//   shapes/<checksum>.brep   the shape files the cadImport steps name (exchange/cad_import.hpp), the same way
 //
 // cache/ (computed geometry) stays empty in this version: its format is not decided yet, and the history alone
 // always suffices (with the mesh files it names). Packing is deterministic: the same input always gives the same bytes.
@@ -27,13 +28,15 @@ inline constexpr const char* kManifestEntry = "manifest.json";
 inline constexpr const char* kHistoryEntry = "history.json";
 inline constexpr const char* kThumbnailEntry = "thumbnails/preview.png";
 
-// The entry of a mesh file.
+// The entry of a mesh file, and of a shape file.
 std::string meshEntry(const std::string& checksum);
+std::string shapeEntry(const std::string& checksum);
 
-// A mesh file to be packed. The bytes must stay alive as long as packProject runs.
+// A mesh file or a shape file to be packed (the history says which it is). The bytes must stay alive as long as packProject runs.
 struct MeshFile {
     std::string checksum;  // SHA-256 of the bytes, 64 lowercase hex characters
     std::span<const std::uint8_t> data;
+    std::string entry{};   // set by packProject
 };
 
 struct PackedProject {
@@ -48,7 +51,7 @@ struct UnpackedProject {
     std::string historyDigest;
     std::vector<std::uint8_t> history;
     std::optional<std::vector<std::uint8_t>> thumbnail;
-    // checksum and bytes of every mesh file the history names, in the order the timeline first names them
+    // checksum and bytes of every mesh file and shape file the history names, in the order the timeline first names them
     std::vector<std::pair<std::string, std::vector<std::uint8_t>>> meshes;
 };
 

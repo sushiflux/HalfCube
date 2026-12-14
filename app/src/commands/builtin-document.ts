@@ -176,4 +176,16 @@ export function defineDocumentCommands(registry: CommandRegistry): void {
     available: needsFiles,
     run: (ctx, p) => files(ctx).saveAs(p),
   });
+
+  registry.define({
+    id: "import.open",
+    title: "commands.import.open",
+    params: object({}),
+    undo: "none",
+    // Choosing the file changes nothing; the dialog that follows is the one place that changes the document, and it only opens when nothing else holds the preview.
+    duringDialog: "run",
+    duringGesture: "run",
+    available: needsFiles,
+    run: (ctx) => files(ctx).importFile(),
+  });
 }

@@ -1,4 +1,5 @@
 #include "features/feature.hpp"
+#include "features/imported_bodies.hpp"
 
 #include <cstdio>
 #include <stdexcept>
@@ -105,6 +106,10 @@ protocol::Problem missingBodyProblem(const StepContext& ctx, const std::string& 
                            what + " " + uses + " " + body + ", which is a mesh body: it is made of triangles and has no faces, edges or solid a step can work on. Choose another body.",
                            {body});
     const std::string& creator = ctx.creatorOf(body);
+    if (importedBodyLocked(ctx.document(), creator))
+        return makeProblem(protocol::problem::kReferenceUnsuitable,
+                           what + " " + uses + " " + body + ", which is a body of the base step " + creator + ": later steps do not work on imported bodies. Choose another body.",
+                           {body, creator});
     return makeProblem(protocol::problem::kUpstreamFailed, what + " " + uses + " " + body + ", which its step " + creator + " did not build.", {creator});
 }
 

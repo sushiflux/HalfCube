@@ -307,9 +307,10 @@ internal static class SetupLayoutCheck
         [
             "settings.sqlite", "settings.sqlite-wal", "settings.sqlite-shm", "settings.sqlite-wal.before-check",
             "settings.damaged-20261211-143005.sqlite", "settings.damaged-20261211-143005.sqlite-wal", "settings.damaged-20261211-143005-2.sqlite-shm",
-            "setup-choices.json", "setup-choices.json.tmp",
+            "setup-choices.json", "setup-choices.json.tmp", "print-slicer.json", "~print-slicer.json.0a1b2c3d.tmp",
         ];
-        string[] unrelated = ["notes.txt", "project.hcube", "Local State", "settings.sqlite.bak", "settings.damaged-x.sqlite", "setup-choices.json.old", "my-settings.sqlite"];
+        string[] unrelated = ["notes.txt", "project.hcube", "Local State", "settings.sqlite.bak", "settings.damaged-x.sqlite", "setup-choices.json.old", "my-settings.sqlite",
+            "print-slicer.json.bak", "~print-slicer.json.tmp", "~print-slicer.json.0a1b2c3.tmp", "my-print-slicer.json", "Halter.3mf"];
         string[] notSettings = [.. unrelated, "recovery-copy.json"];
         foreach (var name in settingsFiles) if (!SettingsCleanup.IsSettingsFile(name)) Fail($"\"{name}\" is not recognised as a settings file");
         foreach (var name in notSettings) if (SettingsCleanup.IsSettingsFile(name)) Fail($"\"{name}\" is taken for a settings file");
@@ -398,6 +399,47 @@ internal static class SetupLayoutCheck
                 else report.AppendLine("Settings removal: junction case 2 skipped (mklink failed)");
             }
             else report.AppendLine("Settings removal: junction cases skipped (mklink failed)");
+
+            // 6. The print cache: every plain file in it goes, also one of another name; the folder goes when it is empty then
+            data = Path.Combine(root, "case6");
+            var printCache = Path.Combine(data, "print-cache");
+            Directory.CreateDirectory(printCache);
+            File.WriteAllText(Path.Combine(data, "notes.txt"), "x");
+            string[] cacheFiles = ["Halter.3mf", "HalfCube.3mf", "~Halter.3mf.0a1b2c3d.tmp", "readme.txt"];
+            foreach (var name in cacheFiles) File.WriteAllText(Path.Combine(printCache, name), "x");
+            File.SetAttributes(Path.Combine(printCache, "Halter.3mf"), FileAttributes.ReadOnly);
+            result = SettingsCleanup.Remove(data);
+            if (!result.Complete || result.RemovedCount != cacheFiles.Length) Fail($"case 6: {result}, [{string.Join(", ", result.NotRemoved)}]");
+            if (Directory.Exists(printCache)) Fail("case 6: the emptied print cache folder is still there");
+            if (!File.Exists(Path.Combine(data, "notes.txt"))) Fail("case 6: a file next to the print cache was deleted");
+
+            // 7. A sub-folder inside the print cache is not the program's: it and what is in it stay and are reported, the folder stays
+            data = Path.Combine(root, "case7");
+            printCache = Path.Combine(data, "print-cache");
+            Directory.CreateDirectory(Path.Combine(printCache, "mine"));
+            File.WriteAllText(Path.Combine(printCache, "mine", "keep.3mf"), "x");
+            File.WriteAllText(Path.Combine(printCache, "Halter.3mf"), "x");
+            result = SettingsCleanup.Remove(data);
+            if (!result.NotRemoved.SequenceEqual(["print-cache\\mine"]) || result.RemovedCount != 1) Fail($"case 7: {result}, [{string.Join(", ", result.NotRemoved)}]");
+            if (!File.Exists(Path.Combine(printCache, "mine", "keep.3mf"))) Fail("case 7: a file in a sub-folder of the print cache was deleted");
+            if (File.Exists(Path.Combine(printCache, "Halter.3mf"))) Fail("case 7: a file of the print cache is still there");
+
+            // 8. A junction in place of the print cache is not followed: what lies behind it stays, and it is reported
+            data = Path.Combine(root, "case8");
+            behind = Path.Combine(root, "case8-behind");
+            Directory.CreateDirectory(data);
+            Directory.CreateDirectory(behind);
+            File.WriteAllText(Path.Combine(behind, "Halter.3mf"), "x");
+            File.WriteAllText(Path.Combine(data, "print-slicer.json"), "{}");
+            if (MakeJunction(Path.Combine(data, "print-cache"), behind))
+            {
+                result = SettingsCleanup.Remove(data);
+                if (!File.Exists(Path.Combine(behind, "Halter.3mf"))) Fail("case 8: a file behind a junction was deleted");
+                if (!result.NotRemoved.SequenceEqual(["print-cache"])) Fail($"case 8: the junction is not reported: [{string.Join(", ", result.NotRemoved)}]");
+                if (File.Exists(Path.Combine(data, "print-slicer.json"))) Fail("case 8: the slicer file next to the junction is still there");
+                if (!Directory.Exists(Path.Combine(data, "print-cache"))) Fail("case 8: the junction itself was deleted");
+            }
+            else report.AppendLine("Settings removal: print cache junction case skipped (mklink failed)");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {

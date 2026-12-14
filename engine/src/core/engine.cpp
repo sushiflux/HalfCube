@@ -3,6 +3,8 @@
 #include "core/errors.hpp"
 #include "core/thread_priority.hpp"
 #include "diagnostics/test_commands.hpp"
+#include "exchange/cad_import.hpp"
+#include "exchange/fault_guard.hpp"
 #include "export/export.hpp"
 #include "file/project_file.hpp"
 #include "generated/branding.hpp"
@@ -369,6 +371,13 @@ bool Engine::runNext(bool wait) {
                   "running; the technical details name the cause.",
                   detail, p.type);
     }
+    if (exchange::kernelFaulted()) {
+        // A reader of the kernel faulted on a file (exchange/fault_guard.hpp); its answer is sent, the memory is no longer trusted.
+        std::fprintf(stderr, "halfcube-engine: a reader of the kernel faulted on the file of command \"%s\" (id %lld); the engine ends so it can be started anew\n",
+                     p.type.c_str(), static_cast<long long>(p.id));
+        std::fflush(stderr);
+        requestStop();
+    }
     {
         std::lock_guard<std::mutex> lk(m_);
         runningId_ = 0;
@@ -527,6 +536,28 @@ void Engine::execute(const Pending& p) {
                                                        std::to_string(protocol::kMaxMeshBytes) + " bytes.")
                 .withLimit(LimitInfo{"meshBytes", static_cast<double>(c.file.byteLength), static_cast<double>(protocol::kMaxMeshBytes)});
         reply(id, inspect::loadMesh(c, payloadPart(p.payload, c.file, p.type, "file"), model_.meshes(), cancelled));
+        return;
+    }
+    if (p.type == cmd::kCadRead) {
+        protocol::CadReadCommand c;
+        protocol::parse(p.msg, c);
+        // The size limit comes before anything of the file is looked at.
+        if (c.file.byteLength > static_cast<std::int64_t>(protocol::kMaxCadFileBytes))
+            throw EngineError(err::kLimitExceeded, "The file is " + std::to_string(c.file.byteLength) + " bytes long; STEP and IGES files may have at most " +
+                                                       std::to_string(protocol::kMaxCadFileBytes) + " bytes.")
+                .withLimit(LimitInfo{"cadBytes", static_cast<double>(c.file.byteLength), static_cast<double>(protocol::kMaxCadFileBytes)});
+        const auto answer = exchange::readCadCommand(payloadPart(p.payload, c.file, p.type, "file"), model_.shapes(), cancelled);
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kShapeLoad) {
+        protocol::ShapeLoadCommand c;
+        protocol::parse(p.msg, c);
+        if (c.file.byteLength > static_cast<std::int64_t>(protocol::kMaxShapeBytes))
+            throw EngineError(err::kLimitExceeded, "The shape file is " + std::to_string(c.file.byteLength) + " bytes long; shape files may have at most " +
+                                                       std::to_string(protocol::kMaxShapeBytes) + " bytes.")
+                .withLimit(LimitInfo{"shapeBytes", static_cast<double>(c.file.byteLength), static_cast<double>(protocol::kMaxShapeBytes)});
+        reply(id, exchange::loadShapeCommand(c, payloadPart(p.payload, c.file, p.type, "file"), model_.shapes(), cancelled));
         return;
     }
     if (p.type == cmd::kDocumentPack) {

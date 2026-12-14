@@ -7,6 +7,7 @@
 import type { Feature } from "../types.ts";
 import { alignRules } from "./align.ts";
 import { boxRules } from "./box.ts";
+import { cadImportRules } from "./cadImport.ts";
 import { chamferRules } from "./chamfer.ts";
 import { coilRules } from "./coil.ts";
 import { combineRules } from "./combine.ts";
@@ -49,6 +50,7 @@ import type { KindRules } from "./types.ts";
 export const KIND_RULES = {
   align: alignRules,
   box: boxRules,
+  cadImport: cadImportRules,
   chamfer: chamferRules,
   coil: coilRules,
   combine: combineRules,

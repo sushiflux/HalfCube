@@ -63,6 +63,12 @@ import { ClipboardNotice } from "../../clipboard/ClipboardNotice.tsx";
 import { useClipboard } from "../../clipboard/use-clipboard.ts";
 import { EngineBusyNotice } from "./EngineBusyNotice.tsx";
 import { ExportHost } from "./ExportDialog.tsx";
+import { existingBodyIds } from "../../export/export-file.ts";
+import { getDesktopBridge } from "../../platform.ts";
+import { PrintButton } from "../../print/PrintButton.tsx";
+import { PrintHost } from "../../print/PrintHost.tsx";
+import { ImportDrop } from "./ImportDrop.tsx";
+import { ImportHost } from "./ImportDialog.tsx";
 import { useDocument, useModelView, useOpenSketch, useProfileCatalogue, useSketchView, useWorkspaceState } from "./hooks.ts";
 import { getMainModel, type DevHooks } from "./main-model.ts";
 import { MaterialHost } from "./MaterialDialog.tsx";
@@ -210,6 +216,8 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
 
   const files = useMemo(() => getFileServices(model, session), [model, session]);
   const fileState = useFileState(files?.flow ?? null);
+  // "Other file…" in the import dialog asks for another file the same way the command does.
+  const pickAnotherImport = useCallback(() => (files ? files.flow.pickImport() : Promise.resolve(null)), [files]);
   const dirty = useSyncExternalStore(model.document.subscribeDirty, () => model.document.isDirty);
   const documentName = fileState.displayName ?? t("main.title.untitled");
 
@@ -1462,6 +1470,12 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         onFinishSketch={() => void finishSketch()}
         finishing={finishing}
         sketchTools={<SketchToolbar session={sketchSession} wiring={toolbarWiring} />}
+        tabRowEnd={
+          <PrintButton
+            unavailable={!getDesktopBridge()?.print ? t("steps.print.unavailableDesktop") : existingBodyIds(doc, modelView).length === 0 ? t("steps.print.unavailableBodies") : undefined}
+            onRefused={(reason) => showStatus({ text: reason, tone: "warning" })}
+          />
+        }
       />
       <PanelDock store={panelLayoutStore} panels={panels} overlay={overlay}>
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
@@ -1651,6 +1665,9 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
         }}
       />
       <ExportHost model={model} />
+      <PrintHost model={model} documentName={documentName} onSettings={() => setSettingsTab("print")} />
+      <ImportHost model={model} flow={files?.flow ?? null} pickAnother={pickAnotherImport} />
+      <ImportDrop flow={files?.flow ?? null} />
       {bodyTransparency.menu}
       {ringMenu}
       <CommandSearch store={searchStore} build={buildSearch} recents={commandRecents} />

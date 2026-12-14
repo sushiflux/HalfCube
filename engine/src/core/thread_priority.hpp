@@ -14,8 +14,9 @@ public:
     LowerPriority& operator=(const LowerPriority&) = delete;
 
 private:
-    int previous_ = 0;
-    bool changed_ = false;
+    // Only read and written on Windows; the other platforms do nothing (Clang's -Wunused-private-field would reject the fields there).
+    [[maybe_unused]] int previous_ = 0;
+    [[maybe_unused]] bool changed_ = false;
 };
 
 } // namespace hc

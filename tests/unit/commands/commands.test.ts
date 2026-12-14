@@ -351,13 +351,15 @@ describe("file commands", () => {
     const service: FileService = {
       newDocument: async () => (calls.push("new"), {}),
       open: async (p) => (calls.push(["open", p]), { opened: true }),
+      importFile: async () => (calls.push("import"), {}),
       save: async () => (calls.push("save"), {}),
       saveAs: async (p) => (calls.push(["saveAs", p]), {}),
     };
     commands.workspace.provideFiles(service);
     expect(okResult(await commands.run("document.open", { token: "t-1" }))).toEqual({ opened: true });
     okResult(await commands.run("document.saveAs", {}));
-    expect(calls).toEqual([["open", { token: "t-1" }], ["saveAs", {}]]);
+    okResult(await commands.run("import.open", {}));
+    expect(calls).toEqual([["open", { token: "t-1" }], ["saveAs", {}], "import"]);
     expect(await commands.run("document.open", { path: "C:/x.hcube" })).toMatchObject({ ok: false, error: { code: "invalid_params" } });
   });
 
@@ -367,6 +369,7 @@ describe("file commands", () => {
     const calls: string[] = [];
     commands.workspace.provideFiles({
       newDocument: async () => (calls.push("new"), {}),
+      importFile: async () => (calls.push("import"), {}),
       open: async () => (calls.push("open"), {}),
       save: async () => (calls.push("save"), {}),
       saveAs: async () => (calls.push("saveAs"), {}),

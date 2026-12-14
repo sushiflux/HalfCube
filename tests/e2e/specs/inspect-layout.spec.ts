@@ -37,7 +37,7 @@ for (const lang of ["de", "en"] as const) {
     // Without a mesh there are no face groups: the entry says why and does nothing.
     const groups = page.getByTestId("analysis-new-meshFaceGroups");
     await expect(groups).toHaveAttribute("aria-disabled", "true");
-    await expect(groups).toHaveAttribute("data-tip", lang === "de" ? /Netz einfügen/ : /Insert mesh/);
+    await expect(groups).toHaveAttribute("data-tip", lang === "de" ? /Importiere zuerst/ : /Import an STL or OBJ file first/);
     await groups.dispatchEvent("click");
     expect(await entries(page)).toEqual([]);
     await page.keyboard.press("Escape");

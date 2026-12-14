@@ -1,5 +1,7 @@
-// The mesh files of the open document. A meshImport step only names its file by a checksum; the bytes themselves live here, because the engine forgets
-// them when it ends and the document is saved together with them.
+// The mesh files of the open document, and the shape files of its base steps. A meshImport step only names its file by a checksum, a cadImport step its
+// shape file the same way; the bytes themselves live here, because the engine forgets them when it ends and the document is saved together with them.
+// A shape file goes to the engine with shape.load instead of mesh.load and is missing there with shape_missing instead of mesh_missing; apart from that
+// both kinds of file are kept, sent and sent again the same way (format "brep" stands for a shape file below).
 //
 // - The engine is given a file once (mesh.load), right before the first model.sync that names it. It drops meshes no step shows when they grow too
 //   many (engine/src/mesh/mesh_data.hpp) and everything when it ends; the step then fails with mesh_missing and the file is sent again.
@@ -7,12 +9,17 @@
 //   KEEP_FOR_UNDO_BYTES, the most recent ones first; an older one is dropped, and going back to its step shows the step without its mesh (the file can
 //   be chosen again in its dialog). So replacing large files for hours does not fill the memory.
 import { isCommandError } from "../engine/errors.ts";
-import { MAX_PROJECT_FILE_BYTES, type MeshLoadResult, type StepStatus } from "../engine/generated/protocol.ts";
+import { MAX_PROJECT_FILE_BYTES, type CadReadResult, type MeshLoadResult, type StepStatus } from "../engine/generated/protocol.ts";
 import type { DocumentStore } from "../document/store.ts";
 import type { HalfCubeDocument, MeshImportFeature } from "../document/types.ts";
 import type { EngineLink } from "./engine-link.ts";
 
 export type MeshFormat = MeshImportFeature["format"];
+/** A file the document names: a mesh file in its format, or the shape file of a base step ("brep"). */
+export type KeptFormat = MeshFormat | "brep";
+
+/** Time limit of one cad.read: a large STEP file takes the kernel a while to translate. */
+export const CAD_READ_TIMEOUT_MS = 600_000;
 
 /** What the engine said about a mesh file when it read it. Lengths are in the units of the file. */
 export type MeshFacts = Pick<MeshLoadResult, "checksum" | "format" | "triangleCount" | "vertexCount" | "bbox" | "closed">;
@@ -37,14 +44,16 @@ export interface ModelMeshesOptions {
 
 const keyOf = (checksum: string, format: string): string => `${checksum} ${format}`;
 
-/** The mesh files a document names: each step's file, every file and format once, in the order of the timeline. */
-export function meshesNamedBy(doc: Pick<HalfCubeDocument, "timeline">): { checksum: string; format: MeshFormat }[] {
+/** The files a document names: each mesh step's file and each base step's shape file, every file and format once, in the order of the timeline. */
+export function meshesNamedBy(doc: Pick<HalfCubeDocument, "timeline">): { checksum: string; format: KeptFormat }[] {
   const seen = new Set<string>();
-  const out: { checksum: string; format: MeshFormat }[] = [];
+  const out: { checksum: string; format: KeptFormat }[] = [];
   for (const f of doc.timeline) {
-    if (f.type !== "meshImport" || seen.has(keyOf(f.checksum, f.format))) continue;
-    seen.add(keyOf(f.checksum, f.format));
-    out.push({ checksum: f.checksum, format: f.format });
+    if (f.type !== "meshImport" && f.type !== "cadImport") continue;
+    const format: KeptFormat = f.type === "meshImport" ? f.format : "brep";
+    if (seen.has(keyOf(f.checksum, format))) continue;
+    seen.add(keyOf(f.checksum, format));
+    out.push({ checksum: f.checksum, format });
   }
   return out;
 }
@@ -95,6 +104,34 @@ export class ModelMeshes {
     return facts;
   }
 
+  /** Like `read`, for a 3MF file opened as a document: the whole answer, with the objects of the file (parts) and the unit it named. */
+  async readParts(bytes: Uint8Array): Promise<MeshLoadResult> {
+    const { message } = await this.request("3mf", bytes).reply;
+    this.files.set(message.checksum, bytes);
+    this.learn(message);
+    this.sent.add(keyOf(message.checksum, message.format));
+    return message;
+  }
+
+  /**
+   * Gives a STEP or IGES file to the engine (cad.read), which translates it into bodies and answers them with the shape file. The shape file is kept from
+   * then on (the engine has it already); the original file is not. Rejects with the engine's error (cad_unreadable with the reason, limit_exceeded, the
+   * engine not running).
+   */
+  async readCad(bytes: Uint8Array): Promise<{ facts: CadReadResult; shapeFile: Uint8Array }> {
+    const payload = new Uint8Array(bytes);
+    const { message, payload: answer } = await this.link.request(
+      { type: "cad.read", file: { offset: 0, byteLength: payload.byteLength } },
+      { payload: payload.buffer, timeoutMs: CAD_READ_TIMEOUT_MS },
+    ).reply;
+    const { offset, byteLength } = message.file;
+    if (answer === null || offset + byteLength > answer.byteLength) throw new Error("cad.read: the answer has no shape file.");
+    const shapeFile = new Uint8Array(answer.slice(offset, offset + byteLength));
+    this.files.set(message.checksum, shapeFile);
+    this.sent.add(keyOf(message.checksum, "brep"));
+    return { facts: message, shapeFile };
+  }
+
   /** Takes over a file of an opened project; the engine gets it with the first model.sync that needs it. Call it before the document is loaded. */
   add(checksum: string, bytes: Uint8Array): void {
     this.files.set(checksum, bytes);
@@ -128,10 +165,11 @@ export class ModelMeshes {
     return [...new Set(meshesNamedBy(doc).map((m) => m.checksum))].filter((c) => !this.files.has(c));
   }
 
-  /** The size of all mesh files the document names, without those of the step `except`. */
+  /** The size of all files the document names, without those of the step `except`. */
   bytesIn(doc: Pick<HalfCubeDocument, "timeline">, except?: string): Map<string, number> {
     const out = new Map<string, number>();
-    for (const f of doc.timeline) if (f.type === "meshImport" && f.id !== except) out.set(f.checksum, this.files.get(f.checksum)?.byteLength ?? 0);
+    for (const f of doc.timeline)
+      if ((f.type === "meshImport" || f.type === "cadImport") && f.id !== except) out.set(f.checksum, this.files.get(f.checksum)?.byteLength ?? 0);
     return out;
   }
 
@@ -172,6 +210,13 @@ export class ModelMeshes {
       const bytes = this.files.get(checksum);
       if (!bytes || this.sent.has(key)) continue;
       this.sent.add(key);
+      if (format === "brep") {
+        this.requestShape(bytes, checksum).reply.then(
+          () => undefined,
+          (error: unknown) => this.options.log?.(`Formdatei ${checksum.slice(0, 8)} nicht geladen: ${isCommandError(error) ? `${error.code}: ` : ""}${error instanceof Error ? error.message : String(error)}`),
+        );
+        continue;
+      }
       this.request(format, bytes, checksum).reply.then(
         ({ message }) => void this.learn(message),
         // The step fails with mesh_missing and says what to do; the engine's reason goes to the log.
@@ -186,15 +231,15 @@ export class ModelMeshes {
    * to a state that went out before the first one was looked at.
    */
   needsAgain(doc: Pick<HalfCubeDocument, "timeline">, steps: readonly StepStatus[]): boolean {
-    const missing = new Set(steps.filter((s) => s.problem?.code === "mesh_missing").map((s) => s.featureId));
+    const missing = new Set(steps.filter((s) => s.problem?.code === "mesh_missing" || s.problem?.code === "shape_missing").map((s) => s.featureId));
     if (missing.size === 0) {
       this.sentAgain.clear();
       return false;
     }
     let again = false;
     for (const f of doc.timeline) {
-      if (f.type !== "meshImport" || !missing.has(f.id) || !this.files.has(f.checksum)) continue;
-      const key = keyOf(f.checksum, f.format);
+      if ((f.type !== "meshImport" && f.type !== "cadImport") || !missing.has(f.id) || !this.files.has(f.checksum)) continue;
+      const key = keyOf(f.checksum, f.type === "cadImport" ? "brep" : f.format);
       if (this.sent.has(key)) {
         if (this.sentAgain.has(key)) continue;
         this.sentAgain.add(key);
@@ -210,6 +255,14 @@ export class ModelMeshes {
     const payload = new Uint8Array(bytes);
     return this.link.request(
       { type: "mesh.load", format, file: { offset: 0, byteLength: payload.byteLength }, ...(checksum !== undefined ? { checksum } : {}) },
+      { payload: payload.buffer, timeoutMs: MESH_LOAD_TIMEOUT_MS },
+    );
+  }
+
+  private requestShape(bytes: Uint8Array, checksum: string) {
+    const payload = new Uint8Array(bytes);
+    return this.link.request(
+      { type: "shape.load", checksum, file: { offset: 0, byteLength: payload.byteLength } },
       { payload: payload.buffer, timeoutMs: MESH_LOAD_TIMEOUT_MS },
     );
   }

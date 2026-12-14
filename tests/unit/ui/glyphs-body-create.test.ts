@@ -116,7 +116,7 @@ describe("body and datum symbols: the sets", () => {
   });
 });
 
-describe("body and datum symbols: the colour ends at the line (E125)", () => {
+describe("body and datum symbols: the colour ends at the line", () => {
   it("paints in the order tints, coloured lines, neutral lines, points, so no colour lies on a black line", () => {
     // The sketch point of the construction point is the one exception: its accent dot is the point itself and sits on the neutral cross.
     const outOfOrder = NAMES.filter((name) => {
@@ -153,7 +153,7 @@ describe("body and datum symbols: the colour ends at the line (E125)", () => {
   });
 });
 
-describe("body and datum symbols: the three symbols of the last round (E128)", () => {
+describe("body and datum symbols: the three symbols added last", () => {
   const layerRuns = (name: string): number[] => nodesOf(name).map(layerOf);
   const strokesOf = (name: string, colour: string): GlyphNode[] => nodesOf(name).filter((n) => !isDot(n) && n.s?.stroke === colour);
   const width = (n: GlyphNode): number => Number(n.a?.strokeWidth);
@@ -306,7 +306,7 @@ describe("body and datum symbols: the wiring", () => {
     }
   });
 
-  it("names a symbol for every method of the construction tools, one each for the ways of package 4n and its own for every extended way, with the construction point at a corner reusing the sketch point", () => {
+  it("names a symbol for every method of the construction tools, one each for the older ways and its own for every extended way, with the construction point at a corner reusing the sketch point", () => {
     const methods = [...PLANE_METHODS, ...AXIS_METHODS, ...POINT_METHODS];
     expect(Object.keys(DATUM_GLYPH).sort()).toEqual([...methods].sort());
     const base = [...BASE_PLANE_METHODS, ...BASE_AXIS_METHODS, ...BASE_POINT_METHODS];

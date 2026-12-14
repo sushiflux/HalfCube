@@ -1,5 +1,5 @@
 // The switches of the active tool (the switch "copy" of move, "chain" of offset): a small card under the hint line (the column of SketchMode.tsx),
-// one shared Checkbox per switch (E59: switches in compact palettes are checkboxes). It lies over the view like the hint line and the text dialog,
+// one shared Checkbox per switch (switches in compact palettes are checkboxes). It lies over the view like the hint line and the text dialog,
 // so nothing else moves when a tool with switches comes or goes; the palette on the right has no room left below it. Nothing is shown for a tool
 // without switches. The hint line of such a tool names the switch ("Ganze Kette"), so the two stand together.
 import { useT } from "../../i18n/runtime.ts";

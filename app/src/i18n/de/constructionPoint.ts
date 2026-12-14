@@ -20,7 +20,7 @@ const constructionPoint = {
   failedEditTitle: "Punkt nicht geändert",
   warnedTitle: "Punkt mit Hinweis gebaut",
   engineText: "Die Engine hat nicht geantwortet. Deine Eingaben bleiben erhalten, die Vorschau kommt nach dem Neustart von selbst.",
-  // ---- Block 6: the points in the centre, through two curves, through three planes, at a curve and a plane and along a path
+  // ---- the points in the centre, through two curves, through three planes, at a curve and a plane and along a path
   toolAt: "Punkt in der Mitte",
   toolAtTip: "Ein Konstruktionspunkt im Mittelpunkt eines Kreises, einer Kugel oder eines Torus, oder an einem gewählten Punkt",
   toolTwoCurves: "Punkt durch zwei Kurven",

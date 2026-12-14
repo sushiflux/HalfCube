@@ -1,4 +1,4 @@
-// Symbols of isolating and of selection sets in the browser tree (roadmap 3.7, E152): "isolate" is the focus frame around a dot (Tabler "focus", drawn the same
+// Symbols of isolating and of selection sets in the browser tree: "isolate" is the focus frame around a dot (Tabler "focus", drawn the same
 // way as the frame of "fit"), "selectionSet" is a short list of boxes with one dashed line (own drawing, in the 24 px grid like the rest).
 import type { GlyphSet } from "../glyph-data.ts";
 

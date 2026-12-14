@@ -39,7 +39,7 @@ function put(form: WallForm, key: WallField, mm: number, ctx: FormContext, expre
   form.written[key] = { text, mm, ...(expression !== undefined ? { expression } : {}) };
 }
 
-/** The form of a new step: the thickness 10 mm (E106), the depth unlimited with 10 mm ready for when it is switched on. */
+/** The form of a new step: the thickness 10 mm, the depth unlimited with 10 mm ready for when it is switched on. */
 export function defaultForm(ctx: FormContext): WallForm {
   const form: WallForm = { texts: { thickness: "", depth: "" }, written: {}, depthOn: false };
   put(form, "thickness", FEATURE_START_LENGTH_MM, ctx);

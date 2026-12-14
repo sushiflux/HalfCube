@@ -36,7 +36,7 @@ const sweep: StepTexts<"sweep"> = {
   pickHint: "Choose the areas to move along the path, and the path",
   pickHintKey: "Esc",
   otherSketch: "This area belongs to another sketch. A sweep moves areas of one sketch.",
-  pathNotUsable: "That is not a piece of a path. Choose a curve of a sketch or an edge of a body.",
+  pathNotUsable: "That is not a piece of a path. Choose a curve of a sketch, an edge of a body or a 3D curve.",
   pathAfterClosed: "A closed path is chosen already. Nothing joins a circle; take it out first.",
   pathClosedWithOthers: "A closed path (circle, ellipse) stands on its own and cannot be joined to other pieces.",
   invalidNoProfile: "Choose the areas to move along the path first.",

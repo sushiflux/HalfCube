@@ -10,7 +10,7 @@ export const DRAFT_GLYPH: GlyphName = "fnDraft";
 export const DRAFT_RANK = 40;
 
 /**
- * The angle (deg) a new step starts with: a draft that a mould part usually has. A draft angle is no length, so the 10 mm of E106 does not apply; like
+ * The angle (deg) a new step starts with: a draft that a mould part usually has. A draft angle is no length, so the 10 mm start length of the other functions does not apply; like
  * every start value it is selected when the dialog opens, so typing replaces it.
  */
 export const DEFAULT_DRAFT_ANGLE = 3;

@@ -1,4 +1,4 @@
-// The rectangle around the sketch elements that are copied, and its centre: the anchor of a pasted copy (E121). Read from the sketch as the editor shows
+// The rectangle around the sketch elements that are copied, and its centre: the anchor of a pasted copy. Read from the sketch as the editor shows
 // it; which elements a selection stands for is the same question the copy tool asks (chooseElements), so the anchor and the copy never disagree.
 //
 // Exact for points, lines, circles, arcs and (full) ellipses. A curve that has no simple extent (elliptical arcs, splines, conics) counts with the points it is made

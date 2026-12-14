@@ -39,7 +39,7 @@ export type FileErrorCode =
   | "HC-FILE-003"
   /** The file is a HalfCube project but damaged (engine: damaged_project_file, also a history that does not pass the document check). */
   | "HC-FILE-004"
-  /** The file was written by a newer HalfCube (engine: newer_format); there is no read-only mode (E84). */
+  /** The file was written by a newer HalfCube (engine: newer_format); there is no read-only mode. */
   | "HC-FILE-005"
   /** The container is built in a way HalfCube refuses (engine: refused_structure) or exceeds a size limit (engine: limit_exceeded). */
   | "HC-FILE-006"
@@ -91,14 +91,14 @@ export interface FileError {
 }
 
 /**
- * State of the lock file next to the project (E85):
+ * State of the lock file next to the project:
  * "held" = we created it or took it over; "unavailable" = it could not be created (read-only share, no right to write
  * there). A missing lock never blocks opening or saving; the page may tell the user that other people are not warned.
  */
 export type LockState = "held" | "unavailable";
 
 /**
- * Who holds a lock of someone else. The lock files of this version name nobody (E85, desktop/src/files/lock-owner.ts):
+ * Who holds a lock of someone else. The lock files of this version name nobody (desktop/src/files/lock-owner.ts):
  * "self" = this user on this computer, in another HalfCube program; "other" = another user or another computer.
  * "named" = a lock file of an older version, which carries the user and computer name; "unknown" = the lock file
  * cannot be read. `user` and `host` are only set for "named".

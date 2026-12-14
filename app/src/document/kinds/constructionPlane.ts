@@ -1,6 +1,6 @@
 // The rules of the step kind "constructionPlane": a plane later steps can use (a sketch's plane, a mirror plane, an angle's plane). No body;
 // its plane is what the engine reports in StepStatus.datum. Builds offset, angle and midplane planes, and threePoints; the definitions of
-// Block 6 (tangent, tangentAngle, normalToCurve, twoLines, alongPath) are checked like the engine checks them, which does not build them yet.
+// the further ones (tangent, tangentAngle, normalToCurve, twoLines, alongPath) are checked like the engine checks them, which does not build them yet.
 import type { ConstructionPlaneFeature } from "../types.ts";
 import { angleUnitProblems, lengthUnitProblems } from "./parts.ts";
 import { faceRef, geomRef, geomRefs } from "./refs.ts";

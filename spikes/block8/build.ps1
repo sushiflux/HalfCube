@@ -1,4 +1,4 @@
-# Builds and runs the Block 8 mass spike into ./_build (ignored). Reads only the engine's OCCT install; writes nothing outside
+# Builds and runs the mass spike into ./_build (ignored). Reads only the engine's OCCT install; writes nothing outside
 # this folder. Builds with two jobs so a parallel engine build keeps the machine.
 param([switch]$NoRun)
 $ErrorActionPreference = 'Stop'

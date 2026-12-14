@@ -1,4 +1,4 @@
-// The cosmetic thread in the 3D view (decision E123, drawing standard): a hole's thread is an open three-quarter circle at the
+// The cosmetic thread in the 3D view (drawing standard): a hole's thread is an open three-quarter circle at the
 // major diameter; a bolt's is two lines at the core diameter along the thread and a ring at its end. Also the theme data behind it.
 import { describe, expect, it } from "vitest";
 import { cameraBasis, type ViewState } from "../../../app/src/viewport/camera.ts";

@@ -1,4 +1,4 @@
-// The marking that shows where a pasted copy was put (Ctrl+V, decision E130, mockup variant 3 "Sofort gesetzt, Zielfläche markiert"): the target
+// The marking that shows where a pasted copy was put (Ctrl+V): the target
 // surface under the pointer tinted in the size of the copy's base, a dashed plane parallel to the ground when the copy went into free space, and a small
 // cross at the anchor. This file decides WHAT is drawn and WHERE (pure, no three.js); three-paste-target.ts draws it.
 //

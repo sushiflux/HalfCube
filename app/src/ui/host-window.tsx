@@ -1,5 +1,5 @@
-// The window a piece of the UI is drawn in. Almost everything lives in the main window, but a panel in its own window (roadmap 1.3,
-// stage 2) is drawn from the same page into another window (a React portal into a window the page opened). Menus and popovers that open
+// The window a piece of the UI is drawn in. Almost everything lives in the main window, but a panel in its own window
+// is drawn from the same page into another window (a React portal into a window the page opened). Menus and popovers that open
 // from such a panel must open in that window, measure against it and listen to its events; they ask for it here. Outside a panel window
 // this is the page's own window.
 //

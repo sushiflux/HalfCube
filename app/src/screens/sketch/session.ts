@@ -15,7 +15,7 @@ import { createTool, hoverHit, isConstraintTool, sketchToolOfKey, snapsToFractio
 import type { BodyPicker } from "./project/body-pick.ts";
 import { deleteSelection, removeProjectedSelection } from "./project/remove.ts";
 import { unlinkSelection } from "./project/unlink.ts";
-import type { DimensionEdit, EditAction, FieldNote, Ghost, Notice, PendingDimension, Pointer, PromptId, Tool, ToolContext, ToolId, ToolOptionId } from "./tool.ts";
+import type { DimensionEdit, EditAction, FieldNote, Ghost, Notice, PendingDimension, Pointer, PromptId, Tool, ToolContext, ToolId, ToolLimit, ToolOptionId } from "./tool.ts";
 import { startsTyping, type FieldFailure, type FieldKind } from "./typed-fields.ts";
 
 /** A refused edit, handed to whoever shows the message. */
@@ -118,6 +118,8 @@ export interface SessionState {
   cursor: CursorState | null;
   /** The switches of the active tool and how they stand (the checkboxes of the options card under the hint line); empty for a tool without any. */
   toolOptions: readonly { id: ToolOptionId; checked: boolean }[];
+  /** How far the active tool's number can go for what is chosen: the card with the slider and "max." under the hint line; null for a tool without. */
+  limit: ToolLimit | null;
   /**
    * The constraints and dimensions that already fix what the last edit added (it was kept, the sketch still solves): the note under the palette names
    * them. Empty until the next click, key, tool change or edit.
@@ -296,6 +298,7 @@ export class SketchSession {
       dragBlocked: this.blocked,
       cursor: this.cursorState(),
       toolOptions: (tool.options?.() ?? []).map((o) => ({ id: o.id, checked: o.checked })),
+      limit: tool.inProgress() ? (tool.limit?.() ?? null) : null,
       explained: this.explained,
     };
   }
@@ -519,6 +522,12 @@ export class SketchSession {
   /** A switch of the active tool was clicked in the options card under the hint line (the tool's own rules decide what it changes). */
   setToolOption(id: ToolOptionId, on: boolean): void {
     this.tool.options?.().find((o) => o.id === id)?.set(on);
+    this.publish();
+  }
+
+  /** The pointer is on (or left) the name of the place that sets the limit of the tool's number: the tool lights that place up in the view. */
+  hoverLimit(on: boolean): void {
+    this.tool.hoverLimit?.(on);
     this.publish();
   }
 
@@ -916,7 +925,7 @@ export class SketchSession {
 
   /**
    * Keys that reach the session from the page. Returns true when the key was used. Which key starts which tool is the key map's (keys/: L, R, C, D, A, P, B, T, O, M, F
-   * and J in both presets (Konzept E147), any chord the user gave a tool); `code` is the key's place, which names letters of layouts
+   * and J in both presets, any chord the user gave a tool); `code` is the key's place, which names letters of layouts
    * that type no Latin letter (keys/chord.ts).
    */
   key(event: { key: string; code?: string; ctrl: boolean; alt: boolean; meta: boolean; shift: boolean }): boolean {

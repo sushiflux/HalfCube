@@ -1,5 +1,5 @@
 // Simulation of colour vision deficiency (CVD) and the colour difference after it, in plain Node (no browser), for the check of the theme
-// "Farbsicher" (intern/recherche/farbsicher-simulation.md).
+// "Farbsicher".
 //
 // Simulation: the matrices of Machado, Oliveira and Fernandes, "A Physiologically-based Model for Simulation of Color Vision Deficiency",
 // IEEE Transactions on Visualization and Computer Graphics 15(6), 2009, pp. 1291-1298, severity 1.0 (full dichromacy), from Table 1 of

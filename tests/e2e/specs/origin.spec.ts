@@ -1,4 +1,4 @@
-// The origin in the 3D view and the eyes of the browser node "Ursprung" (roadmap 1.2 "Ursprung neu", decision E95), in the real program:
+// The origin in the 3D view and the eyes of the browser node "Ursprung", in the real program:
 // the three planes form an open corner in the positive octant, the axes are solid out to the plane edge and dashed behind it (the negative
 // half only dashed and paler), the planes are always drawn while the origin is shown, a click on a plane starts a sketch there, the tooltips
 // name the plane or axis under the pointer, and the eye of the node and of each plane and axis hides it (one undo step, saved in the

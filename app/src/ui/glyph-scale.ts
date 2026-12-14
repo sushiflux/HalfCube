@@ -1,6 +1,6 @@
 // One stroke and point scale for every sketch tool symbol (glyphs/sketch-create.ts, glyphs/sketch-modify.ts and the three base tools in
 // glyph-data.ts), so the whole family keeps the same weight. Values are units of the 24 px grid; the toolbar draws a symbol at 22 px, so
-// one unit is about 0.92 px. Decision E117 (2026-12-02): everything thinner.
+// one unit is about 0.92 px. Decision 2026-12-02: everything thinner.
 //
 // The roles, never to be mixed:
 //   made   what the tool creates or changes, in the function accent var(--c-fn)
@@ -50,7 +50,7 @@ export const fdot = (cx: number, cy: number, r: number = SKETCH_DOT.result): Gly
   s: { fill: FN, stroke: "none" },
 });
 
-// ---- Constraint symbols (E116): two-tone, but the accent is the constraint accent --c-constraint-accent, not the function accent ----
+// ---- Constraint symbols: two-tone, but the accent is the constraint accent --c-constraint-accent, not the function accent ----
 // Only the part that identifies the constraint takes it; the rest stays neutral (given / help). Same widths as the created line (made) and
 // the same point size as a tool's result, so the scale above holds for every symbol.
 export const CA = "var(--c-constraint-accent,currentColor)";

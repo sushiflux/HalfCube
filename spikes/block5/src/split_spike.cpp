@@ -1,4 +1,4 @@
-// Spike 5i: split body, split face, silhouette split, all with BRepAlgoAPI_Splitter.
+// Split spike: split body, split face, silhouette split, all with BRepAlgoAPI_Splitter.
 //   Split body: the body as argument, a tool surface (an extended plane, a body face, an extruded sketch curve) as tool; several solids
 //   come out and need a fixed order that survives a change before the step.
 //   Split face: only the chosen faces are split, the solid stays one: the tools are edges that lie on those faces (the section of the face
@@ -192,7 +192,7 @@ std::vector<TopoDS_Shape> contapEdges(const TopoDS_Face& f, const gp_Dir& d, std
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike 5i split body, split face, silhouette split (OCCT BRepAlgoAPI_Splitter)\n\n");
+    std::printf("Split spike: split body, split face, silhouette split (OCCT BRepAlgoAPI_Splitter)\n\n");
     const TopoDS_Shape B = box(0, 0, 0, 60, 40, 10);
     const gp_Dir X(1, 0, 0);
     splitBody("SB1 box 60x40x10 split by the plane x=25 (extended)", B, {bigPlane(gp_Pln(gp_Pnt(25, 0, 0), X))}, X);

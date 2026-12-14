@@ -1,4 +1,4 @@
-// The selection sets of the document (E152): what the module makes, renames, replaces and deletes, one undo step each, no step when nothing changes, the
+// The selection sets of the document: what the module makes, renames, replaces and deletes, one undo step each, no step when nothing changes, the
 // rules of the names and members, the validation of a file, and that a document without sets carries no field.
 import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";

@@ -1,4 +1,4 @@
-// German texts of the settings page "Darstellung → Linien" (Konzept 2.6.1, E140) and of the two sub-tabs of "Darstellung"; put into main.* of the
+// German texts of the settings page "Darstellung → Linien" and of the two sub-tabs of "Darstellung"; put into main.* of the
 // catalogue (core.ts). English has to match this shape exactly (en/main/lines.ts is typed against it).
 const texts = {
   lines: {
@@ -49,6 +49,7 @@ const texts = {
       axisZ: "Ursprungsachse Z",
       plane: "Ursprungsebenen",
       datum: "Ebenen, Achsen, Punkte",
+      curve3d: "3D-Kurve",
       selection: "Auswahl-Hervorhebung",
       hover: "Überfahr-Hervorhebung",
       error: "Fehler",
@@ -77,6 +78,7 @@ const texts = {
       axisZ: "Achse Linie Ursprung",
       plane: "Ebene Linie Ursprung",
       datum: "Konstruktion Konstruktionsgeometrie Linie",
+      curve3d: "Kurve Raumkurve Pfad Linie",
       selection: "Auswahl Linie Hervorhebung",
       hover: "Hervorhebung Linie Zeiger",
       error: "Fehler Linie",

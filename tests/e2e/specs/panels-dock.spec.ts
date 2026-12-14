@@ -1,4 +1,4 @@
-// The movable panels (roadmap 1.3, Konzept E66, mockup "Bereiche" variant 4 "Mischung"): the browser tree and the sketch palette are pulled
+// The movable panels: the browser tree and the sketch palette are pulled
 // out by their header and float; dragged near an edge or over a group, the compass and the ghost rectangle with its size show where they land
 // (at each edge, above, below and as a tab); the keyboard way through "Andocken an …"; the divider of a side column; the arrangement survives
 // a restart of the program; "Anordnung zurücksetzen" in the settings dialog; and the contrast of the preview in light and dark, in two themes.

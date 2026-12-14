@@ -1,4 +1,4 @@
-// The commands of the selection sets and of isolating (roadmap 3.7, Konzept 4.5 and E152). selectionSet.create, .rename, .replace and .delete change the
+// The commands of the selection sets and of isolating. selectionSet.create, .rename, .replace and .delete change the
 // document: one call is one undo step (a call that changes nothing makes none). selectionSet.select and view.isolate / view.endIsolation change only what
 // the 3D view shows (the selection, what is isolated): no undo step, nothing saved, the eyes of the bodies and sketches stay as they are. The window runs
 // them for the folder "Auswahlsätze" and the isolate buttons of the browser tree; the later AI interface calls the same ones.

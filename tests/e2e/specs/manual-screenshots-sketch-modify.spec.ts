@@ -41,20 +41,30 @@ async function zoomTo(page: Page, uv: [number, number], target: number): Promise
 
 /**
  * A picture of `width` x `height` CSS pixels centred on a page point, moved so that it holds neither the palette at the right nor the hint at the top of
- * the view (the figure shows the drawing); cut to the page.
+ * the view (the figure shows the drawing), nor the card of the largest radius under it; cut to the page.
  */
 async function viewCrop(page: Page, cdp: CDPSession, centre: Point, width: number, height: number): Promise<Buffer> {
   const palette = await page.getByTestId("sketch-palette").boundingBox();
   const prompt = await page.getByTestId("sketch-prompt").boundingBox();
   const options = (await page.getByTestId("sketch-tool-options").count()) ? await page.getByTestId("sketch-tool-options").boundingBox() : null;
+  const limit = (await page.getByTestId("sketch-limit-card").count()) ? await page.getByTestId("sketch-limit-card").boundingBox() : null;
   let x = centre.x - width / 2;
   if (palette && x + width > palette.x - 8) x = palette.x - 8 - width;
   x = Math.max(0, x);
+  // The card of the largest radius sits at the top left under the hint line: when the picture would show a piece of it, it starts at the card and
+  // holds all of it (as wide as the palette at the right allows).
+  let w = width;
   let y = centre.y - height / 2;
+  if (limit && x < limit.x + limit.width + 8 && y < limit.y + limit.height) {
+    const right = x + width;
+    x = Math.max(0, limit.x - 8);
+    w = right - x;
+    y = limit.y - 3;
+  }
   const clearOf = Math.max(prompt ? prompt.y + prompt.height : 0, options ? options.y + options.height : 0);
-  if (clearOf > 0 && y < clearOf + 8) y = clearOf + 8;
+  if (!(limit && w !== width) && clearOf > 0 && y < clearOf + 8) y = clearOf + 8;
   y = Math.min(Math.max(0, y), VIEWPORT.height - height);
-  return capture(cdp, { x, y, width, height });
+  return capture(cdp, { x, y, width: w, height });
 }
 
 /** The hint line with the card of the switches under it (when the tool has one), as one picture; the frame marks it. */

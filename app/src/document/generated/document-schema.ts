@@ -866,6 +866,211 @@ export const DOCUMENT_SCHEMA = {
         }
       }
     },
+    "Curve3dSurfaceRef": {
+      "description": "What an intersection curve cuts: a plane (an origin plane, a construction plane, a plane of a coordinate system), a face of a body (looked up by its persistent name like every face) or a whole body.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/OriginPlaneRef"
+        },
+        {
+          "$ref": "#/$defs/ConstructionGeomRef"
+        },
+        {
+          "$ref": "#/$defs/CoordinateSystemGeomRef"
+        },
+        {
+          "$ref": "#/$defs/BodyFaceGeomRef"
+        },
+        {
+          "$ref": "#/$defs/WholeBodyRef"
+        }
+      ]
+    },
+    "Curve3dIntersectionDefinition": {
+      "description": "The curve where two surfaces meet (BRepAlgoAPI_Section). A plane counts as the whole plane; a face as the face; a body as all its faces. Its pieces are ordered into chains where they meet end to end; an open chain runs from the end that comes first by x, then y, then z. Two surfaces that do not meet fail with curve3d_empty (reason surfaces_miss).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "first",
+        "second"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "intersection"
+        },
+        "first": {
+          "$ref": "#/$defs/Curve3dSurfaceRef"
+        },
+        "second": {
+          "$ref": "#/$defs/Curve3dSurfaceRef"
+        }
+      }
+    },
+    "Curve3dProjectionDefinition": {
+      "description": "Sketch curves laid onto faces of bodies by a straight projection with the kernel's projector: along the normal of each curve's sketch (direction sketch, BRepProj_Projection along that direction, both ways) or perpendicular to the faces (direction normal, BRepOffsetAPI_NormalProjection). Never through a mapping of a 2D grid onto the faces. Every curve keeps its own direction. Curves that miss every face fail with curve3d_empty (reason projection_misses).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "curves",
+        "faces",
+        "direction"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "projection"
+        },
+        "curves": {
+          "description": "Curves of earlier sketches (SketchCurveGeomRef only); not empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GeomRef"
+          }
+        },
+        "faces": {
+          "description": "Faces of bodies (BodyFaceGeomRef only); not empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GeomRef"
+          }
+        },
+        "direction": {
+          "description": "sketch: along the normal of the curve's sketch (the default of the dialog); normal: perpendicular to the faces.",
+          "type": "string",
+          "enum": [
+            "sketch",
+            "normal"
+          ]
+        }
+      }
+    },
+    "Curve3dEdgesDefinition": {
+      "description": "One curve made of a chain of edges of bodies and curves of sketches, in the order the user chose them one by one (the rules of a sweep path: each joined to the next at an end, no branch, no curve twice). Nothing is added to the chain or chosen for the user.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "edges"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "edges"
+        },
+        "edges": {
+          "description": "GeomRef as a curve (BodyEdgeGeomRef or SketchCurveGeomRef), in order; not empty.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GeomRef"
+          }
+        }
+      }
+    },
+    "Curve3dPointsDefinition": {
+      "description": "A smooth curve through points in the order given (GeomAPI_Interpolate: a B-spline through every point, C2 when open). Two points in one place (within 1e-6 mm) fail with reference_unsuitable (reason curve3d_points_coincide, values first and second: their numbers from 1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "points"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "points"
+        },
+        "points": {
+          "description": "GeomRef as a point (a corner, a construction point, a sketch point, the origin, the centre of a round edge ...); at least 2, in order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GeomRef"
+          }
+        },
+        "closed": {
+          "description": "The curve runs from the last point back to the first, smoothly (periodic); at least 3 points then. Absent: false.",
+          "type": "boolean"
+        }
+      }
+    },
+    "Curve3dDefinition": {
+      "description": "How a 3D curve is made.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Curve3dIntersectionDefinition"
+        },
+        {
+          "$ref": "#/$defs/Curve3dProjectionDefinition"
+        },
+        {
+          "$ref": "#/$defs/Curve3dEdgesDefinition"
+        },
+        {
+          "$ref": "#/$defs/Curve3dPointsDefinition"
+        }
+      ]
+    },
+    "Curve3dFeature": {
+      "description": "A 3D curve: no body and no constraints of its own; a fixed curve in space that stays linked to what it is made of and is worked out again at every rebuild. Later steps take it whole as a path or rail (Curve3dGeomRef); it is never part of a profile. What it is is StepStatus.curve. Its pieces carry names (Curve3dPiece.name) that follow what they are made of, so the names a sweep along it gives its faces stay when something before changes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "name",
+        "component",
+        "visible",
+        "definition"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "const": "curve3d"
+        },
+        "name": {
+          "type": "string"
+        },
+        "component": {
+          "type": "string"
+        },
+        "visible": {
+          "description": "The eye in the browser tree.",
+          "type": "boolean"
+        },
+        "definition": {
+          "$ref": "#/$defs/Curve3dDefinition"
+        },
+        "suppressed": {
+          "description": "The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.",
+          "type": "boolean",
+          "const": true
+        }
+      }
+    },
+    "Curve3dGeomRef": {
+      "description": "A whole earlier 3D curve step as a curve (a path, a rail, a centre line): its pieces in its order and direction. Where one curve is needed (a curve of a construction point) only a curve of one piece serves (reference_unsuitable with reason curve3d_pieces otherwise); in a chain a curve of separate parts fails with reference_unsuitable (reason curve3d_separate). Never a plane, an axis or a point. A curve step that failed fails the step with upstream_failed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "step"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "curve3d"
+        },
+        "step": {
+          "description": "Id of an earlier curve3d step.",
+          "type": "string"
+        }
+      }
+    },
     "PathFractionPosition": {
       "description": "A share of the chain's length, measured from its start in its direction: 0 the start, 1 the end, 0.5 halfway along its length (not halfway in the parameters of its curves).",
       "type": "object",
@@ -3689,6 +3894,9 @@ export const DOCUMENT_SCHEMA = {
         },
         {
           "$ref": "#/$defs/CoordinateSystemGeomRef"
+        },
+        {
+          "$ref": "#/$defs/Curve3dGeomRef"
         }
       ]
     },
@@ -6098,6 +6306,9 @@ export const DOCUMENT_SCHEMA = {
         },
         {
           "$ref": "#/$defs/CoordinateSystemFeature"
+        },
+        {
+          "$ref": "#/$defs/Curve3dFeature"
         },
         {
           "$ref": "#/$defs/ConstructionPlaneFeature"

@@ -13,7 +13,7 @@
 // way or asks once more. While held, a later face sketch keeps the plane of the shown answer (an edit of the open sketch would change
 // it only through a rebuild, which comes when the sketch is finished); a face sketch is therefore opened on its frame before the hold.
 //
-// Hanging work (roadmap 1.4): a committed state goes out with a busy context ("open" for the document just loaded, "restored" for a
+// Hanging work: a committed state goes out with a busy context ("open" for the document just loaded, "restored" for a
 // state ModelSync itself brought back after a cancel, else "model"), so the "still computing" notice can offer to cancel it and say
 // what that does. When the user cancels a change, ModelSync takes it back (one undo step, or a redo when the change was an undo of
 // the user's); a cancelled document that was just opened is the file flow's business (onEngineEvent); a state ModelSync brought back

@@ -2582,7 +2582,9 @@ class ThreeViewport implements PaneViewport {
       if (item.stepId !== stepId && !item.stepId.startsWith(`${stepId}:`)) continue;
       if (item.type === "point") b = expandBounds(b, item.point);
       else if (item.type === "axis") b = expandBounds(expandBounds(b, item.from), item.to);
-      else {
+      else if (item.type === "curve") {
+        for (const line of item.polylines) for (const p of line) b = expandBounds(b, p);
+      } else {
         for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
           const f = item.frame;
           b = expandBounds(b, [0, 1, 2].map((k) => f.origin[k]! + f.xAxis[k]! * su * item.halfWidth + f.yAxis[k]! * sv * item.halfHeight) as unknown as Vec3);
@@ -3661,7 +3663,7 @@ class ThreeViewport implements PaneViewport {
   /** The right button: no menu of the browser; the host is told what lies under the pointer and where. */
   private onContextMenu(e: MouseEvent): void {
     e.preventDefault();
-    // The right button during a drag of an arrow or a ring cancels the drag (E101); it opens no menu.
+    // The right button during a drag of an arrow or a ring cancels the drag; it opens no menu.
     if (this.moveDrag) {
       this.cancelMoveDrag(true);
       return;

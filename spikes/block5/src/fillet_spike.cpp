@@ -1,4 +1,4 @@
-// Spike 5b/5c: fillets and chamfers of body edges with BRepFilletAPI_MakeFillet / MakeChamfer. Every case is judged with the
+// Fillet spike: fillets and chamfers of body edges with BRepFilletAPI_MakeFillet / MakeChamfer. Every case is judged with the
 // engine's own result check and against an exact expected volume where one exists (cross-section areas swept along straight edges,
 // Pappus for circular edges, the rounded box as a Minkowski sum). Also: which faces the operation's own history reaches (naming),
 // whether one edge of a tangent chain pulls in the whole chain, corners where three filleted edges meet, two radii (linear) and a
@@ -137,7 +137,7 @@ TopoDS_Shape slotBody(double L, double r, double h) {
 } // namespace
 
 int main() {
-    std::printf("Spike 5b/5c fillet and chamfer (OCCT BRepFilletAPI)\n\n");
+    std::printf("Fillet spike: fillet and chamfer (OCCT BRepFilletAPI)\n\n");
     const TopoDS_Shape B = box(0, 0, 0, 60, 40, 10);  // 24000
     const double V = 24000.0;
 

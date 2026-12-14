@@ -3,7 +3,7 @@
 // bookkeeping of one engine connection. Starting after a crash is the caller's decision (see session.ts), the client
 // only guarantees that every open request ends with an answer or a clear error when the engine goes away.
 //
-// Hanging work (roadmap 1.4): when the engine ends or hangs, the client names the request it was working on (the
+// Hanging work: when the engine ends or hangs, the client names the request it was working on (the
 // "culprit": the request the main process reports as stuck after a cancel, the request whose time limit expired, or the
 // oldest open request of the serial lane) and counts a strike for its content in the hang guard (hang-guard.ts; none when the
 // user had cancelled it, that cause is only noted). Work that stopped the engine twice is refused from then on without being

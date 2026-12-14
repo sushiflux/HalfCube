@@ -2,7 +2,7 @@
 // construction step lies (StepStatus.datum), never how big it is; the size is a matter of the view.
 //
 // - A plane that is made from a face of a body (an offset or angle plane or a mid-plane that refers to a face) sits centred on that face and
-//   is DATUM_MARGIN_MM larger than it on every side (owner decision E123: "mittig auf der Fläche, 8 mm größer"; the mockup draws the margin on
+//   is DATUM_MARGIN_MM larger than it on every side (owner decision: "mittig auf der Fläche, 8 mm größer"; the margin is drawn on
 //   each side). Display only: the engine places the plane's origin as it always did.
 // - Every other plane takes the same rule from the bodies of the model (their bounding boxes), so it covers the part it belongs to; with no
 //   body it has the fixed size the picking always had.

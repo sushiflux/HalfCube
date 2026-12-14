@@ -1,4 +1,4 @@
-// German texts of the list of broken references (roadmap 3.2, Konzept E150): the button in the status bar, the dialog "Defekte Bezüge" and the way back; put into main.* of
+// German texts of the list of broken references: the button in the status bar, the dialog "Defekte Bezüge" and the way back; put into main.* of
 // the catalogue (core.ts). English has to match this shape exactly (en/main/brokenReferences.ts is typed against it).
 const texts = {
   brokenReferences: {

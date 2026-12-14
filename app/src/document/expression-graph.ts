@@ -1,7 +1,7 @@
 // Dependency graph over named values: user parameters, named dimensions (d0, d1 ...) and the fields of feature steps. A value
 // may be a fixed number or an expression (expressions.ts) that uses the names of other values. The graph finds what depends
 // on what, names a cycle, gives the order to calculate in and re-evaluates what a change touches. Pure functions: the
-// inputs are never changed, and the caller writes the results into the document (toolbox plan A3, one undo step).
+// inputs are never changed, and the caller writes the results into the document (one undo step).
 //
 // Nodes: id is the identity ("q3", or a path for a field such as "timeline/e2/distance"); name is optional, because a feature
 // field is only ever read, never referred to. Names are compared like in parameters.ts (nameKey). A reference to a name no

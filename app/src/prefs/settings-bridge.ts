@@ -1,6 +1,6 @@
 // The settings part of the desktop bridge: the Electron main process owns the settings file (SQLite in the user's data folder,
 // desktop/src/settings/), the preload script keeps the values of this page and hands them out synchronously, and writes go back
-// to the main process in the background. The page never names a path. Plan: intern/plaene/einstellungen-sqlite.md.
+// to the main process in the background. The page never names a path.
 import { branding } from "../branding.ts";
 
 /** Synchronous: the stored values, read once when the page loads, so the first frame already has the user's theme and language. */

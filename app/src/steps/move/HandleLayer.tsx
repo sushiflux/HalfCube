@@ -1,6 +1,6 @@
-// The arrows and rings of the move command in the 3D view, as the move step wires them (decision E131): this component is mounted while
+// The arrows and rings of the move command in the 3D view, as the move step wires them: this component is mounted while
 // the move dialog is open and gives the view the handles' data, listens to what the view reports, and puts the texts on top of the view: the tooltip of
-// the part under the pointer, the angle of a turn, and the value on the dimension line (the field of decision E63: calm text while an arrow is dragged, the grey-framed
+// the part under the pointer, the angle of a turn, and the value on the dimension line (the field: calm text while an arrow is dragged, the grey-framed
 // field that can be typed into afterwards, the tinted field with the primary frame while it has the keyboard). The view draws the lines and owns no value
 // (viewport/move-handles.ts); the algebra and the writing into the dialog are in handles.ts.
 //

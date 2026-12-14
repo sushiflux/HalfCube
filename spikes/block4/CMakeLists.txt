@@ -1,4 +1,4 @@
-# Block 4 kernel spikes (bodies: taper, loft rails, emboss, thread helix, rib, projection/HLR): measurements taken before
+# Body kernel spikes (bodies: taper, loft rails, emboss, thread helix, rib, projection/HLR): measurements taken before
 # building the body-creating tools.
 #
 # Nothing here is part of the product. The engine's result check (engine/src/kernel/shape_check.cpp) is compiled read-only

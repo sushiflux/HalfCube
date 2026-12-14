@@ -23,7 +23,7 @@ export function hostOf(model: HalfCubeModel, names: WallHost["names"]): WallHost
   return { store: host.store, sync: host.sync, names };
 }
 
-/** The values of a new step: the thickness 10 mm (E106), on both sides of the sketch plane, growing in it until the body closes the wall in. */
+/** The values of a new step: the thickness 10 mm, on both sides of the sketch plane, growing in it until the body closes the wall in. */
 export function defaultDraft(curves: readonly GeomRef[], body: string | null): WallDraft {
   return { curves, body, thickness: { value: FEATURE_START_LENGTH_MM, unit: "mm" }, side: "symmetric", direction: "inPlane" };
 }

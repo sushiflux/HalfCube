@@ -8,7 +8,7 @@ import { branding } from "../branding.ts";
 /** The public repository (the "Source code on GitHub" link and the source of the project's own entries). */
 export const REPOSITORY_URL = "https://github.com/sushiflux/HalfCube";
 
-/** HalfCube is in early access until the first real release (ROADMAP); the label goes away by turning this off. */
+/** HalfCube is in early access until the first real release; the label goes away by turning this off. */
 export const EARLY_ACCESS = true;
 
 /** Id of the entry that holds the HalfCube licence text; "Lizenztext anzeigen" opens it. */

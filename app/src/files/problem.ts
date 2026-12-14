@@ -168,6 +168,7 @@ const LIMIT_KEY: Record<LimitDetail["what"], MessageKey> = {
   meshBytes: "files.limit.meshBytes",
   meshTriangles: "files.limit.meshTriangles",
   interferencePairs: "files.limit.interferencePairs",
+  exportBytes: "files.limit.exportBytes",
 };
 
 /**
@@ -187,6 +188,7 @@ export function limitValue(what: LimitDetail["what"], value: number, language: L
     case "thumbnailBytes":
     case "unpackedBytes":
     case "meshBytes":
+    case "exportBytes":
       return formatBytes(value, language);
     case "thumbnailPixels":
       return `${number} px`;

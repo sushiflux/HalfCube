@@ -443,7 +443,7 @@ export class ConstraintTool extends BaseTool {
     this.picks = [];
   }
 
-  /** Esc and the right mouse button take back the last pick; the tool stays and the other picks stay (E101). */
+  /** Esc and the right mouse button take back the last pick; the tool stays and the other picks stay. */
   cancelStep(): void {
     this.picks = this.picks.slice(0, -1);
   }

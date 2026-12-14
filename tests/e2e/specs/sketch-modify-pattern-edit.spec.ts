@@ -1,5 +1,5 @@
-// editing a pattern after it was made, in the real program (native engine, protocol 9). What the plan (5.2, spec "pattern edit")
-// asks for: the count of a rectangular pattern 3 -> 5 -> 2 (the places that stay keep their copies, each change is ONE undo step); a place that was
+// editing a pattern after it was made, in the real program (native engine, protocol 9). What is checked:
+// the count of a rectangular pattern 3 -> 5 -> 2 (the places that stay keep their copies, each change is ONE undo step); a place that was
 // switched off is switched on again with its marker; the spacing as a formula on a parameter (the copies follow the parameter); the fields of the
 // second direction stand where they stand: the pointer does not move them and a click into one types into it. A wrong count is named at the field
 // before any blur, in German and English, and nothing moves. The right mouse button, Esc and the repeat key work like in every tool.

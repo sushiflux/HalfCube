@@ -330,10 +330,12 @@ describe("the table of which reference serves which field", () => {
     expect(geomRefFits({ kind: "bodyEdge" }, "plane")).toBe(false);
     expect(geomRefFits({ kind: "construction" }, "curve")).toBe(false);
     expect(geomRefFits({ kind: "sketchCurve" }, "curve")).toBe(true);
+    // A 3D curve is a curve and nothing else (a path, a rail), never a plane, an axis or a point.
+    expect(GEOM_KIND_FITS.curve3d).toEqual(["curve"]);
   });
 
   it("has an entry for every kind of reference, each serving at least one field", () => {
-    expect(Object.keys(GEOM_KIND_FITS).sort()).toEqual(["bodyEdge", "bodyFace", "bodyVertex", "construction", "coordinateSystem", "originAxis", "originPlane", "originPoint", "sketchCurve", "sketchPoint"]);
+    expect(Object.keys(GEOM_KIND_FITS).sort()).toEqual(["bodyEdge", "bodyFace", "bodyVertex", "construction", "coordinateSystem", "curve3d", "originAxis", "originPlane", "originPoint", "sketchCurve", "sketchPoint"]);
     for (const wants of Object.values(GEOM_KIND_FITS)) expect(wants.length).toBeGreaterThan(0);
   });
 

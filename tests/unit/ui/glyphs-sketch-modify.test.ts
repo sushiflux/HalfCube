@@ -1,4 +1,4 @@
-// The symbols of the sketch "Ändern" tools (decision E119): all names exist, the sketch symbols are flat (the drawing pointer re-draws them in one
+// The symbols of the sketch "Ändern" tools: all names exist, the sketch symbols are flat (the drawing pointer re-draws them in one
 // colour) and use no fixed colours, only the function accent and the text colour; they use only the stroke and point scale of glyph-scale.ts;
 // dots appear only where the point carries the meaning of the tool; the pieces the owner decided (upright scissors with the dashed trace through
 // them, the angle arc of the distance-and-angle chamfer, the original of the scale dashed, the offset dimension drawn like the offset tool) are drawn so.
@@ -32,7 +32,7 @@ const dotsOf = (name: string): GlyphNode[] => nodesOf(name).filter(isDot);
 const accent = (n: GlyphNode): boolean => n.s?.stroke === FN || n.s?.fill === FN;
 
 describe("sketch-modify symbols", () => {
-  it("has every symbol the plan names and registers it in the product's list", () => {
+  it("has every symbol of the tools and registers it in the product's list", () => {
     const all = [...toolNames, "fnParameters", "conOffset"];
     expect(all.filter((n) => !(n in glyphData))).toEqual([]);
     expect([...toolNames].sort()).toEqual(
@@ -64,7 +64,7 @@ describe("sketch-modify symbols", () => {
     expect(badDot.map(({ name, node }) => `${name} ${node.a?.r}`)).toEqual([]);
   });
 
-  it("draws the parameter symbol as the formula f(x): four filled letter outlines, only the f in the function accent (E120)", () => {
+  it("draws the parameter symbol as the formula f(x): four filled letter outlines, only the f in the function accent", () => {
     const nodes = nodesOf("fnParameters");
     // f ( x ) in typeset order, nothing else: no frame, no box, no background, no body, no dot.
     expect(nodes.map((n) => n.t)).toEqual(["path", "path", "path", "path"]);

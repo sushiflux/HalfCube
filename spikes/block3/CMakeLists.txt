@@ -1,4 +1,4 @@
-# Block 3 sketch spikes (constraints): measurements taken before building the constraint tools.
+# Sketch-constraint spikes: measurements taken before building the constraint tools.
 #
 # Nothing here is part of the product. The engine's sketch sources (engine/src/sketch, core/errors) are compiled read-only as they stand
 # in the working tree, planegcs exactly as the engine builds it (shim first, unchanged sources), OCCT TKernel from the engine's install
@@ -48,7 +48,7 @@ if(MSVC)
   target_compile_options(b3_sketch PRIVATE /utf-8 /EHsc /bigobj /w)
 endif()
 
-# Findings of the roadmap (ellipse with three fixed points, full circle of two arcs, partly redundant, naming the existing constraints of a
+# Findings (ellipse with three fixed points, full circle of two arcs, partly redundant, naming the existing constraints of a
 # redundancy) through the engine's own solve().
 add_executable(findings_spike src/findings_spike.cpp)
 target_link_libraries(findings_spike PRIVATE b3_sketch)

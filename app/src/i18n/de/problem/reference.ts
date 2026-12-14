@@ -30,6 +30,12 @@ const texts = {
   reference_unsuitable_curves_two_sketches: "Die gewählten Skizzenkurven stammen aus verschiedenen Skizzen. Nimm alle Skizzenkurven aus einer Skizze.",
   reference_unsuitable_projected_curve_gone:
     "Eine gewählte projizierte Kurve gibt es in der Skizze nicht mehr, etwa weil sich die Kante geändert hat, von der sie stammt. Wähle die Kurve neu.",
+  reference_unsuitable_curve3d_pieces:
+    "Die gewählte 3D-Kurve besteht aus mehreren Stücken, hier ist aber eine einzelne Kurve nötig. Wähle eine Kurve aus einem Stück.",
+  reference_unsuitable_curve3d_separate:
+    "Die gewählte 3D-Kurve besteht aus getrennten Teilen, ein Pfad ist aber eine zusammenhängende Kette. Wähle eine Kurve aus einem Zug oder ändere ihre Quellen.",
+  reference_unsuitable_curve3d_points_coincide:
+    "Punkt {first} und Punkt {second} liegen an derselben Stelle, also kann die Kurve nicht der Reihe nach durch sie laufen. Nimm einen der beiden heraus.",
 };
 
 declare module "../../types.ts" {

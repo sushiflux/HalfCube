@@ -1,4 +1,4 @@
-// Spike 4f: emboss and engrave a planar profile on a curved face by projection (no wrapping), with plain B-rep booleans:
+// Emboss spike: emboss and engrave a planar profile on a curved face by projection (no wrapping), with plain B-rep booleans:
 //   slab = the target face thickened by the depth (BRepOffset_MakeOffset, thickening), outwards for emboss, inwards for
 //          engrave;
 //   tool = slab ∩ prism of the profile along the projection direction;
@@ -116,7 +116,7 @@ double ringStrip(double r, double d, double w) {
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike 4f: emboss / engrave by projection with booleans (slab of the face ∩ prism of the profile)\n");
+    std::printf("Emboss spike: emboss / engrave by projection with booleans (slab of the face ∩ prism of the profile)\n");
     // Cylinder r20, h60, axis Z; profile in the plane y = 30, projected along -Y onto the front half.
     const TopoDS_Shape cyl = BRepPrimAPI_MakeCylinder(20, 60).Shape();
     const TopoDS_Face side = faceOfType(cyl, GeomAbs_Cylinder);

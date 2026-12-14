@@ -1,12 +1,12 @@
-// The user's own line styles (settings dialog, "Darstellung → Linien", Konzept 2.6.1, E140) as they are stored in the settings file, and the strict
+// The user's own line styles (settings dialog, "Darstellung → Linien") as they are stored in the settings file, and the strict
 // check of a stored value. Kept free of imports: the settings key list (prefs/setting-keys.ts) uses the check, and the preload bundle and the Electron
 // main process include that list, so the main process refuses every value the page could not read back.
 //
 // One key per colour theme and mode ("lines.praezision.light"). Its value holds only what the user changed: per line type a colour, a weight, a dash
-// style and an opacity, each only where that line type takes it (sketch lines never take a dash style, E60). A line type without a change is not in
+// style and an opacity, each only where that line type takes it (sketch lines never take a dash style). A line type without a change is not in
 // the value, and a theme and mode without any change has no key at all.
 
-/** The line types of the settings page, in the order of the page: 15 of the 3D view, 10 of the sketch. Each id is the theme's colour token of the same name. */
+/** The line types of the settings page, in the order of the page: 16 of the 3D view, 10 of the sketch. Each id is the theme's colour token of the same name. */
 export const LINE_STYLE_IDS = [
   "bodyEdge",
   "silhouette",
@@ -20,6 +20,7 @@ export const LINE_STYLE_IDS = [
   "axisZ",
   "plane",
   "datum",
+  "curve3d",
   "selection",
   "hover",
   "error",
@@ -68,6 +69,8 @@ export const LINE_CAPABILITIES: Readonly<Record<LineStyleId, LineCapabilities>> 
   axisZ: { group: "grid", weight: true, opacity: null, dashes: [] },
   plane: { group: "grid", weight: true, opacity: "plane", dashes: [] },
   datum: { group: "datum", weight: true, opacity: "datumFill", dashes: [] },
+  // The 3D curves: solid, a halo in the view colour keeps them apart from what they lie on.
+  curve3d: { group: "datum", weight: true, opacity: null, dashes: [] },
   selection: { group: "highlight", weight: true, opacity: "selection", dashes: [] },
   hover: { group: "highlight", weight: true, opacity: "hover", dashes: [] },
   error: { group: "highlight", weight: true, opacity: null, dashes: [] },

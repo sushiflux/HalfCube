@@ -1,5 +1,5 @@
 // The names of the two constraint kinds and of the six constraint tools that come with them, in both languages: the timeline and the
-// messages say "Krümmung: Bogen, Spline" and "Polygon: Polygon 1", the toolbar names the tools, and the plan's wording for the UI is
+// messages say "Krümmung: Bogen, Spline" and "Polygon: Polygon 1", the toolbar names the tools, and the wording for the UI is
 // "Abhängigkeiten", never "Bedingungen".
 import { describe, expect, it } from "vitest";
 import { catalogues, lookup, makeState } from "../../../app/src/i18n/core.ts";

@@ -1,6 +1,6 @@
 # Architecture spike: engine service and message contract
 
-Throwaway spike for phase 0. It checks that one C++20 engine on Open CASCADE Technology (OCCT) 8.0.2 can serve the
+Throwaway spike. It checks that one C++20 engine on Open CASCADE Technology (OCCT) 8.0.2 can serve the
 user interface through **one message interface with two connections**: a separate native process on the desktop
 and a WebAssembly module in a Web Worker in the browser, and that both answer the same. One shared React user
 interface shows the result in an Electron window (native engine) and on a browser page (WebAssembly engine).

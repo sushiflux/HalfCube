@@ -327,7 +327,7 @@ test.describe("the graphics tab", () => {
     await expect(page.getByTestId("display-accuracy-fine")).toBeVisible();
 
     // About one screen: what the dialog shows at once (its scrolling area) holds the whole tab, give or take a few lines.
-    // The dialog has one fixed size for every page (E140); the page scrolls in its own area inside the dialog.
+    // The dialog has one fixed size for every page; the page scrolls in its own area inside the dialog.
     const screens = await page.getByTestId("settings-dialog").evaluate((el) => {
       const node = [...el.querySelectorAll<HTMLElement>("[role=tabpanel], [role=tabpanel] *")].find((n) => /(auto|scroll)/.test(getComputedStyle(n).overflowY)) ?? null;
       return node ? { content: node.scrollHeight, shown: node.clientHeight } : null;

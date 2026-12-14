@@ -1,4 +1,4 @@
-// Panel windows (roadmap 1.3, stage 2): the browser tree or the sketch palette in a window of its own outside the main window, also on
+// Panel windows: the browser tree or the sketch palette in a window of its own outside the main window, also on
 // another monitor. The page opens the window itself (window.open("about:blank", "halfcube-panel-<id>-<page>", features)) and draws the panel into
 // it from its own renderer process (a React portal); this module only decides whether such a window may open, where it goes, and tells the
 // page where it is and when the user closed it.

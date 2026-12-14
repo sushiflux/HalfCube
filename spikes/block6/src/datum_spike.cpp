@@ -1,4 +1,4 @@
-// Block 6 datum spike: every construction kind of Block 6 computed with the OCCT classes the plan proposes, checked against a closed
+// Datum spike: every further construction kind computed with the OCCT classes proposed for it, checked against a closed
 // formula (or, on free-form geometry, against the surface's own central differences), timed, and pushed into its edge cases.
 // Output: one line per case. "err" values are absolute (mm or rad) unless marked rel.
 #include "common.hpp"
@@ -40,7 +40,7 @@ using namespace b6;
 
 namespace {
 
-// ------------------------------------------------------------------------------------------------ shared kernels of the plan
+// ------------------------------------------------------------------------------------------------ shared kernels
 
 // A face's foot point and unit normal (out of the material: reversed with the face) at the point of the face nearest to p.
 struct Foot {

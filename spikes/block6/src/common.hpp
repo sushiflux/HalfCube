@@ -1,4 +1,4 @@
-// Shared helpers of the Block 6 spikes: timing (mean over many runs, construction datums are cheap), angles between directions,
+// Shared helpers of the construction spikes: timing (mean over many runs, construction datums are cheap), angles between directions,
 // lookups of faces and edges by kind, and the test shapes (a free-form face, splines, a helix).
 #pragma once
 

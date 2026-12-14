@@ -1,5 +1,5 @@
-// the corner tools: fillet, the three chamfers and the blend curve, in the real program (native engine, protocol 9). What the
-// plan (5.2, spec "corner") asks for: a corner of a rectangle rounded with a typed radius (a tangent arc, one radius dimension, ONE undo step); four
+// the corner tools: fillet, the three chamfers and the blend curve, in the real program (native engine, protocol 9). What is checked:
+// a corner of a rectangle rounded with a typed radius (a tangent arc, one radius dimension, ONE undo step); four
 // corners in one go (one dimension, the arcs equal); a corner that a dimension to the origin holds (the corner point and the dimension stay); a
 // radius that does not fit (the message at the field before any blur, nothing is made, nothing moves); a fillet between a line and a spline; the three
 // chamfers (the dimensions stand at the corner point); a blend curve between two line ends (tangent at both ends, a spline with four poles); an area
@@ -76,6 +76,32 @@ test("fillet: one corner of a rectangle, the radius typed: a tangent arc, one ra
   await expect.poll(() => toolOf(page)).toBe("fillet");
   await page.keyboard.press("Escape");
   await undoRestores(page, before);
+  expect(app.errors).toEqual([]);
+});
+
+test("fillet: the largest radius of the corner is shown under the hint with a slider, taken by a click on max., and a radius above it is refused by the field", async ({ app }) => {
+  const page = await openSketch(app);
+  await rectangle(page);
+  const before = fingerprint(await readSketch(page));
+  await chooseModify(page, "fillet");
+  await clickUV(page, ...TOP_RIGHT);
+  await expect.poll(() => hintId(page)).toBe("filletRadius");
+  // The corner of a rectangle of 60 x 40: the radius ends at the shorter side, 40 mm, computed from the geometry (no engine).
+  const line = page.getByTestId("sketch-limit-line");
+  await expect(line.locator("[data-limit='max']")).toBeVisible({ timeout: 20_000 });
+  const text = (await line.locator("[data-limit='max']").textContent()) ?? "";
+  const max = Number(/max\.\s*([\d.,]+)/.exec(text)?.[1]?.replace(",", ".") ?? Number.NaN);
+  expect(max).toBeGreaterThan(39.9);
+  expect(max).toBeLessThanOrEqual(40);
+  await expect(page.getByTestId("sketch-limit-slider")).toHaveAttribute("aria-valuemax", String(max));
+  // A click on max. writes the value rounded down into the field of the tool; it is a plain typed value, nothing is made yet.
+  await line.locator("[data-limit='max']").click();
+  await expect(valueField(page, "filletRadius")).toHaveValue(String(max));
+  expect((await readSketch(page)).arcs, "nothing is made by the click").toHaveLength(0);
+  await valueField(page, "filletRadius").fill("45");
+  await expect(fieldAlert(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  expect(fingerprint(await readSketch(page)), "the sketch is as it was").toBe(before);
   expect(app.errors).toEqual([]);
 });
 

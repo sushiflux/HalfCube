@@ -32,7 +32,7 @@ const VISIBLE = 12;
 const combos = themeKeys.flatMap((key) => modes.map((mode) => [key, mode] as const));
 
 describe("the blue of 'fully constrained'", () => {
-  it("replacement tones of the designer's round 5 for the five colliding combinations are in the themes (minimal adjustments noted)", () => {
+  it("replacement tones for the five colliding combinations are in the themes (minimal adjustments noted)", () => {
     // Hoher Kontrast light: proposal #0855c9 reached only 4.08:1 against its own 25 % fill (4.5:1 needed there), so #084cbd.
     // Blaupause dark: proposal #5d8cf9 reached 2.99:1 against its own fill (3:1 needed), so #5d8ef9.
     const pinned: [ThemeKey, Mode, string][] = [

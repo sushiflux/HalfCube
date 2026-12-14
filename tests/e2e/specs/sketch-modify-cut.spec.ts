@@ -1,5 +1,5 @@
-// the tools that cut a curve: trim, extend and break, in the real program (native engine, protocol 9). What the plan
-// (5.2, spec "cut") asks for: two crossing lines trimmed (the piece goes, the new end lies on the other line, the sketch stays solved); a circle
+// the tools that cut a curve: trim, extend and break, in the real program (native engine, protocol 9). What is checked:
+// two crossing lines trimmed (the piece goes, the new end lies on the other line, the sketch stays solved); a circle
 // cut by a line (the arc keeps its dimension); an ellipse (an elliptical arc, the area stays closed and has the exact size); a fit point spline
 // (the cut piece lies on the old curve to the micrometre, also after Save and Open); a line extended up to an arc; a circle broken at a line; a
 // pattern of a circle trimmed at its source (every copy follows, a click on a copy is refused in words); a dimension that a formula uses (the

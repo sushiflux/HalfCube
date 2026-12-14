@@ -1,6 +1,6 @@
 // What the viewport draws with: colours, line weights, dash patterns and fill opacities. The renderer owns no colour and
 // no weight of its own; everything comes from a ViewportStyle, which is derived from the active theme and the user's line styles of that theme and
-// mode (K 2.6.1, E140; theme/line-styles.ts is the one source of the line values).
+// mode (theme/line-styles.ts is the one source of the line values).
 import type { LineOverrides } from "../prefs/line-styles-schema.ts";
 import { themeLook } from "../theme/line-styles.ts";
 import { getTheme, lineTypeNames, sharedOpacity, viewportDesign, type LineTypeName, type Mode, type OpacityName, type ThemeKey, type ViewportLighting } from "../theme/themes.ts";
@@ -42,7 +42,7 @@ export interface ViewportStyle {
     liveInvalid: string;
     dimText: string;
     band: { green: string; blue: string; under: string };
-    /** Width of the inner band (CSS px) and its opacity; opacity of the full fill (E56). */
+    /** Width of the inner band (CSS px) and its opacity; opacity of the full fill. */
     bandWidthPx: number;
     bandOpacity: number;
     fillOpacity: number;

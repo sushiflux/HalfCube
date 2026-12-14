@@ -21,7 +21,7 @@ export interface OffsetFacePanelProps {
   command: OffsetFaceCommand;
   state: OffsetFaceState;
   doc: HalfCubeDocument;
-  /** How far the distance can go out (max.) and in (min.) for the chosen faces (roadmap 3.4) and what the field reads to; absent: no limit row. */
+  /** How far the distance can go out (max.) and in (min.) for the chosen faces and what the field reads to; absent: no limit row. */
   limit?: FieldLimit;
 }
 

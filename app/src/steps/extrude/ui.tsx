@@ -13,7 +13,7 @@ import { entityOfGeom } from "../construction-common/use-datum-step.tsx";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import type { LimitFormat } from "../common/max-value-texts.ts";
-import { useFieldLimit } from "../common/use-limit-ui.tsx";
+import { useFieldLimits } from "../common/use-limit-ui.tsx";
 import { readExtras } from "./extrude-extras.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import type { CommittedStep } from "./extrude-command.ts";
@@ -334,7 +334,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
 
   const isActive = useCallback(() => extrude.active, [extrude]);
   const dialog = extrudeState.phase === "dialog";
-  // How far the taper can lean in and out for the chosen area (roadmap 3.4); a face input has no taper.
+  // How far the taper can lean in and out for the chosen area; a face input has no taper.
   const taperFormat: LimitFormat = useMemo(() => ({ kind: "angle", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
   const taperRead = dialog && extrudeState.face === null
     ? readExtras(extrudeState.form.extras ?? { texts: {}, written: {} }, extrudeState.form.extent, false, {
@@ -343,16 +343,29 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
         scope: (key) => documentScope(doc, extrudeState.featureId === null ? undefined : fieldSlotId(extrudeState.featureId, [key])),
       })
     : null;
-  const taper = useFieldLimit({
+  const twoSides = dialog && extrudeState.form.extent === "twoSides";
+  // Each side's taper has its own search along its own value with the other one as it stands; a face input has no taper.
+  const taper = useFieldLimits({
     service: model.maxValues,
     view: modelView,
     featureId: extrudeState.featureId,
-    active: dialog && extrudeState.face === null && extrudeState.profile !== null && extrudeState.form.extent !== "toObject",
-    field: "taper",
-    absentUnit: "deg",
-    down: "always",
+    fields: [
+      {
+        active: dialog && extrudeState.face === null && extrudeState.profile !== null && extrudeState.form.extent !== "toObject",
+        field: "taper",
+        absentUnit: "deg",
+        down: "always",
+        value: taperRead?.ok ? (taperRead.values.taper?.value ?? 0) : null,
+      },
+      {
+        active: dialog && extrudeState.face === null && extrudeState.profile !== null && twoSides,
+        field: "taper2",
+        absentUnit: "deg",
+        down: "always",
+        value: taperRead?.ok ? (taperRead.values.taper2?.value ?? 0) : null,
+      },
+    ],
     format: taperFormat,
-    value: taperRead?.ok ? (taperRead.values.taper?.value ?? 0) : null,
     viewport,
     t,
     testId: "extrude-limit-mark",
@@ -360,7 +373,7 @@ function useExtrudeStep(ctx: StepUiContext): StepCommandUi {
   const overlay = (
     <>
       {extrudeState.phase === "pick" ? <PickProfileHint /> : null}
-      {dialog ? <ExtrudePanel command={extrude} state={extrudeState} profileLabel={profileLabel} regionLabels={regionLabels} faceLabel={faceLabel} doc={doc} {...(extrudeState.face === null ? { limit: taper.limit } : {})} /> : null}
+      {dialog ? <ExtrudePanel command={extrude} state={extrudeState} profileLabel={profileLabel} regionLabels={regionLabels} faceLabel={faceLabel} doc={doc} {...(extrudeState.face === null ? { limit: taper.limits[0]!, limit2: taper.limits[1]! } : {})} /> : null}
       {dialog ? taper.mark : null}
     </>
   );

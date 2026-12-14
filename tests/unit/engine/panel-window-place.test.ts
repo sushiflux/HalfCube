@@ -1,4 +1,4 @@
-// Where a panel window opens (roadmap 1.3, stage 2): on its stored monitor, fitted into its work area; on the fallback monitor when the stored
+// Where a panel window opens: on its stored monitor, fitted into its work area; on the fallback monitor when the stored
 // one is gone; without a stored monitor on the one it overlaps most; in the background modes only on the allowed monitor.
 import { describe, expect, it } from "vitest";
 import type { DisplayInfo } from "../../../desktop/src/display-choice.ts";

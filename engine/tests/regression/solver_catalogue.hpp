@@ -3,7 +3,7 @@
 // recomputes every constraint from the solved coordinates and contains no solver code.
 //
 // The catalogue itself (tests/regression/data/solver-catalogue/) is the project's own data: solver-neutral cases with the constraint
-// vocabulary of spikes/solvertest/CASES.md (chapter 45 of the developer manual describes this suite). It was written for the solver test of phase 0, which ran it against
+// vocabulary of spikes/solvertest/CASES.md (chapter 45 of the developer manual describes this suite). It was written for the earlier solver test, which ran it against
 // planegcs directly; here it runs against the engine's own solver, so what the engine adds (protocol validation, diagnosis
 // at the solved geometry, arc and fix rules, reference dimensions measured after solving) is part of the test.
 #pragma once
@@ -47,7 +47,7 @@ EffectiveState effectiveState(const Json& caseDef, std::size_t stepIndex);
 // What the engine answered at one step, in the vocabulary of the catalogue.
 struct StepResult {
     // Success: solved. Converged: the engine refused a sketch with redundant constraints (status redundant, geometry as sent).
-    // Failed: conflicting or not solvable. The catalogue's three algorithm results of the phase-0 solver are no longer separate.
+    // Failed: conflicting or not solvable. The catalogue's three algorithm results of the earlier solver test are no longer separate.
     std::string status;
     std::string engineStatus;  // as the engine said it
     bool refused = false;      // status redundant: the geometry is the input, not a solution

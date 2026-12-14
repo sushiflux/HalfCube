@@ -1,4 +1,4 @@
-# Builds and runs the Block 4 body spikes into ./_build (ignored). Reads engine/src (the result check only) and the engine's
+# Builds and runs the body spikes into ./_build (ignored). Reads engine/src (the result check only) and the engine's
 # OCCT install; writes nothing outside this folder. -Only <name> runs one spike (taper, loft, emboss, thread, rib, project).
 param([switch]$NoRun, [string]$Only = '')
 $ErrorActionPreference = 'Stop'

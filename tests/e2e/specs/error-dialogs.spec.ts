@@ -1,5 +1,5 @@
-// The failure dialogs of the main window, through the real window and the real clipboard, in German and English (roadmap 1.4, "error dialogs
-// complete and copyable"). A command of the program is made to fail (the answer a refused or crashed engine gives, put in front of the command
+// The failure dialogs of the main window, through the real window and the real clipboard, in German and English:
+// complete and copyable. A command of the program is made to fail (the answer a refused or crashed engine gives, put in front of the command
 // registry of the page), then the user's own action is done with the real controls: the failure dialog must show the headline with the code,
 // the explaining sentence, the technical line of the command, and "Copy" must put headline, code, sentence, technical line, version and time
 // on the clipboard. Nothing may be cut off, and the dialog is the program's own (no window.alert/confirm).

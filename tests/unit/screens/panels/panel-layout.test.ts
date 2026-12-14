@@ -1,6 +1,6 @@
 // The arrangement of the movable panels (app/src/screens/main/panels/): the strict check of a stored arrangement, the operations of the
 // work area (drop at a zone, float, the double-click between floating and the last dock place, widths, tabs), the panels in their own
-// windows (stage 2), what the window shows while the palette has nothing to show, and the store that keeps it in the preferences.
+// windows, what the window shows while the palette has nothing to show, and the store that keeps it in the preferences.
 import { describe, expect, it } from "vitest";
 import { createPreferences } from "../../../../app/src/prefs/preferences.ts";
 import {
@@ -109,7 +109,7 @@ describe("panel arrangement: the stored form", () => {
   });
 });
 
-describe("panel arrangement: version 1 and the windows of stage 2", () => {
+describe("panel arrangement: version 1 and the windows of the panels", () => {
   it("still reads a stored arrangement of version 1 (no windows) and writes version 2", () => {
     const v1 = '{"v":1,"left":[{"tabs":["browser"],"active":"browser"}],"right":[{"tabs":["palette"],"active":"palette"}],"widths":{"left":300,"right":null},"floating":{},"lastDock":{},"lastFloat":{}}';
     const read = parsePanelLayout(v1);

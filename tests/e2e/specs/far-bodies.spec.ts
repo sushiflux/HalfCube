@@ -1,4 +1,4 @@
-// Roadmap 1.4: bodies near the edge of the model space (499 000 mm out, off the float32 grid there by 0.37 mm) built by the real engine. Their
+// Bodies near the edge of the model space (499 000 mm out, off the float32 grid there by 0.37 mm) built by the real engine. Their
 // meshes come as float32 relative to an origin per body; the app turns them back into exact model coordinates, so mesh corners, edge lines,
 // picked points and the numbers of Measure are those of the model, not rounded to the float32 step of 1/32 mm at that distance.
 import type { Page } from "@playwright/test";

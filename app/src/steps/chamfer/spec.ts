@@ -14,7 +14,7 @@ export const CHAMFER_GLYPH: GlyphName = "fnChamfer";
 /** The toolbar rank in the group "Ändern" (after the fillet at 10). */
 export const CHAMFER_RANK = 20;
 
-/** The angle (degrees) a new set of the kind "distanceAngle" starts with: its distance and second distance start at 10 mm (E106), like every length. */
+/** The angle (degrees) a new set of the kind "distanceAngle" starts with: its distance and second distance start at 10 mm, like every length. */
 export const CHAMFER_START_ANGLE_DEG = 45;
 
 /** The shortest distance (mm) and the open range of the angle (degrees) the engine chamfers; the rules live in the document layer (document/kinds/chamfer.ts). */

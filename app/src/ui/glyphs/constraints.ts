@@ -1,4 +1,4 @@
-// Symbols of the sketch constraints that came (own drawings, 24 px grid, two-tone after decision E116, scale after E117 and E119):
+// Symbols of the sketch constraints that came (own drawings, 24 px grid, two-tone, thin scale):
 // only the part that identifies the constraint is drawn in the constraint accent var(--c-constraint-accent), everything else stays neutral,
 // and a point is drawn only where the point itself is the meaning (never as decoration), always thin. Stroke and point sizes live in
 // ../glyph-scale.ts.
@@ -7,7 +7,7 @@
 //   cXxx    the symbol of a constraint tool in the toolbar (cTangent, cMidpoint, cConcentric, cCollinear, cSymmetric, cCurvature, cAuto)
 //   conXxx  the symbol at the geometry and in the timeline (conCurvature, conPolygon; conTangent ... conSymmetric stay in sketch-create.ts)
 // A tool and its constraint use the same drawing, so the five older kinds point at the nodes of sketch-create.ts instead of drawing them twice.
-// The shapes follow mockup round 2, variant A "Akzentstrich"; drawn here without a template (own drawings): cAuto and conPolygon.
+// The shapes carry a thin accent stroke on the identifying part; drawn here without a template (own drawings): cAuto and conPolygon.
 import type { GlyphSet } from "../glyph-data.ts";
 import { acc, given, pc, ring } from "../glyph-scale.ts";
 import sketchCreate from "./sketch-create.ts";

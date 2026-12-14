@@ -1,4 +1,4 @@
-// The anchor of pasted sketch elements (E121): the centre of the rectangle around them. Exact for points, lines, circles, arcs and ellipses.
+// The anchor of pasted sketch elements: the centre of the rectangle around them. Exact for points, lines, circles, arcs and ellipses.
 import { describe, expect, it } from "vitest";
 import { rectCentre, sketchSelectionRect } from "../../../app/src/clipboard/sketch-bounds.ts";
 import type { SketchView } from "../../../app/src/model/index.ts";

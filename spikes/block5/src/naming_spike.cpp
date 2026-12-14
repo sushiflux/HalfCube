@@ -1,4 +1,4 @@
-// Spike A1: do the names and the history of a Block 5 step survive a change before it? The engine's own naming code
+// Naming spike: do the names and the history of a body-change step survive a change before it? The engine's own naming code
 // (naming/carry.cpp, naming/resolve.cpp, compiled unchanged) carries the names; the step resolves its stored edge or face names with
 // NameIndex (a set of edges, so pieces count) and names the parts it generates itself after their source:
 //   <step>:fillet:<edge name>, <step>:corner:<vertex name>, <step>:cut (split), the pieces of a split face <name>#1, #2 by position.
@@ -276,7 +276,7 @@ void run(const char* label, Before before, const std::function<StepResult(const 
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike A1: names and history of Block 5 steps under a change before them (engine naming code, unchanged)\n\n");
+    std::printf("Naming spike: names and history of body-change steps under a change before them (engine naming code, unchanged)\n\n");
     const double r = 3;
     // f3 fillets the top edges along x (front) and along y (right) with r=3. Growing L by 20 lengthens only the front edge.
     const double dFillet = 20 * 40 * 20 - 20 * cornerArea(r);

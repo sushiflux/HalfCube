@@ -1,4 +1,4 @@
-// The selection sets of the document (the folder "Auswahlsätze" of the browser tree, roadmap 3.7, Konzept 4.5 and E152): named lists of things the
+// The selection sets of the document (the folder "Auswahlsätze" of the browser tree): named lists of things the
 // user picked (bodies, components, faces, edges, corners, sketches, mixed) that one click selects again. A set stores references (ids and the persistent
 // names of faces, edges and corners), never copies, and it never changes by itself: a member that is gone stays in the list and the window shows it as
 // missing, until the user replaces or deletes the set.

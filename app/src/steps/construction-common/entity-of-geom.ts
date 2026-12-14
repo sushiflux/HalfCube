@@ -40,5 +40,8 @@ export function entityOfGeom(geom: GeomRef, bodies: readonly BodyView[]): Entity
       return { kind: "construction", stepId: ORIGIN_POINT_STEP_ID };
     case "sketchPoint":
       return { kind: "sketchPoint", sketchId: geom.sketch, pointId: geom.point };
+    // A 3D curve is a construction pick target of the view under its step id (viewport/construction-pick.ts, item type curve).
+    case "curve3d":
+      return { kind: "construction", stepId: geom.step };
   }
 }

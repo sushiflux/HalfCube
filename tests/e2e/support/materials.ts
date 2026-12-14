@@ -1,4 +1,4 @@
-// Scenes and steps of the specs of block 8 (physical material, appearance, bill of materials, export). Every number a test expects follows from the sizes
+// Scenes and steps of the specs of the material features (physical material, appearance, bill of materials, export). Every number a test expects follows from the sizes
 // here: "Block" is 40 x 25 x 10 mm = 10 cm³, "Cube" is 20 x 20 x 20 mm = 8 cm³, so a density in g/cm³ times these is the mass in g.
 import type { Page } from "@playwright/test";
 import type { Body, HalfCubeDocument } from "../../../app/src/document/types.ts";

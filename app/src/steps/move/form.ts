@@ -40,7 +40,7 @@ function put(form: MoveForm, key: MoveField, q: Quantity, ctx: FormContext): voi
 
 const mm = (value: number): Quantity => ({ value, unit: "mm" });
 
-/** The form of a new step: 10 mm along X (E106: the start length of every function, selected so typing replaces it), 0 along Y and Z, a quarter turn. */
+/** The form of a new step: 10 mm along X (the start length of every function, selected so typing replaces it), 0 along Y and Z, a quarter turn. */
 export function defaultForm(ctx: FormContext): MoveForm {
   const form: MoveForm = { texts: { x: "", y: "", z: "", angle: "" }, written: {} };
   put(form, "x", mm(FEATURE_START_LENGTH_MM), ctx);

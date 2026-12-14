@@ -1,7 +1,7 @@
 // The naming rules for the combine step: a step that stands on a face of the combined body keeps it when a value before the
 // combine changes (survives), takes the piece it names or reports reference_ambiguous when an earlier step cut the face in two (pieces), reports
 // reference_lost for a face the combine took away and never takes another (loss), and the combine leaves the keys of the steps before it as they
-// were (byte-identical). The fourth rule of the plan, a chain of edges, does not apply to a combine: it names no edges and has no chain, so nothing
+// were (byte-identical). The fourth naming rule, a chain of edges, does not apply to a combine: it names no edges and has no chain, so nothing
 // of a fillet chain can change here. naming_regression_test.cpp stays as it is.
 #include "features/naming_fixture.hpp"
 

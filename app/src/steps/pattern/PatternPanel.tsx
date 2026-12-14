@@ -1,6 +1,6 @@
 // The dialog of the pattern step: its fields as data for the shared frame (ui/feature-dialog), plus the notice for a failure laid under it.
 // What is copied (bodies or what steps made) and the objects, chosen with clicks in the view; the layout (rows, around an axis, along a path)
-// with the references it needs; the counts and distances; the progression of rows and of the circular layout (decision E122, "start and end
+// with the references it needs; the counts and distances; the progression of rows and of the circular layout ("start and end
 // apart": the size at the start and at the end, in rows the distance at the end, around an axis the radius at the start and at the end); the
 // places left out; and the result ("new body", "join", "cut", "intersect") with the bodies it works on. Every row keeps its room while the user
 // types, so nothing moves when a hint, a problem or a preview appears. The progression is a small table of the frame (section heading "Verlauf",
@@ -190,7 +190,7 @@ export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelP
   const startShown =
     layout === "circular" && state.form.radiusFollows && state.form.texts.radiusStart === "" && state.sourceRadius !== null ? lengthNumberText(state.sourceRadius, doc.settings, comma) : null;
   // The kind of layout and distance decides which rows the table has. Rows spaced from place to place have their first distance in the
-  // table (its start cell, as in the mockup); with a total it is the row "Gesamtlänge" and the table has no distance row.
+  // table (its start cell); with a total it is the row "Gesamtlänge" and the table has no distance row.
   const tableSpacing = layout === "rectangular" && distribution === "spacing";
   const tableHidden = !hasProgression(layout);
   // What the second cell of a count row is: an angle around an axis, otherwise a distance; spread over a total, the total of it.
@@ -288,7 +288,7 @@ export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelP
       onChange: (value) => command.setDistribution(value as PatternDistribution),
       options: DISTRIBUTIONS.map((d) => ({ value: d, label: t(`steps.pattern.${DISTRIBUTION_KEY[d]}`), testId: `pattern-distribution-${d}` })),
     },
-    // The count and its distance share a row (the mockup's "Anzahl" row); rows spaced from place to place have their first distance in the
+    // The count and its distance share a row (the "Anzahl" row); rows spaced from place to place have their first distance in the
     // progression table below, so there the count has its row alone. The second cell of a count row says what it is: the angle around an axis, the
     // distance between two places or the total length (the second row of copies in rows spaced from place to place has its own captions, as its
     // count has no distance row above it).
@@ -306,7 +306,7 @@ export function PatternPanel({ command, state, doc, objectTexts }: PatternPanelP
     // The second row of copies comes with the second direction.
     { type: "columns", id: "count2Columns", label: "", captions: [t("steps.pattern.count1"), pairCaption], hidden: !(rows && tableSpacing), collapse: true },
     { type: "pair", id: "count2Row", label: nameOf("count2"), first: countCell("count2", false), second: { ...quantityCell("spacing2"), tip: nameOf("spacing2") }, hidden: !rows, collapse: true },
-    // The progression (decision E122): a heading, the captions and a row per quantity; not along a path.
+    // The progression: a heading, the captions and a row per quantity; not along a path.
     { type: "heading", id: "progression", label: t(layout === "rectangular" ? "steps.pattern.progressionRows" : "steps.pattern.progression"), hidden: tableHidden, collapse: true },
     { type: "columns", id: "progressionColumns", label: "", captions: [t("steps.pattern.columnStart"), t("steps.pattern.columnEnd")], hidden: tableHidden, collapse: true },
     { type: "pair", id: "progressionSize", label: t("steps.pattern.rowSize"), first: sizeCell("sizeStart"), second: sizeCell("sizeEnd"), hidden: tableHidden, collapse: true },

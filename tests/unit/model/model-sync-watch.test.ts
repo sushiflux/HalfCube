@@ -1,4 +1,4 @@
-// ModelSync and hanging work (roadmap 1.4): the busy context of its requests, a cancel by the user (the change is taken back, the
+// ModelSync and hanging work: the busy context of its requests, a cancel by the user (the change is taken back, the
 // cancelled state is not sent again by itself) and a refusal of the engine client (told once, not sent again on its own).
 import { describe, expect, it } from "vitest";
 import type { CommandInput, Reply, RequestOptions } from "../../../app/src/engine/client.ts";

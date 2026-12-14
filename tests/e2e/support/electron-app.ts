@@ -65,7 +65,7 @@ const pageSizeOf = (width: number, height: number): { width: number; height: num
 export async function resizeWindow(app: ElectronApplication, width: number, height: number): Promise<void> {
   await app.evaluate(
     ({ BrowserWindow }, size) => {
-      // The main window: panel windows (roadmap 1.3, stage 2) have it as their parent.
+      // The main window: panel windows have it as their parent.
       const win = BrowserWindow.getAllWindows().find((w) => w.getParentWindow() === null);
       if (!win) throw new Error("The program has no window.");
       if (size.content) win.setContentSize(size.content.width, size.content.height);

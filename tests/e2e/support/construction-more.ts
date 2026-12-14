@@ -409,10 +409,10 @@ export async function makeSystem(page: Page, scene: Scene): Promise<string> {
  * The camera on the whole scene in the part of the 3D view the open dialog leaves free: the view's canvas without the dialog and without the bars and
  * controls drawn over its edges (a window of any width, the narrowest included).
  */
-export async function frameFree(page: Page): Promise<void> {
+export async function frameFree(page: Page, points: readonly V3[] = SCENE_POINTS): Promise<void> {
   const area = await page.evaluate(() => {
     const canvas = document.querySelector("canvas");
-    const dialog = document.querySelector('[data-testid$="-dialog"][data-testid^="construction"],[data-testid="coordinate-system-dialog"]');
+    const dialog = document.querySelector('[data-testid$="-dialog"][data-testid^="construction"],[data-testid="coordinate-system-dialog"],[data-testid="curve3d-dialog"]');
     if (!canvas) throw new Error("no 3D view");
     const c = canvas.getBoundingClientRect();
     const d = dialog?.getBoundingClientRect();
@@ -425,5 +425,5 @@ export async function frameFree(page: Page): Promise<void> {
     if (area.d.x0 > (area.c.x0 + area.c.x1) / 2) x1 = Math.min(x1, area.d.x0 - margin);
     else x0 = Math.max(x0, area.d.x1 + margin);
   }
-  await frameIn(page, SCENE_POINTS, { x0: x0 + margin, x1: x1 - margin, y0: area.c.y0 + 90, y1: area.c.y1 - 70 });
+  await frameIn(page, points, { x0: x0 + margin, x1: x1 - margin, y0: area.c.y0 + 90, y1: area.c.y1 - 70 });
 }

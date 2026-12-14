@@ -1,5 +1,5 @@
-// the tools that move, copy and scale in the real program (native engine, protocol 9). What the plan (5.2, spec "transform")
-// asks for: a free group moved by a typed 10 mm; a selection copied with a turn (what holds the elements together inside it is copied with them); a
+// the tools that move, copy and scale in the real program (native engine, protocol 9). What is checked:
+// a free group moved by a typed 10 mm; a selection copied with a turn (what holds the elements together inside it is copied with them); a
 // line that a dimension to the origin holds is not moved (the refusal lists the dimension, nothing changes); a rectangle scaled by 2 about the
 // origin (its dimensions double); a dimension with a formula refuses the scaling and is named; a text moved and scaled. The message of a wrong factor
 // stands at the field before any blur, in German and English, and nothing moves, also at the narrowest window width. The right mouse button, Esc and

@@ -352,8 +352,13 @@ test.describe("manual figures: bodies, create", () => {
           await pointerAway(page);
           await settle(page);
           const listBox = await boxOf(list);
-          const button = await boxOf(page.getByTestId("toolgroup-construct-menu"));
-          save("konstruktion-menue", await grab([{ x: listBox.x, y: button.y + 5, width: listBox.width, height: listBox.y + listBox.height - button.y - 5 }], 8));
+          // The picture starts above the button of the group (Offset plane), so it shows what stands in the group itself next to the menu. It reaches
+          // to the right edge of the last group of the row, so no button of the groups beside is cut at the picture's edge.
+          const offsetButton = await boxOf(page.getByTestId("tool-constructionPlane-offset"));
+          const lastButton = await boxOf(page.getByTestId("tool-meshImport"));
+          const top = offsetButton.y - 6;
+          const width = Math.max(listBox.width, lastButton.x + lastButton.width + 8 - listBox.x);
+          save("konstruktion-menue", await grab([{ x: listBox.x, y: top, width, height: listBox.y + listBox.height - top }], 8));
         });
 
         await figures.run("dialog-ebene-versetzt", async () => {
@@ -428,7 +433,7 @@ test.describe("manual figures: bodies, create", () => {
           await settle(page);
           save("skizze-verknuepfung-loesen", await capture(cdp, await sketchArea()));
         });
-        // Chapter 9.30 (Block 6): the crossing field, the coordinate system dialog and the warning card, on the scene of the construction specs.
+        // Chapter 9.30: the crossing field, the coordinate system dialog and the warning card, on the scene of the construction specs.
         const constructionScene = async () => {
           await open();
           await ready();
@@ -460,6 +465,65 @@ test.describe("manual figures: bodies, create", () => {
           await clickThe(page, edgeOf(scene, "top-left"), boxEdge.topLeft());
           await expect(page.getByTestId("coordinate-system-ok")).toBeEnabled({ timeout: 30_000 });
           await dialogShot("dialog-koordinatensystem", "coordinate-system");
+        });
+        // The 3D curve: a box with a cylinder standing half in it; the curve where the cylinder's side meets the box's top.
+        const curveScene = async () => {
+          await open();
+          await ready();
+          const b = await must(page, "box.create", { plane: "xy", width: mm(40), depth: mm(40), height: mm(20), centerX: 0, centerY: 40 });
+          const c = await must(page, "cylinder.create", { plane: "xy", diameter: mm(20), height: mm(30), centerX: 20, centerY: 40 });
+          await expect.poll(async () => (await shown(page)).filter((x) => !x.preview).length).toBe(2);
+          await page.mouse.move(2, 2);
+          await settle(page);
+          return { box: b.body as string, cylinder: c.body as string };
+        };
+        const CURVE_POINTS: V3[] = [
+          [-20, 20, 0],
+          [20, 60, 20],
+          [30, 30, 30],
+        ];
+        const sideOfCylinder: V3[] = [-60, -40, -20, -80].map((a) => [20 + 10 * Math.cos((a * Math.PI) / 180), 40 + 10 * Math.sin((a * Math.PI) / 180), 26] as V3);
+        const topOfBox: V3[] = [
+          [-10, 30, 20],
+          [-12, 50, 20],
+          [0, 25, 20],
+        ];
+        await figures.run("dialog-3d-kurve", async () => {
+          const scene = await curveScene();
+          await menuEntry("construct", "curve3d");
+          await frameFree(page, CURVE_POINTS);
+          await clickThe(page, { kind: "face", body: scene.cylinder }, sideOfCylinder);
+          await clickThe(page, { kind: "face", body: scene.box }, topOfBox);
+          await expect(page.getByTestId("curve3d-ok")).toBeEnabled({ timeout: 30_000 });
+          await dialogShot("dialog-3d-kurve", "curve3d");
+        });
+        await figures.run("ansicht-3d-kurve", async () => {
+          const scene = await curveScene();
+          // The curve is made in the dialog as the user does, then selected in the view: the start dot and the arrow show only then.
+          await menuEntry("construct", "curve3d");
+          await frameFree(page, CURVE_POINTS);
+          await clickThe(page, { kind: "face", body: scene.cylinder }, sideOfCylinder);
+          await clickThe(page, { kind: "face", body: scene.box }, topOfBox);
+          await expect(page.getByTestId("curve3d-ok")).toBeEnabled({ timeout: 30_000 });
+          await page.getByTestId("curve3d-ok").click();
+          await expect(page.getByTestId("curve3d-dialog")).toHaveCount(0);
+          const id = (await snapshot(page)).timeline.at(-1)!.id as string;
+          await clickThe(page, { kind: "construction", step: id }, [-80, -60, -100, -120].map((a) => [20 + 10 * Math.cos((a * Math.PI) / 180), 40 + 10 * Math.sin((a * Math.PI) / 180), 20] as V3));
+          // The camera close on the curve: the top of the box around it and the cylinder it runs along; its far end runs behind the cylinder.
+          const near: V3[] = [
+            [-2, 24, 20],
+            [-2, 56, 20],
+            [30, 40, 30],
+            [30, 40, 18],
+          ];
+          await frameFree(page, near);
+          await restImageDone(page);
+          await pointerAway(page);
+          await settle(page);
+          const corners = await Promise.all(near.map((p) => clientNow(page, p)));
+          const xs = corners.map((p) => p.x);
+          const ys = corners.map((p) => p.y);
+          save("ansicht-3d-kurve", await grab([{ x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }], 40));
         });
         await figures.run("dialog-ebene-warnung", async () => {
           const scene = await constructionScene();

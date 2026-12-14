@@ -16,7 +16,7 @@ const pipe: StepTexts<"pipe"> = {
   pathAmbiguous: "An earlier step cut an edge of the path into pieces. Choose the path again.",
   pathUnsuitable:
     "The chosen path does not work for the pipe. Its pieces must form one chain without gaps or branches, and the path must have a direction everywhere. Choose the path again.",
-  pathNotUsable: "That is not a piece of a path. Choose a curve of a sketch or an edge of a body.",
+  pathNotUsable: "That is not a piece of a path. Choose a curve of a sketch, an edge of a body or a 3D curve.",
   pathAfterClosed: "A closed path is chosen already. Nothing joins a circle; take it out first.",
   pathClosedWithOthers: "A closed path (circle, ellipse) stands on its own and cannot be joined to other pieces.",
   pickHint: "Choose the path the pipe should follow",

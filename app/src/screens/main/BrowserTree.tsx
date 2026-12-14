@@ -64,7 +64,7 @@ const rowGlyph: Record<TreeRowKind, GlyphName> = {
   selectionSet: "selectionSet",
 };
 
-/** The node "Dokumenteinstellungen" above the component: the document units are chosen in its rows "Einheiten" and "Masseneinheit" (E86). */
+/** The node "Dokumenteinstellungen" above the component: the document units are chosen in its rows "Einheiten" and "Masseneinheit". */
 export interface DocumentSettingsNode {
   unit: LengthUnit;
   massUnit: MassUnit;
@@ -110,7 +110,7 @@ export interface BrowserTreeProps {
   analyses?: AnalysesNodeProps | undefined;
   /** The folder "Auswahlsätze" with the selection sets; absent: the tree has none. */
   sets?: SelectionSetsNodeProps | undefined;
-  /** Isolating (E152): the isolate button of the body, sketch and component rows, the bar under the heading and the pale rows; absent: the tree cannot isolate. */
+  /** Isolating: the isolate button of the body, sketch and component rows, the bar under the heading and the pale rows; absent: the tree cannot isolate. */
   isolation?: IsolationNodeProps | undefined;
   /** The properties of the selected analysis entry, shown under the tree; absent or null: none. */
   properties?: AnalysisPropertiesProps | null | undefined;

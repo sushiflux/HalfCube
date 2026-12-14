@@ -1,4 +1,4 @@
-// Construction planes, axes and points in the 3D view (decision E123, mockup variant 1): what each is made of, its colour and
+// Construction planes, axes and points in the 3D view: what each is made of, its colour and
 // weight per state, the sizes that follow the screen, the origin axes as pick targets, and the theme data behind it (own colour, contrast).
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FOV_Y, worldToScreen, type Lens, type ViewState } from "../../../app/src/viewport/camera.ts";

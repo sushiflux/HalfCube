@@ -26,6 +26,7 @@ export const GEOM_KIND_FITS: Readonly<Record<GeomRef["kind"], readonly GeomWant[
   sketchCurve: ["axis", "point", "curve"],
   sketchPoint: ["point"],
   coordinateSystem: ["plane", "axis", "point"],
+  curve3d: ["curve"],
 };
 
 /** What each part of a coordinate system is: its three planes, its three axes and its origin. The twin of the engine's coordinateSystemPartWant. */
@@ -58,6 +59,7 @@ const KIND_WORD: Readonly<Record<GeomRef["kind"], string>> = {
   sketchCurve: "a sketch curve",
   sketchPoint: "a sketch point",
   coordinateSystem: "a part of a coordinate system",
+  curve3d: "a 3D curve",
 };
 
 /**
@@ -94,6 +96,10 @@ export const alignWant = (from: GeomRef): WantOf => (check: StepCheck): GeomWant
       return "axis";
     case "coordinateSystem":
       return COORDINATE_SYSTEM_PART_WANT[from.part];
+    // A 3D curve is a curve and nothing else (GEOM_KIND_FITS), so as an axis it never fits: an align with one is refused with that reason, from or to, as the
+    // engine refuses it (its alignWantOf answers an axis too). It is not "curve": to would then accept any sketch line or edge and the engine could not move onto it.
+    case "curve3d":
+      return "axis";
   }
 };
 
@@ -194,6 +200,9 @@ export function geomRefProblems(ref: GeomRef, want: GeomWant, at: string, step: 
       if (part !== want) out.push(`${where} names the part ${ref.part} of a coordinate system, which is ${WANT_WORD[part]}; this field needs ${WANT_WORD[want]}.`);
       break;
     }
+    case "curve3d":
+      if (check.earlier.get(ref.step)?.type !== "curve3d") out.push(`${where} refers to "${ref.step}", which is no curve3d step earlier in the timeline.`);
+      break;
   }
   return out;
 }
@@ -214,6 +223,7 @@ export function geomRefBodies(ref: GeomRef): string[] {
     case "sketchCurve":
     case "sketchPoint":
     case "coordinateSystem":
+    case "curve3d":
       return [];
   }
 }
@@ -226,6 +236,7 @@ export function geomRefNeeds(ref: GeomRef, creatorOf: (body: string) => string |
   switch (ref.kind) {
     case "construction":
     case "coordinateSystem":
+    case "curve3d":
       return [ref.step];
     case "bodyFace":
       return [creatorOf(ref.face.body), stepOfName(ref.face.face)];

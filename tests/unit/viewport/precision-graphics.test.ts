@@ -1,4 +1,4 @@
-// Roadmap 1.2: precision far from the origin (camera-relative rendering), depth rules against z-fighting, and the graphics options
+// Precision far from the origin (camera-relative rendering), depth rules against z-fighting, and the graphics options
 // (tone curve, ground placement, order of translucent bodies, quality levels). Pure math, no GPU.
 import { describe, expect, it } from "vitest";
 import { anchorOf, boundsOfXyz, float32Step, gpuEyeRelative, gpuTranslation, isZeroAnchor, naiveEyeRelative, rebase, REBASE_LIMIT_MM } from "../../../app/src/viewport/render-origin.ts";

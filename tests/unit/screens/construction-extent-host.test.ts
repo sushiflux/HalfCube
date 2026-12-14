@@ -1,4 +1,4 @@
-// The size of the construction planes and axes the main window hands to the 3D view (decision E123): a plane on a body face
+// The size of the construction planes and axes the main window hands to the 3D view: a plane on a body face
 // centred on it and 8 mm larger on every side, other planes and axes over the bodies, the old fixed size without bodies.
 import { describe, expect, it } from "vitest";
 import type { ConstructionAxisFeature, ConstructionPlaneFeature, HalfCubeDocument } from "../../../app/src/document/types.ts";

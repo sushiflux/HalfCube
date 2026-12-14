@@ -1,5 +1,5 @@
 // Page 2 of the welcome screen, "What this version can do": one card per product area with a short summary, the version line and the
-// link that opens the whole overview. A card opens the dialog "Was kann HalfCube?" on its area (mockup variant 3 of the feature overview).
+// link that opens the whole overview. A card opens the dialog "Was kann HalfCube?" on its area.
 import { motion } from "motion/react";
 import { catalogueSize } from "../../features/search.ts";
 import { features, pick } from "../../features/data.ts";

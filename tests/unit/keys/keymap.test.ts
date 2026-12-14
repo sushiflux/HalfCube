@@ -45,7 +45,7 @@ const standard: KeymapState = { preset: "standard", overrides: {} };
 const fusion: KeymapState = { preset: "fusion", overrides: {} };
 
 describe("the presets", () => {
-  it("the standard preset holds E, S, L, R, C, D, the sketch letters A, P, B, T, O, M, F, J (E147), W, Shift+F, Shift+X, [ and ]", () => {
+  it("the standard preset holds E, S, L, R, C, D, the sketch letters A, P, B, T, O, M, F, J, W, Shift+F, Shift+X, [ and ]", () => {
     expect(PRESETS.standard).toEqual({
       "body:extrude": "E",
       "search:open": "S",
@@ -73,7 +73,7 @@ describe("the presets", () => {
     expect(PRESETS.fusion).toEqual({ ...PRESETS.standard, "body:hole": "H", "body:pressPull": "Q", "body:fillet": "F", "body:move": "M", "body:measure": "I" });
   });
 
-  it("the sketch letters (E147) are single plain letters, each used once in a sketch, none on a global or reserved key, and never a Shift or Ctrl chord", () => {
+  it("the sketch letters are single plain letters, each used once in a sketch, none on a global or reserved key, and never a Shift or Ctrl chord", () => {
     const real = keyCommands();
     const scope = (id: string) => real.find((c) => c.id === id)?.scope;
     for (const preset of KEY_PRESETS) {

@@ -1,4 +1,4 @@
-// Panels in their own windows (roadmap 1.3, stage 2; Konzept E66): the browser dragged out of the program window gets a window of its own
+// Panels in their own windows: the browser dragged out of the program window gets a window of its own
 // where it was dropped, with the hint at the edge while dragging; it is docked back by dragging its header over the main window (the usual
 // preview), through "Andocken an …" opened in that window, or by closing the window (last dock place; the palette from its home place goes
 // home). The window follows the theme and the language live, takes no focus and has the main window as its owner. Its place and monitor

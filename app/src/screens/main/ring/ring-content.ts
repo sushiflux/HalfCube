@@ -1,9 +1,9 @@
-// What the ring menu holds in each context, and what choosing an entry does (roadmap 1.3, E138, mockup variant 2 "Sechs Symbole, Liste unten").
+// What the ring menu holds in each context, and what choosing an entry does.
 //
 // Nothing here is a command of its own: a field of the body ring is the toolbar's own tool (its view: label, icon, the reason it cannot be used,
 // the call that starts it like its button does), a field of the sketch ring is a sketch tool, the centre is the repeat key's decision, and the rows of
 // the lists call what the context menu of a body and the sketch palette call. The last row of every list, in every context, is "Alle Befehle suchen" with the key S: it opens the
-// command search (E139, search/) at the place of the ring. So the ring never disagrees with the toolbar about what is possible.
+// command search (search/) at the place of the ring. So the ring never disagrees with the toolbar about what is possible.
 // Pure (no React, no DOM): the window gives it plain values and functions and gets a ring and the way to run an entry back.
 import type { Translate } from "../../../i18n/core.ts";
 import { SEARCH_COMMAND, sketchCommandId } from "../../../keys/key-commands.ts";

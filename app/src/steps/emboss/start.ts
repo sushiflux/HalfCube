@@ -22,7 +22,7 @@ export function hostOf(model: HalfCubeModel, names: EmbossHost["names"]): Emboss
   return { store: host.store, sync: host.sync, names };
 }
 
-/** The values of a new step: raised by 10 mm (E106) along the sketch normal. */
+/** The values of a new step: raised by 10 mm along the sketch normal. */
 export function defaultDraft(profiles: readonly ProfileRef[] = [], faces: readonly BodyFaceRef[] = []): EmbossDraft {
   return { profiles, faces, depth: { value: FEATURE_START_LENGTH_MM, unit: "mm" }, mode: "emboss", direction: null };
 }

@@ -1,4 +1,4 @@
-// Pictures of block 8 (physical material, appearance, manage materials, bill of materials, export, the tree with its dots and the mass unit, coloured bodies
+// Pictures of the material features (physical material, appearance, manage materials, bill of materials, export, the tree with its dots and the mass unit, coloured bodies
 // hovered and selected) for the design review. NOT part of the standing suite: it runs only when HALFCUBE_REVIEW_SHOTS is set to the target folder:
 //   HALFCUBE_REVIEW_SHOTS=<folder> npm run test:e2e -- block8-review-shots
 // The pictures are captured at 1280 x 800 CSS pixels and device scale 2, in German, theme "Präzision" in light and dark for the dialogs, and the bodies in
@@ -26,7 +26,7 @@ function saver(page: Page, cdp: CDPSession, mode: "light" | "dark") {
   };
 }
 
-test.describe("pictures of block 8", () => {
+test.describe("pictures of material, appearance, bill of materials and export", () => {
   test.skip(outDir === "", "only when HALFCUBE_REVIEW_SHOTS is set");
   test.beforeEach(() => test.setTimeout(600_000));
   test.afterEach(({ app }) => expect(app.errors).toEqual([]));

@@ -1,4 +1,4 @@
-// Where a pasted body goes (Ctrl+V, E121 and E130): the anchor of a copy, the target on the plane of free space, the placement over a body surface for a
+// Where a pasted body goes (Ctrl+V): the anchor of a copy, the target on the plane of free space, the placement over a body surface for a
 // face square to an axis, a tilted face and a curved one, and what the marking shows for it. Pure arithmetic, no document and no engine.
 import { describe, expect, it } from "vitest";
 import { anchorOfBox, boundsOfBox, halfOfBox, isNoMove, placeCentre, placeCopy, unionBox } from "../../../app/src/clipboard/place.ts";

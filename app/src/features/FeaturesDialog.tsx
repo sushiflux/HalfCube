@@ -1,4 +1,4 @@
-// "Was kann HalfCube?": the feature overview in its own dialog (mockup variant 2, owner 2026-11-29). Notch frame and title row as in
+// "Was kann HalfCube?": the feature overview in its own dialog (owner 2026-11-29). Notch frame and title row as in
 // "Alle Änderungen"; the six areas on the left with their entry counts (while typing: their hit counts, greyed out without a hit), the
 // entries of the chosen area on the right. The window has a fixed size: choosing an area or typing only replaces the right side, and
 // the line with the hit count has its room reserved. Esc closes (Modal), the focus starts in the search field.

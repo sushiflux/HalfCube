@@ -1,4 +1,4 @@
-# Builds and runs the Block 7 inspect spikes into ./_build (ignored). Reads engine/src (the result check only) and the engine's
+# Builds and runs the inspect spikes into ./_build (ignored). Reads engine/src (the result check only) and the engine's
 # OCCT install; writes nothing outside this folder. -Only <name> runs one spike (mass, section, interfere, surface, mesh).
 # The build uses two compiler jobs so it stays light next to other builds on the same machine.
 param([switch]$NoRun, [string]$Only = '')

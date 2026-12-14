@@ -1,6 +1,6 @@
-# Block 7 kernel spikes (inspect tools): mass properties, distances, lengths and areas (measure, centre of mass), section caps,
+# Inspect kernel spikes (inspect tools): mass properties, distances, lengths and areas (measure, centre of mass), section caps,
 # interference between bodies, draft angle and minimum radius from the analysis mesh, trimmed isocurves, ray casts for
-# accessibility, reading STL meshes and growing mesh face groups. Measurements taken before building the inspect tools of Block 7.
+# accessibility, reading STL meshes and growing mesh face groups. Measurements taken before building the inspect tools.
 #
 # Nothing here is part of the product. The engine's result check (engine/src/kernel/shape_check.cpp with core/errors.cpp) is
 # compiled read-only as it stands in the working tree. OCCT comes from the engine's install tree. The build tree belongs in

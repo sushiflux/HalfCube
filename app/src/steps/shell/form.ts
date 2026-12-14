@@ -33,7 +33,7 @@ function put(mm: number, ctx: FormContext, expression?: string): ShellForm {
   return { text, written: { text, mm, ...(expression !== undefined ? { expression } : {}) } };
 }
 
-/** The form of a new step: the wall 10 mm (E106), like every length a function dialog starts with. */
+/** The form of a new step: the wall 10 mm, like every length a function dialog starts with. */
 export function defaultForm(ctx: FormContext): ShellForm {
   return put(FEATURE_START_LENGTH_MM, ctx);
 }

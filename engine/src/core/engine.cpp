@@ -3,6 +3,7 @@
 #include "core/errors.hpp"
 #include "core/thread_priority.hpp"
 #include "diagnostics/test_commands.hpp"
+#include "export/export.hpp"
 #include "file/project_file.hpp"
 #include "generated/branding.hpp"
 #include "inspect/commands.hpp"
@@ -500,6 +501,20 @@ void Engine::execute(const Pending& p) {
         protocol::AnalysisMeshFaceGroupsCommand c;
         protocol::parse(p.msg, c);
         const auto answer = inspect::meshFaceGroups(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kExportBodies) {
+        protocol::ExportBodiesCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = exporting::exportBodies(c, model_.inspectContext(p.type, cancelled));
+        replyWithPayload(id, answer.message, answer.payload);
+        return;
+    }
+    if (p.type == cmd::kExportSketch) {
+        protocol::ExportSketchCommand c;
+        protocol::parse(p.msg, c);
+        const auto answer = exporting::exportSketch(c, model_.builtSketch(c.sketch), model_.revision(), cancelled);
         replyWithPayload(id, answer.message, answer.payload);
         return;
     }

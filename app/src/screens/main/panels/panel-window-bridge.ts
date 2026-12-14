@@ -1,4 +1,4 @@
-// The contract between the page and the desktop program for panels in their own windows (roadmap 1.3, stage 2): the window name and the
+// The contract between the page and the desktop program for panels in their own windows: the window name and the
 // features text the page hands to window.open, their strict check in the main process, the events the main process sends back (where a
 // window really is, which monitor, the user closed it), and the one call the page makes (where the main window's page is on the screen).
 // Shared by the page, the preload script and the main process, so the main process accepts exactly what the page sends.

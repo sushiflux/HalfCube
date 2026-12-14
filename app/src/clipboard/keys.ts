@@ -1,5 +1,5 @@
 // Ctrl+C and Ctrl+V: which key events are ours (decided here, once, for the window's key handler in use-clipboard.ts; pure, no React and no DOM). The same rule
-// as the Space bar (repeat-last-model.ts, E115) and the digit keys (view-keys.ts, E89): only with the focus on the page or in the 3D view, never in a text
+// as the Space bar (repeat-last-model.ts) and the digit keys (view-keys.ts): only with the focus on the page or in the 3D view, never in a text
 // field, a select, a menu or a dialog, which keep Ctrl+C and Ctrl+V for themselves (text). Shift and Alt (also AltGr) make it another shortcut; a key held
 // down pastes once, an earlier handler's key and an input method's are never ours.
 import { chordOf } from "../keys/chord.ts";

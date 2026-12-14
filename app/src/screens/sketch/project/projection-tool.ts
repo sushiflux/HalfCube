@@ -1,7 +1,7 @@
 // The two projection tools of the sketch toolbar: "Projizieren" (tool project) and "Schnittmenge" (tool intersect). A click on a body
 // edge or face in the 3D view (with the switch "Ganzer Körper": on a body) adds it as a source of the sketch's projections, at once and
 // as ONE undo step per click; the tool stays active for the next pick (Esc or "select" ends it). Nothing is half made, so a right-click
-// has nothing to cancel (E101) and Esc leaves the tool. The engine works out what each source gives (model/sketch-projections.ts).
+// has nothing to cancel and Esc leaves the tool. The engine works out what each source gives (model/sketch-projections.ts).
 import type { ProjectionTool as ProjectionToolId } from "../../../model/sketch-projections.ts";
 import { BaseTool, type Pointer, type PromptId, type ToolContext, type ToolOption } from "../tool.ts";
 import type { BodyPick } from "./body-pick.ts";

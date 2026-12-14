@@ -1,6 +1,6 @@
 # Velopack test with Electron
 
-Throwaway spike for phase 0. It checks that [Velopack](https://velopack.io) (MIT) packs, installs, updates and
+Throwaway spike. It checks that [Velopack](https://velopack.io) (MIT) packs, installs, updates and
 uninstalls an Electron application cleanly on Windows, without admin rights and without any window in front of the
 user. The test app (`HalfCubeVelopackTest`) has no product code: it logs what it sees (its version, install location,
 update check result) to a file in its user-data folder and exits on its own. It creates no window unless

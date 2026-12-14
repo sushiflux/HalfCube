@@ -32,7 +32,7 @@ function put(mm: number, ctx: FormContext, expression?: string): OffsetFaceForm 
   return { text, written: { text, mm, ...(expression !== undefined ? { expression } : {}) } };
 }
 
-/** The form of a new step: the distance 10 mm out of the material (E106). */
+/** The form of a new step: the distance 10 mm out of the material. */
 export function defaultForm(ctx: FormContext): OffsetFaceForm {
   return put(FEATURE_START_LENGTH_MM, ctx);
 }

@@ -1,4 +1,4 @@
-// The calm notice over the view that says why nothing was copied or pasted (E130: "ruhiger, überlagerter Hinweis; nichts verschiebt sich"). It floats over the
+// The calm notice over the view that says why nothing was copied or pasted (calm and laid over the view; nothing moves). It floats over the
 // bottom of the 3D view, above the navigation bar, takes no room in the layout and no mouse events, and goes by itself (use-clipboard.ts). Existing look of the
 // view's hints (EngineBusyNotice); a refusal is no error screen.
 import type { ClipboardNotice as Notice } from "./use-clipboard.ts";

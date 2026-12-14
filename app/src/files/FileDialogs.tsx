@@ -77,14 +77,14 @@ function SaveDialog({ pending, prompt }: { pending: PendingPrompt; prompt: SaveP
 
 // ---- "<Name> ist bereits geöffnet" ----------------------------------------------------------------------------------------
 
-/** "Trotzdem öffnen" / "Trotzdem speichern" neutral, "Abbrechen" the main action and focused (E85, E87). */
+/** "Trotzdem öffnen" / "Trotzdem speichern" neutral, "Abbrechen" the main action and focused. */
 function LockDialog({ pending, prompt }: { pending: PendingPrompt; prompt: LockPrompt }) {
   const { t, language } = useI18n();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [now] = useState(() => new Date());
   const unknown = t("files.lock.unknown");
   const since = formatSince(prompt.holder.since, now, language, t) ?? unknown;
-  // Lock files of this version name nobody: only whether it is this user on this computer or someone else (E85).
+  // Lock files of this version name nobody: only whether it is this user on this computer or someone else.
   const holderText =
     prompt.holder.who === "self" ? t("files.lock.self") : prompt.holder.who === "other" ? t("files.lock.other") : (prompt.holder.user ?? unknown);
   const saving = prompt.action === "save";

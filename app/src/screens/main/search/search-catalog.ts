@@ -1,4 +1,4 @@
-// What the command search can find, built from what the window already has (roadmap 1.3, E139). Nothing here is a list of its own that could drift from the
+// What the command search can find, built from what the window already has. Nothing here is a list of its own that could drift from the
 // program:
 //   - the commands are the tools of the toolbar, read from the same register the toolbar draws (toolViews: name, icon, group, key, the reason a tool cannot be
 //     used now and the call that starts it like a click on its button does), and the sketch tools of the sketch toolbar (the sketch tool register: name, icon,
@@ -149,7 +149,7 @@ export function buildCatalog(input: CatalogInput): SearchEntry[] {
     },
   );
 
-  // The settings: opening the dialog on the row; the setting itself is changed there and nowhere else (E33).
+  // The settings: opening the dialog on the row; the setting itself is changed there and nowhere else.
   for (const setting of SETTINGS_INDEX) {
     entries.push({
       id: `setting:${setting.id}`,

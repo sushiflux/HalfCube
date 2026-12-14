@@ -65,7 +65,7 @@ describe("body-modify symbols: the set", () => {
   });
 });
 
-describe("body-modify symbols: the colour ends at the line (E125)", () => {
+describe("body-modify symbols: the colour ends at the line", () => {
   it("paints in the order tints, coloured lines, neutral lines, points", () => {
     const outOfOrder = NAMES.filter((name) => {
       const layers = nodesOf(name).map(layerOf);
@@ -93,7 +93,7 @@ describe("body-modify symbols: the accent stays visible", () => {
   });
 });
 
-// The symbol of each kind and of each command of the group Ändern that has no kind of its own, as the owner chose them (decision E129).
+// The symbol of each kind and of each command of the group Ändern that has no kind of its own, as the owner chose them.
 const KIND_GLYPH = {
   fillet: "fnFillet",
   chamfer: "fnChamfer",

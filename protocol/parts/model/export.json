@@ -1,0 +1,23 @@
+{
+  "$comment": "The export of bodies and sketches into exchange formats. The engine only builds the bytes: the application asks the user for the target in the system's save dialog and the desktop program writes the file (the engine opens no path, developer manual chapter 43). A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs. The answer exportResult, the types ExportBody and ExportedBody, the constant maxExportBytes and the errors export_failed and unknown_sketch are in engine-protocol.json (parts cannot hold them).",
+  "commands": {
+    "export.bodies": {
+      "doc": "Writes bodies of the last model.sync into one file of an exchange format and returns its bytes. Lengths are millimetres in every format (STEP and IGES name the unit, 3MF has unit millimeter, STL and OBJ have no unit field). step: ISO 10303 AP242, the exact faces of the solid bodies with names and colours, through the OCCT writer. iges: IGES 5.3 trimmed faces with names and colours, through the OCCT writer. stl: binary STL, all bodies in one file. 3mf: one 3MF package (core specification) with one object per body, its name and its colour as a base material. obj: Wavefront OBJ text with one object (o) per body, no material file. The mesh formats cut the faces on a copy of each body (the body and its display mesh stay as they are) with the chord deviation and angle of quality; mesh bodies are written with their own triangles. Nothing is stored.",
+      "fields": {
+        "format": { "type": "string", "enum": ["step", "iges", "stl", "3mf", "obj"] },
+        "bodies": { "type": "array", "items": { "ref": "ExportBody" }, "doc": "The bodies in the order they go into the file; at least one (otherwise bad_message)." },
+        "quality": { "type": "string", "enum": ["coarse", "normal", "fine"], "default": "normal", "doc": "stl, 3mf, obj: how finely curved faces are cut into triangles, as chord deviation and angle: coarse 0.1 mm and 20 degrees, normal 0.02 mm and 10 degrees, fine 0.005 mm and 5 degrees (absolute, the same for every body size). Ignored by step and iges." },
+        "title": { "type": "string", "optional": true, "doc": "The name of the whole file, at most 200 characters, no control characters: the title of a 3MF package, the first comment of an OBJ file, the name of the STEP file header. Absent: none." }
+      },
+      "reply": "exportResult"
+    },
+    "export.sketch": {
+      "doc": "Writes the curves of one sketch of the last model.sync into a DXF file (AutoCAD R12, ASCII) and returns its bytes. The drawing lies in the plane of the sketch, in its own coordinates (x along the sketch's u axis, y along v, millimetres; R12 has no unit variable, so the file does not state one). Lines, circles and arcs are written exactly (LINE, CIRCLE, ARC); ellipses, ellipse arcs, splines, conics and the outlines of texts as polylines (POLYLINE with VERTEX) that keep at most 0.01 mm away from the curve; points that no curve uses as POINT. Curves of the sketch are on layer 0, construction and centre lines on layer CONSTRUCTION; projected geometry is left out. Nothing is stored.",
+      "fields": {
+        "format": { "type": "string", "enum": ["dxf"] },
+        "sketch": { "type": "string", "doc": "Id of a sketch step the last model.sync built and solved; otherwise unknown_sketch." }
+      },
+      "reply": "exportResult"
+    }
+  }
+}

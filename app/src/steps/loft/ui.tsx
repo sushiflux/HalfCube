@@ -10,7 +10,7 @@ import { entityOf, offeredProfiles, profileRefOf } from "../../screens/main/prof
 import { profileNumber } from "../../screens/main/profile-catalogue.ts";
 import { geomRefText } from "../../ui/feature-dialog/geom-pick.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
-import { CHAIN_PICK_KINDS, entitiesOfChain } from "../common/chain-pick.ts";
+import { CHAIN_PICK_KINDS, curve3dLookup, entitiesOfChain } from "../common/chain-pick.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { LoftPanel } from "./LoftPanel.tsx";
 import { stepGeomWords } from "../common/geom-words.ts";
@@ -69,10 +69,11 @@ function useLoftStep(ctx: StepUiContext): StepCommandUi {
 
   // ---- the 3D view: what a click means, what is chosen -------------------------------------------------------------------------
 
-  const world = useRef<LoftPickWorld>({ bodies: modelView.bodies, timeline: doc.timeline, stepType: () => undefined });
+  // A 3D curve is a rail or the centre line as well (taken whole).
+  const world = useRef<LoftPickWorld>({ bodies: modelView.bodies, timeline: doc.timeline, stepType: () => undefined, curves: curve3dLookup(modelView.steps) });
   useEffect(() => {
-    world.current = { bodies: modelView.bodies, timeline: doc.timeline, stepType: (id) => doc.timeline.find((f) => f.id === id)?.type };
-  }, [modelView.bodies, doc.timeline]);
+    world.current = { bodies: modelView.bodies, timeline: doc.timeline, stepType: (id) => doc.timeline.find((f) => f.id === id)?.type, curves: curve3dLookup(modelView.steps) };
+  }, [modelView.bodies, modelView.steps, doc.timeline]);
   useEffect(() => {
     if (!viewport || !running) return;
     viewport.setProfiles(offeredProfiles(catalogue, null));

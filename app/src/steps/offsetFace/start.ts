@@ -38,7 +38,7 @@ export function hostOf(model: HalfCubeModel, names: OffsetFaceHost["names"]): Of
   return { store: host.store, sync: host.sync, names };
 }
 
-/** The values of a new step: the distance 10 mm out of the material (E106), written by the command "Fläche versetzen" unless told otherwise. */
+/** The values of a new step: the distance 10 mm out of the material, written by the command "Fläche versetzen" unless told otherwise. */
 export function defaultDraft(faces: readonly BodyFaceRef[], tool: OffsetFaceTool = "offsetFace"): OffsetFaceDraft {
   return { faces, distance: { value: FEATURE_START_LENGTH_MM, unit: "mm" }, tool };
 }

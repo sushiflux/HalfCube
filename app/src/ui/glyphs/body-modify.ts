@@ -1,5 +1,5 @@
 // Symbols of the body-changing tools (push/pull, chamfer, shell, draft, scale, combine, offset face, replace face, split face, split body, split along
-// the silhouette, move/copy, align, remove, recompute all): own drawings in the 24 px grid, chosen by the owner on 2026-12-04 (decision E129).
+// the silhouette, move/copy, align, remove, recompute all): own drawings in the 24 px grid, chosen by the owner on 2026-12-04.
 // Fillet is not here: it keeps its existing symbol fnFillet in ../glyph-data.ts.
 // Every symbol keeps to the scale of ../glyph-scale.ts (stroke widths 1.25 / 1 / 0.75, points of radius 1.15 and 1.5) and is two-tone:
 // what the tool makes or changes is in the function accent var(--c-fn), what it works on or what stays is in the text colour. Two rules hold for all:

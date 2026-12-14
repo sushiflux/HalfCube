@@ -1,4 +1,4 @@
-// Isolating in the main window (roadmap 3.7, Konzept 4.5 and E152): the state of the isolation (only a state of the window, never of the document), the actions
+// Isolating in the main window: the state of the isolation (only a state of the window, never of the document), the actions
 // the isolate buttons and the bar of the browser tree call (they run the commands view.isolate and view.endIsolation), the end by a new document or by the
 // target going away, and what the 3D view is given (isolation-model.ts says what stays). Esc leaves it: use-selection.ts asks `escape` first, after what is
 // open (a command, a menu, a field) and before the selection is cleared.

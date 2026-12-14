@@ -1,5 +1,5 @@
 // Symbols of the sketch "Ändern" tools (corner, cut, offset and transform families), of the parameter dialog and of the linked offset
-// dimension. Own drawings in the 24 px grid, same two-tone scheme and the same scale as sketch-create.ts (../glyph-scale.ts, decision E117):
+// dimension. Own drawings in the 24 px grid, same two-tone scheme and the same scale as sketch-create.ts (../glyph-scale.ts):
 // what the tool creates or changes is drawn in the function accent var(--c-fn), the geometry that stays is neutral, helper geometry (the
 // removed piece, a direction, the angle) is the finest neutral line, the points the user sets are small filled neutral dots. Dots appear only
 // where the point carries the meaning of the tool (the joined ends of the blend, the base point of the scale, the ends of the ellipse arc).
@@ -95,7 +95,7 @@ const EXT = { bx: pc(17), x0: pc(3), y0: pc(16), xm: pc(10), ym: pc(12), yEnd: p
 const OFF = { out: pc(1), inn: pc(6), c: pc(11), b: pc(18) };
 /** One bend: from the foot (x, b) up to the centre height, a quarter arc, then right to the end. */
 const bend = (x: number): string => `M${at(x, OFF.b)}V${num(OFF.c)}A${num(OFF.c - x)} ${num(OFF.c - x)} 0 0 1 ${at(OFF.c, x)}H${num(OFF.b)}`;
-/** Offset tool and offset dimension share it: the original bend stays neutral, only the copy takes the accent (the identifying part, E116). */
+/** Offset tool and offset dimension share it: the original bend stays neutral, only the copy takes the accent (the identifying part). */
 const offsetNodes = (): GlyphNode[] => [given(bend(OFF.inn)), made(bend(OFF.out))];
 
 // ---- Transform: two squares of 7 pixels that share a corner ----
@@ -128,7 +128,7 @@ const arcHalf = (from: number, to: number): string => `M${at(from, ARC.cy)}A${nu
 // ---- Edit a pattern: three squares of 4 pixels (the first stays, the other two are the pattern), the spacing as a thin dimension ----
 const PAT = { s: pc(7) - pc(3), top: pc(3), dim: pc(15), tickTop: pc(13), tickBottom: pc(17) };
 
-// ---- Parameter dialog: the formula f(x), set like a typeset formula (decision E120) ----
+// ---- Parameter dialog: the formula f(x), set like a typeset formula ----
 /** One character of the formula: a filled area without stroke, so its thin hairlines come only from the outline of the letter itself. */
 const letter = (d: string, fill: string): GlyphNode => ({ t: "path", a: { d }, s: { fill, stroke: "none" } });
 
@@ -203,8 +203,8 @@ const sketchModify = {
   ],
 
   // Parameter dialog: f(x) as typeset, the unchanged outlines of the fonts (fn-parameters.generated.ts). Only the f is the function accent, the
-  // parentheses and the x stay neutral (the identifying part, E116). No frame, no box, no background, no body: this symbol is the one exception
-  // to the small isometric body of the other fn... symbols (E58).
+  // parentheses and the x stay neutral (the identifying part). No frame, no box, no background, no body: this symbol is the one exception
+  // to the small isometric body of the other fn... symbols.
   fnParameters: [
     letter(fnParametersOutlines.f, FN),
     letter(fnParametersOutlines.open, "currentColor"),

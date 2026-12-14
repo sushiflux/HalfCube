@@ -1,7 +1,7 @@
-// The sample scenes of the settings page "Darstellung → Linien" (E140, mockup 44 variant 2): a stepped body on the ground grid with the origin axes, an
-// origin plane, a construction plane, a selected face, a hovered face and edge and an error edge; next to it a sketch with every sketch line type. Both are
+// The sample scenes of the settings page "Darstellung → Linien": a stepped body on the ground grid with the origin axes, an
+// origin plane, a construction plane, a 3D curve, a selected face, a hovered face and edge and an error edge; next to it a sketch with every sketch line type. Both are
 // drawn with the line values of the edited theme and mode on that mode's view colour, the chosen line type at full strength and the others dimmed.
-// The scenes are part of the dialog; the work area has no settings (E33).
+// The scenes are part of the dialog; the work area has no settings.
 import type { ReactNode } from "react";
 import type { LineStyleId } from "../../prefs/line-styles-schema.ts";
 import type { LineValues } from "../../theme/line-styles.ts";
@@ -89,6 +89,12 @@ export function Scene3d({ look, chosen, width, height, label }: { look: PreviewL
       opacity={dim(chosen, "silhouette")}
       {...stroke(v.silhouette)}
     />,
+  );
+  // A 3D curve rising out of the ground beside the body, on a halo of the view colour as in the 3D view.
+  const curve = pts(Array.from({ length: 13 }, (_, i): V3 => [4 + i * 1.4, 44 - i * 1.2, 26 * Math.sin((i / 12) * (Math.PI / 2))]));
+  parts.push(
+    <polyline key={key++} points={curve} fill="none" stroke={look.background} strokeWidth={(v.curve3d.weight ?? 1) + 2.4} strokeLinecap="round" strokeLinejoin="round" opacity={dim(chosen, "curve3d")} />,
+    <polyline key={key++} data-lt="curve3d" points={curve} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={dim(chosen, "curve3d")} {...stroke(v.curve3d)} />,
   );
   return (
     <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={label} data-testid="lines-preview-3d" className="block h-full w-full">

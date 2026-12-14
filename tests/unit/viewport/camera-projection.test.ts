@@ -1,4 +1,4 @@
-// Orthographic projection, the free orbit with its roll, levelling, and camera poses (roadmap 1.2, camera package).
+// Orthographic projection, the free orbit with its roll, levelling, and camera poses (camera package).
 import { describe, expect, it } from "vitest";
 import {
   cameraBasis, DEFAULT_FOV_Y, distanceForOrthoHeight, fitBounds, focalPlanePoint, HALF_PI, homeView, interpolateView, levelView, orbitByAngles,

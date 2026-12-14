@@ -368,7 +368,7 @@ describe("the footer", () => {
 describe("the colour picker on its own", () => {
   const picker = (value: string, extra: Record<string, unknown> = {}): string => renderToStaticMarkup(createElement(ColourPicker, { value, onChange: noop, onCommit: noop, ...extra }));
 
-  it("shows the three sliders, the number fields and the hex text of the colour (capitals, as typed in the mockup)", () => {
+  it("shows the three sliders, the number fields and the hex text of the colour (in capitals)", () => {
     const html = picker("#e8741f");
     expect(attrOf(html, "colour-h-field", "value")).toBe("25");
     expect(attrOf(html, "colour-s-field", "value")).toBe("87");

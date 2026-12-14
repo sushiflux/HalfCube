@@ -1,4 +1,4 @@
-// the offset tool in the real program (native engine, protocol 9). What the plan (5.2, spec "offset") asks for: a rectangle
+// the offset tool in the real program (native engine, protocol 9). What is checked: a rectangle
 // offset to the outside by the start distance of 10 mm (one dimension "offset", the sketch stays fully determined); the dimension changed to 5 mm and
 // the copy follows; a slot offset to the inside by more than its round ends allow (the message at the field before any blur, nothing is made, nothing
 // moves); an open chain with an arc (concentric, linked); a spline (a fixed approximation, the hint says it is not linked, the curve is fixed); the side

@@ -1,4 +1,4 @@
-// Graphics options of the 3D view (E91, E92): tone mapping, environment light, the ground shadow, the render resolution, the rest
+// Graphics options of the 3D view: tone mapping, environment light, the ground shadow, the render resolution, the rest
 // image, ambient occlusion, reflections, and how translucent bodies are ordered. Pure functions and tables, tested in Node; three-viewport.ts applies them. Every colour,
 // opacity and strength the effects use comes from the theme (ViewportStyle.lighting); these options only switch them.
 import type { Bounds, Vec3 } from "./math.ts";

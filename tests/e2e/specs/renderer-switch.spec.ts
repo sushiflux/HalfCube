@@ -1,4 +1,4 @@
-// The developer and test switch HALFCUBE_RENDERER (desktop/src/renderer-choice.ts, roadmap 1.4): the real program, started the way a user
+// The developer and test switch HALFCUBE_RENDERER (desktop/src/renderer-choice.ts): the real program, started the way a user
 // starts it (no test address), runs its 3D view on the WebGL 2 fallback when the variable says "webgl2", from the welcome screen to the
 // main window, and on WebGPU without it.
 import type { Page } from "@playwright/test";

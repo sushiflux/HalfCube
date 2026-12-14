@@ -1,7 +1,7 @@
 // The operations on the arrangement of the movable panels (pure, no React): dropping a panel at a place, letting it float, putting it into
-// its own window (stage 2), the double-click between floating (or a window) and its last dock place, the width of a side column, the shown tab, and what the window shows of a stored arrangement
+// its own window, the double-click between floating (or a window) and its last dock place, the width of a side column, the shown tab, and what the window shows of a stored arrangement
 // while a panel has nothing to show (the sketch palette without an open sketch). Every operation returns a new, valid arrangement and leaves
-// its input alone. The stored form and its check: panel-layout-schema.ts. Plan: intern/plaene/bereiche-andocken.md.
+// its input alone. The stored form and its check: panel-layout-schema.ts.
 import {
   COLUMN_WIDTH_LIMITS,
   defaultPanelLayout,

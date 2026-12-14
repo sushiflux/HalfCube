@@ -1,4 +1,4 @@
-// The largest value of a step's number while its dialog is open (roadmap 3.4): asks the model's MaxValueService for it once the preview of the
+// The largest value of a step's number while its dialog is open: asks the model's MaxValueService for it once the preview of the
 // step has been answered, with the document that preview was built for, so the engine takes the steps before from its cache. The answer is kept
 // per choice (the value itself is no part of the key), so typing or dragging the value asks nothing new; another choice (other edges, another
 // side) asks again and shows "Maximum wird berechnet …" until it is known.

@@ -56,7 +56,7 @@ describe("sketch-create symbols", () => {
     expect(badStroke.map(({ name, node }) => `${name} ${node.a?.strokeWidth}`)).toEqual([]);
     const badDot = allNodes.filter(({ node }) => node.t === "circle" && node.a?.strokeWidth === undefined && !dots.has(num(node.a?.r)));
     expect(badDot.map(({ name, node }) => `${name} ${node.a?.r}`)).toEqual([]);
-    // Thinner than round 2 of the mockup (1.5 drawn, 1.0 helper, points 1.3 and 1.8).
+    // Thinner than before (1.5 drawn, 1.0 helper, points 1.3 and 1.8).
     expect(SKETCH_STROKE.made).toBeLessThan(1.5);
     expect(SKETCH_STROKE.help).toBeLessThan(1);
     expect(SKETCH_DOT.set).toBeLessThan(1.3);

@@ -1,4 +1,4 @@
-// The model of the side panel "Wird benutzt von" of the parameter dialog (roadmap 2.3, Konzept E148): for the chosen row, which dimensions, fields of steps and
+// The model of the side panel "Wird benutzt von" of the parameter dialog: for the chosen row, which dimensions, fields of steps and
 // formulas of other parameters use its value (named in their formula, directly), and which only through another formula; for a value of the model also
 // which parameters its own formula uses. Pure: the usage index of the document (document/expression-bindings.ts, the same set that makes "Löschen" refuse),
 // the row and the language in, finished texts and what a click does out. The dialog draws it (ParametersUsage.tsx) and runs the clicks.

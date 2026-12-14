@@ -1,0 +1,239 @@
+// export.bodies: the checks of the request, the bodies of the last model.sync and their triangles for the mesh formats. The formats
+// themselves are written in export_cad.cpp (STEP, IGES) and export_mesh.cpp (STL, 3MF, OBJ).
+#include "export/export.hpp"
+
+#include "kernel/interrupt.hpp"
+#include "model/payload.hpp"
+
+#include <BRepBuilderAPI_Copy.hxx>
+#include <BRepMesh_IncrementalMesh.hxx>
+#include <BRep_Tool.hxx>
+#include <Poly_Triangulation.hxx>
+#include <TopAbs.hxx>
+#include <TopExp_Explorer.hxx>
+#include <TopLoc_Location.hxx>
+#include <TopoDS.hxx>
+#include <TopoDS_Face.hxx>
+#include <gp_Pnt.hxx>
+#include <gp_Trsf.hxx>
+
+#include <algorithm>
+#include <chrono>
+#include <map>
+#include <numbers>
+#include <set>
+
+namespace hc::exporting {
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+constexpr std::size_t kMaxNameChars = 200;
+
+[[noreturn]] void bad(const std::string& message) { throw EngineError(protocol::err::kBadMessage, message); }
+
+std::size_t codePoints(const std::string& text) {
+    return static_cast<std::size_t>(std::count_if(text.begin(), text.end(), [](char ch) { return (static_cast<unsigned char>(ch) & 0xC0u) != 0x80u; }));
+}
+
+// A name that goes into a file: at most kMaxNameChars characters and no control character (C0, DEL, C1), so it can never break a line of
+// a text format or the markup of 3MF. The JSON reader has checked that the text is UTF-8.
+void checkName(const std::string& text, const std::string& field) {
+    if (codePoints(text) > kMaxNameChars) bad("The field \"" + field + "\" has " + std::to_string(codePoints(text)) + " characters; it may have at most " + std::to_string(kMaxNameChars) + ".");
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const auto c = static_cast<unsigned char>(text[i]);
+        const bool c1 = c == 0xC2 && i + 1 < text.size() && static_cast<unsigned char>(text[i + 1]) >= 0x80 && static_cast<unsigned char>(text[i + 1]) <= 0x9F;
+        if (c < 0x20 || c == 0x7F || c1) bad("The field \"" + field + "\" contains a control character.");
+    }
+}
+
+// The point of a node of a face's triangulation in model coordinates.
+std::array<double, 3> modelPoint(const occ::handle<Poly_Triangulation>& tri, int node, const gp_Trsf& tr, bool moved) {
+    gp_Pnt p = tri->Node(node);
+    if (moved) p.Transform(tr);
+    return {p.X(), p.Y(), p.Z()};
+}
+
+ExportMesh meshOfMeshBody(const mesh::TriangleMesh& m) {
+    ExportMesh out;
+    out.points.assign(m.points.begin(), m.points.end());
+    out.triangles.reserve(m.triangles.size());
+    for (const auto& t : m.triangles) out.triangles.push_back({t[0], t[1], t[2]});
+    return out;
+}
+
+const char* formatName(const std::string& format) {
+    if (format == "step") return "STEP";
+    if (format == "iges") return "IGES";
+    if (format == "stl") return "STL";
+    if (format == "3mf") return "3MF";
+    if (format == "obj") return "OBJ";
+    return "DXF";
+}
+
+} // namespace
+
+ExportQuality exportQuality(const std::string& quality) {
+    // Absolute values, so a part comes out the same however large the rest of the model is. normal is the display level "fine", fine the
+    // display level "veryFine" (model/mesh.cpp, meshQuality): what the user saw at those levels is what the printer gets.
+    if (quality == "coarse") return {0.1, 20.0};
+    if (quality == "normal") return {0.02, 10.0};
+    if (quality == "fine") return {0.005, 5.0};
+    bad("The field \"quality\" names \"" + quality + "\", which is no mesh quality this engine knows (coarse, normal, fine).");
+}
+
+std::optional<std::array<std::uint8_t, 3>> parseColor(const std::string& text) {
+    if (text.size() != 7 || text[0] != '#') return std::nullopt;
+    std::array<std::uint8_t, 3> c{};
+    for (std::size_t i = 0; i < 3; ++i) {
+        unsigned v = 0;
+        for (std::size_t k = 0; k < 2; ++k) {
+            const char ch = text[1 + 2 * i + k];
+            unsigned d = 0;
+            if (ch >= '0' && ch <= '9') d = static_cast<unsigned>(ch - '0');
+            else if (ch >= 'a' && ch <= 'f') d = static_cast<unsigned>(ch - 'a' + 10);
+            else if (ch >= 'A' && ch <= 'F') d = static_cast<unsigned>(ch - 'A' + 10);
+            else return std::nullopt;
+            v = v * 16 + d;
+        }
+        c[i] = static_cast<std::uint8_t>(v);
+    }
+    return c;
+}
+
+void checkExportSize(std::uint64_t bytes, const std::string& format) {
+    if (bytes > protocol::kMaxExportBytes)
+        throw EngineError(protocol::err::kLimitExceeded, "The " + format + " file would have " + std::to_string(bytes) + " bytes or more; an export may have at most " +
+                                                             std::to_string(protocol::kMaxExportBytes) + " bytes. Choose fewer bodies or a coarser mesh quality.")
+            .withLimit(LimitInfo{"exportBytes", static_cast<double>(bytes), static_cast<double>(protocol::kMaxExportBytes)});
+}
+
+ExportMesh meshOfSolid(const model::BodyShape& body, const ExportQuality& quality, const CancelCheck& cancelled, const std::string& what) {
+    // BRepMesh_IncrementalMesh stores its triangulation on the faces in place, and the body's faces carry the display triangulation: a finer
+    // one left there would be reused by the next display mesh of a coarser level. So the copy gets its own faces and edges; the surfaces are
+    // shared and not changed (as model/analysis.cpp does it).
+    BRepBuilderAPI_Copy copier(body.shape, false, false);
+    const TopoDS_Shape copy = copier.Shape();
+    throwIfCancelled(cancelled, what);
+    kernel::Interrupt interrupt(cancelled);
+    BRepMesh_IncrementalMesh mesher;
+    mesher.SetShape(copy);
+    mesher.ChangeParameters().Deflection = quality.deflection;
+    mesher.ChangeParameters().Angle = quality.angleDeg * std::numbers::pi / 180.0;
+    mesher.ChangeParameters().Relative = false;
+    mesher.ChangeParameters().InParallel = false;
+    mesher.Perform(interrupt.range());
+    interrupt.throwIfStopped(what);
+
+    ExportMesh out;
+    // Points at exactly the same place are one point: the nodes of a face boundary are the points of the shared edge's polygon in both faces.
+    std::map<std::array<double, 3>, std::uint32_t> index;
+    for (TopExp_Explorer ex(copy, TopAbs_FACE); ex.More(); ex.Next()) {
+        throwIfCancelled(cancelled, what);
+        const TopoDS_Face face = TopoDS::Face(ex.Current());
+        TopLoc_Location loc;
+        const occ::handle<Poly_Triangulation>& tri = BRep_Tool::Triangulation(face, loc);
+        if (tri.IsNull()) continue;
+        const gp_Trsf tr = loc.Transformation();
+        const bool moved = !loc.IsIdentity();
+        std::vector<std::uint32_t> local(static_cast<std::size_t>(tri->NbNodes()) + 1, 0);
+        for (int k = 1; k <= tri->NbNodes(); ++k) {
+            const std::array<double, 3> p = modelPoint(tri, k, tr, moved);
+            const auto [it, added] = index.emplace(p, static_cast<std::uint32_t>(out.points.size()));
+            if (added) out.points.push_back(p);
+            local[static_cast<std::size_t>(k)] = it->second;
+        }
+        const bool reversed = face.Orientation() == TopAbs_REVERSED;
+        for (int t = 1; t <= tri->NbTriangles(); ++t) {
+            int a = 0, b = 0, c = 0;
+            tri->Triangle(t).Get(a, b, c);
+            if (reversed) std::swap(b, c);  // counter-clockwise seen from outside
+            const std::array<std::uint32_t, 3> tt{local[static_cast<std::size_t>(a)], local[static_cast<std::size_t>(b)], local[static_cast<std::size_t>(c)]};
+            if (tt[0] == tt[1] || tt[1] == tt[2] || tt[0] == tt[2]) continue;  // collapsed at a pole or an apex
+            out.triangles.push_back(tt);
+        }
+    }
+    return out;
+}
+
+model::Answer<protocol::ExportResult> exportBodies(const protocol::ExportBodiesCommand& command, const inspect::InspectContext& context) {
+    const auto t0 = Clock::now();
+    const std::string& format = command.format;
+    if (command.bodies.empty()) bad("The field \"bodies\" is empty; name at least one body to export.");
+    if (command.title) checkName(*command.title, "title");
+    std::set<std::string> seen;
+    for (std::size_t i = 0; i < command.bodies.size(); ++i) {
+        const protocol::ExportBody& b = command.bodies[i];
+        const std::string at = "bodies[" + std::to_string(i) + "]";
+        if (!seen.insert(b.body).second) bad("The field \"" + at + ".body\" names body " + b.body + " a second time; each body goes into the file once.");
+        checkName(b.name, at + ".name");
+        if (b.component) checkName(*b.component, at + ".component");
+        if (b.componentId) checkName(*b.componentId, at + ".componentId");
+        if (b.color && !parseColor(*b.color)) bad("The field \"" + at + ".color\" is \"" + *b.color + "\"; a colour is written \"#rrggbb\".");
+        context.body(b.body);  // unknown_body when the last model.sync did not build it
+    }
+    const ExportQuality quality = exportQuality(command.quality);
+
+    model::Answer<protocol::ExportResult> out;
+    protocol::ExportResult& r = out.message;
+    r.format = format;
+    r.revision = context.revision();
+    std::vector<std::uint8_t> bytes;
+    const auto nameOf = [](const protocol::ExportBody& b) { return b.name.empty() ? b.body : b.name; };
+
+    if (format == "step" || format == "iges") {
+        std::vector<CadBody> bodies;
+        for (const protocol::ExportBody& b : command.bodies) {
+            const inspect::BuiltBody& built = context.body(b.body);
+            // A mesh body has triangles, no exact faces: it is left out and named in the answer.
+            if (built.isMesh()) {
+                r.skipped.push_back(b.body);
+                continue;
+            }
+            CadBody cad;
+            cad.name = nameOf(b);
+            if (b.color) cad.color = parseColor(*b.color);
+            cad.component = b.component;
+            cad.componentId = b.componentId;
+            cad.shape = &built.shape->shape;
+            bodies.push_back(std::move(cad));
+            r.bodies.push_back({b.body, built.meshKey()});
+        }
+        if (bodies.empty())
+            throw EngineError(protocol::err::kUnsuitableBody, "Every body of the request is a mesh body; " + std::string(formatName(format)) +
+                                                                   " holds exact faces only, so there is nothing to write. Export mesh bodies as STL, 3MF or OBJ.");
+        bytes = format == "step" ? writeStep(bodies, command.title, context.cancelled()) : writeIges(bodies, context.cancelled());
+    } else {
+        std::vector<ExportMesh> meshes;
+        std::uint64_t triangles = 0, points = 0;
+        for (const protocol::ExportBody& b : command.bodies) {
+            const inspect::BuiltBody& built = context.body(b.body);
+            const std::string what = context.what() + " (body " + b.body + ")";
+            ExportMesh m = built.isMesh() ? meshOfMeshBody(*built.shape->mesh) : meshOfSolid(*built.shape, quality, context.cancelled(), what);
+            if (m.triangles.empty())
+                throw EngineError(protocol::err::kExportFailed, "Body " + b.body + " has no triangles at the mesh quality \"" + command.quality + "\"; the " +
+                                                                    formatName(format) + " file was not written.");
+            m.name = nameOf(b);
+            if (b.color) m.color = parseColor(*b.color);
+            triangles += m.triangles.size();
+            points += m.points.size();
+            // What the file has at least follows from the counts (exactly for STL): refused here, before more bodies are meshed and held for a
+            // file that is refused in the end.
+            checkMeshBudget(format, points, triangles);
+            meshes.push_back(std::move(m));
+            r.bodies.push_back({b.body, built.meshKey()});
+        }
+        r.triangleCount = static_cast<std::int64_t>(triangles);
+        if (format == "stl") bytes = writeStl(meshes, context.cancelled());
+        else if (format == "3mf") bytes = write3mf(meshes, command.title, context.cancelled());
+        else bytes = writeObj(meshes, command.title, context.cancelled());
+    }
+    checkExportSize(bytes.size(), formatName(format));
+    model::PayloadWriter payload;
+    r.file = payload.add(bytes);
+    out.payload = std::move(payload.bytes());
+    r.timeMs = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+    return out;
+}
+
+} // namespace hc::exporting

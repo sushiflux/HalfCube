@@ -1,6 +1,6 @@
 // The list of recently used commands of the command search, kept in the program's settings (the settings file of the desktop program, key
 // "search.recents", prefs/setting-keys.ts): at most MAX_RECENTS ids, newest first, local to this installation. Nothing else is remembered: no count, no
-// time, no document, and nothing is sent anywhere or learned from the list (the design-around of E139, research E.3).
+// time, no document, and nothing is sent anywhere or learned from the list.
 import type { Preferences } from "../../../prefs/preferences.ts";
 import { COMMAND_RECENTS_KEY, formatRecents, noteRecent, parseRecents } from "./recents-schema.ts";
 

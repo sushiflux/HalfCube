@@ -1,4 +1,4 @@
-// The command search (roadmap 1.3, E139): the key S opens the list at the mouse pointer, the field in the title bar opens it below the field. The list finds
+// The command search: the key S opens the list at the mouse pointer, the field in the title bar opens it below the field. The list finds
 // the toolbar's commands, the Datei menu and the settings (never an object of the document), marks what was typed, greys what cannot be used right now with the
 // reason and does not run it, runs the chosen entry as a toolbar click does, keeps the last used commands (local, in the settings file), and the ring menu has an
 // entry that opens it. The rules are in tests/unit/screens/search/; the window is checked here, in two themes, light and dark.

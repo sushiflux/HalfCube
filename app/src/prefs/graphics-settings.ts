@@ -1,4 +1,4 @@
-// The graphics settings of the settings dialog's "Grafik" tab (E91): the quality level and the individual options of the 3D view,
+// The graphics settings of the settings dialog's "Grafik" tab: the quality level and the individual options of the 3D view,
 // stored like every other setting (text, validated on read). Pure functions, tested in Node.
 //
 // Model: `graphicsQuality` is what the tab shows as chosen: one of the three levels (the viewport's own presets, graphics.ts) or
@@ -40,7 +40,7 @@ export const graphicsQualitySettings = [...graphicsQualities, "custom"] as const
 /** What the tab shows as chosen. */
 export type GraphicsQualitySetting = (typeof graphicsQualitySettings)[number];
 
-/** Default level of the tab (proposal of roadmap 1.2): "high". */
+/** Default level of the tab: "high". */
 export const defaultGraphicsQuality: GraphicsQuality = "high";
 
 export interface GraphicsSettings extends GraphicsCustomSettings {

@@ -1,4 +1,4 @@
-// The two windows that belong to the parameter dialog since roadmap 2.4, both our own dialogs (never a system window): the summary of a CSV import, shown before
+// The two windows that belong to the parameter dialog's CSV import and automatic calculation, both our own dialogs (never a system window): the summary of a CSV import, shown before
 // anything is applied (what is added, changed, left as it is and skipped, row by row with the reason), and the question when the dialog is closed while changes
 // wait for "Berechnen". The views take props only, so they are tested by static markup; the parameter dialog holds the state and runs the commands.
 import { useId, useRef } from "react";

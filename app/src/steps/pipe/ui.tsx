@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "r
 import { documentScope, fieldSlotId } from "../../document/expression-bindings.ts";
 import { i18n } from "../../i18n/runtime.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
-import { CHAIN_PICK_KINDS, chainClick, chainOf, entitiesOfChain, type ChainRef, type ChainRefusal, type ChainWorld } from "../common/chain-pick.ts";
+import { CHAIN_PICK_KINDS, chainClick, curve3dLookup, chainOf, entitiesOfChain, type ChainRef, type ChainRefusal, type ChainWorld } from "../common/chain-pick.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { PipePanel } from "./PipeDialog.tsx";
 import { PipeCommand, type CommittedPipe, type PipeModelApi } from "./pipe-command.ts";
@@ -46,10 +46,11 @@ function usePipeStep(ctx: StepUiContext): StepCommandUi {
 
   const unavailable = !engineReady ? t("main.toolbar.engineNotReady") : null;
 
-  const world = useRef<ChainWorld>({ bodies: modelView.bodies, timeline: doc.timeline });
+  // A 3D curve is a link of the path as well (taken whole).
+  const world = useRef<ChainWorld>({ bodies: modelView.bodies, timeline: doc.timeline, curves: curve3dLookup(modelView.steps) });
   useEffect(() => {
-    world.current = { bodies: modelView.bodies, timeline: doc.timeline };
-  }, [modelView.bodies, doc.timeline]);
+    world.current = { bodies: modelView.bodies, timeline: doc.timeline, curves: curve3dLookup(modelView.steps) };
+  }, [modelView.bodies, modelView.steps, doc.timeline]);
 
   /** The curves and edges that are selected in the view, in the order of the selection, as far as they chain (a closed one only alone), so the dialog opens with them chosen. */
   const selectedPath = useCallback((): ChainRef[] => {
@@ -83,7 +84,7 @@ function usePipeStep(ctx: StepUiContext): StepCommandUi {
   // The links of the path are picked with clicks: curves of sketches and edges of bodies.
   useEffect(() => {
     if (!viewport || !running) return;
-    viewport.setPickKinds([...CHAIN_PICK_KINDS]);
+    viewport.setPickKinds([...CHAIN_PICK_KINDS, "construction"]);
     const off = viewport.on("pick", (pick) => {
       if (!pick) return;
       const result = command.clickPath(pick.ref, world.current);

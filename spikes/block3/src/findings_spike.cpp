@@ -1,4 +1,4 @@
-// Block 3 spike, part 1: the four findings of the roadmap (2.2) measured through the engine's own solver (engine/src/sketch, read only).
+// Sketch-constraint spike, part 1: the four findings measured through the engine's own solver (engine/src/sketch, read only).
 //   A  an ellipse whose centre and both axis ends are fixed one by one: normal solve and drag steps
 //   B  a full circle of two arcs (shared ends, shared centre): degrees of freedom, free and fully determined
 //   C  partly redundant constraints: what planegcs says, which status the engine gives

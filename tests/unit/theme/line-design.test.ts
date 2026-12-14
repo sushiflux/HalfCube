@@ -1,4 +1,4 @@
-// Line design values (K 2.6.1): every line kind has a colour, a weight and a dash pattern in every theme and mode, every
+// Line design values: every line kind has a colour, a weight and a dash pattern in every theme and mode, every
 // translucent area its opacity, and the viewport's sizes and factors come from the theme. The renderer reads these and owns none.
 import { describe, expect, it } from "vitest";
 import { getTheme, lineTypeNames, modes, opacityNames, themeKeys, themes, viewportDesign, type ViewportDesign } from "../../../app/src/theme/themes.ts";
@@ -61,7 +61,7 @@ describe("line design values of every theme", () => {
     for (const mode of modes) expect(viewportDesign.lighting[mode]).toMatchObject({ sky: 1.5, key: 1.6, roughness: 0.62, skyGround: 0.45, exposure: 1 });
   });
 
-  it("hidden edges are dashed and visible edges and silhouettes solid in every theme (E60: dashes only for construction, centre, projected and hidden lines)", () => {
+  it("hidden edges are dashed and visible edges and silhouettes solid in every theme (dashes only for construction, centre, projected and hidden lines)", () => {
     for (const theme of themes) {
       expect(parseDash(theme.dashes.hiddenEdge).length, `${theme.key}`).toBeGreaterThan(0);
       for (const kind of ["bodyEdge", "silhouette", "sketchUnder", "sketchFull", "sketchOver"] as const) expect(parseDash(theme.dashes[kind]), `${theme.key} ${kind}`).toEqual([]);

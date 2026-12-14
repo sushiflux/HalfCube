@@ -1,5 +1,5 @@
 // The backend of the 3D view for a test or a diagnosis: HALFCUBE_RENDERER=webgl2 starts the program with the WebGL 2 fallback instead of
-// WebGPU, also in an installed build (to compare both on a graphics card at hand, roadmap 1.4). It is no user setting: the main process
+// WebGPU, also in an installed build (to compare both on a graphics card at hand). It is no user setting: the main process
 // only adds `renderer=webgl2` to the address the window loads, which the main window reads once when it opens (MainWindow.tsx) and the
 // address keeps from then on (url-state.ts leaves parameters it does not own alone). Pure, tested in Node.
 

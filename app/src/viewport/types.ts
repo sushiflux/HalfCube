@@ -487,7 +487,7 @@ export interface ViewportOptions {
   displayStyle?: DisplayStyle;
   /** True (default): an orbit started over a body turns around the surface point under the pointer, otherwise around the view target. */
   orbitAroundPointer?: boolean;
-  /** Start graphics options (graphics.ts); missing values are those of BASE_GRAPHICS (everything off, the look before E91). */
+  /** Start graphics options (graphics.ts); missing values are those of BASE_GRAPHICS (everything off, the look before the graphics options existed). */
   graphics?: Partial<GraphicsOptions>;
   /**
    * Dev channel only: offers `debugLoseGraphics` on the viewport object for the end-to-end tests (it destroys the GPU device or
@@ -703,8 +703,8 @@ export interface Viewport {
   /** The look a body is drawn with now (null: the theme's colour, or an unknown id). */
   getBodyLook(bodyId: string): BodyViewLook | null;
   /**
-   * Graphics options (E91): tone curve of lit bodies, environment light, ground shadow, shadow map size, render resolution. Missing
-   * values keep their current setting. Meant for the "Grafik" tab of the settings dialog only (E33), never for controls in the view.
+   * Graphics options: tone curve of lit bodies, environment light, ground shadow, shadow map size, render resolution. Missing
+   * values keep their current setting. Meant for the "Grafik" tab of the settings dialog only, never for controls in the view.
    */
   setGraphics(options: Partial<GraphicsOptions>): void;
   getGraphics(): GraphicsOptions;
@@ -733,7 +733,7 @@ export interface Viewport {
   setCrossingMarks(marks: CrossingMarks | null): void;
   /**
    * The cosmetic threads to draw (null or empty = none), each where the engine reported it (StepStatus.threads, with the id of the step): in
-   * fine lines in the theme's muted colour, by the drawing standard (E123; thread-cosmetic.ts). They are drawn only; they cannot be picked.
+   * fine lines in the theme's muted colour, by the drawing standard (thread-cosmetic.ts). They are drawn only; they cannot be picked.
    */
   setCosmeticThreads(items: readonly CosmeticThread[] | null): void;
   /** Which kinds of things picking may return (null = all). */

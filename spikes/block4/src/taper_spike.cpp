@@ -1,4 +1,4 @@
-// Spike 4a: extrusion with a taper angle. Three ways, each judged with the engine's own result check and against an expected
+// Taper spike: extrusion with a taper angle. Three ways, each judged with the engine's own result check and against an expected
 // volume from Simpson's rule over three offset cross sections (exact when the cross-section area is quadratic in the height,
 // which it is for polygons, circles and arcs offset with sharp corners):
 //   DP  LocOpe_DPrism(face, height, angle)                       (TKFeat)
@@ -211,7 +211,7 @@ void loWithHoles(const char* name, const TopoDS_Wire& outer, const std::vector<T
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike 4a: extrusion with taper (DP LocOpe_DPrism, DR prism + DraftAngle, LO ruled ThruSections)\n");
+    std::printf("Taper spike: extrusion with taper (DP LocOpe_DPrism, DR prism + DraftAngle, LO ruled ThruSections)\n");
     struct Case {
         const char* name;
         TopoDS_Face f;

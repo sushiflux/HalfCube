@@ -1,10 +1,10 @@
-// The key map as a pure model (Konzept E141): which chord starts which command, given the preset, the user's own changes on top of it and the list
+// The key map as a pure model: which chord starts which command, given the preset, the user's own changes on top of it and the list
 // of commands with their scope. Everything the settings page does (record a key, a conflict, take away, swap, reset one, reset all, switch the
 // preset) is a function here, tested in Node; the stores and the page only call them.
 //
 // Scopes: "body" commands work in the 3D view while no sketch is open, "sketch" commands while a sketch is open, "global" ones in both. Two commands
 // may share a chord when their scopes do not overlap (a 3D command and a sketch command); "global" overlaps with everything. Conflicts are only
-// ever checked between HalfCube's own commands, never against other programs or the system (a fixed rule of the key map, Konzept E141).
+// ever checked between HalfCube's own commands, never against other programs or the system (a fixed rule of the key map).
 import type { KeyOverrides, KeyPresetId, ReservedKey } from "./keymap-schema.ts";
 import { reservedOf } from "./keymap-schema.ts";
 import { PRESETS } from "./presets.ts";
@@ -152,7 +152,7 @@ export function resetKey(state: KeymapState, commands: readonly KeyCommandScope[
 /** Every own change gone; the preset stays chosen. */
 export const resetAllKeys = (state: KeymapState): KeymapState => ({ ...state, overrides: {} });
 
-/** Another preset; the own changes stay (E141). Own changes that equal the new preset's key are no own change any more. */
+/** Another preset; the own changes stay. Own changes that equal the new preset's key are no own change any more. */
 export function switchPreset(state: KeymapState, preset: KeyPresetId): KeymapState {
   const overrides: Record<string, string> = {};
   for (const [id, chord] of Object.entries(state.overrides)) if (chord !== presetKeyOf(preset, id)) overrides[id] = chord;

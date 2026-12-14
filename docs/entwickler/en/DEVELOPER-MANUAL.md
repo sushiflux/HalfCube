@@ -20,11 +20,11 @@ HalfCube is in early development. This manual is incomplete and grows with the c
 - **how to add a new step kind from start to finish** (chapter 17),
 - the curve kinds of the sketch with protocol 9: arcs, ellipses, splines, conics, text, mirror and pattern, their mapping to the solver, the regions and the app (chapters 18 to 20),
 - the sketch tools that change what is there (trim, extend, break, fillet, chamfer, blend curve, offset, copy, move, scale, edit a pattern): the protocol with the ellipse arc, the dimension `offset` and the command `sketch.curveOps` (chapter 21), the engine with cuts, approximation, solver and guards (22), the modify seam of the app (23), the rule core (24) and commands, field errors and notices (25),
-- the constraints of the sketch (block 3): the kinds `curvature` and `polygon`, `explain` and `proposals` with `explained`, `dropped` and `proposalsCut`, the check after solving (chapter 26), the engine with the curvature class, explanation, proposals and the rule for joints (27) and the app with the registry of constraint tools, the symbols, the automatic setting and the diagnosis (28),
-- the body steps (Block 4): the protocol with twenty new step kinds, the field group `BodyOperation`, `GeomRef` and the projections of the sketch (chapter 29), the ways in the geometry kernel (30) and the app with one folder per kind, the dialog frame, the toolbar, the construction display and the projection tools (31).
-- the construction of Block 6: twelve new methods for planes, axes and points, the coordinate system, crossings, the direction kept with the name and thickening from pieces (chapter 33),
-- Block 7 (inspecting): the Measure tool, eight new analysis kinds, mesh bodies from STL and OBJ files, held meshes, the zip reader fix, cutting along the shadow borders and the names with `combine_many` and `absorbed` (chapter 34),
-- Block 8 (material, appearance, bill of materials, export): the optional document fields for material and appearance, the mass with the parallel-axis theorem, the bill of materials with its CSV file, the export with its security rules, the preview sphere and the environment for metal and inheritance (chapter 35),
+- the constraints of the sketch : the kinds `curvature` and `polygon`, `explain` and `proposals` with `explained`, `dropped` and `proposalsCut`, the check after solving (chapter 26), the engine with the curvature class, explanation, proposals and the rule for joints (27) and the app with the registry of constraint tools, the symbols, the automatic setting and the diagnosis (28),
+- the body steps : the protocol with twenty new step kinds, the field group `BodyOperation`, `GeomRef` and the projections of the sketch (chapter 29), the ways in the geometry kernel (30) and the app with one folder per kind, the dialog frame, the toolbar, the construction display and the projection tools (31).
+- the construction: twelve new methods for planes, axes and points, the coordinate system, crossings, the direction kept with the name and thickening from pieces (chapter 33),
+- inspecting: the Measure tool, eight new analysis kinds, mesh bodies from STL and OBJ files, held meshes, the zip reader fix, cutting along the shadow borders and the names with `combine_many` and `absorbed` (chapter 34),
+- material, appearance, bill of materials, export: the optional document fields for material and appearance, the mass with the parallel-axis theorem, the bill of materials with its CSV file, the export with its security rules, the preview sphere and the environment for metal and inheritance (chapter 35),
 - copy and paste with Ctrl + C and Ctrl + V: the commands `clipboard.copy` and `clipboard.paste` and their rules (chapter 32).
 - the program settings: the SQLite file in the data folder, the narrow IPC interface, damage to the file and the one-time move from the former localStorage (chapter 36),
 - the movable panels: the state of the arrangement, dragging with a preview, docking by keyboard and storing under `panels.layout` (chapter 37),
@@ -32,10 +32,14 @@ HalfCube is in early development. This manual is incomplete and grows with the c
 - the command search of the key S and the search field of the title bar: the catalogue built from the toolbar registers, the search rules, the recently-used list and the patent view (chapter 39),
 - the line styles of the settings page “Display → Lines”: the one source from theme and setting, the storage per theme and mode, the dash style rules and the dialog with a fixed size (chapter 40),
 - the key map of the settings page “Keyboard”: one source for all key handlers, what a key is, scopes and conflicts, the recording in the row, the presets and the storage (chapter 41),
+- the performance of the 3D view: measurement, rules for smooth orbiting, silhouette candidates in a worker and clicking on large models (chapter 42),
 - the engine's sandbox on Windows: launcher, levels from LPAC to job, job limits, folder right, AppContainer profile, switches and measurements (chapter 43),
 - meshes with a float64 origin per body (protocol 10): the origin rule, the engine side and the app's 64-bit model coordinates (chapter 44).
 - the solver regression suite: the catalogue against the engine, the timing thresholds and the measurement of large connected groups (chapter 45).
+- the closed regression set of naming and the performance test with many steps (chapter 46),
 - the largest value of a step value: the command `model.maxValue`, the bisection from the cache, giving way to newer commands, and the slider and line in the dialogs (chapter 47).
+- the export of geometry: 3MF, STL, OBJ, STEP, IGES and DXF built by the engine, the table of formats, the check of the content and the error code `HC-EXPORT-007` (chapter 48),
+- the 3D curves: intersection, projection, edge chain and spline through points as a step of their own, piece names, path and rail, line type and depth (chapter 49).
 
 The protocol version this manual is based on is 10.
 
@@ -97,6 +101,7 @@ Channels (`app/src/updates/types.ts`), all prefixed `halfcube:updates-`:
 - Install per user in `%LOCALAPPDATA%\HalfCube`. In a folder without write access `Update.exe` would relaunch itself as administrator and trigger a UAC prompt on every update.
 - Version mapping (Velopack accepts only three-part SemVer 2): release `2026.11.12`, beta `2026.11.12-beta.13.557`, nightly `2026.11.12-alpha.13.557`. The display stays five-part. For a release, `version-map.ts` reads the two missing parts from the first stamped heading of the release notes.
 - Known limit: Velopack's GitHub source reads only the ten newest releases of the repository and filters by channel afterwards. With several channels in one repository, a fixed feed per channel is needed before the first beta tag.
+- **The channel comes with the installer.** One value `$Channel` in `scripts/build-installer.ps1` is baked into the bundles (`HALFCUBE_CHANNEL`, from which `currentVersion().channel` and the source `githubFeed` follow), passed to `vpk pack --channel` (Velopack writes it as `<channel>` into the package's `.nuspec`) and written into the setup's `payload.json`. The program builds its `UpdateManager` without `UpdateOptions` (`velopack-adapter.ts`), so without `ExplicitChannel`; Velopack then takes the channel of the installed package (`node_modules/velopack/lib/types.d.ts`, `UpdateOptions.ExplicitChannel`) and reads `releases.<channel>.json`. Whoever installs a nightly setup looks for nightlies without choosing anything, a beta setup for betas. After `vpk pack` the build script reads `<channel>` back from the finished package and stops on a mismatch. A channel switch by the user is not built (the settings page only shows the channel); when it comes, `ExplicitChannel` is the place, and the user's choice wins over the package's channel. Tests: `tests/unit/updates/installer-channel.test.ts`. Not verified: a real update on a real installation (Velopack's own default only runs in an installed copy).
 
 ## 2.5 Local tests
 
@@ -116,7 +121,7 @@ Tests: `tests/unit/updates/`, `tests/unit/ci/`, `tests/e2e/specs/updates.spec.ts
 
 ### Soak test of the engine's crash safety
 
-`tests/e2e/specs/engine-soak.spec.ts` puts the engine through many cycles (roadmap 1.4). The test is **opt-in**: without `HALFCUBE_SOAK=1` it is skipped, a normal `npm run test:e2e` does not run it. It needs an engine with test commands (`diagnostics.crash`, `diagnostics.hang`); without one it skips itself.
+`tests/e2e/specs/engine-soak.spec.ts` puts the engine through many cycles. The test is **opt-in**: without `HALFCUBE_SOAK=1` it is skipped, a normal `npm run test:e2e` does not run it. It needs an engine with test commands (`diagnostics.crash`, `diagnostics.hang`); without one it skips itself.
 
 1. **Build the engine with test commands** (once, then reuse it): `engine/scripts/build-windows.ps1 -TestCommands` builds into `engine/_build/windows-release-testing/bin/halfcube-engine.exe`. Anyone working on the engine who does not want to overwrite the shared folder uses `-BuildName <name>`.
 2. **Run it** (PowerShell):
@@ -155,6 +160,14 @@ The release consists of two jobs in `.github/workflows/ci.yml`. Both run only fo
 4. Only one publish per channel runs at a time (`concurrency`, no cancelling). GitHub keeps one waiting run per group: of three tags of one channel pushed in quick succession the middle one is dropped; push that tag again.
 
 `vpk upload github` is not used: it also uploads Velopack's bare setup and makes the package's notes the release body. The only download of the release is the own setup.
+
+### Hardening the packaged program (Electron fuses)
+
+Right after packaging, `scripts/build-installer.ps1` uses `@electron/fuses` (MIT, build tool only) to set in the `HalfCube.exe` of the application folder: `RunAsNode`, `EnableNodeOptionsEnvironmentVariable` and `EnableNodeCliInspectArguments` off, `OnlyLoadAppFromAsar` and `EnableEmbeddedAsarIntegrityValidation` on. The program therefore lives in `resources\app.asar`, and the packager (`@electron/packager`) writes the hash of the asar header into the exe as a resource. `scripts/ci/electron-fuses.ts` (logic in `electron-fuses-lib.ts`) sets the fuses and reads them back, checks `app.asar`, that no loose `resources\app` folder lies next to it and that the embedded hash matches the asar. After `vpk pack` the same check runs once more on the exe inside the full package. A deviation stops the build. Only the packaged copy is affected: the Electron from `node_modules` that `scripts\dev.ps1` and the end-to-end tests launch keeps its defaults (Playwright needs the debug arguments). By hand: `node scripts/ci/electron-fuses.ts check <application folder or exe>`. The fuses protect against tampering only together with code signing, because the installation folder stays writable for the user today. Tests: `tests/unit/ci/electron-fuses.test.ts`.
+
+### WebAssembly compile probe
+
+The job `engine-wasm` in `.github/workflows/ci.yml` compiles the engine with Emscripten (container `emscripten/emsdk`, tag and digest in `EMSDK_IMAGE`, the same in `engine/scripts/build-wasm.ps1`) as a probe only: no tests, no package, nothing published, so the code does not drift away before the browser demo. Flow: `scripts/ci/build-wasm-linux.sh` starts the container, `engine/docker/wasm-build.sh` builds OCCT statically for WebAssembly (cached in `engine/_build/occt-wasm-install`, key from `scripts/ci/occt-key.mjs wasm` and `EMSDK_KEY`) and then `engine/src/platform/main_wasm.cpp` through the `EMSCRIPTEN` branches of `engine/CMakeLists.txt`. It is not part of `needs` of `ci-ok` and the release jobs yet; that follows after its first green run. In WebAssembly the engine runs single-threaded (no cancel during a computation, no ping while busy). The worker on the app side is not restored. Tests: `tests/unit/ci/wasm-probe.test.ts`.
 
 ### Release notes up to the size limit
 
@@ -551,7 +564,7 @@ There are two separate numbers. The **protocol version** changes with every chan
 |---|---|
 | 1 | Up to the first Nightly: sketches on origin planes only; regions left out curves that cross. |
 | 2 | Sketches also on planar body faces (`BodyFacePlaneRef`, chapter 5); regions are split where curves cross (5.9). |
-| 3 | Everything stored after version 2 (since 2026-12-11): formulas (`Quantity.expression`, type `Scalar`), the comment and favourite of a parameter, suppressed steps (`suppressed`), the rollback marker (`rollbackBefore`) and the groups of steps (`stepGroups`); the curve, constraint, dimension and sketch step kinds of blocks 1 to 3 including centre lines and projections; the extended extrusion; the step kinds of blocks 4 to 6 (create and modify bodies, construction, coordinate system) with their references; the analysis kinds and `meshImport` with the mesh files in the container (block 7); materials and appearances (`materials`, `appearances`, `Body.material`, `Body.appearance`, `Body.faceAppearances`) and `DocumentSettings.massUnit` (block 8). The complete list is in the description of the constant in `protocol/engine-protocol.json`. |
+| 3 | Everything stored after version 2 (since 2026-12-11): formulas (`Quantity.expression`, type `Scalar`), the comment and favourite of a parameter, suppressed steps (`suppressed`), the rollback marker (`rollbackBefore`) and the groups of steps (`stepGroups`); the curve, constraint, dimension and sketch step kinds of blocks 1 to 3 including centre lines and projections; the extended extrusion; the step kinds of blocks 4 to 6 (create and modify bodies, construction, coordinate system) with their references; the analysis kinds and `meshImport` with the mesh files in the container; materials and appearances (`materials`, `appearances`, `Body.material`, `Body.appearance`, `Body.faceAppearances`) and `DocumentSettings.massUnit`. The complete list is in the description of the constant in `protocol/engine-protocol.json`. |
 
 - The writer writes only the current version (`packProject` refuses a `format` lower than `documentFormat` with `bad_document`).
 - The reader reads every version from 1 to `documentFormat`; zero or a negative number counts as damaged. Versions 1 and 2 need no converter: every document of version 1 or 2 is also one of version 3, because everything later is an optional field or a new kind. When it opens one and before it packs one, the app only sets `format` to the current version (`withCurrentFormat` in `app/src/document/create.ts`, used in `file-engine.ts` and `pack.ts`); a document is thus always saved with it and never becomes unsaveable. `model.sync` takes every version up to `documentFormat`.
@@ -871,9 +884,9 @@ Engine: `engine/tests/unit/face_sketch_test.cpp` (region detection with crossing
 
 **`body.setVisible`** (`app/src/commands/builtin-body.ts`) shows or hides bodies in the 3D view (the eye of the body row in the tree). Parameters: `visible` and `bodies` (ids) and/or `components` (ids; a component stands for all of its bodies), at least one of the two. The document field is `Body.visible`, which has existed since the first file format (a new body starts with `true`), so no format change and no migration are needed; older files are valid as they are. `withBodyVisible` and `setBodyVisible` (`app/src/document/body-visible.ts`) set it with the same targets as `body.setTransparency`, return the same document when there is nothing to change (no undo step, `changed: false`), and otherwise make exactly one undo step. An unknown id is `not_found`. The field is display only: the engine does not read it, so it is not part of the input of `model.sync` (`sameModelComponents`, `modelKey` in `model-sync.ts`), and a click on the eye starts no rebuild. The view does not get the hidden bodies at all (`committedBodies(view, componentOf, opacityOf, hidden)` in `screens/main/view-bridge.ts`, the set comes from `hiddenBodyIds(doc)`): they are not drawn, cannot be picked, are not cut by a section and do not count for fitting the view to everything (`fitAll`); a selection that contained them loses them (`afterContentChange`), and the view keeps the meshes of the bodies that stay (`keptBodies`). The analyses know the field already (`analysis-resolve.ts`, `analyses/common/targets.ts`: "every visible body"). The bill of materials and the export dialog show a hidden body like any other with a `hidden` mark (`bom-model.ts`, `export-model.ts`): what is built is listed, not what is visible. The tree gives every body row an `eye` (`tree-model.ts`), except a body a step used up; `MainWindow.tsx` runs the click and the V key through `toggleBodyEye` and shows an error as `HC-MAIN-025`.
 
-**Selection sets** (E152; `protocol/parts/document/selection-sets.json`, `app/src/document/selection-sets.ts`, `app/src/commands/builtin-selection-set.ts`). The document field `selectionSets` is an optional list of `SelectionSet` (`id` with the letter `w`, `name` of 1 to 80 characters, `members`). A member is an object with the tag `kind`: `body` (`body`), `component` (`component`), `sketch` (`sketch`, the id of the sketch step) or `face`, `edge`, `vertex` (`body` plus the persistent name of the part in the field `face`, `edge` or `vertex`; `refName` is used, else `name` from the body's lists). A set holds each thing at most once, at most 10000 things, and a document at most 100 sets. A document without sets carries no field. **Format:** the field is purely additive and optional, `documentFormat` stays 3 and there is no migration (like `views` and `startView`); an older file is valid as it is. Because the engine checks document fields strictly (`rejectUnknownMembers`), `engine/src/generated/protocol.hpp` knows the field too; it is generated from `engine-protocol.json` (`node protocol/generate.mjs`). The engine never reads the sets: `selectionSets` is in `MODEL_FREE_FIELDS` (`app/src/model/model-sync.ts`), so a change of it triggers no `model.sync`. The rules the schema cannot say (unique ids, name length, no member twice, the limits) are checked by `selectionSetProblems` through `documentProblems`. **Commands:** `selectionSet.create` (`name` optional, `members`: flat objects `{kind, body?, component?, sketch?, name?}`), `selectionSet.rename`, `selectionSet.replace` (id and name stay) and `selectionSet.delete` each make exactly one undo step; a command that changes nothing (`changed: false`) makes none. Errors: `invalid_params` for a bad name or a member that lacks a field of its kind, `refused` with `details.reason` `empty_set`, `too_many` or `too_many_members`, `not_found` for an unknown set id. `selectionSet.select` selects the things of a set in the view (answer `selected` and `missing`). Missing things stay in the set and are never removed silently (`resolveSet` in `app/src/screens/main/selection-set-model.ts`). The window layer is `use-selection-sets.tsx` (actions, questions with `useConfirm`, failure dialogs `HC-MAIN-041` to `-048`) and `SelectionSetsNode.tsx` (rows, name field, menu).
+**Selection sets** (`protocol/parts/document/selection-sets.json`, `app/src/document/selection-sets.ts`, `app/src/commands/builtin-selection-set.ts`). The document field `selectionSets` is an optional list of `SelectionSet` (`id` with the letter `w`, `name` of 1 to 80 characters, `members`). A member is an object with the tag `kind`: `body` (`body`), `component` (`component`), `sketch` (`sketch`, the id of the sketch step) or `face`, `edge`, `vertex` (`body` plus the persistent name of the part in the field `face`, `edge` or `vertex`; `refName` is used, else `name` from the body's lists). A set holds each thing at most once, at most 10000 things, and a document at most 100 sets. A document without sets carries no field. **Format:** the field is purely additive and optional, `documentFormat` stays 3 and there is no migration (like `views` and `startView`); an older file is valid as it is. Because the engine checks document fields strictly (`rejectUnknownMembers`), `engine/src/generated/protocol.hpp` knows the field too; it is generated from `engine-protocol.json` (`node protocol/generate.mjs`). The engine never reads the sets: `selectionSets` is in `MODEL_FREE_FIELDS` (`app/src/model/model-sync.ts`), so a change of it triggers no `model.sync`. The rules the schema cannot say (unique ids, name length, no member twice, the limits) are checked by `selectionSetProblems` through `documentProblems`. **Commands:** `selectionSet.create` (`name` optional, `members`: flat objects `{kind, body?, component?, sketch?, name?}`), `selectionSet.rename`, `selectionSet.replace` (id and name stay) and `selectionSet.delete` each make exactly one undo step; a command that changes nothing (`changed: false`) makes none. Errors: `invalid_params` for a bad name or a member that lacks a field of its kind, `refused` with `details.reason` `empty_set`, `too_many` or `too_many_members`, `not_found` for an unknown set id. `selectionSet.select` selects the things of a set in the view (answer `selected` and `missing`). Missing things stay in the set and are never removed silently (`resolveSet` in `app/src/screens/main/selection-set-model.ts`). The window layer is `use-selection-sets.tsx` (actions, questions with `useConfirm`, failure dialogs `HC-MAIN-041` to `-048`) and `SelectionSetsNode.tsx` (rows, name field, menu).
 
-**Isolating** (E152; `app/src/screens/main/isolation-model.ts`, `use-isolation.ts`, `IsolationBar.tsx`). The state lives only in the window, not in the document: not saved, no undo step, no `changeCount`. The commands `view.isolate` (`kind` `body`, `sketch`, `component` or `set`, plus `id`) and `view.endIsolation` have `undo: "none"`, also run during a gesture or a dialog, and need the view: the window provides them through `workspace.provideViewState` (`ViewStateService` in `app/src/commands/workspace.ts`); without a view they answer `unavailable` (`details.reason: "needs_view"`). `isolationOf(doc, target)` fixes at the start what is hidden (`hiddenBodies`, `hiddenSketches`, `hiddenConstruction`) and what stays visible although its eye is off (`forcedBodies`, `forcedSketches`); bodies made afterwards are visible. Isolating changes no eye: `MainWindow.tsx` gives the view `hiddenBodiesUnder(isolation, hiddenBodyIds(doc))` and filters sketches with `sketchShownUnder`; construction geometry drops out, the origin and the grid stay. A target that is gone or a new document (`lastChange === "load"`) ends it. **Esc order:** after what is open (a drag, a field, a dialog, a menu) `useSelection` asks the option `onEscape`, and only then clears the selection. Isolating never depends on a distance or a threshold (no use of the method of US11176759B2).
+**Isolating** (`app/src/screens/main/isolation-model.ts`, `use-isolation.ts`, `IsolationBar.tsx`). The state lives only in the window, not in the document: not saved, no undo step, no `changeCount`. The commands `view.isolate` (`kind` `body`, `sketch`, `component` or `set`, plus `id`) and `view.endIsolation` have `undo: "none"`, also run during a gesture or a dialog, and need the view: the window provides them through `workspace.provideViewState` (`ViewStateService` in `app/src/commands/workspace.ts`); without a view they answer `unavailable` (`details.reason: "needs_view"`). `isolationOf(doc, target)` fixes at the start what is hidden (`hiddenBodies`, `hiddenSketches`, `hiddenConstruction`) and what stays visible although its eye is off (`forcedBodies`, `forcedSketches`); bodies made afterwards are visible. Isolating changes no eye: `MainWindow.tsx` gives the view `hiddenBodiesUnder(isolation, hiddenBodyIds(doc))` and filters sketches with `sketchShownUnder`; construction geometry drops out, the origin and the grid stay. A target that is gone or a new document (`lastChange === "load"`) ends it. **Esc order:** after what is open (a drag, a field, a dialog, a menu) `useSelection` asks the option `onEscape`, and only then clears the selection. Isolating never depends on a distance or a threshold (no use of the method of US11176759B2).
 
 **`sketch.create` with `sketchPlane`.** Besides `plane` and `face`, `sketch.create` takes `sketchPlane`, the id of a sketch step. Exactly one of the three must be set, otherwise `invalid_params` (code `onePlane`). The new sketch lies on the same plane and has the same 2D frame as the source sketch: an origin plane is taken over; a face is checked like a chosen face (`facePlaneRef` in `halfcube-model.ts`) but gets the stored `up` of the source sketch (`copiedSketchPlane` in `app/src/document/sketch-plane.ts`). Equal sketch coordinates are therefore equal points in space. Failures: an unknown source sketch is `not_found`; a face that is no longer in the shown model, is not planar or was made too late is `refused` with `details.reason` (`face_not_found`, `face_not_planar`, `face_not_usable`); no sketch is created then.
 
@@ -968,9 +981,9 @@ The curve kinds of the sketch: arcs, ellipses, splines, conics, text and pattern
 
 For the sketch tools that change what is there, protocol 9 was extended without changing its version number: the curve kind ellipse arc (`SketchEllipseArc`, id letter `u`, list `ellipseArcs`), the dimension kind `offset`, the step kinds `trim`, `extend`, `break`, `fillet`, `chamfer`, `blend`, `offset`, `copy` and `ellipseArc`, the spline end value `"cut"`, the command `sketch.curveOps` with its answer `sketchCurveOpsResult`, the problems `offset_too_large` and `curve_not_found`, the limit `maxCurveCuts` and the fields `comment` and `favorite` of a parameter. Everything is in chapter 21; the engine in chapter 22, the app in chapters 23 to 25.
 
-For the constraints of the sketch (block 3), protocol 9 was extended once more without changing its version number: the constraint kinds `curvature` and `polygon`, the request fields `explain` and `proposals` of `sketch.solve` and the answer fields `explained`, `dropped` and `proposalsCut`, and the check of every solution. Everything is in chapter 26; the engine in chapter 27, the app in chapter 28.
+For the constraints of the sketch, protocol 9 was extended once more without changing its version number: the constraint kinds `curvature` and `polygon`, the request fields `explain` and `proposals` of `sketch.solve` and the answer fields `explained`, `dropped` and `proposalsCut`, and the check of every solution. Everything is in chapter 26; the engine in chapter 27, the app in chapter 28.
 
-For the body steps (block 4), protocol 9 was extended a third time without changing its version number: twenty step kinds (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), the field group `BodyOperation`, the references `GeomRef`, the new fields of `extrude` and `SketchFeature.projections`. Everything is in chapter 29; the engine in chapter 30, the app in chapter 31. The kinds belong to `documentFormat` 3 (3.14).
+For the body steps, protocol 9 was extended a third time without changing its version number: twenty step kinds (`revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis`, `constructionPoint`), the field group `BodyOperation`, the references `GeomRef`, the new fields of `extrude` and `SketchFeature.projections`. Everything is in chapter 29; the engine in chapter 30, the app in chapter 31. The kinds belong to `documentFormat` 3 (3.14).
 
 ## 6.5 New in protocol 10
 
@@ -1207,7 +1220,7 @@ Reason for writing it by hand: six end-to-end specs, the scripts and the desktop
 
 ## 10.5 What is still tied to the kind Extrude
 
-The new kinds of block 4 go ways of their own and need none of this: every one has a file `<kind>-start.ts` in its folder with a function `<kind>ContextOf(model, t)` (for example `coilContextOf`, `holeContextOf`). It takes the store and the preview from the editor host of the model (`app/src/model/preview-host.ts`) and gives the context from which `start<Kind>Editor` and `edit<Kind>Editor` (for example `startCoilEditor`) build the editor of the kind. The step name of the kind is in its texts under `steps.<kind>.stepName`.
+The new kinds of the body steps go ways of their own and need none of this: every one has a file `<kind>-start.ts` in its folder with a function `<kind>ContextOf(model, t)` (for example `coilContextOf`, `holeContextOf`). It takes the store and the preview from the editor host of the model (`app/src/model/preview-host.ts`) and gives the context from which `start<Kind>Editor` and `edit<Kind>Editor` (for example `startCoilEditor`) build the editor of the kind. The step name of the kind is in its texts under `steps.<kind>.stepName`.
 
 Still tied to the kind Extrude are: `HalfCubeModel.startExtrude`, `startFaceExtrude` and `editExtrude` (`app/src/model/editors.ts`), `FeatureNames.extrude` (`model/texts.ts`) and `DevHooks.extrude` (`screens/main/main-model.ts`). The sketch keeps its special treatment in `screens/main/tree-model.ts` and `kind !== "sketch"` in `Timeline.tsx`, because it is the only kind with inner steps.
 
@@ -1340,7 +1353,7 @@ Deleting, suppressing, rolling back and renaming a step. The rules are pure func
 
 **Reordering.** The order of `timeline` is the build order: the engine walks `doc.timeline` in turn, the cache hangs on the step and its inputs, so a reordered document is built again from the first changed place, what lies before it comes from the cache (test `reordered timeline` in `engine/tests/unit/timeline_state_test.cpp`; a step in front of what it builds on fails by itself and changes nothing about what lies before it). The app does not allow that: `planMove(doc, ids, before)` moves a block of neighbouring steps in front of `before` (`null`: to the end) and refuses only **new** wrong pairs (`needsOf` and formulas, `stepFormulaUses`, count as dependency; reasons `needs_step`, `needed_by`). Besides: the marker must stand at the end (`marker_not_at_end`), a member of a group stays in it (`leaves_group`), a foreign step does not go between its members (`enters_group`). `moveSteps` writes the result with one `commit`; `firstChanged` names the first step from which on things are built again.
 
-**Playing.** `use-timeline-play.ts` (pure rules in `timeline-play-model.ts`) moves `rollbackBefore` step by step: a run opens **one** undo group of the store (`beginGroup`) and calls `rollTo` directly, not through the commands (those would open a group each; groups do not nest). One beat is: wait until the engine has answered for the step released last (`playCheck`: an error ends the run), then after `800 / speed` ms the marker moves one step on. End: `group.close()` (one undo step) or, if the marker stands where the run began (`runLeavesStep`), and on Esc `group.cancel()`. `UndoGroup.cancel()` (`document/store.ts`) closes the group, takes its entry out of the history, sets the document back to the state before `beginGroup` and restores the redo stack. While the group is open other commands answer `busy`; an undo or a reload that ends the group ends the run. Speed and run are state of the interface, not of the document. The Space bar belongs to “Repeat last action” (E115), playback has Enter on the marker.
+**Playing.** `use-timeline-play.ts` (pure rules in `timeline-play-model.ts`) moves `rollbackBefore` step by step: a run opens **one** undo group of the store (`beginGroup`) and calls `rollTo` directly, not through the commands (those would open a group each; groups do not nest). One beat is: wait until the engine has answered for the step released last (`playCheck`: an error ends the run), then after `800 / speed` ms the marker moves one step on. End: `group.close()` (one undo step) or, if the marker stands where the run began (`runLeavesStep`), and on Esc `group.cancel()`. `UndoGroup.cancel()` (`document/store.ts`) closes the group, takes its entry out of the history, sets the document back to the state before `beginGroup` and restores the redo stack. While the group is open other commands answer `busy`; an undo or a reload that ends the group ends the run. Speed and run are state of the interface, not of the document. The Space bar belongs to “Repeat last action”, playback has Enter on the marker.
 
 **Groups in the interface.** `timeline-layout.ts` (no React) turns steps and groups into the items of the bar (`layoutTimeline`), counts “built of all” for a marker inside a group (`groupCount`) and finds the gap under the pointer and for Alt + arrow (`nearestGap`, `keyGap`, `keyGapOfGroup`); `timeline-arrange-model.ts` builds the sentences (`checkMove`, `dropText`, `groupWhy`). `use-timeline-arrange.tsx` carries it out (`HC-MAIN-032` group, `-033` rename a group, `-034` ungroup, `-035` move), `use-timeline-drag.ts` the dragging (threshold 4 px, Esc, gaps from `data-gap-before`), `TimelineGroups.tsx` and `TimelineTransport.tsx` draw. **Whether a group is unfolded is not in the document** (state of the interface, `GroupProps.open`): a change of looks should be neither an undo step nor mark the document as changed. Ctrl + G is in `FIXED_CHORD`, so no command can be given that key.
 
@@ -1661,7 +1674,7 @@ A pair of points is made at most once per group (one mirror line, one instance o
 
 **Why a row selection (way B).** If copies share points, there are more equations than degrees of freedom. An example is a mirrored slot with its centre line: the centre line pairs the two centres, the side lines pair the ends. planegcs tells redundant from conflicting by solving without the redundant rows. If a double root is left then (the centre of a half circle from its two ends and the radius), it calls the relation conflicting although it is not. The engine therefore does not pass on all rows. Per relation group `planRelations` keeps only rows that are linearly independent of the equations of the copy curves and of the rows already kept. It tests this with a rank test of the gradients at the start position, in plan order, with a point pair the larger of the two rows first. The kept equations fix every copy exactly once, and the solver never sees a redundancy among them. The selection is the same for every solve and every drag request, nothing is switched off while dragging. A constraint of the user that repeats a mirror stays redundant and is reported.
 
-**Copies nothing holds are not solved (roadmap 2.5).** Before a sketch with patterns is solved, `detachCopies` (`sketch_relations.cpp`) takes out every place of a pattern whose copies nothing else holds: no constraint and no dimension (not even a reference dimension) names a copy or one of its points, no copy is fixed, no point of a copy is a source, the centre of a circular pattern, part of another place or a point of an element outside the copies. The solver gets the sketch without these copies (the place counts as suppressed there); `placeCopies` then sets them from the solved source with the pattern's motion (translation, rotation about the solved centre point or the origin) and takes over the radii. A place with a held copy stays with the solver with its equations as above; the other places of the same pattern are still placed. The result is the same as with the equations: dof and status come from the source (a copy has no freedom of its own), `freePoints`, `freeRadii` and `freeCurves` of a copy follow its source (with a circular pattern also the free centre), states, conflicts and redundancies name real constraints only. When a copy is dragged, `sourceTarget` maps the target onto the source point with the inverse motion; when a copy and its source (or two copies of one source) are dragged together, those places stay with the solver. If a placed copy lies beyond the model limit, the solve ends with `failed` (`extent`) as usual. The parameter order stays fixed (the reduced sketch keeps the order of the lists). Effect: 300 rectangles of a pattern solve in about 7 ms instead of 25 s.
+**Copies nothing holds are not solved.** Before a sketch with patterns is solved, `detachCopies` (`sketch_relations.cpp`) takes out every place of a pattern whose copies nothing else holds: no constraint and no dimension (not even a reference dimension) names a copy or one of its points, no copy is fixed, no point of a copy is a source, the centre of a circular pattern, part of another place or a point of an element outside the copies. The solver gets the sketch without these copies (the place counts as suppressed there); `placeCopies` then sets them from the solved source with the pattern's motion (translation, rotation about the solved centre point or the origin) and takes over the radii. A place with a held copy stays with the solver with its equations as above; the other places of the same pattern are still placed. The result is the same as with the equations: dof and status come from the source (a copy has no freedom of its own), `freePoints`, `freeRadii` and `freeCurves` of a copy follow its source (with a circular pattern also the free centre), states, conflicts and redundancies name real constraints only. When a copy is dragged, `sourceTarget` maps the target onto the source point with the inverse motion; when a copy and its source (or two copies of one source) are dragged together, those places stay with the solver. If a placed copy lies beyond the model limit, the solve ends with `failed` (`extent`) as usual. The parameter order stays fixed (the reduced sketch keeps the order of the lists). Effect: 300 rectangles of a pattern solve in about 7 ms instead of 25 s.
 
 `planRelations` throws a `SketchUnsupported` (derived from `SketchError`, `sketch_solver.hpp`) for relations that cannot be mapped: a text as a mirror image, copies that are not congruent with their source (a spline with other knots, a conic with another `rho`, a text with another advance), a point that a translation maps onto itself, a copy that would be the image of two different sources, a closed copy of an open spline. The solver throws the same for a tangent without an equation (two lines, an ellipse and a circle, a spline or conic without a shared end point, `sketch_curves.cpp`).
 
@@ -1679,7 +1692,7 @@ A pair of points is made at most once per group (one mirror line, one instance o
 - **Shared rules of the app (`app/src/model/`).** `union-find.ts` (`UnionFind`) is the one grouping of point ids; `sketch-joints.ts` (`JoinedPoints`, `endPointsOf`, `curveJoint`) is the one joint rule and is used by `constraint-check.ts`, `offset-math.ts`, `sketch-modify/blend.ts` and others; `sketch-relations.ts` (`copyGroups`) and `auto-constrain.ts` group with the same `UnionFind`. Test: `tests/unit/model/joint-rules-shared.test.ts`.
 - **Minimum length while dragging.** `drag-guard.ts` (`keepMinimumLength`, `MIN_DRAGGED_LENGTH_MM` = 0.01 mm) keeps the distance to the other end of every line above the minimum length while a single point is dragged, instead of pulling the line down to zero; `DragSession.send` calls it after `clampToExtent`. There is no message, the end stops at the limit. Test: `tests/unit/model/drag-guard.test.ts`.
 - **Switching a dimension.** `SketchSession.setSelectedDimensionDriving` (`screens/sketch/session.ts`) calls `SketchEditor.setDriving` in one step; the card `DimensionModeCard.tsx` (selection in `dimension-mode.ts`) only shows with exactly one dimension selected and no tool running. A refused switch to driving goes through `report` and `reject-model.ts` (`PendingDimension.switchToDriving`: no offer “Add as reference dimension”). Tests: `tests/unit/sketch/dimension-mode.test.ts`, `tests/unit/model/dimension-driving.test.ts`.
-- **Dragging and snapping a dimension.** The select tool (`SelectTool`, `screens/sketch/select-tool.ts`) drags a dimension when the press lies on a hit of `kind: "dimension"` (number or dimension line). The HTML number in `SketchOverlay.tsx` passes press, move and release to the session with `numberPointer` and hands over the hit itself (`SketchSession.pointerDown(…, on)`); its click and double-click stay. After `DRAG_START_PX`, `SketchEditor.previewLabel(id, point)` shows the number at the pointer (the view only: no request to the engine, no document step; the point where it was grabbed is kept). On release exactly one `moveLabel` sets the place. That is **one** step for Undo, without solving and without touching the value. `Esc` and the right button (`cancelOpen`, E101) call the `reset()` of the tool, which calls `cancelPreview()`; a refused `moveLabel` and a return to the start place do the same. `Tool.inProgress()` holds while dragging, the hint line says `dragLabel`. The snapping is plain maths in `screens/sketch/dimension-snap.ts`: `directionOf` and `linearDimensions` (only `distance`, `distanceX` and `distanceY` have a direction, the other kinds drag freely) and `snapLabel(direction, neighbours, point, pxPerMm)`, which returns the place, `across` (`row`, `spacing`), `along` and the guides. Neighbours count only when they run parallel (sine at most 1e-4). Across the dimension line the number snaps to the row of a neighbour, to the continuation of the gap of the two outermost rows (on both sides) and to the middle between two rows; along the line to the number of a neighbour in another row. The reach is `DIMENSION_SNAP_PX` = 8 pixels, never derived from the zoom (E113); a row beats an equally near spacing. Nothing arranges, sorts or places dimensions by itself: the snapping only acts under the dragging pointer. Ctrl (`Pointer.ctrl`, `SketchSession.setCtrl` from key down and up in `SketchMode.tsx`) switches it off; Alt belongs to the view (E89, E115). The guides come from `SelectTool.preview()` as `SketchPreview.dimensionGuides`; the layer `previewDimensionGuides` in `three-sketch-layer.ts` draws them with the style `sketch.dimensionGuide` (colour `dimText`, dash-dot, the width of the guides). Tests: `tests/unit/sketch/dimension-snap.test.ts`, `tests/unit/sketch/dimension-drag.test.ts`, `tests/unit/model/dimension-drag.test.ts`, `tests/e2e/specs/sketch-dimension-drag.spec.ts`.
+- **Dragging and snapping a dimension.** The select tool (`SelectTool`, `screens/sketch/select-tool.ts`) drags a dimension when the press lies on a hit of `kind: "dimension"` (number or dimension line). The HTML number in `SketchOverlay.tsx` passes press, move and release to the session with `numberPointer` and hands over the hit itself (`SketchSession.pointerDown(…, on)`); its click and double-click stay. After `DRAG_START_PX`, `SketchEditor.previewLabel(id, point)` shows the number at the pointer (the view only: no request to the engine, no document step; the point where it was grabbed is kept). On release exactly one `moveLabel` sets the place. That is **one** step for Undo, without solving and without touching the value. `Esc` and the right button (`cancelOpen`) call the `reset()` of the tool, which calls `cancelPreview()`; a refused `moveLabel` and a return to the start place do the same. `Tool.inProgress()` holds while dragging, the hint line says `dragLabel`. The snapping is plain maths in `screens/sketch/dimension-snap.ts`: `directionOf` and `linearDimensions` (only `distance`, `distanceX` and `distanceY` have a direction, the other kinds drag freely) and `snapLabel(direction, neighbours, point, pxPerMm)`, which returns the place, `across` (`row`, `spacing`), `along` and the guides. Neighbours count only when they run parallel (sine at most 1e-4). Across the dimension line the number snaps to the row of a neighbour, to the continuation of the gap of the two outermost rows (on both sides) and to the middle between two rows; along the line to the number of a neighbour in another row. The reach is `DIMENSION_SNAP_PX` = 8 pixels, never derived from the zoom; a row beats an equally near spacing. Nothing arranges, sorts or places dimensions by itself: the snapping only acts under the dragging pointer. Ctrl (`Pointer.ctrl`, `SketchSession.setCtrl` from key down and up in `SketchMode.tsx`) switches it off; Alt belongs to the view. The guides come from `SelectTool.preview()` as `SketchPreview.dimensionGuides`; the layer `previewDimensionGuides` in `three-sketch-layer.ts` draws them with the style `sketch.dimensionGuide` (colour `dimText`, dash-dot, the width of the guides). Tests: `tests/unit/sketch/dimension-snap.test.ts`, `tests/unit/sketch/dimension-drag.test.ts`, `tests/unit/model/dimension-drag.test.ts`, `tests/e2e/specs/sketch-dimension-drag.spec.ts`.
 - **Distance of the number from the geometry in pixels.** The stored place of a number stays in model units (mm, relative to the geometry, `document/dimension-label.ts`); it is drawn at `displayedLabel(dimension, geometry, mmPerPx)` (`viewport/sketch/label-clearance.ts`): the number keeps a minimum distance in **pixels** from the geometry it measures, so that zoomed out it does not lie on its geometry or on the neighbouring numbers. The distance is half the extent of the horizontal text box in the direction of the number (`LABEL_HALF_WIDTH_PX` = 30, `LABEL_HALF_HEIGHT_PX` = 12 from `pick.ts`) plus `LABEL_GAP_PX` = 6, so 18 pixels above or below a horizontal line and 36 beside a vertical one (`labelClearancePx`). Per kind: the length of a line or of two points across the dimension line, on the side the number was put on (exactly on the line: the positive side); a length between a line, a circle and a point along the dimension line, away from the line or circle at its end; horizontal and vertical lengths away from both points; an angle at least `ANGLE_MIN_RADIUS_PX` = 24 (or the box distance) from the vertex, so that the number is on the arc that is drawn; diameter and radius outside the rim, arc length and the semi-axes of an ellipse outside the end; a number inside a rim and the ring number of an offset stay. Numbers that are further away are never pulled in; zoomed in (stored distance larger than the minimum) nothing changes, and the stored place does not change at any zoom. `dimensionGraphic` draws the number, the dimension line and the extension lines at that place (`DimensionGraphic.label`); the layer rebuilds the graphics on every change of zoom. Dragging (`select-tool.ts`) starts from the drawn place (no jump), stores the drawn place instead of one nearer to the geometry, and `linearDimensions(…, mmPerPx)` takes the drawn rows for the neighbours, so that the fixed reach of the snapping (8 pixels) matches what is seen; a row inside the distance of the dragged number's own geometry is no snap. A number therefore cannot be put on its geometry. Numbers of different dimensions keep no distance from each other; with a rectangle smaller than about 50 pixels they can touch at the corner. Tests: `tests/unit/viewport/sketch-label-clearance.test.ts`, `tests/e2e/specs/sketch-dimension-zoom.spec.ts`.
 
 ## 19.5 Regions with general curves
@@ -2330,7 +2343,7 @@ The commands of the parameter dialog are in `app/src/commands/builtin-parameters
 
 Every command that changes the document is one undo step. The logic is in `app/src/document/parameters.ts` and `document/model-values.ts`.
 
-## 25.3a CSV import and export, automatic calculation (roadmap 2.4)
+## 25.3a CSV import and export, automatic calculation
 
 The commands are in `app/src/commands/builtin-parameter-table.ts` (`defineParameterTableCommands`, called in `commands/index.ts`):
 
@@ -2402,7 +2415,7 @@ A new notice: add the id to `NoticeId` and write the text under `notice.*` into 
 
 # 26 Protocol: constraints, explanation and proposals
 
-This chapter belongs to block 3 “Sketch: constraints”. It describes what protocol 9 knows for it. The version number stays 9; the new kinds belong to `documentFormat` 3 (3.14). The source is `protocol/engine-protocol.json` (the texts are in the field `doc` there; the files `engine-protocol.schema.json`, `document.schema.json` and `app/src/engine/generated/protocol.ts` are generated from it with `protocol/generate.mjs`).
+This chapter belongs to the constraints of the sketch. It describes what protocol 9 knows for it. The version number stays 9; the new kinds belong to `documentFormat` 3 (3.14). The source is `protocol/engine-protocol.json` (the texts are in the field `doc` there; the files `engine-protocol.schema.json`, `document.schema.json` and `app/src/engine/generated/protocol.ts` are generated from it with `protocol/generate.mjs`).
 
 ## 26.1 New kinds of constraint
 
@@ -2450,7 +2463,7 @@ After that the engine checks whether the solution shrank an own curve to nothing
 
 # 27 Engine: curvature, explanation, proposals and joints
 
-Files in the folder `engine/src/sketch/` (new or changed in block 3):
+Files in the folder `engine/src/sketch/` (new or changed for the constraints):
 
 | File | Content |
 |---|---|
@@ -2482,7 +2495,7 @@ For `tangent` and `curvature` the engine asks where two curves meet at an end po
 2. An end of a and an end of b are joined directly by a driving `coincident` constraint, the first in sketch order.
 3. An end of a and an end of b lie in one group of points that `coincident` constraints join through chains (three curves at a corner, each joined to the same point). The first pair in the order of rule 1.
 
-Rule 3 came with the code review of block 3 (finding F2); sketches from before keep the joints of rules 1 and 2. Two curves can meet at both ends (a D of an arc and a spline); the solver holds the constraint at **one** place, and the check (`sketch_check.cpp`) measures at the same one. The planning of the offset (`planOffset`) uses the same rule. The app judges “these curves share an end point” the same way (`app/src/model/constraint-check.ts`).
+Rule 3 came with the code review of the sketch dependencies; sketches from before keep the joints of rules 1 and 2. Two curves can meet at both ends (a D of an arc and a spline); the solver holds the constraint at **one** place, and the check (`sketch_check.cpp`) measures at the same one. The planning of the offset (`planOffset`) uses the same rule. The app judges “these curves share an end point” the same way (`app/src/model/constraint-check.ts`).
 
 ## 27.3 Explanation and proposals
 
@@ -2612,9 +2625,9 @@ These rules apply to every change to this part; the code keeps them:
 | The refusal only shows the ones involved, without preview, without chosen replacement candidates. | `reject-model.ts`, `sketch_explain.hpp` |
 | Symbol drawings and their placement are our own. | `app/src/ui/glyphs/`, `anchors.ts` |
 
-# 29 Protocol: body steps (block 4)
+# 29 Protocol: body steps
 
-Block 4 added twenty step kinds: `revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis` and `constructionPoint`. `extrude` got new fields. All of it is in protocol 9: the version number stayed, as with the sketch kinds (6.4); the kinds belong to `documentFormat` 3 (29.5). The source is the parts under `protocol/parts/` (6.1).
+The body steps added twenty step kinds: `revolve`, `sweep`, `loft`, `rib`, `web`, `emboss`, `hole`, `thread`, `box`, `cylinder`, `sphere`, `torus`, `coil`, `pipe`, `pattern`, `mirror`, `thicken`, `constructionPlane`, `constructionAxis` and `constructionPoint`. `extrude` got new fields. All of it is in protocol 9: the version number stayed, as with the sketch kinds (6.4); the kinds belong to `documentFormat` 3 (29.5). The source is the parts under `protocol/parts/` (6.1).
 
 ## 29.1 Parts and step kinds
 
@@ -2681,15 +2694,15 @@ The engine checks a reference in three stages (`engine/src/features/geom_ref.hpp
 
 The edges of the face the sketch lies on are worked out by `model::projectFaceEdges` (`engine/src/model/face_geometry.cpp`) on its own: it knows only lines, circles and circular arcs. Ellipses and splines on the border of the face only come in through a projection with the source `project` (`sketch_project.cpp` knows them and skips only the edges that `projectFaceEdges` already delivered).
 
-**The "Project" command (roadmap 2.4).** The tool writes a picked edge or face with the mode `project`, a whole body with `silhouette` (`modeFor` in `app/src/model/sketch-projections.ts`). Edges may lie off the sketch plane: `projectEdge` projects them perpendicularly and exactly (a line stays a line, a circle parallel to the plane stays a circle, tilted it becomes an ellipse, seen edge-on a line, an edge along the normal a point; B-splines keep their knots with projected poles, rational ones are replaced by non-rational ones within 1e-7 mm where the kernel can). The outline of a body (`outlineOf`) comes from the exact hidden-line removal `HLRBRep_Algo`, never from the display mesh: the visible edges split a helper plane into cells, a cell lies in the shadow when the line along the normal through it meets the body, and the boundary of the merged shadow cells is the outline. Measured (spike `spikes/block4/src/project_spike.cpp`, doctests `sketch_project_body_test.cpp`): a box with every edge filleted r 5, seen from above, 5.5 ms for the whole chain, 4 lines and 4 arcs, 1.8e-15 mm from the true outline; a cylinder lying on its side 1.4 ms, 4 lines. Polygon HLR on the mesh misses the same box by 0.019 mm (mesh 0.05 mm / 20°) or 0.0012 mm (0.005 mm / 5°, 38 ms) and gives only polylines with dozens to hundreds of edges instead of radii and centres. Lines, circles and arcs are fixed geometry in the solver. Ellipses, ellipse arcs and splines stay exact: they are drawn, snapped to, bound regions and are fixed curves of the solver as far as its rules allow (5.5, "Arcs, ellipses, splines"). An approximation by lines and arcs would be inexact and would give other pieces at every rebuild.
+**The "Project" command.** The tool writes a picked edge or face with the mode `project`, a whole body with `silhouette` (`modeFor` in `app/src/model/sketch-projections.ts`). Edges may lie off the sketch plane: `projectEdge` projects them perpendicularly and exactly (a line stays a line, a circle parallel to the plane stays a circle, tilted it becomes an ellipse, seen edge-on a line, an edge along the normal a point; B-splines keep their knots with projected poles, rational ones are replaced by non-rational ones within 1e-7 mm where the kernel can). The outline of a body (`outlineOf`) comes from the exact hidden-line removal `HLRBRep_Algo`, never from the display mesh: the visible edges split a helper plane into cells, a cell lies in the shadow when the line along the normal through it meets the body, and the boundary of the merged shadow cells is the outline. Measured (spike `spikes/block4/src/project_spike.cpp`, doctests `sketch_project_body_test.cpp`): a box with every edge filleted r 5, seen from above, 5.5 ms for the whole chain, 4 lines and 4 arcs, 1.8e-15 mm from the true outline; a cylinder lying on its side 1.4 ms, 4 lines. Polygon HLR on the mesh misses the same box by 0.019 mm (mesh 0.05 mm / 20°) or 0.0012 mm (0.005 mm / 5°, 38 ms) and gives only polylines with dozens to hundreds of edges instead of radii and centres. Lines, circles and arcs are fixed geometry in the solver. Ellipses, ellipse arcs and splines stay exact: they are drawn, snapped to, bound regions and are fixed curves of the solver as far as its rules allow (5.5, "Arcs, ellipses, splines"). An approximation by lines and arcs would be inexact and would give other pieces at every rebuild.
 
 The ids follow the persistent names (header of `sketch_project.hpp`). When a step before the sketch changes a value, the next rebuild works the geometry out again under the same ids. When a source is gone, the step reports `reference_lost` with the source's field as a warning and works out the rest; nothing is guessed in its place. No new `documentFormat` was needed: `projections` is optional and belongs to version 3 already (29.5).
 
 ## 29.5 documentFormat
 
-`documentFormat` is **3** since 2026-12-11. The description of the constant in `protocol/engine-protocol.json` lists everything version 3 brings over version 2, among it all kinds of block 4. A program that reads only version 1 or 2 refuses a file of version 3 as too new (`newer_format`, `HC-FILE-005`), not as damaged; files of versions 1 and 2 still open and are saved with 3 (3.14).
+`documentFormat` is **3** since 2026-12-11. The description of the constant in `protocol/engine-protocol.json` lists everything version 3 brings over version 2, among it all kinds of the body steps. A program that reads only version 1 or 2 refuses a file of version 3 as too new (`newer_format`, `HC-FILE-005`), not as damaged; files of versions 1 and 2 still open and are saved with 3 (3.14).
 
-# 30 Engine: body steps (block 4)
+# 30 Engine: body steps
 
 Every kind is a module under `engine/src/features/` (chapter 7): `<kind>.cpp` with the class of `FeatureKind` and `HC_REGISTER_FEATURE`, and `<kind>_ops.cpp` with the kernel work without a document, so that it can be measured on its own.
 
@@ -2726,7 +2739,7 @@ What is in the code, not the original plan:
 
 Names follow `<step id>:<role>[:<origin>]`, for example `f5:base:<face>` with thicken, where `<face>` is the persistent name of the chosen face. So a reference to the result follows the names of the body (chapter 8). The copies of pattern and mirror append `@<copy word>`. The faces of the groove of a modelled thread carry the roles from 29.3; their pieces are numbered `#1`, `#2` and so on.
 
-# 31 App: body steps, dialogs and construction display (block 4)
+# 31 App: body steps, dialogs and construction display
 
 ## 31.1 One folder per kind, rules per kind
 
@@ -2736,7 +2749,7 @@ Every kind has a folder `app/src/steps/<kind>/` with `index.ts`, a UI module `ui
 
 ## 31.2 The dialog frame
 
-`app/src/ui/feature-dialog/` is the shared frame (12.1). Block 4 added:
+`app/src/ui/feature-dialog/` is the shared frame (12.1). The body steps added:
 
 - `operation.ts`: the Result row (`newBody`, `join`, `cut`, `intersect`); a kind only reports which ones it offers. The words are under `featureDialog.operation.*`.
 - `targets.ts`: the choice of the target bodies. Join takes exactly one, cut and intersect one or more (`toggledTargets`, `targetsForOperation`).
@@ -2833,9 +2846,9 @@ Only the window adds "the pointer is not over the view", "no point in space" (vi
 
 Tests: `tests/unit/clipboard/`, `tests/unit/commands/clipboard.test.ts` and `tests/unit/engine/clipboard-engine.test.ts`.
 
-# 33 Construction: Block 6 (planes, axes, points, coordinate system)
+# 33 Construction: planes, axes, points, coordinate system
 
-Block 6 added twelve construction methods and the coordinate system. The protocol stayed at version 9; the new kinds belong to `documentFormat` 3 (3.14). Everything here is in the code; where something is not checked, the text says so.
+Twelve construction methods and the coordinate system were added. The protocol stayed at version 9; the new kinds belong to `documentFormat` 3 (3.14). Everything here is in the code; where something is not checked, the text says so.
 
 ## 33.1 Methods in the protocol
 
@@ -2910,9 +2923,9 @@ The message is `thicken_failed` with the reason in the text; the app shows the b
 - Long menus fade their edge and show an arrow (`ui/ScrollArea.tsx`).
 - Tests of the app: `tests/unit/steps/construction-*.test.ts`, `coordinate-system-*.test.ts`, `coordinateSystem.test.ts` and `datum-confirm.test.ts`; of the engine: `engine/tests/unit/features/datum_geometry_test.cpp`, `coordinate_system_*_test.cpp`, `thicken_*_test.cpp` and `curve_length_test.cpp`; the dialogs against the real engine: `tests/e2e/specs/construction-*.spec.ts`.
 
-# 34 Inspecting: Block 7 (measuring, analyses, mesh bodies)
+# 34 Inspecting: measuring, analyses, mesh bodies
 
-Block 7 brought the Measure tool, eight new analysis kinds and the insertion of mesh files. The protocol stays at version 9; the new kinds belong to `documentFormat` 3 (3.14), so an older engine refuses a document with the new field `showEach` as too new rather than as faulty (the engine does not read unknown members, see 34.2), and a document with meshes needs the entry `meshes` in the container (34.1). Everything here is in the code; where something was not checked, the text says so.
+Inspecting brought the Measure tool, eight new analysis kinds and the insertion of mesh files. The protocol stays at version 9; the new kinds belong to `documentFormat` 3 (3.14), so an older engine refuses a document with the new field `showEach` as too new rather than as faulty (the engine does not read unknown members, see 34.2), and a document with meshes needs the entry `meshes` in the container (34.1). Everything here is in the code; where something was not checked, the text says so.
 
 ## 34.1 Commands and answers
 
@@ -2929,7 +2942,7 @@ The parts are in `protocol/parts/inspect/` (one file per command and per analysi
 | `analysis.meshFaceGroups` | `MeshFaceGroupsResult` | The groups of a mesh body with `areas`, `labelPoints` and `labelNormals`. There are no names such as “top”. |
 | `mesh.load` | `MeshLoadResult` | Reads a mesh file (STL binary or ASCII, OBJ) and keeps it in the `MeshStore` under its checksum (SHA-256). Checksum, format, `triangleCount`, `vertexCount`, bounding box. |
 
-**Errors and limits:** `unsuitable_body` (a mesh body where faces or a solid are needed, or the other way round for `analysis.meshFaceGroups`), `mesh_unreadable` with `reason` (`checksum`, `truncated`, `syntax`, `notFinite`, `badIndex`, `empty`), the problem `mesh_missing` (a `meshImport` step names a mesh the engine does not have; the application sends it again with `mesh.load`), `limit_exceeded` with `meshBytes` (`maxMeshBytes`, 256 MiB) and `meshTriangles` (`maxMeshTriangles`, 5,000,000). The engine no longer reports `unsupported_command` for any command; the entry in `protocol/engine-protocol.json` still describes the stubs of Block 7 (not checked whether it will be removed).
+**Errors and limits:** `unsuitable_body` (a mesh body where faces or a solid are needed, or the other way round for `analysis.meshFaceGroups`), `mesh_unreadable` with `reason` (`checksum`, `truncated`, `syntax`, `notFinite`, `badIndex`, `empty`), the problem `mesh_missing` (a `meshImport` step names a mesh the engine does not have; the application sends it again with `mesh.load`), `limit_exceeded` with `meshBytes` (`maxMeshBytes`, 256 MiB) and `meshTriangles` (`maxMeshTriangles`, 5,000,000). The engine no longer reports `unsupported_command` for any command; the entry in `protocol/engine-protocol.json` still describes the earlier stubs (not checked whether it will be removed).
 
 **New analysis kinds in the document** (`Analysis` is a union over `kind`, `unionVariants` in the parts `analysis-<kind>.json`): `section`, `interference`, `centerOfMass`, `draft`, `minRadius`, `isocurves`, `environmentMap`, `accessibility`, `meshFaceGroups`. Their targets are in `analysis-targets.json`.
 
@@ -2949,7 +2962,7 @@ Five fields were added only during the review. All are optional; an old engine d
 | `IsocurveFace.failedLines` | How many of the `2 · count` lines of the face are missing wholly or in part because the kernel could not compute them (a surface without finite points there, a damaged boundary); `2 · count` when nothing of the face could be computed. A line that only runs outside the boundary of the face is not missing. Absent: none. `IsocurveFace.uLineCount` says how many of the lines from `lineStart` run along u (u changes, v stays); the rest run along v. |
 | `BodyFace.absorbed` | Names of faces that went into this one when faces of the body became one and another name stayed (sorted, each once). See 34.5. |
 
-`AccessibilityResult` now carries a mesh of its own: `mesh` (`AccessibilityMesh`: `positions`, `normals`, `indices`, `free` in the payload; the triangles are cut where the answer changes, every triangle is wholly free or wholly covered, a border has its points twice), `freeArea`, `coveredArea` (mm²) and `borderTolerance` (mm). The earlier fields `vertexCount` and `free` are gone; the protocol version stayed 9 because Block 7 is not published yet.
+`AccessibilityResult` now carries a mesh of its own: `mesh` (`AccessibilityMesh`: `positions`, `normals`, `indices`, `free` in the payload; the triangles are cut where the answer changes, every triangle is wholly free or wholly covered, a border has its points twice), `freeArea`, `coveredArea` (mm²) and `borderTolerance` (mm). The earlier fields `vertexCount` and `free` are gone; the protocol version stayed 9 because inspecting is not published yet.
 
 ## 34.3 Engine: files
 
@@ -2992,7 +3005,7 @@ An obstacle that covers no corner of a triangle, or is smaller than any triangle
 
 **`absorbed`.** When several parts of a body become one, the part keeps the names that did **not** win (`Named::absorbed`), so that a reference to one of them still finds it. Not taken over are the names of the step's own parts and of a tool (no reference can know them) and names that ran the other way. The answer carries the list as `BodyFace.absorbed` (sorted, each once; absent when the face took up no name).
 
-**Resolving** (`naming/resolve.hpp`) has four rules in this order: (1) a part carries exactly this name; (2) no part carries it, but there are pieces of it (`#1`, `#2` …): a set takes all, a single reference only if there is exactly one piece, otherwise `reference_ambiguous`; (3) neither, but the part or pieces of it went into other parts (`absorbed`): those take its place, for a set all, for a single reference the one if there is exactly one, otherwise `reference_ambiguous` (`f2:end` finds a face that took up `f2:end#2`); (4) otherwise the reference is lost. Nothing is guessed. Compared with the state of Block 6 on 6339 references: 0 lost, 7 newly found.
+**Resolving** (`naming/resolve.hpp`) has four rules in this order: (1) a part carries exactly this name; (2) no part carries it, but there are pieces of it (`#1`, `#2` …): a set takes all, a single reference only if there is exactly one piece, otherwise `reference_ambiguous`; (3) neither, but the part or pieces of it went into other parts (`absorbed`): those take its place, for a set all, for a single reference the one if there is exactly one, otherwise `reference_ambiguous` (`f2:end` finds a face that took up `f2:end#2`); (4) otherwise the reference is lost. Nothing is guessed. Compared with the state before inspecting on 6339 references: 0 lost, 7 newly found.
 
 **App.** A face found through `absorbed` is highlighted by the application (Split face, Split along silhouette). For set and single reference `isNamedBy` in `app/src/model/reference-names.ts` applies.
 
@@ -3024,14 +3037,14 @@ The register (`registry.ts`, `ui-registry.ts`) collects the kinds; the document 
 
 ## 34.8 Tests and open points
 
-- Engine: `engine/tests/unit/inspect/*_test.cpp` (one file per command, `inspect_fixture.hpp` as a helper), `mesh/*`, `features/combine_many_test.cpp`, `naming_order_test.cpp`, `project_file_test.cpp`. State: doctest 1637 green on Windows; on Linux (GCC 13) 1634 of 1636, red only `registry_test` and `sketch_curves_test:66`, both red before Block 7.
+- Engine: `engine/tests/unit/inspect/*_test.cpp` (one file per command, `inspect_fixture.hpp` as a helper), `mesh/*`, `features/combine_many_test.cpp`, `naming_order_test.cpp`, `project_file_test.cpp`. State: doctest 1637 green on Windows; on Linux (GCC 13) 1634 of 1636, red only `registry_test` and `sketch_curves_test:66`, both red before inspecting.
 - App: `tests/unit/analyses/`, `tests/unit/steps/`; Vitest 10061 green.
 - E2E: `measure.spec.ts`, `section.spec.ts`, `inspect-more.spec.ts`, `mesh-import.spec.ts`, `inspect-section.spec.ts` (section with ten analysis kinds), `inspect-layout.spec.ts`. Full run: 1802 green, 2 red (`main-window-navigation:551`, `viewport-camera:213`), each green 3 of 3 on its own; cause timing, no program error proved.
 - **Open:** Patterns that share faces or edges, overlapping chains, intersections, holes over the cylinder seam and “Combine” with very many bodies are still slow. Picking on meshes is linear (`rayMesh`). A mesh inserted right before a reload can get lost. Undo above 512 MiB drops the oldest file. The `MeshStore` never frees (5 million triangles need about 440 MB).
 
-# 35 Material and appearance: Block 8 (material, appearance, bill of materials, export)
+# 35 Material and appearance (material, appearance, bill of materials, export)
 
-Block 8 gives bodies a physical material and an appearance, works out masses from them, lists all bodies in a bill of materials and writes it as a CSV file. The protocol stayed at version 9; the new fields belong to `documentFormat` 3 (3.14). All new document fields are optional: a document without them stays valid and does not change on loading. The engine **computes nothing** from material and appearance. It only checks the fields and, as before, returns volume and `BodyMass` at density 1 per body. Weighting is done in the app.
+Bodies get a physical material and an appearance, masses are worked out from them, all bodies are listed in a bill of materials, and it is written as a CSV file. The protocol stayed at version 9; the new fields belong to `documentFormat` 3 (3.14). All new document fields are optional: a document without them stays valid and does not change on loading. The engine **computes nothing** from material and appearance. It only checks the fields and, as before, returns volume and `BodyMass` at density 1 per body. Weighting is done in the app.
 
 ## 35.1 Data model and protocol
 
@@ -3086,7 +3099,7 @@ The parts are in `protocol/parts/document/materials.json`; the constants are in 
 
 ## 35.4 Export: paths and security rules
 
-Export is a command of its own (`export.open`, `export.run`) with one dialog for all formats. The formats are in a fixed table (`EXPORT_FORMATS` in `app/src/files/export-types.ts`). Today there is `bom-csv` (extension `.csv`). A new format is a new entry and a function in `app/src/export/export-file.ts`, not a new dialog.
+Export is a command of its own (`export.open`, `export.run`) with one dialog for all formats. The formats are in a fixed table (`EXPORT_FORMATS` in `app/src/files/export-types.ts`). Each entry has its extension, its kind (`mesh`, `cad`, `sketch`, `table`) and its size limit. The page builds the bill of materials `bom-csv` (`app/src/export/export-file.ts`), the engine builds the geometry formats (chapter 48). A new format is a new entry, not a new dialog.
 
 **The page never sends a path.** The main process (`desktop/src/files/export-ipc.ts`, `export-main.ts`, reached from the page through the preload interface `exporter`) receives only:
 
@@ -3099,12 +3112,12 @@ The main process opens the system save dialog, appends the extension of the form
 **Checking the request** (`parseExportRequest`):
 
 - Strict argument check, unknown keys are refused (`refuseUnknownKeys`). Only the trusted main frame may ask.
-- The bytes are a non-empty `Uint8Array` of at most 16 MiB. For CSV they must be valid UTF-8 without NUL characters.
+- The bytes are a non-empty `Uint8Array` of at most the format's `maxBytes` (256 MiB for geometry, 16 MiB for the bill of materials). Their frame must fit the format (`checkContent`): CSV and OBJ valid UTF-8 without NUL, DXF text from “0 SECTION” to “0 EOF”, STEP text from `ISO-10303-21;`, IGES text with `S` in column 73 of the first line, STL binary (80-byte header that does not start with `solid`, triangle count, 50 bytes per triangle, length exactly right), 3MF a ZIP (`PK\3\4`).
 - In the name, `\ / : * ? " < > |`, bidi control characters, “.” and “..” are forbidden.
 - Windows device names, data streams and paths of the form `\\.\` or `\\?\` are refused (`isUnsafeTarget`).
 - Writing is atomic (`writeFileAtomically`): first a file beside the target, then replace.
 
-**Error codes:** `HC-EXPORT-001` no disk space, `-002` no permission to write, `-003` name or path not valid or too long or folder gone, `-004` file in use, `-005` the system refuses for another reason (system code in the message), `-006` the export could not be prepared (also too large), nothing written. `-001` to `-005` are the file errors of saving, `HC-FILE-010` to `-014`, under another name. The texts are in `app/src/i18n/{de,en}/export.ts`.
+**Error codes:** `HC-EXPORT-001` no disk space, `-002` no permission to write, `-003` name or path not valid or too long or folder gone, `-004` file in use, `-005` the system refuses for another reason (system code in the message), `-006` the export could not be prepared (also too large), `-007` the engine built no file (chapter 48), nothing written. `-001` to `-005` are the file errors of saving, `HC-FILE-010` to `-014`, under another name. The texts are in `app/src/i18n/{de,en}/export.ts`.
 
 ## 35.5 Appearance in the picture: preview sphere and environment
 
@@ -3216,7 +3229,7 @@ Owner decision (2026-12-11): the setup's uninstall window (`installer/setup/Unin
 
 # 37 App: Moving and docking panels
 
-The browser and the sketch palette can be pulled out by their header, float freely and dock in side columns (roadmap 1.3, stage 1: inside the program window). Stage 2 puts a panel into a window of its own outside the program window, also on another monitor (section 37.5; desktop program only). The code lives in `app/src/screens/main/panels/`, the main-process part in `desktop/src/panel-windows.ts`.
+The browser and the sketch palette can be pulled out by their header, float freely and dock in side columns (inside the program window). A panel can also go into a window of its own outside the program window, even on another monitor (section 37.5; desktop program only). The code lives in `app/src/screens/main/panels/`, the main-process part in `desktop/src/panel-windows.ts`.
 
 ## 37.1 Files
 
@@ -3224,7 +3237,7 @@ The browser and the sketch palette can be pulled out by their header, float free
 |---|---|
 | `panel-layout-schema.ts` | Shape of the arrangement, limits, default, strict check `parsePanelLayout` and `formatPanelLayout`. Without imports: `prefs/setting-keys.ts` uses the check, and that list is bundled into the preload and the main process. |
 | `panel-layout.ts` | pure operations: `placePanel` (drop at a zone), `togglePanel` (double-click), `setColumnWidth`, `setActiveTab`, `setFloatRect`, `visibleArrangement`, `columnWidth`, `isDefaultArrangement` |
-| `dock-zones.ts` | geometry while dragging: columns and groups, the symbols (variant 4 "Mischung" of the mockup), `hitTest` and the preview rectangle `previewRect` |
+| `dock-zones.ts` | geometry while dragging: columns and groups, the symbols, `hitTest` and the preview rectangle `previewRect` |
 | `panel-store.ts`, `panel-runtime.ts` | store on top of the settings (`createPanelLayoutStore`, `usePanelLayout`) and its one instance |
 | `PanelDock.tsx` | work area with columns, dividers, floating frames, preview, header `PanelHead`, tabs and the menu "Dock at …"; dragging across window bounds, the hint "Own window" at the edge |
 | `PanelWindow.tsx` | a panel in its own window: `window.open`, React portal, mirrored styles and `<html>` attributes, register of the open windows (`panelWindowOf`, `panelWindowDocuments`) |
@@ -3245,7 +3258,7 @@ interface PanelLayout {
   floating: Partial<Record<PanelId, FloatRect>>;          // work-area pixels
   lastDock: Partial<Record<PanelId, DockSpot>>;           // for double-click and pin
   lastFloat: Partial<Record<PanelId, FloatRect>>;
-  windows: Partial<Record<PanelId, WindowRect>>;          // stage 2: screen DIPs, monitor id
+  windows: Partial<Record<PanelId, WindowRect>>;          // window: screen DIPs, monitor id
   lastWindow: Partial<Record<PanelId, WindowRect>>;       // for "Own window" in the menu
 }
 interface WindowRect { x: number; y: number; w: number; h: number; display?: string }
@@ -3260,7 +3273,7 @@ interface WindowRect { x: number; y: number; w: number; h: number; display?: str
 
 ## 37.3 Storing
 
-- Key `panels.layout` in `settings.sqlite` (chapter 36), value as JSON with `"v": 2`. Version 1 (stage 1, without `windows` and `lastWindow`) is still read; version 2 is always written. The limit of 4096 characters also holds with two windows (a full arrangement is about 700 characters).
+- Key `panels.layout` in `settings.sqlite` (chapter 36), value as JSON with `"v": 2`. Version 1 (without `windows` and `lastWindow`) is still read; version 2 is always written. The limit of 4096 characters also holds with two windows (a full arrangement is about 700 characters).
 - The page's check (`parsePanelLayout`) and the main process's are the same function: `setting-keys.ts` has a rule of its own for this key (`isSettingValue(value, key)`): at most 4096 characters and a valid arrangement. Every other key stays at 1 to 1024 characters. Refused are unknown fields, unknown or duplicate panels, values outside the limits, non-integers and an arrangement without the browser.
 - A stored value that cannot be read counts as absent: the default applies.
 - Gestures (divider, moving and resizing a floating panel) change the state with `persist: false` and store only with `commit()` on release. Dropping, the menu and the double-click store at once. Equal values are not written again.
@@ -3274,7 +3287,7 @@ interface WindowRect { x: number; y: number; w: number; h: number; display?: str
 - Keyboard: Enter, Space, the menu key or Shift+F10 on the grip opens "Dock at …" (`menuitemradio`, current place ticked); afterwards the focus returns to the grip. Divider: `role="separator"`, arrows ±8 px, Shift ±32 px, Home/End, double-click = default width.
 - Contrast: pair `u23` in `theme/contrast.ts` (the preview's frame on its tint over a surface and over the view), plus `tests/e2e/specs/panels-dock.spec.ts` with measured colours.
 
-## 37.5 Stage 2: panels in windows of their own
+## 37.5 Panels in windows of their own
 
 - **One renderer, one React tree.** `PanelWindow` opens `window.open("about:blank", "halfcube-panel-<id>-<page>", features)` and draws the panel into it with `createPortal`. A same-origin `about:blank` child window runs in the opener's renderer and inherits its origin and CSP (Electron docs `docs/api/window-open.md`, source `lib/browser/guest-window-manager.ts` in 45.5.0). State, stores, language and settings are the same; there are no messages between windows. `<page>` is a random tag of the page: a reloaded page never reaches a still closing window of the old page by its name.
 - **Styles and theme:** `mirrorDocument` copies `link[rel=stylesheet]` (with an absolute address), `<style>` and `meta[name=color-scheme]` and the attributes `lang`, `dir`, `class`, `data-theme`, `data-mode` of `<html>`; MutationObservers keep them equal, also on a switch in the settings dialog and for styles the dev server swaps. The window's background colour (`bg` in the features) is `--c-surface` at the time it opens.
@@ -3282,7 +3295,7 @@ interface WindowRect { x: number; y: number; w: number; h: number; display?: str
 - **Place:** `placePanelWindow` puts the rectangle on the stored monitor (pushed into its work area). If it is missing, centred on the primary monitor; in the background modes of the tests the fallback and the only allowed monitor is the main window's, so no test window lands on the primary monitor. With mixed scale factors `applyRect` sets the rectangle again up to three times.
 - **Messages:** "move" and "resize" settle for 250 ms and go to the page as `{kind: "bounds", id, rect}` with `screen.getDisplayMatching(...).id` (`setWindowRect`). "close" (close button, Alt+F4) sends `{kind: "closed"}`; the page docks the panel at its last place with `closePanelWindow`, the never docked palette goes to its home place. No "closed" when quitting (`before-quit`) and when Electron closes children with the main window (`CloseImmediately` emits no "close", `shell/browser/api/electron_api_browser_window.cc`): the panel then stays stored in its window and opens again at the next start.
 - **Reloading:** the page closes its windows on `pagehide`; the main process refuses new windows between `did-start-navigation` and `did-navigate` and clears leftover windows afterwards. A `window.open` of the old page in that gap crashed the renderer (Electron 45.5.0, exit code -36861). A refusal puts the panel back only after 1 s and only if the page is still there.
-- **Dragging across window bounds:** the pointer is computed in screen coordinates with the main window's content rectangle from `IPC_PANEL_MAIN_BOUNDS` (not with the event's `screenX`). Outside the main window the zone is `window`: a line at the edge dragged across and the card `dock-window-hint` "Own window · W × H px"; no frame is drawn on the desktop. From the child window back over the main window the zones and the preview of stage 1 apply. A panel already in a window is only moved outside (`moveTo`).
+- **Dragging across window bounds:** the pointer is computed in screen coordinates with the main window's content rectangle from `IPC_PANEL_MAIN_BOUNDS` (not with the event's `screenX`). Outside the main window the zone is `window`: a line at the edge dragged across and the card `dock-window-hint` "Own window · W × H px"; no frame is drawn on the desktop. From the child window back over the main window the zones and the preview inside the program window apply. A panel already in a window is only moved outside (`moveTo`).
 - **Menus in the child window:** `FloatingMenu` and the panels' popovers (units, mass, transparency, sketch plane, analyses, timeline, views) take window and document from `useHostWindow`; menus opened from a panel pass `windowOf(event.currentTarget)`. Modal dialogs (for example a delete question) open in the main window.
 - **Limits:** global shortcuts listen to the main window only. A real second monitor and mixed scale factors are checked only through `placePanelWindow` in unit tests and through the monitor of the test run.## 37.6 Tests
 
@@ -3291,7 +3304,7 @@ interface WindowRect { x: number; y: number; w: number; h: number; display?: str
 
 # 38 App: Ring menu (holding the right mouse button)
 
-Holding the right mouse button in the 3D view opens a ring with six tools, the centre “Repeat last action” and a list below it (roadmap 1.3). The code is in `app/src/screens/main/ring/`. A **short** right-click stays as it was: on a body it opens the transparency menu, and in a sketch it cancels what is not confirmed.
+Holding the right mouse button in the 3D view opens a ring with six tools, the centre “Repeat last action” and a list below it. The code is in `app/src/screens/main/ring/`. A **short** right-click stays as it was: on a body it opens the transparency menu, and in a sketch it cancels what is not confirmed.
 
 ## 38.1 Files
 
@@ -3308,7 +3321,7 @@ The window (`MainWindow.tsx`) uses `useRingMenu({ area, viewport, inSketch, buil
 
 ## 38.2 The rules for the right button
 
-Before, the right button in the view had only the `contextmenu` event. On Windows it comes on the **release**; everything that existed builds on that (E97 and E101). The listener in `use-ring-menu.tsx` therefore touches neither the press nor the `contextmenu` of a short click:
+Before, the right button in the view had only the `contextmenu` event. On Windows it comes on the **release**; everything that existed builds on that. The listener in `use-ring-menu.tsx` therefore touches neither the press nor the `contextmenu` of a short click:
 
 | Sequence | Effect |
 |---|---|
@@ -3318,7 +3331,7 @@ Before, the right button in the view had only the `contextmenu` event. On Window
 | Ring open, release over a field or an entry after a move of 24 px or more | chooses it |
 | Ring open, release over the centre, over nothing or without a move | the ring stays open (click and keyboard); `contextmenu` is swallowed |
 
-It listens in the **capture phase** on the element `[data-view-area]`, an ancestor of the cell and the canvas. That way it runs before the sketch's listener (`useSketchInput` in `SketchMode.tsx`, capture phase for `contextmenu`) and before the view's. Moving, releasing and the timer run on `window`, **without pointer capture**: a capture on an ancestor would take the `contextmenu` away from the canvas. A press counts only for a mouse (`pointerType === "mouse"`), with the right button alone (`buttons === 2`, so that cancelling a drag with the right button during a left-button drag (E101) stays), over a `canvas`, with `#root` not inert and no menu open. Esc, a press outside, a second press, `blur`, the window size and the change between body and sketch close the ring; Esc and `blur` while the button is still held also swallow the later `contextmenu` (`swallowRelease`).
+It listens in the **capture phase** on the element `[data-view-area]`, an ancestor of the cell and the canvas. That way it runs before the sketch's listener (`useSketchInput` in `SketchMode.tsx`, capture phase for `contextmenu`) and before the view's. Moving, releasing and the timer run on `window`, **without pointer capture**: a capture on an ancestor would take the `contextmenu` away from the canvas. A press counts only for a mouse (`pointerType === "mouse"`), with the right button alone (`buttons === 2`, so that cancelling a drag with the right button during a left-button drag stays), over a `canvas`, with `#root` not inert and no menu open. Esc, a press outside, a second press, `blur`, the window size and the change between body and sketch close the ring; Esc and `blur` while the button is still held also swallow the later `contextmenu` (`swallowRelease`).
 
 **Platforms:** On Linux and macOS `contextmenu` comes on the press. Swallowing is not built for that; the ring menu has been checked on Windows only.
 
@@ -3335,7 +3348,7 @@ The ring is a `role="menu"` with `tabIndex=-1` and gets the focus when it opens;
 
 # 39 App: Command search (key S and the field in the title bar)
 
-The command search (roadmap 1.3, decision E139) is a plain list that the key S opens at the mouse pointer and a click in the search field of the title bar opens below that field. It finds commands of the toolbar, entries of the File menu with Undo and Redo, and rows of the settings, never objects of the document. The code is in `app/src/screens/main/search/`.
+The command search is a plain list that the key S opens at the mouse pointer and a click in the search field of the title bar opens below that field. It finds commands of the toolbar, entries of the File menu with Undo and Redo, and rows of the settings, never objects of the document. The code is in `app/src/screens/main/search/`.
 
 ## 39.1 Files
 
@@ -3361,9 +3374,9 @@ Settings open the settings dialog on the page of the row (`openSettingsFor` in `
 
 ## 39.3 One query, no learning model (patent view)
 
-E139 and `intern/recherche/fusion-oberflaeche-recht.md` (E.3) ask for one query and nothing that is merged into a second automatic query. It is built like this:
+The search makes one query, and nothing is merged into a second automatic query. It is built like this:
 
-- The list is the result of **one** query (`searchList`): hits of the text in the name in the interface language. Whether an entry can be used now **only filters and greys**; it changes neither place nor selection (the test `search-model.test.ts` compares the order with and without grey). The mockup's rule "what fits the state stands on top" is not built.
+- The list is the result of **one** query (`searchList`): hits of the text in the name in the interface language. Whether an entry can be used now **only filters and greys**; it changes neither place nor selection (the test `search-model.test.ts` compares the order with and without grey). A rule "what fits the state stands on top" is not built.
 - "Recently used" are only the ids of the entries chosen last (at most ten), kept locally in the settings file under `search.recents`, as one text of ids separated by commas. No counting, no model, no weighting except "last first". With an empty field this is the whole list, with a text they stand first in their group.
 - The key is in `prefs/setting-keys.ts` (`OTHER_KEYS`) with its own rule in `VALUE_RULES` (`isRecentsText`, at most `MAX_RECENTS_LENGTH` characters). Because `desktop/src/settings/settings-ipc.ts` reads the same rules from `setting-keys.ts`, the main process needs no change of its own. A damaged value is ignored when read (`parseRecents`), never repaired.
 
@@ -3378,13 +3391,13 @@ E139 and `intern/recherche/fusion-oberflaeche-recht.md` (E.3) ask for one query 
 
 # 40 App: Line styles (settings “Display → Lines”)
 
-The page “Lines” of the settings dialog (concept 2.6.1, decision E140, mockup 44 variant 2) lets the user change colour, weight, dash style and opacity of 25 line types per colour theme and per light and dark. Everything that draws one of these lines reads from **one source**: the colour theme's value, overridden by the user's setting.
+The page “Lines” of the settings dialog lets the user change colour, weight, dash style and opacity of 26 line types per colour theme and per light and dark. Everything that draws one of these lines reads from **one source**: the colour theme's value, overridden by the user's setting.
 
 ## 40.1 Files
 
 | File | Content |
 |---|---|
-| `app/src/prefs/line-styles-schema.ts` | import-free (the preload and the main process bundle it): the 25 line types `LINE_STYLE_IDS`, their capabilities `LINE_CAPABILITIES` (group, weight yes/no, allowed dash styles, opacity key), the keys `lines.<theme>.<mode>` (`LINE_STYLES_KEYS`, 14), the strict check `parseLineOverrides` and `formatLineOverrides` |
+| `app/src/prefs/line-styles-schema.ts` | import-free (the preload and the main process bundle it): the 26 line types `LINE_STYLE_IDS`, their capabilities `LINE_CAPABILITIES` (group, weight yes/no, allowed dash styles, opacity key), the keys `lines.<theme>.<mode>` (`LINE_STYLES_KEYS`, 14), the strict check `parseLineOverrides` and `formatLineOverrides` |
 | `app/src/theme/line-styles.ts` | the source, pure: `lineDefaults` (the theme's value), `lineValues` (with the override), `normaliseOverride` (fields equal to the theme are dropped), `themeLook` (the theme's colours, weights, dash patterns and opacities with all overrides), `lineCssVars` (the CSS variables of the changed line types), `lineContrast` (the worse value against `viewport` and `viewport2`) |
 | `app/src/prefs/line-styles-store.ts` | the store: reads all 14 keys at the start, a change applies at once (listeners), it is written after 250 ms of rest or with `flush` |
 | `app/src/theme/line-styles-runtime.ts` | the store on the program's preferences, the hooks `useLineOverrides`, `useViewTokens`, `useViewAreaLineVars`; writes the CSS variables of the changed line types onto `<html>` (on import, so before the first frame) |
@@ -3407,7 +3420,7 @@ The page “Lines” of the settings dialog (concept 2.6.1, decision E140, mocku
 
 ## 40.4 Dash style
 
-Only line types whose dash style means nothing else have a choice: hidden edges, isocurves, construction line, centre line, projected geometry. Sketch lines are always solid (E60), so are dimension lines and body edges. The grid has no dash style (the shader in `three-grid.ts` knows only colour and width). Axes, planes, construction geometry, highlights and error keep the theme's dash style: “Colour-safe” uses it to tell axes and highlights apart without colour. When the user picks the style the theme already has, the theme's pattern stays (`dashPatternOf`), otherwise `DASH_PATTERNS` applies.
+Only line types whose dash style means nothing else have a choice: hidden edges, isocurves, construction line, centre line, projected geometry. Sketch lines are always solid, so are dimension lines and body edges. The grid has no dash style (the shader in `three-grid.ts` knows only colour and width). Axes, planes, construction geometry, highlights and error keep the theme's dash style: “Colour-safe” uses it to tell axes and highlights apart without colour. When the user picks the style the theme already has, the theme's pattern stays (`dashPatternOf`), otherwise `DASH_PATTERNS` applies.
 
 ## 40.5 The dialog
 
@@ -3422,7 +3435,7 @@ Only line types whose dash style means nothing else have a choice: hidden edges,
 
 # 41 App: Keyboard shortcuts (settings “Keyboard”)
 
-The page “Keyboard” of the settings dialog (decision E141, mockup 45 variant 1 “list with recording in the row”) decides which key starts which command. Every key handler that starts a command with a single key reads from **one source**, the key map in `app/src/keys/`. Without a change the program behaves as before (preset “HalfCube”).
+The page “Keyboard” of the settings dialog decides which key starts which command. Every key handler that starts a command with a single key reads from **one source**, the key map in `app/src/keys/`. Without a change the program behaves as before (preset “HalfCube”).
 
 ## 41.1 Files
 
@@ -3430,7 +3443,7 @@ The page “Keyboard” of the settings dialog (decision E141, mockup 45 variant
 |---|---|
 | `app/src/keys/chord.ts` | import-free: what a key press is (`readChord`, `chordOf`), the text form (`parseChord`, `formatChord`, “Ctrl+Shift+S”) |
 | `app/src/keys/keymap-schema.ts` | no imports except `chord.ts` (main process and preload bundle it): the keys `keys.preset` and `keys.overrides`, the preset ids, the fixed keys (`reservedOf`, `FIXED_CHORD`), the strict check `parseKeyOverrides` |
-| `app/src/keys/presets.ts` | the two presets as fixed tables from command id to key; “HalfCube” also holds the sketch letters A, P, B, T, O, M, F, J (E147) |
+| `app/src/keys/presets.ts` | the two presets as fixed tables from command id to key; “HalfCube” also holds the sketch letters A, P, B, T, O, M, F, J |
 | `app/src/keys/keymap.ts` | the pure model: `keyOf`, `bindingsOf`, `commandAt`, `checkKey`, `setKey`, `resolveConflict` (take away, swap), `resetKey`, `switchPreset`, `droppedPresetKeys` |
 | `app/src/keys/keymap-store.ts`, `keymap-runtime.ts` | the store on the program settings; `keymap` (`commandOf`, `chordOf`) for the key handlers, `keyLabelOf`, `useKeymap` |
 | `app/src/keys/key-commands.ts` | the list of commands (`keyCommands()`, built lazily from `toolbarTools()` and `drawTools`) and of the fixed keys (`FIXED_KEYS`) |
@@ -3451,7 +3464,7 @@ The page “Keyboard” of the settings dialog (decision E141, mockup 45 variant
 ## 41.3 Commands and scopes
 
 - Command ids: `body:<tool id>`, `sketch:<tool id>`, `select:<action>`, `search:open`. Every built tool of the Body tab (no planned ones) and every sketch tool of the register can get a key; a new tool needs nothing for it.
-- Scopes: `body` (3D view without an open sketch), `sketch` (open sketch), `global` (both). Extrude and the command search are `global` (E finishes the sketch from inside it and extrudes, E101), the selection keys `body`.
+- Scopes: `body` (3D view without an open sketch), `sketch` (open sketch), `global` (both). Extrude and the command search are `global` (E finishes the sketch from inside it and extrudes), the selection keys `body`.
 - A conflict exists only between our own commands with overlapping scopes (`scopesOverlap`); 3D and sketch may share a key. There is no check against other programs or the system and no automatic assignment by menus or rules.
 - Own changes lie on top of the preset (`overrides`: id → key, `""` = no key). A change equal to the preset is dropped. If an own change takes a key the preset gives to another command, it stays free there (`keyOf`); the page names that after a preset switch (`droppedPresetKeys`).
 
@@ -3487,7 +3500,7 @@ It adds H (Hole), Q (Press/Pull), F (Fillet), M (Move/Copy), I (Measure), to the
 
 # 42 App: Performance of the 3D view
 
-Roadmap 1.4 “Smooth view”: how the view is measured, what costs time while orbiting and when the bodies are handed over, and the rules that follow from it.
+“Smooth view”: how the view is measured, what costs time while orbiting and when the bodies are handed over, and the rules that follow from it.
 
 ## 42.1 Measurement (opt-in)
 
@@ -3517,7 +3530,7 @@ Measured per scene, backend and display style (`shadedEdges`, `shadedHidden`):
 - **Screen:** the same path, one step per `requestAnimationFrame`; intervals and missed refreshes (over 1.5 times the median). The monitor's refresh caps this measurement (60 Hz on the development PC); 120 and 144 Hz come only from the work per frame.
 - **One-off costs:** hand-over of the bodies as new arrays (main-thread time, first frame, until idle), a colour change of every component, the first frame after a style switch, 200 clicks (`pick`), window selection in both directions, the silhouette search of all bodies as a pure function.
 
-Output: `_build/perf/<run>/<scene>-<backend>.json` per test and `summary.md` (tables in German) plus `summary.json` per run. Every file names the device: “NVIDIA” is the real graphics card, “SwiftShader”, “Basic Render Driver” or “llvmpipe” is software rendering and shows the processor side only. The checks in the test are sanity limits (every frame measured, median under 100 ms, no console errors); in addition the owner's binding budget applies (E146, “60 Hz, 120 as the target”). The monitor sets the rate that is shown; the budget is the test limit for the compute time per frame. On scene `reference`, in the styles “With edges” and “Hidden edges”, with both backends and only on a detected real graphics card (otherwise the values are only recorded) the test requires: work per frame p95 under 16.7 ms, no frame over 33 ms, first frame after a colour change under 100 ms. Only reported, never failing: the first frame after a style switch and after a hand-over of new body arrays (against 100 ms) and 120 Hz (p95 under 8.3 ms), marked in `summary.md` as “Ziel erreicht / nicht erreicht” (target reached / not reached).
+Output: `_build/perf/<run>/<scene>-<backend>.json` per test and `summary.md` (tables in German) plus `summary.json` per run. Every file names the device: “NVIDIA” is the real graphics card, “SwiftShader”, “Basic Render Driver” or “llvmpipe” is software rendering and shows the processor side only. The checks in the test are sanity limits (every frame measured, median under 100 ms, no console errors); in addition the owner's binding budget applies (“60 Hz, 120 as the target”). The monitor sets the rate that is shown; the budget is the test limit for the compute time per frame. On scene `reference`, in the styles “With edges” and “Hidden edges”, with both backends and only on a detected real graphics card (otherwise the values are only recorded) the test requires: work per frame p95 under 16.7 ms, no frame over 33 ms, first frame after a colour change under 100 ms. Only reported, never failing: the first frame after a style switch and after a hand-over of new body arrays (against 100 ms) and 120 Hz (p95 under 8.3 ms), marked in `summary.md` as “Ziel erreicht / nicht erreicht” (target reached / not reached).
 
 ## 42.2 Anti-aliasing of the lines
 
@@ -3548,7 +3561,7 @@ Clicks and hover on large bodies (from 20,000 triangles) go through an own bound
 
 ## 42.6 Forcing WebGL2 in the real program
 
-The environment variable `HALFCUBE_RENDERER=webgl2` (read in `desktop/src/main.ts`, evaluated in `desktop/src/renderer-choice.ts`) appends `?renderer=webgl2` to the main window's address; `MainWindow.tsx` passes the value on to the view. Empty or `auto` = WebGPU when available; any other value is logged and ignored. It is deliberately not a setting: the switch is for testing on other hardware (roadmap 1.4, AMD and Intel) and for diagnosis.
+The environment variable `HALFCUBE_RENDERER=webgl2` (read in `desktop/src/main.ts`, evaluated in `desktop/src/renderer-choice.ts`) appends `?renderer=webgl2` to the main window's address; `MainWindow.tsx` passes the value on to the view. Empty or `auto` = WebGPU when available; any other value is logged and ignored. It is deliberately not a setting: the switch is for testing on other hardware (AMD and Intel) and for diagnosis.
 
 ```powershell
 $env:HALFCUBE_RENDERER = "webgl2"
@@ -3594,7 +3607,7 @@ flowchart LR
 
 The probe start alone decides the level. It begins with the strongest level and only goes one level down when Windows cannot create the engine there (`CreateProcess` fails) or the probe dies while loading (`0xC0000022`, `0xC0000135`, `0xC0000142`); every level it drops is on stderr with its reason. Any other end of the probe (0, another code, or still running after 10 s, `kProbeTimeoutMs`) means Windows loaded the engine at that level. When the probe dies while loading at every level, the launcher ends with code 70.
 
-**Why a probe start (pentest 2026-12-12, finding H1):** before, the launcher started the real engine again one level weaker when it ended with a loader failure within 5 s, with the same pipes. An engine that a crafted file had taken over could trigger that itself: read a line of stdin, end with `0xC0000135`, and the next engine read the rest of the stream one level weaker; after three rounds it ran as `job-only` with the user's rights. Now:
+**Why a probe start:** before, the launcher started the real engine again one level weaker when it ended with a loader failure within 5 s, with the same pipes. An engine that a crafted file had taken over could trigger that itself: read a line of stdin, end with `0xC0000135`, and the next engine read the rest of the stream one level weaker; after three rounds it ran as `job-only` with the user's rights. Now:
 
 - The probe sees only `NUL`; nothing a file can influence decides the level.
 - The real start runs at exactly the probed level (`launch(..., afterProbe = true)`) and is **never** repeated weaker because of its exit code. A loader failure of the real start is a crash like any other: the main process reports it, restarts (with a probe again) and stops at the limit (chapter 2.5).
@@ -3695,7 +3708,7 @@ The first start after installing takes longer (creating the profile, setting the
 
 # 44 Meshes with a float64 origin per body (protocol 10)
 
-Roadmap 1.4: a float32 holds about seven digits. At 500 000 mm (`maxModelExtentMm`) its smallest step is 1/32 mm, at 5 000 000 mm 0.5 mm. Up to protocol 9 the engine sent meshes as float32 model coordinates; a body at the edge of the model space was then up to 1/64 mm off its geometry, and picking, measuring, silhouettes and analyses inherited the error. Since protocol 10 every mesh comes as float32 relative to a float64 origin.
+A float32 holds about seven digits. At 500 000 mm (`maxModelExtentMm`) its smallest step is 1/32 mm, at 5 000 000 mm 0.5 mm. Up to protocol 9 the engine sent meshes as float32 model coordinates; a body at the edge of the model space was then up to 1/64 mm off its geometry, and picking, measuring, silhouettes and analyses inherited the error. Since protocol 10 every mesh comes as float32 relative to a float64 origin.
 
 ## 44.1 Protocol
 
@@ -3737,15 +3750,15 @@ Measured (`engine/tests/unit/mesh/local_origin_test.cpp`, distance of the sent m
 
 **Rule:** whatever is derived from a body buffer (edge segments, section lines, silhouette candidates, outlines, highlights, region selection, analysis lines) creates its buffer with `xyzLike`/`xyzFrom`, never with `new Float32Array` for model coordinates. Otherwise a far body would be rounded to the float32 grid again.
 
-The CPU paths (picking in `picking.ts` and `mesh-tree.ts`, section, silhouettes, region selection) compute on these 64-bit coordinates. The GPU still gets `rebase()` (anchor near the middle, local float32 data, camera-relative drawing from roadmap 1.2). The silhouette worker accepts `Float64Array`. Held meshes (`held-meshes.ts`): the same mesh key means the same origin; the app holds the reconstructed buffers, `releaseWaste` groups by the buffer of the normals (for far bodies the positions no longer live in the payload).
+The CPU paths (picking in `picking.ts` and `mesh-tree.ts`, section, silhouettes, region selection) compute on these 64-bit coordinates. The GPU still gets `rebase()` (anchor near the middle, local float32 data, camera-relative drawing). The silhouette worker accepts `Float64Array`. Held meshes (`held-meshes.ts`): the same mesh key means the same origin; the app holds the reconstructed buffers, `releaseWaste` groups by the buffer of the normals (for far bodies the positions no longer live in the payload).
 
 **Not covered:** the regions of the sketch (`Region` loops and triangles in u, v of the sketch plane) stay float32 in plane coordinates. Their conversion to model coordinates (`profileWorldPositions` in `viewport/profiles.ts`) is 64-bit and does not round a second time. The origin of a sketch plane, however, is the model origin brought perpendicularly onto the plane (`faceSketchFrame` in `engine/src/model/sketch_plane.cpp`); a region far from it within the plane (such as on the top face of a far body) keeps the float32 grid of its plane coordinates. That would be a protocol step of its own (an origin per region).
 
 **Tests:** `engine/tests/unit/mesh/local_origin_test.cpp`, `tests/unit/viewport/local-origin.test.ts`, `tests/e2e/specs/far-bodies.spec.ts` (bodies at 499 000.37 mm: mesh, edges, picking and measuring exact).
 
-# 45 Engine: Solver regression tests (roadmap 2.5)
+# 45 Engine: Solver regression tests
 
-The solver catalogue of phase 0 (86 cases) runs as a test program of its own against the engine, not against planegcs alone. Every case takes the real path `sketch.solve` (protocol, `model::solveSketch`, `sketch::solve`, `features::solveProblem`); an independent checker recomputes every constraint from the solved coordinates and contains no solver code.
+The earlier solver catalogue (86 cases) runs as a test program of its own against the engine, not against planegcs alone. Every case takes the real path `sketch.solve` (protocol, `model::solveSketch`, `sketch::solve`, `features::solveProblem`); an independent checker recomputes every constraint from the solved coordinates and contains no solver code.
 
 ## 45.1 Layout
 
@@ -3776,14 +3789,14 @@ The script builds with `build-windows.ps1 -NoTests` and runs the catalogue and t
 - `-tc="*large group*" --no-skip`: the measurement of large groups (minutes); `HC_LARGE_OUT=<file>` writes the table, `HC_LARGE_MAX_SECONDS` (default 600) stops after the first size that took longer.
 - `HC_SOLVER_DUMP=<case id>` prints request and answer of every step of that case to `stderr`. `HC_SOLVER_SKETCH_FILE=<file>` with `-tc="*probe*" --no-skip` solves the `SketchData` of a file and prints the answer. `HC_SOLVER_RESULT_FILE=<file>` writes the results in the format of the JS checker (`node spikes/solvertest/check/check.mjs <cases.json> <file>`); its verdict differs from the C++ checker's exactly at the cases of 45.3 (it does not know the refusal of redundant sketches).
 
-## 45.3 Deviations from the phase-0 result
+## 45.3 Deviations from the earlier result
 
-Phase 0 passed 98 of 100 entries (N11 failed, B06 could not run). Result here: **83 passed, 3 not run, 0 failures** (86 cases). The test fails when a case ends differently from what `kDeviations` says, in both directions (a fixed known defect has to leave the table).
+The earlier test passed 98 of 100 entries (N11 failed, B06 could not run). Result here: **83 passed, 3 not run, 0 failures** (86 cases). The test fails when a case ends differently from what `kDeviations` says, in both directions (a fixed known defect has to leave the table).
 
 | Case | Result | Reason |
 |---|---|---|
-| N11 | passes | Reference dimensions are measured after solving and never given to the solver (decision E43); raw planegcs moved the points by 0.75 mm. |
-| N08 | passes | A reference diameter comes back from the engine as a diameter; the phase-0 driver had to double the value. |
+| N11 | passes | Reference dimensions are measured after solving and never given to the solver; raw planegcs moved the points by 0.75 mm. |
+| N08 | passes | A reference diameter comes back from the engine as a diameter; the earlier driver had to double the value. |
 | T02 (step 6), C05 | pass as a refusal | The engine does not solve a sketch with redundant constraints: status `redundant`, the constraint named, geometry unchanged (checker: "Converged" with `refused`, the geometry is not checked). planegcs reported "Converged". The engine does solve C04 (the redundancy is named in `redundant`). |
 | C02b | passes against a changed expectation | Horizontal and vertical on one free line make it collapse to a point. planegcs solves that; the engine refuses a collapsed curve and answers `conflicting` naming both constraints (dof 2). |
 | C03 | passes against a changed expectation | Sides 3, 4 and 10 break the triangle inequality, but the three rows are independent at the drawn geometry: planegcs names nothing, the engine answers `failed` (`sketch_unsolvable`) naming no constraint (the catalogue only expected a soft hint). With the constraint just added as `explain` it answers `conflicting` naming all three (test in `sketch_explain_test.cpp`); there is no search over the whole sketch for every failed solve. |
@@ -3805,7 +3818,7 @@ P01 to P03 each measure one `sketch.solve` with diagnosis (reading the sketch, b
 
 The thresholds are `kP01` to `kP05Drag` in `solver_performance_test.cpp`. P05 is no catalogue case: one source rectangle and a rectangular pattern with the most places allowed, whose copies nothing holds; the engine places them after the solve (19.3), and the time is mostly reading and writing 4000 elements. Measured again after the C06 fix and the placing of copies (2026-12-13): P01 2.0 ms, P02 50 ms, P03 216 ms, P04 539 ms; the fix costs nothing measurable.
 
-**Dragging like FreeCAD (roadmap 2.5).** FreeCAD's `Sketch::initMove` (`Sketch.cpp`) builds the system once when a drag begins, sets the move parameters onto the points, calls `initSolution` (diagnosis) once and then only solves per mouse move (`moveGeometries`, `solve` from the reference state). The engine stays stateless between two commands (`model.cpp`, `solveSketch`); within one drag request `dragSteps` already works that way: one system, one diagnosis, then the sub-steps. Taken over is that the diagnosis runs with the targets on their points (45.3, C06). Whether a system kept across requests would pay off shows in the breakdown of P04 (3 × 100 requests, one sub-step each, because no mouse step is longer than `maxDragStepMm` = 10 mm): of 4.7 ms in `solveDrag`, 4.2 ms (90 %) are the one SQP solve, 0.31 ms (6.5 %) the diagnosis, 0.06 ms (1.3 %) building the system, 0.02 ms the freedom analysis; about 0.7 ms more go to the protocol and the answer. A kept system would save at most building and diagnosis, about 7 % a step, and FreeCAD also solves once per mouse move. So no state between requests is built; the time is in the solve itself.
+**Dragging like FreeCAD.** FreeCAD's `Sketch::initMove` (`Sketch.cpp`) builds the system once when a drag begins, sets the move parameters onto the points, calls `initSolution` (diagnosis) once and then only solves per mouse move (`moveGeometries`, `solve` from the reference state). The engine stays stateless between two commands (`model.cpp`, `solveSketch`); within one drag request `dragSteps` already works that way: one system, one diagnosis, then the sub-steps. Taken over is that the diagnosis runs with the targets on their points (45.3, C06). Whether a system kept across requests would pay off shows in the breakdown of P04 (3 × 100 requests, one sub-step each, because no mouse step is longer than `maxDragStepMm` = 10 mm): of 4.7 ms in `solveDrag`, 4.2 ms (90 %) are the one SQP solve, 0.31 ms (6.5 %) the diagnosis, 0.06 ms (1.3 %) building the system, 0.02 ms the freedom analysis; about 0.7 ms more go to the protocol and the answer. A kept system would save at most building and diagnosis, about 7 % a step, and FreeCAD also solves once per mouse move. So no state between requests is built; the time is in the solve itself.
 
 ## 45.5 Large connected groups and the `solverGroup` limit
 
@@ -3830,7 +3843,7 @@ An engine pattern of the same rectangles whose copies nothing holds places its c
 
 In the app the limit is called `files.limit.solverGroup` when a file is opened, with the advice `files.limit.solverGroupHint` (`files/problem.ts`). When the engine refuses an edit in the sketch because the group would become too large, sketch mode shows its own message `HC-SKETCH-SOLVER-GROUP` (`screens/sketch/reject-model.ts`, keys `sketch.reject.solverGroup*`, with the advice of the file message); the sketch stays unchanged.
 
-A cancellable solve in a separate process (the roadmap's second option) is not built; the limit keeps the time bounded.
+A cancellable solve in a separate process is not built; the limit keeps the time bounded.
 
 ## 45.6 Notes
 
@@ -3838,11 +3851,11 @@ A cancellable solve in a separate process (the roadmap's second option) is not b
 - New cases go into `cases.json` (the generator is `spikes/solvertest/cases/build-cases.mjs`); update the number 86 in `solver_catalogue_test.cpp` and every deviation in `kDeviations` with them.
 - Tests: `engine/tests/regression/`; script: `engine/scripts/run-solver-regression.ps1`.
 
-# 46 Engine: naming regression set and performance test with many steps (roadmap 3.2 and 3.8)
+# 46 Engine: naming regression set and performance test with many steps
 
 ## 46.1 The closed naming set
 
-`engine/tests/unit/naming_regression_test.cpp` has the frame `cases()` (a model before, the same model after, the same names on every face and edge) and the **closed set** (roadmap 3.2: "change a sketch dimension; fillet, chamfer and hole stay"). It is part of the program `halfcube-engine-tests`, so it runs with every engine build and in CI (`build-windows.ps1` starts it), not only on request.
+`engine/tests/unit/naming_regression_test.cpp` has the frame `cases()` (a model before, the same model after, the same names on every face and edge) and the **closed set** ("change a sketch dimension; fillet, chamfer and hole stay"). It is part of the program `halfcube-engine-tests`, so it runs with every engine build and in CI (`build-windows.ps1` starts it), not only on request.
 
 The model (`plateSet`): a plate W x D x 10 mm from a sketch with the two dimensions width and depth (`f1`, `f2`); a sketch on the top face with a circle at (30, 20) (`f3`) and a blind hole of 6 mm diameter and 4 mm depth from it (`f4`); the vertical edge at the far corner rounded with r = 4 mm (`f5`); the top front edge chamfered by 2 mm (`f6`). Then three steps that stand on what those made: an axis through the fillet face (`f7`), a cut 2 mm deeper from the floor of the hole (`f8`) and a sketch on the chamfer face (`f9`).
 
@@ -3871,9 +3884,9 @@ The thresholds are about three times what was measured; they catch a rebuild tha
 
 Run: `engine/_build/<build>/bin/halfcube-model-performance-tests.exe` (about 2 minutes) or `ctest -R model-performance` in the build folder.
 
-# 47 Largest value of a step value (`model.maxValue`, roadmap 3.4)
+# 47 Largest value of a step value (`model.maxValue`)
 
-The dialogs of fillet, chamfer, shell, draft, offset face and the taper of an extrusion show a slider and "max. 17.07 mm · Edge 3 limits" under the value field (concept E151). The engine finds the number by bisection; the app asks for it after every preview with the document of that preview and keeps the answer per choice.
+The dialogs of fillet, chamfer, shell, draft, offset face and the taper of an extrusion show a slider and "max. 17.07 mm · Edge 3 limits" under the value field. The engine finds the number by bisection; the app asks for it after every preview with the document of that preview and keeps the answer per choice.
 
 ## 47.1 Protocol
 
@@ -3910,3 +3923,119 @@ Tests: `engine/tests/unit/features/max_value_test.cpp` (MV1 to MV8: edge of a bo
 - `app/src/steps/common/use-limit-ui.tsx` and `LimitMark.tsx`: ring, line and label at `limit.point` while the value is too large, stands exactly at the maximum, or the pointer is on "Edge 3 limits".
 
 Tests: `tests/unit/model/max-value-service.test.ts`, `tests/unit/steps/max-value-texts.test.ts`, `tests/e2e/specs/max-value.spec.ts`. Whether the view turns smoothly during the search is measured by the same spec with `HALFCUBE_PERF=1 node tests/e2e/run.mjs max-value --workers=1` (result in `_build/perf/<run>/max-value-smooth.json`).
+
+## 47.4 More values, the sketch fillet, gaps (rest)
+
+**Which values have a search.** One search per number along its own value, the other numbers of the step as typed:
+
+| Dialog | searched | slider | `isolate` |
+|---|---|---|---|
+| Fillet, same radius | `sets[i].radius` | yes | `sets[i].edges` |
+| Fillet, linear | the larger of the two end radii | no (line only) | `sets[i].edges` |
+| Fillet, support points | the radius at the ends and the radius of each point (`sets[i].variable.points[k].radius`) | no | `sets[i].edges` |
+| Chamfer | first distance (every kind), second distance (`distance2`), angle (`angle`, bound 89.9°, where the second leg `d1 · tan(angle)` grows with the angle, so it is well defined) | the first distance only | `sets[i].edges` |
+| Draft | `angle`, with both sides `twoSided.angle2` (`down: "whenNegative"`) | the first angle only | `faces` |
+| Extrude | `taper`, with two sides also `taper2` (`absentUnit: "deg"`, `down: "always"`) | one side without a second only | none |
+
+Why the slider stays where it was: the key of a search is the document with the searched value set to 0, so the other fields of the step are part of the key. A slider on the second value would change the key of every other search at each step, and each would start over. The new values therefore get the line only (text, clickable "max."). The consequence, also in the user manual: the maximum of one number holds for the other numbers as they stand and is computed again as soon as another one changes (the second distance that fits a first of 8 mm is another than the one that fits 2 mm). Several numbers in one dialog are a flat list (`useMaxValues` with one search per entry; `useFieldLimits` in `steps/common/use-limit-ui.tsx` for dialogs with fixed fields); the mark in the view shows the place of the number the pointer or the too large value is at. The check sentences name the number ("Distance 2: Too large: …", with sets "Set 2: …", `namedProblem`); the room for them is in `limitReserve(…, names)`. The lines of the two-sided taper carry "Side 1:" / "Side 2:" in front (`LimitFieldSpec.lead`).
+
+**Taper with a face as input.** There is none: the engine refuses taper, `taper2`, `distance2` and start offset for a face input (`engine/src/features/extrude.cpp:252`), and the dialog does not draw the rows. So no search has anything to do.
+
+**Time limit.** `MaxRequest.budgetMs` (`app/src/model/max-value.ts`) is an additional field that is not part of the key and does not go into the protocol: for this request it replaces the 2 s of engine time per selection. The interface does not use it; `tests/unit/model/max-value-engine.test.ts` sets it to 20 s because the search there runs against the real engine under the load of the full test run, where the wall-clock limit of 2 s gave `unknown/time` twice. The assertion stayed the same (`found`).
+
+**Fillet in the sketch.** The engine does not compute it: `planFillets` in `app/src/model/fillet-math.ts` is pure TypeScript geometry. `largestFilletRadius` bisects on the same plans: smallest probe (if the corner refuses it, the answer is `none` with the corner and the refusal), upper bound 1000 times the extent of the corner's curves (if it builds, `unbounded`), otherwise bisection (at most 48 tries, 80 ms). `corner` is the first corner that refuses the larger value (for "Corner 2 limits"). The tool (`screens/sketch/corner-tool.ts`, `modify/fillet.ts`) delivers it as `Tool.limit()`, the session as `SessionState.limit`, the card `SketchLimitCard.tsx` (line and slider under the hint line) writes into the tool's field through `session.setTyped`; a value is only set on a click.
+
+**Gaps below the maximum.** `engine/tests/unit/features/max_value_gaps_test.cpp` (MG tests) scans fillets (box, ring, cylinder, L block), chamfers (equal, second distance, angle), shell, draft (inward, outward, second angle), offset and taper (one side, two sides, outward) on grids from 0.1 to 0.5 mm, 0.01 mm near the limit, and far above it up to 75 mm. Result: **no real gap**, that is no range where a smaller value fails although a larger one builds. Only single values that fail at a coincidence were found (example in the test: a plate with a hole whose edge is rounded with exactly 1.5 mm, because the arc only touches the neighbouring edge: `result_invalid`, 1.4999 and 1.5001 build). The interface says so honestly: the button stays "max.", its tooltip says "largest value found" and that a smaller value can still fail at a special place (the preview then names the reason). The same observation holds for the sketch fillet (`tests/unit/model/fillet-largest.test.ts`: two arcs, radius equal to the radius of one arc).
+
+Tests: `tests/unit/model/fillet-largest.test.ts`, `tests/unit/sketch/modify-corner-tools.test.ts` (section "largest radius"), `tests/unit/steps/max-value-texts.test.ts`, `tests/unit/model/max-value-service.test.ts`, E2E `max-value.spec.ts`, `extrude.spec.ts` (taper), `sketch-modify-corner.spec.ts`.
+
+# 48 Export of geometry: 3MF, STL, OBJ, STEP, IGES, DXF
+
+The geometry formats run through the same dialog and the same path as the bill of materials (section 35.4). The engine builds the content from its last `model.sync` and answers the bytes; the page hands them to the main process, which writes them. The engine opens no path (chapter 43).
+
+## 48.1 Protocol
+
+Additive in protocol 10: the commands `export.bodies` and `export.sketch` (`protocol/parts/model/export.json`), the answer `exportResult`, the types `ExportBody` and `ExportedBody`, the constant `maxExportBytes` (256 MiB), the errors `export_failed` and `unknown_sketch` and the limit `exportBytes` of `LimitDetail.what` (`protocol/engine-protocol.json`).
+
+| Field | Meaning |
+|---|---|
+| `export.bodies.format` | `step`, `iges`, `stl`, `3mf`, `obj` |
+| `bodies[]` | `body` (id in the last `model.sync`, each at most once), `name` (at most 200 characters, no control characters; empty: the id), `color` (`#rrggbb`, sRGB), `component` (name of the component), `componentId` (id of the component: STEP groups by it, so two components of one name stay two assemblies; without it by name). The engine knows no names and colours: the app sends what the document holds. |
+| `quality` | `coarse` (0.1 mm / 20°), `normal` (0.02 mm / 10°, default), `fine` (0.005 mm / 5°): absolute chord deviation and angle, mesh formats only |
+| `title` | Name of the file (the top component): STEP header, 3MF metadata, OBJ comment |
+| `export.sketch` | `format: "dxf"`, `sketch`: id of a sketch step solved in the last `model.sync`; otherwise `unknown_sketch` with `revision` |
+| `exportResult` | `file` (the bytes in the payload), `bodies[]` with `meshKey` (the app checks with it that the file has the shown state), `skipped` (mesh bodies STEP and IGES leave out), `triangleCount`, `entityCount`, `timeMs` |
+
+Errors: `unknown_body`, `bad_message` (empty list, duplicate id, name, colour), `unsuitable_body` (STEP/IGES with mesh bodies only), `export_failed` (the writer failed, raw text in `detail`), `limit_exceeded` with `exportBytes` (after every body the size of the file is bounded from the counts of points and triangles, for STL, 3MF and OBJ, so a too large file stops before it is built), `cancelled`.
+
+## 48.2 Engine
+
+`engine/src/export/`, namespace `hc::exporting`; dispatch in `core/engine.cpp`. `export.bodies` reads the bodies through `Model::inspectContext` like the analyses, `export.sketch` the solved sketch through `Model::builtSketch` (`model.hpp`, from the last walk only).
+
+- **Mesh** (`export_bodies.cpp`, `meshOfSolid`): on a copy (`BRepBuilderAPI_Copy`) so the display triangulation of the body stays; `BRepMesh_IncrementalMesh` absolute, not parallel, with `kernel::Interrupt`; equal points merged, triangles of reversed faces turned, degenerate ones dropped. Mesh bodies take their own triangles.
+- **STL** binary, header “HalfCube binary STL, units: millimetres” (never starts with `solid`), normals from the cross product. **OBJ** one `o` per body, without MTL (the save dialog writes one file), so without colours. **3MF** (`export_mesh.cpp`) an own writer after the 3MF core specification (namespace 2015/02, `unit="millimeter"`), one `object` per body with its name, colours as `basematerials` with `displaycolor`, packed with the engine's ZIP writer (`file/zip_writer.hpp`). No new dependency: OCCT 8 has no 3MF writer, and lib3mf would be a whole library for three XML files.
+- **STEP/IGES** (`export_cad.cpp`): one XCAF document per file (length in mm), one shape per body with `TDataStd_Name` and surface colour (`XCAFDoc_ColorSurf`, sRGB), in STEP the bodies of a component under an assembly of its name. STEP: `STEPCAFControl_Writer` with `DESTEP_Parameters` (AP242 DIS, mm), header set afterwards (name, empty author and empty organisation, `HalfCube` as the system). IGES: `IGESCAFControl_Writer` (5.3, mm); the global section is set in full **before** the transfer (`igesHeader`): OCCT fills it from a template, and in one process only the first writer got a complete one, every later one an empty one with unit flag 0, so unit value 0 and `INF` as coordinates. Mesh bodies are left out (`skipped`).
+- **Privacy of the headers:** OCCT's IGES template puts the login name of the operating system in as the author, the STEP header “Author”/“Open CASCADE”, the AP203 context user name and IP. AP242 does not use the AP203 context; author, company and file name are overwritten. The tests check that neither `USERNAME` nor `USER` is in a file.
+- **DXF** (`export_dxf.cpp`): an own writer, R12 (`AC1009`) as text with CRLF. The header holds only `$ACADVER`, `$EXTMIN` and `$EXTMAX`: R12 has no unit variable (`$INSUNITS` came with R2000), the file is in mm and the manual tells the user. Lines, circles, arcs and free points exact (`LINE`, `CIRCLE`, `ARC`, `POINT`); ellipse, ellipse arc, spline, conic and text outlines as `POLYLINE` with at most 0.01 mm deviation (`GCPnts_QuasiUniformDeflection` on the edge from `sketchCurveEdge`, Bézier pieces of text through a bound of the second derivative). Construction geometry on the layer `CONSTRUCTION` (colour 8), projected geometry not. Why not OCCT: OCCT 8 has no DXF writer; R12 is the level laser and milling programs read for sure. Exact splines (`SPLINE` from R2000) would be the next step.
+
+Tests: `engine/tests/unit/export/export_test.cpp` (read back with readers that share nothing with the writer: STEP with `STEPCAFControl_Reader` (volumes, names, colours, assembly, AP242, no login name), IGES with `IGESCAFControl_Reader` (sewn volumes, colours, three files in a row with a complete global section), STL with `RWStl` and the engine's mesh reader (triangle count, bounding box, closed, coarse < normal < fine), 3MF with the engine's ZIP reader (objects, names, colours, unit, closed), OBJ with `RWObj`, DXF as a group code sequence (count per kind, layer, arc, deviation of the ellipse), errors, the limit, the unchanged display triangulation, the writers on plain data).
+
+## 48.3 App and main process
+
+- `app/src/files/export-types.ts`: `EXPORT_FORMATS` in the order of the dialog (3MF, STL, OBJ, STEP, IGES, DXF, bill of materials), `MESH_QUALITIES`, `HC-EXPORT-007`.
+- `app/src/export/engine-export.ts`: which bodies without a choice (`defaultExportBodies`: the shown ones, all when every body is hidden), the request with name, colour (`bodyLookOf`: appearance of the body or of its material) and component, the sketches on offer (`exportableSketches`: state `ok` or `warning`), `buildEngineExport` with the check of the answer (bytes inside the payload, `meshKey` equal to the shown one, otherwise `model_changed`) and the causes of `HC-EXPORT-007` (`no_engine`, `only_meshes`, `model_changed`, `sketch_failed`, `other`).
+- `app/src/commands/builtin-export.ts`: `export.run` with `quality` (mesh formats only) and `sketch` (only and required for DXF); the engine is asked through `AnalysisService.request` (time limit of the analyses). The file name of a DXF file carries the name of the sketch.
+- `app/src/screens/main/export-model.ts`, `ExportDialog.tsx`: starting choice (geometry: shown bodies; bill of materials: all), mesh quality as `Segmented`, for DXF the sketch list in the same row style as the formats (`ChoiceRow`), a line on unit and content for STEP, IGES and DXF, “N mesh bodies left out” after saving.
+- `desktop/src/files/export-ipc.ts`: `checkContent` per format, limit `min(maxBytes, EXPORT_FORMATS[format].maxBytes)`.
+
+Tests: `tests/unit/export/engine-export.test.ts`, `tests/unit/commands/export-commands.test.ts`, `tests/unit/screens/export-model.test.ts`, `tests/unit/files/export-ipc.test.ts`, `tests/unit/errors/error-catalogue.test.ts`, `tests/e2e/specs/export-geometry.spec.ts` (every format from the real program, the content of the files checked).
+
+# 49 3D curves
+
+A 3D curve is a step of its own in the timeline: a fixed curve in space that stays linked to its sources and is made anew at every rebuild. It has no body and no constraints of its own. Later steps take it whole as a path (sweep, pipe) or a rail (loft); it is never part of a profile.
+
+## 49.1 Document and protocol
+
+Additive in protocol 10, without a new protocol version; the new kind belongs to `documentFormat` 3 (3.14), older files need no conversion. Everything is in `protocol/parts/construction/curve3d.json`:
+
+| Type | Content |
+|---|---|
+| `Curve3dFeature` | `type: "curve3d"`, `name`, `component`, `visible`, `definition` |
+| `Curve3dDefinition` | union over `kind`: `intersection` (`first`, `second`: `Curve3dSurfaceRef`), `projection` (`curves`: sketch curves, `faces`: body faces, `direction`: `sketch` or `normal`), `edges` (`edges`: edges and sketch curves in the order chosen), `points` (`points`, at least 2; `closed` optional, then at least 3) |
+| `Curve3dSurfaceRef` | origin plane, construction plane, plane of a coordinate system, body face or whole body |
+| `Curve3dGeomRef` | `{ kind: "curve3d", step }`: the whole curve as a path, rail or centre line, a new variant of `GeomRef` |
+| `StepStatus.curve` (`Curve3dShape`) | pieces (`Curve3dPiece`: `name`, `points` as a polyline in model coordinates, at most 2000 points, within 0.01 mm and 3 degrees), `chains`, `closed`, `length` |
+
+Failures and reasons: `curve3d_empty` with the reasons `surfaces_miss` (an intersection that meets nowhere) and `projection_misses` (the curves miss every face); `reference_unsuitable` with `curve3d_points_coincide` (two points in one place, values `first`, `second`), `curve3d_pieces` (one curve is needed and it has several pieces) and `curve3d_separate` (in a chain, a curve of separate parts). Two planes as an intersection are refused by the engine with `bad_document` and by the app already in the command (`definitionFrom`, path `second`). A missing source goes through the usual broken references (9.9 in the user manual); a curve step that failed fails later steps with `upstream_failed`.
+
+## 49.2 Engine
+
+| File | Content |
+|---|---|
+| `engine/src/features/curve3d.cpp` | registration of the kind and the flow per kind |
+| `engine/src/features/curve3d_ops.cpp`, `.hpp` | intersection (`BRepAlgoAPI_Section`), projection (`BRepProj_Projection` along the sketch normal both ways, `BRepOffsetAPI_NormalProjection` perpendicular to the faces), chain, spline through points (`GeomAPI_Interpolate`, periodic when closed), ordering the pieces into chains, names |
+| `engine/src/features/curve3d_data.hpp` | the curve of a step as later steps read it |
+| `engine/src/features/geom_ref.cpp`, `.hpp` | `Curve3dGeomRef` as a curve and as a chain |
+
+Piece names: intersection `<step>:x:<faceA>+<faceB>` (a plane is called `plane`), projection `<step>:p:<sketch>/<curve>`, chain `<step>:e:<link>`, points `<step>:s`; several pieces of one name get `#1`, `#2` … by the position of their middle (x, then y, then z). An open chain runs from the end that comes first by x, y, z. When the kernel names no ancestor face for an intersection edge (for example the seam of a cylinder lying in a plane), `ancestorName` takes the face that touches the edge's middle within tolerance (`BRepExtrema_DistShapeShape`), the one with the smallest name if several do. That keeps the names of the faces a sweep along the curve makes stable when something before it changes.
+
+## 49.3 App
+
+| File | Content |
+|---|---|
+| `app/src/document/kinds/curve3d.ts` | check and references of the kind in the document |
+| `app/src/steps/curve3d/` | `commands.ts` (`curve3d.create`, `curve3d.edit`, `definitionFrom`), `command.ts` (dialog state: kind, fields, direction, closed), `fields.ts` (fields per kind, the kind bar), `pick.ts` (what a click gives per field), `messages.ts` (messages, `HC-CURVE3D-*`), `Dialog.tsx`, `ui.tsx` (picking in the view, status line), `names.ts` (Intersection curve 1, Projection 1 …), `glyph.ts` |
+| `app/src/screens/main/toolbar/curve3d.ts` | group `construct`, `rank` 68, an entry of the group menu (no button: the row has no room at a window width of 960 px), repeatable |
+| `app/src/screens/main/tree-model.ts` | folder `folder:curves3d` (“3D curves”, `CURVES_FOLDER_ID`) with an eye; `eyeStepsOfRow` |
+| `app/src/steps/common/chain-pick.ts` | `ChainRef` knows `curve3d`; `ChainWorld.curves` (`curve3dLookup`) turns it on. Sweep and pipe take the curve as a path, loft as a rail (`loft/loft-pick.ts`) |
+| `app/src/viewport/three-curves.ts`, `construction-pick.ts` | drawing and picking: line type `curve3d`; start dot and direction arrow (`curveMarks`) only on a hovered or selected curve |
+
+The line type `curve3d` is the 26th (chapter 40), weight 2.6 px; its colour per theme is `accent2` mixed 85 % with `text` and reaches at least 3:1 against `viewport` and `viewport2` (`tests/unit/viewport/curve3d-view.test.ts`, `tests/e2e/specs/curve3d-contrast.spec.ts`).
+
+Depth: a 3D curve lies on the faces it is made from, often in the corner where one face rises from another. The sides of a fat line stand up to about 1 % of the depth in front of or behind the curve there (see `AXIS_DEPTH_SLOT`), and the rising face would cover half the line. Line, halo and marks therefore lie in the depth slot `CURVE_DEPTH_SLOT` (−2600, `viewport/depth.ts`): pulled towards the eye by the share the axes are pushed back. The price: a face less than 1 % of the depth in front of the curve does not hide it. A negative slot pulls; every other slot is 0 or more.
+
+## 49.4 Tests
+
+- Engine: `engine/tests/unit/features/curve3d_test.cpp` (every kind, names, chains, sweep, pipe and loft along a curve, failures), `registry_test.cpp`.
+- App: `tests/unit/steps/curve3d.test.ts`, `tests/unit/viewport/curve3d-view.test.ts`, `tests/unit/model/curve3d-reasons.test.ts`.
+- Against the real engine: `tests/e2e/specs/curve3d.spec.ts` (intersection, projection, edges and points, pipe along a curve) and `tests/e2e/specs/curve3d-contrast.spec.ts` (7 themes, light and dark).

@@ -349,6 +349,9 @@ TEST_CASE("align: documents the engine refuses, each with the field and the reas
         CHECK(stepResult(r, "f5")["problem"]["reference"]["field"] == "to");
     }
     refused(with([](Json& a) { a["from"] = originAxis("x"); a["to"] = originPlane("xy"); }), "to");
+    // A 3D curve is a curve and nothing else: as an axis it is refused on either side, with its own words.
+    refused(with([](Json& a) { a["from"] = Json{{"kind", "curve3d"}, {"step", "f1"}}; a["to"] = originAxis("z"); }), "a 3D curve");
+    refused(with([](Json& a) { a["from"] = originAxis("x"); a["to"] = Json{{"kind", "curve3d"}, {"step", "f1"}}; }), "a 3D curve");
     // A construction plane before the step is a plane; a step that is not one is not.
     refused(with([](Json& a) { a["to"] = construction("f1"); }), "f1");
     refused(with([](Json& a) { a["to"] = construction("f9"); }), "f9");

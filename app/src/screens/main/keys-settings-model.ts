@@ -1,4 +1,4 @@
-// What the settings page "Tastatur" shows (Konzept E141, mockup 45 variant 1): the commands in their groups after the search and the filter, the group
+// What the settings page "Tastatur" shows: the commands in their groups after the search and the filter, the group
 // names, and the fixed keys. Pure functions over the key map (keys/), tested in Node; KeysSettings.tsx draws and acts.
 import type { Translate } from "../../i18n/core.ts";
 import type { Language, MessageKey } from "../../i18n/types.ts";

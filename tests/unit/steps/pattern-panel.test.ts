@@ -1,4 +1,4 @@
-// The pattern dialog as the owner chose it (decision E122, mockup "Start und Ende getrennt"): the rows of the progression table, which rows each
+// The pattern dialog as the owner chose it: the rows of the progression table, which rows each
 // layout has, and that what belongs to another layout takes no room. Static markup of the real panel over a made-up state.
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

@@ -4,7 +4,7 @@
 //      et al. 2009 keep greys grey and match the values Chromium's emulation uses);
 //   2. the pairs that must stay apart in the theme "Farbsicher" do, for the pairs where the theme promises it (the three sketch states, the axes and the
 //      navigator discs, the toggles, selection against hover), and are clearly better than in "Präzision";
-//   3. with HALFCUBE_CVD_SHOTS set, the full table of every pair is written to _build/cvd (pairs.json, pairs.md) for intern/recherche/farbsicher-simulation.md.
+//   3. with HALFCUBE_CVD_SHOTS set, the full table of every pair is written to _build/cvd (pairs.json, pairs.md) so the whole table can be read at once.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

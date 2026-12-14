@@ -2264,7 +2264,7 @@ test("screenshots of the value field frames: active, editable, invalid, dimensio
   }
 });
 
-test("the sketch tool letters of the HalfCube key preset start their tools only in an open sketch (E147)", async ({ app }) => {
+test("the sketch tool letters of the HalfCube key preset start their tools only in an open sketch", async ({ app }) => {
   const { page } = app;
   await openMain(app, "lang=en");
   // In 3D without a sketch the letters start nothing: no sketch opens and no dialog appears.

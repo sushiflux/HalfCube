@@ -1,4 +1,4 @@
-// Exact pieces of every curve kind (model/curve-pieces.ts): a piece lies on the original (to 1e-12 mm), has the structure the plan promises
+// Exact pieces of every curve kind (model/curve-pieces.ts): a piece lies on the original (to 1e-12 mm), has the structure expected
 // (a fit point spline's piece again has poles = knots + 2 with simple inner knots, a closed spline's piece is open and clamped, a conic's piece
 // is a conic in standard form with the new rho), and the parameters are those of the protocol (CurveCut.t). The numbers of the spline and conic
 // cases are reference values computed with OCCT's Geom2d_BSplineCurve::Segment.

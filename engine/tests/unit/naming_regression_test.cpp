@@ -84,7 +84,7 @@ Json chainDocument(const Json& inserted = Json::array(), const Json& boxSketch =
 // ------------------------------------------------------------------------------------------------ the closed set
 //
 // One part with a fillet, a chamfer and a hole, and a step standing on a part of each, all of it driven by the dimensions of the
-// first sketch (roadmap 3.2): a plate W x H x 10 from a sketch (f1, f2); a sketch on its top face with a circle at (30, 20) (f3) and
+// first sketch: a plate W x H x 10 from a sketch (f1, f2); a sketch on its top face with a circle at (30, 20) (f3) and
 // a blind hole from it, 6 mm wide and 4 mm deep (f4); the vertical edge at the far corner rounded with r = 4 (f5); the top front
 // edge chamfered with 2 mm (f6); then the steps that name what those made: an axis through the fillet face (f7), the floor of the
 // hole cut 2 mm deeper (f8) and a sketch on the chamfer face (f9). Changing W or H must change nothing but the sizes: every name

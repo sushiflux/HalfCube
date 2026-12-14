@@ -117,6 +117,8 @@ describe("the register", () => {
       "constructionPoint-threePlanes": "body/construct/63",
       "constructionPoint-curvePlane": "body/construct/64",
       "constructionPoint-alongPath": "body/construct/65",
+      // The 3D curve is an entry of the group menu after the points, before the coordinate system.
+      curve3d: "body/construct/68",
       coordinateSystem: "body/construct/70",
       measure: "body/inspect/10",
       analysis: "body/inspect/20",
@@ -254,7 +256,8 @@ describe("the body tab", () => {
     expect(ids(built[0]!.menu)).toEqual(["sweep", "loft", "box", "cylinder", "sphere", "torus", "coil", "pipe", "pattern", "mirror", "rib", "web", "emboss", "thread", "thicken"]);
     // Ändern: at most four buttons (A10), the others in the menu in the order of their ranks; the parameter dialog stays last.
     expect(ids(built[1]!.buttons)).toEqual(["pressPull", "fillet", "chamfer", "shell"]);
-    // Konstruktion: the offset plane is the button, the other planes, the axes and the point are in the menu.
+    // Konstruktion: the offset plane is the one button (a second one does not fit the row at the narrowest width in German); the other planes,
+    // the axes, the points, the 3D curve and the coordinate system are in the menu.
     expect(ids(built[2]!.buttons)).toEqual(["constructionPlane-offset"]);
     expect(ids(built[2]!.menu)).toEqual([
       "constructionPlane-angle",
@@ -276,6 +279,7 @@ describe("the body tab", () => {
       "constructionPoint-threePlanes",
       "constructionPoint-curvePlane",
       "constructionPoint-alongPath",
+      "curve3d",
       "coordinateSystem",
     ]);
     expect(ids(built[3]!.buttons)).toEqual(["measure", "analysis"]);
@@ -340,6 +344,7 @@ describe("the body tab", () => {
         "tool-constructionPoint-twoCurves",
         "tool-constructionPoint-vertex",
         "tool-coordinateSystem",
+        "tool-curve3d",
         "tool-cylinder",
         "tool-delete",
         "tool-draft",

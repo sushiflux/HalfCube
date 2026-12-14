@@ -1,4 +1,4 @@
-# Builds and runs the Block 6 construction spikes into ./_build (ignored). Reads engine/src (the result check only) and the engine's
+# Builds and runs the construction spikes into ./_build (ignored). Reads engine/src (the result check only) and the engine's
 # OCCT install; writes nothing outside this folder. -Only <name> runs one spike (datum, orient).
 param([switch]$NoRun, [string]$Only = '')
 $ErrorActionPreference = 'Stop'

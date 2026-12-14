@@ -1,4 +1,4 @@
-// Physical material, appearance and mass unit (block 8) in the real program with the real engine: a library material assigned to bodies gives their mass; an
+// Physical material, appearance and mass unit in the real program with the real engine: a library material assigned to bodies gives their mass; an
 // appearance changes the colour of the body in the view (read from the view and from its pixels), stays the same in every theme, is previewed without a document
 // change and stored as one undo step; the mass unit changes what is shown and makes no new engine run; "Materialien verwalten" copies, changes and deletes (a
 // delete takes the entry off the bodies in one step); the file keeps all of it; the context menus; the dot in the tree; hovered and selected bodies stay readable

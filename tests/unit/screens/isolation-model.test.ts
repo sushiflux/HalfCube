@@ -1,4 +1,4 @@
-// Isolating (E152): what each target leaves visible, that the eyes of the document are never touched, what the 3D view is given, which rows are pale and which
+// Isolating: what each target leaves visible, that the eyes of the document are never touched, what the 3D view is given, which rows are pale and which
 // rows have the button. Pure functions; the window's hook is covered by the E2E spec.
 import { describe, expect, it } from "vitest";
 import { hiddenBodyIds, withBodyVisible } from "../../../app/src/document/body-visible.ts";

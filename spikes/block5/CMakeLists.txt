@@ -1,4 +1,4 @@
-# Block 5 kernel spikes (changing bodies: fillet and chamfer, shell, draft, press/pull and offset face, replace face, split
+# Body-change kernel spikes (changing bodies: fillet and chamfer, shell, draft, press/pull and offset face, replace face, split
 # face/body/silhouette, naming through a change before): measurements taken before building the body-changing tools.
 #
 # Nothing here is part of the product. The engine's result check (engine/src/kernel/shape_check.cpp) and its naming library

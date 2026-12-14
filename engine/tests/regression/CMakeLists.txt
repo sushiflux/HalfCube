@@ -1,4 +1,4 @@
-# Solver regression suite (roadmap 2.5): the solver test catalogue run against the engine through sketch.solve, the timing tests
+# Solver regression suite: the solver test catalogue run against the engine through sketch.solve, the timing tests
 # P01 to P04, and the measurement of large connected groups (on demand). One test program of its own, so the unit tests stay
 # quick; CTest runs it as solver-catalogue and solver-performance (see the developer manual, "Solver regression suite").
 # Included from engine/CMakeLists.txt inside HALFCUBE_BUILD_TESTS.
@@ -30,7 +30,7 @@ endif()
 add_test(NAME solver-catalogue COMMAND halfcube-solver-regression-tests -tc=*catalogue*)
 add_test(NAME solver-performance COMMAND halfcube-solver-regression-tests -tc=*performance*)
 
-# Timing of a model with many timeline steps (roadmap 3.8): its own program, so the unit tests stay quick and the build of the large
+# Timing of a model with many timeline steps: its own program, so the unit tests stay quick and the build of the large
 # document is not part of them. The test skips itself in a build without optimisation (its thresholds were measured on a Release build).
 # It reads the document helpers of the unit tests (tests/unit/timeline_support.hpp), so it speaks to the engine core like a client does.
 add_executable(halfcube-model-performance-tests

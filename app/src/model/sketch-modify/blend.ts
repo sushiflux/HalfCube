@@ -1,7 +1,7 @@
 // The blend curve (Verschmelzkurve): a smooth curve between the free ends of two open curves. It is an ordinary control point spline of four poles: the
 // first and the last pole are the two ends themselves (the same points), the two poles between lie on the tangents of the curves at a third of the
-// distance of the ends, and the spline is tangent to each curve at its end (G1: the same direction, not the same curvature; G2 comes,
-// concept E42). Two degrees of freedom stay: how far each of the two inner poles is out along its tangent.
+// distance of the ends, and the spline is tangent to each curve at its end (G1: the same direction, not the same curvature; G2 comes).
+// Two degrees of freedom stay: how far each of the two inner poles is out along its tangent.
 //   - The poles are set by the two tangents and the distance of the ends alone. Nothing is aligned to a surface, no pole is put on a bisector (patent
 //     rule of the blend curve).
 //   - Only free ends of open curves (blendNoEnds): a circle, an ellipse or a closed spline has no ends, and an end that another curve uses already is

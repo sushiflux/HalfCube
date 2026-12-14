@@ -37,7 +37,7 @@ function bodyRecord(host: PatternHost, featureId: string, held: readonly Body[])
   return { id: host.store.newId("b"), name: host.names.body(n), createdBy: featureId, visible: true };
 }
 
-/** The distance values a layout starts with: 10 mm apart in rows and along a path (E106), evenly around a full turn about an axis. */
+/** The distance values a layout starts with: 10 mm apart in rows and along a path, evenly around a full turn about an axis. */
 export function layoutStart(layout: PatternLayout): Pick<PatternDraft, "distribution" | "spacing1"> {
   return layout === "circular"
     ? { distribution: "extent", spacing1: { value: PATTERN_FULL_TURN, unit: "deg" } }

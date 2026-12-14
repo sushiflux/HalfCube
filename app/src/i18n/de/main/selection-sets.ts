@@ -1,4 +1,4 @@
-// German texts of the folder "Auswahlsätze" of the browser tree (roadmap 3.7, E152): the node, a set's row, the menu, the questions before replacing and deleting, the
+// German texts of the folder "Auswahlsätze" of the browser tree: the node, a set's row, the menu, the questions before replacing and deleting, the
 // lines of the status bar and the failures; put into main.sets and main.errors of the catalogue (core.ts). English has to match this shape exactly (en/main/selection-sets.ts).
 const texts = {
   sets: {

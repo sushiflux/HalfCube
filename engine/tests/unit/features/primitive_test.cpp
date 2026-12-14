@@ -1,7 +1,7 @@
 // The primitive steps (features/primitive.cpp, kernel side features/primitive_ops.cpp): box, cylinder, sphere and torus on a plane
 // the user chose. Direct tests of the kernel side in a tilted frame (volume, place, the role of every face), and the real engine
 // with documents: every plane kind that exists, every operation, the sizes the engine refuses, the problems of the plane and
-// the cache. The naming rules (5.3 of the plan) are in primitive_naming_test.cpp.
+// the cache. The naming rules are in primitive_naming_test.cpp.
 #include "features/primitive_ops.hpp"
 
 #include "features/naming_fixture.hpp"

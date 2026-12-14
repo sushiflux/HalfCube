@@ -1,4 +1,4 @@
-// The commands of the selection sets and of isolating (E152): selectionSet.create, .rename, .replace, .delete, .select and view.isolate, view.endIsolation. Each edit
+// The commands of the selection sets and of isolating: selectionSet.create, .rename, .replace, .delete, .select and view.isolate, view.endIsolation. Each edit
 // is one undo step, a repeat changes nothing, the refusals say why, the view commands need the window's view state, and they run while a gesture holds the document.
 import { describe, expect, it } from "vitest";
 import type { ViewStateService } from "../../../app/src/commands/index.ts";

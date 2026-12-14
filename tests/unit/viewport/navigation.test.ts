@@ -152,7 +152,7 @@ describe("wheel zoom easing", () => {
   });
 });
 
-describe("presets (E89)", () => {
+describe("presets", () => {
   const all = [none, { ...none, shift: true }, { ...none, ctrl: true }, { ...none, alt: true }, { ...none, shift: true, ctrl: true }];
 
   it("touchpad: a two-finger swipe orbits, with Shift it pans, a pinch zooms, also when Shift is held with the pinch", () => {

@@ -562,7 +562,7 @@ export interface HalfCubeModel {
   readonly meshes?: ModelMeshes;
   /** The engine's read-only questions about the last model.sync (the measure tool, the analysis displays). Absent on a model without an engine side. */
   readonly analysis?: AnalysisService;
-  /** The largest value of a step's number while its dialog is open (model.maxValue, roadmap 3.4). Absent on a model without an engine side. */
+  /** The largest value of a step's number while its dialog is open (model.maxValue). Absent on a model without an engine side. */
   readonly maxValues?: MaxValueService;
   getModelView: () => ModelView;
   subscribeModel: (listener: () => void) => () => void;

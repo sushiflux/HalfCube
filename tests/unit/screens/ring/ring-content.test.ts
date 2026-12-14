@@ -1,4 +1,4 @@
-// What the ring menu holds (E138, mockup variant 2) and what choosing an entry runs: the fields are the toolbar's own tools and the sketch's own tools, with the
+// What the ring menu holds and what choosing an entry runs: the fields are the toolbar's own tools and the sketch's own tools, with the
 // reasons they give; the centre is the repeat key's decision; the lists call what the body menu and the sketch palette call. Pure (ring-content.ts).
 import { describe, expect, it, vi } from "vitest";
 import { catalogues, formatMessage, lookup, type Translate } from "../../../../app/src/i18n/core.ts";
@@ -57,7 +57,7 @@ const where = { ring: { x: 400, y: 300 }, list: { x: 300, y: 450 } };
 const field = (index: number): RingTarget => ({ kind: "field", index });
 
 describe("the body ring", () => {
-  it("six fields in the mockup's order, each the toolbar's own tool with its icon and name", () => {
+  it("six fields in the ring's order, each the toolbar's own tool with its icon and name", () => {
     const { ring } = bodyRing();
     expect(ring.content.fields.map((f) => f.id)).toEqual(BODY_FIELD_IDS);
     expect(ring.content.fields.map((f) => f.label)).toEqual(["Extrudieren", "Skizze", "Drücken/Ziehen", "Abrunden", "Bohrung", "Messen"]);
@@ -168,7 +168,7 @@ describe("the sketch ring", () => {
     return { ring, a, session };
   };
 
-  it("six sketch tools in the mockup's order, with the sketch tools' own icons and names", () => {
+  it("six sketch tools in the ring's order, with the sketch tools' own icons and names", () => {
     const { ring } = make();
     expect(ring.content.fields.map((f) => f.id)).toEqual(SKETCH_FIELD_IDS);
     expect(ring.content.fields.map((f) => f.label)).toEqual(["Linie", "Rechteck", "Kreis", "Maß", "Stutzen", "Koinzident"]);

@@ -31,6 +31,11 @@ const texts: SketchTexts<"modify-corner"> = {
     chamferDistance2: "Distance 2",
     chamferAngle: "Angle"
   },
+  limit: {
+    group: "Largest corner radius",
+    corner: "Corner {n} limits",
+    none: "this corner cannot be rounded"
+  },
   reject: {
     filletTitle: "Fillet not possible",
     filletLead: "The fillet was not made, the sketch stays as it was.",

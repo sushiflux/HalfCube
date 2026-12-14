@@ -14,6 +14,7 @@ import { constructionAxisRules } from "./constructionAxis.ts";
 import { constructionPlaneRules } from "./constructionPlane.ts";
 import { constructionPointRules } from "./constructionPoint.ts";
 import { coordinateSystemRules } from "./coordinateSystem.ts";
+import { curve3dRules } from "./curve3d.ts";
 import { cylinderRules } from "./cylinder.ts";
 import { draftRules } from "./draft.ts";
 import { embossRules } from "./emboss.ts";
@@ -55,6 +56,7 @@ export const KIND_RULES = {
   constructionPlane: constructionPlaneRules,
   constructionPoint: constructionPointRules,
   coordinateSystem: coordinateSystemRules,
+  curve3d: curve3dRules,
   cylinder: cylinderRules,
   draft: draftRules,
   emboss: embossRules,

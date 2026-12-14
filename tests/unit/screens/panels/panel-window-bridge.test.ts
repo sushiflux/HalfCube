@@ -1,4 +1,4 @@
-// The contract of panel windows between the page and the main process (roadmap 1.3, stage 2): the window name and the features text the page
+// The contract of panel windows between the page and the main process: the window name and the features text the page
 // writes, and the strict check in the main process that refuses everything else.
 import { describe, expect, it } from "vitest";
 import { panelWindowFeatures, panelWindowName, parsePanelWindowRequest } from "../../../../app/src/screens/main/panels/panel-window-bridge.ts";

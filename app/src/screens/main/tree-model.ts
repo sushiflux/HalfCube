@@ -13,6 +13,7 @@ import { effectiveAppearance, type AppearanceLook } from "../../materials/appear
 import { stepsAffectingBody } from "../../steps/registry.ts";
 import { bodyIsBuilt, stepLook, type StepLook } from "./timeline-edit-model.ts";
 import { COORDINATE_SYSTEM_GLYPH } from "../../steps/coordinateSystem/glyph.ts";
+import { CURVE3D_GLYPH } from "../../steps/curve3d/glyph.ts";
 import { COORDINATE_SYSTEM_PARTS, coordinateSystemPartId, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
 import type { EntityRef, FitTarget } from "../../viewport/types.ts";
 
@@ -41,8 +42,8 @@ export interface TreeRow {
   expanded: boolean;
   plane?: OriginPlane;
   axis?: "x" | "y" | "z";
-  /** On a construction row: what kind of construction step, or part of a coordinate system, it is (its symbol). */
-  datum?: "plane" | "axis" | "point" | typeof COORDINATE_SYSTEM_GLYPH;
+  /** On a construction row: what kind of construction step, or part of a coordinate system, it is (its symbol); a 3D curve is a construction row too. */
+  datum?: "plane" | "axis" | "point" | typeof COORDINATE_SYSTEM_GLYPH | typeof CURVE3D_GLYPH;
   /** On a row below a coordinate system: which of its parts it is (`featureId` names the coordinate system). */
   part?: CoordinateSystemPart;
   /** The timeline step behind a sketch, construction or body row. */
@@ -122,6 +123,8 @@ export interface TreeText {
   bodies: string;
   /** The name of the folder of the construction planes, axes, points and coordinate systems; without it the tree has no such folder. */
   construction?: string;
+  /** The name of the folder of the 3D curves; without it the tree has no such folder (and the curves stand in none). */
+  curves3d?: string;
   /** The words of the parts of a coordinate system ("XY-Ebene", "X-Achse", "Ursprung"); without them the rows show the letters and the origin's word. */
   systemParts?: Readonly<Record<CoordinateSystemPart, string>>;
 }
@@ -143,7 +146,20 @@ export const planeOrder: readonly OriginPlane[] = ["xy", "xz", "yz"];
 
 /** The folder of the construction steps (planes, axes, points, coordinate systems): its eye shows and hides all of them, each row has its own. */
 export const CONSTRUCTION_FOLDER_ID = "folder:construction";
-const DATUM_OF_TYPE = { constructionPlane: "plane", constructionAxis: "axis", constructionPoint: "point", coordinateSystem: COORDINATE_SYSTEM_GLYPH } as const;
+/** The folder of the 3D curves, after "Konstruktion": its eye shows and hides all curves, each row has its own. */
+export const CURVES_FOLDER_ID = "folder:curves3d";
+
+/**
+ * The steps whose eye the eye of a folder or a row switches (the command construction.setVisible): a construction or curve row its step, the folder
+ * "Konstruktion" its planes, axes, points and coordinate systems, the folder "3D-Kurven" its curves; null for any other row.
+ */
+export function eyeStepsOfRow(row: Pick<TreeRow, "id" | "kind" | "featureId">, doc: Pick<HalfCubeDocument, "timeline">): string[] | null {
+  if (row.kind === "datum" && row.featureId !== undefined) return [row.featureId];
+  if (row.id === CONSTRUCTION_FOLDER_ID) return doc.timeline.filter((f) => isConstructionFeature(f) && f.type !== "curve3d").map((f) => f.id);
+  if (row.id === CURVES_FOLDER_ID) return doc.timeline.filter((f) => f.type === "curve3d").map((f) => f.id);
+  return null;
+}
+const DATUM_OF_TYPE = { constructionPlane: "plane", constructionAxis: "axis", constructionPoint: "point", coordinateSystem: COORDINATE_SYSTEM_GLYPH, curve3d: CURVE3D_GLYPH } as const;
 const DATUM_OF_PART = { xy: "plane", xz: "plane", yz: "plane", x: "axis", y: "axis", z: "axis", origin: "point" } as const satisfies Readonly<Record<CoordinateSystemPart, "plane" | "axis" | "point">>;
 
 const FALLBACK_PART_WORDS = (origin: string): Readonly<Record<CoordinateSystemPart, string>> => ({ xy: "XY", xz: "XZ", yz: "YZ", x: "X", y: "Y", z: "Z", origin });
@@ -172,7 +188,7 @@ export const UNITS_ROW_ID = "units";
 export const MASS_UNITS_ROW_ID = "massUnits";
 
 /**
- * The node "Dokumenteinstellungen" with its rows "Einheiten" and "Masseneinheit" (E86): the document units are chosen here, in the tree, and not only in the
+ * The node "Dokumenteinstellungen" with its rows "Einheiten" and "Masseneinheit": the document units are chosen here, in the tree, and not only in the
  * settings dialog (a deliberate exception). Open or closed, the node is the first row of the tree.
  */
 export function settingsRows(expanded: boolean, text: { documentSettings: string; units: string; massUnit: string }): TreeRow[] {
@@ -286,7 +302,7 @@ export function viewRefOfRow(row: TreeRow | undefined): EntityRef | null {
 }
 
 /** Rows that are open when the window starts. */
-export const initiallyExpanded: readonly string[] = ["component:root", "folder:sketches", CONSTRUCTION_FOLDER_ID, "folder:bodies"];
+export const initiallyExpanded: readonly string[] = ["component:root", "folder:sketches", CONSTRUCTION_FOLDER_ID, CURVES_FOLDER_ID, "folder:bodies"];
 
 /**
  * The state a body row shows: the step that made it, and every later step that works on the body (a join into it, an extrusion of one of
@@ -354,7 +370,8 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
     }
   }
 
-  const datums = text.construction === undefined ? [] : doc.timeline.filter(isConstructionFeature);
+  // The 3D curves have a folder of their own after "Konstruktion" (with the same eye and rows); without its name they stand in none.
+  const datums = text.construction === undefined ? [] : doc.timeline.filter((f) => isConstructionFeature(f) && f.type !== "curve3d");
   if (text.construction !== undefined && datums.length > 0) {
     rows.push({ id: CONSTRUCTION_FOLDER_ID, kind: "folder", label: text.construction, depth: 1, hasChildren: true, expanded: open(CONSTRUCTION_FOLDER_ID), eye: { shown: datums.some((f) => f.visible), covered: false } });
     if (open(CONSTRUCTION_FOLDER_ID)) {
@@ -366,6 +383,18 @@ export function buildTree({ doc, steps, endedBodies, expanded, text }: TreeInput
         const partsShown = hasParts && open(id);
         rows.push({ id, kind: "datum", label: f.name, depth: 2, hasChildren: hasParts, expanded: partsShown, datum: DATUM_OF_TYPE[f.type], featureId: f.id, ...(state ? { state } : {}), ...(look ? { look } : {}), eye: { shown: f.visible, covered: false } });
         if (partsShown) rows.push(...partRows(f.id, text.systemParts ?? FALLBACK_PART_WORDS(text.origin)));
+      }
+    }
+  }
+
+  const curves = text.curves3d === undefined ? [] : doc.timeline.filter((f) => f.type === "curve3d");
+  if (text.curves3d !== undefined && curves.length > 0) {
+    rows.push({ id: CURVES_FOLDER_ID, kind: "folder", label: text.curves3d, depth: 1, hasChildren: true, expanded: open(CURVES_FOLDER_ID), eye: { shown: curves.some((f) => f.visible), covered: false } });
+    if (open(CURVES_FOLDER_ID)) {
+      for (const f of curves) {
+        const state = stateOf.get(f.id);
+        const look = stepLook(doc, statusOf.get(f.id));
+        rows.push({ id: `datum:${f.id}`, kind: "datum", label: f.name, depth: 2, hasChildren: false, expanded: false, datum: CURVE3D_GLYPH, featureId: f.id, ...(state ? { state } : {}), ...(look ? { look } : {}), eye: { shown: f.visible, covered: false } });
       }
     }
   }

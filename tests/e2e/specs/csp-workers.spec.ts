@@ -1,5 +1,5 @@
 // The security policy of the built program (config/security.ts) allows Web Workers only from the bundle's own scripts (worker-src
-// 'self', roadmap 1.4: the silhouette worker, app/src/viewport/silhouette-jobs.ts). In the real program over app://: the bundle's
+// 'self': the silhouette worker, app/src/viewport/silhouette-jobs.ts). In the real program over app://: the bundle's
 // worker starts and answers, a worker from a blob: or data: address does not, and the worker script itself carries the policy.
 import { readdirSync } from "node:fs";
 import { join } from "node:path";

@@ -1,8 +1,8 @@
-// Where a pasted body goes (Ctrl+V, decisions E121 and E130). Pure arithmetic on the bounding box of the copied bodies and on what the pointer hit; no
+// Where a pasted body goes (Ctrl+V). Pure arithmetic on the bounding box of the copied bodies and on what the pointer hit; no
 // document, no view, no engine. The window works out the hit (a body surface under the pointer, or the pointer's line meeting the plane parallel to the
 // ground), this file turns it into the move of the copy and into what the marking shows.
 //
-// THE RULES (the owner's recommendations of E121, laid down here):
+// THE RULES (the owner's recommendations, laid down here):
 //   - The anchor of a copy is the centre of the bounding box of the copied bodies, taken as the bodies are when they are pasted.
 //   - Free space: the copy goes to the plane parallel to the ground through the anchor of the original; its anchor comes to where the pointer's line meets
 //     that plane. Only X and Y change, the copy stays at the height of the original.

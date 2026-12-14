@@ -1,6 +1,6 @@
 // The construction planes, axes and points of the shown model as things the 3D view can pick (viewport/construction-pick.ts): one item per
 // construction step that is visible, worked and reported where it lies (StepStatus.datum), and seven for a coordinate system (StepStatus.frame:
-// its planes, axes and origin, each with an id of its own). A pure converter, run in Node; the window hands
+// its planes, axes and origin, each with an id of its own), and one for a 3D curve (StepStatus.curve: its pieces as polylines). A pure converter, run in Node; the window hands
 // its result to viewport.setConstructionPickables at every model update.
 //
 // A coordinate system is seven items of its own (viewport/construction-pick.ts, coordinateSystemItems) that the view draws with its own look
@@ -84,6 +84,14 @@ export function constructionPickablesOf(doc: { timeline: readonly Feature[] }, s
       if (![frame.origin, frame.u, frame.v, frame.normal].every(finite)) continue;
       // The planes of a coordinate system are a fifth of the bodies' diagonal across (without bodies the plain size); its name is the tag in the view.
       out.push(...coordinateSystemItems(feature.id, { origin: view(frame.origin), x: view(frame.u), y: view(frame.v), z: view(frame.normal) }, systemSize(shown.map(boundsOf), half), feature.name));
+      continue;
+    }
+    if (feature.type === "curve3d") {
+      const state = states.get(feature.id);
+      const curve = state?.curve;
+      if (!feature.visible || !curve || (state.state !== "ok" && state.state !== "warning")) continue;
+      const polylines = curve.pieces.map((p) => p.points.filter(finite).map(view)).filter((l) => l.length >= 2);
+      if (polylines.length > 0) out.push({ type: "curve", stepId: feature.id, polylines, closed: curve.closed });
       continue;
     }
     if (!CONSTRUCTION_TYPES.has(feature.type) || !("visible" in feature) || !feature.visible) continue;

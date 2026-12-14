@@ -1,6 +1,6 @@
 // The rules of the step kind "constructionAxis": an axis later steps can use (a revolution's axis, a pattern direction). No body; its axis
 // is what the engine reports in StepStatus.datum. Builds the axis through a face or along an edge, or the one through
-// two points; the definitions of Block 6 (normalToFace, twoPlanes) are checked like the engine checks them, which does not build them yet.
+// two points; the further definitions (normalToFace, twoPlanes) are checked like the engine checks them, which does not build them yet.
 import type { ConstructionAxisFeature } from "../types.ts";
 import { edgeRef, faceRef, geomRef } from "./refs.ts";
 import type { StepRef } from "./types.ts";

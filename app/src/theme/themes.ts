@@ -3,32 +3,32 @@
 // carry their own colours.
 
 /** Colour tokens of one theme in one mode. */
-export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","constraintAccent","projected","profileFill","bodyEdge","silhouette","hiddenEdge","isocurveU","isocurveV","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error","warning"] as const;
+export const colourTokenNames = ["bg","surface","surface2","line","lineStrong","text","muted","primary","onPrimary","primarySoft","create","onCreate","destructive","onDestructive","toggleOn","toggleOff","accent1","accent2","fn","viewport","viewport2","faceTop","faceLeft","faceRight","sketchUnder","sketchFull","sketchFullBlue","sketchOver","construction","centre","dimLine","dimText","constraint","constraintAccent","projected","profileFill","bodyEdge","silhouette","hiddenEdge","isocurveU","isocurveV","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","curve3d","selection","hover","error","warning"] as const;
 export type ColourTokenName = (typeof colourTokenNames)[number];
 export type ColourTokens = Record<ColourTokenName, string>;
 
 /** Line types that carry a weight (px at the 1600 x 900 design size) and a dash pattern ("" = solid). */
-export const lineTypeNames = ["sketchUnder","sketchFull","sketchOver","construction","centre","dimLine","constraint","projected","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","selection","hover","error","isocurveU","isocurveV"] as const;
+export const lineTypeNames = ["sketchUnder","sketchFull","sketchOver","construction","centre","dimLine","constraint","projected","bodyEdge","silhouette","hiddenEdge","gridMajor","gridMinor","axisX","axisY","axisZ","plane","datum","curve3d","selection","hover","error","isocurveU","isocurveV"] as const;
 export type LineTypeName = (typeof lineTypeNames)[number];
 
 /**
  * Fill opacities (0..1, encoded as in CSS) of the 3D view, per theme:
  * - profileFill, profileHover, profileSelected: the pickable profiles of a command (extrude) at rest, hovered and selected;
  * - plane, selection, hover: the origin planes and the fill of a selected or hovered face or region;
- * - sketchFill: the full fill of determined regions (E56, 25 %); sketchBand: the inner band of determined regions (34 %);
+ * - sketchFill: the full fill of determined regions (25 %); sketchBand: the inner band of determined regions (34 %);
  * - halo: the band on a hovered or selected sketch line and the halo of a point;
  * - previewFill: the translucent body of a command's preview;
  * - axisRest: the origin axes at rest (full opacity under the pointer);
  * - seeThrough: the faces of every body in the see-through look while the right Alt key is held (75 % transparency; a body that is more
  *   transparent itself keeps its own value);
- * - datumFill: the fill of a construction plane at rest (the own colour of construction geometry, E123; hover and selection add to it, see
+ * - datumFill: the fill of a construction plane at rest (the own colour of construction geometry; hover and selection add to it, see
  *   ViewportDesign.datumHoverFillAdd).
  */
 export const opacityNames = ["profileFill","profileHover","profileSelected","plane","selection","hover","sketchFill","sketchBand","halo","previewFill","axisRest","seeThrough","datumFill"] as const;
 export type OpacityName = (typeof opacityNames)[number];
 
 /**
- * Design values of the 3D view that are sizes and factors rather than colours (K 2.6.1): the renderer reads them from the theme
+ * Design values of the 3D view that are sizes and factors rather than colours: the renderer reads them from the theme
  * and owns none of its own. Sizes are CSS pixels and stay the same on the screen at every zoom; they are the same in light and dark,
  * except the lighting, which has a set per mode.
  */
@@ -84,7 +84,7 @@ export interface ViewportDesign {
   originPointHaloWidth: number;
   originPointHaloOpacity: number;
   /**
-   * Construction planes, axes and points (own colour, E123): the line weight is the theme's datum weight; under the pointer and when selected
+   * Construction planes, axes and points (own colour): the line weight is the theme's datum weight; under the pointer and when selected
    * every line is this much wider and a plane's fill this much stronger (added to datumFill; the colour is then the hover or selection colour).
    * The frame of a plane is datumPlaneFrameFactor, its corner brackets datumBracketFactor of the weight; a bracket arm is datumBracketShare of the
    * edge it lies on. An axis end carries a tick and a point is a rhombus: sizes in CSS px (the tick grows with the state like the lines).
@@ -104,7 +104,7 @@ export interface ViewportDesign {
   datumHiddenOpacity: number;
   datumHiddenDash: string;
   /**
-   * The cosmetic thread (E123, drawing standard): its fine lines in the theme's muted colour, this thick (CSS px); the open three-quarter circle
+   * The cosmetic thread (drawing standard): its fine lines in the theme's muted colour, this thick (CSS px); the open three-quarter circle
    * leaves a gap of threadGapDegrees. The part inside a body is dotted like that of construction geometry (datumHiddenOpacity, datumHiddenDash).
    */
   threadWeight: number;
@@ -122,7 +122,7 @@ export interface ViewportDesign {
 
 /**
  * How the bodies of the 3D view are lit (strengths are three.js light intensities; the light colours are neutral, the surfaces take
- * their colours from the theme tokens). The graphics options (E91) switch the environment light, the tone curve and the ground
+ * their colours from the theme tokens). The graphics options switch the environment light, the tone curve and the ground
  * shadow; their strengths are here.
  */
 export interface ViewportLighting {
@@ -315,7 +315,7 @@ export const themes: readonly Theme[] = [
     isDefault: true,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, curve3d: 2.6, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -337,6 +337,7 @@ export const themes: readonly Theme[] = [
       axisZ: "",
       plane: "",
       datum: "",
+      curve3d: "",
       selection: "",
       hover: "",
       error: "",
@@ -393,6 +394,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#1f75ae",
         plane: "#1f75ae",
         datum: "#b0229a",
+        curve3d: "#5c3ab7",
         selection: "#1f75ae",
         hover: "#b05f00",
         error: "#b0124a",
@@ -447,6 +449,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#5ab0ec",
         plane: "#4cd1e0",
         datum: "#f27fd9",
+        curve3d: "#c0adfd",
         selection: "#4cd1e0",
         hover: "#ffd166",
         error: "#ffa1bb",
@@ -460,7 +463,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, curve3d: 2.6, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -482,6 +485,7 @@ export const themes: readonly Theme[] = [
       axisZ: "",
       plane: "",
       datum: "",
+      curve3d: "",
       selection: "",
       hover: "",
       error: "",
@@ -538,6 +542,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#0d7895",
         plane: "#0d7895",
         datum: "#b0229a",
+        curve3d: "#144165",
         selection: "#0d7895",
         hover: "#7a4fd0",
         error: "#b0124a",
@@ -592,6 +597,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#4cd1e0",
         plane: "#4cd1e0",
         datum: "#f27fd9",
+        curve3d: "#a9e8f0",
         selection: "#4cd1e0",
         hover: "#bba5ff",
         error: "#ff92b9",
@@ -605,7 +611,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, curve3d: 2.6, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -627,6 +633,7 @@ export const themes: readonly Theme[] = [
       axisZ: "",
       plane: "",
       datum: "",
+      curve3d: "",
       selection: "",
       hover: "",
       error: "",
@@ -683,6 +690,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#2563a8",
         plane: "#2563a8",
         datum: "#b0229a",
+        curve3d: "#505966",
         selection: "#ad510a",
         hover: "#2563a8",
         error: "#a3123a",
@@ -737,6 +745,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#6aa8f0",
         plane: "#6aa8f0",
         datum: "#f27fd9",
+        curve3d: "#a6adba",
         selection: "#f2a03d",
         hover: "#81b6f2",
         error: "#ff8faf",
@@ -750,7 +759,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.2, hiddenEdge: 1.1, gridMajor: 0.9, gridMinor: 0.5, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.2, hiddenEdge: 1.1, gridMajor: 0.9, gridMinor: 0.5, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, curve3d: 2.6, selection: 3, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -772,6 +781,7 @@ export const themes: readonly Theme[] = [
       axisZ: "",
       plane: "",
       datum: "",
+      curve3d: "",
       selection: "",
       hover: "",
       error: "",
@@ -828,6 +838,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#1b4f9c",
         plane: "#1b4f9c",
         datum: "#b0229a",
+        curve3d: "#19488e",
         selection: "#1b4f9c",
         hover: "#b45309",
         error: "#b0124a",
@@ -882,6 +893,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#9fd8ff",
         plane: "#9fd8ff",
         datum: "#f27fd9",
+        curve3d: "#c0d9f7",
         selection: "#9fd8ff",
         hover: "#ffd23f",
         error: "#ff9bb0",
@@ -895,7 +907,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: true,
     colourSafe: false,
-    weights: { sketchUnder: 2.4, sketchFull: 2.4, sketchOver: 3.2, construction: 2, centre: 2, dimLine: 1.8, constraint: 2, projected: 2.2, bodyEdge: 2.4, silhouette: 1.8, hiddenEdge: 1.8, gridMajor: 1.4, gridMinor: 1, axisX: 2.4, axisY: 2.4, axisZ: 2.4, plane: 1.5, datum: 2.2, selection: 4.5, hover: 3.4, error: 4.5, isocurveU: 1.6, isocurveV: 1.6 },
+    weights: { sketchUnder: 2.4, sketchFull: 2.4, sketchOver: 3.2, construction: 2, centre: 2, dimLine: 1.8, constraint: 2, projected: 2.2, bodyEdge: 2.4, silhouette: 1.8, hiddenEdge: 1.8, gridMajor: 1.4, gridMinor: 1, axisX: 2.4, axisY: 2.4, axisZ: 2.4, plane: 1.5, datum: 2.2, curve3d: 3.2, selection: 4.5, hover: 3.4, error: 4.5, isocurveU: 1.6, isocurveV: 1.6 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -917,6 +929,7 @@ export const themes: readonly Theme[] = [
       axisZ: "",
       plane: "",
       datum: "",
+      curve3d: "",
       selection: "",
       hover: "",
       error: "",
@@ -973,6 +986,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#0a3fd0",
         plane: "#0026c0",
         datum: "#b0229a",
+        curve3d: "#5b098f",
         selection: "#0026c0",
         hover: "#a64b00",
         error: "#8a0044",
@@ -1027,6 +1041,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#6fb3ff",
         plane: "#ffe14d",
         datum: "#f27fd9",
+        curve3d: "#deb5ff",
         selection: "#ffe14d",
         hover: "#4de1ff",
         error: "#ffb6da",
@@ -1040,7 +1055,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: true,
-    weights: { sketchUnder: 2, sketchFull: 2, sketchOver: 3.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 3.6, hover: 2.6, error: 3.6, isocurveU: 1, isocurveV: 1 },
+    weights: { sketchUnder: 2, sketchFull: 2, sketchOver: 3.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, curve3d: 2.6, selection: 3.6, hover: 2.6, error: 3.6, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -1062,6 +1077,7 @@ export const themes: readonly Theme[] = [
       axisZ: "2 4",
       plane: "",
       datum: "",
+      curve3d: "",
       selection: "",
       hover: "6 3",
       error: "2 2",
@@ -1118,6 +1134,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#6a284d",
         plane: "#10557c",
         datum: "#b0229a",
+        curve3d: "#b06a92",
         selection: "#10557c",
         hover: "#b37c00",
         error: "#7a1010",
@@ -1172,6 +1189,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#ba4b89",
         plane: "#88caef",
         datum: "#f27fd9",
+        curve3d: "#d18bb2",
         selection: "#88caef",
         hover: "#f0e442",
         error: "#ffa07a",
@@ -1185,7 +1203,7 @@ export const themes: readonly Theme[] = [
     isDefault: false,
     highContrast: false,
     colourSafe: false,
-    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, selection: 2.8, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
+    weights: { sketchUnder: 1.6, sketchFull: 1.6, sketchOver: 2.2, construction: 1.2, centre: 1.2, dimLine: 1.1, constraint: 1.3, projected: 1.4, bodyEdge: 1.5, silhouette: 1.1, hiddenEdge: 1.1, gridMajor: 1, gridMinor: 0.6, axisX: 1.6, axisY: 1.6, axisZ: 1.6, plane: 1, datum: 1.5, curve3d: 2.6, selection: 2.8, hover: 2.2, error: 3, isocurveU: 1, isocurveV: 1 },
     dashes: {
       sketchUnder: "",
       sketchFull: "",
@@ -1207,6 +1225,7 @@ export const themes: readonly Theme[] = [
       axisZ: "",
       plane: "",
       datum: "",
+      curve3d: "",
       selection: "",
       hover: "",
       error: "",
@@ -1263,6 +1282,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#3c5a9e",
         plane: "#3c5a9e",
         datum: "#b0229a",
+        curve3d: "#5e5096",
         selection: "#3c5a9e",
         hover: "#8a5f10",
         error: "#a3205f",
@@ -1317,6 +1337,7 @@ export const themes: readonly Theme[] = [
         axisZ: "#6f90d0",
         plane: "#7f9bd8",
         datum: "#f27fd9",
+        curve3d: "#aba0d5",
         selection: "#7f9bd8",
         hover: "#c9a86a",
         error: "#e0709a",

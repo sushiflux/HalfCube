@@ -1,4 +1,4 @@
-// The see-through value of bodies (roadmap 1.2, decision E97), in the real program: the context menu of a body or component row of the browser
+// The see-through value of bodies, in the real program: the context menu of a body or component row of the browser
 // tree and of a right-click in the 3D view, the slider with its keys, the quick steps, the live preview without an undo step, one undo step
 // when the menu closes, Esc, "mixed" for several bodies, a component writing into all its bodies, the sign in the tree, a body that stays
 // pickable at 90 %, every view of a multi-view, and the value in the saved file.

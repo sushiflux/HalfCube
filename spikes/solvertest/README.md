@@ -1,4 +1,4 @@
-# Solver test (phase 0)
+# Solver test
 
 Throwaway spike that tests the sketch solver **planegcs** (FreeCAD's 2D constraint solver) against the
 12 constraint types of the product plus dimensions, determination state, conflicts, B-splines,

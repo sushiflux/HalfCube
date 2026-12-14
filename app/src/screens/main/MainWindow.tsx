@@ -104,7 +104,7 @@ import { requestBrokenReferencesDialog } from "../../commands/builtin-broken-ref
 import { Toolbar } from "./Toolbar.tsx";
 import type { ToolbarWiring } from "./toolbar-types.ts";
 import { COORDINATE_SYSTEM_PARTS, type CoordinateSystemPart } from "../../viewport/construction-pick.ts";
-import { buildTree, CONSTRUCTION_FOLDER_ID, fitTargetOfRow, initiallyExpanded, selectedRowGone, SETTINGS_ROW_ID, viewRefOfRow, type TreeRow, type TreeText } from "./tree-model.ts";
+import { buildTree, CONSTRUCTION_FOLDER_ID, CURVES_FOLDER_ID, eyeStepsOfRow, fitTargetOfRow, initiallyExpanded, selectedRowGone, SETTINGS_ROW_ID, viewRefOfRow, type TreeRow, type TreeText } from "./tree-model.ts";
 import { unitShort } from "./unit-labels.ts";
 import { useOriginEyes } from "./use-origin-eyes.ts";
 import { useIsolation } from "./use-isolation.ts";
@@ -197,7 +197,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // The row of the settings dialog the command search asked for (the dialog scrolls to it and marks it, SettingsDialog.tsx); `n` counts the requests.
   const [settingsFocus, setSettingsFocus] = useState<SettingsFocus | null>(null);
   const viewAreaLineVars = useViewAreaLineVars();
-  // The command search (E139): the key S and the field of the title bar open it; its state lives outside this component, so typing in it does not render the window.
+  // The command search: the key S and the field of the title bar open it; its state lives outside this component, so typing in it does not render the window.
   const [searchStore] = useState(createSearchStore);
 
   const [treeExpanded, setTreeExpanded] = useState<ReadonlySet<string>>(() => new Set([...initiallyExpanded, SETTINGS_ROW_ID]));
@@ -255,7 +255,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const { statusMessage, show: showStatus, holdStatus, tree: viewsNode } = useViews({ model, doc, viewport, sketchToolRunning, report });
   // The start view of the document: the 3D view's Home goes there; the menu of the Home button sets and resets it.
   const homeMenu = useStartView({ model, doc, viewport, show: showStatus, report });
-  // Engine watch (roadmap 1.4): a changed state whose computation stopped the engine twice is not computed again (HC-MAIN-026). A
+  // Engine watch: a changed state whose computation stopped the engine twice is not computed again (HC-MAIN-026). A
   // just opened document is the file flow's business (files/host.ts); a cancelled change was taken back by ModelSync already.
   useEffect(
     () =>
@@ -285,7 +285,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   // Whether the clicks in the view are free for an analysis; set further down, once the commands are there.
   const beginPickRef = useRef<() => boolean>(() => true);
   const beginPick = useCallback(() => beginPickRef.current(), []);
-  // Isolating (E152): only a state of this window. What the 3D view is given below leaves out what the isolation hides; the eyes stay as the document has them.
+  // Isolating: only a state of this window. What the 3D view is given below leaves out what the isolation hides; the eyes stay as the document has them.
   // Before the analyses: what the view does not show of the bodies, the analyses do not draw on either.
   const isolation = useIsolation({ model, doc, hasView: viewport !== null, show: showStatus, report });
   const analyses = useAnalyses({ model, doc, modelView, viewport, display, onDisplay: setDisplay, show: showStatus, report, selectedSketchId, selectionRef: viewSelectionRef, beginPick, isolation: isolation.isolation });
@@ -321,11 +321,13 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     },
     [model, showStatus, report, t],
   );
-  // The eye of the folder "Konstruktion" (all construction steps) and of one construction row: the same command, one undo step.
+  // The eye of the folder "Konstruktion" (its construction steps), of the folder "3D-Kurven" (its curves) and of one of their rows: the same command, one
+  // undo step.
   const toggleConstructionEye = useCallback(
     async (row: TreeRow) => {
       if (!row.eye) return;
-      const params = row.kind === "datum" && row.featureId ? { steps: [row.featureId], visible: !row.eye.shown } : { visible: !row.eye.shown };
+      const steps = eyeStepsOfRow(row, model.document.getSnapshot());
+      const params = steps ? { steps, visible: !row.eye.shown } : { visible: !row.eye.shown };
       const answer = await model.commands.run("construction.setVisible", params);
       if (answer.ok) return;
       if (answer.error.code === "busy") {
@@ -367,6 +369,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
       sketches: t("main.tree.sketches"),
       bodies: t("main.tree.bodies"),
       construction: t("main.tree.construction"),
+      curves3d: t("main.tree.curves3d"),
       systemParts: Object.fromEntries(COORDINATE_SYSTEM_PARTS.map((part) => [part, systemPartWord(t, part)])) as Record<CoordinateSystemPart, string>,
     }),
     [t, planeLabels],
@@ -693,11 +696,11 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     }
   }, [editor, finishing, runCommand, t]);
 
-  // ---- the parameter dialog shows a place of the model (Konzept E148): a dimension in its sketch, the step of a field ----------------
+  // ---- the parameter dialog shows a place of the model: a dimension in its sketch, the step of a field ----------------
 
   /** The row the user came from after a jump; the control "Zurück zu Parameter ändern" over the view leads back. */
   const [parametersBack] = useState(createParametersBack);
-  // The list of broken references (Konzept E150): its count for the status bar, the way back over the view and the start of a repair, which is the one the step's menu gives.
+  // The list of broken references: its count for the status bar, the way back over the view and the start of a repair, which is the one the step's menu gives.
   const broken = useBrokenReferences({
     doc,
     steps: modelView.steps,
@@ -975,7 +978,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   useEffect(() => {
     viewSelectionRef.current = selection.selection;
   }, [selection.selection]);
-  // Ctrl+C and Ctrl+V (E121, E130): copies bodies or the elements of the open sketch and pastes the copy at the pointer; the keys are not used while a function
+  // Ctrl+C and Ctrl+V: copies bodies or the elements of the open sketch and pastes the copy at the pointer; the keys are not used while a function
   // dialog, the choice of a plane or a target is under way, nor in text fields.
   const clipboard = useClipboard({
     model,
@@ -1138,7 +1141,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
   const treeRow = rows.find((r) => r.id === selectedTreeId);
   const treeFitTarget = fitTargetOfRow(treeRow, doc);
 
-  // The folder "Auswahlsätze" (E152): sets of what is selected, selected again by a click; the commands reach the view state through the workspace.
+  // The folder "Auswahlsätze": sets of what is selected, selected again by a click; the commands reach the view state through the workspace.
   const selectionSets = useSelectionSets({ model, doc, bodies: modelBodies, selection: selection.selection, select: selection.select, selectEnabled, selectedRow: treeRow, isolation, show: showStatus, report });
 
   const fitSelectionReason = selection.selection.length > 0 || treeFitTarget ? null : treeRow ? t("main.nav.fitSelectionNoExtent") : t("main.nav.fitSelectionNone");
@@ -1259,7 +1262,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // The unit of the document is chosen in the tree (E86): the settings command makes it one undo step.
+  // The unit of the document is chosen in the tree: the settings command makes it one undo step.
   const changeUnit = useCallback(
     (lengthUnit: LengthUnit) => {
       void model.commands.run("document.setUnits", { lengthUnit }).then((result) => {
@@ -1375,7 +1378,7 @@ export function MainWindow({ session, engineReady, arrived, overlay }: MainWindo
           onOpenBody={openStep}
           onHoverPlane={hoverPlane}
           onTransparencyMenu={bodyTransparency.openForRow}
-          onToggleEye={(row) => (row.kind === "analysis" && row.analysisId ? analyses.setVisible(row.analysisId, !row.eye?.shown) : row.kind === "sketch" ? void toggleSketchEye(row) : row.kind === "body" ? void toggleBodyEye(row) : row.kind === "datum" || row.id === CONSTRUCTION_FOLDER_ID ? void toggleConstructionEye(row) : void originEyes.toggle(row))}
+          onToggleEye={(row) => (row.kind === "analysis" && row.analysisId ? analyses.setVisible(row.analysisId, !row.eye?.shown) : row.kind === "sketch" ? void toggleSketchEye(row) : row.kind === "body" ? void toggleBodyEye(row) : row.kind === "datum" || row.id === CONSTRUCTION_FOLDER_ID || row.id === CURVES_FOLDER_ID ? void toggleConstructionEye(row) : void originEyes.toggle(row))}
           hoveredId={originEyes.hoveredId}
           views={viewsNode}
           sets={selectionSets.node}

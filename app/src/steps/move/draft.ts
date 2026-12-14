@@ -26,7 +26,7 @@ const mm = (value: number): Quantity => ({ value, unit: "mm" });
 /** The matrix of no motion. */
 export const IDENTITY_MATRIX: readonly number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
 
-/** The values of a new step: 10 mm along X (E106), a quarter turn, nothing chosen. */
+/** The values of a new step: 10 mm along X, a quarter turn, nothing chosen. */
 export function defaultDraft(objects: readonly string[] = [], copy = false): MoveDraft {
   return {
     objects,

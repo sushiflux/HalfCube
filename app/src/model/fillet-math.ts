@@ -15,7 +15,7 @@
 // pointed (of two that are equally near, the one that needs no curve made longer). The fillet arc is always the short one (less than half a turn).
 //
 // Nothing here stores where a rounding lies relative to the curves it joins: the result is an ordinary arc with two tangent constraints and a radius
-// (patent rule of the fillet, plan section 7).
+// (patent rule of the fillet).
 import { ccwAngle, curveEnds, curveGeometry, curvePiece, derivativesAt, parameterRange, pointAt, type CurveGeom, type GeometrySource, type Pt } from "./curve-pieces.ts";
 import type { CurvePieceSpec } from "./curve-rewrite.ts";
 import { Invalid } from "./sketch-shape.ts";
@@ -568,6 +568,78 @@ export function planFillets(geometry: (id: string) => CurveGeom | null, corners:
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// The largest radius
+
+/** What the search for the largest radius of the chosen corners found (the sketch has no engine round trip: the plans above are the check). */
+export type LargestFillet =
+  /** `valid` is the largest radius found that every corner takes, `invalid` one at most the tolerance above it that a corner refuses; `corner`: the first corner (0-based) that refuses it. */
+  | { readonly state: "found"; readonly valid: number; readonly invalid: number; readonly corner: number }
+  /** Every corner takes every radius up to `bound`. */
+  | { readonly state: "unbounded"; readonly bound: number }
+  /** A corner refuses every radius for another reason than its size (two parallel lines, a tangent joint): there is nothing to search. */
+  | { readonly state: "none"; readonly corner: number; readonly refusal: Invalid }
+  /** The time or the tries ran out. */
+  | { readonly state: "unknown" };
+
+/** The most checks of one search and the time they may take (ms): a spline corner is solved by Newton's method, so a search is cut off rather than allowed to stall the sketch. */
+const LARGEST_TRIES = 48;
+const LARGEST_TIME_MS = 80;
+
+/** The largest distance between two points of the curves (sampled), for the upper end of the search. */
+function extentOf(geoms: readonly CurveGeom[]): number {
+  let lo: Pt = [Infinity, Infinity];
+  let hi: Pt = [-Infinity, -Infinity];
+  for (const g of geoms) {
+    const r = parameterRange(g);
+    for (let i = 0; i <= 16; i++) {
+      const p = pointAt(g, r.lo + ((r.hi - r.lo) * i) / 16);
+      lo = [Math.min(lo[0], p[0]), Math.min(lo[1], p[1])];
+      hi = [Math.max(hi[0], p[0]), Math.max(hi[1], p[1])];
+    }
+  }
+  return Number.isFinite(lo[0]) ? Math.max(1, dist(lo, hi)) : 1;
+}
+
+/**
+ * The largest radius at which every chosen corner is rounded, found by halving between a radius that works and one that does not (the same plans as
+ * the tool makes, so "works" is exactly what Enter would do). The upper end is a thousand times the extent of the curves of the corners (a corner
+ * of two lines at 179 degrees takes a radius of 115 times the length of the shorter line). Never wrong in the direction of "too small": a corner
+ * whose radii that work are not one stretch from 0 (none found with arcs and lines, see the test) would end the search at the edge of a gap.
+ * `tolerance`: how close the two ends get (mm).
+ */
+export function largestFilletRadius(geometry: (id: string) => CurveGeom | null, corners: readonly CornerRequest[], tolerance: number, now: () => number = () => performance.now()): LargestFillet {
+  const geoms = corners.flatMap((c) => [geometry(c.a), geometry(c.b)]).filter((g): g is CurveGeom => g !== null);
+  const bound = 1000 * extentOf(geoms);
+  const started = now();
+  let tries = 0;
+  const refused = (radius: number): { corner: number; refusal: Invalid } | null => {
+    tries++;
+    const plans = planFillets(geometry, corners, radius);
+    const corner = plans.findIndex((p) => p instanceof Invalid);
+    return corner < 0 ? null : { corner, refusal: plans[corner] as Invalid };
+  };
+  // A radius so small that its size cannot be what a corner refuses: what it refuses is the corner itself.
+  const smallest = Math.min(bound, Math.max(tolerance, 1e-6 * bound));
+  const atSmallest = refused(smallest);
+  if (atSmallest) return { state: "none", ...atSmallest };
+  const atBound = refused(bound);
+  if (!atBound) return { state: "unbounded", bound };
+  let lo = smallest;
+  let hi = bound;
+  let corner = atBound.corner;
+  while (hi - lo > tolerance) {
+    if (tries >= LARGEST_TRIES || now() - started > LARGEST_TIME_MS) return { state: "unknown" };
+    const mid = (lo + hi) / 2;
+    const r = refused(mid);
+    if (r) {
+      hi = mid;
+      corner = r.corner;
+    } else lo = mid;
+  }
+  return { state: "found", valid: lo, invalid: hi, corner };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Chamfer: lines only
 
 export type ChamferSpec =
@@ -750,8 +822,8 @@ export function endOutward(g: CurveGeom, end: "start" | "end"): { at: Pt; out: P
 /**
  * The blend curve between two curve ends with the tangent direction of each curve at its end (G1): a cubic with four poles, the first and last at
  * the ends, the two between on the tangents at a third of the distance between the ends. Two degrees of freedom stay (how far each pole is out).
- * The poles are set by the tangents and the distance of the ends alone, never by a bisector and never by a surface (patent rule of the blend curve,
- * plan section 7). Throws Invalid when the two ends lie at one place (pointsSame).
+ * The poles are set by the tangents and the distance of the ends alone, never by a bisector and never by a surface (patent rule of the blend curve).
+ * Throws Invalid when the two ends lie at one place (pointsSame).
  */
 export function planBlend(a: BlendEnd, b: BlendEnd): BlendPlan {
   const ea = endOutward(a.geom, a.end);

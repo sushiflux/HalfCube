@@ -1,4 +1,4 @@
-// The arrows and rings of the move command (decision E131, mockup variant 3 "Nur Pfeile, Ringe auf Abruf"): where they are drawn, what the
+// The arrows and rings of the move command: where they are drawn, what the
 // pointer hits, which motion a pointer position means. Pure functions and one small state machine (no three.js, no DOM), tested in Node.
 //
 // What is shown: three arrows with open heads along the world axes X (red), Y (green) and Z (blue) at one point, the pivot; at rest nothing else.
@@ -6,7 +6,7 @@
 // bounding box at the start and a dimension line under it are drawn (the host puts the value on the line). Everything of the handles has a constant
 // size on the screen and a narrow rim in the colour of the view, so a red, green or blue line keeps apart from the body it lies over.
 //
-// What it is NOT (patent rule of the plan, US8860726B2): there is no flat frame around the box and no grips on the box; the handles are three arrows and
+// What it is NOT (patent rule, US8860726B2): there is no flat frame around the box and no grips on the box; the handles are three arrows and
 // three rings at one point in space. There is no snapping to a grid and no gesture: a drag is a mouse (or pen) drag.
 //
 // The view owns no values. The host hands in the data (setMoveHandles); a drag only reports the motion the pointer means (MoveHandleChange) and the host
@@ -423,7 +423,7 @@ export function ringAngleAtPointer(view: ViewState, lens: Lens, origin: Vec3, ax
 
 // --- the state machine ---------------------------------------------------------------------------------------------------------
 
-/** The states of the mockup: at rest, over an arrow, over the pivot (rings out), over a ring, dragging an arrow, dragging a ring. */
+/** The states of the handles: at rest, over an arrow, over the pivot (rings out), over a ring, dragging an arrow, dragging a ring. */
 export type MoveHandleState = "rest" | "overArrow" | "overPivot" | "overRing" | "draggingArrow" | "draggingRing";
 
 interface ActiveDrag {

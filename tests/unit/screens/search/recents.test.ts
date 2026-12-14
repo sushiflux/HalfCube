@@ -1,4 +1,4 @@
-// The list of recently used commands of the command search (E139): at most ten ids, newest first, stored as one short text in the settings file; a damaged or
+// The list of recently used commands of the command search: at most ten ids, newest first, stored as one short text in the settings file; a damaged or
 // foreign stored value is ignored, never repaired, and the settings file refuses what is not such a list.
 import { describe, expect, it } from "vitest";
 import { createPreferences } from "../../../../app/src/prefs/preferences.ts";

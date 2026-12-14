@@ -50,7 +50,7 @@ describe("the register", () => {
 });
 
 describe("the form of a set", () => {
-  it("starts every radius at 10 mm (E106), with one support point in the middle", () => {
+  it("starts every radius at 10 mm, with one support point in the middle", () => {
     const form = defaultSetForm(ctx);
     expect(form.radius.text).toBe("10");
     expect(form.end.text).toBe("10");
@@ -356,7 +356,7 @@ describe("the dialog command", () => {
     expect(fillets(store.getSnapshot())[0]!.sets).toEqual([{ edges: [{ body: "b1", edge: "f2:start:l3#1" }], radius: mm(3) }]);
   });
 
-  it("refuses a radius of 0 typed by hand: no step, and the field says why (E106)", async () => {
+  it("refuses a radius of 0 typed by hand: no step, and the field says why", async () => {
     const { command, store } = make();
     command.begin({ edges: [lateral], base: BASE });
     command.setText(0, "radius", "0");

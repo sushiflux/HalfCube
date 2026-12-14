@@ -1,4 +1,4 @@
-// The place that sets the largest value, marked in the 3D view (roadmap 3.4, Konzept E151): a ring at the point the engine named (the middle of
+// The place that sets the largest value, marked in the 3D view: a ring at the point the engine named (the middle of
 // the limiting edge, a point on the limiting face), a short leader and a card "Kante 3 begrenzt / hier liegt die Grenze". Warning colour while
 // the value is allowed, error colour while it is too large. The layer asks the view where the point is after every camera change and when its own
 // size changes, so the mark follows the model while the user turns and zooms; it ignores the pointer (clicks and drags reach the view).

@@ -7,7 +7,7 @@ import type { TreeRow } from "./tree-model.ts";
 
 /**
  * The eye at the right end of a row: shows or hides what the row stands for in the 3D view. It is a part of the tree row, not of the
- * origin: a row that can be hidden (roadmap 3.7: bodies and sketches) gets `eye` in buildTree and nothing else. The button always takes
+ * origin: a row that can be hidden (bodies and sketches) gets `eye` in buildTree and nothing else. The button always takes
  * the same space and the glyph is the same size in both states, so switching it moves nothing. While something above hides the row
  * (the origin node), its eye is off and cannot be switched.
  */

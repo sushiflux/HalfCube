@@ -28,9 +28,19 @@ export const REFERENCE_REASONS = [
   "curves_in_line",
   "curves_two_sketches",
   "projected_curve_gone",
+  "curve3d_pieces",
+  "curve3d_separate",
+  "curve3d_points_coincide",
 ] as const;
 export type ReferenceReason = (typeof REFERENCE_REASONS)[number];
-type DatumReason = Exclude<NonNullable<Problem["reason"]>, ReferenceReason>;
+
+/**
+ * protocol Problem.reason of curve3d_empty: why a 3D curve came out empty (i18n/de/problem/curve3d.ts and en/problem/curve3d.ts have a text for each;
+ * tests/unit/model/curve3d-reasons.test.ts holds them to the protocol).
+ */
+export const CURVE3D_EMPTY_REASONS = ["surfaces_miss", "projection_misses"] as const;
+export type Curve3dEmptyReason = (typeof CURVE3D_EMPTY_REASONS)[number];
+type DatumReason = Exclude<NonNullable<Problem["reason"]>, ReferenceReason | Curve3dEmptyReason>;
 
 /** The reason of a problem when it is one of reference_unsuitable's (the engine may name a cause this version does not know yet: then none). */
 export function referenceReasonOf(problem: Pick<Problem, "code" | "reason">): ReferenceReason | null {
@@ -46,6 +56,9 @@ export const PROBLEM_VARIANTS: Readonly<Partial<Record<Problem["code"], ProblemV
     const reason = referenceReasonOf(problem);
     return reason === null ? null : `model.problem.reference_unsuitable_${reason}`;
   },
+  // The cause of a 3D curve that came out empty (see CURVE3D_EMPTY_REASONS). No reason, or one this version does not know: the general sentence.
+  curve3d_empty: ({ reason }) =>
+    reason !== undefined && (CURVE3D_EMPTY_REASONS as readonly string[]).includes(reason) ? `model.problem.curve3d_empty_${reason as Curve3dEmptyReason}` : null,
   // A mesh step fails with it, and the numbers, when all meshes together have too many triangles.
   kernel_failed: ({ values }) => (values?.["meshTriangles"] === undefined ? null : "model.problem.mesh_too_many"),
   // protocol/parts/solid/thread.json: `faceLength` and `offset` (the offset reaches past the face), `internal` 1 (the face is now the wall of a

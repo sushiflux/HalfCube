@@ -15,6 +15,7 @@ Schema (`protocol/engine-protocol.schema.json`); `--check` fails when one of the
 | Fetch pinned third-party sources into `engine/_deps/` | `powershell -File engine/scripts/fetch-deps.ps1` (Linux: `sh engine/scripts/fetch-deps.sh`) |
 | Windows (MSVC, Ninja, Release, unit tests) | `powershell -File engine/scripts/build-windows.ps1 [-TestCommands] [-OcctDir <dir>]` |
 | Linux compile check | `bash engine/scripts/build-linux.sh [--test]` |
+| WebAssembly compile probe (Docker, nothing ships) | `powershell -File engine/scripts/build-wasm.ps1` (CI: job `engine-wasm`) |
 
 Versions, licences and sources of every bundled component are listed in `third_party/manifest.json`. OCCT is built
 from source once per platform and reused from `engine/_build/`. `-TestCommands` adds `diagnostics.crash` and

@@ -1,4 +1,4 @@
-# Block 1 sketch spikes: (a) fit-point spline in planegcs through knot-point alignment, (b) start solutions for
+# Sketch-create spikes: (a) fit-point spline in planegcs through knot-point alignment, (b) start solutions for
 # circles tangent to two or three curves with OCCT's Geom2dGcc / GccAna.
 #
 # Nothing here is part of the product. Third-party sources are only read from engine/_deps (never copied or edited),

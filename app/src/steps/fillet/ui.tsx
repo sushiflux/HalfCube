@@ -15,8 +15,8 @@ import { useMaxValues } from "../common/use-max-value.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { FilletCommand, type CommittedStep } from "./command.ts";
 import { subscribeFilletEditRequests, takeFilletEditRequest } from "./describe.ts";
-import { FilletPanel } from "./Dialog.tsx";
-import { fieldPath, readRadius, type FieldKey } from "./form.ts";
+import { FilletPanel, type FilletLimit } from "./Dialog.tsx";
+import { fieldPath, pointKey, pointOfKey, readRadius, type FieldKey } from "./form.ts";
 import type { SetState } from "./command.ts";
 import { pickRefusalKey } from "./messages.ts";
 import { chainHover, setMarks } from "./pick-world.ts";
@@ -135,38 +135,48 @@ function useFilletStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(world ? setMarks(sets, modelView.bodies, world) : []);
   }, [viewportRef, running, sets, baseReady, modelView.bodies, command]);
 
-  // The largest radius of every set for its edges (roadmap 3.4): one search per set. The same radius everywhere: that radius. Linear: the larger of
-  // the two ends (the one that reaches the limit first), with the other end as it is. Support points: no search (the radius of each point would
-  // need its own).
+  // The largest radius of every set for its edges: one search per number that is a radius, each along its own value with the other numbers
+  // as they stand. The same radius everywhere: that radius. Linear: the larger of the two ends (the one that reaches the limit first), with the other end
+  // as it is. Support points: the radius at the ends and the radius of every point, each by itself (the answer of one depends on the others, so it is
+  // searched again when another changes).
   const format: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
   const tolerance = limitTolerance(format);
-  const radiusOf = (s: SetState, i: number, key: "radius" | "end") => {
-    const read = readRadius(key === "radius" ? s.form.radius : s.form.end, { settings: doc.settings, decimalComma, scope: scope(state.featureId, i, key) });
+  const radiusOf = (s: SetState, i: number, key: FieldKey) => {
+    const point = pointOfKey(key);
+    const form = point ? s.form.points[point.k]?.radius : key === "end" ? s.form.end : s.form.radius;
+    if (!form) return null;
+    const read = readRadius(form, { settings: doc.settings, decimalComma, scope: scope(state.featureId, i, key) });
     return read.ok ? read.value.value : null;
   };
-  const limitKeys = state.sets.map((s, i): "radius" | "end" | null => {
-    if (s.mode === "points") return null;
-    if (s.mode === "constant") return "radius";
-    return (radiusOf(s, i, "end") ?? 0) > (radiusOf(s, i, "radius") ?? 0) ? "end" : "radius";
+  const items = state.sets.flatMap((s, i): { set: number; key: FieldKey }[] => {
+    if (s.edges.length === 0) return [];
+    if (s.mode === "constant") return [{ set: i, key: "radius" }];
+    if (s.mode === "linear") return [{ set: i, key: (radiusOf(s, i, "end") ?? 0) > (radiusOf(s, i, "radius") ?? 0) ? "end" : "radius" }];
+    return [{ set: i, key: "radius" }, ...s.form.points.map((_, k) => ({ set: i, key: pointKey(k, "radius") }))];
   });
+  const pathOf = (set: number, key: FieldKey) => {
+    const point = pointOfKey(key);
+    if (point) return `sets[${set}].variable.points[${point.k}].radius`;
+    return key === "end" ? `sets[${set}].variable.end` : `sets[${set}].radius`;
+  };
   const answers = useMaxValues(
     model.maxValues,
     modelView,
     running ? state.featureId : null,
-    state.sets.map((s, i) => {
-      const key = limitKeys[i];
-      if (!running || s.edges.length === 0 || !key) return null;
-      return { field: key === "end" ? `sets[${i}].variable.end` : `sets[${i}].radius`, isolate: `sets[${i}].edges`, direction: "up" as const, tolerance };
-    }),
+    items.map((it) => (running ? { field: pathOf(it.set, it.key), isolate: `sets[${it.set}].edges`, direction: "up" as const, tolerance } : null)),
   );
   const limits = {
-    answers: state.sets.map((_, i) => ({ up: answers[i] ?? null })),
-    values: state.sets.map((s, i) => {
-      const key = limitKeys[i];
-      return key ? radiusOf(s, i, key) : null;
-    }),
+    answers: items.map((_, k) => ({ up: answers[k] ?? null })),
+    values: items.map((it) => radiusOf(state.sets[it.set]!, it.set, it.key)),
   };
   const limitUi = useSetLimitUi({ viewport, t, limits, format, testId: "fillet-limit-mark" });
+  const setLimits = state.sets.map((_, i): readonly FilletLimit[] => {
+    const out: FilletLimit[] = [];
+    items.forEach((it, k) => {
+      if (it.set === i) out.push({ key: it.key, answers: limits.answers[k]!, value: limits.values[k] ?? null, hot: limitUi.hot(k), onHover: (on: boolean) => limitUi.onHover(k, on) });
+    });
+    return out;
+  });
 
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);
@@ -183,10 +193,7 @@ function useFilletStep(ctx: StepUiContext): StepCommandUi {
         command={command}
         state={state}
         doc={doc}
-        limits={state.sets.map((_, i) => {
-          const key = limitKeys[i];
-          return key ? { key, answers: limits.answers[i] ?? { up: null }, value: limits.values[i] ?? null, hot: limitUi.hot(i), onHover: (on: boolean) => limitUi.onHover(i, on) } : null;
-        })}
+        limits={setLimits}
       />
       {limitUi.mark}
     </>

@@ -16,6 +16,7 @@ const protocol = JSON.parse(readFileSync(resolve(repoRoot, "protocol", "engine-p
 /** The numbers each reason's sentence names (the problem's values; the engine sends them with the reason). */
 const VALUES: Readonly<Record<string, Record<string, number>>> = {
   revolve_axis_tilted: { angle: 12.5 },
+  curve3d_points_coincide: { first: 2, second: 4 },
 };
 
 const keyOf = (reason: string) => `model.problem.reference_unsuitable_${reason}`;

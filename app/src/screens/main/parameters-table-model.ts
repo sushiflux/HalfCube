@@ -1,4 +1,4 @@
-// The words and the bookkeeping of the two things the parameter dialog gained with roadmap 2.4: the queue of changes of "Automatische Berechnung" (off: a typed
+// The words and the bookkeeping of the two things the parameter dialog has: the queue of changes of "Automatische Berechnung" (off: a typed
 // formula is kept and applied with "Berechnen" as one undo step) and the CSV import and export. Pure: the document in, plain data and words out; the dialog
 // (ParametersDialog.tsx) and its windows (ParametersTableDialogs.tsx) draw them and run the commands (commands/builtin-parameter-table.ts).
 import type { CommandError } from "../../commands/index.ts";

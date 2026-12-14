@@ -3,7 +3,7 @@
 // that do not touch, a cylinder, a sphere cap, a face with a hole, a closed set of faces, a thickness the curvature does not allow);
 // the volumes are worked out by hand (exact, not only about area x thickness), the
 // plausibility check the step runs is the one of body_operation.hpp. Then the real engine with documents: every operation, the
-// problems, the cache. The naming rules (5.3 of the plan) are in thicken_naming_test.cpp.
+// problems, the cache. The naming rules are in thicken_naming_test.cpp.
 #include "features/thicken_ops.hpp"
 
 #include "features/body_operation.hpp"

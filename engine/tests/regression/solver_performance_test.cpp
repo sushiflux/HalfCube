@@ -1,4 +1,4 @@
-// Timing tests of the catalogue's P group (roadmap 2.5): the three large sketches P01 (48 elements), P02 (200) and P03 (1000), each
+// Timing tests of the catalogue's P group: the three large sketches P01 (48 elements), P02 (200) and P03 (1000), each
 // one sketch.solve with the diagnosis of the solved geometry, and the drag sequence P04 (a chain of 40 links, 100 mouse steps), each
 // step one sketch.solve with drag. The time is the whole answer as the application waits for it: reading the protocol sketch,
 // building the planegcs system, solving, the diagnosis, the freedom analysis and writing the answer.

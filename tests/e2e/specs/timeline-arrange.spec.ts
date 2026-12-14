@@ -1,4 +1,4 @@
-// The timeline's playback bar, moving steps and groups through the real window and the real engine (Konzept E149): the buttons and the run of the
+// The timeline's playback bar, moving steps and groups through the real window and the real engine: the buttons and the run of the
 // playback with its undo semantics (one step for a whole run, none after Esc), a step dragged to another place (the engine builds in the new order, a
 // refused place says why and changes nothing, one undo step), Alt + arrow, the marker that is not at the end, and groups: Shift and Ctrl + click, Ctrl + G,
 // the name field, folding, the failed step shown on a folded group, the menu, taking a group apart. Needs an engine that knows groups (the protocol's stepGroups).

@@ -1,4 +1,4 @@
-// Smooth preview (roadmap 3.4, part D): the view keeps turning smoothly while a dialog's preview is computed again and again, and an old
+// Smooth preview (part D): the view keeps turning smoothly while a dialog's preview is computed again and again, and an old
 // preview that a newer value has replaced is dropped instead of computed to the end. In the real program with the real engine: a plate with
 // many holes (every new value of the first step rebuilds all of them, so one preview takes noticeable time), turned on a fixed path for a few
 // seconds first alone and then while a new value is sent every 30 ms (what dragging a slider or typing a number does).

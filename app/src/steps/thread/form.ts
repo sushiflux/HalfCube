@@ -71,7 +71,7 @@ export function putSize(form: ThreadForm, size: ChosenSize, ctx: FormContext): T
 }
 
 /**
- * The form of a new step: no size yet (the command suggests one when the face is chosen), over the whole face, and 10 mm length (E106) and an
+ * The form of a new step: no size yet (the command suggests one when the face is chosen), over the whole face, and 10 mm length and an
  * offset of 0 ready for when "whole face" is switched off.
  */
 export function defaultForm(ctx: FormContext): ThreadForm {

@@ -1,4 +1,4 @@
-// The settings page "Darstellung → Linien" (Konzept 2.6.1, E140, mockup 44 variant 2 "Liste links, Einstellungen rechts"): every line type of the 3D view
+// The settings page "Darstellung → Linien": every line type of the 3D view
 // and the sketch with its own colour, weight, dash style (where allowed) and fill opacity (where it has a fill), per colour theme and per light and dark.
 // On the left the line types in groups (colour dot, name, "angepasst", a warning when the contrast is too low); on the right everything about the
 // chosen line type: the sample scenes, the values for light and dark side by side (a click chooses which is edited), our own colour picker, weight,

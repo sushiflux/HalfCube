@@ -93,7 +93,7 @@ export interface DatumValue {
   field: "distance" | "angle" | "fraction";
   /** Where the field sits in the definition, for formulas (definition.<path>): "distance", "angle", "position/fraction" or "position/distance". */
   path: string;
-  /** What a new step starts with (E106: a length starts at 10 mm, selected). */
+  /** What a new step starts with (a length starts at 10 mm, selected). */
   start: DatumNumber;
 }
 

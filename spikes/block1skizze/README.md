@@ -1,6 +1,6 @@
-# Block 1 sketch spikes
+# Sketch-create spikes
 
-Two throwaway programs for the design of Block 1 ("Sketch: create"). Nothing here is part of the product.
+Two throwaway programs for the design of the sketch-create tools. Nothing here is part of the product.
 
 - `src/fit_spline_spike.cpp` - a fit point spline in planegcs: a clamped cubic control point spline (weights and
   knots constant) whose interior fit points are bound to their knots with `InternalAlignmentKnotPoint`; the end fit
@@ -10,7 +10,7 @@ Two throwaway programs for the design of Block 1 ("Sketch: create"). Nothing her
 - `src/tangent_circles_spike.cpp` - start solutions for circles tangent to two or three curves with OCCT
   (`Geom2dGcc_Circ2d3Tan`, `Geom2dGcc_Circ2d2TanRad`, analytic `GccAna` underneath for lines and circles), checked
   with an own tangency residual, plus an own damped Newton for three general curves.
-- `protocol-draft/parts/sketch/sketch-curves.json` - draft protocol part of package P1 (copy target:
+- `protocol-draft/parts/sketch/sketch-curves.json` - draft protocol part (copy target:
   `protocol/parts/sketch/sketch-curves.json`).
 
 ## Build and run

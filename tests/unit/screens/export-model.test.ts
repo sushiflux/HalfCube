@@ -1,5 +1,5 @@
 // The model of the export dialog: the rows of bodies and components, the choice and its buttons, what is sent to export.run, the words of a failure;
-// and the drawn dialog as static markup (no browser in the unit tests): the two columns, the one format, the options, the checked boxes, the notice.
+// and the drawn dialog as static markup (no browser in the unit tests): the two columns, the formats, the options, the checked boxes, the sketch choice, the notice.
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -22,6 +22,7 @@ import {
   toggleBody,
   toggleComponent,
   withoutMissing,
+  withSketch,
 } from "../../../app/src/screens/main/export-model.ts";
 
 const load = async <T>(path: string): Promise<T> => (await import(/* @vite-ignore */ path)) as T;
@@ -45,6 +46,12 @@ function document(): HalfCubeDocument {
 }
 const view = { bodies: ["b1", "b2", "b4"].map((id) => ({ id, preview: false })) } as unknown as ModelView;
 const rows = exportRows(document(), view);
+/** The bill of materials as the starting format: every body chosen, also the hidden one. */
+const bom = { format: "bom-csv" } as const;
+const sketches = [
+  { id: "f6", name: "Grundriss" },
+  { id: "f7", name: "Deckelkontur" },
+];
 
 describe("the rows", () => {
   it("are the components with the bodies the model has: a body the model lacks and a component left without one are not listed, a hidden body is, marked", () => {
@@ -56,20 +63,35 @@ describe("the rows", () => {
 });
 
 describe("the choice", () => {
-  it("starts with the first format, every body and the separator and the numbers of the language", () => {
-    expect(initialDraft(rows, "de")).toMatchObject({ format: "bom-csv", separator: "semicolon", bom: true });
-    expect([...initialDraft(rows, "de").selected]).toEqual(["b1", "b2", "b4"]);
+  it("starts with the first format (3MF), the shown bodies, normal mesh quality, the first sketch, and the separator and the numbers of the language", () => {
+    expect(initialDraft(rows, "de")).toMatchObject({ format: "3mf", separator: "semicolon", bom: true, quality: "normal", sketch: null });
+    expect([...initialDraft(rows, "de").selected]).toEqual(["b1", "b4"]);
+    expect(initialDraft(rows, "de", {}, sketches).sketch).toBe("f6");
     expect(initialDraft(rows, "en").separator).toBe("comma");
+  });
+
+  it("starts the bill of materials with every body (a list states what is built), and a geometry format with all of them when every body is hidden", () => {
+    expect([...initialDraft(rows, "de", bom).selected]).toEqual(["b1", "b2", "b4"]);
+    const allHidden = rows.map((c) => ({ ...c, bodies: c.bodies.map((b) => ({ ...b, hidden: true })) }));
+    expect([...initialDraft(allHidden, "de", { format: "stl" }).selected]).toEqual(["b1", "b2", "b4"]);
+  });
+
+  it("keeps the sketch while the model has it, otherwise takes the first one or none", () => {
+    const draft = { ...initialDraft(rows, "de", { format: "dxf" }, sketches), sketch: "f7" };
+    expect(withSketch(draft, sketches)).toBe(draft);
+    expect(withSketch(draft, [sketches[0]!]).sketch).toBe("f6");
+    expect(withSketch(draft, []).sketch).toBeNull();
   });
 
   it("takes a preselection of another dialog (format and bodies) and ignores what does not exist", () => {
     const draft = initialDraft(rows, "de", { format: "bom-csv", bodies: ["b4", "b9"] });
     expect([...draft.selected]).toEqual(["b4"]);
-    expect(initialDraft(rows, "de", { format: "obj" as never }).format).toBe("bom-csv");
+    expect(initialDraft(rows, "de", { format: "obj" }).format).toBe("obj");
+    expect(initialDraft(rows, "de", { format: "dwg" as never }).format).toBe("3mf");
   });
 
   it("a body toggles; a component toggles all its bodies (all chosen: none, otherwise all) and shows the state of its bodies", () => {
-    let draft = initialDraft(rows, "de");
+    let draft = initialDraft(rows, "de", bom);
     const root = rows[0]!;
     expect(componentState(root, draft.selected)).toBe("on");
     draft = toggleBody(draft, "b1");
@@ -101,9 +123,20 @@ describe("the choice", () => {
 
 describe("what export.run gets", () => {
   it("the chosen bodies in the order of the rows, the file name, and the CSV options; a path never", () => {
-    const draft = { ...toggleBody(initialDraft(rows, "en"), "b2"), bom: false };
+    const draft = { ...toggleBody(initialDraft(rows, "en", bom), "b2"), bom: false };
     expect(runParams(draft, rows, "Teil-BOM.csv")).toEqual({ format: "bom-csv", bodies: ["b1", "b4"], fileName: "Teil-BOM.csv", separator: "comma", bom: false });
     expect(Object.keys(runParams(draft, rows, "x.csv"))).not.toContain("path");
+  });
+
+  it("the mesh quality for the mesh formats only, nothing of CSV for a geometry format, and for DXF the sketch instead of bodies", () => {
+    const draft = { ...initialDraft(rows, "de", {}, sketches), quality: "fine" as const };
+    expect(runParams({ ...draft, format: "stl" }, rows, "a.stl")).toEqual({ format: "stl", bodies: ["b1", "b4"], fileName: "a.stl", quality: "fine" });
+    expect(runParams({ ...draft, format: "step" }, rows, "a.step")).toEqual({ format: "step", bodies: ["b1", "b4"], fileName: "a.step" });
+    expect(runParams({ ...draft, format: "dxf" }, rows, "a.dxf")).toEqual({ format: "dxf", sketch: "f6", fileName: "a.dxf" });
+    expect(canExport({ ...draft, format: "dxf" }, rows)).toBe(true);
+    expect(canExport({ ...draft, format: "dxf", sketch: null }, rows)).toBe(false);
+    // DXF does not need a body.
+    expect(canExport({ ...chooseNone(draft), format: "dxf" }, rows)).toBe(true);
   });
 });
 
@@ -131,6 +164,19 @@ describe("failures", () => {
     }
   });
 
+  it("an engine that built no file becomes HC-EXPORT-007 with its cause, the engine's code and raw text in the details", () => {
+    const failure = failureOf({ code: "engine", message: "The engine built no file: m", details: { reason: "engine_failed", cause: "only_meshes", engineCode: "unsuitable_body", detail: "raw" } });
+    expect(failure).toMatchObject({ code: "HC-EXPORT-007", cause: "only_meshes", engineCode: "unsuitable_body", detail: "raw" });
+    const text = failureText(de, "de", failure);
+    expect(text.headline).toBe("Die Datei konnte nicht erzeugt werden");
+    expect(text.details.map((b) => b.text)).toEqual([expect.stringContaining("Netzkörper"), "Meldung: The engine built no file: m", "Rechenkern: unsuitable_body – raw"]);
+    expect(failureOf({ code: "not_found", message: "x", details: { reason: "unknown_sketch", id: "f4" } })).toMatchObject({ code: "HC-EXPORT-007", cause: "sketch_failed" });
+    expect(failureOf({ code: "engine", message: "x", details: { reason: "engine_failed", cause: "made-up" } })).toMatchObject({ code: "HC-EXPORT-007", cause: "other" });
+    for (const cause of ["no_engine", "only_meshes", "model_changed", "sketch_failed", "other"] as const) {
+      for (const t of [de, en]) expect(failureText(t, "de", { code: "HC-EXPORT-007", cause: cause === "other" ? undefined : cause }).details[0]?.text).toMatch(/\S{3}/);
+    }
+  });
+
   it("a failure before anything was written has no file name and says why", () => {
     const text = failureText(de, "de", failureOf({ code: "refused", message: "m", details: { reason: "too_large", size: 20 * 1024 * 1024, maxSize: 16 * 1024 * 1024 } }));
     expect(text.headline).toBe("Der Export konnte nicht vorbereitet werden");
@@ -146,11 +192,11 @@ describe("failures", () => {
 });
 
 describe("the drawn dialog", () => {
-  const actions = Object.fromEntries(["onFormat", "onBody", "onComponent", "onAll", "onNone", "onSeparator", "onBom", "onRetry"].map((k) => [k, () => undefined]));
-  const props = { rows, draft: initialDraft(rows, "de"), fileName: "Sensorgehäuse-Stueckliste.csv", busy: false, savedName: null, failure: null, actions };
+  const actions = Object.fromEntries(["onFormat", "onBody", "onComponent", "onAll", "onNone", "onSeparator", "onBom", "onQuality", "onSketch", "onRetry"].map((k) => [k, () => undefined]));
+  const props = { rows, sketches, draft: initialDraft(rows, "de", bom, sketches), fileName: "Sensorgehäuse-Stueckliste.csv", busy: false, savedName: null, failure: null, actions };
   const render = (extra: Record<string, unknown> = {}) => renderToStaticMarkup(createElement(ExportView, { ...props, ...extra }));
 
-  it("has two columns: the one format with its extension and description, and the components with their bodies and counts", () => {
+  it("has two columns: the formats with their extensions and descriptions, and the components with their bodies and counts", () => {
     const html = render();
     expect(html).toContain("Stückliste (CSV)");
     expect(html).toContain(".csv");
@@ -165,10 +211,35 @@ describe("the drawn dialog", () => {
     expect(html).toContain("3 von 3 Körpern gewählt");
   });
 
-  it("lists no geometry format, not even disabled, and no hint about further formats", () => {
+  it("lists the formats in the order 3MF, STL, OBJ, STEP, IGES, DXF and the bill of materials last, each with its extension", () => {
     const html = render();
-    for (const name of ["3MF", "STL", "OBJ", "STEP", "IGES"]) expect(html).not.toContain(name);
-    expect(html).not.toContain("Weitere Formate");
+    const order = ["3mf", "stl", "obj", "step", "iges", "dxf", "bom-csv"].map((id) => html.indexOf(`data-testid="export-format-${id}"`));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    for (const extension of [".3mf", ".stl", ".obj", ".step", ".igs", ".dxf", ".csv"]) expect(html).toContain(extension);
+  });
+
+  it("a mesh format offers the quality with the chosen one, its deviation and the unit; STEP and DXF say what the file holds", () => {
+    const stl = render({ draft: { ...props.draft, format: "stl", quality: "fine" } });
+    expect(stl).toContain("Optionen für STL");
+    for (const word of ["Grob", "Normal", "Fein"]) expect(stl).toContain(word);
+    expect(stl).toMatch(/data-testid="export-quality-fine"[^>]*aria-checked="true"|aria-checked="true"[^>]*data-testid="export-quality-fine"/);
+    expect(stl).toContain("0,005 mm");
+    expect(stl).toContain("Einheit: Millimeter");
+    expect(stl).not.toContain("Trennzeichen");
+    expect(render({ draft: { ...props.draft, format: "step" } })).toContain("Netzkörper haben keine exakten Flächen");
+    expect(render({ draft: { ...props.draft, format: "step" } })).not.toContain("Netzqualität");
+    expect(render({ draft: { ...props.draft, format: "dxf" } })).toContain("Layer CONSTRUCTION");
+  });
+
+  it("DXF shows the sketches instead of the bodies, the chosen one checked, and says when there is none", () => {
+    const html = render({ draft: { ...props.draft, format: "dxf", sketch: "f7" } });
+    expect(html).toContain("Grundriss");
+    expect(html).toContain("Deckelkontur");
+    expect(html).not.toContain("Körper und Komponenten");
+    expect(html).toMatch(/aria-checked="true"[^>]*data-testid="export-sketch-f7"/);
+    const none = render({ sketches: [], draft: { ...props.draft, format: "dxf", sketch: null } });
+    expect(none).toContain("Es gibt noch keine gelöste Skizze");
   });
 
   it("marks a hidden body, offers the separators with the chosen one, the byte order mark and the suggested file name", () => {
@@ -182,10 +253,10 @@ describe("the drawn dialog", () => {
   });
 
   it("shows the state of a component's box as mixed and the message when nothing is chosen", () => {
-    const some = render({ draft: toggleBody(initialDraft(rows, "de"), "b1") });
+    const some = render({ draft: toggleBody(initialDraft(rows, "de", bom), "b1") });
     expect(some).toContain('aria-checked="mixed"');
     expect(some).toContain("2 von 3 Körpern gewählt");
-    const none = render({ draft: chooseNone(initialDraft(rows, "de")) });
+    const none = render({ draft: chooseNone(initialDraft(rows, "de", bom)) });
     expect(none).toContain("Wähle mindestens einen Körper");
     expect(none).toContain('role="alert"');
   });
@@ -193,6 +264,7 @@ describe("the drawn dialog", () => {
   it("says that it waits for the save dialog, reports the saved file, and shows a failure as a notice with its code and a retry button", () => {
     expect(render({ busy: true })).toContain("Der Speichern-Dialog des Systems ist offen");
     expect(render({ savedName: "a.csv" })).toContain("Gespeichert: a.csv");
+    expect(render({ savedName: "a.step", savedSkipped: 2 })).toContain("Gespeichert: a.step. 2 Netzkörper ausgelassen");
     const failure = failureText(de, "de", failureOf({ code: "refused", message: "m", details: { reason: "write_failed", exportError: { code: "HC-EXPORT-004", systemCode: "EBUSY", systemText: "EBUSY", path: "D:\\a.csv" } } }));
     const html = render({ failure });
     expect(html).toContain("a.csv konnte nicht exportiert werden: Datei in Benutzung");
@@ -201,6 +273,6 @@ describe("the drawn dialog", () => {
   });
 
   it("says that there are no bodies when the model has none", () => {
-    expect(render({ rows: [], draft: initialDraft([], "de") })).toContain("Es gibt noch keine Körper");
+    expect(render({ rows: [], draft: initialDraft([], "de", bom) })).toContain("Es gibt noch keine Körper");
   });
 });

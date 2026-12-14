@@ -1,4 +1,4 @@
-// The full, copyable message of a failed step (roadmap 3.6): "Show error" in the menu of the red step (timeline and tree) opens the existing
+// The full, copyable message of a failed step: "Show error" in the menu of the red step (timeline and tree) opens the existing
 // failure dialog with the headline and the code visible, the details unfolded and the copy button, and the copied text is the complete one. A step
 // that works has no such entry; the dialog is German in the German interface.
 import type { Page } from "@playwright/test";

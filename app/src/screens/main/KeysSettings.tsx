@@ -1,4 +1,4 @@
-// The settings page "Tastatur" (Konzept E141, mockup 45 variant 1 "Liste mit Aufnahme in der Zeile"): the preset (HalfCube or "Fusion-ähnlich", with the
+// The settings page "Tastatur": the preset (HalfCube or "Fusion-ähnlich", with the
 // trademark notice under the choice), a search by word start and key, the filter Alle / Geändert / Ohne Taste, and every command in its group with its
 // scope and its key. A click on the key starts the recording right there: the next key press is taken (keys/key-recording.ts: no command starts, no
 // other key handler sees it), Esc cancels, a fixed key is refused with its reason while the recording goes on, a modifier alone is ignored. A key another

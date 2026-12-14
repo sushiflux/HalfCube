@@ -1,4 +1,4 @@
-// The ring menu (roadmap 1.3, E138): holding the right mouse button in the 3D view opens it, in the body context and in a sketch. Short right clicks keep
+// The ring menu: holding the right mouse button in the 3D view opens it, in the body context and in a sketch. Short right clicks keep
 // their old meaning (the body menu, cancelling a line). Choosing by release, by click and by keyboard, Esc and the focus, the centre (repeat last), the greyed
 // entries with their reasons, the quick stroke, and the contrast of what it shows in two themes, light and dark. The rules are in
 // tests/unit/screens/ring/ring-model.test.ts; the arbitration of the right button is described in the header of app/src/screens/main/ring/ring-model.ts.
@@ -282,7 +282,7 @@ test.describe("in a sketch", () => {
     expect(app.errors).toEqual([]);
   });
 
-  test("a drag of 18 px is below the 24 px minimum and picks no field, one of 30 px does (E145)", async ({ app }) => {
+  test("a drag of 18 px is below the 24 px minimum and picks no field, one of 30 px does", async ({ app }) => {
     const page = await openSketch(app);
     const p = await at(page, 0, 0, 160, -90);
     await page.mouse.move(p.x, p.y);

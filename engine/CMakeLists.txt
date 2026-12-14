@@ -3,12 +3,14 @@ project(halfcube_engine LANGUAGES CXX)
 
 # HalfCube engine: one C++20 code base built as
 #   - halfcube-engine          native process (stdio frames), Windows now, Linux compile-only for CI
-#   - halfcube-engine-tests    C++ unit tests
+#   - halfcube-engine.mjs/.wasm WebAssembly module (Emscripten), a compile probe in CI only (docker/wasm-build.sh): nothing ships
+#   - halfcube-engine-tests    C++ unit tests (native only)
 # Third-party sources come from engine/_deps (scripts/fetch-deps.ps1 or scripts/fetch-deps.sh); OCCT is found
-# through OpenCASCADE_DIR (the "cmake" folder of an OCCT 8.0.2 installation, built as shared libraries).
+# through OpenCASCADE_DIR (the "cmake" folder of an OCCT 8.0.2 installation: shared libraries natively, static for
+# WebAssembly with the flags of docker/wasm-build.sh).
 
 option(HALFCUBE_TEST_COMMANDS "Build the test commands diagnostics.crash and diagnostics.hang" OFF)
-option(HALFCUBE_BUILD_TESTS "Build the C++ unit tests" ON)
+option(HALFCUBE_BUILD_TESTS "Build the C++ unit tests (not for WebAssembly)" ON)
 option(HALFCUBE_WARNINGS_AS_ERRORS "Treat warnings in HalfCube's own code as errors" ON)
 set(HALFCUBE_DEPS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/_deps" CACHE PATH "Folder with the fetched third-party sources")
 
@@ -41,7 +43,10 @@ if(EXISTS "${HC_REPO_DIR}/version.txt")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${HC_REPO_DIR}/version.txt")
 endif()
 
-if(WIN32)
+if(EMSCRIPTEN)
+    set(HC_PLATFORM "wasm")
+    set(HC_OS "wasm32")
+elseif(WIN32)
     set(HC_PLATFORM "native")
     if(CMAKE_SIZEOF_VOID_P EQUAL 8)
         set(HC_OS "windows-x64")
@@ -65,8 +70,10 @@ configure_file(src/core/build_info.hpp.in "${CMAKE_BINARY_DIR}/generated/halfcub
 
 find_package(OpenCASCADE 8.0.2 EXACT CONFIG REQUIRED)
 # TKHLR: silhouettes of sketch projections. TKHelix: coils.
+# TKDESTEP, TKDEIGES, TKXCAF: the STEP and IGES writers of the export with names and colours (src/export); they bring TKXSBase, TKLCAF,
+# TKCAF, TKCDF, TKVCAF, TKV3d and TKService along (none of them opens a window or loads a font: OCCT is built without FreeType and OpenGL).
 set(HC_OCCT_LIBS TKernel TKMath TKG2d TKG3d TKGeomBase TKBRep TKGeomAlgo TKTopAlgo TKPrim TKBO TKShHealing TKBool
-    TKFillet TKOffset TKMesh TKHLR TKHelix)
+    TKFillet TKOffset TKMesh TKHLR TKHelix TKDESTEP TKDEIGES TKXCAF TKXSBase TKLCAF TKCAF TKCDF)
 
 # ------------------------------------------------------------------------------------------------ compile flags
 
@@ -87,7 +94,11 @@ else()
     endif()
 endif()
 
-if(NOT MSVC)
+if(EMSCRIPTEN)
+    # Must match the static OCCT build: native WebAssembly exceptions, OCCT's signal conversion off (with it the
+    # -fwasm-exceptions link fails in wasm-opt). "-include mutex" is only needed to compile OCCT itself.
+    set(HC_PLATFORM_FLAGS -fwasm-exceptions -UOCC_CONVERT_SIGNALS)
+elseif(NOT MSVC)
     # OCCT builds with OCC_CONVERT_SIGNALS on non-MSVC native targets; its headers must see the same setting.
     set(HC_PLATFORM_FLAGS -DOCC_CONVERT_SIGNALS)
 endif()
@@ -158,9 +169,10 @@ file(GLOB HC_SKETCH_OPS_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/s
 list(SORT HC_SKETCH_OPS_SOURCES)
 target_sources(halfcube_engine_core PRIVATE ${HC_SKETCH_OPS_SOURCES})
 
-# The commands that only look at built bodies (src/inspect/commands.hpp), one source for each, and mesh files (src/mesh): every source
-# of both modules is compiled in.
-file(GLOB HC_INSPECT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/inspect/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/mesh/*.cpp")
+# The commands that only look at built bodies (src/inspect/commands.hpp), one source for each, mesh files (src/mesh) and the export of
+# bodies and sketches (src/export): every source of these modules is compiled in.
+file(GLOB HC_INSPECT_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/inspect/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/mesh/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/export/*.cpp")
 list(SORT HC_INSPECT_SOURCES)
 target_sources(halfcube_engine_core PRIVATE ${HC_INSPECT_SOURCES})
 target_include_directories(halfcube_engine_core PUBLIC
@@ -172,8 +184,10 @@ target_link_libraries(halfcube_engine_core PUBLIC ${HC_OCCT_LIBS} hc::json PRIVA
 target_compile_options(halfcube_engine_core PRIVATE ${HC_WARNING_FLAGS} PUBLIC ${HC_PLATFORM_FLAGS})
 target_compile_definitions(halfcube_engine_core PRIVATE "HC_BUILD_TYPE=\"$<CONFIG>\""
     PUBLIC $<$<BOOL:${HALFCUBE_TEST_COMMANDS}>:HALFCUBE_TEST_COMMANDS=1>)
-find_package(Threads REQUIRED)
-target_link_libraries(halfcube_engine_core PUBLIC Threads::Threads)
+if(NOT EMSCRIPTEN)
+    find_package(Threads REQUIRED)
+    target_link_libraries(halfcube_engine_core PUBLIC Threads::Threads)
+endif()
 
 # Linux: binaries in the build tree find the OCCT shared libraries without LD_LIBRARY_PATH. DT_RPATH instead of the
 # default DT_RUNPATH, because only DT_RPATH also applies to the OCCT libraries loading each other.
@@ -189,33 +203,58 @@ endfunction()
 # launcher lands next to the engine in bin/ and ships with it (scripts/build-installer.ps1 takes every .exe but "-tests").
 # TODO(sandbox-linux): seccomp-bpf plus user, mount and network namespaces (or Landlock) when Linux is taken up; until then
 # there is no launcher on Linux and the desktop starts the engine directly there.
-add_library(halfcube_sandbox STATIC src/sandbox/sandbox_policy.cpp src/sandbox/sandbox_win.cpp src/sandbox/probe.cpp)
-target_include_directories(halfcube_sandbox PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_compile_options(halfcube_sandbox PRIVATE ${HC_WARNING_FLAGS})
-if(WIN32)
-    # advapi32: tokens and access rules; userenv: the AppContainer profile and SID; ole32: CoTaskMemFree of a profile path;
-    # ws2_32: the connect check of the test probe.
-    target_link_libraries(halfcube_sandbox PUBLIC advapi32 userenv ole32 ws2_32)
-    # The launcher compiles the sandbox sources itself, with the static C/C++ runtime, so it imports nothing but Windows system
-    # DLLs. That lets it link with /DEPENDENTLOADFLAG:0x800 (LOAD_LIBRARY_SEARCH_SYSTEM32): Windows resolves its imports
-    # (USERENV.dll and the rest) from System32 only and never from the launcher's own folder. With the shared runtime it could
-    # not: the installed program ships the VC++ runtime next to the engine (scripts/build-installer.ps1), not in System32. The
-    # engine itself keeps the default search, it loads OCCT and that runtime from its folder.
-    add_executable(halfcube-engine-sandbox src/platform/sandbox_main.cpp src/sandbox/sandbox_policy.cpp src/sandbox/sandbox_win.cpp)
-    target_include_directories(halfcube-engine-sandbox PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    target_link_libraries(halfcube-engine-sandbox PRIVATE advapi32 userenv ole32)
-    target_compile_options(halfcube-engine-sandbox PRIVATE ${HC_WARNING_FLAGS})
-    target_compile_definitions(halfcube-engine-sandbox PRIVATE "HC_ENGINE_FILE_NAME=L\"$<TARGET_FILE_NAME:halfcube-engine>\"")
-    set_target_properties(halfcube-engine-sandbox PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-    if(MSVC)
-        target_link_options(halfcube-engine-sandbox PRIVATE "/DEPENDENTLOADFLAG:0x800")
+if(NOT EMSCRIPTEN)
+    add_library(halfcube_sandbox STATIC src/sandbox/sandbox_policy.cpp src/sandbox/sandbox_win.cpp src/sandbox/probe.cpp)
+    target_include_directories(halfcube_sandbox PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_compile_options(halfcube_sandbox PRIVATE ${HC_WARNING_FLAGS})
+    if(WIN32)
+        # advapi32: tokens and access rules; userenv: the AppContainer profile and SID; ole32: CoTaskMemFree of a profile path;
+        # ws2_32: the connect check of the test probe.
+        target_link_libraries(halfcube_sandbox PUBLIC advapi32 userenv ole32 ws2_32)
+        # The launcher compiles the sandbox sources itself, with the static C/C++ runtime, so it imports nothing but Windows system
+        # DLLs. That lets it link with /DEPENDENTLOADFLAG:0x800 (LOAD_LIBRARY_SEARCH_SYSTEM32): Windows resolves its imports
+        # (USERENV.dll and the rest) from System32 only and never from the launcher's own folder. With the shared runtime it could
+        # not: the installed program ships the VC++ runtime next to the engine (scripts/build-installer.ps1), not in System32. The
+        # engine itself keeps the default search, it loads OCCT and that runtime from its folder.
+        add_executable(halfcube-engine-sandbox src/platform/sandbox_main.cpp src/sandbox/sandbox_policy.cpp src/sandbox/sandbox_win.cpp)
+        target_include_directories(halfcube-engine-sandbox PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+        target_link_libraries(halfcube-engine-sandbox PRIVATE advapi32 userenv ole32)
+        target_compile_options(halfcube-engine-sandbox PRIVATE ${HC_WARNING_FLAGS})
+        target_compile_definitions(halfcube-engine-sandbox PRIVATE "HC_ENGINE_FILE_NAME=L\"$<TARGET_FILE_NAME:halfcube-engine>\"")
+        set_target_properties(halfcube-engine-sandbox PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+        if(MSVC)
+            target_link_options(halfcube-engine-sandbox PRIVATE "/DEPENDENTLOADFLAG:0x800")
+        endif()
     endif()
 endif()
 
 # ------------------------------------------------------------------------------------------------ engine executable
 
-add_executable(halfcube-engine src/platform/main_native.cpp)
-target_link_libraries(halfcube-engine PRIVATE halfcube_engine_core halfcube_sandbox)
+if(EMSCRIPTEN)
+    add_executable(halfcube-engine src/platform/main_wasm.cpp)
+    set_target_properties(halfcube-engine PROPERTIES SUFFIX ".mjs")
+    target_link_libraries(halfcube-engine PRIVATE halfcube_engine_core)
+    target_link_options(halfcube-engine PRIVATE
+        -fwasm-exceptions
+        -sMODULARIZE=1
+        -sEXPORT_ES6=1
+        -sEXPORT_NAME=createEngineModule
+        -sENVIRONMENT=web,worker,node
+        # Memory grows on demand so large sketches and bodies fit; 4 GB is the wasm32 limit.
+        -sALLOW_MEMORY_GROWTH=1
+        -sINITIAL_MEMORY=32MB
+        -sMAXIMUM_MEMORY=4GB
+        # Explicit stack: the solver needs more than Emscripten's default of 64 KB for interactive sketch solving;
+        # 4 MB leaves room for large sketches and the kernel's recursion on bodies.
+        -sSTACK_SIZE=4MB
+        -sEXIT_RUNTIME=0
+        -sINVOKE_RUN=0
+        -sEXPORTED_FUNCTIONS=_hc_init,_hc_handle,_malloc,_free
+        -sEXPORTED_RUNTIME_METHODS=HEAPU8)
+else()
+    add_executable(halfcube-engine src/platform/main_native.cpp)
+    target_link_libraries(halfcube-engine PRIVATE halfcube_engine_core halfcube_sandbox)
+endif()
 target_compile_options(halfcube-engine PRIVATE ${HC_WARNING_FLAGS})
 
 if(WIN32)
@@ -227,7 +266,7 @@ endif()
 
 # ------------------------------------------------------------------------------------------------ unit tests
 
-if(HALFCUBE_BUILD_TESTS)
+if(HALFCUBE_BUILD_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
     add_executable(halfcube-engine-tests
         tests/unit/main.cpp
@@ -262,11 +301,14 @@ if(HALFCUBE_BUILD_TESTS)
     # The tests of the step kinds, one file per kind and the shared seams, and those of the inspections and of mesh files,
     # picked up without editing this list.
     file(GLOB HC_FEATURE_TESTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/features/*_test.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/inspect/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/mesh/*_test.cpp")
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/inspect/*_test.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/mesh/*_test.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit/export/*_test.cpp")
     target_sources(halfcube-engine-tests PRIVATE ${HC_FEATURE_TESTS})
     target_include_directories(halfcube-engine-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/tests/unit")
     # hc::planegcs: sketch_curvature_test.cpp checks the gradient of the curvature equation directly on its planegcs class.
     target_link_libraries(halfcube-engine-tests PRIVATE halfcube_engine_core hc::doctest hc::boost hc::planegcs)
+    # TKDESTL, TKDEOBJ: the STL and OBJ readers of OCCT, which read the exported files back in export_test.cpp (the engine writes both itself).
+    target_link_libraries(halfcube-engine-tests PRIVATE TKDESTL TKDEOBJ)
     # Project files written by other ZIP tools, read by project_file_test.cpp.
     target_compile_definitions(halfcube-engine-tests PRIVATE "HC_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures\"")
     # Real display meshes read by the 3D view tests (tests/fixtures/meshes), written and checked by mesh_fixtures_test.cpp.
@@ -304,7 +346,7 @@ if(HALFCUBE_BUILD_TESTS)
     add_subdirectory(tests/regression)
 endif()
 
-if(UNIX)
+if(UNIX AND NOT EMSCRIPTEN)
     hc_linux_build_rpath(halfcube-engine)
 endif()
 

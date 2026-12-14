@@ -92,7 +92,7 @@ export function pointForm(at: number, radius: FieldForm, ctx: FormContext): Poin
   return { at: putAt(at, ctx), radius: radius.written && radius.written.text === radius.text ? radius : { text: radius.text, written: null } };
 }
 
-/** The form of a new set: every radius 10 mm (E106), one support point in the middle. */
+/** The form of a new set: every radius 10 mm, one support point in the middle. */
 export function defaultSetForm(ctx: FormContext): SetForm {
   const radius = putLength(FEATURE_START_LENGTH_MM, ctx);
   return { radius, end: putLength(FEATURE_START_LENGTH_MM, ctx), points: [pointForm(0.5, radius, ctx)] };

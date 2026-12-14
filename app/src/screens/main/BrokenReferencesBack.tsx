@@ -1,4 +1,4 @@
-// "Zurück zu Defekte Bezüge": the way back after "Zeigen" or "Neu wählen" in the list of broken references (roadmap 3.2, Konzept E150), the same control as the parameter
+// "Zurück zu Defekte Bezüge": the way back after "Zeigen" or "Neu wählen" in the list of broken references, the same control as the parameter
 // dialog's (ViewBack.tsx). It names the step the user came from and opens the list again with that row chosen; when the step is repaired by then, the row at its place is chosen.
 import { requestBrokenReferencesDialog } from "../../commands/builtin-broken-references.ts";
 import { useT } from "../../i18n/runtime.ts";

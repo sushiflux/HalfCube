@@ -1,4 +1,4 @@
-// The store of the user's line styles (settings page "Darstellung → Linien", Konzept 2.6.1, E140): what was changed per colour theme and mode, read
+// The store of the user's line styles (settings page "Darstellung → Linien"): what was changed per colour theme and mode, read
 // from the settings file at the start and written back after a change. A change applies at once (every listener hears it, the 3D view redraws);
 // the write to the file waits until the change has rested for a moment, so dragging a colour slider does not write on every step, and `flush`
 // writes at once (the end of a gesture, closing the dialog).

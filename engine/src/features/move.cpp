@@ -72,7 +72,8 @@ std::string stepTypeOf(const protocol::HalfCubeDocument& doc, const std::string&
 }
 
 // What a reference of an align step is: a plane, an axis or a point. Body edges and sketch curves count as axes (straight ones only; resolveGeom then refuses
-// a curve that is no line), a construction step by its type.
+// a curve that is no line), a construction step by its type. A 3D curve counts as an axis too, which it can never be (a 3D curve is a curve only), so the
+// document check refuses it on either side with that reason; the document check of the app does the same (alignWant).
 template <class IsStepOfType>
 GeomWant alignWantOf(const protocol::GeomRef& ref, const IsStepOfType& isStepOfType) {
     return std::visit(

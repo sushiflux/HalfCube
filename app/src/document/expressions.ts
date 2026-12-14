@@ -1,7 +1,7 @@
 // Expressions for value fields and parameters: "2 * d0", "L/2 - 10", "10 mm + 1 in", "sin(30 deg) * 5 cm". A tokenizer, a
 // recursive-descent parser to an AST and an evaluator with dimensional analysis. Pure functions, no document access, no
 // eval: the text is only ever read by the code in this file. The engine never sees an expression, only the number the
-// evaluator returns (toolbox plan A3).
+// evaluator returns.
 //
 // Internal units are the document's: lengths in mm, angles in DEGREES (what quantity.ts stores), plain numbers as they are.
 //
@@ -19,7 +19,7 @@
 // dimensions, except for "bare" numbers (below). "length / length" is a plain number. Anything a field cannot hold (an area
 // as the final result) is an error that names the dimensions: "Länge + Winkel geht nicht".
 //
-// Bare numbers (owner, 2026-11-25, roadmap 2.2): a number typed without a unit, or arithmetic of such numbers only, takes the
+// Bare numbers (owner, 2026-11-25): a number typed without a unit, or arithmetic of such numbers only, takes the
 // dimension of what it is added to or compared with. "20 cm + 20 m + 2" is 2 DOCUMENT UNITS long (options.settings), "30 + 15 deg"
 // has 30 degrees, and a bare final result is read in the unit of the field (expected "length": document unit, "angle":
 // degrees). In a product it stays a plain factor ("2 * 3 mm" = 6 mm). A reference (parameter, dimension) is never bare:
@@ -39,7 +39,7 @@
 //
 // Names: letters (also umlauts), digits and "_", not starting with a digit, at most 64 characters, compared ignoring case
 // and Unicode composition (as in parameters.ts). Reserved: unit words, function names, "pi", and d + digits (the automatic
-// dimension names, E67; they are looked up like any name, the document supplies them).
+// dimension names; they are looked up like any name, the document supplies them).
 //
 // Limits against hostile files: MAX_EXPRESSION_LENGTH characters and MAX_EXPRESSION_DEPTH nested brackets, calls and
 // unary/power chains. Both are checked before the work they guard, so the cost of any input stays linear in its length.

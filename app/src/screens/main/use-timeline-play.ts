@@ -2,7 +2,7 @@
 // Playing moves the document's own marker one step at a time while the engine builds each step in turn, so the body grows in the view; it stops by
 // itself at the end or at a step that fails, and the user can pause it or cancel it with Esc.
 //
-// Undo (Konzept E149): one run is ONE undo step, set when it stops. The run keeps an undo group of the document store open (every move of the marker
+// Undo: one run is ONE undo step, set when it stops. The run keeps an undo group of the document store open (every move of the marker
 // joins the first one), and a run that ends where it began, or is cancelled with Esc, takes the group back so it leaves no step. A single step by a
 // button is its own step (the command timeline.rollTo, like the arrow keys of the marker). Nothing of the playback is stored in the document: not the
 // running, not the tempo.

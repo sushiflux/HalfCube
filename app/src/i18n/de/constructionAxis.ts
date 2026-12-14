@@ -37,7 +37,7 @@ const constructionAxis = {
   failedEditTitle: "Achse nicht geändert",
   warnedTitle: "Achse mit Hinweis gebaut",
   engineText: "Die Engine hat nicht geantwortet. Deine Eingaben bleiben erhalten, die Vorschau kommt nach dem Neustart von selbst.",
-  // ---- Block 6: the axes normal to a face and through two planes
+  // ---- the axes normal to a face and through two planes
   toolNormalToFace: "Achse lotrecht zur Fläche",
   toolNormalToFaceTip: "Eine Gerade, die an der Stelle einer Fläche, die einem gewählten Punkt am nächsten liegt, senkrecht auf ihr steht und aus dem Körper zeigt",
   toolTwoPlanes: "Achse durch zwei Ebenen",

@@ -1,4 +1,4 @@
-// The largest value under a value field (roadmap 3.4, Konzept E151, the chosen look "Eigene Zeile"), in the real program with the real engine:
+// The largest value under a value field (the chosen look "Eigene Zeile"), in the real program with the real engine:
 // the fillet of a top edge of a box 20 x 20 x 10 mm can grow to just below 10 mm (the side face under the edge is 10 mm high). The dialog shows
 // "Maximum wird berechnet …" and then "max. 9,99 mm · Kante 1 begrenzt" with the slider; a too large radius is said while typing and OK waits;
 // the place is marked in the view; a click on "max." takes the value rounded down; the slider's End key does the same; nothing in the dialog moves
@@ -87,6 +87,52 @@ test.describe("the largest value in the dialogs", () => {
     // OK stores one step at the value of the field.
     await page.getByTestId("fillet-ok").click();
     await expect(page.getByTestId("fillet-dialog")).toHaveCount(0, { timeout: 30_000 });
+  });
+
+  test("chamfer: the second distance and the angle have their lines (no slider), named in the sentence; fillet with support points: a line for the ends and for each point", async ({ app }) => {
+    const page = await openMain(app, "de");
+    await oneBox(page);
+    await openModify(page, "chamfer");
+    await expect(page.getByTestId("chamfer-dialog")).toBeVisible();
+    await clickWorld(page, [-5, -10, 10], "edge");
+    const sets = page.getByTestId("chamfer-sets");
+    await sets.locator("[data-testid^='chamfer-distance-']").first().fill("2");
+    // Equal distances: the first one only, with the slider.
+    const first = page.locator("[data-testid^='chamfer-limit-'][data-kind='limit']").first();
+    await expect(first.locator("[role='slider']")).toBeVisible();
+    // Two distances: a line for the second one, no slider on it; it is searched along its own value with the first as it stands.
+    await sets.locator("[data-testid^='chamfer-kind-twoDistances-']").first().click();
+    await sets.locator("[data-testid^='chamfer-distance2-']").first().fill("2");
+    const second = page.locator("[data-testid^='chamfer-limit-distance2-'][data-testid$='-line']").first();
+    await expect(second.locator("[data-limit='max']")).toBeVisible({ timeout: 45_000 });
+    expect(Number(/max\.\s*([\d.,]+)/.exec((await second.locator("[data-limit='max']").textContent()) ?? "")?.[1]?.replace(",", ".") ?? Number.NaN)).toBeGreaterThan(9);
+    await expect(page.locator("[data-testid^='chamfer-limit-distance2-'][data-testid$='-slider']")).toHaveCount(0);
+    await sets.locator("[data-testid^='chamfer-distance2-']").first().fill("30");
+    await expect(page.getByTestId("chamfer-hint")).toContainText("Zu groß: 30 mm");
+    await expect(page.getByTestId("chamfer-ok")).toBeDisabled();
+    // Distance and angle: a line for the angle in degrees.
+    await sets.locator("[data-testid^='chamfer-kind-distanceAngle-']").first().click();
+    const angle = page.locator("[data-testid^='chamfer-limit-angle-'][data-testid$='-line']").first();
+    await expect(angle.locator("[data-limit='max']")).toBeVisible({ timeout: 45_000 });
+    await expect(angle.locator("[data-limit='max']")).toContainText("°");
+    await page.getByTestId("chamfer-cancel").click();
+    await expect(page.getByTestId("chamfer-dialog")).toHaveCount(0);
+
+    await openModify(page, "fillet");
+    await clickWorld(page, [-5, -10, 10], "edge");
+    await page.locator("[data-testid^='fillet-mode-points-']").first().click();
+    await page.locator("[data-testid^='fillet-radius-']").first().fill("2");
+    // The radius of the point starts at the radius the set had when the mode was switched (10 mm: too large for this edge). While it is, no value of
+    // the radius at the ends builds the step ("kein Wert baut den Schritt"): each maximum holds for the other numbers as they stand.
+    const pointRadius = page.locator("[data-testid^='fillet-point-radius-']").first();
+    await expect(page.locator("[data-testid^='fillet-limit-'][data-testid$='-line']").first()).toContainText("kein Wert baut den Schritt", { timeout: 45_000 });
+    await pointRadius.fill("2");
+    const ends = page.locator("[data-testid^='fillet-limit-'][data-testid$='-line']").first();
+    await expect(ends.locator("[data-limit='max']")).toBeVisible({ timeout: 45_000 });
+    const point = page.locator("[data-testid^='fillet-limit-point-'][data-testid$='-line']").first();
+    await expect(point.locator("[data-limit='max']")).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator("[data-testid^='fillet-limit-point-'][data-testid$='-slider']")).toHaveCount(0);
+    await page.getByTestId("fillet-cancel").click();
   });
 
   test("shell and offset face: the limit of the wall, and both ends of the offset", async ({ app }) => {

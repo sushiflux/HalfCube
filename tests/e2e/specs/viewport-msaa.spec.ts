@@ -1,5 +1,5 @@
 // The fat lines of the 3D view (body edges, outlines, hidden edges: three.js Line2NodeMaterial) are smoothed by alpha to coverage, which
-// works only while they are drawn into a multisampled target (roadmap 1.4). Checked in both backends, drawn straight to the screen (no
+// works only while they are drawn into a multisampled target. Checked in both backends, drawn straight to the screen (no
 // rest image) and through the rest pipeline of the default quality "high": WebGL2 by the state of every instanced draw of a frame, WebGPU
 // by the multisample state of the line pipelines a new display style creates (app/src/dev/viewport-demo.tsx, perf.coverage).
 import { expect, test } from "../support/fixtures.ts";

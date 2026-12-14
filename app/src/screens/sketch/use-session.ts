@@ -15,6 +15,7 @@ const idle: SessionState = {
   dragBlocked: false,
   cursor: null,
   toolOptions: [],
+  limit: null,
   explained: [],
 };
 

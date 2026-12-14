@@ -26,7 +26,7 @@ function bodyRecord(host: ThickenHost, featureId: string): Body {
   return { id: host.store.newId("b"), name: host.names.body(nextBodyNumber(host.store.getSnapshot())), createdBy: featureId, visible: true };
 }
 
-/** The values of a new step: the thickness 10 mm (E106), outward, as a new body. */
+/** The values of a new step: the thickness 10 mm, outward, as a new body. */
 export function defaultDraft(faces: readonly BodyFaceRef[]): ThickenDraft {
   return { faces, thickness: { value: FEATURE_START_LENGTH_MM, unit: "mm" }, side: "outside", choice: { operation: "newBody", targets: [] } };
 }

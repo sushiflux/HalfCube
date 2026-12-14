@@ -45,7 +45,7 @@ for (const lang of LANGS) {
       await expect(page.getByTestId(`tool-${id}`)).toHaveAttribute("aria-pressed", "false");
       await expect(page.getByTestId(`tool-${id}`)).toHaveAttribute("aria-label", NAMES[lang][i]!);
     }
-    // The menu: the families in the order of the plan, separated by a rule; the tools that have a button are not in it.
+    // The menu: the families in their order, separated by a rule; the tools that have a button are not in it.
     await page.getByTestId("toolgroup-constraints-menu").click();
     const list = page.getByTestId("toolgroup-constraints-list");
     await expect(list).toBeVisible();

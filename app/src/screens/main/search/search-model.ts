@@ -1,8 +1,8 @@
-// The command search (roadmap 1.3, decision E139, mockup 43 variants 1 and 3): what it finds, in which order, how the typed text is matched and
+// The command search: what it finds, in which order, how the typed text is matched and
 // marked, where the list opens and which key event opens it. Pure functions (no React, no DOM), tested in Node; the window part is in
 // use-command-search.tsx and CommandSearch.tsx.
 //
-// One query only (the design-around of E139, research E.3): the list is the result of the one text the user typed. Whether a command can be used
+// One query only: the list is the result of the one text the user typed. Whether a command can be used
 // now only greys its row and gives the reason; it never leaves a row out, never moves it, and no second query is made from the state of the
 // program and merged into the list. The order depends on the text and on the user's own recent use (a short local list, no counts, no model).
 import type { GlyphName } from "../../../ui/glyph-data.ts";
@@ -250,7 +250,7 @@ export interface SearchPlace {
 const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), Math.max(low, high));
 
 /**
- * The list opened at the pointer (variant 1): the input line lies under the pointer, the list hangs below it. Near the window edge it moves until it
+ * The list opened at the pointer: the input line lies under the pointer, the list hangs below it. Near the window edge it moves until it
  * lies whole in the window (a list that would run over the bottom moves up, so the input is then above the pointer); in a low window the rows are
  * limited and scroll.
  */
@@ -266,7 +266,7 @@ export function placeAtPointer(at: Point, win: { width: number; height: number }
   };
 }
 
-/** The list opened at the search field of the title bar (variant 3): directly under the field, its right edge in line with the field's. */
+/** The list opened at the search field of the title bar: directly under the field, its right edge in line with the field's. */
 export function placeAtField(field: { left: number; right: number; bottom: number }, win: { width: number; height: number }): SearchPlace {
   const width = Math.min(SEARCH_FIELD_WIDTH_PX, win.width - 2 * SEARCH_MARGIN_PX);
   const room = win.height - field.bottom - SEARCH_MARGIN_PX - SEARCH_FOOTER_PX;

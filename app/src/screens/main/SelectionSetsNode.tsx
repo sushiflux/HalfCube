@@ -1,4 +1,4 @@
-// The folder "Auswahlsätze" of the browser tree (roadmap 3.7, Konzept 4.5 and E152): the node with its plus and the list of the selection sets. The plus takes what
+// The folder "Auswahlsätze" of the browser tree: the node with its plus and the list of the selection sets. The plus takes what
 // is selected now and opens the name of the new set in a row of the folder; a click on a set selects its objects in the 3D view; a set is renamed in its row, replaced
 // by the current selection and deleted from its hover buttons, its context menu or the keys F2 and Delete. A set that has lost objects says so with a warning sign and
 // "3/4"; it is never changed by itself. The decisions are in selection-set-model.ts and use-selection-sets.tsx; this file only draws and forwards.

@@ -1,4 +1,4 @@
-// German texts of the settings page "Tastatur" (Konzept E141, mockup 45 variant 1 "Liste mit Aufnahme in der Zeile") and of the keys of the key map in
+// German texts of the settings page "Tastatur" and of the keys of the key map in
 // tooltips; put into main.* of the catalogue (core.ts). English has to match this shape exactly (en/main/keys.ts is typed against it).
 const texts = {
   keys: {

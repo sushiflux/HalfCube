@@ -1,4 +1,4 @@
-// What the command search finds (E139): every tool of the toolbar (body tab, sketch tab and the sketch tools) is in it and findable by its name in both languages,
+// What the command search finds: every tool of the toolbar (body tab, sketch tab and the sketch tools) is in it and findable by its name in both languages,
 // the Datei menu and the settings are in it, nothing of the document is, and an entry that cannot be used is listed with the reason and does not run. The entries
 // come from the registers the toolbar draws from (search-catalog.ts), so this test also guards against a hand-copied list drifting from them.
 import { describe, expect, it, vi } from "vitest";

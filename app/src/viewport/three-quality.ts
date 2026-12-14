@@ -1,4 +1,4 @@
-// The rest pipeline of the 3D view (E91, E92): the view is drawn into its own MSAA 4x target and shown from there, so that at rest
+// The rest pipeline of the 3D view: the view is drawn into its own MSAA 4x target and shown from there, so that at rest
 // the frames can be averaged into a rest image (accumulation.ts) and ambient occlusion and reflections can be added.
 //
 // A moving frame is drawn straight to the screen as without this pipeline (with the same renderer context as the rest frames, see

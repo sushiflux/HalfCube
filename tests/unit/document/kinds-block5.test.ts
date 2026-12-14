@@ -4,8 +4,10 @@
 // refused when it is opened and an edit never sends it; the engine's own answer to the same documents is in tests/unit/engine/kind-rules-contract.test.ts.
 import { describe, expect, it } from "vitest";
 import { bodiesBefore, bodiesEndedBy, bodiesMadeBy, bodiesUsedBy, changedBodies, fieldSign, makesBody, stepNeeds, usedBodies } from "../../../app/src/document/index.ts";
+import { alignWant, geomRefFits } from "../../../app/src/document/kinds/geom-ref.ts";
+import type { StepCheck } from "../../../app/src/document/kinds/types.ts";
 import { MOVE_MATRIX_SIZE } from "../../../app/src/document/kinds/move.ts";
-import type { Feature, HalfCubeDocument } from "../../../app/src/document/types.ts";
+import type { Feature, GeomRef, HalfCubeDocument } from "../../../app/src/document/types.ts";
 import { documentProblems } from "../../../app/src/document/validate.ts";
 import { degQ, mmQ } from "../../fixtures/engine/cases.ts";
 import { BASE_BODY, EDGE, FACE, KIND_SAMPLES, NEW_BODY, sampleStep, withStep, withToolBody } from "../../fixtures/kinds/samples.ts";
@@ -317,5 +319,14 @@ describe("move and align", () => {
     expect(joined(problemsWith("align", { from: { kind: "originPlane", plane: "xy" }, to: { kind: "originPoint" } }))).toContain("to (f10) is the origin point, which is never a plane");
     expect(joined(problemsWith("align", { from: { kind: "originAxis", axis: "x" }, to: { kind: "originPlane", plane: "xy" } }))).toContain("to (f10) is an origin plane, which is never an axis");
     expect(joined(problemsWith("align", { from: { kind: "originPoint" }, to: { kind: "originAxis", axis: "x" } }))).toContain("to (f10) is an origin axis, which is never a point");
+  });
+
+  it("align never takes a 3D curve, on either side: it counts as an axis there and a 3D curve is a curve only, so it is refused with that reason (as the engine does)", () => {
+    const curve: GeomRef = { kind: "curve3d", step: "f5" };
+    const want = alignWant(curve);
+    expect(typeof want === "function" ? want({ earlier: new Map() } as unknown as StepCheck) : want).toBe("axis");
+    expect(geomRefFits(curve, "axis")).toBe(false);
+    expect(joined(problemsWith("align", { from: curve, to: { kind: "originAxis", axis: "x" } }))).toContain("from (f10) is a 3D curve, which is never an axis");
+    expect(joined(problemsWith("align", { from: { kind: "bodyEdge", edge: EDGE }, to: curve }))).toContain("to (f10) is a 3D curve, which is never an axis");
   });
 });

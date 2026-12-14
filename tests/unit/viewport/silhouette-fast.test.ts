@@ -1,4 +1,4 @@
-// The silhouette candidates are found with hash tables of numbers since 2026-12-12 (roadmap 1.4: they held up the window for 0.65 s on
+// The silhouette candidates are found with hash tables of numbers since 2026-12-12 (they held up the window for 0.65 s on
 // 500 000 triangles). This test keeps the earlier search with string keys as the reference and checks that the new one gives exactly the
 // same candidates, in the same order, on bodies with seams, B-rep edges, holes, non-manifold edges and far from the origin.
 import { describe, expect, it } from "vitest";

@@ -24,7 +24,7 @@ type Listener = () => void;
 export interface UpdateUiStore {
   get: () => UpdateUiState;
   subscribe: (listener: Listener) => () => void;
-  /** The update window (variant 2: installed and new version side by side). */
+  /** The update window (installed and new version side by side). */
   openWindow: () => void;
   openRestart: () => void;
   openError: () => void;

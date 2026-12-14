@@ -1,4 +1,4 @@
-// "Isolieren" in the browser tree (roadmap 3.7, Konzept 4.5 and E152): shows only the isolated body, sketch, component or selection set and hides everything
+// "Isolieren" in the browser tree: shows only the isolated body, sketch, component or selection set and hides everything
 // else in the 3D view. It is a state of the view, never of the document: no undo step, nothing is saved, the eyes of the rows keep showing what the document says,
 // and a new document starts without it. Pure functions on the document, tested in Node; use-isolation.ts holds the state in the window.
 //

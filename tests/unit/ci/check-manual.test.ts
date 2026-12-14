@@ -108,7 +108,7 @@ describe("(d) titles", () => {
 
 describe("(e) forbidden content", () => {
   it.each([
-    "Siehe intern/Konzept.md",
+    "Siehe intern/notizen.md",
     "Entscheidung Konzept E83",
     "Das ist so (E12).",
     "Pfad G:\\Ordner\\X",

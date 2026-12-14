@@ -1,4 +1,4 @@
-// Spike 5d: shell with BRepOffsetAPI_MakeThickSolid::MakeThickSolidByJoin (faces removed, walls inside or outside), a closed hollow
+// Shell spike: shell with BRepOffsetAPI_MakeThickSolid::MakeThickSolidByJoin (faces removed, walls inside or outside), a closed hollow
 // body without removed faces, both sides, bodies with fillets, failures, and the history the naming needs. Judged with the engine's
 // result check and against exact volumes (outer minus cavity, the rounded box as a Minkowski sum).
 #include "common.hpp"
@@ -178,7 +178,7 @@ TopoDS_Shape shellB(const char* label, const TopoDS_Shape& body, const std::vect
 } // namespace
 
 int main() {
-    std::printf("Spike 5d shell (OCCT BRepOffsetAPI_MakeThickSolid)\n\n");
+    std::printf("Shell spike: shell (OCCT BRepOffsetAPI_MakeThickSolid)\n\n");
     const double a = 60, b = 40, c = 30, t = 2;
     const TopoDS_Shape B = box(0, 0, 0, a, b, c);
     const TopoDS_Face top = faceNear(B, gp_Pnt(30, 20, 30));

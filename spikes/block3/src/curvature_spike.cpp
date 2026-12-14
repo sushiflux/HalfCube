@@ -1,4 +1,4 @@
-// Block 3 spike, part 2: an own planegcs constraint for curvature (G2) at the joint of two curves (E42), with an exact gradient by
+// Sketch-constraint spike, part 2: an own planegcs constraint for curvature (G2) at the joint of two curves, with an exact gradient by
 // forward-mode differentiation (dual numbers), compared with the central-difference gradient of the solver-test prototype
 // (spikes/solvertest/native/src/driver.cpp:253-321). Straight on planegcs (as the engine builds it), no engine code. Nothing here is
 // product code.

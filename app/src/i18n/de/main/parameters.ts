@@ -66,7 +66,7 @@ const texts = {
     headGone: "Parameter nicht mehr da",
     gone: "Diesen Parameter gibt es nicht mehr, zum Beispiel weil du eine Änderung zurückgenommen hast.",
     failed: "Die Änderung konnte nicht übernommen werden: {reason}",
-    // Roadmap 2.4: CSV import and export, "Automatische Berechnung" with "Berechnen".
+    // CSV import and export, "Automatische Berechnung" with "Berechnen".
     import: "Parameter importieren (CSV)",
     importBlocked: "Zum Importieren zuerst berechnen oder verwerfen: Es gibt noch nicht berechnete Änderungen.",
     importNoDesktop: "Importieren gibt es nur im Programm.",
@@ -137,7 +137,7 @@ const texts = {
       favorite: "„{text}“ ist weder ja noch nein. Erlaubt sind ja, nein, 1, 0, true und false.",
       noExpression: "Ein neuer Parameter braucht einen Ausdruck.",
     },
-    // Roadmap 2.3, Konzept E148: the side panel "Wird benutzt von" (parameters-usage-model.ts) and the way back from a jump (ParametersBack.tsx).
+    // The side panel "Wird benutzt von" (parameters-usage-model.ts) and the way back from a jump (ParametersBack.tsx).
     usesTitle: "Wird benutzt von",
     usesModelTitle: "Wert im Modell",
     usesNothingChosen: "Wähle eine Zeile. Hier steht dann, wo sie gebraucht wird: in welchen Maßen, Feldern und Formeln anderer Parameter.",

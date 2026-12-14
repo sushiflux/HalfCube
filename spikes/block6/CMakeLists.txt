@@ -1,7 +1,7 @@
-# Block 6 kernel spikes (the rest of the construction geometry: tangent, perpendicular, two-edge and along-path planes; axes through
+# Construction kernel spikes (the rest of the construction geometry: tangent, perpendicular, two-edge and along-path planes; axes through
 # a torus, normal to a face and through two planes; points through two edges, three planes, at centres, edge with plane and along a
 # path; a user coordinate system; the direction of a body edge used as a path through a change before): measurements taken before
-# building the construction tools of Block 6.
+# building the construction tools.
 #
 # Nothing here is part of the product. The engine's result check (engine/src/kernel/shape_check.cpp with core/errors.cpp) is
 # compiled read-only as it stands in the working tree. OCCT comes from the engine's install tree. The build tree belongs in

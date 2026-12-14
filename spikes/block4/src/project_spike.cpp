@@ -1,11 +1,11 @@
-// Spike 4o: projecting a whole body into a sketch (its outline and edges seen along the sketch normal), the intersection of
+// Project spike: projecting a whole body into a sketch (its outline and edges seen along the sketch normal), the intersection of
 // a body with the sketch plane, and the time these take.
 //   HLR  HLRBRep_Algo + HLRBRep_HLRToShape (exact, TKHLR): visible sharp edges, visible outlines (silhouettes), hidden ones
 //   POLY HLRBRep_PolyAlgo on the triangulation (BRepMesh first), same output classes
 //   SEC  BRepAlgoAPI_Section of the body with the sketch plane
 // Accuracy: the silhouette of a cylinder seen side-on are two lines at +-r; of a sphere a circle of radius r; measured as the
 // largest distance of the outline's points from the expected curve.
-// Roadmap 2.4 (2026-12-12) adds the two bodies of the "Projizieren" command check: a box with every edge filleted and a cylinder
+// Since 2026-12-12 it adds the two bodies of the "Projizieren" command check: a box with every edge filleted and a cylinder
 // lying on its side seen from above, each exact against PolyAlgo on two mesh qualities (the display default 0.05 mm / 20 deg and a
 // fine 0.005 mm / 5 deg); the outline error of PolyAlgo seen obliquely is measured against the exact outline itself.
 #include "common.hpp"
@@ -205,7 +205,7 @@ void section(const char* what, const TopoDS_Shape& body, const gp_Pln& pl) {
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike 4o: project body (HLR exact, PolyAlgo on the mesh), section with the sketch plane\n");
+    std::printf("Project spike: project body (HLR exact, PolyAlgo on the mesh), section with the sketch plane\n");
     // Sketch plane x = 50, normal -X looking at the body: the projector looks along -X, its x axis is +Y, y axis +Z.
     const gp_Ax2 side(gp_Pnt(50, 0, 0), gp_Dir(1, 0, 0), gp_Dir(0, 1, 0));
     const TopoDS_Shape cyl = BRepPrimAPI_MakeCylinder(10, 30).Shape();
@@ -232,10 +232,10 @@ int main() {
     hlr("plate, 40 holes, oblique", plate, iso, nullptr);
     section("plate at z = 5", plate, gp_Pln(gp_Pnt(0, 0, 5), gp_Dir(0, 0, 1)));
     section("cylinder at x = 0", cyl, gp_Pln(gp_Pnt(0, 0, 0), gp_Dir(1, 0, 0)));
-    // Roadmap 2.4: a box 40 x 30 x 20 with every edge filleted r 5 (bottom at z = 0, centred on the z axis), and a cylinder r 10,
+    // A box 40 x 30 x 20 with every edge filleted r 5 (bottom at z = 0, centred on the z axis), and a cylinder r 10,
     // length 40, lying along x (axis at z = 10). The top view of the box is the rounded rectangle 40 x 30 with corner radius 5, of
     // the cylinder the rectangle 40 x 20.
-    std::printf("Roadmap 2.4: filleted box and lying cylinder\n");
+    std::printf("Filleted box and lying cylinder\n");
     TopoDS_Shape box = BRepPrimAPI_MakeBox(gp_Pnt(-20, -15, 0), 40, 30, 20).Shape();
     {
         BRepFilletAPI_MakeFillet f(box);

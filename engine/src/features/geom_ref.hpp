@@ -34,8 +34,8 @@
 namespace hc::features {
 
 // What a field takes from its GeomRef. Curve: a path or a guide (sweep, pipe, rib, loft rails, pattern along a path), a curve
-// of an earlier sketch or an edge of a body; checkGeomRef and geomNeeds take it like the others, but it is resolved with
-// resolveCurve or resolveChain (below), not with resolveGeom.
+// of an earlier sketch, an edge of a body or an earlier 3D curve (Curve3dGeomRef, only ever a curve); checkGeomRef and geomNeeds
+// take it like the others, but it is resolved with resolveCurve or resolveChain (below), not with resolveGeom.
 enum class GeomWant { Plane, Axis, Point, Curve };
 
 // "a plane", "an axis", "a point", "a curve", for messages.
@@ -85,11 +85,13 @@ ResolvedGeom resolveGeom(const protocol::GeomRef& ref, GeomWant want, const Step
 
 // ------------------------------------------------------------------------------------------------ curves, chains and sets of body parts
 
-// One curve reference (GeomWant::Curve: a sketch curve or a body edge) as a kernel edge at the step being built.
+// One curve reference (GeomWant::Curve: a sketch curve, a body edge or a 3D curve of one piece) as a kernel edge at the step being built.
+// A 3D curve of several pieces is reference_unsuitable (reason curve3d_pieces) here; only a chain (resolveChain) takes it.
 struct ResolvedCurve {
-    std::string name;    // the curve id of a sketch curve or the stored name of a body edge
-    std::string body;    // the body of an edge; empty for a sketch curve
-    std::string sketch;  // the sketch of a sketch curve; empty for an edge
+    std::string name;     // the curve id of a sketch curve, the stored name of a body edge, the name of a piece of a 3D curve
+    std::string body;     // the body of an edge; empty for a sketch curve and a 3D curve
+    std::string sketch;   // the sketch of a sketch curve; empty for an edge and a 3D curve
+    std::string curve3d;  // the curve3d step of a piece of a 3D curve; empty otherwise
     // A sketch curve in the direction it runs (features::sketchCurveEdge), a body edge in the direction of its own curve (never the
     // orientation it has in one face of the body, which a change elsewhere on the body can turn round).
     std::optional<TopoDS_Edge> edge;
@@ -120,8 +122,9 @@ ResolvedCurves resolveCurves(const std::vector<protocol::GeomRef>& refs, const S
 // One curve of a chain: its edge turned so that it runs along the chain.
 struct ChainCurve {
     std::string name;
-    std::string body;    // empty for a sketch curve
-    std::string sketch;  // empty for a body edge
+    std::string body;     // empty for a sketch curve and a 3D curve
+    std::string sketch;   // empty for a body edge and a 3D curve
+    std::string curve3d;  // the curve3d step of a piece of a 3D curve; empty otherwise
     TopoDS_Edge edge;    // as resolved, reversed when the chain runs against it
     bool reversed = false;
 };
@@ -139,7 +142,9 @@ struct ResolvedChain {
 };
 
 // The curves in the order given as one connected wire. Every reference is resolved first (resolveCurve; the field of
-// reference i is site.field + "[i]"); then, all with reference_unsuitable naming the curves in refs:
+// reference i is site.field + "[i]"); a 3D curve (Curve3dGeomRef) stands for all its pieces in its own order, so it is one link of the
+// chain however many pieces it has (reference_unsuitable with reason curve3d_separate when its pieces form separate parts,
+// chain_closed_with_others when it is closed and the chain has other links). Then, all with reference_unsuitable naming the curves in refs:
 //   - a curve named twice;
 //   - a closed curve (a circle, a closed spline) together with other curves: a closed curve is a chain on its own;
 //   - a branch: three or more curve ends meet at one point (refs: the curves that meet there);

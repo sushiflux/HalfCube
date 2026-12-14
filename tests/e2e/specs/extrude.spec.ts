@@ -884,3 +884,39 @@ test("screenshots of the real app for the report (extrude, light and dark)", asy
   await shoot("koerper-fertig-dunkel");
   testInfo.annotations.push({ type: "screenshots", description: dir });
 });
+
+test("the taper has its largest value under the field: one line with the slider for one side, one line per side with two sides, none for a face", async ({ app }) => {
+  const { page } = app;
+  await openMain(app, "lang=en");
+  await makeSketchWithRectangle(page);
+  await startExtrude(page);
+  await distanceField(page).fill("10");
+  const lineOf = (id: string) => page.getByTestId(`${id}-line`);
+  const maxOf = async (id: string): Promise<number> => {
+    await expect(lineOf(id).locator("[data-limit='max']")).toBeVisible({ timeout: 45_000 });
+    const text = (await lineOf(id).locator("[data-limit='max']").textContent()) ?? "";
+    return Number(/max\.\s*([\d.,]+)/.exec(text)?.[1]?.replace(",", ".") ?? Number.NaN);
+  };
+  // One side: the slider and the line; leaning in ends where the 25 mm side runs out (atan(12.5 / 10), about 51 degrees).
+  const one = await maxOf("extrude-taper-limit");
+  expect(one).toBeGreaterThan(45);
+  expect(one).toBeLessThan(52);
+  await expect(page.getByTestId("extrude-taper-limit-slider")).toBeVisible();
+  await expect(page.getByTestId("extrude-taper2-limit-line")).toBeHidden();
+
+  // Two sides: a line for each, "Side 1:" and "Side 2:" in front, no slider (a knob on one would ask the other again at every step).
+  await page.getByTestId("extrude-two-sides").click();
+  await page.getByTestId("extrude-distance2").fill("10");
+  await expect(lineOf("extrude-taper-limit")).toContainText("Side 1:");
+  await expect(lineOf("extrude-taper2-limit")).toContainText("Side 2:");
+  await expect(page.getByTestId("extrude-taper-limit-slider")).toHaveCount(0);
+  const second = await maxOf("extrude-taper2-limit");
+  expect(second).toBeGreaterThan(45);
+  expect(second).toBeLessThan(52);
+  // A taper of side 2 above its limit names the side and keeps OK off.
+  await page.getByTestId("extrude-taper2").fill("70");
+  await expect(page.getByTestId("extrude-hint")).toContainText("Side 2: Too large: 70");
+  await expect(page.getByTestId("extrude-ok")).toBeDisabled();
+  await page.getByTestId("extrude-cancel").click();
+  expect(app.errors).toEqual([]);
+});

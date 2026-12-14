@@ -5,7 +5,7 @@
 import { mm } from "../../../document/index.ts";
 import type { Quantity } from "../../../document/types.ts";
 import type { EditOutcome, SketchView } from "../../../model/index.ts";
-import { geometryReader, planFillets } from "../../../model/fillet-math.ts";
+import { geometryReader, largestFilletRadius, planFillets, type LargestFillet } from "../../../model/fillet-math.ts";
 import { Invalid } from "../../../model/sketch-shape.ts";
 import { lengthAlong, tup } from "../arc-tool-parts.ts";
 import { CornerTool, removingPreview, type CornerOutcome, type PickedCorner } from "../corner-tool.ts";
@@ -26,6 +26,9 @@ declare module "../tool.ts" {
 /** The radius a new fillet starts with (lengths of tools start at 10 mm everywhere). */
 export const DEFAULT_RADIUS_MM = 10;
 
+/** How close the search for the largest radius gets (mm): finer than the last digit any unit of the document shows, and about 30 plans per search. */
+export const LARGEST_RADIUS_TOLERANCE_MM = 1e-4;
+
 type Field = "filletRadius";
 
 export class FilletTool extends CornerTool {
@@ -42,6 +45,17 @@ export class FilletTool extends CornerTool {
 
   protected textWrong(): boolean {
     return this.typed.hasError();
+  }
+
+  protected override readonly limitField = "filletRadius";
+
+  protected override currentValue(): number {
+    return this.radius().value;
+  }
+
+  /** The largest radius every chosen corner takes: the plans of the corners one after the other, halved between a radius that works and one that does not. */
+  protected override searchLimit(view: SketchView, corners: readonly PickedCorner[]): LargestFillet {
+    return largestFilletRadius(geometryReader(view), corners.map((c) => ({ a: c.a, b: c.b, pickA: c.pickA, pickB: c.pickB })), LARGEST_RADIUS_TOLERANCE_MM);
   }
 
   protected valueKey(): string {

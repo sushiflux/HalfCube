@@ -1,4 +1,4 @@
-// Where a panel window opens (roadmap 1.3, stage 2): on the monitor it was on when that monitor still exists, fitted into its work area;
+// Where a panel window opens: on the monitor it was on when that monitor still exists, fitted into its work area;
 // on the fallback monitor (the primary one) when the stored monitor is gone; for a window without a stored monitor (a panel just dragged
 // out of the main window) on the monitor it overlaps most. Pure functions without any Electron import, unit-tested directly
 // (tests/unit/engine/panel-window-place.test.ts).

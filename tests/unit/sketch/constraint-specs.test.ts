@@ -118,7 +118,7 @@ const made = (tool: ConstraintToolId, ...ids: string[]) => {
 
 // ------------------------------------------------------------------------------------------------ the rules per tool
 
-describe("the six new tools are modules of the group Abhängigkeiten, in the order of the plan", () => {
+describe("the six new tools are modules of the group Abhängigkeiten, in their fixed order", () => {
   it("registers tangent, midpoint, concentric, collinear, symmetric, curvature and the auto command after the eight", () => {
     const modules = drawTools.filter((m) => m.toolbar.group === "constraints");
     expect(modules.map((m) => m.id)).toEqual(["coincident", "horizontal", "vertical", "fix", "tangent", "parallel", "perpendicular", "equal", "pointOnCurve", "midpoint", "concentric", "collinear", "symmetric", "curvature", "auto"]);

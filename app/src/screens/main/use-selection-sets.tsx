@@ -1,4 +1,4 @@
-// The selection sets in the main window (roadmap 3.7, Konzept 4.5 and E152): the folder "Auswahlsätze" of the browser tree as the window runs it (what is open on a
+// The selection sets in the main window: the folder "Auswahlsätze" of the browser tree as the window runs it (what is open on a
 // set, the context menu), the actions it calls (they run the commands selectionSet.create, .rename, .replace, .delete, .select and body.setVisible, tell the status
 // bar what happened, ask before replacing and deleting in our own dialog and report a failure in our own dialog), and the view state the commands
 // view.isolate, view.endIsolation and selectionSet.select reach through the workspace. The decisions about the things themselves are in selection-set-model.ts.

@@ -1,4 +1,4 @@
-// The contrast of the arrows and rings of the move command (decision E131, open point "axis colours over a body"): the lines take the colours of the axes
+// The contrast of the arrows and rings of the move command (open point "axis colours over a body"): the lines take the colours of the axes
 // exactly as the axis navigator has them (the theme tokens axisX / axisY / axisZ), and a narrow rim in the colour of the view runs on both sides of every
 // arrow and ring. The meaning-bearing line is then next to the rim, not next to the body: the axis colour must reach 3:1 (4.5:1 in the high-contrast theme)
 // against the rim, in all seven themes, light and dark. Without the rim some pairs against the body stay far below that (measured here and kept as the reason

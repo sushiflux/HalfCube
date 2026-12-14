@@ -55,8 +55,8 @@ const curve = (id: string): GeomRef => ({ kind: "sketchCurve", sketch: "f1", cur
 
 const BLOCK6: readonly DatumMethod[] = [...BLOCK6_PLANE_METHODS, ...BLOCK6_AXIS_METHODS, ...BLOCK6_POINT_METHODS];
 
-describe("the ways of Block 6 as data", () => {
-  it("name every new method once, apart from the ways of package 4n, and know which step each makes", () => {
+describe("the extended ways as data", () => {
+  it("name every extended method once, apart from the older ways, and know which step each makes", () => {
     expect([...BLOCK6_PLANE_METHODS]).toEqual(["tangent", "tangentAngle", "normalToCurve", "twoLines", "planeAlongPath"]);
     expect([...BLOCK6_AXIS_METHODS]).toEqual(["normalToFace", "twoPlanes"]);
     expect([...BLOCK6_POINT_METHODS]).toEqual(["at", "twoCurves", "threePlanes", "curvePlane", "pointAlongPath"]);
@@ -83,7 +83,7 @@ describe("the ways of Block 6 as data", () => {
     }
   });
 
-  it("need what the plan says: the slots of each way, in the order of the dialog", () => {
+  it("need the slots of each way, in the order of the dialog", () => {
     const keys = (m: DatumMethod) => slotsOf(m).map((s) => s.key);
     expect(keys("tangent")).toEqual(["face", "point"]);
     expect(keys("tangentAngle")).toEqual(["face", "plane"]);
@@ -130,7 +130,7 @@ describe("the ways of Block 6 as data", () => {
 });
 
 describe("a definition and the dialog's form, both ways", () => {
-  it("round-trips every plane of Block 6", () => {
+  it("round-trips every plane of the extended ways", () => {
     const roundPlane = (method: (typeof BLOCK6_PLANE_METHODS)[number], refs: Parameters<typeof planeDefinition>[1], value: Parameters<typeof planeDefinition>[2], extras = START_EXTRAS) => {
       const definition = planeDefinition(method, refs, value, extras)!;
       expect(definition).not.toBeNull();
@@ -152,7 +152,7 @@ describe("a definition and the dialog's form, both ways", () => {
     });
   });
 
-  it("round-trips the axes and the points of Block 6, a crossing written only when it is not the first", () => {
+  it("round-trips the axes and the points of the extended ways, a crossing written only when it is not the first", () => {
     const normal = axisDefinition("normalToFace", { face: top, point: corner })!;
     expect(normal).toEqual({ kind: "normalToFace", face: { body: "b1", face: "f2:end" }, point: corner });
     expect(formOfAxis(normal)).toEqual({ method: "normalToFace", refs: { face: top, point: corner }, value: null });
@@ -241,7 +241,7 @@ describe("where a pick goes", () => {
     expect(slotForPick("pointAlongPath", {}, { asCurve: edge })).toBeNull();
   });
 
-  it("keeps the ways of package 4n as they were: a circle's centre is no point of a plane through points", () => {
+  it("keeps the older ways as they were: a circle's centre is no point of a plane through points", () => {
     expect(slotForPick("threePoints", {}, { asPoint: edge })).toBeNull();
     expect(slotForPick("twoPoints", {}, { asPoint: side })).toBeNull();
     expect(slotForPick("vertex", {}, { asPoint: edge })).toBeNull();
@@ -250,7 +250,7 @@ describe("where a pick goes", () => {
   });
 });
 
-describe("what a pick of the view is for a way of Block 6", () => {
+describe("what a pick of the view is for an extended way", () => {
   const body = (): BodyView => ({
     id: "b1",
     featureId: "f2",
@@ -346,7 +346,7 @@ describe("the switch that keeps a way out of the toolbar", () => {
     vi.resetModules();
   });
 
-  it("offers every way of Block 6 and of package 4n, each with a tool of its own in the toolbar (the lists as shipped)", async () => {
+  it("offers every extended and every older way, each with a tool of its own in the toolbar (the lists as shipped)", async () => {
     expect(BLOCK6.filter(isMethodReady)).toEqual([...BLOCK6]);
     for (const m of ["offset", "angle", "midplane", "threePoints", "faceAxis", "edge", "twoPoints", "vertex"] as const) expect(isMethodReady(m)).toBe(true);
     const { default: tools } = await import("../../../app/src/screens/main/toolbar/construction.ts");
@@ -376,7 +376,7 @@ describe("the switch that keeps a way out of the toolbar", () => {
     );
   });
 
-  it("with every list empty, offers none of the ways of Block 6 and only the ways of package 4n", async () => {
+  it("with every list empty, offers none of the extended ways and only the older ways", async () => {
     vi.resetModules();
     vi.doMock("../../../app/src/steps/construction-common/ready-planes.ts", () => ({ READY_PLANE_METHODS: [] }));
     vi.doMock("../../../app/src/steps/construction-common/ready-axes.ts", () => ({ READY_AXIS_METHODS: [] }));
@@ -659,7 +659,7 @@ describe("a point at a crossing in its command and dialog", () => {
   });
 });
 
-describe("planes and axes of Block 6 in their command", () => {
+describe("planes and axes of the extended ways in their command", () => {
   it("makes a tangent plane at an angle with the angle starting at 90°", async () => {
     const { command, store } = setup("constructionPlane");
     command.begin("tangentAngle");

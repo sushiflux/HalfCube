@@ -1,4 +1,4 @@
-// The ring menu's rules (roadmap 1.3, E138): the arbitration of the right button (short click, quick stroke, open ring), the geometry of the ring, where it is
+// The ring menu's rules: the arbitration of the right button (short click, quick stroke, open ring), the geometry of the ring, where it is
 // placed and the order the keys walk. All pure (ring-model.ts); the real window is in tests/e2e/specs/ring-menu.spec.ts.
 import { describe, expect, it } from "vitest";
 import {
@@ -53,7 +53,7 @@ const content = (over: Partial<RingContent> = {}): RingContent => ({
 });
 
 describe("the constants", () => {
-  it("are the mockup's starting values", () => {
+  it("are the starting values", () => {
     expect(RING_HOLD_MS).toBe(300);
     expect(RING_SLOP_PX).toBe(24);
     expect(RING_OUTER_PX).toBeGreaterThan(RING_INNER_PX);
@@ -90,7 +90,7 @@ describe("the arbitration of the right button", () => {
     }
   });
 
-  it("an 18 px drag is below the 24 px minimum: released it picks no field and is a short click (E145)", () => {
+  it("an 18 px drag is below the 24 px minimum: released it picks no field and is a short click", () => {
     for (const to of [at(400, 282), at(418, 300), at(387, 287)] as const) {
       const { effects, state } = run([down(), { type: "move", at: to }, { type: "up", at: to, target: NONE }]);
       expect(effects.map((e) => e.kind)).not.toContain("stroke");

@@ -1,4 +1,4 @@
-// The ring menu as it is drawn (roadmap 1.3, E138, mockup variant 2 "Sechs Symbole, Liste unten"): a ring of icon fields with a repeat button in its centre,
+// The ring menu as it is drawn: a ring of icon fields with a repeat button in its centre,
 // the name of the field under the pointer on a tag under the ring, and the list of the context below that. It is drawn into the page's body at window
 // coordinates and takes no layout space. Everything about when it opens, what the pointer and the keys do is in use-ring-menu.tsx; this file only
 // draws what it is given and reports where the pointer is and what was clicked.

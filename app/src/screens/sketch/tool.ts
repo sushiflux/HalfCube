@@ -6,6 +6,7 @@ import type { UndoGroup } from "../../document/store.ts";
 import type { DimensionKind, DocumentSettings, Quantity, Vec2 } from "../../document/types.ts";
 import type { CurveCuts, CurveOp, CurveOpCuts, CurveOpOffsetApprox, OffsetSpline } from "../../engine/generated/protocol.ts";
 import type { CurveOpsOutcome, EditOutcome, ModifyId, ModifyInputs, PointInput, SketchEditor, SketchView } from "../../model/index.ts";
+import type { LargestFillet } from "../../model/fillet-math.ts";
 import type { ModifyNote } from "../../model/sketch-modify.ts";
 import type { Invalid, InvalidCode } from "../../model/sketch-shape.ts";
 import type { GlyphName } from "../../ui/glyph-data.ts";
@@ -256,6 +257,19 @@ export interface ToolOption {
   set(on: boolean): void;
 }
 
+/** The largest value of a tool's number for what is chosen (Tool.limit). */
+export interface ToolLimit {
+  /** The typed field the slider and "max." write into. */
+  readonly field: string;
+  readonly largest: LargestFillet;
+  /** The value the field has now (mm), typed or its start value. */
+  readonly value: number;
+  /** How many corners are chosen: the limiting one is named only when there are several. */
+  readonly corners: number;
+  /** The place that sets the limit is lit up in the view now (the pointer is on its name). */
+  readonly hot: boolean;
+}
+
 export interface Tool {
   readonly id: ToolId;
   /** Typed values (length, angle ...) or null for tools that have none. */
@@ -298,6 +312,13 @@ export interface Tool {
   fieldNote?(id: string): FieldNote | null;
   /** The switches of the tool: shown as checkboxes in the options card under the hint line while the tool is active. Absent: none. */
   options?(): readonly ToolOption[];
+  /**
+   * How far the tool's number can go for what is chosen (the fillet's radius): shown as a slider and "max. 17,07 mm" in a card under the hint
+   * line. Null while nothing is chosen. Absent: the tool has none.
+   */
+  limit?(): ToolLimit | null;
+  /** The pointer is on the words that name the limiting place ("Ecke 2 begrenzt"): the tool lights that place up while it is (see `highlight`). */
+  hoverLimit?(on: boolean): void;
   /** Typed values changed: the rubber band follows. */
   typedChanged(): void;
   hover(pointer: Pointer): void;

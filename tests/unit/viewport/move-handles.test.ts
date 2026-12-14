@@ -1,5 +1,5 @@
 // The arrows and rings of the move command (viewport/move-handles.ts): where they are drawn, what the pointer is on, which motion a drag means, and the
-// states of the mockup (rest, over an arrow, over the pivot, over a ring, dragging an arrow, dragging a ring) as the session goes through them.
+// states of the handles (rest, over an arrow, over the pivot, over a ring, dragging an arrow, dragging a ring) as the session goes through them.
 import { describe, expect, it } from "vitest";
 import { axisDirections } from "../../../app/src/viewport/axis-style.ts";
 import { cameraBasis, DEFAULT_FOV_Y, worldToScreen, type Lens, type ViewState } from "../../../app/src/viewport/camera.ts";

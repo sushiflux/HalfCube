@@ -1,8 +1,8 @@
-// The solver catalogue against the engine (roadmap 2.5): all 86 cases through sketch.solve, judged by the independent checker.
+// The solver catalogue against the engine: all 86 cases through sketch.solve, judged by the independent checker.
 //
-// The phase-0 solver test ran 100 entries (86 cases; seven cases ran once per algorithm: DogLeg, Levenberg-Marquardt and BFGS) against
+// The earlier solver test (spikes/solvertest) ran 100 entries (86 cases; seven cases ran once per algorithm: DogLeg, Levenberg-Marquardt and BFGS) against
 // raw planegcs and passed 98 of them (N11 failed there, B06 was skipped). The engine always solves with DogLeg, so it runs 86 entries
-// here: the 14 variants with Levenberg-Marquardt and BFGS do not apply. Every difference from the phase-0 result is in kDeviations
+// here: the 14 variants with Levenberg-Marquardt and BFGS do not apply. Every difference from the earlier result is in kDeviations
 // with its reason; the test fails when a case ends differently from what is written there, in either direction.
 #include "solver_catalogue.hpp"
 
@@ -25,7 +25,7 @@ namespace hc::regression {
 namespace {
 
 enum class Outcome {
-    // The case passes as the catalogue expects it; the reason says what is different from the phase-0 solver on the way.
+    // The case passes as the catalogue expects it; the reason says what is different from the earlier solver test on the way.
     PassDiffers,
     // The case passes, and at least one of its steps is a sketch the engine refused as redundant (status redundant, geometry as sent):
     // the catalogue expected "Converged" there (a solution although the Jacobian is rank-deficient), the engine does not solve a
@@ -49,9 +49,9 @@ struct Deviation {
 
 const std::vector<Deviation> kDeviations = {
     {"N08-nondriving-diameter-circle", Outcome::PassDiffers,
-     "a reference diameter is reported as a diameter by the engine itself; the phase-0 driver had to double the value planegcs measured (a diameter is 'radius = 0.5 x value' there)"},
+     "a reference diameter is reported as a diameter by the engine itself; the earlier driver had to double the value planegcs measured (a diameter is 'radius = 0.5 x value' there)"},
     {"N11-nondriving-on-free-line", Outcome::PassDiffers,
-     "reference dimensions are measured after solving and never given to planegcs (decision E43), so a reference length on a free line moves nothing; raw planegcs moved the points by 0.75 mm (the only failure of the phase-0 solver test)"},
+     "reference dimensions are measured after solving and never given to planegcs, so a reference length on a free line moves nothing; raw planegcs moved the points by 0.75 mm (the only failure of the earlier solver test)"},
     {"T02-rectangle-to-zero-dof", Outcome::PassRefused,
      "step 6 repeats a length the rectangle already has: the engine refuses it (status redundant, redundant constraint named, geometry unchanged); raw planegcs reported Converged"},
     {"C05-duplicate-dimension", Outcome::PassRefused,
@@ -68,7 +68,7 @@ const std::vector<Deviation> kDeviations = {
     {"B04-quadratic-spline-tangent-at-interior-knot", Outcome::NotRun,
      "tangent_at_knot (a line touching a spline at an inner knot): the protocol's tangent joins curves at their end points only"},
     {"B05-cubic-spline-tangent-at-c1-knot", Outcome::NotRun, "tangent_at_knot, as B04"},
-    {"B06-knot-multiplicity-equals-degree", Outcome::NotRun, "tangent_at_knot at a kink (knot multiplicity = degree), as B04; the phase-0 solver test refused it too"},
+    {"B06-knot-multiplicity-equals-degree", Outcome::NotRun, "tangent_at_knot at a kink (knot multiplicity = degree), as B04; the earlier solver test refused it too"},
 };
 
 const Deviation* deviationOf(const std::string& id) {
@@ -83,7 +83,7 @@ std::string joinProblems(const std::vector<std::string>& p) {
     return s;
 }
 
-// The result of a case in the result-file format of the phase-0 checker (spikes/solvertest/check/check.mjs), for comparing this suite's
+// The result of a case in the result-file format of the earlier checker (spikes/solvertest/check/check.mjs), for comparing this suite's
 // checker with that one (HC_SOLVER_RESULT_FILE). Verdicts of the two differ exactly where kDeviations says the engine answers differently.
 Json geometryJson(const Geometry& g) {
     Json j = Json::object();

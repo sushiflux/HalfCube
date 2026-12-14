@@ -17,7 +17,7 @@ export const PIPE_SECTIONS: readonly PipeSection[] = ["circular", "square", "tri
 /** The fields that hold a number or a formula. */
 export type PipeFieldId = "sectionSize" | "wall";
 
-/** The start values of a new pipe: lengths start at 10 mm (E106) except the wall, which must stay under half of that (1 mm). */
+/** The start values of a new pipe: lengths start at 10 mm except the wall, which must stay under half of that (1 mm). */
 export const PIPE_START = { sizeMm: 10, wallMm: 1 } as const;
 
 export interface PipeForm {

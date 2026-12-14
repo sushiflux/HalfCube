@@ -1,4 +1,4 @@
-// Roadmap 1.4: meshes come as float32 relative to a float64 origin per body (localOriginFreeMm). The app turns them back into model
+// Meshes come as float32 relative to a float64 origin per body (localOriginFreeMm). The app turns them back into model
 // coordinates (64-bit far from the origin, the float32 buffer itself near it), and everything derived keeps that precision:
 // picking, silhouette candidates, edge segments and the rebased GPU buffers.
 import { describe, expect, it } from "vitest";

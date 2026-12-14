@@ -1,4 +1,4 @@
-// The command search's rules (E139, mockup 43): how a typed text is matched and marked, the order of the list, the key S and where the list opens. Pure
+// The command search's rules: how a typed text is matched and marked, the order of the list, the key S and where the list opens. Pure
 // (search-model.ts); the window and the keys it listens to are in tests/e2e/specs/command-search.spec.ts.
 import { describe, expect, it } from "vitest";
 import {

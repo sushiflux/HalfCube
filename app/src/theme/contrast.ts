@@ -175,7 +175,7 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "u21", label: "Rim of the green paint dab on the toolbar, its hover and selected surfaces and the background", kind: "ui", fg: symbolColour("palGreenRim"), bgs: ["surface", "surface2", "bg", "primarySoft"] },
   { id: "u22", label: "Rim of the blue paint dab on the toolbar, its hover and selected surfaces and the background", kind: "ui", fg: symbolColour("palBlueRim"), bgs: ["surface", "surface2", "bg", "primarySoft"] },
   { id: "u7", label: "Failed-step icon on the tree band and surface", kind: "ui", fg: "error", bgs: ["surface", "primarySoft", "surface2"] },
-  // The drop preview while a panel is dragged (Konzept E66): the ghost rectangle's frame and the edge line on their primary tint over a panel and over
+  // The drop preview while a panel is dragged: the ghost rectangle's frame and the edge line on their primary tint over a panel and over
   // the view; the lit compass symbol (primary on the selected surface) is u2, the pale ones (the strong line on the surface) u1, the size label t2 and u5.
   { id: "u23", label: "Dock preview: primary frame of the ghost rectangle on its tint over a panel and over the view", kind: "ui", fg: "primary", bgs: ["dockTint", "dockTintView", "viewport2"] },
   { id: "l1", label: "Sketch line, under-constrained", kind: "line", fg: "sketchUnder", bgs: view },
@@ -186,7 +186,7 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "l5", label: "Centre line", kind: "line", fg: "centre", bgs: view },
   { id: "l6", label: "Dimension line", kind: "line", fg: "dimLine", bgs: view },
   { id: "l7", label: "Constraint symbols", kind: "line", fg: "constraint", bgs: view },
-  // The accent of the constraint symbols (the identifying part of each symbol, E116): in the toolbar (its surface, the hover surface of a button and the selected one) and in the view at the geometry.
+  // The accent of the constraint symbols (the identifying part of each symbol): in the toolbar (its surface, the hover surface of a button and the selected one) and in the view at the geometry.
   { id: "l27", label: "Constraint symbol accent in the view, on the toolbar and its buttons", kind: "line", fg: "constraintAccent", bgs: [...view, "surface", "surface2", "primarySoft"] },
   { id: "l8", label: "Projected geometry", kind: "line", fg: "projected", bgs: view },
   { id: "l9", label: "Body edges", kind: "line", fg: "bodyEdge", bgs: [...view, ...bodyFaces] },
@@ -201,8 +201,10 @@ export const contrastPairs: readonly ContrastPair[] = [
   { id: "l15", label: "Axis Y", kind: "line", fg: "axisY", bgs: view },
   { id: "l16", label: "Axis Z", kind: "line", fg: "axisZ", bgs: view },
   { id: "l17", label: "Origin plane outline", kind: "line", fg: "plane", bgs: view },
-  // Construction planes, axes and points in their own colour (E123), drawn over the view; hover and selection take their own colours (l18, l19).
+  // Construction planes, axes and points in their own colour, drawn over the view; hover and selection take their own colours (l18, l19).
   { id: "l28", label: "Construction geometry (own colour)", kind: "line", fg: "datum", bgs: view },
+  // The 3D curves lie in space over the view, on a halo of the view colour.
+  { id: "l31", label: "3D curve", kind: "line", fg: "curve3d", bgs: view },
   { id: "l18", label: "Selection highlight", kind: "line", fg: "selection", bgs: [...view, "faceLeft"] },
   { id: "l19", label: "Hover highlight", kind: "line", fg: "hover", bgs: [...view, "faceTop"] },
   { id: "l20", label: "Error", kind: "line", fg: "error", bgs: [...view, "faceTop", "faceLeft"] },

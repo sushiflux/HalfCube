@@ -6,6 +6,7 @@
 // the extension is the table's, appended when the user typed another one. Nothing is written without the user's choice in
 // the dialog, and only into a file that ends in the format's extension.
 import { ipcMain, type IpcMainInvokeEvent } from "electron";
+import { isUtf8 } from "node:buffer";
 import { basename, dirname, extname, isAbsolute, join } from "node:path";
 import {
   EXPORT_FORMATS,
@@ -52,17 +53,56 @@ export function parseSuggestedName(value: unknown): string {
   return name;
 }
 
-/** The bytes must be what the format says they are, so a page cannot put anything else behind the extension. */
+/**
+ * True when the bytes are UTF-8 text without NUL characters. Both are checked on the bytes (the validator and the search are native), so no
+ * string of the size of the file, up to 256 MiB, is made just to look at it.
+ */
+function isText(bytes: Uint8Array): boolean {
+  return isUtf8(bytes) && bytes.indexOf(0) === -1;
+}
+
+/** The first or last bytes of a file as text, one character per byte: all that the frame of a text format needs, and cheap whatever the file's size. */
+const HEAD_BYTES = 256;
+const TAIL_BYTES = 64;
+const latin1 = (bytes: Uint8Array): string => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("latin1");
+
+const startsWith = (bytes: Uint8Array, ascii: string): boolean => bytes.byteLength >= ascii.length && Array.from(ascii).every((ch, i) => bytes[i] === ch.charCodeAt(0));
+
+/**
+ * The bytes must be what the format says they are, so a page cannot put anything else behind the extension. A check of the frame of the format, not a
+ * full reader: the engine wrote the file, the main process only makes sure a text format is text and a binary one has its signature and size.
+ */
 function checkContent(format: ExportFormatId, bytes: Uint8Array): void {
   switch (format) {
-    case "bom-csv": {
-      try {
-        const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-        if (text.includes("\u0000")) throw new Error("NUL");
-      } catch {
-        throw new TypeError("bytes: a CSV file is UTF-8 text without NUL characters.");
-      }
+    case "bom-csv":
+      if (!isText(bytes)) throw new TypeError("bytes: a CSV file is UTF-8 text without NUL characters.");
+      return;
+    case "obj":
+      if (!isText(bytes)) throw new TypeError("bytes: an OBJ file is UTF-8 text without NUL characters.");
+      return;
+    case "dxf": {
+      // The frame is the start and the end: the first group of the file opens a section, the last one is the end of the file.
+      const head = latin1(bytes.subarray(0, HEAD_BYTES));
+      const tail = latin1(bytes.subarray(Math.max(0, bytes.byteLength - TAIL_BYTES)));
+      if (!isText(bytes) || !/^\s*0\r?\nSECTION\r?\n/.test(head) || !/\r?\nEOF\r?\n?$/.test(tail)) throw new TypeError("bytes: a DXF file is text from \"0 SECTION\" to \"0 EOF\".");
+      return;
     }
+    case "step":
+      if (!startsWith(bytes, "ISO-10303-21;") || !isText(bytes)) throw new TypeError("bytes: a STEP file is text that starts with \"ISO-10303-21;\".");
+      return;
+    case "iges":
+      // The start line of IGES: 80 columns, the section letter S in column 73.
+      if (bytes.byteLength < 80 || bytes[72] !== "S".charCodeAt(0) || !isText(bytes)) throw new TypeError("bytes: an IGES file is text whose first line is a start line (S in column 73).");
+      return;
+    case "stl": {
+      // Binary STL: an 80-byte header that does not start with "solid" (that is the text form), the triangle count, 50 bytes per triangle.
+      const count = bytes.byteLength >= 84 ? new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(80, true) : -1;
+      if (count < 0 || startsWith(bytes, "solid") || bytes.byteLength !== 84 + 50 * count) throw new TypeError("bytes: a binary STL file has an 80-byte header, the triangle count and 50 bytes per triangle.");
+      return;
+    }
+    case "3mf":
+      if (!startsWith(bytes, "PK\u0003\u0004")) throw new TypeError("bytes: a 3MF file is a ZIP package.");
+      return;
   }
 }
 
@@ -72,7 +112,9 @@ export function parseExportRequest(raw: unknown, maxBytes: number): ExportReques
   if (!isExportFormat(raw.format)) throw new TypeError("export.format: not a known format.");
   if (!(raw.bytes instanceof Uint8Array)) throw new TypeError("export.bytes: a Uint8Array is expected.");
   if (raw.bytes.byteLength === 0) throw new TypeError("export.bytes: the file is empty.");
-  if (raw.bytes.byteLength > maxBytes) throw new TypeError(`export.bytes: more than ${maxBytes} bytes.`);
+  // The smaller of the limit of the call and the one of the format (a table is never as large as a mesh).
+  const limit = Math.min(maxBytes, EXPORT_FORMATS[raw.format].maxBytes);
+  if (raw.bytes.byteLength > limit) throw new TypeError(`export.bytes: more than ${limit} bytes.`);
   checkContent(raw.format, raw.bytes);
   const request: ExportRequest = { format: raw.format, bytes: raw.bytes };
   if (raw.suggestedName !== undefined) request.suggestedName = parseSuggestedName(raw.suggestedName);

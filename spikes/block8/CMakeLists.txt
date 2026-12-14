@@ -1,6 +1,6 @@
-# Block 8 kernel spike (mass properties for physical materials): volume, centre of mass and the inertia tensor from BRepGProp,
+# Mass kernel spike (mass properties for physical materials): volume, centre of mass and the inertia tensor from BRepGProp,
 # checked against closed formulas, with the fixed Gauss rule and the adaptive rule the engine uses for free-form bodies, plus the
-# combination of several bodies of different density. Measurements taken before building Block 8.
+# combination of several bodies of different density. Measurements taken before building the material and mass tools.
 #
 # Nothing here is part of the product. OCCT comes from the engine's install tree (read only). The build tree belongs in ./_build
 # (ignored).

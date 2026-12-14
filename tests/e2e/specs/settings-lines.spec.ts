@@ -1,4 +1,4 @@
-// The settings page "Darstellung → Linien" (Konzept 2.6.1, E140): a line colour set on the page changes the line in the 3D view at once, a colour with too
+// The settings page "Darstellung → Linien": a line colour set on the page changes the line in the 3D view at once, a colour with too
 // little contrast is warned about and can be taken back to the default, one line type and all of them can be reset (all only after a confirmation),
 // light and dark are edited separately, the sketch lines keep their solid dash style with the reason, and the values survive a restart of the program.
 import { mkdtempSync, rmSync } from "node:fs";

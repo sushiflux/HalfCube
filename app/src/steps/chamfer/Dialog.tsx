@@ -11,7 +11,7 @@ import { useI18n } from "../../i18n/runtime.ts";
 import { unitName } from "../../screens/main/unit-labels.ts";
 import { FeatureDialog, FeatureDialogPanel, geomPickField, type DialogMessage, type FieldSpec, type SetRowSpec, type SetSpec } from "../../ui/feature-dialog/index.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
-import { limitProblem, limitReserve, limitRow, type FieldLimit } from "../common/max-value-texts.ts";
+import { limitProblem, limitReserve, limitRow, namedProblem, type FieldLimit } from "../common/max-value-texts.ts";
 import { failedProblem, namesEndedBody, referenceProblemOf } from "../common/reference-problem.ts";
 import type { ChamferCommand, ChamferState, SetState } from "./command.ts";
 import type { SetForm } from "./form.ts";
@@ -22,9 +22,14 @@ export interface ChamferPanelProps {
   command: ChamferCommand;
   state: ChamferState;
   doc: HalfCubeDocument;
-  /** Per set: the largest first distance the geometry allows (roadmap 3.4) and what the field reads to; absent: no limit rows. */
-  limits?: readonly FieldLimit[];
+  /** Per set: the largest value of each number the geometry allows and what its field reads to; absent: no limit rows. */
+  limits?: readonly ChamferSetLimits[];
 }
+
+/** The limits of one set by number: the first distance always, the second distance of two distances, the angle of a distance and an angle. */
+export type ChamferSetLimits = Partial<Record<"distance" | "distance2" | "angle", FieldLimit>>;
+
+const LIMITED = ["distance", "distance2", "angle"] as const;
 
 const KIND_KEY: Readonly<Record<ChamferKind, "kindEqual" | "kindTwo" | "kindAngle">> = { equal: "kindEqual", twoDistances: "kindTwo", distanceAngle: "kindAngle" };
 const KIND_TIP_KEY: Readonly<Record<ChamferKind, "kindEqualTip" | "kindTwoTip" | "kindAngleTip">> = { equal: "kindEqualTip", twoDistances: "kindTwoTip", distanceAngle: "kindAngleTip" };
@@ -41,10 +46,17 @@ export function ChamferPanel({ command, state, doc, limits }: ChamferPanelProps)
   const comma = language === "de";
   const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
   // The first set whose distance is too large for its edges: said while typing, OK waits. The kernel's failure of that preview stays under the dialog (no preview).
+  const angleFormat = { kind: "angle" as const, settings: doc.settings, decimalComma: comma };
   const tooLarge = (() => {
-    for (const [i, limit] of (limits ?? []).entries()) {
-      const text = limitProblem(t, limit.value, limit.answers, format);
-      if (text !== null) return state.sets.length > 1 ? t("featureDialog.limit.inSet", { n: i + 1, text }) : text;
+    for (const [i, own] of (limits ?? []).entries()) {
+      for (const field of LIMITED) {
+        const limit = own[field];
+        const said = limit ? limitProblem(t, limit.value, limit.answers, field === "angle" ? angleFormat : format) : null;
+        if (said === null) continue;
+        // Which number it is: said when the set has two (a second distance, an angle).
+        const text = field === "distance" && state.sets[i]?.kind === "equal" ? said : namedProblem(fieldName(t, field, state.sets[i]?.kind === "twoDistances"), said);
+        return state.sets.length > 1 ? t("featureDialog.limit.inSet", { n: i + 1, text }) : text;
+      }
     }
     return null;
   })();
@@ -109,6 +121,27 @@ export function ChamferPanel({ command, state, doc, limits }: ChamferPanelProps)
     };
   };
 
+  /** The slider and the line of one number of a set: the slider only under the first distance (the others depend on it, a slider on each would make each search the other again at every step of the knob), the line under each number the set has. */
+  function limitRows(set: SetState, i: number, field: "distance" | "distance2" | "angle", slider: boolean): SetRowSpec[] {
+    const limit = limits?.[i]?.[field];
+    if (!limit) return [];
+    // The limits of a set hold only the numbers its kind has, so the rows come and go with the kind like the number rows themselves.
+    return [
+      limitRow(t, {
+        id: `${field}-limit-${set.key}`,
+        testId: field === "distance" ? `chamfer-limit-${set.key}` : `chamfer-limit-${field}-${set.key}`,
+        name: fieldName(t, field, set.kind === "twoDistances"),
+        answers: limit.answers,
+        format: field === "angle" ? angleFormat : format,
+        value: limit.value,
+        setText: (text: string) => command.setText(i, field, text),
+        slider,
+        hot: limit.hot,
+        onHover: limit.onHover,
+      }),
+    ];
+  }
+
   const sets: SetSpec[] = state.sets.map((set, i) => ({
     id: String(set.key),
     title: t("steps.chamfer.setTitle", { n: i + 1 }),
@@ -139,24 +172,11 @@ export function ChamferPanel({ command, state, doc, limits }: ChamferPanelProps)
         vertical: true,
       },
       numberRow(set, i, "distance"),
-      ...(limits?.[i]
-        ? [
-            limitRow(t, {
-              id: `distance-limit-${set.key}`,
-              testId: `chamfer-limit-${set.key}`,
-              name: fieldName(t, "distance", set.kind === "twoDistances"),
-              answers: limits[i].answers,
-              format,
-              value: limits[i].value,
-              setText: (text: string) => command.setText(i, "distance", text),
-              slider: true,
-              hot: limits[i].hot,
-              onHover: limits[i].onHover,
-            }),
-          ]
-        : []),
+      ...limitRows(set, i, "distance", true),
       numberRow(set, i, "distance2"),
+      ...limitRows(set, i, "distance2", false),
       numberRow(set, i, "angle"),
+      ...limitRows(set, i, "angle", false),
       {
         type: "check",
         id: `flip-${set.key}`,
@@ -186,7 +206,7 @@ export function ChamferPanel({ command, state, doc, limits }: ChamferPanelProps)
         closeLabel={t("steps.chamfer.close")}
         fields={fields}
         message={message}
-        messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["length"], false, true)]}
+        messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["length", "angle"], false, true, [fieldName(t, "distance", true), fieldName(t, "distance2", true), fieldName(t, "angle", true)])]}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

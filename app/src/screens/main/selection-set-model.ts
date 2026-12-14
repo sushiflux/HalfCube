@@ -1,4 +1,4 @@
-// What the selection sets of the browser tree work on and say (roadmap 3.7, Konzept 4.5 and E152): the things of a selection in the 3D view turned into what a set
+// What the selection sets of the browser tree work on and say: the things of a selection in the 3D view turned into what a set
 // stores (references: ids and persistent names), a stored set turned back into what the view selects, and which of its things are gone. Pure and testable; the
 // node itself is SelectionSetsNode.tsx and the window's part is use-selection-sets.tsx.
 import { selectionSetsOf } from "../../document/selection-sets.ts";

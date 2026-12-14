@@ -1,4 +1,4 @@
-// Display styles, silhouettes of curved faces and the zoom-dependent tessellation of arcs (roadmap 1.2, display package).
+// Display styles, silhouettes of curved faces and the zoom-dependent tessellation of arcs (display package).
 import { describe, expect, it } from "vitest";
 import { cameraBasis, DEFAULT_FOV_Y, pixelsPerWorldAt, withProjection, worldToScreen, type Lens, type ViewState } from "../../../app/src/viewport/camera.ts";
 import { DEFAULT_DISPLAY_STYLE, displayLook } from "../../../app/src/viewport/display-style.ts";

@@ -1,4 +1,4 @@
-// Spike 4e: rib (Rippe) and web (Steg) from an open sketch curve in a plane through an L bracket.
+// Rib spike: rib (Rippe) and web (Steg) from an open sketch curve in a plane through an L bracket.
 //   LF  BRepFeat_MakeLinearForm (TKFeat): wire, plane, thickness to both sides, fuse
 //   OW  our own way with plain booleans: the curve thickened in its plane into a closed band (offset both sides, ends
 //       extended along the end tangents by a long way), prism of the band by the thickness, then the band is split by the
@@ -160,7 +160,7 @@ void ownWayCurve(const char* what, const TopoDS_Shape& body, const TopoDS_Edge& 
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike 4e: rib (LF BRepFeat_MakeLinearForm, OW own booleans)\n");
+    std::printf("Rib spike: rib (LF BRepFeat_MakeLinearForm, OW own booleans)\n");
     const TopoDS_Shape body = bracket();
     std::printf("  bracket %s\n", facts(body).c_str());
     const double t = 3;

@@ -1,4 +1,4 @@
-// What a selection set stores for the selection of the 3D view, what selecting it brings back, and what it says about things that are gone (E152).
+// What a selection set stores for the selection of the 3D view, what selecting it brings back, and what it says about things that are gone.
 import { describe, expect, it } from "vitest";
 import { createEmptyDocument } from "../../../app/src/document/create.ts";
 import type { HalfCubeDocument, SelectionSet, SketchFeature } from "../../../app/src/document/types.ts";

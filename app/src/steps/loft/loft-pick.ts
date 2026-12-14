@@ -87,6 +87,8 @@ export function loftClick(ref: EntityRef, profile: ProfileRef | null, world: Lof
     if (guide === "none") return { kind: "refused", why: ref.kind === "edge" || "geom" in chainElementOf(ref, world) ? "noGuide" : "notUsable" };
     return { kind: "guide", ref };
   }
+  // A 3D curve is a guide (a rail or the centre line) taken whole, never a point.
+  if (ref.kind === "construction" && world.curves?.(ref.stepId)) return guide === "none" ? { kind: "refused", why: "noGuide" } : { kind: "guide", ref };
   if (ref.kind === "vertex" || ref.kind === "construction") {
     const r = pickGeomRef(ref, "point", { bodies: world.bodies, stepType: world.stepType });
     return r.ok ? { kind: "point", point: r.geom } : { kind: "refused", why: "notUsable" };

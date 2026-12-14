@@ -362,7 +362,7 @@ export function recoveryContainers(userData: string): string[] {
   return readdirSync(dir).filter((n) => n.endsWith(".hcube"));
 }
 
-/** Chooses the document unit in the browser tree ("Document settings > Units"; E86), opening the node first when it is closed. */
+/** Chooses the document unit in the browser tree ("Document settings > Units"), opening the node first when it is closed. */
 export async function chooseUnit(page: Page, unit: "mm" | "cm" | "m" | "in" | "ft"): Promise<void> {
   const select = page.getByTestId("units-select");
   if ((await select.count()) === 0) await page.getByTestId("tree-row-settings").click();

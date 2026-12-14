@@ -1,4 +1,4 @@
-// A panel in its own window (roadmap 1.3, stage 2; desktop program only). The page opens an empty window of the program
+// A panel in its own window (desktop program only). The page opens an empty window of the program
 // (window.open("about:blank", "halfcube-panel-<id>-<page>"), allowed and placed by the main process, desktop/src/panel-windows.ts) and draws the
 // panel into it with a React portal: one renderer process, one React tree, so the panel keeps its state, its store subscriptions, the
 // language and every change without any message between windows. What the window needs from the page is copied over and kept in step:

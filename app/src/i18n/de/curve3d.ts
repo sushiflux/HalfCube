@@ -1,0 +1,71 @@
+// German texts of the step kind "curve3d" (steps.curve3d.*): its tool, its dialog, its hints and refusals. English has to match this shape exactly
+// (en/curve3d.ts is typed against it).
+
+const curve3d = {
+  title: "3D-Kurve",
+  toolTip: "Eine Kurve im Raum: wo sich zwei Flächen schneiden, eine Skizzenkurve auf einer Fläche, eine Kette von Kanten oder durch Punkte",
+  close: "Fenster „3D-Kurve“ schließen",
+  nameIntersection: "Schnittkurve{n}",
+  nameProjection: "Projektion{n}",
+  nameEdges: "Kantenkurve{n}",
+  namePoints: "Raumkurve{n}",
+  kind: "Art",
+  kindIntersection: "Schnitt",
+  kindIntersectionTip: "Wo sich zwei Flächen oder Körper schneiden",
+  kindProjection: "Projektion",
+  kindProjectionTip: "Eine Skizzenkurve auf eine gewölbte Fläche legen",
+  kindEdges: "Kanten",
+  kindEdgesTip: "Eine Kette von Körperkanten zu einer Kurve machen",
+  kindPoints: "Punkte",
+  kindPointsTip: "Eine glatte Kurve durch Ecken oder Konstruktionspunkte",
+  first: "Erste Fläche",
+  second: "Zweite Fläche",
+  surfaceTip: "Eine Fläche eines Körpers, eine Ursprungsebene, eine Konstruktionsebene oder eine Ebene eines Koordinatensystems.",
+  curves: "Kurve",
+  curvesTip: "Eine oder mehrere Kurven einer Skizze. Klicke sie der Reihe nach an.",
+  faces: "Auf Fläche",
+  facesTip: "Die Flächen, auf die die Kurve gelegt wird. Klicke eine oder mehrere an.",
+  direction: "Richtung",
+  directionSketch: "Wie die Skizze",
+  directionSketchTip: "Die Kurve wird entlang der Richtung projiziert, in die die Skizze schaut.",
+  directionNormal: "Senkrecht zur Fläche",
+  directionNormalTip: "Jeder Punkt der Kurve wird auf dem kürzesten Weg auf die Fläche gelegt.",
+  edges: "Kanten",
+  edgesTip: "Kanten von Körpern, Skizzenkurven oder 3D-Kurven, der Reihe nach angeklickt.",
+  points: "Punkte",
+  pointsTip: "Ecken, Skizzenpunkte, Konstruktionspunkte oder Kreismittelpunkte, der Reihe nach angeklickt.",
+  closed: "Geschlossen",
+  closedTip: "Die Kurve läuft vom letzten Punkt glatt zurück zum ersten. Dafür sind mindestens drei Punkte nötig.",
+  noSurface: "Keine Fläche gewählt",
+  noSecond: "Noch keine",
+  noCurve: "Keine Kurve gewählt",
+  noFace: "Keine Fläche gewählt",
+  noEdge: "Keine Kante gewählt",
+  noPoint: "Kein Punkt gewählt",
+  msgIntersection: "Die Kurve liegt dort, wo sich beide schneiden. Flächen oder ganze Körper sind möglich.",
+  msgProjection: "Die Kurve folgt der Fläche. Ändert sich die Skizze oder die Fläche, folgt sie nach.",
+  msgEdges: "Kanten der Reihe nach anklicken: jede muss an einem Ende an die nächste anschließen. Sie werden zu einer Kurve.",
+  msgPoints: "Ecken oder Konstruktionspunkte der Reihe nach anklicken. Die Kurve geht durch alle Punkte.",
+  twoPlanes: "Zwei Ebenen schneiden sich in einer Geraden, nicht in einer Kurve. Wähle für eine Seite eine Fläche eines Körpers.",
+  pending: "Die Kurve wird berechnet …",
+  notBefore: "Eine gewählte Quelle entsteht erst in diesem oder einem späteren Schritt. Wähle etwas aus einem früheren Schritt.",
+  referenceLost: "Diese Quelle ist nicht mehr da. Wähle sie neu.",
+  referenceAmbiguous: "Diese Quelle ist in mehrere Stücke geteilt. Wähle das gemeinte Stück neu.",
+  notASurface: "Das ist keine Fläche und keine Ebene. Wähle eine Fläche eines Körpers oder eine Ebene.",
+  notACurveOrFace: "Wähle eine Kurve einer Skizze oder eine Fläche eines Körpers.",
+  notAnEdge: "Das ist keine Kante. Wähle eine Kante eines Körpers, eine Skizzenkurve oder eine 3D-Kurve.",
+  notAPoint: "Das ist kein Punkt. Wähle eine Ecke, einen Skizzenpunkt, einen Konstruktionspunkt oder einen Kreismittelpunkt.",
+  status: "Art wählen und die Quellen anklicken",
+  statusPreview: "{name} (Vorschau) · OK legt sie an · Esc bricht ab",
+  failedTitle: "3D-Kurve nicht angelegt",
+  failedEditTitle: "3D-Kurve nicht geändert",
+  engineText: "Die Engine hat nicht geantwortet. Deine Eingaben bleiben erhalten, die Vorschau kommt nach dem Neustart von selbst.",
+};
+
+declare module "../types.ts" {
+  interface StepMessages {
+    curve3d: typeof curve3d;
+  }
+}
+
+export default curve3d;

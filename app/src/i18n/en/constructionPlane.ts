@@ -49,7 +49,7 @@ const constructionPlane: StepTexts<"constructionPlane"> = {
   warnedTitle: "Plane built with a note",
   engineText: "The engine did not answer. Your input is kept, and the preview comes back by itself after the restart.",
   pickHint: "Click in the view what the plane builds on",
-  // ---- Block 6: the planes tangent to a face, normal to a curve, through two lines and along a path
+  // ---- the planes tangent to a face, normal to a curve, through two lines and along a path
   toolTangent: "Tangent plane",
   toolTangentTip: "A plane that touches a body face at the point nearest to a chosen point",
   toolTangentAngle: "Tangent plane at angle",

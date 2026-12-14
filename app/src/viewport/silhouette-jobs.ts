@@ -1,7 +1,7 @@
 // The silhouette candidates of the bodies (silhouette.ts) without holding up the window: a large body gets them from a Web Worker
 // (silhouette.worker.ts) while it is already drawn without its outline, which follows a few frames later; a small body gets them at once,
 // because the round trip would cost more than the search. Every result is kept per mesh (its arrays), so a body that comes again with the
-// same mesh (a new colour, a rebuild that kept the mesh) costs nothing. Roadmap 1.4: the search held up the window for 0.65 to 0.7 s per
+// same mesh (a new colour, a rebuild that kept the mesh) costs nothing. Reason: the search held up the window for 0.65 to 0.7 s per
 // hand-over on 500 000 triangles.
 //
 // Without a worker (Node, a page whose security policy forbids workers, a worker that failed to start) the large bodies are searched on

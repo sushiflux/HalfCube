@@ -1,4 +1,4 @@
-// The side panel "Wird benutzt von" of the parameter dialog (roadmap 2.3, Konzept E148, mockup 46 variant 2 "Seitenfeld"): a fixed field at the right of the table for the
+// The side panel "Wird benutzt von" of the parameter dialog: a fixed field at the right of the table for the
 // chosen row. It shows the name, the formula and the value, the number of direct uses with what they are, every use as an entry (dimension, field of a step or
 // formula of another parameter) with the name of the parameter marked in the formula, the uses through another formula in groups below, and for a value of the
 // model the parameters its own formula uses. It fills the height of the table and the message line beside it and scrolls its list inside, so it never changes the

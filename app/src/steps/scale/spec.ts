@@ -17,7 +17,7 @@ export type ScaleAxis = (typeof SCALE_AXES)[number];
 export const SCALE_GLYPH: GlyphName = "fnScale";
 
 /**
- * The factor a new step starts with. A factor is a plain number and no length, so the 10 mm of E106 does not apply; 2 makes the preview show
+ * The factor a new step starts with. A factor is a plain number and no length, so the 10 mm start length of the other functions does not apply; 2 makes the preview show
  * a change at once (a start of 1 would change nothing), and like every start value it is selected when the dialog opens, so typing replaces it.
  */
 export const DEFAULT_SCALE_FACTOR = 2;

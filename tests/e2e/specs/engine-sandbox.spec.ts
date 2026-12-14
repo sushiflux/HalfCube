@@ -1,4 +1,4 @@
-// The engine sandbox (roadmap 1.4 "Engine abschotten") in the real program: the program starts the engine through the sandbox
+// The engine sandbox in the real program: the program starts the engine through the sandbox
 // launcher, the engine runs as a less privileged AppContainer and cannot read or write a folder in the user's home, start a
 // program or open a loopback connection; after a crash the program gets a new engine in the same sandbox. At lpac the window
 // shows no notice; at a weaker level (HALFCUBE_ENGINE_SANDBOX=low) the status bar and "About" say so. A control run with

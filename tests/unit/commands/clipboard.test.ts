@@ -1,4 +1,4 @@
-// The commands behind Ctrl+C and Ctrl+V (E121 and E130): clipboard.copy puts bodies or sketch elements on the program's own clipboard,
+// The commands behind Ctrl+C and Ctrl+V: clipboard.copy puts bodies or sketch elements on the program's own clipboard,
 // clipboard.paste puts the copy at a target in one undo step, with no dialog. Bodies become a move step with copy and the vector from the original's anchor
 // to the target; sketch elements go into the open sketch they came from. The geometry of the placement is tested in tests/unit/clipboard/place.test.ts and
 // against the real engine in tests/unit/engine/clipboard-engine.test.ts; here the stand-in engine answers and the shown model's bodies are told.

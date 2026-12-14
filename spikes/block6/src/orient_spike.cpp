@@ -1,4 +1,4 @@
-// Block 6 orientation spike: a body edge used as a path (plane or point along a path at a fraction of its length) or as the first edge
+// Orientation spike: a body edge used as a path (plane or point along a path at a fraction of its length) or as the first edge
 // of "point through two edges" needs a start that stays the same when a step before changes. The engine keeps a body's named edges
 // as TopExp::MapShapes finds them in the solid (engine/src/naming/carry.cpp), so their orientation is that of the first face that
 // uses them. This spike builds the same box several ways (other height, other width, a join on top, a fillet on another edge, a hole)

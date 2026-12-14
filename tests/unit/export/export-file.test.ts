@@ -10,6 +10,11 @@ import { bomCsv, quoteField, separatorOf } from "../../../app/src/materials/bom-
 import type { ModelView } from "../../../app/src/model/editors.ts";
 import { body, bomDocument, modelOf } from "../materials/bom-fixture.ts";
 
+/** True when the text holds no lone surrogate (String.isWellFormed, which the configured TypeScript library does not know yet). */
+function isWellFormed(text: string): boolean {
+  return !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text);
+}
+
 const BOM = "﻿";
 
 describe("separators", () => {
@@ -79,6 +84,12 @@ describe("the file name", () => {
     expect(sanitizeFileName("")).toBe("export");
     expect(sanitizeFileName("???")).toBe("export");
     expect(sanitizeFileName("a".repeat(300))).toHaveLength(100);
+    // At most 100 characters, cut between characters: an emoji (two UTF-16 units) on the cut stays whole or goes, never half.
+    const emoji = sanitizeFileName(`${"a".repeat(99)}😀bcd`);
+    expect(isWellFormed(emoji)).toBe(true);
+    expect(emoji).toBe(`${"a".repeat(99)}😀`);
+    expect(Array.from(sanitizeFileName("😀".repeat(300)))).toHaveLength(100);
+    expect(isWellFormed(sanitizeFileName("😀".repeat(300)))).toBe(true);
     expect(sanitizeFileName("..\\..\\evil")).toBe(".._.._evil");
     expect(suggestedFileName({ components: [] }, "BOM", ".csv")).toBe("export-BOM.csv");
   });

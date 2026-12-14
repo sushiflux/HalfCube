@@ -1,4 +1,4 @@
-// The cosmetic thread in the 3D view (owner decision E123, drawing standard): what is drawn of a thread that only exists as a record, in fine lines.
+// The cosmetic thread in the 3D view (drawing standard): what is drawn of a thread that only exists as a record, in fine lines.
 // Pure functions (no three.js, no DOM), tested in Node; three-thread.ts puts the result on the screen.
 //
 //   inner thread (the wall of a hole)  a thin three-quarter circle at the major diameter, in the plane where the thread starts

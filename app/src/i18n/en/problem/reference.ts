@@ -25,6 +25,11 @@ const texts: ProblemTexts<"reference"> = {
   reference_unsuitable_curves_two_sketches: "The chosen sketch curves come from different sketches. Take all sketch curves from one sketch.",
   reference_unsuitable_projected_curve_gone:
     "A chosen projected curve no longer exists in the sketch, for example because the edge it came from has changed. Choose the curve again.",
+  reference_unsuitable_curve3d_pieces: "The chosen 3D curve is made of several pieces, but one single curve is needed here. Choose a curve of one piece.",
+  reference_unsuitable_curve3d_separate:
+    "The chosen 3D curve is made of separate parts, but a path is one connected chain. Choose a curve in one run or change its sources.",
+  reference_unsuitable_curve3d_points_coincide:
+    "Point {first} and point {second} lie in the same place, so the curve cannot run through them in order. Take one of them out.",
 };
 
 export default texts;

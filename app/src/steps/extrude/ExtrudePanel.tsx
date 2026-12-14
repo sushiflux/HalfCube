@@ -28,11 +28,13 @@ export interface ExtrudePanelProps {
   faceLabel?: string | null;
   /** The document: a failure names its steps and shapes ("Skizze1", "Rechteck 1") with it. */
   doc: HalfCubeDocument;
-  /** How far the taper can lean in (max.) and out (min.) for the chosen area (roadmap 3.4) and what its field reads to; absent: no limit row. */
+  /** How far the taper can lean in (max.) and out (min.) for the chosen area and what its field reads to; absent: no limit row. */
   limit?: FieldLimit;
+  /** The same for the taper of the second side (two sides only). */
+  limit2?: FieldLimit;
 }
 
-export function ExtrudePanel({ command, state, profileLabel, regionLabels = [], faceLabel = null, doc, limit }: ExtrudePanelProps) {
+export function ExtrudePanel({ command, state, profileLabel, regionLabels = [], faceLabel = null, doc, limit, limit2 }: ExtrudePanelProps) {
   const { t, language } = useI18n();
   const failure = state.failure;
   const text = useMemo(() => (failure ? failureText(t, failure, { doc, decimalComma: language === "de" }) : null), [t, failure, doc, language]);
@@ -43,7 +45,7 @@ export function ExtrudePanel({ command, state, profileLabel, regionLabels = [], 
   const scopeFor = useCallback((key: ExtraKey) => documentScope(doc, featureId === null ? undefined : fieldSlotId(featureId, [key])), [doc, featureId]);
   return (
     <FeatureDialogPanel id="extrude" failure={text} failureReserve={failureReserve(t, "extrude")} note={!text && state.profileGone ? { testId: "extrude-profile-gone", text: t("steps.extrude.profileGone") } : null}>
-      <ExtrudeDialog command={command} state={state} profileLabel={profileLabel} regionLabels={regionLabels} faceLabel={faceLabel} settings={doc.settings} scope={scope} scopeFor={scopeFor} doc={doc} {...(limit ? { limit } : {})} />
+      <ExtrudeDialog command={command} state={state} profileLabel={profileLabel} regionLabels={regionLabels} faceLabel={faceLabel} settings={doc.settings} scope={scope} scopeFor={scopeFor} doc={doc} {...(limit ? { limit } : {})} {...(limit2 ? { limit2 } : {})} />
     </FeatureDialogPanel>
   );
 }

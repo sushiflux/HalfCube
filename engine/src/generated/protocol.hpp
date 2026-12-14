@@ -36,7 +36,7 @@ inline constexpr std::uint32_t kMaxHeaderBytes = 16777216u;
 inline constexpr std::uint32_t kMaxPayloadBytes = 1073741824u;
 // Every buffer inside a payload starts at a multiple of this many bytes from the payload start.
 inline constexpr std::uint32_t kPayloadAlignment = 16u;
-// Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet). Every one of them is optional or a new kind, so a document of 1 or 2 is also one of 3 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one.
+// Format version of the HalfCube document (history.json, the document of model.sync) this engine writes; it reads this one and every older one. It changes only when the stored format changes incompatibly; the protocol version changes with every change of the messages. 1: up to the first Nightly (sketches on origin planes only; regions left out curves that cross). 2: also sketches on body faces (BodyFacePlaneRef), regions split where curves cross. 3: everything stored that came after 2 (raised once for the Nightly that follows the first one, so that a program reading only 1 or 2 calls such a file newer, not damaged): formulas (Quantity.expression, the type Scalar) and the comment and favorite of a parameter; suppressed steps (suppressed of every step kind) and the rollback marker (rollbackBefore); in sketches the curves arcs, ellipses, ellipse arcs, splines, conics, texts and patterns, centre lines (SketchLine.role), the constraint kinds tangent, midpoint, concentric, collinear, symmetric, curvature and polygon, the dimension kinds arcLength, majorRadius, minorRadius and offset, the new kinds of the recorded sketch steps (SketchStep.kind: centerline, arc, polygon, slot, ellipse, spline, conic, point, text, mirror, pattern, trim, extend, break, fillet, chamfer, blend, offset, copy, ellipseArc) and the projections of a sketch (SketchFeature.projections); the extended extrusion (regions, taper, distance2, taper2, startOffset, toObject, moreTargets, the extents twoSides and toObject, the operations cut and intersect); the body-building and construction step kinds (revolve, sweep, loft, rib, web, emboss, hole, thread, box, cylinder, sphere, torus, coil, pipe, pattern, mirror, thicken, constructionPlane, constructionAxis, constructionPoint) with GeomRef and BodyOperation; the body-modifying step kinds (fillet, chamfer, shell, draft, scale, combine, offsetFace, replaceFace, splitFace, splitBody, splitSilhouette, move, align, remove); sketches on construction planes (ConstructionPlaneRef); the further construction definitions (planes tangent, tangentAngle, normalToCurve, twoLines, alongPath; axes normalToFace, twoPlanes; points at, twoCurves, threePlanes, curvePlane, alongPath, with PathPosition), the step kind coordinateSystem with the references to its parts (CoordinateSystemGeomRef) and sketches on its planes (CoordinateSystemPlaneRef), and a spherical or toroidal body face as a point (its centre); the analysis kinds section, centerOfMass, interference, draft, minRadius, environmentMap, isocurves, accessibility and meshFaceGroups; the step kind meshImport and the mesh files it names inside the container (meshes/<checksum>.bin); physical materials and appearances (the lists materials and appearances, Body.material, Body.appearance, Body.faceAppearances) and the mass unit (DocumentSettings.massUnit); groups of timeline steps (HalfCubeDocument.stepGroups, TimelineGroup); the selection sets of the browser (HalfCubeDocument.selectionSets, SelectionSet); the step kind curve3d (3D curves: intersection, projection onto faces, a chain of edges, through points) and the reference to a whole 3D curve (Curve3dGeomRef). Every one of them is optional or a new kind, so a document of 1 or 2 is also one of 3 and needs no conversion. The fields explain and proposals of sketch.solve are messages only and not part of the format. manifest.json (formatVersion) and history.json (format) carry the same number, and a program refuses a file with a higher one as written by a newer version (newer_format), so a program that reads an older version does not call a newer file damaged. A document of an older version is upgraded when it is opened (its format set to this one) and written with this one.
 inline constexpr std::uint32_t kDocumentFormat = 3u;
 // When the engine dies of a hardware fault or an abort while model.sync builds a step or meshes a body, it writes one line to stderr just before it ends: this prefix, the step id, then " (", what it was doing, ")". The application reads the step id from the diagnostics of the exit (the id ends at the first space) and lists it in model.sync crashedSteps. Nothing is written for a crash outside a step.
 inline constexpr std::string_view kCrashNotePrefix = "halfcube-engine: crashed in step ";
@@ -90,7 +90,7 @@ inline constexpr std::uint32_t kMaxProjectedGeometry = 10000u;
 inline constexpr std::uint32_t kMaxProjectedReachMm = 1000000u;
 // Largest number of places of one pattern of a sketch, the place of the sources and suppressed places included: count1 x count2 for a rectangular pattern, count1 for a circular one, the same limit the application's pattern tools keep. More is refused with limit_exceeded (patternInstances) before the solver runs, in model.sync and in sketch.solve. This limit bounds the size of one pattern; the time of a solve is bounded by maxSolverGroupSize.
 inline constexpr std::uint32_t kMaxPatternInstances = 500u;
-// Largest number of values all patterns of one sketch copy together: per pattern the values one place copies (the copiedValues* constants) times its places that are not suppressed (the place of the sources copies nothing). More is refused with limit_exceeded (patternValues) before the solver runs, in model.sync and in sketch.solve. Since roadmap 2.5 (2026-12-13) a place whose copies nothing else holds (no constraint or dimension names a copy or one of its points, no other element uses such a point) is no longer handed to the solver: the engine solves the sketch without it and places its copies afterwards with the pattern's motion, so such copies cost the solver nothing; a place whose copies a constraint names stays with the solver and counts towards maxSolverGroupSize. The limit was 800 while every copy was an unknown of the solver (100 places of a rectangle took about 1 s, 300 places 25 s); it is now 25000, about the most values maxSketchGeometry points and curves can carry (an ellipse arc with its five points: 15 values for 6 elements), so in practice maxSketchGeometry and maxPatternInstances bind first.
+// Largest number of values all patterns of one sketch copy together: per pattern the values one place copies (the copiedValues* constants) times its places that are not suppressed (the place of the sources copies nothing). More is refused with limit_exceeded (patternValues) before the solver runs, in model.sync and in sketch.solve. Since 2026-12-13 a place whose copies nothing else holds (no constraint or dimension names a copy or one of its points, no other element uses such a point) is no longer handed to the solver: the engine solves the sketch without it and places its copies afterwards with the pattern's motion, so such copies cost the solver nothing; a place whose copies a constraint names stays with the solver and counts towards maxSolverGroupSize. The limit was 800 while every copy was an unknown of the solver (100 places of a rectangle took about 1 s, 300 places 25 s); it is now 25000, about the most values maxSketchGeometry points and curves can carry (an ellipse arc with its five points: 15 values for 6 elements), so in practice maxSketchGeometry and maxPatternInstances bind first.
 inline constexpr std::uint32_t kMaxPatternCopiedValues = 25000u;
 // Largest size of one connected group of a sketch as the solver sees it (pattern places whose copies are placed after the solve not counted, see maxPatternCopiedValues). The unknowns of the group are own points 2 each, an own circle 1, an own arc 3, an own ellipse 3, an own ellipse arc 5, a point on a spline or conic and the middle of an arc 1; a group is joined by the internal equations of curves, every driving constraint and dimension and every pattern place left with the solver. Its size is the values left after the solver merges what an equality ties together (coincident points, the ends of a horizontal or vertical line, concentric centres, equal radii: planegcs substitutes one for the other and solves the rest with dense decompositions) plus a quarter of all its unknowns (the diagnosis works on all of them), rounded up. A single solve cannot be interrupted and its time grows steeply with this size; measured 2026-12-13 (Release, fast desktop PC) with diagnosis: size 1002 took 1.6 s (a grid of rectangles, 1998 unknowns) and 2.1 s (rectangles tied to one source by distances, 798 unknowns), size 1496 4.5 s (the tied rectangles, 1198 unknowns), size 2002 12 s (the grid, 3998 unknowns) and 10.7 s (tied, 1598 unknowns). 1500 keeps a solve, and a drag step, within about 5 s. More is refused with limit_exceeded (solverGroup) before the solver runs, in model.sync and in sketch.solve.
 inline constexpr std::uint32_t kMaxSolverGroupSize = 1500u;
@@ -128,6 +128,8 @@ inline constexpr std::uint32_t kMaxMeshBytes = 268435456u;
 inline constexpr std::uint32_t kMaxMeshTriangles = 5000000u;
 // Largest number of pairs of bodies whose bounding boxes meet that one inspect.interference compares (each costs a boolean operation, some ms for simple bodies). More is refused with limit_exceeded (interferencePairs) before any pair is computed.
 inline constexpr std::uint32_t kMaxInterferencePairs = 2000u;
+// Largest file export.bodies and export.sketch return (256 MiB, as maxMeshBytes). A file that would be larger is refused with limit_exceeded (exportBytes); for STL the size is known from the triangle count before anything is written.
+inline constexpr std::uint32_t kMaxExportBytes = 268435456u;
 // File name of the native engine without extension (.exe on Windows).
 inline constexpr std::string_view kNativeExecutable = "halfcube-engine";
 
@@ -173,6 +175,10 @@ inline constexpr const char* kUnsuitableBody = "unsuitable_body";
 inline constexpr const char* kMeshUnreadable = "mesh_unreadable";
 // An unexpected failure inside the engine; detail holds the raw exception text.
 inline constexpr const char* kInternal = "internal";
+// export.bodies or export.sketch: the file could not be written. The writer of the format refused the shapes or wrote nothing (STEP, IGES), a body has no triangles at the chosen mesh quality (STL, 3MF, OBJ), or a sketch has no curve to write (DXF). The message names the format and the body or sketch; detail holds the writer's status where there is one. Nothing is returned.
+inline constexpr const char* kExportFailed = "export_failed";
+// export.sketch named a step that is no sketch the last model.sync built and solved (no such step, another kind of step, a sketch that failed, is suppressed or lies behind the rollback marker, or no model.sync came first). The message names the step and the revision.
+inline constexpr const char* kUnknownSketch = "unknown_sketch";
 } // namespace err
 
 // Codes of sketch and timeline step problems (Problem.code).
@@ -221,6 +227,8 @@ inline constexpr const char* kReferenceAmbiguous = "reference_ambiguous";
 inline constexpr const char* kStepCrashed = "step_crashed";
 // A step this one depends on is suppressed (Feature.suppressed), so this step is not built either; its state is suppressed. refs: the suppressed step the chain starts from (the step switched off with Feature.suppressed, also when the dependency runs through further steps).
 inline constexpr const char* kUpstreamSuppressed = "upstream_suppressed";
+// A 3D curve gives no curve at this point of the timeline: the two surfaces of an intersection do not meet (reason surfaces_miss), or the curves of a projection miss every face they are projected onto (reason projection_misses). Nothing is guessed. refs: the step.
+inline constexpr const char* kCurve3dEmpty = "curve3d_empty";
 // Warning of a construction plane perpendicular to a curve that built: the point lies beyond an end of the curve, where the curve has no perpendicular through it (the nearest point of the curve is its end). The plane is built through that end, perpendicular to the curve there, so it does not pass through the point. The step still built; choosing a point that lies beside the curve, or a longer curve, gives a plane through the point. refs: the step. values: distance (mm, from the point to the end of the curve).
 inline constexpr const char* kDatumPointBeyondCurve = "datum_point_beyond_curve";
 // The solver cannot map something the sketch holds as it stands, although the document is well formed: a tangency without an equation (a spline or conic that does not end at an end point of the other curve - the same point, or one joined to it by driving coincident constraints, directly or through a chain of them via other points (the origin and projected points included); where two curves meet at both ends, the joint is the same point first, else the first direct coincident constraint in sketch order, else the first pair of ends joined through a chain; for example after that coincidence was deleted -, two lines, an ellipse and a circle or arc), a mirror or pattern that makes one copy the image of two different sources (two points, or two circles, arcs, ellipses or texts, about one mirror line or in one pattern instance), a copy that is not built like its source, a mirror of a line about itself or of an element onto itself, a translation that maps a point onto itself. The sketch is not solved (status failed, geometry as sent, nothing diagnosed) and has no regions; in model.sync only this sketch step fails (state error) and the rest of the document is built. refs: the constraint or pattern first, then the elements it names.
@@ -355,6 +363,8 @@ inline constexpr const char* kInspectMinRadius = "inspect.minRadius";
 inline constexpr const char* kInspectSectionProperties = "inspect.sectionProperties";
 inline constexpr const char* kInspectMeasure = "inspect.measure";
 inline constexpr const char* kMeshLoad = "mesh.load";
+inline constexpr const char* kExportBodies = "export.bodies";
+inline constexpr const char* kExportSketch = "export.sketch";
 inline constexpr const char* kModelMaxValue = "model.maxValue";
 inline constexpr const char* kSketchCurveOps = "sketch.curveOps";
 } // namespace cmd
@@ -378,6 +388,7 @@ inline constexpr const char* kMeasureResult = "measureResult";
 inline constexpr const char* kSectionPropertiesResult = "sectionPropertiesResult";
 inline constexpr const char* kInterferenceResult = "interferenceResult";
 inline constexpr const char* kMinRadiusResult = "minRadiusResult";
+inline constexpr const char* kExportResult = "exportResult";
 inline constexpr const char* kMaxValueResult = "maxValueResult";
 inline constexpr const char* kIsocurvesResult = "isocurvesResult";
 inline constexpr const char* kAccessibilityResult = "accessibilityResult";
@@ -418,6 +429,8 @@ inline constexpr CommandInfo kCommands[] = {
     {"inspect.sectionProperties", false, false, false, "sectionPropertiesResult"},
     {"inspect.measure", false, false, false, "measureResult"},
     {"mesh.load", false, false, true, "meshLoadResult"},
+    {"export.bodies", false, false, false, "exportResult"},
+    {"export.sketch", false, false, false, "exportResult"},
     {"model.maxValue", false, false, false, "maxValueResult"},
     {"sketch.curveOps", false, false, false, "sketchCurveOpsResult"},
 };
@@ -801,8 +814,15 @@ struct CoordinateSystemGeomRef {
     std::string part;
 };
 
+// A whole earlier 3D curve step as a curve (a path, a rail, a centre line): its pieces in its order and direction. Where one curve is needed (a curve of a construction point) only a curve of one piece serves (reference_unsuitable with reason curve3d_pieces otherwise); in a chain a curve of separate parts fails with reference_unsuitable (reason curve3d_separate). Never a plane, an axis or a point. A curve step that failed fails the step with upstream_failed.
+struct Curve3dGeomRef {
+    std::string kind = "curve3d";
+    // Id of an earlier curve3d step.
+    std::string step;
+};
+
 // A plane, an axis or a point a step builds on, told apart by kind. What a field takes is said at the field; a kind that can never be what the field takes (an origin axis as a plane, a vertex as an axis) is bad_document. Body parts are found by their persistent names at every rebuild and never guessed (naming rules of BodyFacePlaneRef).
-using GeomRef = std::variant<OriginPlaneRef, OriginAxisRef, OriginPointRef, ConstructionGeomRef, BodyFaceGeomRef, BodyEdgeGeomRef, BodyVertexGeomRef, SketchCurveGeomRef, SketchPointGeomRef, CoordinateSystemGeomRef>;
+using GeomRef = std::variant<OriginPlaneRef, OriginAxisRef, OriginPointRef, ConstructionGeomRef, BodyFaceGeomRef, BodyEdgeGeomRef, BodyVertexGeomRef, SketchCurveGeomRef, SketchPointGeomRef, CoordinateSystemGeomRef, Curve3dGeomRef>;
 
 // The axis from the first point to the second.
 struct AxisTwoPointsDefinition {
@@ -886,6 +906,66 @@ struct CoordinateSystemFeature {
     // The eye in the browser tree, for the whole coordinate system.
     bool visible = false;
     CoordinateSystemDefinition definition;
+    // The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.
+    std::optional<bool> suppressed;
+};
+
+// A whole body (its outline or its section).
+struct WholeBodyRef {
+    std::string kind = "body";
+    // Id of a body an earlier step creates.
+    std::string body;
+};
+
+// What an intersection curve cuts: a plane (an origin plane, a construction plane, a plane of a coordinate system), a face of a body (looked up by its persistent name like every face) or a whole body.
+using Curve3dSurfaceRef = std::variant<OriginPlaneRef, ConstructionGeomRef, CoordinateSystemGeomRef, BodyFaceGeomRef, WholeBodyRef>;
+
+// The curve where two surfaces meet (BRepAlgoAPI_Section). A plane counts as the whole plane; a face as the face; a body as all its faces. Its pieces are ordered into chains where they meet end to end; an open chain runs from the end that comes first by x, then y, then z. Two surfaces that do not meet fail with curve3d_empty (reason surfaces_miss).
+struct Curve3dIntersectionDefinition {
+    std::string kind = "intersection";
+    Curve3dSurfaceRef first;
+    Curve3dSurfaceRef second;
+};
+
+// Sketch curves laid onto faces of bodies by a straight projection with the kernel's projector: along the normal of each curve's sketch (direction sketch, BRepProj_Projection along that direction, both ways) or perpendicular to the faces (direction normal, BRepOffsetAPI_NormalProjection). Never through a mapping of a 2D grid onto the faces. Every curve keeps its own direction. Curves that miss every face fail with curve3d_empty (reason projection_misses).
+struct Curve3dProjectionDefinition {
+    std::string kind = "projection";
+    // Curves of earlier sketches (SketchCurveGeomRef only); not empty.
+    std::vector<GeomRef> curves;
+    // Faces of bodies (BodyFaceGeomRef only); not empty.
+    std::vector<GeomRef> faces;
+    // sketch: along the normal of the curve's sketch (the default of the dialog); normal: perpendicular to the faces.
+    std::string direction;
+};
+
+// One curve made of a chain of edges of bodies and curves of sketches, in the order the user chose them one by one (the rules of a sweep path: each joined to the next at an end, no branch, no curve twice). Nothing is added to the chain or chosen for the user.
+struct Curve3dEdgesDefinition {
+    std::string kind = "edges";
+    // GeomRef as a curve (BodyEdgeGeomRef or SketchCurveGeomRef), in order; not empty.
+    std::vector<GeomRef> edges;
+};
+
+// A smooth curve through points in the order given (GeomAPI_Interpolate: a B-spline through every point, C2 when open). Two points in one place (within 1e-6 mm) fail with reference_unsuitable (reason curve3d_points_coincide, values first and second: their numbers from 1).
+struct Curve3dPointsDefinition {
+    std::string kind = "points";
+    // GeomRef as a point (a corner, a construction point, a sketch point, the origin, the centre of a round edge ...); at least 2, in order.
+    std::vector<GeomRef> points;
+    // The curve runs from the last point back to the first, smoothly (periodic); at least 3 points then. Absent: false.
+    std::optional<bool> closed;
+};
+
+// How a 3D curve is made.
+using Curve3dDefinition = std::variant<Curve3dIntersectionDefinition, Curve3dProjectionDefinition, Curve3dEdgesDefinition, Curve3dPointsDefinition>;
+
+// A 3D curve: no body and no constraints of its own; a fixed curve in space that stays linked to what it is made of and is worked out again at every rebuild. Later steps take it whole as a path or rail (Curve3dGeomRef); it is never part of a profile. What it is is StepStatus.curve. Its pieces carry names (Curve3dPiece.name) that follow what they are made of, so the names a sweep along it gives its faces stay when something before changes.
+struct Curve3dFeature {
+    std::string id;
+    std::string type = "curve3d";
+    std::string name;
+    std::string component;
+    // The eye in the browser tree.
+    bool visible = false;
+    Curve3dDefinition definition;
     // The step is switched off: it is left out of the rebuild as if the timeline did not contain it, and the steps that depend on it count as suppressed too (problem upstream_suppressed). Stored only while it is true; absent: the step counts.
     std::optional<bool> suppressed;
 };
@@ -1395,13 +1475,6 @@ struct SectionAnalysis {
     bool flip = false;
     // Close the cut bodies with cap faces.
     bool showCap = false;
-};
-
-// A whole body (its outline or its section).
-struct WholeBodyRef {
-    std::string kind = "body";
-    // Id of a body an earlier step creates.
-    std::string body;
 };
 
 // What a projection takes: an edge, a face or a whole body. Edges and faces are looked up by their persistent names on the body as the steps before the sketch left it; a part cut into pieces is taken with all its pieces, one of which nothing is left fails with reference_lost (the sketch is then solved without it, state warning).
@@ -2417,7 +2490,7 @@ struct ThreadGeometry {
 };
 
 // A step of the timeline, told apart by type.
-using Feature = std::variant<ConstructionAxisFeature, CoordinateSystemFeature, ConstructionPlaneFeature, ConstructionPointFeature, SketchFeature, ChamferFeature, CoilFeature, CombineFeature, DraftFeature, EmbossFeature, ExtrudeFeature, FilletFeature, HoleFeature, LoftFeature, MeshImportFeature, MirrorFeature, MoveFeature, AlignFeature, OffsetFaceFeature, PatternFeature, PipeFeature, BoxFeature, CylinderFeature, SphereFeature, TorusFeature, RemoveFeature, ReplaceFaceFeature, RevolveFeature, RibFeature, WebFeature, ScaleFeature, ShellFeature, SplitBodyFeature, SplitFaceFeature, SplitSilhouetteFeature, SweepFeature, ThickenFeature, ThreadFeature>;
+using Feature = std::variant<ConstructionAxisFeature, CoordinateSystemFeature, Curve3dFeature, ConstructionPlaneFeature, ConstructionPointFeature, SketchFeature, ChamferFeature, CoilFeature, CombineFeature, DraftFeature, EmbossFeature, ExtrudeFeature, FilletFeature, HoleFeature, LoftFeature, MeshImportFeature, MirrorFeature, MoveFeature, AlignFeature, OffsetFaceFeature, PatternFeature, PipeFeature, BoxFeature, CylinderFeature, SphereFeature, TorusFeature, RemoveFeature, ReplaceFaceFeature, RevolveFeature, RibFeature, WebFeature, ScaleFeature, ShellFeature, SplitBodyFeature, SplitFaceFeature, SplitSilhouetteFeature, SweepFeature, ThickenFeature, ThreadFeature>;
 
 // A body of a component. Its geometry is computed, never stored.
 struct Body {
@@ -2694,7 +2767,7 @@ struct Limits {
 
 // Which size limit was exceeded (error code limit_exceeded): one of a project file, or one of the model. The UI builds the translated text from these three values.
 struct LimitDetail {
-    // Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs).
+    // Which limit: the size of the whole file, the number of entries, the unpacked size of manifest.json, history.json or the thumbnail, the thumbnail's width or height in pixels, the total unpacked size, the compression ratio of an entry, the nesting depth of a JSON text, the length of an entry name; the absolute value of a length or coordinate in mm (maxModelExtentMm), the number of constraints and dimensions of a sketch, the number of points, lines and circles of a sketch (its own), the number of projected points, lines, circles and arcs sent with sketch.solve, the number of places of one pattern of a sketch (maxPatternInstances), the values all patterns of a sketch copy into the solver (maxPatternCopiedValues; pattern, perPlace and maxPlaces then say how many places the named pattern may have), the size of the largest connected group of a sketch the solver would get (maxSolverGroupSize), the places the answer of sketch.curveOps op cuts would list (maxCurveCuts), the size and the triangles of a mesh file (maxMeshBytes, maxMeshTriangles), the pairs inspect.interference would compare (maxInterferencePairs), the size of an exported file (maxExportBytes).
     std::string what;
     // What was found (bytes, pixels, a count, a ratio, a depth or mm, as what says; for modelExtent the absolute value). When the engine stopped at the limit without reading further, the first value past it.
     double actual = 0.0;
@@ -2884,7 +2957,7 @@ struct Problem {
     std::optional<std::map<std::string, double>> values;
     // reference_lost and reference_ambiguous: which stored reference of which step failed.
     std::optional<ReferenceIssue> reference;
-    // The cause, for a code that has several, as a stable name the UI picks its sentence by, never the English message. datum_degenerate: why the references give no plane, axis or point (the first values of the list, up to axes_nearly_parallel). reference_unsuitable: why a reference that was found does not fit what the step needs (revolve_axis_tilted: the axis is turned out of the plane of the areas, its angle in values; chain_*: a path or chain of curves that does not join up, refs name the curves involved; curve_no_length: a curve or edge without a length; curves_not_planar, curves_in_line, curves_two_sketches: the curves of a rib or web; projected_curve_gone: a projected curve of a sketch that the sketch does not project any more). Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values.
+    // The cause, for a code that has several, as a stable name the UI picks its sentence by, never the English message. datum_degenerate: why the references give no plane, axis or point (the first values of the list, up to axes_nearly_parallel). reference_unsuitable: why a reference that was found does not fit what the step needs (revolve_axis_tilted: the axis is turned out of the plane of the areas, its angle in values; chain_*: a path or chain of curves that does not join up, refs name the curves involved; curve_no_length: a curve or edge without a length; curves_not_planar, curves_in_line, curves_two_sketches: the curves of a rib or web; projected_curve_gone: a projected curve of a sketch that the sketch does not project any more; curve3d_pieces: a 3D curve of several pieces where one curve is needed; curve3d_separate: a 3D curve of separate parts in a chain; curve3d_points_coincide: two points of a curve through points lie in one place, their numbers from 1 in values first and second). curve3d_empty: surfaces_miss (the two surfaces of an intersection do not meet), projection_misses (the projected curves miss every face). Absent for a code with one cause and for a cause the engine does not name yet; the UI then says the code's general sentence. The numbers of the sentence are in values.
     std::optional<std::string> reason;
 };
 
@@ -3051,6 +3124,26 @@ struct FacePlane {
     Vec3 normal;
 };
 
+// One piece (one edge) of a 3D curve.
+struct Curve3dPiece {
+    // Persistent name of the piece: <step>:x:<surface>+<surface> (intersection; a surface is the persistent name of the face the piece lies on, or plane), <step>:p:<sketch>/<curve> (projection), <step>:e:<link> (edges; the link is the edge name, <sketch>/<curve> or the piece name of a 3D curve), <step>:s (points); several pieces of one name get #1, #2 ... by the position of their middle (x, then y, then z).
+    std::string name;
+    // The piece as a polyline in model coordinates (mm), from its start to its end, at least 2 points; within 0.01 mm and 3 degrees of the curve, at most 2000 points.
+    std::vector<Vec3> points;
+};
+
+// What a 3D curve step makes (StepStatus.curve): its pieces in their order along the curve, each running in the curve's direction, so the first point of the first piece is where the curve starts.
+struct Curve3dShape {
+    // Not empty.
+    std::vector<Curve3dPiece> pieces;
+    // How many separate parts the pieces form (pieces of one part follow each other end to end). More than 1 only for an intersection that meets in several places.
+    std::int64_t chains = 0;
+    // One part whose end meets its start.
+    bool closed = false;
+    // mm, all pieces together.
+    double length = 0.0;
+};
+
 // What a construction step makes, in model coordinates (mm): a plane through origin with the unit normal direction, an axis through origin along the unit direction, or the point origin.
 struct Datum {
     std::string kind;
@@ -3076,6 +3169,8 @@ struct StepStatus {
     std::optional<ProjectedGeometry> projected;
     // An extrusion of a body face: the plane of that face as the body was just before this step (the face this step started from, which a join usually consumes, so the body after the step no longer has it). Present whenever the face was found and is planar, also when the step itself failed later (join_disjoint, join_adds_nothing, a kernel failure); absent for a sketch input, for reference_lost, reference_ambiguous, face_not_planar and upstream failures. Unchanged by the step's own distance, extent and operation.
     std::optional<FacePlane> inputPlane;
+    // A curve3d step that worked (state ok or warning): its pieces as points in model coordinates, for the view (drawing and picking) and the dialogs. Absent for every other step and for a curve3d step that failed.
+    std::optional<Curve3dShape> curve;
     // A construction step that worked: the plane, axis or point it makes, for the view and the dialogs. Absent for every other step and for a construction step that failed.
     std::optional<Datum> datum;
     // A step that made threads (a thread step, cosmetic or modelled; a hole with a cosmetic thread: one per hole, in the order of the holes) and built (state ok or warning): where each thread lies, in the order of the step's threads, for the view (the cosmetic thread is drawn from it) and the dialogs. Absent for every other step and for a step that failed.
@@ -3516,6 +3611,26 @@ struct MaxValueLimit {
     std::optional<Vec3> point;
 };
 
+// One body of export.bodies and what the file says about it. The engine keeps no names or colours: the application sends what the document holds.
+struct ExportBody {
+    // Id of a body the last model.sync built; otherwise unknown_body. Each body at most once (otherwise bad_message).
+    std::string body;
+    // The name written into the file: the product of the part in STEP, the entity name in IGES, the object name in 3MF and OBJ (STL has no names). At most 200 characters (Unicode code points) and no control characters (otherwise bad_message); an empty name is written as the body id.
+    std::string name;
+    // The colour of the body as sRGB, "#rrggbb" (otherwise bad_message): the surface colour in STEP and IGES, a base material in 3MF; STL and OBJ have none. Absent: no colour is written and the program reading the file uses its own.
+    std::optional<std::string> color;
+    // The name of the component the body belongs to, at most 200 characters, no control characters. STEP only: the bodies of each component become the parts of an assembly of that name, in the order the components first appear; bodies without it stay parts at the top. The other formats ignore it.
+    std::optional<std::string> component;
+    // The id of that component, at most 200 characters, no control characters. STEP only: it tells components apart, so two components with the same name stay two assemblies; bodies with the same componentId are one assembly. Absent: the bodies with the same component name are one assembly.
+    std::optional<std::string> componentId;
+};
+
+// A body export.bodies wrote, with the mesh key it had in the last model.sync, so the application can tell a file of an older state of the body.
+struct ExportedBody {
+    std::string body;
+    std::string meshKey;
+};
+
 // ---------------------------------------------------------------- commands (fields without the envelope)
 
 // First command of every connection. Compares the protocol version; every other command is refused before it.
@@ -3794,6 +3909,32 @@ struct MeshLoadCommand {
     BufferRef file;
     // SHA-256 of the file bytes the caller expects, 64 lowercase hex characters; other bytes are mesh_unreadable (reason checksum). Absent: the engine works it out (meshLoadResult.checksum).
     std::optional<std::string> checksum;
+};
+
+// Writes bodies of the last model.sync into one file of an exchange format and returns its bytes. Lengths are millimetres in every format (STEP and IGES name the unit, 3MF has unit millimeter, STL and OBJ have no unit field). step: ISO 10303 AP242, the exact faces of the solid bodies with names and colours, through the OCCT writer. iges: IGES 5.3 trimmed faces with names and colours, through the OCCT writer. stl: binary STL, all bodies in one file. 3mf: one 3MF package (core specification) with one object per body, its name and its colour as a base material. obj: Wavefront OBJ text with one object (o) per body, no material file. The mesh formats cut the faces on a copy of each body (the body and its display mesh stay as they are) with the chord deviation and angle of quality; mesh bodies are written with their own triangles. Nothing is stored.
+struct ExportBodiesCommand {
+    static constexpr std::string_view kType = "export.bodies";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    std::string format;
+    // The bodies in the order they go into the file; at least one (otherwise bad_message).
+    std::vector<ExportBody> bodies;
+    // stl, 3mf, obj: how finely curved faces are cut into triangles, as chord deviation and angle: coarse 0.1 mm and 20 degrees, normal 0.02 mm and 10 degrees, fine 0.005 mm and 5 degrees (absolute, the same for every body size). Ignored by step and iges.
+    std::string quality = "normal";
+    // The name of the whole file, at most 200 characters, no control characters: the title of a 3MF package, the first comment of an OBJ file, the name of the STEP file header. Absent: none.
+    std::optional<std::string> title;
+};
+
+// Writes the curves of one sketch of the last model.sync into a DXF file (AutoCAD R12, ASCII) and returns its bytes. The drawing lies in the plane of the sketch, in its own coordinates (x along the sketch's u axis, y along v, millimetres; R12 has no unit variable, so the file does not state one). Lines, circles and arcs are written exactly (LINE, CIRCLE, ARC); ellipses, ellipse arcs, splines, conics and the outlines of texts as polylines (POLYLINE with VERTEX) that keep at most 0.01 mm away from the curve; points that no curve uses as POINT. Curves of the sketch are on layer 0, construction and centre lines on layer CONSTRUCTION; projected geometry is left out. Nothing is stored.
+struct ExportSketchCommand {
+    static constexpr std::string_view kType = "export.sketch";
+    static constexpr bool kImmediate = false;
+    static constexpr bool kTestOnly = false;
+    static constexpr bool kPayloadIn = false;
+    std::string format;
+    // Id of a sketch step the last model.sync built and solved; otherwise unknown_sketch.
+    std::string sketch;
 };
 
 // Finds the largest value of one number of one step that still builds, by halving the interval between a value that builds and one that fails (bisection), each try built and checked exactly like the step in model.sync. The steps before it are taken from the cache of the last model.sync and never built here: send this after the model.sync of the same document has answered (a step that is not in the cache makes the answer none with no limit). Nothing is stored and nothing is meshed; the cache and the bodies of the last model.sync stay as they are. The search runs at a lower thread priority and gives way to every newer command: as soon as one is queued it stops (also inside a kernel call) and answers interrupted with what it knows, so the preview is never held up by it. Cancelling it answers cancelled as for every command.
@@ -4112,6 +4253,25 @@ struct MinRadiusResult {
     double timeMs = 0.0;
 };
 
+// Answer to export.bodies and export.sketch. The bytes of the file are in the payload; where the file goes is not the engine's business.
+struct ExportResult {
+    static constexpr std::string_view kType = "exportResult";
+    // The file inside the payload; at most maxExportBytes.
+    BufferRef file;
+    std::string format;
+    // The revision of the model.sync whose bodies or sketch were written.
+    std::int64_t revision = 0;
+    // The bodies in the file, in the order of the request. Empty for export.sketch.
+    std::vector<ExportedBody> bodies;
+    // Bodies of the request that are not in the file: mesh bodies in STEP and IGES, which hold exact faces only. Empty otherwise.
+    std::vector<std::string> skipped;
+    // STL, 3MF, OBJ: the triangles written. 0 for the other formats.
+    std::int64_t triangleCount = 0;
+    // DXF: the entities written (lines, arcs, circles, points, polylines). 0 for the other formats.
+    std::int64_t entityCount = 0;
+    double timeMs = 0.0;
+};
+
 // Answer to model.maxValue. Values are magnitudes (mm or degrees, as the unit of the quantity) in the direction of the request: the value tried is direction times the magnitude. A result is only as true as the step's failures grow with the value (a larger value never fails where a smaller one did); the search never claims more than it checked.
 struct MaxValueResult {
     static constexpr std::string_view kType = "maxValueResult";
@@ -4286,6 +4446,7 @@ inline Json toJsonValue(const BodyVertexGeomRef& v);
 inline Json toJsonValue(const SketchCurveGeomRef& v);
 inline Json toJsonValue(const SketchPointGeomRef& v);
 inline Json toJsonValue(const CoordinateSystemGeomRef& v);
+inline Json toJsonValue(const Curve3dGeomRef& v);
 inline Json toJsonValue(const AxisTwoPointsDefinition& v);
 inline Json toJsonValue(const AxisNormalToFaceDefinition& v);
 inline Json toJsonValue(const AxisTwoPlanesDefinition& v);
@@ -4293,6 +4454,12 @@ inline Json toJsonValue(const ConstructionAxisFeature& v);
 inline Json toJsonValue(const CoordinateSystemAxesDefinition& v);
 inline Json toJsonValue(const CoordinateSystemThreePointsDefinition& v);
 inline Json toJsonValue(const CoordinateSystemFeature& v);
+inline Json toJsonValue(const WholeBodyRef& v);
+inline Json toJsonValue(const Curve3dIntersectionDefinition& v);
+inline Json toJsonValue(const Curve3dProjectionDefinition& v);
+inline Json toJsonValue(const Curve3dEdgesDefinition& v);
+inline Json toJsonValue(const Curve3dPointsDefinition& v);
+inline Json toJsonValue(const Curve3dFeature& v);
 inline Json toJsonValue(const PathFractionPosition& v);
 inline Json toJsonValue(const PathDistancePosition& v);
 inline Json toJsonValue(const PlaneOffsetDefinition& v);
@@ -4337,7 +4504,6 @@ inline Json toJsonValue(const MeshFaceGroupsAnalysis& v);
 inline Json toJsonValue(const MinRadiusAnalysis& v);
 inline Json toJsonValue(const FreeSectionPlane& v);
 inline Json toJsonValue(const SectionAnalysis& v);
-inline Json toJsonValue(const WholeBodyRef& v);
 inline Json toJsonValue(const SketchProjection& v);
 inline Json toJsonValue(const SketchFeature& v);
 inline Json toJsonValue(const ChamferSet& v);
@@ -4451,6 +4617,8 @@ inline Json toJsonValue(const CurveCuts& v);
 inline Json toJsonValue(const OffsetSpline& v);
 inline Json toJsonValue(const StepCheck& v);
 inline Json toJsonValue(const FacePlane& v);
+inline Json toJsonValue(const Curve3dPiece& v);
+inline Json toJsonValue(const Curve3dShape& v);
 inline Json toJsonValue(const Datum& v);
 inline Json toJsonValue(const StepStatus& v);
 inline Json toJsonValue(const BoundingBox& v);
@@ -4490,6 +4658,8 @@ inline Json toJsonValue(const IsocurveFace& v);
 inline Json toJsonValue(const IsocurveLines& v);
 inline Json toJsonValue(const AccessibilityMesh& v);
 inline Json toJsonValue(const MaxValueLimit& v);
+inline Json toJsonValue(const ExportBody& v);
+inline Json toJsonValue(const ExportedBody& v);
 template <class T>
 Json toJsonValue(const std::vector<T>& v);
 template <class T>
@@ -4988,6 +5158,16 @@ inline Json toJsonValue(const CoordinateSystemGeomRef& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const Curve3dGeomRef& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["step"] = toJsonValue(v.step);
+}
+inline Json toJsonValue(const Curve3dGeomRef& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const AxisTwoPointsDefinition& v) {
     j["kind"] = toJsonValue(v.kind);
     j["point1"] = toJsonValue(v.point1);
@@ -5073,6 +5253,75 @@ inline void writeFields(Json& j, const CoordinateSystemFeature& v) {
     if (v.suppressed) j["suppressed"] = toJsonValue(*v.suppressed);
 }
 inline Json toJsonValue(const CoordinateSystemFeature& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const WholeBodyRef& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["body"] = toJsonValue(v.body);
+}
+inline Json toJsonValue(const WholeBodyRef& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const Curve3dIntersectionDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["first"] = toJsonValue(v.first);
+    j["second"] = toJsonValue(v.second);
+}
+inline Json toJsonValue(const Curve3dIntersectionDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const Curve3dProjectionDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["curves"] = toJsonValue(v.curves);
+    j["faces"] = toJsonValue(v.faces);
+    j["direction"] = toJsonValue(v.direction);
+}
+inline Json toJsonValue(const Curve3dProjectionDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const Curve3dEdgesDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["edges"] = toJsonValue(v.edges);
+}
+inline Json toJsonValue(const Curve3dEdgesDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const Curve3dPointsDefinition& v) {
+    j["kind"] = toJsonValue(v.kind);
+    j["points"] = toJsonValue(v.points);
+    if (v.closed) j["closed"] = toJsonValue(*v.closed);
+}
+inline Json toJsonValue(const Curve3dPointsDefinition& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const Curve3dFeature& v) {
+    j["id"] = toJsonValue(v.id);
+    j["type"] = toJsonValue(v.type);
+    j["name"] = toJsonValue(v.name);
+    j["component"] = toJsonValue(v.component);
+    j["visible"] = toJsonValue(v.visible);
+    j["definition"] = toJsonValue(v.definition);
+    if (v.suppressed) j["suppressed"] = toJsonValue(*v.suppressed);
+}
+inline Json toJsonValue(const Curve3dFeature& v) {
     Json j = Json::object();
     writeFields(j, v);
     return j;
@@ -5607,16 +5856,6 @@ inline void writeFields(Json& j, const SectionAnalysis& v) {
     j["showCap"] = toJsonValue(v.showCap);
 }
 inline Json toJsonValue(const SectionAnalysis& v) {
-    Json j = Json::object();
-    writeFields(j, v);
-    return j;
-}
-
-inline void writeFields(Json& j, const WholeBodyRef& v) {
-    j["kind"] = toJsonValue(v.kind);
-    j["body"] = toJsonValue(v.body);
-}
-inline Json toJsonValue(const WholeBodyRef& v) {
     Json j = Json::object();
     writeFields(j, v);
     return j;
@@ -7255,6 +7494,28 @@ inline Json toJsonValue(const FacePlane& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const Curve3dPiece& v) {
+    j["name"] = toJsonValue(v.name);
+    j["points"] = toJsonValue(v.points);
+}
+inline Json toJsonValue(const Curve3dPiece& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const Curve3dShape& v) {
+    j["pieces"] = toJsonValue(v.pieces);
+    j["chains"] = toJsonValue(v.chains);
+    j["closed"] = toJsonValue(v.closed);
+    j["length"] = toJsonValue(v.length);
+}
+inline Json toJsonValue(const Curve3dShape& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const Datum& v) {
     j["kind"] = toJsonValue(v.kind);
     j["origin"] = toJsonValue(v.origin);
@@ -7277,6 +7538,7 @@ inline void writeFields(Json& j, const StepStatus& v) {
     if (v.frame) j["frame"] = toJsonValue(*v.frame);
     if (v.projected) j["projected"] = toJsonValue(*v.projected);
     if (v.inputPlane) j["inputPlane"] = toJsonValue(*v.inputPlane);
+    if (v.curve) j["curve"] = toJsonValue(*v.curve);
     if (v.datum) j["datum"] = toJsonValue(*v.datum);
     if (v.threads) j["threads"] = toJsonValue(*v.threads);
     if (v.sourceRadius) j["sourceRadius"] = toJsonValue(*v.sourceRadius);
@@ -7766,6 +8028,29 @@ inline Json toJsonValue(const MaxValueLimit& v) {
     return j;
 }
 
+inline void writeFields(Json& j, const ExportBody& v) {
+    j["body"] = toJsonValue(v.body);
+    j["name"] = toJsonValue(v.name);
+    if (v.color) j["color"] = toJsonValue(*v.color);
+    if (v.component) j["component"] = toJsonValue(*v.component);
+    if (v.componentId) j["componentId"] = toJsonValue(*v.componentId);
+}
+inline Json toJsonValue(const ExportBody& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
+inline void writeFields(Json& j, const ExportedBody& v) {
+    j["body"] = toJsonValue(v.body);
+    j["meshKey"] = toJsonValue(v.meshKey);
+}
+inline Json toJsonValue(const ExportedBody& v) {
+    Json j = Json::object();
+    writeFields(j, v);
+    return j;
+}
+
 inline void writeFields(Json& j, const HelloResult& v) {
     j["protocol"] = toJsonValue(v.protocol);
     j["protocolId"] = toJsonValue(v.protocolId);
@@ -7930,6 +8215,17 @@ inline void writeFields(Json& j, const MinRadiusResult& v) {
     j["revision"] = toJsonValue(v.revision);
     j["faces"] = toJsonValue(v.faces);
     j["missingFaces"] = toJsonValue(v.missingFaces);
+    j["timeMs"] = toJsonValue(v.timeMs);
+}
+
+inline void writeFields(Json& j, const ExportResult& v) {
+    j["file"] = toJsonValue(v.file);
+    j["format"] = toJsonValue(v.format);
+    j["revision"] = toJsonValue(v.revision);
+    j["bodies"] = toJsonValue(v.bodies);
+    j["skipped"] = toJsonValue(v.skipped);
+    j["triangleCount"] = toJsonValue(v.triangleCount);
+    j["entityCount"] = toJsonValue(v.entityCount);
     j["timeMs"] = toJsonValue(v.timeMs);
 }
 
@@ -8192,6 +8488,7 @@ inline void read(const Json& v, BodyVertexGeomRef& out, std::string_view cmd, co
 inline void read(const Json& v, SketchCurveGeomRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchPointGeomRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, CoordinateSystemGeomRef& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dGeomRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, GeomRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, AxisTwoPointsDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, AxisNormalToFaceDefinition& out, std::string_view cmd, const std::string& path);
@@ -8202,6 +8499,14 @@ inline void read(const Json& v, CoordinateSystemAxesDefinition& out, std::string
 inline void read(const Json& v, CoordinateSystemThreePointsDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, CoordinateSystemDefinition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, CoordinateSystemFeature& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, WholeBodyRef& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dSurfaceRef& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dIntersectionDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dProjectionDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dEdgesDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dPointsDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dDefinition& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dFeature& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, PathFractionPosition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, PathDistancePosition& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, PathPosition& out, std::string_view cmd, const std::string& path);
@@ -8255,7 +8560,6 @@ inline void read(const Json& v, SectionTarget& out, std::string_view cmd, const 
 inline void read(const Json& v, FreeSectionPlane& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SectionPlane& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SectionAnalysis& out, std::string_view cmd, const std::string& path);
-inline void read(const Json& v, WholeBodyRef& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, ProjectionSource& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchProjection& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, SketchFeature& out, std::string_view cmd, const std::string& path);
@@ -8378,6 +8682,8 @@ inline void read(const Json& v, CurveCuts& out, std::string_view cmd, const std:
 inline void read(const Json& v, OffsetSpline& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, StepCheck& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, FacePlane& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dPiece& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, Curve3dShape& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, Datum& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, StepStatus& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, BoundingBox& out, std::string_view cmd, const std::string& path);
@@ -8418,6 +8724,8 @@ inline void read(const Json& v, IsocurveFace& out, std::string_view cmd, const s
 inline void read(const Json& v, IsocurveLines& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, AccessibilityMesh& out, std::string_view cmd, const std::string& path);
 inline void read(const Json& v, MaxValueLimit& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, ExportBody& out, std::string_view cmd, const std::string& path);
+inline void read(const Json& v, ExportedBody& out, std::string_view cmd, const std::string& path);
 
 inline void read(const Json& v, Quantity& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
@@ -9589,11 +9897,26 @@ inline void read(const Json& v, CoordinateSystemGeomRef& out, std::string_view c
     }
 }
 
+inline void read(const Json& v, Curve3dGeomRef& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "step"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"curve3d"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "step")) {
+        out.step = readString((*p), cmd, path + ".step");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".step") + " is missing.", path + ".step");
+    }
+}
+
 inline void read(const Json& v, GeomRef& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     const Json* t = findField(v, "kind");
     if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    const std::string tag = readEnum(*t, cmd, path + ".kind", {"originPlane", "originAxis", "originPoint", "construction", "bodyFace", "bodyEdge", "bodyVertex", "sketchCurve", "sketchPoint", "coordinateSystem"});
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"originPlane", "originAxis", "originPoint", "construction", "bodyFace", "bodyEdge", "bodyVertex", "sketchCurve", "sketchPoint", "coordinateSystem", "curve3d"});
     if (tag == "originPlane") {
         OriginPlaneRef x;
         read(v, x, cmd, path);
@@ -9650,6 +9973,12 @@ inline void read(const Json& v, GeomRef& out, std::string_view cmd, const std::s
     }
     if (tag == "coordinateSystem") {
         CoordinateSystemGeomRef x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "curve3d") {
+        Curve3dGeomRef x;
         read(v, x, cmd, path);
         out = std::move(x);
         return;
@@ -9884,6 +10213,231 @@ inline void read(const Json& v, CoordinateSystemFeature& out, std::string_view c
     }
     if (const Json* p = findField(v, "type")) {
         out.type = readEnum((*p), cmd, path + ".type", {"coordinateSystem"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".type") + " is missing.", path + ".type");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "component")) {
+        out.component = readString((*p), cmd, path + ".component");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".component") + " is missing.", path + ".component");
+    }
+    if (const Json* p = findField(v, "visible")) {
+        out.visible = readBool((*p), cmd, path + ".visible");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".visible") + " is missing.", path + ".visible");
+    }
+    if (const Json* p = findField(v, "definition")) {
+        read((*p), out.definition, cmd, path + ".definition");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".definition") + " is missing.", path + ".definition");
+    }
+    if (const Json* p = findField(v, "suppressed")) {
+        out.suppressed.emplace();
+        (*out.suppressed) = readBoolConst((*p), cmd, path + ".suppressed", true);
+    }
+}
+
+inline void read(const Json& v, WholeBodyRef& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "body"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"body"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+}
+
+inline void read(const Json& v, Curve3dSurfaceRef& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"originPlane", "construction", "coordinateSystem", "bodyFace", "body"});
+    if (tag == "originPlane") {
+        OriginPlaneRef x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "construction") {
+        ConstructionGeomRef x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "coordinateSystem") {
+        CoordinateSystemGeomRef x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "bodyFace") {
+        BodyFaceGeomRef x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "body") {
+        WholeBodyRef x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, Curve3dIntersectionDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "first", "second"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"intersection"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "first")) {
+        read((*p), out.first, cmd, path + ".first");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".first") + " is missing.", path + ".first");
+    }
+    if (const Json* p = findField(v, "second")) {
+        read((*p), out.second, cmd, path + ".second");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".second") + " is missing.", path + ".second");
+    }
+}
+
+inline void read(const Json& v, Curve3dProjectionDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "curves", "faces", "direction"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"projection"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "curves")) {
+        requireArray((*p), cmd, path + ".curves");
+        out.curves.clear();
+        out.curves.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.curves.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".curves" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".curves") + " is missing.", path + ".curves");
+    }
+    if (const Json* p = findField(v, "faces")) {
+        requireArray((*p), cmd, path + ".faces");
+        out.faces.clear();
+        out.faces.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.faces.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".faces" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".faces") + " is missing.", path + ".faces");
+    }
+    if (const Json* p = findField(v, "direction")) {
+        out.direction = readEnum((*p), cmd, path + ".direction", {"sketch", "normal"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".direction") + " is missing.", path + ".direction");
+    }
+}
+
+inline void read(const Json& v, Curve3dEdgesDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "edges"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"edges"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "edges")) {
+        requireArray((*p), cmd, path + ".edges");
+        out.edges.clear();
+        out.edges.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.edges.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".edges" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".edges") + " is missing.", path + ".edges");
+    }
+}
+
+inline void read(const Json& v, Curve3dPointsDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"kind", "points", "closed"});
+    if (const Json* p = findField(v, "kind")) {
+        out.kind = readEnum((*p), cmd, path + ".kind", {"points"});
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    }
+    if (const Json* p = findField(v, "points")) {
+        requireArray((*p), cmd, path + ".points");
+        out.points.clear();
+        out.points.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.points.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".points" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".points") + " is missing.", path + ".points");
+    }
+    if (const Json* p = findField(v, "closed")) {
+        out.closed.emplace();
+        (*out.closed) = readBool((*p), cmd, path + ".closed");
+    }
+}
+
+inline void read(const Json& v, Curve3dDefinition& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    const Json* t = findField(v, "kind");
+    if (!t) throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
+    const std::string tag = readEnum(*t, cmd, path + ".kind", {"intersection", "projection", "edges", "points"});
+    if (tag == "intersection") {
+        Curve3dIntersectionDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "projection") {
+        Curve3dProjectionDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "edges") {
+        Curve3dEdgesDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "points") {
+        Curve3dPointsDefinition x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+}
+
+inline void read(const Json& v, Curve3dFeature& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"id", "type", "name", "component", "visible", "definition", "suppressed"});
+    if (const Json* p = findField(v, "id")) {
+        out.id = readString((*p), cmd, path + ".id");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".id") + " is missing.", path + ".id");
+    }
+    if (const Json* p = findField(v, "type")) {
+        out.type = readEnum((*p), cmd, path + ".type", {"curve3d"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".type") + " is missing.", path + ".type");
     }
@@ -11368,21 +11922,6 @@ inline void read(const Json& v, SectionAnalysis& out, std::string_view cmd, cons
         out.showCap = readBool((*p), cmd, path + ".showCap");
     } else {
         throw FieldError(fieldWhat(cmd, path + ".showCap") + " is missing.", path + ".showCap");
-    }
-}
-
-inline void read(const Json& v, WholeBodyRef& out, std::string_view cmd, const std::string& path) {
-    requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"kind", "body"});
-    if (const Json* p = findField(v, "kind")) {
-        out.kind = readEnum((*p), cmd, path + ".kind", {"body"});
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".kind") + " is missing.", path + ".kind");
-    }
-    if (const Json* p = findField(v, "body")) {
-        out.body = readString((*p), cmd, path + ".body");
-    } else {
-        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
     }
 }
 
@@ -14369,7 +14908,7 @@ inline void read(const Json& v, Feature& out, std::string_view cmd, const std::s
     requireObject(v, cmd, path);
     const Json* t = findField(v, "type");
     if (!t) throw FieldError(fieldWhat(cmd, path + ".type") + " is missing.", path + ".type");
-    const std::string tag = readEnum(*t, cmd, path + ".type", {"constructionAxis", "coordinateSystem", "constructionPlane", "constructionPoint", "sketch", "chamfer", "coil", "combine", "draft", "emboss", "extrude", "fillet", "hole", "loft", "meshImport", "mirror", "move", "align", "offsetFace", "pattern", "pipe", "box", "cylinder", "sphere", "torus", "remove", "replaceFace", "revolve", "rib", "web", "scale", "shell", "splitBody", "splitFace", "splitSilhouette", "sweep", "thicken", "thread"});
+    const std::string tag = readEnum(*t, cmd, path + ".type", {"constructionAxis", "coordinateSystem", "curve3d", "constructionPlane", "constructionPoint", "sketch", "chamfer", "coil", "combine", "draft", "emboss", "extrude", "fillet", "hole", "loft", "meshImport", "mirror", "move", "align", "offsetFace", "pattern", "pipe", "box", "cylinder", "sphere", "torus", "remove", "replaceFace", "revolve", "rib", "web", "scale", "shell", "splitBody", "splitFace", "splitSilhouette", "sweep", "thicken", "thread"});
     if (tag == "constructionAxis") {
         ConstructionAxisFeature x;
         read(v, x, cmd, path);
@@ -14378,6 +14917,12 @@ inline void read(const Json& v, Feature& out, std::string_view cmd, const std::s
     }
     if (tag == "coordinateSystem") {
         CoordinateSystemFeature x;
+        read(v, x, cmd, path);
+        out = std::move(x);
+        return;
+    }
+    if (tag == "curve3d") {
+        Curve3dFeature x;
         read(v, x, cmd, path);
         out = std::move(x);
         return;
@@ -15437,7 +15982,7 @@ inline void read(const Json& v, LimitDetail& out, std::string_view cmd, const st
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"what", "actual", "allowed", "pattern", "perPlace", "maxPlaces"});
     if (const Json* p = findField(v, "what")) {
-        out.what = readEnum((*p), cmd, path + ".what", {"fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs"});
+        out.what = readEnum((*p), cmd, path + ".what", {"fileBytes", "entries", "manifestBytes", "historyBytes", "thumbnailBytes", "thumbnailPixels", "unpackedBytes", "compressionRatio", "jsonDepth", "entryNameBytes", "modelExtent", "sketchConstraints", "sketchGeometry", "projectedGeometry", "patternInstances", "patternValues", "solverGroup", "curveCuts", "meshBytes", "meshTriangles", "interferencePairs", "exportBytes"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".what") + " is missing.", path + ".what");
     }
@@ -15963,7 +16508,7 @@ inline void read(const Json& v, Problem& out, std::string_view cmd, const std::s
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"code", "message", "refs", "values", "reference", "reason"});
     if (const Json* p = findField(v, "code")) {
-        out.code = readEnum((*p), cmd, path + ".code", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mesh_missing", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
+        out.code = readEnum((*p), cmd, path + ".code", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "curve3d_empty", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mesh_missing", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".code") + " is missing.", path + ".code");
     }
@@ -15997,7 +16542,7 @@ inline void read(const Json& v, Problem& out, std::string_view cmd, const std::s
     }
     if (const Json* p = findField(v, "reason")) {
         out.reason.emplace();
-        (*out.reason) = readEnum((*p), cmd, path + ".reason", {"axis_tilted_out_of_plane", "axis_beside_plane", "planes_identical", "planes_parallel", "points_coincide", "points_collinear", "axis_points_coincide", "curve_in_plane", "line_parallel_to_plane", "curve_misses_plane", "curve_misses_plane_unmeasured", "crossing_number_too_large", "point_at_curve_centre", "point_no_foot_on_face", "path_no_length", "fraction_off_path", "distance_off_path", "position_not_found", "plane_perpendicular_to_axis", "three_planes_two_parallel", "three_planes_parallel_to_line", "curves_identical", "curves_parallel", "curves_skew", "curves_miss", "lines_skew", "lines_identical", "axes_nearly_parallel", "revolve_axis_tilted", "chain_empty", "chain_gap", "chain_branch", "chain_curve_twice", "chain_closed_with_others", "chain_closed", "chain_not_connected", "chain_join_failed", "curve_no_length", "curves_not_planar", "curves_in_line", "curves_two_sketches", "projected_curve_gone"});
+        (*out.reason) = readEnum((*p), cmd, path + ".reason", {"axis_tilted_out_of_plane", "axis_beside_plane", "planes_identical", "planes_parallel", "points_coincide", "points_collinear", "axis_points_coincide", "curve_in_plane", "line_parallel_to_plane", "curve_misses_plane", "curve_misses_plane_unmeasured", "crossing_number_too_large", "point_at_curve_centre", "point_no_foot_on_face", "path_no_length", "fraction_off_path", "distance_off_path", "position_not_found", "plane_perpendicular_to_axis", "three_planes_two_parallel", "three_planes_parallel_to_line", "curves_identical", "curves_parallel", "curves_skew", "curves_miss", "lines_skew", "lines_identical", "axes_nearly_parallel", "revolve_axis_tilted", "chain_empty", "chain_gap", "chain_branch", "chain_curve_twice", "chain_closed_with_others", "chain_closed", "chain_not_connected", "chain_join_failed", "curve_no_length", "curves_not_planar", "curves_in_line", "curves_two_sketches", "projected_curve_gone", "surfaces_miss", "projection_misses", "curve3d_pieces", "curve3d_separate", "curve3d_points_coincide"});
     }
 }
 
@@ -16475,6 +17020,58 @@ inline void read(const Json& v, FacePlane& out, std::string_view cmd, const std:
     }
 }
 
+inline void read(const Json& v, Curve3dPiece& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"name", "points"});
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "points")) {
+        requireArray((*p), cmd, path + ".points");
+        out.points.clear();
+        out.points.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.points.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".points" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".points") + " is missing.", path + ".points");
+    }
+}
+
+inline void read(const Json& v, Curve3dShape& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"pieces", "chains", "closed", "length"});
+    if (const Json* p = findField(v, "pieces")) {
+        requireArray((*p), cmd, path + ".pieces");
+        out.pieces.clear();
+        out.pieces.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.pieces.emplace_back();
+            read((*p)[i0], e0, cmd, path + ".pieces" + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".pieces") + " is missing.", path + ".pieces");
+    }
+    if (const Json* p = findField(v, "chains")) {
+        out.chains = readInteger((*p), cmd, path + ".chains", 1, std::numeric_limits<std::int64_t>::max());
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".chains") + " is missing.", path + ".chains");
+    }
+    if (const Json* p = findField(v, "closed")) {
+        out.closed = readBool((*p), cmd, path + ".closed");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".closed") + " is missing.", path + ".closed");
+    }
+    if (const Json* p = findField(v, "length")) {
+        out.length = readNumber((*p), cmd, path + ".length");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".length") + " is missing.", path + ".length");
+    }
+}
+
 inline void read(const Json& v, Datum& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"kind", "origin", "direction", "crossings"});
@@ -16500,7 +17097,7 @@ inline void read(const Json& v, Datum& out, std::string_view cmd, const std::str
 
 inline void read(const Json& v, StepStatus& out, std::string_view cmd, const std::string& path) {
     requireObject(v, cmd, path);
-    rejectUnknownMembers(v, cmd, path, {"featureId", "state", "problem", "cached", "ms", "check", "frame", "projected", "inputPlane", "datum", "threads", "sourceRadius"});
+    rejectUnknownMembers(v, cmd, path, {"featureId", "state", "problem", "cached", "ms", "check", "frame", "projected", "inputPlane", "curve", "datum", "threads", "sourceRadius"});
     if (const Json* p = findField(v, "featureId")) {
         out.featureId = readString((*p), cmd, path + ".featureId");
     } else {
@@ -16540,6 +17137,10 @@ inline void read(const Json& v, StepStatus& out, std::string_view cmd, const std
     if (const Json* p = findField(v, "inputPlane")) {
         out.inputPlane.emplace();
         read((*p), (*out.inputPlane), cmd, path + ".inputPlane");
+    }
+    if (const Json* p = findField(v, "curve")) {
+        out.curve.emplace();
+        read((*p), (*out.curve), cmd, path + ".curve");
     }
     if (const Json* p = findField(v, "datum")) {
         out.datum.emplace();
@@ -17673,7 +18274,7 @@ inline void read(const Json& v, MaxValueLimit& out, std::string_view cmd, const 
     requireObject(v, cmd, path);
     rejectUnknownMembers(v, cmd, path, {"problem", "element", "body", "kind", "name", "point"});
     if (const Json* p = findField(v, "problem")) {
-        out.problem = readEnum((*p), cmd, path + ".problem", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mesh_missing", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
+        out.problem = readEnum((*p), cmd, path + ".problem", {"sketch_unsolvable", "sketch_conflicting", "sketch_redundant", "profile_not_found", "profile_open", "extrude_zero_distance", "kernel_failed", "result_invalid", "result_implausible", "upstream_failed", "face_not_found", "face_not_planar", "sketch_plane_turned", "projected_lost", "join_disjoint", "extent_exceeded", "projected_too_many", "join_adds_nothing", "reference_lost", "reference_ambiguous", "step_crashed", "upstream_suppressed", "curve3d_empty", "datum_point_beyond_curve", "sketch_unsupported", "offset_too_large", "curve_not_found", "projection_empty", "unsupported_feature", "cut_misses", "intersect_empty", "taper_closes", "taper_unsupported", "to_object_misses", "chamfer_failed", "chamfer_chain_shared", "draft_failed", "draft_unsupported", "emboss_outside_face", "emboss_trimmed", "fillet_failed", "fillet_sets_failed", "fillet_chain_shared", "fillet_loop_radius", "fillet_edge_unsuitable", "reference_unsuitable", "datum_degenerate", "loft_incompatible", "rail_off_section", "mesh_missing", "mirror_overlap_none", "align_degenerate", "offset_face_failed", "offset_face_through", "offset_face_tangent", "pattern_overlap_none", "pattern_too_many", "pattern_path_too_short", "pattern_centre_on_axis", "pattern_directions_parallel", "body_ended", "replace_face_misses", "replace_face_unsupported", "revolve_zero_angle", "revolve_axis_crosses", "rib_no_contact", "shell_failed", "shell_too_thick", "shell_splits", "split_misses", "split_pieces_changed", "silhouette_none", "sweep_self_intersects", "thicken_failed", "thread_not_cylinder", "thread_size_mismatch", "thread_too_long"});
     } else {
         throw FieldError(fieldWhat(cmd, path + ".problem") + " is missing.", path + ".problem");
     }
@@ -17696,6 +18297,48 @@ inline void read(const Json& v, MaxValueLimit& out, std::string_view cmd, const 
     if (const Json* p = findField(v, "point")) {
         out.point.emplace();
         read((*p), (*out.point), cmd, path + ".point");
+    }
+}
+
+inline void read(const Json& v, ExportBody& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"body", "name", "color", "component", "componentId"});
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "name")) {
+        out.name = readString((*p), cmd, path + ".name");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".name") + " is missing.", path + ".name");
+    }
+    if (const Json* p = findField(v, "color")) {
+        out.color.emplace();
+        (*out.color) = readString((*p), cmd, path + ".color");
+    }
+    if (const Json* p = findField(v, "component")) {
+        out.component.emplace();
+        (*out.component) = readString((*p), cmd, path + ".component");
+    }
+    if (const Json* p = findField(v, "componentId")) {
+        out.componentId.emplace();
+        (*out.componentId) = readString((*p), cmd, path + ".componentId");
+    }
+}
+
+inline void read(const Json& v, ExportedBody& out, std::string_view cmd, const std::string& path) {
+    requireObject(v, cmd, path);
+    rejectUnknownMembers(v, cmd, path, {"body", "meshKey"});
+    if (const Json* p = findField(v, "body")) {
+        out.body = readString((*p), cmd, path + ".body");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".body") + " is missing.", path + ".body");
+    }
+    if (const Json* p = findField(v, "meshKey")) {
+        out.meshKey = readString((*p), cmd, path + ".meshKey");
+    } else {
+        throw FieldError(fieldWhat(cmd, path + ".meshKey") + " is missing.", path + ".meshKey");
     }
 }
 
@@ -18131,6 +18774,49 @@ inline void parse(const Json& j, MeshLoadCommand& out) {
     }
 }
 
+inline void parse(const Json& j, ExportBodiesCommand& out) {
+    constexpr std::string_view cmd = ExportBodiesCommand::kType;
+    rejectUnknownFields(j, cmd, {"format", "bodies", "quality", "title"});
+    if (const Json* p = findField(j, "format")) {
+        out.format = readEnum((*p), cmd, std::string("format"), {"step", "iges", "stl", "3mf", "obj"});
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("format")) + " is missing.", std::string("format"));
+    }
+    if (const Json* p = findField(j, "bodies")) {
+        requireArray((*p), cmd, std::string("bodies"));
+        out.bodies.clear();
+        out.bodies.reserve((*p).size());
+        for (std::size_t i0 = 0; i0 < (*p).size(); ++i0) {
+            auto&& e0 = out.bodies.emplace_back();
+            read((*p)[i0], e0, cmd, std::string("bodies") + "[" + std::to_string(i0) + "]");
+        }
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("bodies")) + " is missing.", std::string("bodies"));
+    }
+    if (const Json* p = findField(j, "quality")) {
+        out.quality = readEnum((*p), cmd, std::string("quality"), {"coarse", "normal", "fine"});
+    }
+    if (const Json* p = findField(j, "title")) {
+        out.title.emplace();
+        (*out.title) = readString((*p), cmd, std::string("title"));
+    }
+}
+
+inline void parse(const Json& j, ExportSketchCommand& out) {
+    constexpr std::string_view cmd = ExportSketchCommand::kType;
+    rejectUnknownFields(j, cmd, {"format", "sketch"});
+    if (const Json* p = findField(j, "format")) {
+        out.format = readEnum((*p), cmd, std::string("format"), {"dxf"});
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("format")) + " is missing.", std::string("format"));
+    }
+    if (const Json* p = findField(j, "sketch")) {
+        out.sketch = readString((*p), cmd, std::string("sketch"));
+    } else {
+        throw FieldError(fieldWhat(cmd, std::string("sketch")) + " is missing.", std::string("sketch"));
+    }
+}
+
 inline void parse(const Json& j, ModelMaxValueCommand& out) {
     constexpr std::string_view cmd = ModelMaxValueCommand::kType;
     rejectUnknownFields(j, cmd, {"document", "displayAccuracy", "step", "field", "direction", "isolate", "knownValid", "knownInvalid", "tolerance", "maxTries", "timeLimitMs"});
@@ -18308,6 +18994,16 @@ inline bool validateCommand(std::string_view type, const Json& j) {
     }
     if (type == MeshLoadCommand::kType) {
         MeshLoadCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == ExportBodiesCommand::kType) {
+        ExportBodiesCommand c;
+        parse(j, c);
+        return true;
+    }
+    if (type == ExportSketchCommand::kType) {
+        ExportSketchCommand c;
         parse(j, c);
         return true;
     }

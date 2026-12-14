@@ -107,7 +107,7 @@ function useOffsetFaceStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(marked);
   }, [viewportRef, running, faces, modelView.bodies]);
 
-  // How far the faces can go out and in (roadmap 3.4): both searches, the slider runs from the smallest to the largest distance.
+  // How far the faces can go out and in: both searches, the slider runs from the smallest to the largest distance.
   const format: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
   const read = running ? readForm(state.form, { settings: doc.settings, decimalComma, scope: () => scope(state.featureId) }) : null;
   const { limit, mark } = useFieldLimit({

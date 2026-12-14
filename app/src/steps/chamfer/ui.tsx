@@ -13,7 +13,7 @@ import { useMaxValues } from "../common/use-max-value.ts";
 import { readField } from "./form.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { ChamferCommand, type CommittedStep, type EdgePick } from "./command.ts";
-import { ChamferPanel } from "./Dialog.tsx";
+import { ChamferPanel, type ChamferSetLimits } from "./Dialog.tsx";
 import { baseEdgeOf, chainHover, edgeRefsOfSelection, setMarks } from "./pick-world.ts";
 import { CHAMFER_GLYPH } from "./spec.ts";
 import { hostOf } from "./start.ts";
@@ -125,23 +125,35 @@ function useChamferStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(world ? setMarks(sets, modelView.bodies, world) : []);
   }, [viewportRef, running, command, sets, baseReady, modelView.bodies]);
 
-  // The largest distance of every set for its edges (roadmap 3.4): one search per set, on the first distance (the one every kind has).
-  const format: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
-  const tolerance = limitTolerance(format);
+  // The largest value of every number of every set for its edges, each searched along its own value with the others as they stand: the
+  // first distance (every kind has it), the second distance of two distances and the angle of a distance and an angle. The answer of one depends on the
+  // other number (the second distance that fits a first of 8 mm is another than the one that fits 2 mm), so it is searched again when that one changes.
+  const length: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
+  const angle: LimitFormat = useMemo(() => ({ kind: "angle", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
+  const items = state.sets.flatMap((s, i) => (["distance", ...(s.kind === "twoDistances" ? (["distance2"] as const) : s.kind === "distanceAngle" ? (["angle"] as const) : [])] as const).map((field) => ({ set: i, field })));
+  const formats = items.map((it) => (it.field === "angle" ? angle : length));
   const answers = useMaxValues(
     model.maxValues,
     modelView,
     running ? state.featureId : null,
-    state.sets.map((s, i) => (running && s.edges.length > 0 ? { field: `sets[${i}].distance`, isolate: `sets[${i}].edges`, direction: "up" as const, tolerance } : null)),
+    items.map((it, k) => (running && state.sets[it.set]!.edges.length > 0 ? { field: `sets[${it.set}].${it.field}`, isolate: `sets[${it.set}].edges`, direction: "up" as const, tolerance: limitTolerance(formats[k]!) } : null)),
   );
   const limits = {
-    answers: state.sets.map((_, i) => ({ up: answers[i] ?? null })),
-    values: state.sets.map((s, i) => {
-      const read = readField(s.form.distance, "length", { settings: doc.settings, decimalComma, scope: () => scope(state.featureId, i, "distance") });
+    answers: items.map((_, k) => ({ up: answers[k] ?? null })),
+    values: items.map((it) => {
+      const read = readField(state.sets[it.set]!.form[it.field], it.field === "angle" ? "angle" : "length", { settings: doc.settings, decimalComma, scope: () => scope(state.featureId, it.set, it.field) });
       return read.ok ? read.quantity.value : null;
     }),
   };
-  const limitUi = useSetLimitUi({ viewport, t, limits, format, testId: "chamfer-limit-mark" });
+  const limitUi = useSetLimitUi({ viewport, t, limits, format: formats, testId: "chamfer-limit-mark" });
+  // The limits of a set by field, for its dialog.
+  const setLimits = state.sets.map((_, i): ChamferSetLimits => {
+    const out: ChamferSetLimits = {};
+    items.forEach((it, k) => {
+      if (it.set === i) out[it.field] = { answers: limits.answers[k]!, value: limits.values[k] ?? null, hot: limitUi.hot(k), onHover: (on: boolean) => limitUi.onHover(k, on) };
+    });
+    return out;
+  });
 
   const cancel = useCallback(() => command.cancel(), [command]);
   useEscapeToCancel(running, cancel);
@@ -158,7 +170,7 @@ function useChamferStep(ctx: StepUiContext): StepCommandUi {
         command={command}
         state={state}
         doc={doc}
-        limits={state.sets.map((_, i) => ({ answers: limits.answers[i] ?? { up: null }, value: limits.values[i] ?? null, hot: limitUi.hot(i), onHover: (on: boolean) => limitUi.onHover(i, on) }))}
+        limits={setLimits}
       />
       {limitUi.mark}
     </>

@@ -13,13 +13,13 @@
 import { curveGeometry, parameterRange, type CurveGeom } from "../../model/curve-pieces.ts";
 import type { EditOutcome, SketchView } from "../../model/index.ts";
 import { modifyRefusal } from "../../model/curve-rewrite.ts";
-import { cornerAtPoint, farPicks, type CornerCut } from "../../model/fillet-math.ts";
+import { cornerAtPoint, farPicks, type CornerCut, type LargestFillet } from "../../model/fillet-math.ts";
 import { invalidParts, type Invalid } from "../../model/sketch-shape.ts";
 import type { SketchHit, SketchPreview } from "../../viewport/sketch/types.ts";
 import type { P } from "./geometry.ts";
 import { sketchOfView } from "./transform-tool.ts";
 import { previewOfPiece } from "./cut-tool.ts";
-import { BaseTool, fieldNoteOf, notifyOutcome, type EditAction, type FieldNote, type LiveField, type Pointer, type PromptId } from "./tool.ts";
+import { BaseTool, fieldNoteOf, notifyOutcome, type EditAction, type FieldNote, type LiveField, type Pointer, type PromptId, type ToolLimit } from "./tool.ts";
 
 /** A corner as it was picked: the two curves and the places clicked on them (sketch coordinates). */
 export interface PickedCorner {
@@ -116,6 +116,10 @@ export abstract class CornerTool extends BaseTool {
   private hoveredIds: string[] = [];
   private working = false;
   private memo: { view: SketchView; key: string; value: CornerOutcome[] } | null = null;
+  /** The largest value for the chosen corners: kept per sketch and per set of corners (the value itself is no part of it, so typing or sliding asks nothing). */
+  private limitMemo: { view: SketchView; key: string; value: LargestFillet } | null = null;
+  /** The pointer is on "Ecke 2 begrenzt": that corner's curves are lit up. */
+  private limitHover = false;
 
   /** The values as the fields stand (typed or at their start), as text, for the memo. */
   protected abstract valueKey(): string;
@@ -125,6 +129,12 @@ export abstract class CornerTool extends BaseTool {
   protected abstract modify(corners: readonly PickedCorner[]): Promise<EditOutcome>;
   /** Some field holds text that does not read as a value (the session shows that error at the field). */
   protected abstract textWrong(): boolean;
+  /** The typed field whose largest value is searched; absent: the tool has no limit. */
+  protected readonly limitField?: string;
+  /** The largest value of that number for these corners (an answer per sketch and set of corners, see `limit`). */
+  protected searchLimit?(view: SketchView, corners: readonly PickedCorner[]): LargestFillet;
+  /** The value the number has now (mm): typed, else its start value. */
+  protected currentValue?(): number;
 
   inProgress(): boolean {
     return this.corners.length > 0 || this.first !== null;
@@ -141,6 +151,8 @@ export abstract class CornerTool extends BaseTool {
     this.hovered = null;
     this.hoveredIds = [];
     this.memo = null;
+    this.limitMemo = null;
+    this.limitHover = false;
     this.typed?.close();
   }
 
@@ -149,7 +161,34 @@ export abstract class CornerTool extends BaseTool {
   }
 
   override highlight(): string[] {
-    return [...new Set([...this.corners.flatMap((c) => [c.a, c.b]), ...(this.first ? [this.first.id] : []), ...this.hoveredIds])];
+    const lit = this.limitHover ? this.limitedCorner() : null;
+    return [...new Set([...this.corners.flatMap((c) => [c.a, c.b]), ...(this.first ? [this.first.id] : []), ...this.hoveredIds, ...(lit ? [lit.a, lit.b] : [])])];
+  }
+
+  /** The largest value for the chosen corners, searched once per sketch and set of corners (null for a tool without a limit or with nothing chosen). */
+  private largest(): LargestFillet | null {
+    if (!this.searchLimit || !this.limitField || !this.currentValue || this.corners.length === 0) return null;
+    const view = this.ctx.view();
+    const key = this.corners.map((c) => `${c.a}:${c.b}:${c.pickA.join(",")}:${c.pickB.join(",")}`).join(";");
+    if (!this.limitMemo || this.limitMemo.view !== view || this.limitMemo.key !== key) this.limitMemo = { view, key, value: this.searchLimit(view, this.corners) };
+    return this.limitMemo.value;
+  }
+
+  /** The corner that sets the limit, when several are chosen. */
+  private limitedCorner(): PickedCorner | null {
+    const largest = this.largest();
+    if (!largest || this.corners.length < 2 || (largest.state !== "found" && largest.state !== "none")) return null;
+    return this.corners[largest.corner] ?? null;
+  }
+
+  limit(): ToolLimit | null {
+    const largest = this.largest();
+    if (!largest || !this.limitField || !this.currentValue) return null;
+    return { field: this.limitField, largest, value: this.currentValue(), corners: this.corners.length, hot: this.limitHover && this.limitedCorner() !== null };
+  }
+
+  hoverLimit(on: boolean): void {
+    this.limitHover = on;
   }
 
   // ------------------------------------------------------------------------------------------------ what is shown

@@ -6,10 +6,12 @@
 // camera moves. Nothing is created before the first item appears.
 //
 // The parts of coordinate systems (items with ids like "f3:xy") are not drawn here: they go to three-coordinate-system.ts, which has its own look.
+// The 3D curves (items of type "curve") go to three-curves.ts, which draws them in their own line type.
 import * as THREE from "three/webgpu";
 import { cameraBasis, pixelsPerWorldAt, type Lens, type ViewState } from "./camera.ts";
 import { buildGlyphDrawing, buildPlaneDrawing, datumCamera, datumFills, datumStateLook, datumStateOf, datumStates, datumWidths, hasGlyphs, type DatumState } from "./construction.ts";
-import type { ConstructionPickable } from "./construction-pick.ts";
+import type { ConstructionCurveItem, ConstructionPickable } from "./construction-pick.ts";
+import { CurveView } from "./three-curves.ts";
 import { splitCoordinateSystems, type SystemMark } from "./coordinate-system-view.ts";
 import { CoordinateSystemView } from "./three-coordinate-system.ts";
 import { distance } from "./math.ts";
@@ -65,6 +67,10 @@ export class ConstructionView {
   private readonly plain = new THREE.Group();
   /** The coordinate systems: drawn by a view of their own, so the display of planes, axes and points above stays as it is. */
   private readonly systems = new CoordinateSystemView();
+  /** The 3D curves: drawn by a view of their own in the line type "curve3d". */
+  private readonly curves = new CurveView();
+  /** The curves and the rest of the plain items of the last split (the same arrays while the items stay). */
+  private curveSplit: { of: readonly ConstructionPickable[]; curves: readonly ConstructionCurveItem[]; rest: readonly ConstructionPickable[] } | null = null;
   /** What the labels over the view need of the coordinate systems (the same array while they look the same), and whether it changed in the last update. */
   marks: SystemMark[] = [];
   marksChanged = false;
@@ -77,7 +83,7 @@ export class ConstructionView {
 
   constructor() {
     this.plain.visible = false;
-    this.group.add(this.plain, this.systems.group);
+    this.group.add(this.plain, this.systems.group, this.curves.group);
   }
 
   private ensure(): Record<DatumState, StateParts> {
@@ -105,6 +111,7 @@ export class ConstructionView {
   setReversedDepth(reversed: boolean): void {
     this.reversedDepth = reversed;
     this.systems.setReversedDepth(reversed);
+    this.curves.setReversedDepth(reversed);
     if (!this.parts) return;
     for (const p of Object.values(this.parts)) for (const layer of [p.frame, p.brackets, p.lines, p.inside]) layer.setReversedDepth(reversed);
   }
@@ -113,6 +120,7 @@ export class ConstructionView {
   invalidate(): void {
     this.style = null;
     this.systems.invalidate();
+    this.curves.invalidate();
   }
 
   /**
@@ -125,7 +133,17 @@ export class ConstructionView {
     const drawn = this.systems.update({ groups: split.systems, hover: input.hover, selection: input.selection, revealed: input.revealed ?? NO_STEPS, asking: input.asking ?? false, takesPlanes: input.takesPlanes ?? true, style, view, lens });
     this.marks = drawn.marks;
     this.marksChanged = drawn.changed;
-    return this.updatePlain(split.plain, input) || drawn.changed;
+    const { curves, rest } = this.splitCurves(split.plain);
+    const curvesDrawn = this.curves.update({ items: curves, hover: input.hover, selection: input.selection, style, view, lens });
+    return this.updatePlain(rest, input) || drawn.changed || curvesDrawn;
+  }
+
+  /** The curves apart from the planes, axes and points; the same arrays for the same items, so an unchanged view does no work. */
+  private splitCurves(items: readonly ConstructionPickable[]): { curves: readonly ConstructionCurveItem[]; rest: readonly ConstructionPickable[] } {
+    if (this.curveSplit?.of === items) return this.curveSplit;
+    const curves = items.filter((i): i is ConstructionCurveItem => i.type === "curve");
+    this.curveSplit = { of: items, curves, rest: curves.length === 0 ? items : items.filter((i) => i.type !== "curve") };
+    return this.curveSplit;
   }
 
   /** The planes, axes and points that are no part of a coordinate system. */
@@ -216,6 +234,7 @@ export class ConstructionView {
 
   dispose(): void {
     this.systems.dispose();
+    this.curves.dispose();
     if (!this.parts) return;
     for (const p of Object.values(this.parts)) {
       p.planeFill.dispose();

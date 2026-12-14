@@ -11,7 +11,7 @@
 // stdin, stdout and stderr are NUL, so the probe sees none of the desktop's data and ends at once at the end of its input.
 // Then the real engine runs at exactly that level with the real pipes. Whatever the real engine's exit code is, it is passed
 // on and never answered with a weaker start: an engine that a foreign file took over could otherwise end with a loader code
-// and be started again, with the rest of the same input, one level weaker each time (pentest 2026-12-12, finding H1). A
+// and be started again, with the rest of the same input, one level weaker each time. A
 // loader failure of the real start is therefore a crash, which the desktop handles like any other (report, restart, limit).
 //
 // stderr gets one line per level the probe could not use, then "halfcube-engine-sandbox: level <name> pid <engine pid>

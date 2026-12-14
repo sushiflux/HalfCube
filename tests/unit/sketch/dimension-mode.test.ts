@@ -74,7 +74,7 @@ describe("which dimension the card acts on", () => {
   it("a driving dimension is offered as reference dimension and a reference dimension as driving one", () => {
     expect(switchTexts({ driving: true })).toEqual({ label: "sketch.dim.asReference", hint: "sketch.dim.asReferenceHint" });
     expect(switchTexts({ driving: false })).toEqual({ label: "sketch.dim.asDriving", hint: "sketch.dim.asDrivingHint" });
-    // The words follow the E50 / E53 vocabulary in both languages.
+    // The words follow the agreed dimension vocabulary in both languages.
     expect(catalogues.de.sketch.dim.asReference).toBe("Als Referenzmaß");
     expect(catalogues.de.sketch.dim.asDriving).toBe("Als treibendes Maß");
     expect(catalogues.en.sketch.dim.asReference).toBe("As reference dimension");
@@ -83,7 +83,7 @@ describe("which dimension the card acts on", () => {
 });
 
 describe("the card", () => {
-  const state = (over: Partial<SessionState>): SessionState => ({ tool: "select", prompt: "select", selection: [], inProgress: false, typed: null, dimEdit: null, ghost: null, notice: null, dragBlocked: false, cursor: null, toolOptions: [], explained: [], ...over });
+  const state = (over: Partial<SessionState>): SessionState => ({ tool: "select", prompt: "select", selection: [], inProgress: false, typed: null, dimEdit: null, ghost: null, notice: null, dragBlocked: false, cursor: null, toolOptions: [], limit: null, explained: [], ...over });
   const render = (st: SessionState) => {
     start([dim("d1"), dim("d2", { driving: false })]);
     return renderToStaticMarkup(createElement(DimensionModeCard, { session, state: st, view: editor.view }));

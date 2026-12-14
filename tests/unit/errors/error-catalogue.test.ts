@@ -1,4 +1,4 @@
-// Every user-facing error of the program (roadmap 1.4: "error dialogs complete and copyable"). Two parts:
+// Every user-facing error of the program (error dialogs are complete and copyable). Two parts:
 //
 // 1. The inventory: every error code that appears as a literal in app/src and desktop/src is listed here with the way it reaches the user.
 //    A new code that is not listed, or a listed one that is gone from the sources, fails the test, so no error is added without a decision about its
@@ -76,6 +76,7 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-EXPORT-004": { surface: "notice", where: "export: file in use" },
   "HC-EXPORT-005": { surface: "notice", where: "export: other system reason" },
   "HC-EXPORT-006": { surface: "notice", where: "export: the engine refused (too large or other)" },
+  "HC-EXPORT-007": { surface: "notice", where: "export: the engine built no geometry file (no engine, only meshes, model changed, sketch, writer)" },
   // Settings file, updates, the 3D view.
   "HC-SETTINGS-001": { surface: "notice", where: "settings file damaged" },
   "HC-SETTINGS-002": { surface: "notice", where: "settings file not writable" },
@@ -150,6 +151,8 @@ const CODES: Record<string, { surface: Surface; where: string }> = {
   "HC-CONSTRUCT-START": { surface: "notice", where: "construction dialogs" },
   "HC-COORDSYS-EDIT": { surface: "notice", where: "coordinate system dialog" },
   "HC-COORDSYS-START": { surface: "notice", where: "coordinate system dialog" },
+  "HC-CURVE3D-EDIT": { surface: "notice", where: "3D curve dialog" },
+  "HC-CURVE3D-START": { surface: "notice", where: "3D curve dialog" },
   "HC-DRAFT-ENGINE": { surface: "notice", where: "draft dialog" },
   "HC-DRAFT-INVALID": { surface: "notice", where: "draft dialog" },
   "HC-EMBOSS-ENGINE": { surface: "notice", where: "emboss dialog" },
@@ -475,7 +478,7 @@ describe("the words of every error with a pure text builder, in German and Engli
     expect(problems).toEqual([]);
   });
 
-  it("export: the six codes, with and without a file", () => {
+  it("export: the seven codes, with and without a file", () => {
     const problems: string[] = [];
     for (const language of languages) {
       const { t } = stateOf(language);
@@ -483,6 +486,8 @@ describe("the words of every error with a pure text builder, in German and Engli
         ...(["HC-EXPORT-001", "HC-EXPORT-002", "HC-EXPORT-003", "HC-EXPORT-004", "HC-EXPORT-005"] as const).map((code) => ({ code, path: "C:\\Daten\\Teil.step", systemCode: "EACCES", systemText: "denied" })),
         { code: "HC-EXPORT-006", cause: "tooLarge", size: 5e8, maxSize: 2.5e8, message: "The export is too large." },
         { code: "HC-EXPORT-006", cause: "other", message: "The engine failed." },
+        ...(["no_engine", "only_meshes", "model_changed", "sketch_failed"] as const).map((cause) => ({ code: "HC-EXPORT-007" as const, cause, message: "The engine built no file.", engineCode: "export_failed", detail: "raw" })),
+        { code: "HC-EXPORT-007", message: "The engine built no file." },
       ];
       for (const failure of failures) {
         const text = exportFailureText(t, language, failure);

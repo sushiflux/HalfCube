@@ -1,4 +1,4 @@
-// What the settings page "Darstellung → Linien" (E140, mockup 44 variant 2) shows besides the line values themselves: the groups of its list, the line
+// What the settings page "Darstellung → Linien" shows besides the line values themselves: the groups of its list, the line
 // types whose contrast is too low, the theme colours offered as swatches, why a dash style cannot be chosen, and the ratio as the page writes it.
 // Pure functions, tested in Node; the line values come from theme/line-styles.ts.
 import { LINE_CAPABILITIES, LINE_GROUP_IDS, LINE_STYLE_IDS, type LineGroupId, type LineOverrides, type LineStyleId } from "../../prefs/line-styles-schema.ts";

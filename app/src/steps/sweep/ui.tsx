@@ -12,7 +12,7 @@ import { featureNames } from "../../model/index.ts";
 import { entityOf, offeredProfiles, profileRefOf } from "../../screens/main/profile-bridge.ts";
 import { profileNumber } from "../../screens/main/profile-catalogue.ts";
 import { PickHint, useEscapeToCancel } from "../../ui/feature-dialog/index.ts";
-import { CHAIN_PICK_KINDS, entitiesOfChain, type ChainRefusal } from "../common/chain-pick.ts";
+import { CHAIN_PICK_KINDS, curve3dLookup, entitiesOfChain, type ChainRefusal, type ChainWorld } from "../common/chain-pick.ts";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
 import { SweepPanel } from "./SweepPanel.tsx";
 import { SweepCommand, type CommittedStep } from "./sweep-command.ts";
@@ -75,15 +75,16 @@ function useSweepStep(ctx: StepUiContext): StepCommandUi {
 
   // ---- the 3D view: the areas and the path to pick, what is chosen ----------------------------------------------------------
 
-  const world = useRef({ bodies: modelView.bodies, timeline: doc.timeline });
+  // A 3D curve is a link of the path as well (taken whole).
+  const world = useRef<ChainWorld>({ bodies: modelView.bodies, timeline: doc.timeline, curves: curve3dLookup(modelView.steps) });
   useEffect(() => {
-    world.current = { bodies: modelView.bodies, timeline: doc.timeline };
-  }, [modelView.bodies, doc.timeline]);
+    world.current = { bodies: modelView.bodies, timeline: doc.timeline, curves: curve3dLookup(modelView.steps) };
+  }, [modelView.bodies, modelView.steps, doc.timeline]);
   useEffect(() => {
     if (!viewport || !running) return;
     viewport.setProfiles(offeredProfiles(catalogue, null));
     // Areas for the profiles; curves of sketches and edges of bodies for the links of the path.
-    viewport.setPickKinds(["profile", ...CHAIN_PICK_KINDS]);
+    viewport.setPickKinds(["profile", ...CHAIN_PICK_KINDS, "construction"]);
     const off = viewport.on("pick", (pick) => {
       if (!pick) return;
       const area = profileRefOf(pick.ref);

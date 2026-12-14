@@ -32,7 +32,7 @@ function put(mm: number, ctx: FormContext, expression?: string): EmbossForm {
   return { text, written: { text, mm, ...(expression !== undefined ? { expression } : {}) } };
 }
 
-/** The form of a new step: the depth 10 mm (E106). */
+/** The form of a new step: the depth 10 mm. */
 export function defaultForm(ctx: FormContext): EmbossForm {
   return put(FEATURE_START_LENGTH_MM, ctx);
 }

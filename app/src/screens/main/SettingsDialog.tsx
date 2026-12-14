@@ -3,7 +3,7 @@
 // 3D view, graphics, navigation, sketch, keyboard, updates), the active one in the URL (`?settings=display|lines|view|graphics|navigation|sketch|keys|updates`);
 // the page "Tastatur" (`keys`) is KeysSettings.tsx; the area
 // "Darstellung" has two pages as sub-tabs, "Farbthema" (`display`) and "Linien" (`lines`, LinesSettings.tsx). The dialog has one fixed size for every
-// page (E140), so it does not jump when the page changes; a page that is longer scrolls inside it. A choice
+// page, so it does not jump when the page changes; a page that is longer scrolls inside it. A choice
 // applies and is stored the moment it is made; there is no save button, and nothing in the window moves. Colour theme, light or
 // dark and the language have their own stores; the rest goes through the settings store. The start values of the navigation
 // bar (display style, projection, grid, orbit kind) set the state of a new window; the bar itself only switches the open window.

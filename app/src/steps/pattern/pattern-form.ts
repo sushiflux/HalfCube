@@ -1,7 +1,7 @@
 // The typed fields of the pattern dialog as the texts the user sees, and how they become the numbers of a step. Pure functions, no React.
 //
 // Two counts (whole numbers without a unit), two distances (a length in rows and along a path, an angle around an axis) and the progression of
-// rows and of the circular layout (decision E122, "start and end apart"): the size at the start and at the end in percent, in rows the distance at
+// rows and of the circular layout ("start and end apart"): the size at the start and at the end in percent, in rows the distance at
 // the end, around an axis the distance from the axis at the start and at the end. Every field takes a formula over the names of the document as
 // well, and keeps it: a count bound to a parameter stays bound when the step is edited. A text the program wrote itself (the start value, an
 // existing step's value or formula) is remembered with the value it stands for, and while the field still holds exactly that text the value is

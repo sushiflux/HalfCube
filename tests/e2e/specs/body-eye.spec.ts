@@ -1,4 +1,4 @@
-// The eye of a body in the browser tree (roadmap 3.7), in the real program: a click or the V key hides the body (not drawn, not pickable, dropped
+// The eye of a body in the browser tree, in the real program: a click or the V key hides the body (not drawn, not pickable, dropped
 // from the selection), one undo step, redo, the other bodies and the see-through value stay as they are, the state is saved in the file and
 // comes back with Open, the texts are German in the German interface, and a hidden body stays in the model (the list of the export dialog still
 // names it, marked).

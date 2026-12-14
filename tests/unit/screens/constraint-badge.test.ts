@@ -1,4 +1,4 @@
-// The look of the constraint symbols at the geometry (mockup round 2 variant A, decision E116): which state a symbol is in, that every
+// The look of the constraint symbols at the geometry: which state a symbol is in, that every
 // state can be told apart WITHOUT colour, which things the pointer lights both ways, and the contrast of the accent and of every rim in all seven themes.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

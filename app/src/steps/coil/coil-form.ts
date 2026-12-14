@@ -64,7 +64,7 @@ export interface CoilStartValues {
 }
 
 /**
- * What a new coil starts with. Lengths start at 10 mm (E106) except the wire: with a section of 10 mm the 10 mm coil would reach its own axis
+ * What a new coil starts with. Lengths start at 10 mm except the wire: with a section of 10 mm the 10 mm coil would reach its own axis
  * and the dialog would open with a refused preview, so the section starts at 1 mm.
  */
 export const COIL_START: CoilStartValues = { diameterMm: 10, heightMm: 10, revolutions: 3, sectionMm: 1 };

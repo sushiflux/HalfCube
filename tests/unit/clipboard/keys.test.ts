@@ -1,4 +1,4 @@
-// Ctrl+C and Ctrl+V: when a key event is ours. The same rule as the Space bar (E115) and the digit keys (E89): only with the focus on the page or in the
+// Ctrl+C and Ctrl+V: when a key event is ours. The same rule as the Space bar and the digit keys: only with the focus on the page or in the
 // 3D view, never in a field, a select, a menu or a dialog.
 import { describe, expect, it } from "vitest";
 import { clipboardKeyAction, type ClipboardKeyEvent, type ClipboardKeyFacts } from "../../../app/src/clipboard/keys.ts";

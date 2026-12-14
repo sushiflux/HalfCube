@@ -5,7 +5,7 @@
 // Where a panel can be (one place at a time):
 // - docked: in a group of the left or right side column; a group is a set of tabs, groups of one column share its height;
 // - floating: a rectangle over the work area (work-area pixels, top left of the work area is 0, 0);
-// - in its own window (stage 2, desktop program only): a window of the program outside the main window, also on another monitor; its
+// - in its own window (desktop program only): a window of the program outside the main window, also on another monitor; its
 //   rectangle is the window's outer rectangle in screen pixels (device-independent, like Electron's window bounds; negative on a monitor left
 //   of or above the primary one) and the monitor it was on;
 // - at its home place: only the sketch palette has one (the column under the axis navigator in the view of the open sketch); a panel that is

@@ -1,6 +1,6 @@
-# Block 2 sketch spikes
+# Sketch-modify spikes
 
-Measurements for the plan of Block 2 "Skizze: Ändern" (trim, extend, break, fillet, chamfer, blend curve, offset). Nothing
+Measurements for the sketch-modify tools (trim, extend, break, fillet, chamfer, blend curve, offset). Nothing
 here is part of the product; no product code depends on it.
 
 - `src/curve_ops_spike.cpp` (OCCT): A `ChFi2d_FilletAPI` on line, arc, ellipse and spline corners; B `ChFi2d_ChamferAPI`;

@@ -1,4 +1,4 @@
-// The "Projizieren" command of roadmap 2.4 on the bodies it is meant for: a box with every edge filleted and a cylinder lying on its
+// The "Projizieren" command on the bodies it is meant for: a box with every edge filleted and a cylinder lying on its
 // side, whose outlines (features/sketch_project.hpp, outlineOf) must come out exact (lines and arcs, no splines, no mesh error), each
 // piece a contour the body really has (the line along the normal through it touches the body, a point just outside misses it); then
 // through model.sync: the outline of a filleted box and of a lying cylinder as fixed geometry of a sketch, an edge off the sketch plane

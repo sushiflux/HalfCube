@@ -1,4 +1,4 @@
-// Spike 5a/5h: press/pull and offset face. One face moves along its normal and its neighbours follow (they are extended or trimmed, no
+// Press/pull spike: press/pull and offset face. One face moves along its normal and its neighbours follow (they are extended or trimmed, no
 // new prism): BRepOffset_MakeOffset with offset 0 for the body and SetOffsetOnFace for the chosen faces. Compared with the way the app
 // already has (a prism of the face, joined or cut), on a plain box, a drafted box (neighbours lean), a face with a hole, a cylinder side,
 // a fillet face, a face next to a fillet, and too far into the body. Volumes exact (prisms, frustums by Simpson, cylinders).
@@ -91,7 +91,7 @@ void prismWay(const char* label, const TopoDS_Shape& body, const TopoDS_Face& f,
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike 5a/5h press/pull and offset face (OCCT BRepOffset_MakeOffset::SetOffsetOnFace)\n\n");
+    std::printf("Press/pull spike: press/pull and offset face (OCCT BRepOffset_MakeOffset::SetOffsetOnFace)\n\n");
     const double a = 60, b = 40, h = 30;
     const TopoDS_Shape B = box(0, 0, 0, a, b, h);
     const TopoDS_Face top = faceNear(B, gp_Pnt(30, 20, h));

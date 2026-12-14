@@ -49,7 +49,7 @@ function put(form: ScaleForm, key: FieldKey, s: Scalar, ctx: FormContext): void 
   form.written[key] = { text, value: s.value, ...(s.expression !== undefined ? { expression: s.expression } : {}) };
 }
 
-/** The form of a new step: every field at the start factor (E106 does not apply, a factor is no length; see DEFAULT_SCALE_FACTOR). */
+/** The form of a new step: every field at the start factor (the 10 mm start length does not apply, a factor is no length; see DEFAULT_SCALE_FACTOR). */
 export function defaultForm(ctx: FormContext): ScaleForm {
   const form: ScaleForm = { texts: { factor: "", x: "", y: "", z: "" }, written: {} };
   for (const key of FIELD_KEYS) put(form, key, { value: DEFAULT_SCALE_FACTOR }, ctx);

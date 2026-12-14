@@ -1,4 +1,4 @@
-// Shared helpers of the Block 4 spikes: profile builders, the engine's result check, timing and a history coverage count
+// Shared helpers of the body spikes: profile builders, the engine's result check, timing and a history coverage count
 // (how many faces of a result the operation's own history reaches, which is what persistent naming needs).
 #pragma once
 

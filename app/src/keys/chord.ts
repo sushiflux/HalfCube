@@ -1,7 +1,7 @@
 // Key chords: the one way the program names a key press ("E", "Shift+F", "Ctrl+Shift+S", "["), reads it from a key event and checks a stored one.
 // Kept free of imports, because the settings rule of the key map (keymap-schema.ts) is part of the preload bundle and the main process.
 //
-// Which key a press is (decided 2026-12-11 for the key map, roadmap 1.3):
+// Which key a press is (decided 2026-12-11 for the key map):
 // - Letters count by the character the key types, not by its place on the keyboard (event.key, not event.code). The key map shows a key the way it
 //   is printed on the key cap, and on a German keyboard Z and Y are swapped against the US one: "Ctrl+Z" has to be the key with Z on it, and so has a
 //   command letter. Only when the layout types no Latin letter (Cyrillic, Greek) does the place of the key decide (KeyE is E), so the commands still

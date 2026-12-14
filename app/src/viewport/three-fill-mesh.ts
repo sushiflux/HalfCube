@@ -1,7 +1,7 @@
 // A flat fill in the 3D view: triangles in one colour and opacity, drawn with the translucent origin planes (below the translucent bodies). Shared by the
 // display of construction planes and points (three-construction.ts) and that of coordinate systems (three-coordinate-system.ts).
 import * as THREE from "three/webgpu";
-import { rebase } from "./render-origin.ts";
+import { rebase, xyzFrom } from "./render-origin.ts";
 
 /** Render order of the fills: they lie with the origin planes, below the translucent bodies. */
 export const FILL_ORDER = 1.2;
@@ -28,7 +28,8 @@ export class FillMesh {
     this.mesh.geometry = this.geometry;
     if (triangles.length < 9) return;
     // Stored relative to an anchor near the triangles, so the view can draw them camera-relative without jitter far from the origin.
-    const r = rebase(Float32Array.from(triangles));
+    // The corners stay float64 until they are made relative to the anchor: a fill far from the origin would lose its position in a float32 first.
+    const r = rebase(xyzFrom(triangles));
     this.mesh.position.set(r.anchor[0], r.anchor[1], r.anchor[2]);
     this.geometry.setAttribute("position", new THREE.BufferAttribute(r.positions, 3));
   }

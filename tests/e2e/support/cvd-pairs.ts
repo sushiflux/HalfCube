@@ -1,6 +1,6 @@
 // The colour pairs of a theme that must stay apart for people with a colour vision deficiency, taken from the real tokens and the real helpers that
-// the program colours from (never copied values), for the check of the theme "Farbsicher" (tests/unit/theme/cvd-pairs.test.ts, report
-// intern/recherche/farbsicher-simulation.md). A pair is two colours that are seen next to each other or one for the other in the same place, and
+// the program colours from (never copied values), for the check of the theme "Farbsicher" (tests/unit/theme/cvd-pairs.test.ts, whose table goes to _build/cvd).
+// A pair is two colours that are seen next to each other or one for the other in the same place, and
 // that mean different things; the colour difference after the simulation (cvd.ts) says whether the meaning survives.
 import { RADIUS_STOPS, DRAFT_COLOURS } from "../../../app/src/theme/analysis-scales.ts";
 import { ACCESSIBILITY_COLOURS, COLOUR_SCALES, ZEBRA_DARK, ZEBRA_LIGHT } from "../../../app/src/theme/analysis-colours.ts";

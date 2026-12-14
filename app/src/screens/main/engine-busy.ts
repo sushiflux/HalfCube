@@ -1,4 +1,4 @@
-// The words of the "still computing" notice (roadmap 1.4): which work runs, for how long, and what "Abbrechen" does with it. Pure:
+// The words of the "still computing" notice: which work runs, for how long, and what "Abbrechen" does with it. Pure:
 // the engine client's busy state and the time in, text out. The notice shows only after BUSY_NOTICE_DELAY_MS, so ordinary work
 // (sketches up to about 1,000 constraints take under a second) never makes it flicker.
 import type { BusyState } from "../../engine/client.ts";

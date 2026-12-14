@@ -1,4 +1,4 @@
-// The words and numbers of the largest value under a value field (roadmap 3.4, Konzept E151): how the answer of the engine (model/max-value.ts)
+// The words and numbers of the largest value under a value field: how the answer of the engine (model/max-value.ts)
 // becomes the two rows of the dialog (a `limit` field: slider and "max. 17,07 mm · Kante 3 begrenzt"), the check while typing ("Zu groß: 18 mm,
 // höchstens 17,07 mm möglich.") and the value a click on "max." takes. Pure functions, no React.
 //
@@ -139,6 +139,8 @@ export interface LimitRowInput {
   onHover?: (hover: boolean) => void;
   hidden?: boolean;
   collapse?: boolean;
+  /** Which of several values above the row it is about ("Seite 2"); see LimitFieldSpec.lead. */
+  lead?: string;
 }
 
 /** The note and detail of an answer that has no value to take. */
@@ -176,6 +178,7 @@ export function limitRow(t: Translate, input: LimitRowInput): LimitFieldSpec {
   const spec: LimitFieldSpec = { type: "limit", id: input.id, label: "", testId: input.testId };
   if (input.hidden !== undefined) spec.hidden = input.hidden;
   if (input.collapse !== undefined) spec.collapse = input.collapse;
+  if (input.lead !== undefined) spec.lead = input.lead;
   if (max !== null) spec.max = { text: t("featureDialog.limit.max", { value: limitText(max, f) }), tip: t("featureDialog.limit.maxTip", { value: limitText(max, f) }), onTake: take(max) };
   if (min !== null) spec.min = { text: t("featureDialog.limit.min", { value: limitText(-min, f) }), tip: t("featureDialog.limit.minTip", { value: limitText(-min, f) }), onTake: take(-min) };
 
@@ -251,9 +254,10 @@ export function limitTolerance(f: LimitFormat): number {
 
 /**
  * The sentences of the check while typing at their longest, for the room of the message line (FeatureDialog `messageReserve`): long numbers in
- * both kinds, so no value the user types makes the line taller than its room. `sets`: with the prefix of a set.
+ * both kinds, so no value the user types makes the line taller than its room. `sets`: with the prefix of a set. `names`: with the name of the field in
+ * front (a step with several numbers that are checked, see namedProblem), also behind the prefix of a set.
  */
-export function limitReserve(t: Translate, kinds: readonly LimitKind[], below: boolean, sets = false): string[] {
+export function limitReserve(t: Translate, kinds: readonly LimitKind[], below: boolean, sets = false, names: readonly string[] = []): string[] {
   const out: string[] = [];
   for (const kind of kinds) {
     const value = kind === "angle" ? "179,999999°" : "99999,999999 mm";
@@ -261,7 +265,13 @@ export function limitReserve(t: Translate, kinds: readonly LimitKind[], below: b
     out.push(t("featureDialog.limit.tooLarge", { value, max: limit }));
     if (below) out.push(t("featureDialog.limit.tooSmall", { value: `−${value}`, min: `−${limit}` }));
   }
-  return sets ? [...out, ...out.map((text) => t("featureDialog.limit.inSet", { n: 99, text }))] : out;
+  const named = [...out, ...names.flatMap((name) => out.map((text) => namedProblem(name, text)))];
+  return sets ? [...named, ...named.map((text) => t("featureDialog.limit.inSet", { n: 99, text }))] : named;
+}
+
+/** The sentence of the check with the name of the field in front ("Abstand 2: Zu groß: …"), for a step that checks several numbers. */
+export function namedProblem(name: string, text: string): string {
+  return `${name}: ${text}`;
 }
 
 /** What a dialog needs for the limit row of one field: the answers of its searches, the value the field reads to, and the mark's state (use-limit-ui.tsx). */

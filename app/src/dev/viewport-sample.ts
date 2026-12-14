@@ -304,7 +304,7 @@ export function prismBody(id: string, plane: PlaneFrame, triangles: Float32Array
   };
 }
 
-// --- precision, depth and transparency (roadmap 1.2) ----------------------------------------------------------------
+// --- precision, depth and transparency ----------------------------------------------------------------
 
 const shiftXyz = (p: ArrayLike<number>, d: V3): XyzArray => {
   const out = new Float64Array(p.length);
@@ -349,7 +349,7 @@ export function coplanarScene(colourA: string, colourB: string): DemoScene {
   return { bodies: [a, b], sketches: [onTop], preview: {} };
 }
 
-// --- the reference scenes of the performance long test (roadmap 1.4) ------------------------------------------------
+// --- the reference scenes of the performance long test ------------------------------------------------
 
 /** A fixed palette of component colours (sRGB): one per component of the reference scene. */
 const REFERENCE_COLOURS = ["#c0392b", "#2e86c1", "#27ae60", "#d68910", "#8e44ad", "#16a085", "#7f8c8d", "#e67e22", "#2c3e50", "#a93226", "#1abc9c", "#b7950b"] as const;

@@ -1,4 +1,4 @@
-// The stored form of the user's line styles (settings page "Darstellung → Linien", E140): one key per colour theme and mode, only the changed fields,
+// The stored form of the user's line styles (settings page "Darstellung → Linien"): one key per colour theme and mode, only the changed fields,
 // read strictly (an unknown line type, a field the type does not take or a value out of range refuses the whole text).
 import { describe, expect, it } from "vitest";
 import {
@@ -18,9 +18,9 @@ import {
 import { themeKeys } from "../../../app/src/theme/themes.ts";
 
 describe("the line styles schema", () => {
-  it("knows the 25 line types of the page, each in one group, and one key per theme and mode", () => {
-    expect(LINE_STYLE_IDS).toHaveLength(25);
-    expect(new Set(LINE_STYLE_IDS).size).toBe(25);
+  it("knows the 26 line types of the page, each in one group, and one key per theme and mode", () => {
+    expect(LINE_STYLE_IDS).toHaveLength(26);
+    expect(new Set(LINE_STYLE_IDS).size).toBe(26);
     for (const id of LINE_STYLE_IDS) expect(LINE_GROUP_IDS).toContain(LINE_CAPABILITIES[id].group);
     // The schema has its own copy of the theme keys (it must not import the themes); it has to be the same list.
     expect([...LINE_THEME_KEYS]).toEqual([...themeKeys]);

@@ -90,6 +90,7 @@
   --color-axis-z: var(--c-axis-z);
   --color-plane: var(--c-plane);
   --color-datum: var(--c-datum);
+  --color-curve-3d: var(--c-curve-3d);
   --color-selection: var(--c-selection);
   --color-hover: var(--c-hover);
   --color-error: var(--c-error);

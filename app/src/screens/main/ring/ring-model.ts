@@ -1,8 +1,8 @@
-// The ring menu (roadmap 1.3, decision E138): what holding the right mouse button in the 3D view does, as pure functions (no React, no DOM, tested in
+// The ring menu: what holding the right mouse button in the 3D view does, as pure functions (no React, no DOM, tested in
 // Node): the arbitration between a short right click, a quick stroke and the open ring, the geometry of the ring, where it is placed, and the order
 // the keys walk through its entries. The window part (listeners, drawing) is in use-ring-menu.tsx and RingMenu.tsx.
 //
-// The right button has two older jobs that stay exactly as they are (E97, E101): a short click on a body opens the context menu of the body, a
+// The right button has two older jobs that stay exactly as they are: a short click on a body opens the context menu of the body, a
 // short click in a sketch cancels what is not confirmed yet. A short click is a press that is released before RING_HOLD_MS without having moved
 // RING_SLOP_PX. Anything longer or wider is the ring's:
 //   - released before the hold time after moving on: a quick stroke, which takes the field in the stroke's direction without showing the ring;
@@ -11,10 +11,10 @@
 import { nextMenuIndex } from "../../../ui/menu-keys.ts";
 import type { GlyphName } from "../../../ui/glyph-data.ts";
 
-/** How long the right button has to be held before the ring opens (a starting value to try out; the mockup gave 250 and 300 ms). */
+/** How long the right button has to be held before the ring opens (a starting value to try out; between 250 and 300 ms). */
 export const RING_HOLD_MS = 300;
 /**
- * How far the pointer may move with the right button down and still be a click, and how far a stroke has to go to count as one (E145: 24 px, about
+ * How far the pointer may move with the right button down and still be a click, and how far a stroke has to go to count as one (24 px, about
  * 6 mm; below it a release is a short click and the normal context menu opens). The same value decides pressed to stroke and the stroke's release.
  */
 export const RING_SLOP_PX = 24;
@@ -23,7 +23,7 @@ export const RING_INNER_PX = 34;
 export const RING_OUTER_PX = 92;
 export const RING_GAP_DEG = 2.2;
 export const RING_REACH_PX = 40;
-/** The number of fields of the ring (mockup variant 2). */
+/** The number of fields of the ring. */
 export const RING_FIELDS = 6;
 /** The room the ring keeps from the window edge. */
 export const RING_MARGIN_PX = 8;

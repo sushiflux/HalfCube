@@ -1,4 +1,4 @@
-// The file flow and hanging work (roadmap 1.4): a document whose model stopped the engine twice is not opened (HC-FILE-007, the
+// The file flow and hanging work: a document whose model stopped the engine twice is not opened (HC-FILE-007, the
 // window keeps what it had); a just opened document whose computation was cancelled or refused is closed again, unless it holds
 // unsaved work (a restored backup), which stays open.
 import { describe, expect, it } from "vitest";

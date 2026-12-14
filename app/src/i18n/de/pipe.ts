@@ -16,7 +16,7 @@ const pipe = {
   pathAmbiguous: "Ein früherer Schritt hat eine Kante des Pfads in Stücke zerlegt. Wähle den Pfad neu.",
   pathUnsuitable:
     "Der gewählte Pfad taugt nicht für die Leitung. Seine Stücke müssen eine einzige Kette ohne Lücke und ohne Verzweigung bilden, und der Pfad muss überall eine Richtung haben. Wähle den Pfad neu.",
-  pathNotUsable: "Das ist kein Stück eines Pfads. Wähle eine Kurve einer Skizze oder eine Kante eines Körpers.",
+  pathNotUsable: "Das ist kein Stück eines Pfads. Wähle eine Kurve einer Skizze, eine Kante eines Körpers oder eine 3D-Kurve.",
   pathAfterClosed: "Ein geschlossener Pfad ist schon gewählt. An einen Kreis schließt nichts mehr an; nimm ihn zuerst wieder heraus.",
   pathClosedWithOthers: "Ein geschlossener Pfad (Kreis, Ellipse) steht für sich allein und lässt sich nicht an andere Stücke anschließen.",
   pickHint: "Wähle den Pfad, dem die Leitung folgen soll",

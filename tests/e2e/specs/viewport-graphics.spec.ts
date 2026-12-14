@@ -1,4 +1,4 @@
-// Roadmap 1.2 in the real program (demo page ?demo=viewport): parts far from the origin stay steady and pickable, coplanar faces,
+// In the real program (demo page ?demo=viewport): parts far from the origin stay steady and pickable, coplanar faces,
 // edges, sketches and the grid do not fight over depth, translucent bodies show what lies behind them without popping while
 // orbiting, the ground shadow comes and goes with its option and is not rendered again while orbiting, the tone curve keeps the
 // theme colours, and the frame time of each graphics option on a body of 500 000 triangles.

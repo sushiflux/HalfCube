@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { DocumentSettings } from "../../../app/src/document/types.ts";
 import { i18n } from "../../../app/src/i18n/runtime.ts";
 import type { MaxResult } from "../../../app/src/model/max-value.ts";
-import { boundSlider, fieldText, floorTo, limitProblem, limitRow, limitText, limitTolerance, roundBound, shownLimit, type LimitFormat } from "../../../app/src/steps/common/max-value-texts.ts";
+import { boundSlider, fieldText, floorTo, limitProblem, limitReserve, limitRow, limitText, limitTolerance, namedProblem, roundBound, shownLimit, type LimitFormat } from "../../../app/src/steps/common/max-value-texts.ts";
 import { markShown } from "../../../app/src/steps/common/use-limit-ui.tsx";
 import { limitKeyValue, limitPointerValue } from "../../../app/src/ui/feature-dialog/LimitField.tsx";
 import type { FieldSpec, LimitFieldSpec } from "../../../app/src/ui/feature-dialog/types.ts";
@@ -63,6 +63,16 @@ describe("the check while typing", () => {
     expect(limitProblem(t, 18, { up: { state: "calc" } }, mm)).toBeNull();
     expect(limitProblem(t, 18, { up: { state: "unknown", reason: "time" } }, mm)).toBeNull();
     expect(limitProblem(t, null, { up: found(17.0711) }, mm)).toBeNull();
+  });
+
+  it("names the number when a step checks several (a second distance, the taper of a side), also behind the set, and the reserve holds the longest of them", () => {
+    const said = limitProblem(t, 18, { up: found(17.0711) }, mm);
+    expect(namedProblem("Abstand 2", said ?? "")).toBe("Abstand 2: Zu groß: 18 mm, höchstens 17,07 mm möglich.");
+    const reserve = limitReserve(t, ["length", "angle"], false, true, ["Abstand 2", "Winkel"]);
+    expect(reserve).toContain("Abstand 2: Zu groß: 99999,999999 mm, höchstens 99999,99 mm möglich.");
+    expect(reserve).toContain("Satz 99: Winkel: Zu groß: 179,999999°, höchstens 179,99° möglich.");
+    // Without names and sets it is what it was.
+    expect(limitReserve(t, ["length"], false)).toEqual(["Zu groß: 99999,999999 mm, höchstens 99999,99 mm möglich."]);
   });
 
   it("checks a value below zero against the search down", () => {
@@ -173,6 +183,17 @@ describe("the limit row in the dialog frame", () => {
     );
   }
   const row = (answer: MaxResult | null): LimitFieldSpec => limitRow(t, { id: "r", testId: "t-limit", name: "Radius", format: mm, setText: () => undefined, slider: true, answers: { up: answer }, value: 3 });
+
+  it("says which of several values a line is about (the lead, \"Seite 2:\"), also while the value is not known", () => {
+    const spec = limitRow(t, { id: "r", testId: "t-limit", name: "Verjüngung", format: deg, setText: () => undefined, slider: false, answers: { up: found(31.4), down: found(6.2) }, value: 3, lead: "Seite 2" });
+    expect(spec.lead).toBe("Seite 2");
+    const markup = dialog([spec]);
+    expect(markup).toContain('data-limit-part="lead"');
+    expect(markup).toContain("Seite 2:");
+    const waiting = dialog([limitRow(t, { id: "r", testId: "t-limit", name: "Verjüngung", format: deg, setText: () => undefined, slider: false, answers: { up: { state: "calc" } }, value: 3, lead: "Seite 2" })]);
+    expect(waiting).toContain("Seite 2:");
+    expect(waiting).toContain("Maximum wird berechnet …");
+  });
 
   it("draws the slider and the line in every state, the knob and the stop only once the end is known", () => {
     const known = dialog([row(found(17.0711))]);

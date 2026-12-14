@@ -35,7 +35,7 @@ struct PatternResolved final : Resolved {
     std::optional<ResolvedChain> path;
 };
 
-// The smallest size of a copy in percent of the source (the mockup of 2026-12-03: below 1 % is an error of the field, never clamped).
+// The smallest size of a copy in percent of the source (decided 2026-12-03: below 1 % is an error of the field, never clamped).
 constexpr double kMinPatternSize = 1.0;
 
 StepOutcome failed(protocol::Problem problem, std::optional<protocol::StepCheck> check = std::nullopt) {

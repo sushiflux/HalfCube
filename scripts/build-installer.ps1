@@ -33,8 +33,11 @@
 #   3. app folder   installer\app\entry.cjs (Velopack hooks first, then the built main process) + velopack from npm, packaged with
 #                   @electron/packager (pinned devDependency, run from node_modules) into an Electron application folder with the engine in
 #                   resources\engine
+#      fuses        right after packaging (before vpk pack) the Electron fuses of the packaged exe are set and read back
+#                   (scripts\ci\electron-fuses.ts: RunAsNode, NODE_OPTIONS and --inspect off, only app.asar, asar integrity on); the
+#                   Electron of node_modules (dev start, end-to-end tests) is never touched
 #   4. vpk pack     Velopack 1.2.161 from the local tool manifest (.config\dotnet-tools.json, never a global install) creates the
-#                   Velopack Setup.exe and the package
+#                   Velopack Setup.exe and the package; the channel and the fuses of the exe inside the package are read back once more
 #   5. setup        installer\setup (.NET 11 WinForms, the designed window) is published as one self-contained exe
 #   6. payload      Velopack's Setup.exe + payload.json + LICENSE + NOTICE become a ZIP appended to that exe: one file, HalfCube-Setup-<id>-<channel>.exe
 #                   (LGPL-2.1 section 6 wants the notice and the licence text with every copy; the setup shows both on its licence page)
@@ -204,6 +207,7 @@ try {
     $webBundle = Join-Path $root '_build\web\index.html'
     $mainBundle = Join-Path $root '_build\desktop\main.cjs'
     $releaseCli = Join-Path $root 'scripts\ci\release.ts'
+    $fusesCli = Join-Path $root 'scripts\ci\electron-fuses.ts'
     $appInputs = @('app', 'branding\branding.json', 'branding\icons', 'config', 'protocol', 'version.txt', 'vite.config.ts', 'package.json')
     $desktopInputs = @('desktop\src', 'app\src\version.ts', 'app\src\branding.ts', 'app\src\platform.ts', 'branding\branding.json',
         'branding\icons\icon-512.png', 'config', 'version.txt', 'vite.desktop.config.ts', 'package.json')
@@ -357,6 +361,9 @@ try {
         $pkgDir = (Get-ChildItem $pkgOut -Directory | Select-Object -First 1).FullName
         if (-not (Test-Path (Join-Path $pkgDir $mainExeName))) { throw "$mainExeName fehlt im verpackten Ordner $pkgDir" }
         if ($engineFiles.Count -gt 0 -and -not (Test-Path (Join-Path $pkgDir 'resources\engine\halfcube-engine.exe'))) { throw 'resources\engine\halfcube-engine.exe fehlt im verpackten Ordner.' }
+        # Hardening of the packaged Electron: set the fuses, then read them back together with app.asar and the integrity hash
+        # embedded in the exe. This runs before vpk pack (and before any signing); a deviation stops the build.
+        Step 'Electron-Fuses setzen und pruefen' { Run 'node' $fusesCli 'apply' $pkgDir }
         if (-not $AlleSprachen) {
             # The program speaks German and English; Chromium falls back to en-US for everything else (about 35 MB less)
             Get-ChildItem (Join-Path $pkgDir 'locales') -Filter '*.pak' | Where-Object { $_.Name -notin @('en-US.pak', 'de.pak') } | Remove-Item -Force
@@ -384,6 +391,32 @@ try {
                 '--outputDir', $feed, '--delta', $delta, '--noPortable', '--shortcuts', 'Desktop,StartMenuRoot')
             if ($ReleaseNotes) { $packArgs += @('--releaseNotes', (Resolve-Path -LiteralPath $ReleaseNotes).Path) }
             Run 'dotnet' 'tool' 'run' 'vpk' '--' @packArgs
+        }
+        Step 'Velopack-Paket pruefen (Kanal, Electron-Fuses)' {
+            # What ships is the exe inside the package, not the folder it was made from: take it and the asar out of the full package.
+            $fullPkg = Join-Path $feed $vpkFullName
+            $probe = Join-Path $work 'fuse-probe'
+            Remove-Item $probe -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item -ItemType Directory -Force -Path (Join-Path $probe 'resources') | Out-Null
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $zipProbe = [IO.Compression.ZipFile]::OpenRead($fullPkg)
+            try {
+                # The channel of the package is what the installed program checks for updates on (Velopack's default; the program never
+                # passes an explicit channel), so the installer carries the channel by this one entry.
+                $nuspecEntry = @($zipProbe.Entries | Where-Object { $_.FullName -like '*.nuspec' })[0]
+                if (-not $nuspecEntry) { throw "$vpkFullName enthaelt keine .nuspec-Datei." }
+                $nuspecReader = New-Object IO.StreamReader($nuspecEntry.Open())
+                try { $nuspec = $nuspecReader.ReadToEnd() } finally { $nuspecReader.Dispose() }
+                $packChannel = [regex]::Match($nuspec, '<channel>([^<]*)</channel>').Groups[1].Value
+                if ($packChannel -ne $Channel) { throw "Das Paket $vpkFullName hat den Kanal '$packChannel', erwartet war '$Channel'." }
+                Say "Kanal im Paket: $packChannel (die installierte App sucht Updates in diesem Kanal)"
+                foreach ($pair in @(@("lib/app/$mainExeName", $mainExeName), @('lib/app/resources/app.asar', 'resources\app.asar'))) {
+                    $entry = $zipProbe.GetEntry($pair[0])
+                    if (-not $entry) { throw "$($pair[0]) fehlt im Paket $vpkFullName." }
+                    [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $probe $pair[1]), $true)
+                }
+            } finally { $zipProbe.Dispose() }
+            try { Run 'node' $fusesCli 'check' $probe } finally { Remove-Item $probe -Recurse -Force -ErrorAction SilentlyContinue }
         }
         Set-Content -Path $stampFile -Value $stamp -Encoding utf8 -NoNewline
     }

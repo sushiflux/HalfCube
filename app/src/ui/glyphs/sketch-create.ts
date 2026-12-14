@@ -229,7 +229,7 @@ const sketchCreate = {
     dot(12, 12),
   ],
 
-  // Constraint symbols (the identifying part in the constraint accent --c-constraint-accent, the rest neutral; shapes of the constraint mockup round 2, E116).
+  // Constraint symbols (the identifying part in the constraint accent --c-constraint-accent, the rest neutral).
   // Tangent: a line and a circle beside it that touches it.
   conTangent: [given(`M${TAN_LINE_X} 3.5V20.5`), accRing(TAN_LINE_X + TAN_R + MADE_GIVEN, 12, TAN_R)],
   // Midpoint: the line is entirely neutral, only the point in its middle is accent.

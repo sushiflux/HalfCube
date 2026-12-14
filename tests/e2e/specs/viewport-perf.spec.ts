@@ -1,4 +1,4 @@
-// Performance long test of the 3D view (roadmap 1.4): the reference scenes of the demo page (?demo=viewport&bodies=reference and
+// Performance long test of the 3D view: the reference scenes of the demo page (?demo=viewport&bodies=reference and
 // reference-heavy, app/src/dev/viewport-sample.ts referenceScene: 96 bodies in 12 coloured components with silhouettes, hidden edges,
 // translucent bodies and sketches of every line kind; "heavy" adds two tori of 500 000 triangles) orbited on a fixed path, with WebGPU and
 // with the WebGL2 fallback. Only with HALFCUBE_PERF=1, always in one worker (the GPU must not be shared with another test program):
@@ -18,7 +18,7 @@
 //     after a change of the display style, picking at 200 points and a window selection in both directions.
 // Output: _build/perf/<run>/<scene>-<backend>.json per test and _build/perf/<run>/summary.md (and .json) for the run. Each file names the
 // adapter: "NVIDIA" in it is the real graphics card, "SwiftShader" / "Basic Render Driver" / "llvmpipe" software rendering, whose numbers
-// show the processor side only. Binding budget (owner decision E146, "60 Hz, 120 als Ziel"), checked on scene "reference", styles "shadedEdges"
+// show the processor side only. Binding budget ("60 Hz, 120 als Ziel"), checked on scene "reference", styles "shadedEdges"
 // and "shadedHidden", both backends, only on a real GPU (otherwise the numbers are recorded and the assertions skipped): work per frame p95 below
 // 16.7 ms, no frame over 33 ms, first frame after a colour change below 100 ms. Only reported, never failing: the first
 // frame after a change of the display style and after a hand-over of new body arrays against 100 ms, and 120 Hz (8.3 ms p95) as "Ziel erreicht / nicht erreicht" in summary.md.
@@ -44,7 +44,7 @@ const styles: readonly DisplayStyle[] = ["shadedEdges", "shadedHidden"];
 const FRAMES = Number(process.env.HALFCUBE_PERF_FRAMES ?? 360);
 /** The graphics quality (graphics.ts): the program's default level "high" unless HALFCUBE_PERF_GRAPHICS names another. */
 const GRAPHICS = process.env.HALFCUBE_PERF_GRAPHICS ?? "high";
-/** Binding limits (E146) and the 120 Hz target. */
+/** Binding limits and the 120 Hz target. */
 const LIMITS = { p95Ms: 1000 / 60, maxMs: 33, firstFrameMs: 100, targetP95Ms: 1000 / 120 } as const;
 const BUDGETS = { "60 Hz": 1000 / 60, "120 Hz": 1000 / 120, "144 Hz": 1000 / 144 } as const;
 
@@ -224,7 +224,7 @@ for (const scene of scenes) {
       const pick = await demo<{ ms: number[]; hits: number }>(page, "perf.pick", [200]);
       const region = await demo<{ insideMs: number; inside: number; touchingMs: number; touching: number }>(page, "perf.region");
 
-      // Binding budget (E146): scene "reference", real GPU only. 120 Hz and the style-switch first frame are reported, never failing.
+      // Binding budget: scene "reference", real GPU only. 120 Hz and the style-switch first frame are reported, never failing.
       const device = deviceKind(backend.adapter, backend.webglRenderer);
       const binding = scene === "reference" && device === "gpu";
       const note = scene !== "reference" ? "Szene ohne verbindliches Budget (nur Messung)" : binding ? "verbindlich geprüft" : `nicht geprüft: kein echtes GPU-Gerät erkannt (${device})`;
@@ -289,7 +289,7 @@ test.afterAll(() => {
     }
     lines.push("");
     const verdict = (b: boolean) => (b ? "Ziel erreicht" : "nicht erreicht");
-    lines.push(`Verbindliches Budget (E146: 60 Hz, p95 < 16,7 ms, kein Bild > 33 ms, 1. Bild nach Farbwechsel < 100 ms): ${r.budget.note}. 120 Hz (p95 < 8,3 ms), nur Ziel: ${Object.entries(r.budget.target120).map(([k, v]) => `${k} ${verdict(v)}`).join(", ")}. 1. Bild nach Darstellungswechsel (nur berichtet, ${LIMITS.firstFrameMs} ms): ${Object.entries(r.styles).map(([k, s]) => `${k} ${ms(s.firstFrameAfterSwitch.wallMs)} ms${r.budget.styleSwitchOver100[k] ? " (über 100 ms)" : ""}`).join(", ")}; nach Übergabe neuer Körper-Arrays: ${r.handOver.map((h) => `${ms(h.firstFrame.wallMs)} ms`).join(", ")}.`, "");
+    lines.push(`Verbindliches Budget (60 Hz, p95 < 16,7 ms, kein Bild > 33 ms, 1. Bild nach Farbwechsel < 100 ms): ${r.budget.note}. 120 Hz (p95 < 8,3 ms), nur Ziel: ${Object.entries(r.budget.target120).map(([k, v]) => `${k} ${verdict(v)}`).join(", ")}. 1. Bild nach Darstellungswechsel (nur berichtet, ${LIMITS.firstFrameMs} ms): ${Object.entries(r.styles).map(([k, s]) => `${k} ${ms(s.firstFrameAfterSwitch.wallMs)} ms${r.budget.styleSwitchOver100[k] ? " (über 100 ms)" : ""}`).join(", ")}; nach Übergabe neuer Körper-Arrays: ${r.handOver.map((h) => `${ms(h.firstFrame.wallMs)} ms`).join(", ")}.`, "");
     lines.push(`Übergabe der Körper (neue Arrays): ${r.handOver.map((h) => `${ms(h.setBodiesMs)} ms Hauptthread, 1. Bild ${ms(h.firstFrame.wallMs)} ms, bis Ruhe ${ms(h.untilIdleMs)} ms`).join("; ")}. Silhouetten-Kandidaten aller Körper als reine Funktion: ${ms(r.silhouetteMainThreadMs)} ms.`);
     lines.push(`Farbwechsel aller Komponenten: ${r.lookChange.map((l) => `${ms(l.setLooksMs)} ms, 1. Bild ${ms(l.firstFrame.wallMs)} ms`).join("; ")}.`);
     lines.push(`Auswahl: pick p50 ${ms(r.pick.p50)} ms, p95 ${ms(r.pick.p95)} ms, max ${ms(r.pick.max)} ms (${r.pick.hits}/${r.pick.n} Treffer); Fensterauswahl innen ${ms(r.region.insideMs)} ms (${r.region.inside}), berührend ${ms(r.region.touchingMs)} ms (${r.region.touching}).`, "");

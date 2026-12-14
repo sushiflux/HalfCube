@@ -1,4 +1,4 @@
-// Test harness of the solver regression suite (roadmap 2.5): the engine as the application sees it, one sketch.solve message
+// Test harness of the solver regression suite: the engine as the application sees it, one sketch.solve message
 // in, one sketchSolveResult out (hello first, then the commands through Engine::receive and Engine::runNext), and the
 // builders of the sketches the suite sends: the cases of the catalogue (solver_catalogue.hpp) and the generated large sketches.
 #pragma once

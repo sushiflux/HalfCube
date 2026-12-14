@@ -37,7 +37,7 @@ const constructionAxis: StepTexts<"constructionAxis"> = {
   failedEditTitle: "Axis not changed",
   warnedTitle: "Axis built with a note",
   engineText: "The engine did not answer. Your input is kept, and the preview comes back by itself after the restart.",
-  // ---- Block 6: the axes normal to a face and through two planes
+  // ---- the axes normal to a face and through two planes
   toolNormalToFace: "Axis normal to face",
   toolNormalToFaceTip: "A line that stands square on a face at the place nearest to a chosen point and points out of the body",
   toolTwoPlanes: "Axis through two planes",

@@ -1,4 +1,4 @@
-// The bill of materials ("Stückliste") and the export of it as a CSV file (block 8) in the real program: the table with its rows and sums, the unit of the
+// The bill of materials ("Stückliste") and the export of it as a CSV file in the real program: the table with its rows and sums, the unit of the
 // mass in its head, sorting, a double-click that picks the body, nothing written to the document; the button "Exportieren…" and the entry of the File menu
 // open the one export dialog; the file written through the (stubbed) native save dialog has the byte order mark, the separator and decimal sign of the
 // language, protects a formula in a body name and quotes a name with the separator; a cancelled save dialog and a target that cannot be written are
@@ -218,10 +218,16 @@ test("export from the File menu, German: semicolon, decimal comma, only the chos
   await page.getByTestId("file-menu-button").click();
   await page.getByTestId("file-menu-export").click();
   await expect(page.getByTestId("export-dialog")).toBeVisible();
+  // The File menu starts with the first format (3MF) and the shown bodies; the bill of materials is chosen in the list.
+  await expect(page.getByTestId("export-format-3mf")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("export-format-bom-csv").click();
   await expect(page.getByTestId("export-format-bom-csv")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("export-name")).toHaveText("Part-Stueckliste.csv");
-  // The hidden body is part of the list, with its mark; take it out.
-  await expect(page.getByTestId("export-body-b3")).toBeChecked();
+  // The hidden body is part of the list, with its mark, and not chosen (the dialog opened on a geometry format); choosing it and taking it out again
+  // leaves the two shown bodies.
+  await expect(page.getByTestId("export-body-b3")).not.toBeChecked();
+  await page.getByTestId("export-body-b3").check();
+  await expect(page.getByTestId("export-count")).toContainText("3");
   await page.getByTestId("export-body-b3").uncheck();
   await expect(page.getByTestId("export-count")).toContainText("2");
 

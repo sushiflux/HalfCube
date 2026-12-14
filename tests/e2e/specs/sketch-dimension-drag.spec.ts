@@ -1,6 +1,6 @@
 // Dragging a dimension in the real program with the real mouse: a press on the number and a move carries the number and its dimension line along;
-// the value and the geometry stay (nothing is solved) and the whole drag is ONE undo step; Esc and the right mouse button put the number back
-// (E101); a length dimension snaps to the row of a parallel neighbour within a fixed pixel tolerance (E113) and shows a thin dashed guide in its
+// the value and the geometry stay (nothing is solved) and the whole drag is ONE undo step; Esc and the right mouse button put the number back;
+// a length dimension snaps to the row of a parallel neighbour within a fixed pixel tolerance and shows a thin dashed guide in its
 // own colour; Ctrl switches the snapping off; the guide has at least 3:1 contrast against the view in the light and the dark theme.
 // Runs in the Electron program (native engine); the window stays inactive.
 import type { Page } from "@playwright/test";
@@ -96,7 +96,7 @@ test("Esc and the right mouse button put the number back and leave no undo step 
   await page.mouse.up();
   expect((await dimOf(page, drag)).label).toEqual(before.label);
 
-  // The right mouse button during the drag (E101): it cancels, the tool and the selection stay.
+  // The right mouse button during the drag: it cancels, the tool and the selection stay.
   const to = await dragBy(page, drag, -80, 70);
   await expect.poll(async () => (await dimOf(page, drag)).label.x).not.toBeCloseTo(before.label.x, 0);
   await page.mouse.click(to.x + 120, to.y + 40, { button: "right" });

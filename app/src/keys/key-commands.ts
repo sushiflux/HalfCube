@@ -30,11 +30,11 @@ const SKETCH_GROUP: Record<string, KeyGroupId> = { create: "sketchCreate", modif
 export const bodyCommandId = (toolId: string): string => `body:${toolId}`;
 export const sketchCommandId = (toolId: string): string => `sketch:${toolId}`;
 
-/** The id of the Extrude command; its key works in an open sketch too (it ends the sketch and extrudes it, E101), so its scope is "global". */
+/** The id of the Extrude command; its key works in an open sketch too (it ends the sketch and extrudes it), so its scope is "global". */
 export const EXTRUDE_COMMAND = "body:extrude";
 export const SEARCH_COMMAND = "search:open";
 
-/** The selection keys (navigation bar, E90): W switches the selection kind, Shift + F opens the filters, Shift + X "Durch auswählen", [ and ] the brush. */
+/** The selection keys (navigation bar): W switches the selection kind, Shift + F opens the filters, Shift + X "Durch auswählen", [ and ] the brush. */
 export const SELECT_COMMANDS = {
   nextTool: "select:nextTool",
   openFilters: "select:filters",
@@ -85,7 +85,7 @@ export interface FixedKey {
   reason: ReservedKey;
 }
 
-/** The fixed keys (E115, E89, E141, confirmed 2026-12-12): never commands of the list, shown with a lock and their reason. */
+/** The fixed keys (confirmed 2026-12-12): never commands of the list, shown with a lock and their reason. */
 export const FIXED_KEYS: readonly FixedKey[] = [
   { id: "repeat", chords: ["Space"], label: "main.keys.fixed.repeat", reason: "space" },
   { id: "views", keysText: "main.keys.fixed.viewsKeys", label: "main.keys.fixed.views", reason: "digits" },

@@ -1,4 +1,4 @@
-// The list of broken references in the real program (roadmap 3.2, Konzept E150, mockup 48 variant 1 "Liste im Dialog"): the button "N defekte Bezüge" in the status bar
+// The list of broken references in the real program: the button "N defekte Bezüge" in the status bar
 // (only while a step has a lost or ambiguous reference), the dialog with the table of those steps (step, what it refers to, what is wrong) and the fixed field with the engine's
 // whole sentence, "Zeigen" (the step is chosen in the timeline, the control "Zurück zu Defekte Bezüge" leads back to the same row), "Neu wählen" (the step opens as its menu
 // entry "Neu wählen" opens it: nothing is chosen for the user, one undo step on OK; a sketch asks for its plane), the refusals, the German texts, nothing moves when the choice or

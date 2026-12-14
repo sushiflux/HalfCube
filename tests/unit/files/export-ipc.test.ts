@@ -154,9 +154,131 @@ describe("export IPC: arguments", () => {
     expect(parseExportRequest({ format: "bom-csv", bytes: withBom }, MAX).bytes).toBe(withBom);
   });
 
-  it("the shared limit is 16 MiB and the format table has the one extension .csv", () => {
-    expect(types.MAX_EXPORT_BYTES).toBe(16 * 1024 * 1024);
-    expect(Object.entries(types.EXPORT_FORMATS)).toEqual([["bom-csv", { extension: ".csv" }]]);
+  it("the limits are 256 MiB for geometry and 16 MiB for the table, and the format table has one extension per format in the order of the dialog", () => {
+    expect(types.MAX_EXPORT_BYTES).toBe(256 * 1024 * 1024);
+    expect(Object.entries(types.EXPORT_FORMATS).map(([id, f]) => [id, f.extension, f.kind, f.maxBytes])).toEqual([
+      ["3mf", ".3mf", "mesh", 256 * 1024 * 1024],
+      ["stl", ".stl", "mesh", 256 * 1024 * 1024],
+      ["obj", ".obj", "mesh", 256 * 1024 * 1024],
+      ["step", ".step", "cad", 256 * 1024 * 1024],
+      ["iges", ".igs", "cad", 256 * 1024 * 1024],
+      ["dxf", ".dxf", "sketch", 256 * 1024 * 1024],
+      ["bom-csv", ".csv", "table", 16 * 1024 * 1024],
+    ]);
+  });
+
+  it("the table keeps its own 16 MiB limit when the call allows more", () => {
+    const big = 16 * 1024 * 1024 + 1;
+    expect(() => parseExportRequest({ format: "bom-csv", bytes: new Uint8Array(big).fill(65) }, 2 * big)).toThrow(/16777216 bytes/);
+  });
+});
+
+describe("export IPC: the content of the geometry formats", () => {
+  const LIMIT = 4096;
+  const ascii = (text: string) => new TextEncoder().encode(text);
+  /** A binary STL with n triangles; header: what the first bytes say. */
+  const stl = (n: number, header = "HalfCube binary STL") => {
+    const b = new Uint8Array(84 + 50 * n);
+    b.set(ascii(header));
+    new DataView(b.buffer).setUint32(80, n, true);
+    return b;
+  };
+  const igesStart = ascii(`${"HalfCube IGES".padEnd(72)}S      1\n`);
+
+  it.each([
+    ["3mf", new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3])],
+    ["stl", stl(2)],
+    ["stl", stl(0)],
+    ["obj", ascii("# HalfCube OBJ export\no Gehäuse\nv 0 0 0\n")],
+    ["step", ascii("ISO-10303-21;\nHEADER;\n")],
+    ["iges", igesStart],
+    ["dxf", ascii("  0\r\nSECTION\r\n  2\r\nENTITIES\r\n  0\r\nENDSEC\r\n  0\r\nEOF\r\n")],
+  ])("accepts a %s file with the frame of its format", (format, content) => {
+    expect(parseExportRequest({ format, bytes: content }, LIMIT).format).toBe(format);
+  });
+
+  it.each([
+    ["3mf", ascii("not a zip")],
+    ["stl", ascii("solid text stl\nendsolid\n").subarray(0, 84)],
+    ["stl", stl(2, "solid binary that says text")],
+    ["stl", stl(2).subarray(0, 84 + 50)],
+    ["stl", new Uint8Array(50)],
+    ["obj", new Uint8Array([0x76, 0x00, 0x31])],
+    ["step", ascii("HEADER;\n")],
+    ["step", new Uint8Array([...ascii("ISO-10303-21;"), 0xff, 0xfe])],
+    ["iges", ascii("short line S\n")],
+    ["iges", ascii(`${"x".repeat(72)}G      1\n`)],
+    ["dxf", ascii("  0\r\nSECTION\r\n")],
+    ["dxf", ascii("hello\r\n  0\r\nEOF\r\n")],
+  ])("refuses a %s file that is not what its format says", (format, content) => {
+    expect(() => parseExportRequest({ format, bytes: content }, LIMIT)).toThrow(TypeError);
+  });
+});
+
+describe("export IPC: checking a large text file", () => {
+  const ascii = (text: string) => new TextEncoder().encode(text);
+  const MB = 1024 * 1024;
+  const LIMIT = 256 * MB;
+  /** A DXF of the given size: the frame at both ends, blanks between. */
+  const dxf = (size: number) => {
+    const head = ascii("  0\r\nSECTION\r\n  2\r\nENTITIES\r\n");
+    const tail = ascii("  0\r\nENDSEC\r\n  0\r\nEOF\r\n");
+    const out = new Uint8Array(size).fill(0x20);
+    out.set(head, 0);
+    out.set(tail, size - tail.length);
+    return out;
+  };
+
+  it("makes no string of the file: no text decoder runs over the bytes of any text format", () => {
+    const decode = vi.spyOn(TextDecoder.prototype, "decode");
+    try {
+      const step = new Uint8Array(8 * MB).fill(0x20);
+      step.set(ascii("ISO-10303-21;\n"));
+      const iges = new Uint8Array(8 * MB).fill(0x20);
+      iges.set(ascii(`${"HalfCube IGES".padEnd(72)}S      1\n`));
+      const files = [
+        ["dxf", dxf(8 * MB)],
+        ["obj", new Uint8Array(8 * MB).fill(0x76)],
+        ["bom-csv", new Uint8Array(8 * MB).fill(0x41)],
+        ["step", step],
+        ["iges", iges],
+      ] as const;
+      for (const [format, content] of files) expect(parseExportRequest({ format, bytes: content }, LIMIT).format).toBe(format);
+      expect(decode).not.toHaveBeenCalled();
+    } finally {
+      decode.mockRestore();
+    }
+  });
+
+  it("still finds a NUL character or a byte that is no UTF-8 anywhere in a large file, also near its last byte", () => {
+    for (const format of ["obj", "bom-csv", "dxf"] as const) {
+      const base = format === "dxf" ? dxf(4 * MB) : new Uint8Array(4 * MB).fill(0x76);
+      for (const at of [1000, 2 * MB, 4 * MB - 70]) {
+        const withNul = base.slice();
+        withNul[at] = 0;
+        expect(() => parseExportRequest({ format, bytes: withNul }, LIMIT), `${format} NUL at ${at}`).toThrow(TypeError);
+        const broken = base.slice();
+        broken[at] = 0xff;
+        expect(() => parseExportRequest({ format, bytes: broken }, LIMIT), `${format} 0xFF at ${at}`).toThrow(TypeError);
+      }
+      expect(() => parseExportRequest({ format, bytes: base }, LIMIT)).not.toThrow();
+    }
+  });
+
+  it("a DXF is judged by its head and its tail: one that does not open a section or does not end in EOF is refused", () => {
+    const noEnd = dxf(2 * MB);
+    noEnd.fill(0x20, noEnd.length - 12);
+    expect(() => parseExportRequest({ format: "dxf", bytes: noEnd }, LIMIT)).toThrow(TypeError);
+    const noStart = dxf(2 * MB);
+    noStart.fill(0x20, 0, 20);
+    expect(() => parseExportRequest({ format: "dxf", bytes: noStart }, LIMIT)).toThrow(TypeError);
+    // The end may be followed by a line end or by nothing.
+    const bare = ascii("  0\r\nSECTION\r\n  0\r\nENDSEC\r\n  0\r\nEOF");
+    expect(parseExportRequest({ format: "dxf", bytes: bare }, LIMIT).format).toBe("dxf");
+    // Umlauts are UTF-8 text too (a layer name), also beyond the first bytes.
+    const umlaut = dxf(1 * MB);
+    umlaut.set(ascii("Gehäuse"), 5000);
+    expect(parseExportRequest({ format: "dxf", bytes: umlaut }, LIMIT).format).toBe("dxf");
   });
 });
 

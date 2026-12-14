@@ -327,7 +327,7 @@ test.describe("manual figures: sketches", () => {
           save("mass-abhaengigkeiten", await compose(page, cdp, [part1, part2], "column", 12));
         });
 
-        // Chapter 5.6: the three states of the palette side by side (the plan's one below the other would be taller than the window).
+        // Chapter 5.6: the three states of the palette side by side (one below the other would be taller than the window).
         await figures.run("mass-zustand", async () => {
           // At 1280 x 800 the palette is taller than the column it lives in, which scrolls: every state is shown with the column scrolled to its top, so the
           // status is what the picture holds, and the picture is the visible part of the column (the palette's hidden part is not in it).

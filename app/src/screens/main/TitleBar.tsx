@@ -1,5 +1,5 @@
 // The title row of the main window: logo and wordmark (the loading screen's logo flies to this spot), the document tab and,
-// on the right the search field of the command search (a click opens its list under the field, E139), undo, redo and the gear that opens the settings dialog.
+// on the right the search field of the command search (a click opens its list under the field), undo, redo and the gear that opens the settings dialog.
 // Settings never live anywhere else.
 import { aboutStore } from "../../about/state.ts";
 import { FileMenu, type FileMenuProps } from "../../files/FileMenu.tsx";

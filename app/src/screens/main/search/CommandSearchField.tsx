@@ -1,4 +1,4 @@
-// The search field of the title bar (roadmap 1.3, E139, mockup variant 3): a click or the focus opens the list of the command search under it, and what is
+// The search field of the title bar: a click or the focus opens the list of the command search under it, and what is
 // typed here is the text of the search. The list itself and the keys (arrows, Enter, Esc) are in CommandSearch.tsx; this is only the field. At rest it shows the
 // key S, while the list is open Esc.
 import { useT } from "../../../i18n/runtime.ts";

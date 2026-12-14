@@ -1,4 +1,4 @@
-// Names survive a changed history, through the real window and the real engine (plan block 5, 5.2; roadmap 3.2; the engine's own rules are in
+// Names survive a changed history, through the real window and the real engine (the engine's own rules are in
 // engine/tests/unit/features/fillet_naming_test.cpp, chamfer_naming_test.cpp, hole_naming_test.cpp and engine/tests/unit/naming_regression_test.cpp).
 //
 // The fillet case: a box is extruded from a sketch and two of its top edges are rounded. Then:

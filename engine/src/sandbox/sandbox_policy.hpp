@@ -13,7 +13,7 @@
 // stdin, stdout and stderr on NUL (it sees no foreign data and ends with 0 at the end of its input), and only when that probe
 // dies while Windows loads it (a DLL refused inside the sandbox) is the next weaker level probed. The real engine then runs
 // at the probed level and is never started again weaker, whatever its exit code says: an engine that a foreign file took
-// over could otherwise fake a loader failure and get relaunched with the same pipes one level weaker (pentest 2026-12-12).
+// over could otherwise fake a loader failure and get relaunched with the same pipes one level weaker.
 //   lpac            a less privileged AppContainer with the single capability registryRead, plus the job object
 //   appcontainer    a normal AppContainer without capabilities, plus the job object (can also read what Windows grants
 //                   ALL APPLICATION PACKAGES: the Windows and program folders, parts of the machine's registry)

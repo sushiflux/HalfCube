@@ -2,7 +2,7 @@
 // separator, the byte order mark and the size check, and the file name the save dialog starts with. Pure, so it runs in the unit tests;
 // the commands and the export dialog call it and hand the result to the desktop bridge.
 import type { HalfCubeDocument } from "../document/types.ts";
-import { isBidiControl, MAX_EXPORT_BYTES, type ExportFormatId } from "../files/export-types.ts";
+import { isBidiControl, MAX_TABLE_EXPORT_BYTES } from "../files/export-types.ts";
 import type { Language } from "../i18n/types.ts";
 import type { ModelView } from "../model/editors.ts";
 import type { bomCsv } from "../materials/bom-csv.ts";
@@ -33,7 +33,8 @@ const FILE_NAME_BASE_MAX = 100;
  */
 export function sanitizeFileName(name: string): string {
   const printable = Array.from(name).map((ch) => (ch.charCodeAt(0) < 0x20 || ch === "\u007f" || isBidiControl(ch.codePointAt(0) ?? 0) ? "_" : ch)).join("");
-  const cleaned = printable.replace(FILE_NAME_FORBIDDEN, "_").replace(/\s+/g, " ").trim().slice(0, FILE_NAME_BASE_MAX).replace(/[. ]+$/, "");
+  // Cut by characters (code points), never by UTF-16 units: a cut between the two halves of an emoji would leave half of it, which is no text.
+  const cleaned = Array.from(printable.replace(FILE_NAME_FORBIDDEN, "_").replace(/\s+/g, " ").trim()).slice(0, FILE_NAME_BASE_MAX).join("").replace(/[. ]+$/, "");
   return cleaned === "" || /^_+$/.test(cleaned) ? FILE_NAME_FALLBACK : cleaned;
 }
 
@@ -45,7 +46,8 @@ export function suggestedFileName(doc: Pick<HalfCubeDocument, "components">, kin
 }
 
 export interface ExportFileInput {
-  format: ExportFormatId;
+  /** The formats built on the page; the geometry formats are built by the engine (engine-export.ts). */
+  format: "bom-csv";
   doc: HalfCubeDocument;
   view: ModelView;
   language: Language;
@@ -72,14 +74,10 @@ export function buildExportFile(input: ExportFileInput): ExportFileResult {
   const known = new Set(available);
   for (const id of chosen) if (!known.has(id)) return { ok: false, reason: "unknown_body", id };
   if (chosen.length === 0) return { ok: false, reason: "no_bodies" };
-  switch (input.format) {
-    case "bom-csv": {
-      // The source writes the table with the chosen separator (the one of the language when none is chosen) and quotes the fields that hold it.
-      const separator = SEPARATOR_CHAR[input.separator ?? defaultSeparator(input.language)];
-      const text = withBom(input.bomCsv(onlyBodies(input.doc, new Set(chosen)), input.view, input.language, { separator }), input.bom ?? true);
-      const bytes = encodeText(text);
-      if (bytes.byteLength > MAX_EXPORT_BYTES) return { ok: false, reason: "too_large", size: bytes.byteLength, maxSize: MAX_EXPORT_BYTES };
-      return { ok: true, bytes, text, bodies: [...chosen] };
-    }
-  }
+  // The source writes the table with the chosen separator (the one of the language when none is chosen) and quotes the fields that hold it.
+  const separator = SEPARATOR_CHAR[input.separator ?? defaultSeparator(input.language)];
+  const text = withBom(input.bomCsv(onlyBodies(input.doc, new Set(chosen)), input.view, input.language, { separator }), input.bom ?? true);
+  const bytes = encodeText(text);
+  if (bytes.byteLength > MAX_TABLE_EXPORT_BYTES) return { ok: false, reason: "too_large", size: bytes.byteLength, maxSize: MAX_TABLE_EXPORT_BYTES };
+  return { ok: true, bytes, text, bodies: [...chosen] };
 }

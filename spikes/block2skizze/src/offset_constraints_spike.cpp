@@ -1,4 +1,4 @@
-// Block 2 sketch spike, planegcs part (F): how an associative offset can be written as planegcs equations, and what the
+// Sketch-modify spike, planegcs part (F): how an associative offset can be written as planegcs equations, and what the
 // solver says about it (degrees of freedom, redundant and conflicting rows, convergence, the result after the offset
 // distance changes). The source chain is held fixed (constants), so the numbers count only the offset copy.
 //
@@ -322,7 +322,7 @@ void chainCase(int n) {
 }  // namespace
 
 int main() {
-    std::printf("Block 2 sketch spike, planegcs part (F: associative offset). status 0 = Success.\n\n");
+    std::printf("Sketch-modify spike, planegcs part (F: associative offset). status 0 = Success.\n\n");
     sharpCases();
     for (char f : {'A', 'N', 'B'}) slotCase(f);
     for (char f : {'A', 'N', 'B'}) lineArcCase(f);

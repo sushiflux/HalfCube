@@ -1,4 +1,4 @@
-// Block 8 mass spike: how exact and how fast BRepGProp gives volume, centre of mass and the inertia tensor of the bodies HalfCube
+// Mass spike: how exact and how fast BRepGProp gives volume, centre of mass and the inertia tensor of the bodies HalfCube
 // builds, against closed formulas; the fixed Gauss rule (BRepGProp::VolumeProperties) against the adaptive rule the engine uses for
 // free-form bodies (VolumePropertiesGK, eps 1e-9, span by span, engine/src/kernel/shape_check.cpp); the sign convention of the
 // products of inertia; several bodies of different density combined with GProp_GProps::Add; and a large body.

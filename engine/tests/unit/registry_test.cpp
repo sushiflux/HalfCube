@@ -106,13 +106,14 @@ TEST_CASE("registry: every step type of the protocol has exactly one kind, and e
         REQUIRE(kind != nullptr);
         CHECK(std::string(kind->type()) == t);
     }
-    // The kinds of today. The sketch, the construction steps, the coordinate system and the remove step (it only ends bodies) have no bodies.
+    // The kinds of today. The sketch, the construction steps, the coordinate system, the 3D curve and the remove step (it only ends bodies) have no
+    // bodies.
     CHECK(types == std::set<std::string>{"align",  "box",        "chamfer",     "coil",   "combine",         "constructionAxis", "constructionPlane",
-                                         "constructionPoint", "coordinateSystem", "cylinder", "draft", "emboss", "extrude",  "fillet",   "hole",   "loft",   "meshImport",
+                                         "constructionPoint", "coordinateSystem", "curve3d", "cylinder", "draft", "emboss", "extrude",  "fillet",   "hole",   "loft",   "meshImport",
                                          "mirror", "move",       "offsetFace",  "pattern", "pipe",           "remove",           "replaceFace",
                                          "revolve", "rib",       "scale",       "shell",  "sketch",          "sphere",           "splitBody",
                                          "splitFace", "splitSilhouette", "sweep", "thicken", "thread",      "torus",            "web"});
-    const std::set<std::string> withoutBodies{"sketch", "constructionPlane", "constructionAxis", "constructionPoint", "coordinateSystem", "remove"};
+    const std::set<std::string> withoutBodies{"sketch", "constructionPlane", "constructionAxis", "constructionPoint", "coordinateSystem", "curve3d", "remove"};
     for (const std::string& t : types) {
         INFO(t);
         CHECK(r.find(t)->buildsBodies() == (withoutBodies.count(t) == 0));

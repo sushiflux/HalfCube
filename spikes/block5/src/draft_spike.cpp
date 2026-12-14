@@ -1,4 +1,4 @@
-// Spike 5e: draft with BRepOffsetAPI_DraftAngle (faces, pull direction, angle, neutral plane), a neutral plane in the middle, faces with
+// Draft spike: draft with BRepOffsetAPI_DraftAngle (faces, pull direction, angle, neutral plane), a neutral plane in the middle, faces with
 // tangent fillet neighbours, a two-sided draft at a parting line (faces split first), too large angles, free-form faces, and the history
 // (ModifiedShape). Expected volumes by Simpson's rule over three cross sections, exact because every cross-section area here is quadratic
 // in the height (rectangles, rounded rectangles and circles whose sizes change linearly).
@@ -77,7 +77,7 @@ std::vector<TopoDS_Face> sideFaces(const TopoDS_Shape& s, double zmid) {
 } // namespace
 
 int main() {
-    std::printf("Spike 5e draft (OCCT BRepOffsetAPI_DraftAngle)\n\n");
+    std::printf("Draft spike (OCCT BRepOffsetAPI_DraftAngle)\n\n");
     const double a = 60, b = 40, h = 30, k3 = std::tan(3 * kPi / 180);
     const TopoDS_Shape B = box(0, 0, 0, a, b, h);
     const auto rectA = [&](double sgn, double z0, double k) {

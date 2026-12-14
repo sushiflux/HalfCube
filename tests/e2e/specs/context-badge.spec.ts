@@ -1,6 +1,6 @@
 // The context badge at the top left of the view (ContextBar.tsx) and what opens at the top of the view (sketch prompt, plane hint, profile hint, the extrude
 // dialog with its value field, the sketch palette, the Home button and the axis navigator): in a narrow single view the badge wraps to two or three rows, and
-// nothing of it may lie over any of them (roadmap 1.3, "Mehr Höhe für die Arbeitsfläche", point b). The clearance follows the badge's real height, and the
+// nothing of it may lie over any of them ("Mehr Höhe für die Arbeitsfläche", point b). The clearance follows the badge's real height, and the
 // badge leaves room on its right for the Home button and the larger navigator of a single view. Runs in the Electron program (native engine).
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
@@ -130,7 +130,7 @@ for (const lang of ["en", "de"] as const) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
-// The multi-view (roadmap 1.3, "Mehr Höhe für die Arbeitsfläche", point a; owner's answer 2026-12-12: "Ja, umbrechen"): in the narrow cells of the layouts with
+// The multi-view ("Mehr Höhe für die Arbeitsfläche", point a; owner's answer 2026-12-12: "Ja, umbrechen"): in the narrow cells of the layouts with
 // 2, 3 and 4 views the badge wraps (the full text, never shortened with an ellipsis and never cut off) and lies over nothing: no header, no navigator, no Home
 // or opposite-side button, no hint, no extrude dialog or value field, no solo label, no list of the layouts, not the navigation bar.
 // ---------------------------------------------------------------------------------------------------------------------------------------

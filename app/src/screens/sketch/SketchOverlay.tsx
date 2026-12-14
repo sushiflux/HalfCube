@@ -182,7 +182,7 @@ export function SketchOverlay({ layer, session, view, state, options, decimalCom
 /**
  * The constraint symbols at the geometry: one button per anchor the layer places, drawn two-tone (the identifying part of the glyph in
  * the constraint accent, which a notice or an error replaces on the button itself) with the state also told by the rim (constraint-badge.ts). A click
- * selects the constraint (Delete removes it, the session's key handling), there is no menu (the right button belongs to the view, E101).
+ * selects the constraint (Delete removes it, the session's key handling), there is no menu (the right button belongs to the view).
  * Hover goes both ways: the pointer (or the keyboard) on a symbol lights what it is about in the view (the layer's setRelated), and the pointer on a curve
  * or a point lights the symbols about it with a darker rim (the layer's hoveredId). Nothing here takes layout space.
  * The symbols are for selecting: while any other tool is active (drawing, dimensioning, constraining, modifying) they stay visible but let the pointer and the

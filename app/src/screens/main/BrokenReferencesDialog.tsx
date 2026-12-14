@@ -1,4 +1,4 @@
-// The list of broken references "Defekte Bezüge" (roadmap 3.2, Konzept E150, mockup 48 variant 1 "Liste im Dialog"): a button in the status bar, "N defekte Bezüge", shown only while
+// The list of broken references "Defekte Bezüge": a button in the status bar, "N defekte Bezüge", shown only while
 // a step has a lost or ambiguous reference, opens this dialog. One table of every such step of the document in timeline order (step with its symbol, what it refers to, what is
 // wrong) and under it a fixed field with the engine's whole sentence for the chosen row (the same sentence the failure notice of the red step says); the field keeps room for five
 // lines and the dialog never changes its size. A row has "Zeigen" (the dialog closes, the step is chosen in the timeline and flashes once) and "Neu wählen" (the dialog closes and the

@@ -1,4 +1,4 @@
-// The commands behind Ctrl+C and Ctrl+V (decisions E121 and E130): `clipboard.copy` puts what is chosen on the program's own clipboard and
+// The commands behind Ctrl+C and Ctrl+V: `clipboard.copy` puts what is chosen on the program's own clipboard and
 // `clipboard.paste` puts a copy where the target point says, in one undo step, with no dialog. The window runs them on the keys; scripts and the later AI
 // interface call the same ones, with an exact target point instead of the pointer.
 //

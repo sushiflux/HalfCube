@@ -1,4 +1,4 @@
-// The work area with movable panels (roadmap 1.3, Konzept E66, mockup "Bereiche" variant 4 "Mischung"): the side columns with their groups,
+// The work area with movable panels: the side columns with their groups,
 // the 3D view between them, the floating panels over the work area, and the drop preview while a panel is dragged by its header.
 //
 // - Dragging a header (grip, name) more than 4 px starts a drag: the panel stays where it is, dimmed, and a copy of its header follows the
@@ -10,7 +10,7 @@
 //   place (the keyboard way to dock). A tab of a group selects itself with Enter or Space; the menu keys open the menu for its panel.
 // - The divider at the inner edge of each side column changes its width (pointer, arrow keys, Home/End, double-click = default width).
 // - Floating panels stay inside the work area and can be resized at the right, the bottom and the corner.
-// - Stage 2 (desktop program only): dragged out of the program window, a panel opens in its own window where it was dropped, also on another
+// - In a window of its own (desktop program only): dragged out of the program window, a panel opens in its own window where it was dropped, also on another
 //   monitor (PanelWindow.tsx); inside the main window a hint at the edge the pointer left says so. Its header there works as everywhere: a
 //   drag back over the main window shows the usual preview and docks, the double-click and the pin dock it at its last place, "Andocken an …"
 //   opens in that window. Closing the window docks the panel at its last place; a drop outside the main window moves the window there.
@@ -226,7 +226,7 @@ function TabRow({ tabs, active, specs, onSelect }: { tabs: readonly PanelId[]; a
   );
 }
 
-/** The pictogram of a compass symbol: a window outline with the part where the panel lands filled in the primary colour (mockup glyphs); "win" is a window of its own. */
+/** The pictogram of a compass symbol: a window outline with the part where the panel lands filled in the primary colour; "win" is a window of its own. */
 function ArmPicture({ glyph }: { glyph: ArmGlyph | "win" }) {
   const part: Record<ArmGlyph | "win", ReactNode> = {
     left: <rect x="3" y="5" width="8" height="18" />,
@@ -257,7 +257,7 @@ interface Outside {
   along: number;
 }
 
-/** What is under the pointer: a zone of dock-zones.ts, or (stage 2) outside the main window, where the panel gets a window of its own. */
+/** What is under the pointer: a zone of dock-zones.ts, or outside the main window, where the panel gets a window of its own. */
 type DragHit = DropHit | { zone: { kind: "window"; rect: WindowRect }; arms: []; hot: -1 };
 
 interface DragState {
@@ -356,7 +356,7 @@ export function PanelDock({ store, panels, children, overlay }: PanelDockProps) 
     const r = el.getBoundingClientRect();
     const { visible: shown, area: a, windowWidth: ww } = latest.current;
     const { x: clientX, y: clientY } = at.client;
-    // Outside the program window (stage 2): the panel gets a window of its own where it is dropped (or its window moves there).
+    // Outside the program window: the panel gets a window of its own where it is dropped (or its window moves there).
     const outsideMain = clientX < 0 || clientY < 0 || clientX >= window.innerWidth || clientY >= window.innerHeight;
     if (outsideMain && windowsSupported) {
       const edge: Outside["edge"] = clientX < 0 ? "left" : clientX >= window.innerWidth ? "right" : clientY < 0 ? "top" : "bottom";
@@ -606,7 +606,7 @@ export function PanelDock({ store, panels, children, overlay }: PanelDockProps) 
     );
   });
 
-  // ---- panels in their own windows (stage 2) ------------------------------------------------------------------------------------
+  // ---- panels in their own windows ------------------------------------------------------------------------------------
 
   const windows = (Object.keys(visible.windows) as PanelId[]).map((id) => {
     const spec = panels[id];

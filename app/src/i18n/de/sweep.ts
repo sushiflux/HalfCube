@@ -36,7 +36,7 @@ const sweep = {
   pickHint: "Wähle die Flächen, die entlang des Pfads gezogen werden sollen, und den Pfad",
   pickHintKey: "Esc",
   otherSketch: "Diese Fläche gehört zu einer anderen Skizze. Ein Sweep zieht Flächen einer Skizze.",
-  pathNotUsable: "Das ist kein Stück eines Pfads. Wähle eine Kurve einer Skizze oder eine Kante eines Körpers.",
+  pathNotUsable: "Das ist kein Stück eines Pfads. Wähle eine Kurve einer Skizze, eine Kante eines Körpers oder eine 3D-Kurve.",
   pathAfterClosed: "Ein geschlossener Pfad ist schon gewählt. An einen Kreis schließt nichts mehr an; nimm ihn zuerst wieder heraus.",
   pathClosedWithOthers: "Ein geschlossener Pfad (Kreis, Ellipse) steht für sich allein und lässt sich nicht an andere Stücke anschließen.",
   invalidNoProfile: "Wähle zuerst die Flächen, die entlang des Pfads gezogen werden sollen.",

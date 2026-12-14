@@ -46,7 +46,9 @@ describe("the items of the parts", () => {
           close(item.from, vec(system.origin));
           const direction = vec({ x: system.u, y: system.v, z: system.normal }[part as "x" | "y" | "z"]);
           close(item.to, item.from.map((n, i) => n + (20 * 46 / 24) * direction[i]!) as unknown as Vec3);
-        } else close(item.point, vec(system.origin));
+        } else if (item.type === "point") close(item.point, vec(system.origin));
+        // A coordinate system makes no 3D curve item.
+        else throw new Error(`a coordinate system made an item of the type ${item.type}`);
       }
     });
   }

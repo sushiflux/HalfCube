@@ -1,4 +1,4 @@
-// The camera of the 3D view (roadmap 1.2): the orthographic projection, the free orbit with its roll and the levelling when
+// The camera of the 3D view: the orthographic projection, the free orbit with its roll and the levelling when
 // the turntable comes back, orbiting around the surface point under the pointer, a change of the device pixel ratio while the
 // view runs (a window moved to a monitor with another scale), and the recovery from a lost graphics device. Mostly on the demo
 // page (?demo=viewport); the device loss also in the main window. Runs in the Electron program.

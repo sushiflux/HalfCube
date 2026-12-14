@@ -49,7 +49,7 @@ const constructionPlane = {
   warnedTitle: "Ebene mit Hinweis gebaut",
   engineText: "Die Engine hat nicht geantwortet. Deine Eingaben bleiben erhalten, die Vorschau kommt nach dem Neustart von selbst.",
   pickHint: "Klicke in der Ansicht an, worauf die Ebene aufbaut",
-  // ---- Block 6: the planes tangent to a face, normal to a curve, through two lines and along a path
+  // ---- the planes tangent to a face, normal to a curve, through two lines and along a path
   toolTangent: "Ebene tangential",
   toolTangentTip: "Eine Ebene, die eine Körperfläche in dem Punkt berührt, der einem gewählten Punkt am nächsten liegt",
   toolTangentAngle: "Ebene tangential im Winkel",

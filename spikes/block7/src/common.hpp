@@ -1,4 +1,4 @@
-// Shared helpers of the Block 7 spikes: timing (adaptive: repeats a call until about 100 ms have passed, so cheap queries are averaged
+// Shared helpers of the inspect spikes: timing (adaptive: repeats a call until about 100 ms have passed, so cheap queries are averaged
 // and expensive ones run only a few times), relative errors and the test bodies (box, rounded box, plate with a grid of holes, a body
 // with a free-form top, primitives placed off the origin).
 #pragma once

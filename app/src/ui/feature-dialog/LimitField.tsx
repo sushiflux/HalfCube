@@ -1,4 +1,4 @@
-// The two rows under a value field that say how far the value can go (roadmap 3.4, Konzept E151, the chosen look "Eigene Zeile"): a slider
+// The two rows under a value field that say how far the value can go (the chosen look "Eigene Zeile"): a slider
 // from the smallest to the largest value, and a line with "max. 17,07 mm · Kante 3 begrenzt". Both stand in the column of the fields; the
 // column of the names stays empty. The slider is always there and needs no key; while the end is not known its track is dashed and it has no
 // knob, and the line says why ("Maximum wird berechnet …", "max. nicht ermittelt · Zeitgrenze erreicht"). Every state takes the same room, so
@@ -142,12 +142,13 @@ function TakeButton({ value, kind }: { value: LimitValue; kind: "max" | "min" })
 export function LimitField({ spec }: { spec: LimitFieldSpec }) {
   const state = spec.max || spec.min ? "known" : spec.note !== undefined ? "note" : "slider";
   // A slider without a limit to name (a sensible bound only) has no text row; every row that has one keeps it in every state.
-  const line = spec.max !== undefined || spec.min !== undefined || spec.note !== undefined || spec.detail !== undefined;
+  const line = spec.max !== undefined || spec.min !== undefined || spec.note !== undefined || spec.detail !== undefined || spec.lead !== undefined;
   return (
     <div className="flex flex-col gap-0.5 pt-0.5 pr-1" data-testid={spec.testId} data-limit-state={state} data-kind="limit">
       {spec.slider ? <Slider spec={spec.slider} testId={spec.testId} /> : null}
       {line ? (
         <div className="flex min-h-[18px] min-w-0 flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap" data-testid={spec.testId ? `${spec.testId}-line` : undefined} aria-live="polite">
+          {spec.lead !== undefined ? <span className="flex-none text-[11.5px] leading-[14px] font-medium text-muted" data-limit-part="lead">{spec.lead}:</span> : null}
           {spec.min ? <TakeButton value={spec.min} kind="min" /> : null}
           {spec.min && spec.max ? <span className="text-[11.5px] text-muted">·</span> : null}
           {spec.max ? <TakeButton value={spec.max} kind="max" /> : null}

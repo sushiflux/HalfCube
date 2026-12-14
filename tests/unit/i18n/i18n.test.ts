@@ -176,6 +176,10 @@ describe("catalogue parity (the type system already rejects a missing key; this 
       "steps.appearance.dot.material",
       // The export dialog: the heading "Format" is the same word in both languages.
       "steps.export.formatHeading",
+      // The export formats "STEP AP242" and "IGES" are standard names, and the mesh quality "Normal" is the same word in both languages.
+      "steps.export.formats.step.name",
+      "steps.export.formats.iges.name",
+      "steps.export.mesh.normal",
       // The command search's key caps: "Enter" is the name of the key on both keyboards.
       "main.search.keyEnter",
       // The keyboard page: the standard preset is named by the product, "Filter" is the same word in both languages, and AltGr is the name of the key.

@@ -1,4 +1,4 @@
-// The one source of every line style of the 3D view and the sketch (Konzept 2.6.1, E140): the theme's default for the line type in the mode,
+// The one source of every line style of the 3D view and the sketch: the theme's default for the line type in the mode,
 // overridden by what the user set on the settings page "Darstellung → Linien" (stored per theme and mode, prefs/line-styles-schema.ts). The
 // renderer's style (viewport/style.ts, styleFromTheme), the custom properties the HTML on top of the view reads (dimension texts, constraint
 // symbols, the axis navigator) and the settings page itself all go through the functions here, so no line colour, weight or dash pattern is

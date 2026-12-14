@@ -13,7 +13,7 @@
 // in our own window (Berechnen und schließen / Verwerfen und schließen / Zurück). Names, comments, favourites, adding, copying and deleting stay immediate steps
 // of their own: only an expression, the thing that makes the model calculate again, waits.
 //
-// The side panel "Wird benutzt von" (ParametersUsage.tsx, parameters-usage-model.ts; roadmap 2.3, Konzept E148) stands at the right of the table and follows the chosen row:
+// The side panel "Wird benutzt von" (ParametersUsage.tsx, parameters-usage-model.ts) stands at the right of the table and follows the chosen row:
 // where the value is used (dimensions, fields of steps, formulas of other parameters, the same set that makes "Löschen" refuse) and, for a value of the model, which
 // parameters it uses. A click on a dimension or a field asks the main window to show that place (onShow: it opens or selects the sketch, or selects the step) and
 // closes the dialog; "Zurück" (ParametersBack.tsx) opens it again with the same row. A click on the formula of another parameter chooses that row in the table, resets

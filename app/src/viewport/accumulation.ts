@@ -1,4 +1,4 @@
-// The rest image (E91): while the camera and the scene stand still, the view renders the same picture again with the projection
+// The rest image: while the camera and the scene stand still, the view renders the same picture again with the projection
 // shifted by a fraction of a pixel and averages the frames with equal weights in an accumulation buffer (Haeberli and Akeley,
 // SIGGRAPH 1990). Every frame is a complete picture at the full render resolution with the same sampling (MSAA 4x); the image is
 // never split into buffers of lower resolution or different sampling rates. After the last sample the view stops drawing.

@@ -1,4 +1,4 @@
-// Spike 4d: loft (Erhebung). ThruSections between sections of different edge counts and to a point; a loft along a centre
+// Loft spike: loft (Erhebung). ThruSections between sections of different edge counts and to a point; a loft along a centre
 // line (MakePipeShell with several sections); and rails (Führungsschienen), for which OCCT has no direct switch in
 // ThruSections:
 //   R1  MakePipeShell, spine = straight centre line, SetMode(rail, false, BRepFill_ContactOnBorder): the section is scaled
@@ -58,7 +58,7 @@ double railDeviation(const TopoDS_Shape& body, const TopoDS_Edge& rail) {
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike 4d: loft\n");
+    std::printf("Loft spike: loft\n");
     // a) square 40 at z=0 -> circle r20 at z=40, smooth and ruled
     for (bool ruled : {false, true}) {
         guarded("square->circle", [&] {
@@ -95,7 +95,7 @@ int main() {
         // expected pyramid volume 40*40*30/3 = 16000
         if (l.IsDone()) std::printf("    pyramid expected 16000, rel.dev %.2e\n", (volume(l.Shape()) - 16000) / 16000);
     });
-    // c2) sections with an unequal number of edges: hexagon -> square (the patent row warns about automatic semantic matching)
+    // c2) sections with an unequal number of edges: hexagon -> square (a patent rule warns about automatic semantic matching)
     guarded("hex->square", [&] {
         Timer t;
         std::vector<gp_Pnt> hex;

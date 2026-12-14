@@ -1,4 +1,4 @@
-// What the main window needs of the list of broken references (roadmap 3.2, Konzept E150): the number for the status bar button, the way back after "Zeigen" and "Neu wählen",
+// What the main window needs of the list of broken references: the number for the status bar button, the way back after "Zeigen" and "Neu wählen",
 // and the start of the repair of one step. The repair is the one the step's own menu gives (use-timeline-edit.tsx): a sketch chooses its plane again, a kind with a
 // "Neu wählen" in its dialog opens it with the choice started, any other kind opens its dialog (the reference is chosen there). It waits while a sketch is open or a step runs,
 // as the menu entry does, and says why. The list itself never changes the document.

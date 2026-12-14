@@ -1,10 +1,11 @@
-// The model of the export dialog: the rows of the body choice (components with their bodies), what is chosen, the options of the format,
-// the parameters of export.run, and the words for a failure. Pure, so it runs in the unit tests; ExportDialog.tsx only draws and holds the state.
+// The model of the export dialog: the rows of the body choice (components with their bodies), the sketches a DXF file can hold, what is chosen,
+// the options of the format (CSV separator, mesh quality), the parameters of export.run, and the words for a failure. Pure, so it runs in the unit tests; ExportDialog.tsx only draws and holds the state.
 import type { CommandError } from "../../commands/registry.ts";
 import type { HalfCubeDocument } from "../../document/types.ts";
 import { defaultSeparator, type CsvSeparator } from "../../export/csv-text.ts";
+import type { EngineFailureCause, ExportSketch } from "../../export/engine-export.ts";
 import { existingBodyIds } from "../../export/export-file.ts";
-import { EXPORT_FORMAT_IDS, EXPORT_FORMATS, isExportFormat, type ExportError, type ExportErrorCode, type ExportFormatId } from "../../files/export-types.ts";
+import { EXPORT_FORMAT_IDS, EXPORT_FORMATS, isExportFormat, type ExportError, type ExportErrorCode, type ExportFormatId, type MeshQuality } from "../../files/export-types.ts";
 import { formatBytes } from "../../files/when.ts";
 import type { Translate } from "../../i18n/core.ts";
 import type { Language, MessageKey } from "../../i18n/types.ts";
@@ -14,7 +15,7 @@ import type { ErrorBlock } from "../../ui/errorText.ts";
 export interface ExportBodyRow {
   id: string;
   name: string;
-  /** The body is switched off in the view; it is exported all the same (a list states what is built, not what is visible). */
+  /** The body is switched off in the view. A geometry export does not start with it chosen (what goes to the printer is what is shown); the bill of materials does (a list states what is built, not what is visible). */
   hidden: boolean;
 }
 
@@ -41,6 +42,10 @@ export interface ExportDraft {
   separator: CsvSeparator;
   /** A UTF-8 byte order mark at the start of a CSV file. */
   bom: boolean;
+  /** How finely STL, 3MF and OBJ cut curved faces into triangles. */
+  quality: MeshQuality;
+  /** The sketch of a DXF file (its step id), or null when no sketch worked. */
+  sketch: string | null;
 }
 
 /** What a request to open the dialog may preselect. */
@@ -49,17 +54,36 @@ export interface ExportPreset {
   bodies?: readonly string[] | undefined;
 }
 
-/** The dialog as it opens: the chosen or the first format, the bodies of the request or all of them, the separator of the language. */
-export function initialDraft(rows: readonly ExportComponentRow[], language: Language, preset: ExportPreset = {}): ExportDraft {
+/**
+ * The dialog as it opens: the chosen or the first format, the bodies of the request; without a request, for the bill of materials every body, for a
+ * geometry format the shown ones (all of them when every body is hidden). The separator of the language, normal mesh quality, the first sketch.
+ */
+export function initialDraft(rows: readonly ExportComponentRow[], language: Language, preset: ExportPreset = {}, sketches: readonly ExportSketch[] = []): ExportDraft {
   const all = allBodyIds(rows);
-  const wanted = preset.bodies === undefined ? all : all.filter((id) => preset.bodies?.includes(id));
+  const format = preset.format !== undefined && isExportFormat(preset.format) ? preset.format : EXPORT_FORMAT_IDS[0]!;
+  const shown = rows.flatMap((c) => c.bodies.filter((b) => !b.hidden).map((b) => b.id));
+  const wanted = preset.bodies !== undefined ? all.filter((id) => preset.bodies?.includes(id)) : format === "bom-csv" || shown.length === 0 ? all : shown;
   return {
-    format: preset.format !== undefined && isExportFormat(preset.format) ? preset.format : EXPORT_FORMAT_IDS[0]!,
+    format,
     selected: new Set(wanted),
     separator: defaultSeparator(language),
     bom: true,
+    quality: "normal",
+    sketch: sketches[0]?.id ?? null,
   };
 }
+
+/** The draft with its sketch still one the model has (the first one otherwise, or none). */
+export function withSketch(draft: ExportDraft, sketches: readonly ExportSketch[]): ExportDraft {
+  if (draft.sketch !== null && sketches.some((s) => s.id === draft.sketch)) return draft;
+  const first = sketches[0]?.id ?? null;
+  return first === draft.sketch ? draft : { ...draft, sketch: first };
+}
+
+/** The format holds the curves of one sketch instead of bodies. */
+export const isSketchFormat = (format: ExportFormatId): boolean => EXPORT_FORMATS[format].kind === "sketch";
+/** The format is a mesh (the quality applies). */
+export const isMeshFormat = (format: ExportFormatId): boolean => EXPORT_FORMATS[format].kind === "mesh";
 
 /** The draft without the bodies that are not in the rows any more (a body that was used up while the dialog was open). */
 export function withoutMissing(draft: ExportDraft, rows: readonly ExportComponentRow[]): ExportDraft {
@@ -98,15 +122,18 @@ export const chooseNone = (draft: ExportDraft): ExportDraft => ({ ...draft, sele
 /** The chosen bodies in the order of the rows. */
 export const chosenBodies = (draft: ExportDraft, rows: readonly ExportComponentRow[]): string[] => allBodyIds(rows).filter((id) => draft.selected.has(id));
 
-export const canExport = (draft: ExportDraft, rows: readonly ExportComponentRow[]): boolean => chosenBodies(draft, rows).length > 0;
+export const canExport = (draft: ExportDraft, rows: readonly ExportComponentRow[]): boolean =>
+  isSketchFormat(draft.format) ? draft.sketch !== null : chosenBodies(draft, rows).length > 0;
 
 /** The parameters of the command export.run for the draft. */
 export function runParams(draft: ExportDraft, rows: readonly ExportComponentRow[], fileName: string): Record<string, unknown> {
+  if (isSketchFormat(draft.format)) return { format: draft.format, sketch: draft.sketch, fileName };
   const params: Record<string, unknown> = { format: draft.format, bodies: chosenBodies(draft, rows), fileName };
   if (draft.format === "bom-csv") {
     params.separator = draft.separator;
     params.bom = draft.bom;
   }
+  if (isMeshFormat(draft.format)) params.quality = draft.quality;
   return params;
 }
 
@@ -122,8 +149,11 @@ export interface ExportFailure {
   path?: string | undefined;
   systemCode?: string | undefined;
   systemText?: string | undefined;
-  /** For HC-EXPORT-006: why, and the complete English text of the command's answer. */
-  cause?: "tooLarge" | "other" | undefined;
+  /** For HC-EXPORT-006: why (too large or another refusal); for HC-EXPORT-007: why the engine built no file. message: the complete English text of the command's answer. */
+  cause?: "tooLarge" | "other" | Exclude<EngineFailureCause, "other"> | undefined;
+  /** For HC-EXPORT-007: the error code and the raw text of the engine, for the technical details. */
+  engineCode?: string | undefined;
+  detail?: string | undefined;
   size?: number | undefined;
   maxSize?: number | undefined;
   message?: string | undefined;
@@ -141,6 +171,18 @@ export function failureOf(error: CommandError): ExportFailure {
   const written = error.details?.["exportError"];
   if (reason === "write_failed" && isExportError(written)) {
     return { code: written.code, path: written.path, systemCode: written.systemCode, systemText: written.systemText, message: error.message };
+  }
+  if (reason === "engine_failed" || reason === "unknown_sketch" || reason === "no_sketch") {
+    const cause = reason === "engine_failed" ? error.details?.["cause"] : "sketch_failed";
+    const engineCode = error.details?.["engineCode"];
+    const detail = error.details?.["detail"];
+    return {
+      code: "HC-EXPORT-007",
+      cause: cause === "no_engine" || cause === "only_meshes" || cause === "model_changed" || cause === "sketch_failed" ? cause : "other",
+      engineCode: typeof engineCode === "string" ? engineCode : undefined,
+      detail: typeof detail === "string" ? detail : undefined,
+      message: error.message,
+    };
   }
   if (reason === "too_large") {
     const { size, maxSize } = error.details ?? {};
@@ -170,6 +212,13 @@ export function failureText(t: Translate, language: Language, failure: ExportFai
     details.push({ kind: "text", text: t("steps.export.error.e006.text") });
     if (failure.message) details.push({ kind: "code", text: `${t("steps.export.error.messageLabel")}: ${failure.message}` });
     return { code: failure.code, headline: t("steps.export.error.e006.headline"), details };
+  }
+  if (failure.code === "HC-EXPORT-007") {
+    const cause = failure.cause === "no_engine" || failure.cause === "only_meshes" || failure.cause === "model_changed" || failure.cause === "sketch_failed" ? failure.cause : "other";
+    details.push({ kind: "text", text: t(`steps.export.error.e007.${cause}` as MessageKey) });
+    if (failure.message) details.push({ kind: "code", text: `${t("steps.export.error.messageLabel")}: ${failure.message}` });
+    if (failure.engineCode) details.push({ kind: "code", text: `${t("steps.export.error.engineLabel")}: ${failure.engineCode}${failure.detail ? ` – ${failure.detail}` : ""}` });
+    return { code: failure.code, headline: t("steps.export.error.e007.headline"), details };
   }
   details.push({ kind: "text", text: t(`${key}.text` as MessageKey) });
   if (failure.path !== undefined) details.push({ kind: "code", text: `${t("steps.export.error.fileLabel")}: ${failure.path}` });

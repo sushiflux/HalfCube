@@ -23,7 +23,7 @@ export function hostOf(model: HalfCubeModel, names: ShellHost["names"]): ShellHo
 }
 
 /**
- * The values of a new step: the wall 10 mm (E106), into the body. The body is the one of the open faces given, else the one given (a body chosen
+ * The values of a new step: the wall 10 mm, into the body. The body is the one of the open faces given, else the one given (a body chosen
  * beforehand), else none yet.
  */
 export function defaultDraft(input: { body?: string | null; openFaces?: readonly BodyFaceRef[] } = {}): ShellDraft {

@@ -1,4 +1,4 @@
-// Block 2 sketch spike, OCCT part. Questions (each section prints its own table):
+// Sketch-modify spike, OCCT part. Questions (each section prints its own table):
 //   A  ChFi2d_FilletAPI on line, arc, ellipse and spline corners: does it find a fillet, what curve is it, how tangent is it,
 //      what happens to crossing curves and to a radius that does not fit, how long does it take
 //   B  ChFi2d_ChamferAPI: line-line and line-arc
@@ -551,7 +551,7 @@ void sectionE() {
 }  // namespace
 
 int main() {
-    std::printf("Block 2 sketch spike, OCCT part\n");
+    std::printf("Sketch-modify spike, OCCT part\n");
     sectionA();
     sectionB();
     sectionC();

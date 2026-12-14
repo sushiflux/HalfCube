@@ -1,4 +1,4 @@
-// The look of the constraint symbols at the geometry (mockup round 2, variant A "Akzentstrich", decision E116).
+// The look of the constraint symbols at the geometry.
 // Pure, so the rules are tested in Node: which state a symbol is in, which cues tell the states apart WITHOUT colour, which classes
 // draw them, and which ids count as "under the pointer" for the symbols' stronger rim.
 //

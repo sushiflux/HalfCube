@@ -1,4 +1,4 @@
-// The way back from a jump of the parameter dialog (roadmap 2.3, Konzept E148): a click on a dimension or a field in the panel "Wird benutzt von" closes the dialog and
+// The way back from a jump of the parameter dialog: a click on a dimension or a field in the panel "Wird benutzt von" closes the dialog and
 // shows that place in the window; this small store keeps the row the user came from, so the button "Zurück zu „Parameter ändern“" (ParametersBack.tsx) can open the
 // dialog again with the same row chosen. It lives outside the components (like the command search's store), so the dialog's host sets it and the view area shows it.
 import type { UsePlace } from "../../document/expression-bindings.ts";

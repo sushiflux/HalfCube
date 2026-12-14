@@ -1,7 +1,7 @@
 // The autosave scheduler of one document: when to write the recovery entry, and when to delete it again. It is pure: the
 // document, the clock, the timers and the actual writing are handed in, so the rules are tested with fake timers.
 //
-// Rules (E-roadmap 1.1):
+// Rules:
 // - Only a dirty document is written, never a clean one.
 // - After a change the scheduler waits for a quiet moment (quietMs, 3 s), but writes at the latest maxWaitMs (60 s) after
 //   the first change that was not written yet, so a user who never pauses is still covered.

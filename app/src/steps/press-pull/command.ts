@@ -214,7 +214,7 @@ export class PressPullCommand {
     return { kind: "fillet", featureId: fillet.featureId, corner };
   }
 
-  /** A new offset face step with the tool "pressPull" for these faces, 10 mm out of the material (E106), previewed at once. */
+  /** A new offset face step with the tool "pressPull" for these faces, 10 mm out of the material, previewed at once. */
   private openDialog(chosen: readonly ChosenFace[]): void {
     this.picking = false;
     this.planes = new Map(chosen.flatMap((c) => (c.plane ? [[keyOf(c.face), c.plane] as const] : [])));

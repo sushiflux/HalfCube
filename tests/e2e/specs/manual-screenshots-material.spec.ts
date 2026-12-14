@@ -246,7 +246,7 @@ test.describe("manual figures: material, appearance, bill of materials, export",
           save("stueckliste-ohne-material", await around(cdp, dialogOf(), 6));
         });
 
-        // Chapter 14.7: the menu "Datei" with "Exportieren…", the export dialog and the dialog after saving.
+        // Chapter 14.8: the menu "Datei" with "Exportieren…", the export dialog (3MF with its mesh quality) and the dialog after saving a 3MF file.
         await figure("datei-menue", async () => {
           await start();
           await page.getByTestId("file-menu-button").click();
@@ -269,11 +269,10 @@ test.describe("manual figures: material, appearance, bill of materials, export",
         await figure("export-gespeichert", async () => {
           await start();
           await withMaterials();
-          await openTool(page, "bom");
-          await expect(page.getByTestId("bom-table")).toBeVisible();
-          await page.getByTestId("bom-export").click();
+          await page.getByTestId("file-menu-button").click();
+          await page.getByTestId("file-menu-export").click();
           await expect(page.getByTestId("export-dialog")).toBeVisible();
-          await files.answerSave(files.path(lang === "de" ? "Teil-Stueckliste.csv" : "Part-BOM.csv"));
+          await files.answerSave(files.path(lang === "de" ? "Teil-3D-Druck.3mf" : "Part-3D-print.3mf"));
           await page.getByTestId("export-run").click();
           await expect(page.getByTestId("export-saved")).toBeVisible();
           await calm();

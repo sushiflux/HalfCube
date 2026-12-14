@@ -40,7 +40,7 @@ export type HoleFieldId =
   | "distance1"
   | "distance2";
 
-/** What a new hole starts with: the primary lengths at 10 mm (E106), the values behind them fit that. */
+/** What a new hole starts with: the primary lengths at 10 mm, the values behind them fit that. */
 export const HOLE_START = {
   diameterMm: 10,
   depthMm: 10,

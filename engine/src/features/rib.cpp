@@ -51,8 +51,8 @@ public:
         return out;
     }
 
-    // The key holds what the wall is built from: the curves with the key of their sketch (hashed), the fields and the state of the
-    // body it is joined to. The display accuracy is added by the rebuild.
+    // The key holds what the wall is built from: the curves with the key of their sketch or 3D curve step (hashed), the fields and the
+    // state of the body it is joined to. The display accuracy is added by the rebuild.
     StepKey key(const protocol::Feature& feature, const StepContext& ctx) const override {
         const auto& f = as<F>(feature);
         StepKey k;
@@ -64,6 +64,12 @@ public:
             if (const auto* c = std::get_if<protocol::SketchCurveGeomRef>(&ref)) {
                 const auto sketch = ctx.step(c->sketch);
                 k.text += " " + (sketch ? shortHash(sketch->key) : std::string("-"));
+            }
+            // A 3D curve is worked out from other steps (its sources can move without anything in this step's own fields changing), so the
+            // key of its step stands for it, exactly as the key of the sketch does for a sketch curve.
+            if (const auto* c3 = std::get_if<protocol::Curve3dGeomRef>(&ref)) {
+                const auto curve = ctx.step(c3->step);
+                k.text += " " + (curve ? shortHash(curve->key) : std::string("-"));
             }
         }
         return k;

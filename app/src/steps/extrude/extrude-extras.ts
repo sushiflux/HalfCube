@@ -66,7 +66,7 @@ export function putExtra(form: ExtraForm, key: ExtraKey, q: Quantity | null | un
   };
 }
 
-/** The start text of the second side's length when the extent becomes twoSides: 10 mm like every length of a function dialog (E106). */
+/** The start text of the second side's length when the extent becomes twoSides: 10 mm like every length of a function dialog. */
 export function startDistance2(): Quantity {
   return { value: EXTRUDE_START_LENGTH_MM, unit: "mm" };
 }

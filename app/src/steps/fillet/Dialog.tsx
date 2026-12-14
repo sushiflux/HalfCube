@@ -16,10 +16,10 @@ import { Glyph } from "../../ui/Glyph.tsx";
 import { Tip } from "../../ui/Tip.tsx";
 import { bodyNameOf } from "../common/geom-words.ts";
 import { endedBodyWords } from "../common/ended-body.ts";
-import { limitProblem, limitReserve, limitRow, type FieldLimit } from "../common/max-value-texts.ts";
+import { limitProblem, limitReserve, limitRow, namedProblem, type FieldLimit } from "../common/max-value-texts.ts";
 import { failedProblem, namesEndedBody, referenceProblemOf } from "../common/reference-problem.ts";
 import type { FilletCommand, FilletState, SetState } from "./command.ts";
-import { fieldPath, pointKey, type FieldKey } from "./form.ts";
+import { fieldPath, pointKey, pointOfKey, type FieldKey } from "./form.ts";
 import { failureReserve, failureText, firstFieldError, hintKey, invalidWords, messageReserve } from "./messages.ts";
 import { FILLET_GLYPH, MAX_DIALOG_POINTS, RADIUS_MODES, type RadiusMode } from "./spec.ts";
 
@@ -28,16 +28,20 @@ export interface FilletPanelProps {
   state: FilletState;
   doc: HalfCubeDocument;
   /**
-   * Per set: the largest radius the geometry allows (roadmap 3.4), which field it is for (the radius, or the end radius of a linear course) and what
-   * that field reads to; null for a set without a search (support points). Absent: no limit rows.
+   * Per set: the largest radius the geometry allows of each radius that is searched, with the field it is for (the radius, or the end
+   * radius of a linear course, or the radius at the ends and of each support point) and what that field reads to; empty for a set without edges yet.
+   * Absent: no limit rows.
    */
-  limits?: readonly (FilletLimit | null)[];
+  limits?: readonly FilletSetLimits[];
 }
 
-/** The limit of one set and the field it belongs to. */
+/** The limit of one number of a set and the field it belongs to. */
 export interface FilletLimit extends FieldLimit {
-  key: "radius" | "end";
+  key: FieldKey;
 }
+
+/** The limits of one set: one entry for the same radius everywhere and for a linear course, the ends and every point for support points. */
+export type FilletSetLimits = readonly FilletLimit[];
 
 const MODE_KEY: Readonly<Record<RadiusMode, "modeConstant" | "modeLinear" | "modePoints">> = { constant: "modeConstant", linear: "modeLinear", points: "modePoints" };
 const MODE_TIP_KEY: Readonly<Record<RadiusMode, "modeConstantTip" | "modeLinearTip" | "modePointsTip">> = {
@@ -54,13 +58,23 @@ function setOfReference(field: string | undefined): number | null {
 
 export function FilletPanel({ command, state, doc, limits }: FilletPanelProps) {
   const { t, language } = useI18n();
+  /** The name of a radius of a set with support points: the radius at the ends, or that of one point. */
+  function limitName(key: FieldKey): string {
+    const point = pointOfKey(key);
+    return point ? t("steps.fillet.pointRadiusName", { n: point.k + 1 }) : t("steps.fillet.radiusEnds");
+  }
   const comma = language === "de";
   const format = { kind: "length" as const, settings: doc.settings, decimalComma: comma };
   // The first set whose radius is too large for its edges: said while typing, OK waits. The kernel's failure of that preview stays under the dialog (no preview).
   const tooLarge = (() => {
-    for (const [i, limit] of (limits ?? []).entries()) {
-      const text = limit ? limitProblem(t, limit.value, limit.answers, format) : null;
-      if (text !== null) return state.sets.length > 1 ? t("featureDialog.limit.inSet", { n: i + 1, text }) : text;
+    for (const [i, own] of (limits ?? []).entries()) {
+      for (const limit of own) {
+        const said = limitProblem(t, limit.value, limit.answers, format);
+        if (said === null) continue;
+        // Support points have several radii: the sentence names the one (the others are one number per set).
+        const text = state.sets[i]?.mode === "points" ? namedProblem(limitName(limit.key), said) : said;
+        return state.sets.length > 1 ? t("featureDialog.limit.inSet", { n: i + 1, text }) : text;
+      }
     }
     return null;
   })();
@@ -220,7 +234,7 @@ export function FilletPanel({ command, state, doc, limits }: FilletPanelProps) {
       set.form.points.forEach((p, k) => {
         const atKey = pointKey(k, "at");
         const atName = t("steps.fillet.atName", { n: k + 1 });
-        rows.push({
+        const pairRow: SetRowSpec = {
           type: "pair",
           id: `point-${set.key}-${k}`,
           label: t("steps.fillet.point", { n: k + 1 }),
@@ -236,26 +250,49 @@ export function FilletPanel({ command, state, doc, limits }: FilletPanelProps) {
             decimal,
           },
           second: radiusCell(set, i, pointKey(k, "radius"), t("steps.fillet.pointRadiusName", { n: k + 1 }), t("steps.fillet.pointRadiusTip"), `fillet-point-radius-${set.key}-${k}`, false),
-        });
+        };
+        rows.push(pairRow, ...pointLimitRows(set, i, k));
       });
     }
     return rows;
   };
 
   function limitRows(set: SetState, i: number): SetRowSpec[] {
-    const limit = limits?.[i];
-    if (!limits || set.mode === "points") return [];
+    if (!limits) return [];
+    // The same radius everywhere and a linear course have one number that is searched; support points the radius at the ends first.
+    const limit = limits[i]?.find((l) => pointOfKey(l.key) === null);
     const key = limit?.key ?? "radius";
     return [
       limitRow(t, {
         id: `radius-limit-${set.key}`,
         testId: `fillet-limit-${set.key}`,
-        name: t(set.mode === "linear" ? (key === "end" ? "steps.fillet.columnEnd" : "steps.fillet.columnStart") : "steps.fillet.radius"),
+        name: t(set.mode === "linear" ? (key === "end" ? "steps.fillet.columnEnd" : "steps.fillet.columnStart") : set.mode === "points" ? "steps.fillet.radiusEnds" : "steps.fillet.radius"),
         answers: limit?.answers ?? { up: null },
         format,
         value: limit?.value ?? null,
         setText: (text: string) => command.setText(i, key, text),
         slider: set.mode === "constant",
+        hot: limit?.hot ?? false,
+        onHover: limit?.onHover ?? (() => {}),
+      }),
+    ];
+  }
+
+  /** The line under a support point's row: its largest radius (no slider: two sliders in a list of points would only confuse, and a knob that moves one point's radius asks every other point again). */
+  function pointLimitRows(set: SetState, i: number, k: number): SetRowSpec[] {
+    if (!limits) return [];
+    const key = pointKey(k, "radius");
+    const limit = limits[i]?.find((l) => l.key === key);
+    return [
+      limitRow(t, {
+        id: `point-limit-${set.key}-${k}`,
+        testId: `fillet-limit-point-${set.key}-${k}`,
+        name: t("steps.fillet.pointRadiusName", { n: k + 1 }),
+        answers: limit?.answers ?? { up: null },
+        format,
+        value: limit?.value ?? null,
+        setText: (text: string) => command.setText(i, key, text),
+        slider: false,
         hot: limit?.hot ?? false,
         onHover: limit?.onHover ?? (() => {}),
       }),
@@ -286,7 +323,7 @@ export function FilletPanel({ command, state, doc, limits }: FilletPanelProps) {
         closeLabel={t("steps.fillet.close")}
         fields={fields}
         message={message}
-        messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["length"], false, true)]}
+        messageReserve={[...messageReserve(t, comma), ...limitReserve(t, ["length"], false, true, [t("steps.fillet.radiusEnds"), t("steps.fillet.pointRadiusName", { n: 99 })])]}
         focusKey={focusKey}
         canConfirm={canConfirm}
         confirming={state.confirming}

@@ -81,7 +81,7 @@ const WRONG: readonly (readonly [Feature["type"], string, Record<string, unknown
   ["constructionPlane", "two points for a plane through points", { definition: { kind: "threePoints", points: [{ kind: "originPoint" }, { kind: "originPoint" }] } }],
   ["constructionAxis", "a plane as the second point of an axis", { definition: { kind: "twoPoints", point1: { kind: "originPoint" }, point2: { kind: "originPlane", plane: "xy" } } }],
   ["constructionPoint", "a corner of a body no step makes", { definition: { kind: "vertex", vertex: { body: "b9", vertex: "f2:end:p1" } } }],
-  // Block 6: the new definitions and the coordinate system (checked by the engine before they are built).
+  // The newer definitions and the coordinate system (checked by the engine before they are built).
   ["constructionPlane", "a tangent face of a body no step makes", { definition: { kind: "tangent", face: { body: "b9", face: "f2:end" }, point: { kind: "originPoint" } } }],
   ["constructionPlane", "a plane as the curve of a plane perpendicular to it", { definition: { kind: "normalToCurve", curve: { kind: "originPlane", plane: "xy" }, point: { kind: "originPoint" } } }],
   ["constructionPlane", "a point as a line of a plane through two lines", { definition: { kind: "twoLines", line1: { kind: "originAxis", axis: "x" }, line2: { kind: "originPoint" } } }],

@@ -57,7 +57,7 @@ const ownGlyphs = {
   circle: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"}}],
   rectangle: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"}}],
   dimension: [{"t":"path","a":{"fill":"none","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"2","d":"M3 5h11m-2 2l2-2l-2-2M5 3L3 5l2 2m14 3v11m-2-2l2 2l2-2m0-7l-2-2l-2 2M3 12a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"}}],
-  // Constraint tool symbols (E116, scale E117): only the identifying part is in the constraint accent, the rest is neutral; a point only where it carries the meaning.
+  // Constraint tool symbols: only the identifying part is in the constraint accent, the rest is neutral; a point only where it carries the meaning.
   cCoincident: nudge([given("M2.5 12H9.2M6.2 9.2L9.2 12L6.2 14.8M21.5 12H14.8M17.8 9.2L14.8 12L17.8 14.8"), accDot(12, 12)], 0, -HALF_PX),
   cHorizontal: nudge([acc("M3.5 12H20.5")], 0, -HALF_PX),
   cVertical: nudge([acc("M12 3.5V20.5")], -HALF_PX, 0),

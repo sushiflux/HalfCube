@@ -1,4 +1,4 @@
-// Isolating in the browser tree (roadmap 3.7, Konzept 4.5 and E152): the button at the end of a body, sketch or component row and the bar under the heading that says
+// Isolating in the browser tree: the button at the end of a body, sketch or component row and the bar under the heading that says
 // what is isolated. The decisions are in isolation-model.ts and use-isolation.ts; this file only draws and forwards.
 import { useT } from "../../i18n/runtime.ts";
 import { Button } from "../../ui/Button.tsx";

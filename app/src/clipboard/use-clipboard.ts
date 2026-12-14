@@ -1,6 +1,6 @@
-// Ctrl+C and Ctrl+V wired to the main window (decisions E121 and E130): listens for the two keys, reads what is chosen and where the pointer is,
+// Ctrl+C and Ctrl+V wired to the main window: listens for the two keys, reads what is chosen and where the pointer is,
 // runs the commands `clipboard.copy` and `clipboard.paste` (commands/builtin-clipboard.ts, where the rules are) and tells the user what happened: a line in
-// the status bar for a copy and a paste, a calm notice over the view for a refusal, the marking of E130 in the view for a paste. The paste is at once, with no
+// the status bar for a copy and a paste, a calm notice over the view for a refusal, the marking in the view for a paste. The paste is at once, with no
 // dialog and no preview; nothing follows the pointer.
 //
 // What the pointer decides for a body: a body surface under it (any surface, whatever the selection filters say) carries the copy; over nothing the copy goes

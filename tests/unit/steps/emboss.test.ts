@@ -34,7 +34,7 @@ describe("the register", () => {
 });
 
 describe("the form", () => {
-  it("starts at 10 mm (E106)", () => {
+  it("starts at 10 mm", () => {
     expect(readForm(defaultForm(ctx), ctx)).toEqual({ ok: true, depth: mmQ(10) });
   });
 

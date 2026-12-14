@@ -8,10 +8,23 @@ import type { MaxValueResult } from "../../../app/src/engine/generated/protocol.
 import type { WatchdogClock } from "../../../app/src/engine/watchdog.ts";
 import type { HalfCubeDocument } from "../../../app/src/document/types.ts";
 import type { EngineLink } from "../../../app/src/model/engine-link.ts";
-import { MAX_RESUME_DELAY_MS, MaxValueService, valueAtPath, type MaxRequest, type MaxResult } from "../../../app/src/model/max-value.ts";
+import { readFileSync } from "node:fs";
+import {
+  MAX_REQUEST_RESERVE_MS,
+  MAX_REQUEST_TIMEOUT_MS,
+  MAX_RESUME_DELAY_MS,
+  MAX_TIME_BUDGET_MS,
+  MAX_TIME_LIMIT_MS,
+  MaxValueService,
+  searchBudgetMs,
+  valueAtPath,
+  type MaxRequest,
+  type MaxResult,
+} from "../../../app/src/model/max-value.ts";
 
 interface Pending {
   command: Record<string, unknown>;
+  options: { timeoutMs?: number } | undefined;
   resolve: (m: MaxValueResult) => void;
   reject: (e: Error) => void;
 }
@@ -35,14 +48,14 @@ function rig() {
   const link: EngineLink = {
     isReady: () => true,
     onReady: () => () => undefined,
-    request: (command: Record<string, unknown>) => {
+    request: (command: Record<string, unknown>, options?: { timeoutMs?: number }) => {
       let resolve!: (m: MaxValueResult) => void;
       let reject!: (e: Error) => void;
       const reply = new Promise<Reply>((res, rej) => {
         resolve = (m) => res({ message: m } as unknown as Reply);
         reject = rej;
       });
-      pending.push({ command, resolve, reject });
+      pending.push({ command, options, resolve, reject });
       return { id: pending.length, reply };
     },
     cancel: (id: number) => {
@@ -155,6 +168,44 @@ describe("the service of the largest value", () => {
     expect(seen.at(-1)).toEqual({ state: "unknown", reason: "time" });
     await advance(MAX_RESUME_DELAY_MS);
     expect(pending).toHaveLength(2);
+  });
+
+  it("takes the budget of the request when it has one (a test of the search itself), and still keeps it out of the key", async () => {
+    const { service, pending, advance } = rig();
+    expect(service.keyOf(request(documentWith(3), { budgetMs: 20_000 }))).toBe(service.keyOf(request(documentWith(3))));
+    const seen: MaxResult[] = [];
+    service.watch(request(documentWith(3), { budgetMs: 5000 }), (r) => seen.push(r));
+    expect(pending[0]!.command).toMatchObject({ timeLimitMs: 5000 });
+    pending[0]!.resolve(answer({ state: "interrupted", valid: 5, invalid: 20, tries: 3, timeMs: 2500 }));
+    await flush();
+    await advance(MAX_RESUME_DELAY_MS);
+    // 2.5 s of 5 s spent: the next piece gets the rest, and 2.5 s more is not yet "not determined" (it is after the default 2 s budget).
+    expect(pending[1]!.command).toMatchObject({ knownValid: 5, knownInvalid: 20, timeLimitMs: 2500 });
+    expect(seen.at(-1)).toEqual({ state: "calc" });
+    pending[1]!.resolve(answer({ state: "interrupted", valid: 8, invalid: 12, tries: 3, timeMs: 2500 }));
+    await flush();
+    expect(seen.at(-1)).toEqual({ state: "unknown", reason: "time" });
+  });
+
+  it("never lets a search outlast its request: a larger budget is cut below the request timeout and within the protocol's time limit", async () => {
+    const protocolMax = (JSON.parse(readFileSync("protocol/parts/model/max-value.json", "utf8")) as { commands: Record<string, { fields: { timeLimitMs: { maximum: number } } }> }).commands["model.maxValue"]!.fields.timeLimitMs.maximum;
+    expect(MAX_TIME_LIMIT_MS).toBeLessThanOrEqual(protocolMax);
+    expect(searchBudgetMs(undefined)).toBe(MAX_TIME_BUDGET_MS);
+    expect(searchBudgetMs(5000)).toBe(5000);
+    for (const asked of [30_000, 60_000, 600_000, Number.MAX_SAFE_INTEGER, Infinity]) {
+      const budget = searchBudgetMs(asked);
+      expect(budget).toBeLessThanOrEqual(MAX_REQUEST_TIMEOUT_MS - MAX_REQUEST_RESERVE_MS);
+      expect(budget).toBeLessThanOrEqual(protocolMax);
+    }
+    expect(searchBudgetMs(Number.NaN)).toBe(MAX_TIME_BUDGET_MS);
+    expect(searchBudgetMs(-5)).toBe(1);
+    // Through the service: the limit of the first piece the engine gets is the cut budget, below the timeout of that very request.
+    const { service, pending } = rig();
+    service.watch(request(documentWith(3), { budgetMs: 120_000 }), () => undefined);
+    const limit = pending[0]!.command.timeLimitMs as number;
+    expect(limit).toBe(MAX_REQUEST_TIMEOUT_MS - MAX_REQUEST_RESERVE_MS);
+    expect(limit).toBeLessThan(pending[0]!.options!.timeoutMs!);
+    expect(limit).toBeLessThanOrEqual(protocolMax);
   });
 
   it("says the time limit and a failure as not determined, and asks again where the steps before were not cached", async () => {

@@ -34,7 +34,7 @@ const centreOf = async (page: Page, id: string) => {
 };
 
 /**
- * Hides a body. The browser tree has no eye for bodies yet (roadmap 3.7), so the flag a later eye would set is set through the document, as
+ * Hides a body. The browser tree has no eye for bodies yet, so the flag a later eye would set is set through the document, as
  * opening a file that has it would.
  */
 async function hide(page: Page, id: string): Promise<void> {

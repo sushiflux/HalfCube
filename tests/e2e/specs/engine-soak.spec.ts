@@ -1,4 +1,4 @@
-// Crash safety of the engine as a long test (roadmap 1.4). Opt-in: it runs only with HALFCUBE_SOAK=1 and an engine built with test commands (see
+// Crash safety of the engine as a long test. Opt-in: it runs only with HALFCUBE_SOAK=1 and an engine built with test commands (see
 // the developer manual, "Soak test of the engine"). In HALFCUBE_SOAK_CYCLES cycles (default 30) the program does real work (a box, a fillet, now and then
 // a sketch drawn and extruded with the real dialogs, undo and redo, Save, New and Open of a project file) and at a random point of each cycle the
 // engine is hurt: ended from outside while idle, during a long command, during a model change, during Save or during Open; ended by itself

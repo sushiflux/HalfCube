@@ -1,4 +1,4 @@
-// "What is still missing" (roadmap item "Skizzenpalette sagt genau, was noch fehlt"). Collapsed by default: a small chip in the status
+// "What is still missing" in the sketch palette. Collapsed by default: a small chip in the status
 // line of the palette tells at a glance (a count of open things, a check when everything is determined, a warning triangle only
 // for a real problem); a click opens the list under the palette (the column scrolls where the height does not fit) - the palette itself never changes size, so nothing
 // moves. The list names what is still free in plain words and names the shapes ("Kreis 2 lässt sich noch verschieben"). An entry

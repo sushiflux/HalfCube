@@ -29,6 +29,10 @@
 #include <string>
 #include <vector>
 
+namespace hc::features {
+struct SketchStepData;
+}
+
 namespace hc::model {
 
 // Solves a sketch read from `path` (for messages). Maps sketch errors to EngineError(bad_document).
@@ -117,6 +121,12 @@ public:
     // The bodies of the last sync, for the commands that only look at them (inspect/commands.hpp). Valid until the next sync.
     // command: the name of the running command, for messages.
     inspect::InspectContext inspectContext(std::string command, const CancelCheck& cancelled) const;
+
+    // The solved sketch the last sync built for the step `stepId` (for export.sketch), or null: no such step, another kind of step, a sketch
+    // that was not solved, or one the last sync did not build (switched off, behind the rollback marker). Valid until the next sync.
+    const features::SketchStepData* builtSketch(const std::string& stepId) const;
+    // The revision of the last sync (0 before the first).
+    std::int64_t revision() const { return revision_; }
 
     // For model.maxValue (model/max_value.hpp), which tries one step with other values: walks the timeline of `doc` up to the step `stepId`
     // and takes every step before it from the cache only, under the key the last sync gave it (nothing is built, stored, evicted or meshed,

@@ -120,7 +120,7 @@ function useShellStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(shownOfOpenFaces(openFaces, modelView.bodies));
   }, [viewportRef, running, openFaces, modelView.bodies]);
 
-  // The largest wall thickness for the chosen body and faces (roadmap 3.4): searched once the preview of the step has been answered.
+  // The largest wall thickness for the chosen body and faces: searched once the preview of the step has been answered.
   const format: LimitFormat = useMemo(() => ({ kind: "length", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
   const [answer = null] = useMaxValues(model.maxValues, modelView, running ? featureId : null, [running && state.body !== null ? { field: "thickness", direction: "up", tolerance: limitTolerance(format) } : null]);
   const read = running ? readForm(state.form, { settings: doc.settings, decimalComma, scope: () => scope(featureId) }) : null;

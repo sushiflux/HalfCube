@@ -1,7 +1,7 @@
 // The colour a theme shows for the state "fully constrained" while the user has not chosen one (setting "Farbe für vollständig bestimmt").
 // Almost every theme starts with green. The light mode of "Farbsicher" starts with blue: there the area fill and the band of a green
 // "fully constrained" loop cannot be told from the red-ish "under-constrained" one with a red-green colour vision deficiency (colour
-// difference below 10 whatever the green), while blue stays apart (intern/recherche/farbsicher-simulation.md). A choice the user made wins.
+// difference below 10 whatever the green), while blue stays apart. A choice the user made wins.
 import type { Mode, ThemeKey } from "./themes.ts";
 
 /** The two colours the state can be drawn in (tokens sketchFull and sketchFullBlue). */

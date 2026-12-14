@@ -1,5 +1,5 @@
 // The message when a sketch cannot be opened (command sketch.edit). A sketch state the engine client refused to send, because the
-// same work stopped the engine twice, gets its own code and words (roadmap 1.4); every other failure is the general HC-MAIN-002.
+// same work stopped the engine twice, gets its own code and words; every other failure is the general HC-MAIN-002.
 import type { Translate } from "../../i18n/core.ts";
 
 /** What the window reports (the same fields as Failure in report.tsx, which a test cannot import: it is a component file). */

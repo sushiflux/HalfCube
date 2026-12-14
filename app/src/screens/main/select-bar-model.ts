@@ -31,7 +31,7 @@ export interface FilterEntry {
   label: MessageKey;
 }
 
-/** The six filters in the order of the menu. The corner filter uses the existing point icon until the symbol of the mockup round exists. */
+/** The six filters in the order of the menu. The corner filter uses the existing point icon until a symbol of its own exists. */
 export const filterEntries: readonly FilterEntry[] = [
   { key: "component", glyph: "fComponent", label: "main.select.filterComponent" },
   { key: "body", glyph: "fBody", label: "main.select.filterBody" },

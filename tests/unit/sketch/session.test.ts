@@ -1154,7 +1154,7 @@ describe("Enter finishes a shape of variable length (Tool.finish)", () => {
   });
 });
 
-describe("right-click and Esc with a final set in the copy tools (E101)", () => {
+describe("right-click and Esc with a final set in the copy tools", () => {
   it.each(["mirror", "patternRect", "patternCirc"] as const)("%s: the set from the selection survives, nothing is open, a second Esc leaves the tool", (tool) => {
     editor.seed({ points: [["p1", 0, 0], ["p2", 10, 0]], lines: [["l1", "p1", "p2"]] });
     session.select(["l1"]);

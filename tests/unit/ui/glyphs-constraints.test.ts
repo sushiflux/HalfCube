@@ -1,4 +1,4 @@
-// The symbols of the sketch constraints (decision E116, scale E117, no needless points E119): every constraint tool and constraint has a
+// The symbols of the sketch constraints (thin scale, no needless points): every constraint tool and constraint has a
 // symbol, only the part that identifies the constraint is in the constraint accent, a point is drawn only where it carries the meaning (and
 // then thin), the strokes come from the one scale, and the accent token itself meets 3:1 in all 14 theme variants.
 import { describe, expect, it } from "vitest";
@@ -73,7 +73,7 @@ describe("constraint symbols", () => {
         .map((node) => `${name} ${node.a?.r ?? node.a?.strokeWidth}`),
     );
     expect(off).toEqual([]);
-    // Thin: no dot bigger than the result dot of the scale, a created stroke is the 1.25 of E117.
+    // Thin: no dot bigger than the result dot of the scale, a created stroke is the 1.25 of the scale.
     expect(Math.max(...dots)).toBeLessThanOrEqual(1.5);
     expect(SKETCH_STROKE.made).toBe(1.25);
     expect(SKETCH_STROKE.given).toBe(1);
@@ -81,7 +81,7 @@ describe("constraint symbols", () => {
   });
 
   it("draws a point only where the point itself is the meaning, always in the accent and never more than one", () => {
-    // Coincident: the point where two things meet; point on curve: the point; midpoint: the point in the middle. No other symbol has one (E119).
+    // Coincident: the point where two things meet; point on curve: the point; midpoint: the point in the middle. No other symbol has one.
     const withDots = NAMES.filter((name) => nodesOf(name).some(isDot)).sort();
     expect(withDots).toEqual(["cCoincident", "cMidpoint", "cOnCurve", "conMidpoint"].sort());
     const dotColours = withDots.map((name) => nodesOf(name).filter(isDot).map((n) => n.s?.fill));

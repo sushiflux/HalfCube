@@ -74,6 +74,14 @@ export function gridHiddenGapShare(slot: number): number {
  */
 export const AXIS_DEPTH_SLOT = 2600;
 /**
+ * The slot of the 3D curves (three-curves.ts): the mirror of the axes, pulled TOWARDS the eye by the same 1 % of their depth. A 3D curve
+ * lies on the faces it was made from (an intersection, a projection, an edge chain), often in the corner where one face rises from another,
+ * and a fat line's quad reaches off its curve by up to that share (see AXIS_DEPTH_SLOT): without the pull the face rising from the curve
+ * covers half the line's width. The price is the same as for the axes, the other way round: a face in front of a curve by less than 1 % of
+ * the depth does not hide it. A negative slot pulls; every other slot is zero or more.
+ */
+export const CURVE_DEPTH_SLOT = -2600;
+/**
  * Share of its own depth by which each slot pushes a reversed float depth back: 2^-18, 32 times the last bit of a float32 (2^-23).
  * Measured 2026-11-28 in the program (coplanar e2e test, WebGPU and WebGL 2 on an NVIDIA GPU): two triangulations of one plane,
  * seen at a slant, differed by more than 8 and less than 16 of those bits (rasteriser interpolation and the slope part of the
@@ -116,10 +124,10 @@ export interface DepthBias {
 /**
  * How far a slot pushes back what is drawn in it. Reversed float buffer (near 1, far 0): the depth is scaled down by its slot's
  * share, the same relative step at every distance. Integer buffer (near -1, far 1 in ndc): the depth is shifted towards far by a
- * fixed number of steps. Both scales are exact float32 numbers.
+ * fixed number of steps. Both scales are exact float32 numbers. A negative slot (CURVE_DEPTH_SLOT) pulls towards the eye the same way.
  */
 export function depthBias(slot: number, reversed: boolean): DepthBias {
-  const n = Math.max(0, Math.floor(slot));
+  const n = Math.floor(slot);
   return reversed ? { scale: 1 - n * DEPTH_SLOT_STEP, add: 0 } : { scale: 1, add: n * DEPTH_SLOT_STEP_INTEGER };
 }
 

@@ -1,4 +1,4 @@
-// The command search as the window shows it (roadmap 1.3, E139, mockup 43 variants 1 and 3): the key S opens a list at the mouse pointer, a click into the search field
+// The command search as the window shows it: the key S opens a list at the mouse pointer, a click into the search field
 // of the title bar opens the same list under that field. This file is the list and its keys; the field is CommandSearchField.tsx, the state is in search-store.ts,
 // what is found and in which order in search-model.ts, what the entries are in search-catalog.ts.
 //

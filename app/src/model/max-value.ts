@@ -1,4 +1,4 @@
-// The largest value of a step's number (roadmap 3.4, Konzept E151): asks the engine (model.maxValue) how far a fillet radius, a chamfer
+// The largest value of a step's number: asks the engine (model.maxValue) how far a fillet radius, a chamfer
 // distance, a wall thickness, an angle or an offset can go for what the dialog has chosen, and keeps the answer per choice, so the same edges
 // are never searched twice and dragging the value itself asks nothing (the value is not part of the key).
 //
@@ -18,7 +18,7 @@ import { defaultDisplayAccuracy, type DisplayAccuracy } from "./display-accuracy
 import type { EngineLink } from "./engine-link.ts";
 import { modelKey } from "./model-sync.ts";
 
-/** Engine time one choice may take over all pieces of its search (owner's proposal of the mockup, accepted with E151: 2 seconds). */
+/** Engine time one choice may take over all pieces of its search (the owner's choice: 2 seconds). */
 export const MAX_TIME_BUDGET_MS = 2000;
 /** The pause before an interrupted search goes on: the preview that interrupted it goes first, a drag does not make it start and stop at every step. */
 export const MAX_RESUME_DELAY_MS = 150;
@@ -26,6 +26,20 @@ export const MAX_RESUME_DELAY_MS = 150;
 export const MAX_KEPT_ANSWERS = 64;
 /** The time limit of one request against a hung engine; the search itself ends long before (its own time limit). */
 export const MAX_REQUEST_TIMEOUT_MS = 30_000;
+/** What of that time stays free after the search's own time limit, for the engine to stop and its answer to arrive before the request times out. */
+export const MAX_REQUEST_RESERVE_MS = 5000;
+/** The largest timeLimitMs the protocol takes for model.maxValue (protocol/parts/model/max-value.json). */
+export const MAX_TIME_LIMIT_MS = 60_000;
+
+/**
+ * The engine time one choice may take over all its pieces: what the request asked for (MaxRequest.budgetMs) or MAX_TIME_BUDGET_MS, but never more
+ * than the protocol takes in one command and never so much that a piece could still be searching when its request times out (a timed-out
+ * request is a failure, not a time budget used up). A number that is no length of time falls back to the default.
+ */
+export function searchBudgetMs(requested: number | undefined): number {
+  if (requested === undefined || !Number.isFinite(requested)) return MAX_TIME_BUDGET_MS;
+  return Math.min(MAX_TIME_LIMIT_MS, MAX_REQUEST_TIMEOUT_MS - MAX_REQUEST_RESERVE_MS, Math.max(1, requested));
+}
 
 export interface MaxRequest {
   /** The document the shown preview was built for. */
@@ -41,6 +55,11 @@ export interface MaxRequest {
   tolerance: number;
   /** A magnitude the preview showed building. */
   knownValid?: number;
+  /**
+   * The engine time (ms) the search may take over all its pieces; absent: MAX_TIME_BUDGET_MS, the 2 seconds of the dialogs, which keep the view
+   * smooth. A test of the search itself (not of its speed) on a loaded machine asks for more. Not part of the key of the choice.
+   */
+  budgetMs?: number;
 }
 
 export type MaxResult =
@@ -63,6 +82,8 @@ interface Job {
   result: MaxResult;
   final: boolean;
   spent: number;
+  /** The budget of the first request that asked for the choice (see MaxRequest.budgetMs). */
+  budget: number;
   knownValid: number | undefined;
   knownInvalid: number | undefined;
 }
@@ -147,7 +168,7 @@ export class MaxValueService {
     const key = this.keyOf(request);
     let job = this.jobs.get(key);
     if (!job) {
-      job = { key, request, listeners: new Set(), result: CALC, final: false, spent: 0, knownValid: undefined, knownInvalid: undefined };
+      job = { key, request, listeners: new Set(), result: CALC, final: false, spent: 0, budget: searchBudgetMs(request.budgetMs), knownValid: undefined, knownInvalid: undefined };
       this.jobs.set(key, job);
       this.trim();
     } else {
@@ -210,7 +231,7 @@ export class MaxValueService {
     if (key === undefined) return;
     const job = this.jobs.get(key)!;
     const r = job.request;
-    const left = Math.max(1, Math.round(MAX_TIME_BUDGET_MS - job.spent));
+    const left = Math.max(1, Math.round(job.budget - job.spent));
     const { id, reply } = this.link.request(
       {
         type: "model.maxValue",
@@ -255,7 +276,7 @@ export class MaxValueService {
         this.settle(job, { state: "unknown", reason: "time" }, true);
         break;
       case "interrupted":
-        if (job.spent >= MAX_TIME_BUDGET_MS) this.settle(job, { state: "unknown", reason: "time" }, true);
+        if (job.spent >= job.budget) this.settle(job, { state: "unknown", reason: "time" }, true);
         else if (job.listeners.size > 0) this.queue = [job.key, ...this.queue.filter((k) => k !== job.key)];
         this.timer = this.clock.setTimer(() => {
           this.timer = null;

@@ -13,7 +13,13 @@ import { startEngine, type TestEngine } from "../engine/helpers/harness.ts";
 import { until } from "../engine/helpers/model-contract.ts";
 import { realLink } from "./real-engine-link.ts";
 
-const SLOW = 30_000;
+const SLOW = 40_000;
+/**
+ * The engine time the search may take here. The dialogs give it 2 s (MAX_TIME_BUDGET_MS), which is the contract that keeps the view smooth and is measured by the
+ * E2E spec max-value (max-value-smooth); this test is about finding the steps before in the cache of the sync with formulas in the model, not about speed, and
+ * a search whose clock runs while the other test files of a full run load every core ended "unknown / time" twice. A budget of its own keeps the assertion.
+ */
+const SEARCH_BUDGET_MS = 20_000;
 
 /** The box of the samples (60 x 40 x 10) with a formula on a dimension of its sketch, on the extrusion and on the radius of the fillet f11 of its end edge. */
 function boxWithFormulas(): HalfCubeDocument {
@@ -57,14 +63,14 @@ describeUnless(skipUnlessNativeRelease, "the largest value against the real engi
       const answers: MaxResult[] = [];
       let wake: () => void = () => undefined;
       const off = m.maxValues.watch(
-        { document: shown!, accuracy: m.maxValues.shown.accuracy(), step: "f11", field: "sets[0].radius", isolate: "sets[0].edges", direction: "up", tolerance: 0.01, knownValid: 2 },
+        { document: shown!, accuracy: m.maxValues.shown.accuracy(), step: "f11", field: "sets[0].radius", isolate: "sets[0].edges", direction: "up", tolerance: 0.01, knownValid: 2, budgetMs: SEARCH_BUDGET_MS },
         (r) => {
           answers.push(r);
           wake();
         },
       );
       await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`no answer: ${JSON.stringify(answers)}`)), 15_000);
+        const timer = setTimeout(() => reject(new Error(`no answer: ${JSON.stringify(answers)}`)), 30_000);
         wake = () => {
           if (answers.at(-1)?.state === "calc") return;
           clearTimeout(timer);

@@ -24,7 +24,7 @@ export interface ShellPanelProps {
   command: ShellCommand;
   state: ShellState;
   doc: HalfCubeDocument;
-  /** The largest thickness the geometry allows (roadmap 3.4) and the value the field reads to; absent: no limit row. */
+  /** The largest thickness the geometry allows and the value the field reads to; absent: no limit row. */
   limit?: FieldLimit;
 }
 

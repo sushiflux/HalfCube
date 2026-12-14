@@ -1,4 +1,4 @@
-// Roadmap 2.3 in the real program (Konzept E148, mockup 46 variant 2 "Seitenfeld"): the side panel "Wird benutzt von" of the parameter dialog. What is checked: the panel
+// In the real program: the side panel "Wird benutzt von" of the parameter dialog. What is checked: the panel
 // shows nothing-chosen, a used parameter (name, formula, the count of the DIRECT uses with its breakdown, one entry per use with the name marked in its formula, the
 // indirect uses grouped), a parameter nothing uses, and for a value of the model the parameters it uses; a click on a dimension closes the dialog, selects that dimension
 // in its sketch (opening the sketch, or finishing another open one first) and "Zurück zu Parameter ändern" opens the dialog again with the same row; a click on a field

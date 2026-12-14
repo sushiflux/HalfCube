@@ -84,7 +84,7 @@ test("an arc: the diameter and, with the right mouse button, the cancel of a sta
   const view = await readView(page);
   expect(distance(view, arc.center, arc.start)).toBeCloseTo(25, 6);
 
-  // A dimension that is started and not placed is dropped by the right mouse button, like Esc (E101); the tool stays on.
+  // A dimension that is started and not placed is dropped by the right mouse button, like Esc; the tool stays on.
   w = wedgeOf(view, arc.id);
   const rim = onRim(w);
   await click(page, await at(page, rim[0], rim[1]));

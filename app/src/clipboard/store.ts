@@ -1,4 +1,4 @@
-// The program's own clipboard for Ctrl+C / Ctrl+V (decision E121). It holds WHAT was copied, never the copy itself: the ids of the bodies, or the ids of the
+// The program's own clipboard for Ctrl+C / Ctrl+V. It holds WHAT was copied, never the copy itself: the ids of the bodies, or the ids of the
 // sketch elements and the sketch they belong to. A paste reads those from the document as it is then ("the copy refers to the state at the time of pasting"),
 // so a body that was changed after Ctrl+C is pasted as it is now, and one that is gone is named in a calm message instead of pasting stale geometry.
 //

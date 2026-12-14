@@ -1,4 +1,4 @@
-// The window's message when a sketch cannot be opened (roadmap 1.4): a sketch state the engine client refuses (it stopped the engine twice)
+// The window's message when a sketch cannot be opened: a sketch state the engine client refuses (it stopped the engine twice)
 // gets its own code HC-MAIN-026 with its own headline and remedy; every other failure keeps HC-MAIN-002.
 import { describe, expect, it } from "vitest";
 import { makeState } from "../../../app/src/i18n/core.ts";

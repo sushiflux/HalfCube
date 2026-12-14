@@ -1,4 +1,4 @@
-# Block 2 sketch spikes: (a) OCCT 2D fillet, chamfer, offset, exact pieces and curve intersections on every curve kind of
+# Sketch-modify spikes: (a) OCCT 2D fillet, chamfer, offset, exact pieces and curve intersections on every curve kind of
 # the sketch, (b) the planegcs equations of an associative offset.
 #
 # Nothing here is part of the product. Third-party sources are only read from engine/_deps (never copied or edited),

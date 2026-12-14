@@ -23,7 +23,7 @@ export function hostOf(model: HalfCubeModel, names: ChamferHost["names"]): Chamf
   return { store: host.store, sync: host.sync, names };
 }
 
-/** A new set: the same distance on both faces, 10 mm (E106), the edges given. */
+/** A new set: the same distance on both faces, 10 mm, the edges given. */
 export function defaultSetDraft(edges: readonly BodyEdgeRef[] = []): ChamferSetDraft {
   return { edges, kind: "equal", distance: { value: FEATURE_START_LENGTH_MM, unit: "mm" }, flip: false };
 }

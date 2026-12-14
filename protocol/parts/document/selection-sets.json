@@ -1,5 +1,5 @@
 {
-  "$comment": "The selection sets of the document: named lists of things the user picked (bodies, components, faces, edges, corners, sketches) that one click selects again (roadmap 3.7, Konzept 4.5 and E152). The field that holds them is HalfCubeDocument.selectionSets in protocol/engine-protocol.json. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
+  "$comment": "The selection sets of the document: named lists of things the user picked (bodies, components, faces, edges, corners, sketches) that one click selects again. The field that holds them is HalfCubeDocument.selectionSets in protocol/engine-protocol.json. A part of protocol/engine-protocol.json: see the header of protocol/generate.mjs.",
   "documentTypes": {
     "SelectionSetBody": {
       "doc": "A whole body in a selection set.",

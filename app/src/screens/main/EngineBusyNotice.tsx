@@ -1,4 +1,4 @@
-// The "still computing" notice (roadmap 1.4): floats over the bottom of the 3D view, above the navigation bar, once a request
+// The "still computing" notice: floats over the bottom of the 3D view, above the navigation bar, once a request
 // the user may cancel has run for 2 s; counts the seconds and offers "Abbrechen". A cancel the engine cannot carry out at once
 // ends with a restart of the engine (main process, CANCEL_GRACE_MS); onRestarted lets the window say so in the status line.
 // Existing look of the view's hints (no own design); the words come from engine-busy.ts.

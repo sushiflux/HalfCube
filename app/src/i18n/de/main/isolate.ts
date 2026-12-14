@@ -1,4 +1,4 @@
-// German texts of isolating in the browser tree (roadmap 3.7, E152): the button at the end of a row, the bar under the heading, the status line and the failures; put
+// German texts of isolating in the browser tree: the button at the end of a row, the bar under the heading, the status line and the failures; put
 // into main.isolate and main.errors of the catalogue (core.ts). English has to match this shape exactly (en/main/isolate.ts is typed against it).
 const texts = {
   isolate: {

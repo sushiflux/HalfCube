@@ -1,4 +1,4 @@
-// German texts of copying and pasting with Ctrl+C and Ctrl+V (steps.clipboard.*, decisions E121 and E130): the line in the status bar after a
+// German texts of copying and pasting with Ctrl+C and Ctrl+V (steps.clipboard.*): the line in the status bar after a
 // copy and a paste, and the calm notice that says why nothing was copied or pasted. No dialog; nothing here is an error screen (a real failure of the engine
 // uses the failure dialog of the window). English has to match this shape exactly (en/clipboard.ts is typed against it).
 

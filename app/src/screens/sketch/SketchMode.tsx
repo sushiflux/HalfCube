@@ -15,6 +15,7 @@ import { noticeKey, noticeLines } from "./notice-text.ts";
 import { SketchCursor } from "./SketchCursor.tsx";
 import { SketchOverlay } from "./SketchOverlay.tsx";
 import { COLUMN_BOTTOM_PX, COLUMN_RIGHT_PX, COLUMN_WIDTH_PX, SketchColumn } from "./SketchColumn.tsx";
+import { SketchLimitCard } from "./SketchLimitCard.tsx";
 import { SketchToolOptions } from "./SketchToolOptions.tsx";
 import { DimensionModeCard } from "./DimensionModeCard.tsx";
 import { UnlinkCard } from "./project/UnlinkCard.tsx";
@@ -180,6 +181,8 @@ export function SketchMode({ session, layer, view, options, colour, fieldLook, s
         </div>
         {/* The switches of the active tool: move's "copy", offset's "chain" (nothing for the other tools). */}
         <SketchToolOptions session={session} state={state} />
+        {/* The slider and "max." of the fillet's radius for the corners that are chosen (nothing for the other tools). */}
+        <SketchLimitCard session={session} state={state} settings={settings} decimalComma={language === "de"} />
         {/* "Verknüpfung lösen" for selected projected geometry. */}
         <UnlinkCard session={session} state={state} view={view} />
         {/* "Als Referenzmaß" / "Als treibendes Maß" for one selected dimension. */}

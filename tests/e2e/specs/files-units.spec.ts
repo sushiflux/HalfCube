@@ -1,4 +1,4 @@
-// The document unit (E86): chosen in the browser tree under "Document settings > Units", it decides what a typed number means and
+// The document unit: chosen in the browser tree under "Document settings > Units", it decides what a typed number means and
 // what the labels show, while everything stored stays millimetres. Checked through the real window and engine: switch to inches,
 // type a length into the extrude dialog and into a sketch dimension, the stored value is mm, the labels (extrude field, dimension
 // chip and its tooltip, status bar, collapsed tree row) show inches, German says "Zoll", and the unit is part of the document.
@@ -14,7 +14,7 @@ for (const lang of ["en", "de"] as const) {
     const { page } = app;
     await openMain(app, lang);
 
-    // The row "Document settings" is the first of the tree; opened, it has the select field for the unit (E86).
+    // The row "Document settings" is the first of the tree; opened, it has the select field for the unit.
     await expect(page.getByTestId("tree-row-settings")).toContainText(lang === "de" ? "Dokumenteinstellungen" : "Document settings");
     await expect(page.getByTestId("status-unit")).toHaveText(`${unitWord} mm`);
     await chooseUnit(page, "in");

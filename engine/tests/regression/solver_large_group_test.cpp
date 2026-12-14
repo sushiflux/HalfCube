@@ -1,4 +1,4 @@
-// Measurement of large connected groups (roadmap 2.5, "Große zusammenhängende Skizzen allgemein"): how long sketch.solve takes when
+// Measurement of large connected groups ("Große zusammenhängende Skizzen allgemein"): how long sketch.solve takes when
 // all the unknowns of a sketch form one connected group, from 500 to 4000 unknowns. planegcs solves such a group as one system
 // (dense decompositions of the whole group), so the time grows steeply with its size. Nothing here changes the solver; the
 // numbers are the basis of the limit per group (maxSolverGroupSize): a group beyond it is refused before the solver runs, which

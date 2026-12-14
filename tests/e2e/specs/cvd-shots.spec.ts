@@ -9,7 +9,7 @@
 //   - three bodies with a selected face, a selected body and a hovered face, the origin axes and the axis navigator;
 //   - the curvature map and the draft display (analysis colours are the same in every theme: Farbsicher only).
 // Per scene it also writes a contact sheet (the five looks side by side). One more test cross-checks the maths of tests/e2e/support/cvd.ts against real
-// pixels of the emulation, so the table of intern/recherche/farbsicher-simulation.md and the pictures speak about the same simulation.
+// pixels of the emulation, so the table of tests/unit/theme/cvd-pairs.test.ts and the pictures speak about the same simulation.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import type { CDPSession, Page } from "@playwright/test";

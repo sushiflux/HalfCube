@@ -886,6 +886,18 @@ inspect::InspectContext Model::inspectContext(std::string command, const CancelC
     return inspect::InspectContext(std::move(command), std::move(bodies), revision_, accuracy_, cancelled);
 }
 
+const features::SketchStepData* Model::builtSketch(const std::string& stepId) const {
+    const auto found = steps_.find(stepId);
+    if (found == steps_.end() || walks_ == 0) return nullptr;
+    // Only an entry the last walk settled is what the last sync built; an older result of the step may still be in the cache.
+    for (const CachedStep& entry : found->second) {
+        if (entry.walk != walks_) continue;
+        const auto* sketch = dynamic_cast<const features::SketchStepData*>(entry.data.get());
+        return sketch && sketch->usable ? sketch : nullptr;
+    }
+    return nullptr;
+}
+
 Answer<protocol::SurfaceCurvatureResult> Model::surfaceCurvature(const protocol::AnalysisSurfaceCurvatureCommand& command, const CancelCheck& cancelled) const {
     const auto t0 = Clock::now();
     const inspect::InspectContext context = inspectContext("analysis.surfaceCurvature", cancelled);

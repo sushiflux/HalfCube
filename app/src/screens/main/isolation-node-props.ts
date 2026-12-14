@@ -1,4 +1,4 @@
-// What the browser tree gets for isolating (roadmap 3.7, E152): what is isolated, which rows are shown pale, the isolate button of a row and the bar's end button.
+// What the browser tree gets for isolating: what is isolated, which rows are shown pale, the isolate button of a row and the bar's end button.
 // The tree draws it and calls back; the decisions (the commands, the status line, the failure dialog) live in use-isolation.ts.
 import type { IsolationTarget } from "../../commands/workspace.ts";
 import type { TreeRow } from "./tree-model.ts";

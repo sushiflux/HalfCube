@@ -1,4 +1,4 @@
-// Roadmap 2.4 in the real program: the CSV export and import of the parameter dialog and "Automatische Berechnung". The native file dialogs are the stubbed ones of
+// In the real program: the CSV export and import of the parameter dialog and "Automatische Berechnung". The native file dialogs are the stubbed ones of
 // support/files.ts. What is checked: the export writes a UTF-8 file with the byte order mark, the head line of the language and one row per user parameter, protects
 // a cell that starts like a formula and says nothing when the dialog is cancelled; the import of a file with one bad row shows the summary with the reason BEFORE
 // anything changes, changes nothing on "Abbrechen", applies the good rows as ONE undo step; with the calculation off two changed values wait (the document keeps

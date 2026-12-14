@@ -1,4 +1,4 @@
-// The list of broken references (roadmap 3.2, Konzept E150): which steps count, what they refer to, the steps that only follow, the row that is chosen after a repair, the words
+// The list of broken references: which steps count, what they refer to, the steps that only follow, the row that is chosen after a repair, the words
 // in both languages, and the drawn list as static markup (no browser in the unit tests): the table, the fixed field with the whole sentence, nothing preselected, no suggestion.
 // The real window (the button in the status bar, "Zeigen", "Neu wählen", the way back, the contrast in every theme) is in tests/e2e/specs/broken-references.spec.ts.
 import { createElement, type ComponentType } from "react";
@@ -117,7 +117,7 @@ describe("the words", () => {
       expect(t("commands.brokenReferences.open")).not.toMatch(/^commands\./);
     });
   }
-  it("says the German button and the way back as the mockup chose them", () => {
+  it("says the German button and the way back in the agreed words", () => {
     expect(de("main.brokenReferences.statusOne")).toBe("1 defekter Bezug");
     expect(de("main.brokenReferences.status", { count: 6 })).toBe("6 defekte Bezüge");
     expect(de("main.brokenReferences.backLabel")).toBe("Zurück zu Defekte Bezüge");

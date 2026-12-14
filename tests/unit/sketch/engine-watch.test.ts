@@ -1,4 +1,4 @@
-// Hanging work in the sketch and the "still computing" notice (roadmap 1.4): a solve the user cancelled through the notice ends
+// Hanging work in the sketch and the "still computing" notice: a solve the user cancelled through the notice ends
 // the edit without a message; a sketch state that stopped the engine twice is refused with HC-MAIN-026; the notice's words.
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BusyState } from "../../../app/src/engine/client.ts";

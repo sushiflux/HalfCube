@@ -1,9 +1,9 @@
-// The ring menu in the window (roadmap 1.3, E138): holding the right mouse button in the 3D view opens a ring of tools with a list of the context. This file is the
+// The ring menu in the window: holding the right mouse button in the 3D view opens a ring of tools with a list of the context. This file is the
 // arbitration of the right button and the life of the open ring; the rules are in ring-model.ts (read its header first), the contents in ring-content.ts and the
 // drawing in RingMenu.tsx.
 //
 // What stays as it was: a short right click. A press released before the hold time without having moved far does nothing here; the click event that follows goes on
-// to the view, which opens the context menu of a body (E97), and to the sketch, which cancels what is not confirmed yet (E101). This file does not take part in that
+// to the view, which opens the context menu of a body, and to the sketch, which cancels what is not confirmed yet. This file does not take part in that
 // path at all (it neither stops the press nor the click). Only after a stroke or an opened ring does it swallow the click event that follows the release, so
 // the body menu does not open over the ring and a line in progress is not cancelled by it.
 //

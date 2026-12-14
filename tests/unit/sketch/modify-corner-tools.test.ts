@@ -400,3 +400,49 @@ describe("a tool with nothing chosen", () => {
     }
   });
 });
+
+describe("the largest radius of the fillet tool", () => {
+  it("is there as soon as a corner is chosen: the shorter leg of the 20 x 10 corner, and nothing before", async () => {
+    const { ctx } = setup();
+    const tool = new FilletTool(ctx);
+    expect(tool.limit()).toBeNull();
+    await tool.down(pointer(20, 0, onPoint("p2")));
+    const limit = tool.limit();
+    expect(limit).toMatchObject({ field: "filletRadius", value: DEFAULT_RADIUS_MM, corners: 1, hot: false });
+    // The corner p2 is made of l1 (20 long) and l2 (10 long): the radius ends at the 10.
+    expect(limit?.largest).toMatchObject({ state: "found", valid: expect.toSatisfy((v: number) => v > 9.999 && v <= 10) });
+  });
+
+  it("follows the typed radius as the value and asks again only for other corners; the corner that limits is named and lit up on its name", async () => {
+    const { ctx } = setup();
+    const tool = new FilletTool(ctx);
+    await tool.down(pointer(20, 0, onPoint("p2")));
+    const first = tool.limit();
+    tool.typed.setText("filletRadius", "4");
+    tool.typedChanged();
+    const typed = tool.limit();
+    expect(typed?.value).toBe(4);
+    // The same answer object: typing the value searched nothing.
+    expect(typed?.largest).toBe(first?.largest);
+    await tool.down(pointer(20, 10, onPoint("p3")));
+    const two = tool.limit();
+    expect(two?.corners).toBe(2);
+    expect(two?.largest).not.toBe(first?.largest);
+    expect(two?.hot).toBe(false);
+    tool.hoverLimit(true);
+    expect(tool.limit()?.hot).toBe(true);
+    const lit = tool.highlight();
+    expect(lit.length).toBeGreaterThan(0);
+    tool.hoverLimit(false);
+    expect(tool.limit()?.hot).toBe(false);
+    tool.reset();
+    expect(tool.limit()).toBeNull();
+  });
+
+  it("is not there for the chamfer tools", async () => {
+    const { ctx } = setup();
+    const tool = new ChamferEqualTool(ctx);
+    await tool.down(pointer(20, 0, onPoint("p2")));
+    expect(tool.limit?.()).toBeNull();
+  });
+});

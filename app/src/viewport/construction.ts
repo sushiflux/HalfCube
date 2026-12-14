@@ -1,4 +1,4 @@
-// Construction planes, axes and points in the 3D view (owner decision E123, mockup variant 1 "Magenta mit Eckwinkeln"): what each is made of in
+// Construction planes, axes and points in the 3D view: what each is made of in
 // lines and fills, in which colour and weight, in its three states. Pure functions (no three.js, no DOM), tested in Node; three-construction.ts
 // puts the result on the screen.
 //
@@ -216,7 +216,8 @@ export function buildGlyphDrawing(items: readonly ConstructionPickable[], stateO
   const out = perState<GlyphBuffers>(() => ({ lines: [], pointFill: [] }));
   const v: DatumLookValues = style.datum;
   for (const item of items) {
-    if (item.type === "plane") continue;
+    // A 3D curve is drawn by three-curves.ts in its own line type.
+    if (item.type === "plane" || item.type === "curve") continue;
     const state = stateOf(item.stepId);
     const grow = datumStateLook(style, state).widthFactor - 1;
     if (item.type === "axis") axisGlyph(item, cam, v.tickPx + 2 * (1 + grow), out[state]);

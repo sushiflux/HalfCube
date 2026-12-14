@@ -30,6 +30,11 @@ const texts = {
     chamferDistance2: "Abstand 2",
     chamferAngle: "Winkel"
   },
+  limit: {
+    group: "Größter Eckenradius",
+    corner: "Ecke {n} begrenzt",
+    none: "diese Ecke lässt sich nicht abrunden"
+  },
   reject: {
     filletTitle: "Abrunden nicht möglich",
     filletLead: "Die Ecke wurde nicht abgerundet, die Skizze bleibt unverändert.",

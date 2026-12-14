@@ -14,7 +14,7 @@ import { DIRECTION_PICK_KINDS, entityKindsOf, PickHint, useEscapeToCancel } from
 import type { EntityRef } from "../../viewport/types.ts";
 import { useStoredFaceLookup } from "../common/use-face-lookup.ts";
 import type { LimitFormat } from "../common/max-value-texts.ts";
-import { useFieldLimit } from "../common/use-limit-ui.tsx";
+import { useFieldLimits } from "../common/use-limit-ui.tsx";
 import { datumPick } from "../construction-common/pick.ts";
 import { entityOfGeom } from "../construction-common/use-datum-step.tsx";
 import { defineStepUi, type StepCommandUi, type StepUiContext } from "../ui-types.ts";
@@ -157,19 +157,22 @@ function useDraftStep(ctx: StepUiContext): StepCommandUi {
     view.setSelection(marked);
   }, [viewportRef, running, faces, neutral, pull, modelView.bodies]);
 
-  // The largest angle for the chosen faces (roadmap 3.4), of the first angle; below zero also the largest tilt outward.
+  // The largest angle for the chosen faces, of the first angle; below zero also the largest tilt outward. With both sides the second angle
+  // has its own search, along its own value with the first angle as it stands (so each one's answer follows the other).
   const format: LimitFormat = useMemo(() => ({ kind: "angle", settings: doc.settings, decimalComma }), [doc.settings, decimalComma]);
-  const read = running ? readForm(state.form, false, { settings: doc.settings, decimalComma, scope: (key: AngleKey) => scope(state.featureId, key) }) : null;
-  const { limit, mark } = useFieldLimit({
+  const readCtx = { settings: doc.settings, decimalComma, scope: (key: AngleKey) => scope(state.featureId, key) };
+  const first = running ? readForm(state.form, false, readCtx) : null;
+  const second = running && state.twoSided ? readForm(state.form, true, readCtx) : null;
+  const ready = running && state.faces.length > 0 && state.neutral !== null;
+  const { limits, mark } = useFieldLimits({
     service: model.maxValues,
     view: modelView,
     featureId: state.featureId,
-    active: running && state.faces.length > 0 && state.neutral !== null,
-    field: "angle",
-    isolate: "faces",
-    down: "whenNegative",
+    fields: [
+      { active: ready, field: "angle", isolate: "faces", down: "whenNegative", value: first?.ok ? first.angle.value : null },
+      { active: ready && state.twoSided, field: "twoSided.angle2", isolate: "faces", down: "whenNegative", value: second?.ok ? (second.angle2?.value ?? null) : null },
+    ],
     format,
-    value: read?.ok ? read.angle.value : null,
     viewport,
     t,
     testId: "draft-limit-mark",
@@ -186,7 +189,7 @@ function useDraftStep(ctx: StepUiContext): StepCommandUi {
   const overlay = running ? (
     <>
       {hint ? <PickHint testId="draft-pick-hint" glyph={DRAFT_GLYPH} text={t(hint)} keyLabel={t("steps.draft.pickHintKey")} /> : null}
-      <DraftPanel command={command} state={state} doc={doc} limit={limit} />
+      <DraftPanel command={command} state={state} doc={doc} limits={{ angle: limits[0]!, angle2: limits[1]! }} />
       {mark}
     </>
   ) : null;

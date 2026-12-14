@@ -175,7 +175,7 @@ describe("what is repeatable is declared with the tools", () => {
     ...over,
   });
 
-  it("every tool of the toolbar says it, and every tool that makes a feature, a construction or a sketch is repeatable (E115), only the menu button is not", () => {
+  it("every tool of the toolbar says it, and every tool that makes a feature, a construction or a sketch is repeatable, only the menu button is not", () => {
     expect(toolbarTools().map((tool) => [tool.id, typeof tool.repeatable])).toEqual(toolbarTools().map((tool) => [tool.id, "boolean"]));
     expect(
       toolbarTools()
@@ -210,6 +210,7 @@ describe("what is repeatable is declared with the tools", () => {
       "constructionPoint-twoCurves",
       "constructionPoint-vertex",
       "coordinateSystem",
+      "curve3d",
       "cylinder",
       "draft",
       "emboss",

@@ -1,4 +1,4 @@
-// Timing of a model with many timeline steps (roadmap 3.8): a plate with 120 blind holes (a sketch on the top face and a hole step
+// Timing of a model with many timeline steps: a plate with 120 blind holes (a sketch on the top face and a hole step
 // each), six rows of cut holes made by patterns, the four outer top edges rounded and the four bottom edges chamfered. That is about
 // 260 steps, the size of a long real history. What is measured is the whole answer to model.sync as the application waits for it:
 // the rebuild of the steps that are not in the step cache, the checks, the display meshes and writing the answer.

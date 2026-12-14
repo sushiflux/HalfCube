@@ -361,7 +361,7 @@ export function HolePanel({ command, state, doc }: HolePanelProps) {
     },
     { type: "check", id: "threaded", label: t("steps.hole.thread"), text: t("steps.hole.threaded"), checked: form.threaded, onChange: (on) => command.setThreaded(on), testId: "hole-threaded" },
     lengthField("diameter", true),
-    // The slider of the diameter (Konzept E151): the hole has no largest value the engine searches, so it runs from 0 to a round bound over the
+    // The slider of the diameter: the hole has no largest value the engine searches, so it runs from 0 to a round bound over the
     // value the dialog opened with, without the warning stop and without a text row.
     {
       type: "limit",

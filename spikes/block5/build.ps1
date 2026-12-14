@@ -1,4 +1,4 @@
-# Builds and runs the Block 5 body spikes into ./_build (ignored). Reads engine/src (the result check and the naming library only)
+# Builds and runs the body-change spikes into ./_build (ignored). Reads engine/src (the result check and the naming library only)
 # and the engine's OCCT install; writes nothing outside this folder. -Only <name> runs one spike (fillet, shell, draft, presspull,
 # replace, split, naming).
 param([switch]$NoRun, [string]$Only = '')

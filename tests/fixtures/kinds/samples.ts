@@ -113,6 +113,9 @@ export const KIND_SAMPLES = {
   constructionPoint: () => withStep({ ...common("constructionPoint"), type: "constructionPoint", visible: true, definition: { kind: "vertex", vertex: { body: BASE_BODY, vertex: "f2:end:p1" } } }),
   coordinateSystem: () =>
     withStep({ ...common("coordinateSystem"), type: "coordinateSystem", visible: true, definition: { kind: "axes", origin: { kind: "originPoint" }, xAxis, second: "z", secondAxis: { kind: "originAxis", axis: "z" } } }),
+  // The curve where the top face of b1 meets the xz plane (its front edge).
+  curve3d: () =>
+    withStep({ ...common("curve3d"), type: "curve3d", visible: true, definition: { kind: "intersection", first: { kind: "bodyFace", face: FACE }, second: { kind: "originPlane", plane: "xz" } } }),
   fillet: () => withStep({ ...common("fillet"), type: "fillet", sets: [{ edges: [EDGE], radius: q(1) }] }),
   chamfer: () => withStep({ ...common("chamfer"), type: "chamfer", sets: [{ edges: [EDGE], kind: "equal", distance: q(1) }] }),
   shell: () => withStep({ ...common("shell"), type: "shell", body: BASE_BODY, openFaces: [FACE], thickness: q(1), side: "inside" }),

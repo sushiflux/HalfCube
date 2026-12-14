@@ -1,4 +1,4 @@
-// Guards roadmap item 0.1: the product name stands in one place (branding/branding.json); code reads it from there. This test
+// Guards that the product name stands in one place (branding/branding.json); code reads it from there. This test
 // scans the source files for the display name and the lowercase slug as literals and fails for every hit that is not on the
 // allow-list below. Comments are not code and are skipped. To use the name in new code, import it (app/src/branding.ts, the
 // {product} placeholder of the message catalogues, the generated constants of C# and C++); an allow-list entry needs a reason.
@@ -36,6 +36,7 @@ const allowedTokens: ReadonlyArray<{ token: RegExp; why: string }> = [
   { token: /github\.com\/sushiflux\/HalfCube/g, why: "public repository address" },
   // File names of artifacts that other tools produce or expect (CMake targets, the notices generator, the packager).
   { token: /\bhalfcube-(engine|license|notice|model|wordmark)[\w.-]*/g, why: "artifact and file names defined by CMake, the notices generator and the module layout" },
+  { token: /\.halfcube-(occt|pin)\b/g, why: "stamp files that engine/scripts (fetch-deps, build-windows, build-linux, build-wasm) write and the CI scripts read" },
   { token: /"halfcube\/build_info\.hpp"/g, why: "include path of the header CMake generates (build_info.hpp.in)" },
   { token: /\bHALFCUBE_[A-Z_]+/g, why: "environment variable prefix (identifier)" },
   // Object keys of the message envelope between the preload script and the page; an identifier on both sides.

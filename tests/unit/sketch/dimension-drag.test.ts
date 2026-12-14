@@ -136,7 +136,7 @@ describe("dragging a dimension", () => {
     expect(editor.undoSteps).toBe(0);
   });
 
-  it("the right mouse button cancels it like Esc (E101) and leaves the tool and the selection alone", async () => {
+  it("the right mouse button cancels it like Esc and leaves the tool and the selection alone", async () => {
     await grab("d1");
     dragTo(30, 12);
     expect(session.cancelOpen()).toBe(true);

@@ -1,6 +1,6 @@
 // "Verknüpfung lösen" and "Projektion entfernen": two small cards side by side under the hint line (the column of SketchMode.tsx, where the
 // switches of a tool stand) while the select tool has projected elements selected that came from a projection. Work actions on the selection,
-// not settings; each card is the shared one of the sketch actions (SketchActionCard.tsx). The right button has no menu in the sketch (E101), so
+// not settings; each card is the shared one of the sketch actions (SketchActionCard.tsx). The right button has no menu in the sketch, so
 // the cards (and Delete for the removal) are the way to them.
 import { useT } from "../../../i18n/runtime.ts";
 import type { SketchView } from "../../../model/editors.ts";

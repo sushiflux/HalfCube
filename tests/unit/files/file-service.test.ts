@@ -1,5 +1,5 @@
 // The desktop file service (desktop/src/files/file-service.ts) against in-memory fakes: tokens, opening, atomic saving with
-// every failure path, and the lock file of E85.
+// every failure path, and the lock file.
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -432,7 +432,7 @@ describe("saving", () => {
   });
 });
 
-describe("the lock file (E85)", () => {
+describe("the lock file", () => {
   let ctx: Ctx;
   beforeEach(() => {
     ctx = setup();

@@ -1,5 +1,5 @@
-// The desktop file service: native open and save dialogs, reading, atomic writing, and the lock file next to a project
-// (E85). It moves bytes and never interprets them; the engine packs and unpacks the .hcube container.
+// The desktop file service: native open and save dialogs, reading, atomic writing, and the lock file next to a project.
+// It moves bytes and never interprets them; the engine packs and unpacks the .hcube container.
 //
 // Everything that touches the system (file system, dialogs, user name, process list, clock, timers) is injected, so the
 // rules below are unit-testable without Electron and without real I/O (node-ports.ts holds the real implementations).

@@ -20,7 +20,7 @@ const constructionPoint: StepTexts<"constructionPoint"> = {
   failedEditTitle: "Point not changed",
   warnedTitle: "Point built with a note",
   engineText: "The engine did not answer. Your input is kept, and the preview comes back by itself after the restart.",
-  // ---- Block 6: the points in the centre, through two curves, through three planes, at a curve and a plane and along a path
+  // ---- the points in the centre, through two curves, through three planes, at a curve and a plane and along a path
   toolAt: "Point at centre",
   toolAtTip: "A construction point in the middle of a circle, a sphere or a torus, or at a chosen point",
   toolTwoCurves: "Point through two curves",

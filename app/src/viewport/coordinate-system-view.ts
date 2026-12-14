@@ -8,7 +8,7 @@
 //   origin   a rhombus
 //   planes   quarters between two positive axes with corner brackets, shown only while the system is touched, selected, or a command asks for planes
 //   name     a tag at the origin, always shown
-// Apart from the model origin (E95: open corner, always visible, the planes' own colour) by the rhombus, the discs with letters, the tag, the planes
+// Apart from the model origin (open corner, always visible, the planes' own colour) by the rhombus, the discs with letters, the tag, the planes
 // that come and go, and the colour of the planes and the rhombus.
 //
 // One part of the system is one item (construction-pick.ts: "f3:xy"). A pick, a hover or a selection may also name the whole system by its bare

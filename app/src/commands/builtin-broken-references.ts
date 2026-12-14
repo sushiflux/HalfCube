@@ -1,4 +1,4 @@
-// The command that opens the list of broken references (roadmap 3.2, Konzept E150): steps whose stored face, edge, corner, profile or body is gone or ambiguous. The status
+// The command that opens the list of broken references: steps whose stored face, edge, corner, profile or body is gone or ambiguous. The status
 // bar button, the way back over the view and scripts (the AI interface) open it the same way, through a window event the main window answers (commands/dialog-request.ts). The list only reads the model: choosing
 // again is the "Neu wählen" of the step itself (an undo step of its own), never done here.
 import { branding } from "../branding.ts";

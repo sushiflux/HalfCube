@@ -1,4 +1,4 @@
-// model.maxValue: the largest value of one number of one step that still builds (roadmap 3.4). The step is built again and again with
+// model.maxValue: the largest value of one number of one step that still builds. The step is built again and again with
 // other values on the bodies the last model.sync left before it (Model::probe), exactly as model.sync builds it, so "builds" means what it
 // means there: the kind reports no error, its own checks of the result (BRepCheck_Analyzer, plausibility) included. Nothing of it is kept.
 //

@@ -8,10 +8,27 @@ import type { DialogLabels } from "./types.ts";
 
 export const IPC_EXPORT_SAVE = `${branding.slug}:export-save`;
 
-/** The formats the export can write, with the one extension each is written with (with the dot, lower case). Geometry formats join here. */
+/** What a format holds: triangles of bodies, exact bodies, the curves of one sketch, or a table built on the page. */
+export type ExportFormatKind = "mesh" | "cad" | "sketch" | "table";
+
+/** The largest geometry file (256 MiB, the engine's maxExportBytes; a binary STL of that size holds about 5 million triangles). */
+export const MAX_GEOMETRY_EXPORT_BYTES = 256 * 1024 * 1024;
+/** The largest table (16 MiB; a bill of materials is a few kilobytes). */
+export const MAX_TABLE_EXPORT_BYTES = 16 * 1024 * 1024;
+
+/**
+ * The formats the export can write, in the order of the dialog (3MF, STL, OBJ, STEP, IGES, DXF for sketches; the bill of materials last),
+ * with the one extension each is written with (with the dot, lower case), what it holds and the largest file of it.
+ */
 export const EXPORT_FORMATS = {
-  "bom-csv": { extension: ".csv" },
-} as const satisfies Record<string, { extension: string }>;
+  "3mf": { extension: ".3mf", kind: "mesh", maxBytes: MAX_GEOMETRY_EXPORT_BYTES },
+  stl: { extension: ".stl", kind: "mesh", maxBytes: MAX_GEOMETRY_EXPORT_BYTES },
+  obj: { extension: ".obj", kind: "mesh", maxBytes: MAX_GEOMETRY_EXPORT_BYTES },
+  step: { extension: ".step", kind: "cad", maxBytes: MAX_GEOMETRY_EXPORT_BYTES },
+  iges: { extension: ".igs", kind: "cad", maxBytes: MAX_GEOMETRY_EXPORT_BYTES },
+  dxf: { extension: ".dxf", kind: "sketch", maxBytes: MAX_GEOMETRY_EXPORT_BYTES },
+  "bom-csv": { extension: ".csv", kind: "table", maxBytes: MAX_TABLE_EXPORT_BYTES },
+} as const satisfies Record<string, { extension: string; kind: ExportFormatKind; maxBytes: number }>;
 
 export type ExportFormatId = keyof typeof EXPORT_FORMATS;
 
@@ -29,8 +46,14 @@ export function isExportFormat(value: unknown): value is ExportFormatId {
  */
 export const isBidiControl = (code: number): boolean => code === 0x200e || code === 0x200f || (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069);
 
-/** The largest file the export writes (16 MiB; a bill of materials is a few kilobytes). */
-export const MAX_EXPORT_BYTES = 16 * 1024 * 1024;
+/** The largest file the export writes in any format; each format has its own limit in EXPORT_FORMATS. */
+export const MAX_EXPORT_BYTES = MAX_GEOMETRY_EXPORT_BYTES;
+
+/** The formats whose file the engine builds from bodies, and the mesh qualities of the mesh formats (export.bodies). */
+export type BodyExportFormat = "3mf" | "stl" | "obj" | "step" | "iges";
+export const isBodyFormat = (format: ExportFormatId): format is BodyExportFormat => EXPORT_FORMATS[format].kind === "mesh" || EXPORT_FORMATS[format].kind === "cad";
+export const MESH_QUALITIES = ["coarse", "normal", "fine"] as const;
+export type MeshQuality = (typeof MESH_QUALITIES)[number];
 
 export type ExportErrorCode =
   /** Writing failed: no space left on the target drive (or the quota is used up). */
@@ -44,7 +67,9 @@ export type ExportErrorCode =
   /** Writing failed for another system reason; systemCode and systemText name it. */
   | "HC-EXPORT-005"
   /** The export could not be prepared: no content source, a result over the size limit, or the main process refused the request. Nothing was written. */
-  | "HC-EXPORT-006";
+  | "HC-EXPORT-006"
+  /** The engine could not build the file (its writer failed, only mesh bodies for STEP or IGES, a sketch that is not solved, no engine). Nothing was written. */
+  | "HC-EXPORT-007";
 
 export interface ExportError {
   code: ExportErrorCode;

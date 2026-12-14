@@ -279,7 +279,7 @@ TEST_CASE("sketch format: the new lists and the role are written only when prese
         INFO(key);
         CHECK(contains(once, key));
     }
-    // An absent optional field stays absent (the application removes empty lists instead of writing [], see the plan).
+    // An absent optional field stays absent (the application removes empty lists instead of writing []).
     Json withoutRole = full;
     withoutRole["lines"][1].erase("role");
     CHECK_FALSE(contains(protocol::toJsonValue(data(withoutRole)).dump(), "\"role\""));

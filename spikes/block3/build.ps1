@@ -1,4 +1,4 @@
-# Builds and runs the Block 3 sketch spikes into ./_build (ignored). Reads engine/src, engine/_deps and the engine's OCCT install;
+# Builds and runs the sketch-constraint spikes into ./_build (ignored). Reads engine/src, engine/_deps and the engine's OCCT install;
 # writes nothing outside this folder.
 param([switch]$NoRun)
 $ErrorActionPreference = 'Stop'

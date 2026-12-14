@@ -1,9 +1,9 @@
 // Where the groups of the side columns are, which zone lies under the pointer while a panel is dragged, and the symbols of the drop preview
-// (mockup "Bereiche", variant 4 "Mischung", owner's choice E66): the compass shows every place there is (a cross with "above", "as a tab" and
+// (the compass): it shows every place there is (a cross with "above", "as a tab" and
 // "below" in each group, the one under the pointer strong, the others pale; a symbol at each free window edge), but the hit areas are the large
 // zones (the upper and lower quarter of a group, its middle and header, a 72 px band at a free edge). Entering a zone lights the matching arm;
 // an arm can be hit directly too, with the same result. An edge with a column has no symbol (the column's cross covers it), so no symbol ever
-// points at a place other than the one it shows. Nothing opens while dragging (no layout menu, patent row "Bereiche andocken").
+// points at a place other than the one it shows. Nothing opens while dragging (no layout menu).
 // Pure: work-area pixels in, zones and rectangles out.
 import { columnWidth, placePanel, type AreaSize, type DropZone, type PanelId, type PanelLayout, type Side } from "./panel-layout.ts";
 
@@ -102,7 +102,7 @@ export function armsFor(geometry: Geometry, area: AreaSize, dragged: PanelId, po
   return arms;
 }
 
-/** The large zone under the pointer (variant 1's zones), without the symbols. `floatRect` is where the panel would float. */
+/** The large zone under the pointer, without the symbols. `floatRect` is where the panel would float. */
 function zoneUnder(geometry: Geometry, area: AreaSize, dragged: PanelId, p: { x: number; y: number }, floatRect: Rect): DropHit["zone"] {
   for (const g of geometry.groups) {
     if (!inside(g, p.x, p.y)) continue;

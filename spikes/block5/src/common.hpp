@@ -1,4 +1,4 @@
-// Shared helpers of the Block 5 spikes: boxes and lookups of edges and faces by position, the engine's result check, timing,
+// Shared helpers of the body-change spikes: boxes and lookups of edges and faces by position, the engine's result check, timing,
 // relative errors and a history coverage count (how many faces of a result an operation's own history reaches, which is what
 // persistent naming needs).
 #pragma once

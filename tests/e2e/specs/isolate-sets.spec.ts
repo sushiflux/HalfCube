@@ -1,4 +1,4 @@
-// Isolating and the selection sets in the browser tree (E152), in the real program: the isolate button, the bar under the heading, Esc, the eyes that stay as they are,
+// Isolating and the selection sets in the browser tree, in the real program: the isolate button, the bar under the heading, Esc, the eyes that stay as they are,
 // the folder "Auswahlsätze" with its plus, the name field, selecting a set, replacing and deleting after a question, a set that has lost objects, the commands, and the
 // German texts. A set is saved in the document, so the engine has to accept a file that carries one.
 import type { Page } from "@playwright/test";

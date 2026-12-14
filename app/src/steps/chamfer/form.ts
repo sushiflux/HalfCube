@@ -47,7 +47,7 @@ function put(value: number, kind: FieldKind, ctx: FormContext, expression?: stri
 
 const formOfQuantity = (q: Quantity, kind: FieldKind, ctx: FormContext): FieldForm => put(q.value, kind, ctx, q.expression);
 
-/** The form of a new set: both distances 10 mm (E106) and the angle 45 degrees. */
+/** The form of a new set: both distances 10 mm and the angle 45 degrees. */
 export function defaultSetForm(ctx: FormContext): SetForm {
   return { distance: put(FEATURE_START_LENGTH_MM, "length", ctx), distance2: put(FEATURE_START_LENGTH_MM, "length", ctx), angle: put(CHAMFER_START_ANGLE_DEG, "angle", ctx) };
 }

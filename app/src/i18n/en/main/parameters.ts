@@ -67,7 +67,7 @@ const texts: MainTexts<"parameters"> = {
     headGone: "Parameter is gone",
     gone: "This parameter no longer exists, for example because you undid a change.",
     failed: "The change could not be applied: {reason}",
-    // Roadmap 2.4: CSV import and export, "Automatic calculation" with "Calculate".
+    // CSV import and export, "Automatic calculation" with "Calculate".
     import: "Import parameters (CSV)",
     importBlocked: "Calculate or discard first to import: some changes are not calculated yet.",
     importNoDesktop: "Importing works only in the program.",
@@ -138,7 +138,7 @@ const texts: MainTexts<"parameters"> = {
       favorite: "\"{text}\" is neither yes nor no. Allowed are yes, no, 1, 0, true and false.",
       noExpression: "A new parameter needs an expression.",
     },
-    // Roadmap 2.3, Konzept E148: the side panel "Used by" (parameters-usage-model.ts) and the way back from a jump (ParametersBack.tsx).
+    // The side panel "Used by" (parameters-usage-model.ts) and the way back from a jump (ParametersBack.tsx).
     usesTitle: "Used by",
     usesModelTitle: "Value in the model",
     usesNothingChosen: "Choose a row. This shows where it is used: in which dimensions, fields and formulas of other parameters.",

@@ -41,7 +41,19 @@ export interface ConstructionPlaneItem {
   halfHeight: number;
 }
 
-export type ConstructionPickable = ConstructionPointItem | ConstructionAxisItem | ConstructionPlaneItem;
+/**
+ * A 3D curve (the curve3d step): its pieces as polylines in model coordinates, each from its start to its end, in the curve's order.
+ * It is picked like an axis (by its distance on the screen) and drawn by three-curves.ts in the line type "curve3d", not by the datum drawing.
+ */
+export interface ConstructionCurveItem {
+  type: "curve";
+  stepId: string;
+  polylines: readonly (readonly Vec3[])[];
+  /** One part whose end meets its start: no arrow at an end, the start dot shows where it begins. */
+  closed: boolean;
+}
+
+export type ConstructionPickable = ConstructionPointItem | ConstructionAxisItem | ConstructionPlaneItem | ConstructionCurveItem;
 
 // --- the parts of a coordinate system ------------------------------------------------------------------------------------------
 
@@ -137,6 +149,14 @@ function axisBuffers(axis: ConstructionAxisItem): SegmentBuffers {
   return { positions: Float32Array.from([...axis.from, ...axis.to]), distanceStart: new Float32Array(1), distanceEnd: new Float32Array(1), owners: new Uint32Array(1), segmentCount: 1 };
 }
 
+/** The segments of a curve's polylines as the segment buffers picking works on. */
+export function curveBuffers(curve: ConstructionCurveItem): SegmentBuffers {
+  const positions: number[] = [];
+  for (const line of curve.polylines) for (let i = 0; i + 1 < line.length; i += 1) positions.push(...line[i]!, ...line[i + 1]!);
+  const segmentCount = positions.length / 6;
+  return { positions: Float32Array.from(positions), distanceStart: new Float32Array(segmentCount), distanceEnd: new Float32Array(segmentCount), owners: new Uint32Array(segmentCount), segmentCount };
+}
+
 const candidate = (stepId: string, point: Vec3, depth: number, distancePx: number): PickCandidate => ({ ref: { kind: "construction", stepId }, point, depth, distancePx });
 
 /** Every construction item under the pointer, each kind nearest first: the points and axes by their distance on the screen, the planes by their depth. */
@@ -152,6 +172,12 @@ export function constructionHits(items: readonly ConstructionPickable[], ctx: Co
   for (const a of axes) {
     const hit = nearestSegment(ctx.view, ctx.lens, axisBuffers(a), ctx.x, ctx.y, CONSTRUCTION_AXIS_PICK_PX, basis);
     if (hit) out.axis.push(candidate(a.stepId, hit.point, hit.depth, hit.distancePx));
+  }
+  // A 3D curve is a line on the screen like an axis: it competes with the axes by its distance from the pointer.
+  for (const c of items) {
+    if (c.type !== "curve") continue;
+    const hit = nearestSegment(ctx.view, ctx.lens, curveBuffers(c), ctx.x, ctx.y, CONSTRUCTION_AXIS_PICK_PX, basis);
+    if (hit) out.axis.push(candidate(c.stepId, hit.point, hit.depth, hit.distancePx));
   }
   for (const p of items) {
     if (p.type !== "plane") continue;

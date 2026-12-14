@@ -1,7 +1,7 @@
 // part 5: mirror and pattern in the real program (native engine, protocol 9): a mirror at a line (the copy lies at the
 // exact mirror image, tied to its source, one undo step; what is its own mirror image gets no copy), the refusal in German words for a copy of
 // a pattern, deleting a point of a mirrored spline (source and copy stay built the same), a centre line set on one copy of a pattern holds for
-// the source and every copy, and the circle through three corners of a fully dimensioned rectangle (made, no message about redundancy). At the end: Esc and the right mouse button in the three copy tools keep a final set (E101).
+// the source and every copy, and the circle through three corners of a fully dimensioned rectangle (made, no message about redundancy). At the end: Esc and the right mouse button in the three copy tools keep a final set.
 import type { Page } from "@playwright/test";
 import { expect, test } from "../support/fixtures.ts";
 import { at, chooseTool, click, clickAt, command, openSketch, readView, selectIds, sessionState, statusOf, undo, type DriveView } from "../support/sketch-drive.ts";
@@ -211,7 +211,7 @@ test("a circle through three corners of a fully dimensioned rectangle is made, w
   expect(app.errors).toEqual([]);
 });
 
-// -------------------------------------------------------------------------------------------------------------- Esc and the right mouse button (E101)
+// -------------------------------------------------------------------------------------------------------------- Esc and the right mouse button
 // The three copy tools (mirror, rectangular pattern, circular pattern) keep a final set: the right button and Esc take back only what is
 // open (a set still being picked by clicks, the centre of the circular pattern, a typed value) and never leave the tool or clear the set;
 // only an Esc with nothing open leaves the tool. Neither makes an undo step.

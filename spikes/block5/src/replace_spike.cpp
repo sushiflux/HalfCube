@@ -1,4 +1,4 @@
-// Spike 5h: replace face. OCCT has no operator for it; this measures one way built from ordinary booleans only (the patent row for
+// Replace spike: replace face. OCCT has no operator for it; this measures one way built from ordinary booleans only (a patent rule for
 // replace face asks exactly for that, no cell graph): the column over the source face S, split by the (extended) target surface T.
 //   Beyond = the piece of the column beyond T (the side away from the body),  Inside = the column above S that is not beyond T,
 //   result = (body - Beyond) + Inside.
@@ -106,7 +106,7 @@ TopoDS_Face bigPlane(const gp_Pln& p) { return BRepBuilderAPI_MakeFace(p, -kFar 
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike 5h replace face (column over the face, split by the target, ordinary booleans)\n\n");
+    std::printf("Replace spike: replace face (column over the face, split by the target, ordinary booleans)\n\n");
     const double a = 60, b = 40, h = 10;
     const TopoDS_Shape B = box(0, 0, 0, a, b, h);
     const TopoDS_Face top = faceNear(B, gp_Pnt(30, 20, h));

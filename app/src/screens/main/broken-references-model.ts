@@ -1,4 +1,4 @@
-// The list of broken references (roadmap 3.2, Konzept E150): every step of the document whose own stored reference is lost or ambiguous, from the step states of the last rebuild.
+// The list of broken references: every step of the document whose own stored reference is lost or ambiguous, from the step states of the last rebuild.
 // Pure: answers in, rows out. The words are said by the dialog (BrokenReferencesDialog.tsx) with the engine's own sentence of the problem (step-failure-text.ts); the repair
 // itself is the "Neu wählen" of the step (steps/common/reference-problem.ts, the context menu of the step), which this list only starts.
 //

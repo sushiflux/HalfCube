@@ -1,4 +1,4 @@
-// Spike 4h (and the helix of 4j): a modelled ISO metric thread as a helical sweep cut from a cylinder (external) or from the
+// Thread spike (and its helix): a modelled ISO metric thread as a helical sweep cut from a cylinder (external) or from the
 // wall of a hole (internal). Spines:
 //   A  exact helix: a 2D line on a cylindrical surface (BRepBuilderAPI_MakeEdge(Geom2d_Line, Geom_CylindricalSurface))
 //   B  HelixBRep_BuilderHelix (TKHelix, B-spline approximation of the helix)
@@ -109,7 +109,7 @@ void thread(const char* what, const TopoDS_Shape& body, bool external, double rM
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::printf("Spike 4h: modelled thread as a helical sweep (A exact helix on a cylinder, B HelixBRep_BuilderHelix)\n");
+    std::printf("Thread spike: modelled thread as a helical sweep (A exact helix on a cylinder, B HelixBRep_BuilderHelix)\n");
     const TopoDS_Shape m10 = BRepPrimAPI_MakeCylinder(5, 20).Shape();
     for (bool exact : {true, false}) {
         std::printf(" spine %s\n", exact ? "A exact" : "B HelixBRep");

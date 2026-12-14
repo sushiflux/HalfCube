@@ -1,5 +1,6 @@
 // Picking a chain of curves in the 3D view, in order: the path of a sweep, later the rails of a loft and the path of a pipe. A chain is a list
-// of references to sketch curves and body edges (the protocol's GeomRef, `sketchCurve` and `bodyEdge`); the order of the clicks is the order of
+// of references to sketch curves, body edges and, where the step offers them, 3D curves (the protocol's GeomRef, `sketchCurve`, `bodyEdge` and
+// `curve3d`, a 3D curve taken whole); the order of the clicks is the order of
 // the chain, and the engine (resolveChain) decides whether the curves join into one wire. Only what the app can tell is decided here:
 //
 //   - what a thing of the view is as a link of a chain (a curve of a sketch, an edge of a body; a text is none),
@@ -15,13 +16,13 @@ import { curveElements } from "../../document/sketch-elements.ts";
 import type { Feature, GeomRef } from "../../document/types.ts";
 import type { BodyView } from "../../model/editors.ts";
 import { projectedCurveOfNumber, projectedNumberOfId } from "../../model/projected-curves.ts";
-import type { ProjectedGeometry } from "../../engine/generated/protocol.ts";
+import type { ProjectedGeometry, StepStatus } from "../../engine/generated/protocol.ts";
 import type { GeomWords } from "../../ui/feature-dialog/geom-pick.ts";
 import { geomRefText } from "../../ui/feature-dialog/geom-pick.ts";
 import type { EntityRef } from "../../viewport/types.ts";
 
-/** A link of a chain: a curve of a sketch or an edge of a body. */
-export type ChainRef = Extract<GeomRef, { kind: "sketchCurve" | "bodyEdge" }>;
+/** A link of a chain: a curve of a sketch, an edge of a body or a whole 3D curve. */
+export type ChainRef = Extract<GeomRef, { kind: "sketchCurve" | "bodyEdge" | "curve3d" }>;
 
 /** The kinds of thing the view has to offer while a chain is chosen (the pick kinds of the viewport). */
 export const CHAIN_PICK_KINDS = ["sketch", "edge"] as const satisfies readonly EntityRef["kind"][];
@@ -35,6 +36,18 @@ export interface ChainWorld {
    * its curves from the solved sketch). Absent: a curve a sketch projects is no link (the sketch's own curves only), so every other chain keeps to them.
    */
   projected?: (sketchId: string) => ProjectedGeometry | undefined;
+  /**
+   * The 3D curves the step takes as links, by the id of their step: whether the curve is closed, as the engine built it; undefined for a step that
+   * is no 3D curve or did not build. Absent: a 3D curve is no link (the sweep, the pipe and the loft offer them; other chains keep to curves and edges).
+   */
+  curves?: (stepId: string) => { closed: boolean } | undefined;
+}
+
+/** The 3D curves of the shown model for ChainWorld.curves: the ones the engine built (ok or with a warning), with whether each is closed. */
+export function curve3dLookup(steps: readonly StepStatus[]): (stepId: string) => { closed: boolean } | undefined {
+  const built = new Map<string, { closed: boolean }>();
+  for (const s of steps) if (s.curve && (s.state === "ok" || s.state === "warning")) built.set(s.featureId, { closed: s.curve.closed });
+  return (stepId) => built.get(stepId);
 }
 
 /** Why a click does not change the chain: no link (a face, a text, a thing the model does not have), or a closed curve that cannot be combined. */
@@ -93,6 +106,10 @@ export function chainElementOf(ref: EntityRef, world: ChainWorld): ChainElement 
       closed: polylineIsClosed(body.mesh.edgePoints, edge.pointStart, edge.pointCount),
     };
   }
+  if (ref.kind === "construction") {
+    const curve = world.curves?.(ref.stepId);
+    if (curve && world.timeline.some((f) => f.id === ref.stepId && f.type === "curve3d")) return { geom: { kind: "curve3d", step: ref.stepId }, closed: curve.closed };
+  }
   return { refusal: "notUsable" };
 }
 
@@ -100,14 +117,16 @@ export function chainElementOf(ref: EntityRef, world: ChainWorld): ChainElement 
 export function sameChainRef(a: GeomRef, b: GeomRef): boolean {
   if (a.kind === "sketchCurve" && b.kind === "sketchCurve") return a.sketch === b.sketch && a.curve === b.curve;
   if (a.kind === "bodyEdge" && b.kind === "bodyEdge") return a.edge.body === b.edge.body && a.edge.edge === b.edge.edge;
+  if (a.kind === "curve3d" && b.kind === "curve3d") return a.step === b.step;
   return false;
 }
 
 /** The reference is a link of a chain (a document may hold others in a field that takes any curve; the chain keeps only these). */
-export const isChainRef = (g: GeomRef): g is ChainRef => g.kind === "sketchCurve" || g.kind === "bodyEdge";
+export const isChainRef = (g: GeomRef): g is ChainRef => g.kind === "sketchCurve" || g.kind === "bodyEdge" || g.kind === "curve3d";
 
 /** A stored link is a closed curve, as far as the shown model tells; a link the model does not show is taken as open. */
 export function chainRefClosed(geom: ChainRef, world: ChainWorld): boolean {
+  if (geom.kind === "curve3d") return world.curves?.(geom.step)?.closed ?? false;
   const ref = entityOfChainRef(geom, world.bodies, world.projected);
   if (!ref) return false;
   const element = chainElementOf(ref, world);
@@ -147,6 +166,8 @@ export const chainOf = (refs: readonly GeomRef[]): ChainRef[] => refs.filter(isC
 
 /** The view's entity of a stored link (to mark it as chosen); null when the shown model does not have it. */
 export function entityOfChainRef(geom: ChainRef, bodies: readonly BodyView[], projected?: ChainWorld["projected"]): EntityRef | null {
+  // A 3D curve is drawn and picked as a construction item of its step.
+  if (geom.kind === "curve3d") return { kind: "construction", stepId: geom.step };
   if (geom.kind === "sketchCurve") {
     // A projected curve (the '@' of the engine's fixed geometry) has the number the view gave it in this answer of the engine.
     if (geom.curve.startsWith("@")) {

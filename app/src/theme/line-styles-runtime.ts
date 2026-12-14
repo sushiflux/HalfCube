@@ -1,4 +1,4 @@
-// The running app's line styles (Konzept 2.6.1, E140): the store on the app's preferences, the React hooks that read the line styles of the active
+// The running app's line styles: the store on the app's preferences, the React hooks that read the line styles of the active
 // theme and mode, and the custom properties the HTML on top of the 3D view reads. Changed line styles are written onto <html> as custom
 // properties (CSSOM, allowed by the strict style policy), so the dimension texts, the constraint symbols, the measure layer and the palette's
 // state samples follow them with no code of their own. The error colour is the one exception: it is also the colour of error texts in panels and

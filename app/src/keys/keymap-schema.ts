@@ -1,10 +1,10 @@
-// The stored form of the key map (settings page "Tastatur", Konzept E141) and the keys no command may take. Kept free of imports except chord.ts
+// The stored form of the key map (settings page "Tastatur") and the keys no command may take. Kept free of imports except chord.ts
 // (itself import-free), because the preload bundle and the main process include it through prefs/setting-keys.ts: the main process checks every
 // stored value again.
 //
 // Two settings: "keys.preset" (the preset: "standard" or "fusion") and "keys.overrides" (the user's own changes on top of the preset, a JSON object
 // from command id to chord, "" for "no key"). The own changes stay when the preset changes. Everything stays in the local settings file; nothing
-// is sent anywhere, and no key table is fetched from a server (a fixed rule of the key map, Konzept E141).
+// is sent anywhere, and no key table is fetched from a server (a fixed rule of the key map).
 import { isChordText, parseChord } from "./chord.ts";
 
 export const KEY_PRESET_KEY = "keys.preset";
@@ -29,7 +29,7 @@ export const MAX_KEY_OVERRIDES_LENGTH = MAX_KEY_OVERRIDES * (2 + 55 + 3 + 24 + 2
 export type ReservedKey = "space" | "digits" | "ctrlDigits" | "ctrl" | "escape" | "enter" | "tab" | "delete" | "rename" | "alt";
 
 /**
- * The fixed Ctrl shortcuts (Datei menu, undo and redo, copy and paste). They stay fixed (E141, confirmed 2026-12-12: the digits and the Ctrl
+ * The fixed Ctrl shortcuts (Datei menu, undo and redo, copy and paste). They stay fixed (confirmed 2026-12-12: the digits and the Ctrl
  * shortcuts stay fixed), so nobody can move them away by accident; other Ctrl combinations can be given to commands.
  */
 export const FIXED_CHORD = {
@@ -47,9 +47,9 @@ export const FIXED_CHORD = {
 export const FIXED_CTRL_CHORDS: readonly string[] = Object.values(FIXED_CHORD);
 
 /**
- * Whether a chord is one of the fixed keys, and which: the Space bar is "Letzte Aktion wiederholen" and nothing else (E115); the digits and Ctrl + digit
- * are the saved views (E89); the fixed Ctrl shortcuts; Esc, Enter, Tab, Delete and Backspace, F2 have their meaning everywhere; any chord with Alt
- * belongs to the mouse view and the see-through key (left Alt + drag orbits, AltGr held is the see-through look, E115). Null: a command may take it.
+ * Whether a chord is one of the fixed keys, and which: the Space bar is "Letzte Aktion wiederholen" and nothing else; the digits and Ctrl + digit
+ * are the saved views; the fixed Ctrl shortcuts; Esc, Enter, Tab, Delete and Backspace, F2 have their meaning everywhere; any chord with Alt
+ * belongs to the mouse view and the see-through key (left Alt + drag orbits, AltGr held is the see-through look). Null: a command may take it.
  */
 export function reservedOf(chord: string): ReservedKey | null {
   const parts = parseChord(chord);

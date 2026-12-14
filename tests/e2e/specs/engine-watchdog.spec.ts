@@ -1,4 +1,4 @@
-// Watch over hanging engine work (roadmap 1.4), in the real program with the native engine built with test commands
+// Watch over hanging engine work, in the real program with the native engine built with test commands
 // (diagnostics.hang): a frozen engine is replaced after the liveness timeout; the "still computing" notice comes after 2 s and its
 // "Abbrechen" stops work the engine can interrupt without a restart; work it cannot interrupt (mode ignoreCancel, like one phase of
 // the sketch solver) ends with a restart about 3 s after the cancel; the same work that hangs twice without a cancel is refused without a

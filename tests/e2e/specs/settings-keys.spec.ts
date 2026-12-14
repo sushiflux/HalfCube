@@ -1,4 +1,4 @@
-// The settings page "Tastatur" (Konzept E141): a key is recorded in the row, a fixed key (Space) is refused with its reason while the recording goes on,
+// The settings page "Tastatur": a key is recorded in the row, a fixed key (Space) is refused with its reason while the recording goes on,
 // a key another command has is never overwritten silently (take away, swap, cancel), a row and all rows go back to the preset (all only after a
 // confirmation), a preset switch keeps the own changes, a new key really starts its command and shows in the tooltip, and everything survives a restart.
 import { mkdtempSync, rmSync } from "node:fs";
@@ -37,7 +37,7 @@ test("the page lists the commands with their keys, the preset with the trademark
   await expect(row(page, "body:extrude")).toHaveAttribute("data-key", "E");
   await expect(row(page, "body:extrude").getByTestId("keys-scope")).toHaveText("Everywhere");
   await expect(row(page, "sketch:line")).toHaveAttribute("data-key", "L");
-  // The sketch letters of the HalfCube preset (E147).
+  // The sketch letters of the HalfCube preset.
   await expect(row(page, "sketch:arc3p")).toHaveAttribute("data-key", "A");
   await expect(row(page, "sketch:project")).toHaveAttribute("data-key", "J");
   await expect(row(page, "select:filters")).toHaveAttribute("data-key", "Shift+F");

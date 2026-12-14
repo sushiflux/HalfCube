@@ -1,5 +1,5 @@
 // The rules of the step kind "constructionPoint": a point later steps can use. No body; its point is what the engine reports in
-// StepStatus.datum (the point at a vertex of a body). The definitions of Block 6 (at, twoCurves, threePlanes, curvePlane, alongPath) are
+// StepStatus.datum (the point at a vertex of a body). The further definitions (at, twoCurves, threePlanes, curvePlane, alongPath) are
 // checked like the engine checks them, which does not build them yet.
 import type { ConstructionPointFeature } from "../types.ts";
 import { lengthUnitProblems } from "./parts.ts";

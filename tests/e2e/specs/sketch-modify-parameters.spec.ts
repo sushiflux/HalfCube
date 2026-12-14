@@ -1,5 +1,5 @@
-// the parameter dialog ("Change parameters") in the real program (native engine, protocol 9). What the plan (5.2, spec
-// "parameters") asks for: the dialog opens from "Sketch > Modify", from "Body > Modify" and by the address (parameters=1); a parameter is made, used as the
+// the parameter dialog ("Change parameters") in the real program (native engine, protocol 9). What is checked:
+// the dialog opens from "Sketch > Modify", from "Body > Modify" and by the address (parameters=1); a parameter is made, used as the
 // formula of a dimension and changed, and the body follows in ONE undo step; renaming changes the formula; deleting a parameter that is used is refused
 // with a message; the comment and the favourite (the star) stay after Save and Open; the dimension d0 and the distance of the extrusion are model parameters that can
 // be changed; with a sketch open the model values are only shown. The messages come before any blur (typed with pressSequentially), in German and English,

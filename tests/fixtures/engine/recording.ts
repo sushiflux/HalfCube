@@ -38,7 +38,7 @@ const TIMING_KEYS = new Set(["timeMs", "profilesMs", "ms", "timings", "replyTo",
 
 /**
  * Differences between two answers: numbers within tolerance (absolute 1e-6 for coordinates, relative 1e-9 for
- * volume and area, as the test plan asks, and 1e-9 of its largest entry for an inertia tensor), everything else equal. Timings, cache flags and ids are left out.
+ * volume and area, and 1e-9 of its largest entry for an inertia tensor), everything else equal. Timings, cache flags and ids are left out.
  */
 export function answerDifferences(actual: unknown, expected: unknown, path = "$"): string[] {
   if (typeof expected === "number" && typeof actual === "number") {

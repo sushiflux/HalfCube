@@ -71,6 +71,7 @@ const ALL_KINDS = [
   "constructionPlane",
   "constructionPoint",
   "coordinateSystem",
+  "curve3d",
   "cylinder",
   "draft",
   "emboss",

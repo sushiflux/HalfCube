@@ -1,4 +1,4 @@
-// "Zurück zu „Parameter ändern“": the way back after a click on a dimension or a field in the panel "Wird benutzt von" of the parameter dialog (roadmap 2.3, Konzept E148).
+// "Zurück zu „Parameter ändern“": the way back after a click on a dimension or a field in the panel "Wird benutzt von" of the parameter dialog.
 // The dialog closed and the window shows the place; the control (ViewBack.tsx) names the row the user came from and opens the dialog again with that row chosen.
 import { requestParametersDialog } from "../../commands/builtin-parameters.ts";
 import { useT } from "../../i18n/runtime.ts";

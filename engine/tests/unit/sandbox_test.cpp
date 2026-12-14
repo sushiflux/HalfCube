@@ -2,7 +2,7 @@
 // (tests/sandbox_probe_main.cpp) inside the sandbox must not read or write a folder of the user, start a program or open a
 // loopback connection; the job's limits hold; the folder rule is added once; the real launcher starts the real engine next
 // to it and passes its exit code on; and with a substitute engine (tests/sandbox_fake_engine_main.cpp) the level comes from
-// the probe start alone, never from the exit code of the real engine (pentest 2026-12-12, finding H1).
+// the probe start alone, never from the exit code of the real engine.
 #include "sandbox/sandbox_policy.hpp"
 
 #include <doctest/doctest.h>
@@ -502,7 +502,7 @@ TEST_CASE("sandbox (Windows): the probe start sees NUL, not the caller's handles
 }
 
 TEST_CASE("sandbox (Windows): an engine that reads its input and then fakes a loader failure is not started again weaker (H1)") {
-    // The pentest's attack: the probe (input NUL) ends normally, so the level is lpac; the real engine reads the first byte of
+    // The relaunch attack: the probe (input NUL) ends normally, so the level is lpac; the real engine reads the first byte of
     // the desktop's data and ends with STATUS_DLL_NOT_FOUND. The launcher must pass that on as the engine's exit code (a crash
     // for the desktop) and must not start a second engine on the same pipes.
     FakeInstall fake;

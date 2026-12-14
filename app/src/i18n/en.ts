@@ -1136,6 +1136,7 @@ export const en: CoreMessages = {
       meshBytes: "size of a mesh file",
       meshTriangles: "number of triangles of a mesh file",
       interferencePairs: "number of pairs of bodies that could overlap",
+      exportBytes: "size of an exported file",
       solverGroupHint:
         "The solver would take very long for a connected group this large. Split the sketch, or remove constraints that tie its parts together (such as constraints on copies of a pattern).",
       patternValuesNone: "With this source the sketch has no room left for a copy (each place copies {perPlace} values, at most {max} per sketch).",
@@ -1155,7 +1156,7 @@ export const en: CoreMessages = {
       shortFt: "ft",
     },
   },
-  // Engine watch (roadmap 1.4): the "still computing" notice and the refusal of work that stopped the engine twice.
+  // Engine watch: the "still computing" notice and the refusal of work that stopped the engine twice.
   engineWatch: {
     busy: {
       model: "Computing the model … {s} s",
@@ -1721,8 +1722,8 @@ export const en: CoreMessages = {
       unbounded: "No maximum up to {bound}",
       max: "max. {value}",
       min: "min. {value}",
-      maxTip: "Sets the largest value the geometry allows ({value}), rounded down to the display precision, never up.",
-      minTip: "Sets the smallest value the geometry allows ({value}), rounded to the display precision, never beyond it.",
+      maxTip: "Sets the largest value found that the geometry allows ({value}), rounded down to the display precision, never up. A smaller value can still fail at a special place; the preview then names the reason.",
+      minTip: "Sets the smallest value found that the geometry allows ({value}), rounded to the display precision, never beyond it. A larger value can still fail at a special place; the preview then names the reason.",
       edge: "Edge {n} limits",
       face: "Face {n} limits",
       anyEdge: "an edge limits",

@@ -70,6 +70,7 @@ export function planeOfRef(ctx: PickContext, ref: GeomRef | SectionPlane): Plane
     case "originPoint":
     case "sketchCurve":
     case "sketchPoint":
+    case "curve3d":
       return null;
   }
 }
@@ -105,6 +106,7 @@ export function directionOfRef(ctx: PickContext, ref: GeomRef): Vec3 | null {
     case "originPlane":
     case "originPoint":
     case "sketchPoint":
+    case "curve3d":
       return null;
   }
 }

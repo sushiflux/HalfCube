@@ -1,7 +1,7 @@
 // The coil step (features/coil.cpp, kernel side features/coil_ops.cpp, helix helper features/helix.hpp): a helix or a flat spiral with a
 // round or polygonal cross-section on a plane the user chose. Direct tests of the kernel side in a tilted frame (volume by
 // Pappus-Guldin, place, direction, the sections, the cone angle, the spiral, the turns that run into each other) and the real engine with
-// documents (every operation, the values the engine refuses, the problems of the plane). The naming rules (5.3 of the plan) are in
+// documents (every operation, the values the engine refuses, the problems of the plane). The naming rules are in
 // coil_naming_test.cpp.
 #include "features/coil_ops.hpp"
 

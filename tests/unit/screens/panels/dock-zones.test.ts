@@ -1,4 +1,4 @@
-// The zones and the compass while a panel is dragged (app/src/screens/main/panels/dock-zones.ts, mockup "Bereiche" variant 4 "Mischung"):
+// The zones and the compass while a panel is dragged (app/src/screens/main/panels/dock-zones.ts):
 // a symbol at each free edge only, a cross in every group except the dragged panel's own single group, the large zones and the symbols give
 // the same place, and the ghost rectangle has the size the panel really gets.
 import { describe, expect, it } from "vitest";

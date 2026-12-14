@@ -170,6 +170,8 @@ export function geomRefText(ref: GeomRef, words: GeomWords): string {
       return words.sketchName(ref.sketch, ref.point);
     case "coordinateSystem":
       return words.systemPartName(ref.step, ref.part);
+    case "curve3d":
+      return words.stepName(ref.step);
   }
 }
 

@@ -3,7 +3,7 @@
 // starts it exactly as it starts the engine: once as the probe (stdin, stdout and stderr on NUL) and once for real. What it
 // does comes from HALFCUBE_TEST_FAKE_ENGINE in the environment it inherits:
 //
-//   read-then-loader        the attack of the pentest of 2026-12-12 (finding H1): reads one byte of its input and then ends
+//   read-then-loader        the relaunch attack: reads one byte of its input and then ends
 //                           with STATUS_DLL_NOT_FOUND, as an engine that a foreign file took over can do to look like a
 //                           loader failure. At the end of its input at once (the probe) it ends with 0.
 //   loader-in-appcontainer  ends with STATUS_DLL_NOT_FOUND inside any AppContainer (a level where Windows really refuses a

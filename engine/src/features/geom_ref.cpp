@@ -1,6 +1,7 @@
 #include "features/geom_ref.hpp"
 
 #include "features/construction_data.hpp"
+#include "features/curve3d_data.hpp"
 #include "features/problem_reason.hpp"
 #include "features/sketch.hpp"
 #include "features/sketch_input.hpp"
@@ -423,6 +424,10 @@ void checkGeomRef(const protocol::GeomRef& ref, GeomWant want, const DocumentSca
             } else if constexpr (std::is_same_v<R, protocol::SketchPointGeomRef>) {
                 if (want != GeomWant::Point) wrongKind("a sketch point");
                 if (!listHas(needSketch(r.sketch).sketch.points, r.point)) scan.bad(at + " names \"" + r.point + "\", which is no point of sketch " + r.sketch + ".");
+            } else if constexpr (std::is_same_v<R, protocol::Curve3dGeomRef>) {
+                if (want != GeomWant::Curve) wrongKind("a 3D curve");
+                if (!scan.earlierStep(r.step, kCurve3dStepType))
+                    scan.bad(at + " refers to \"" + r.step + "\", which is no curve3d step earlier in the timeline.");
             } else {
                 static_assert(std::is_same_v<R, protocol::CoordinateSystemGeomRef>, "a GeomRef variant without a check");
                 if (want == GeomWant::Curve) wrongKind("a part of a coordinate system");
@@ -440,7 +445,9 @@ std::vector<std::string> geomNeeds(const protocol::GeomRef& ref, const StepConte
     return std::visit(
         [&](const auto& r) -> std::vector<std::string> {
             using R = std::decay_t<decltype(r)>;
-            if constexpr (std::is_same_v<R, protocol::ConstructionGeomRef> || std::is_same_v<R, protocol::CoordinateSystemGeomRef>) return {r.step};
+            if constexpr (std::is_same_v<R, protocol::ConstructionGeomRef> || std::is_same_v<R, protocol::CoordinateSystemGeomRef> ||
+                          std::is_same_v<R, protocol::Curve3dGeomRef>)
+                return {r.step};
             else if constexpr (std::is_same_v<R, protocol::BodyFaceGeomRef>) return {ctx.creatorOf(r.face.body), stepOfName(r.face.face)};
             else if constexpr (std::is_same_v<R, protocol::BodyEdgeGeomRef>) return {ctx.creatorOf(r.edge.body), stepOfName(r.edge.edge)};
             else if constexpr (std::is_same_v<R, protocol::BodyVertexGeomRef>) return {ctx.creatorOf(r.vertex.body), stepOfName(r.vertex.vertex)};
@@ -486,6 +493,9 @@ ResolvedGeom resolveGeom(const protocol::GeomRef& ref, GeomWant want, const Step
                     return resolveSketchCurve(r, want, ctx, site);
                 } else if constexpr (std::is_same_v<R, protocol::CoordinateSystemGeomRef>) {
                     return resolveCoordinateSystem(r, want, ctx, site);
+                } else if constexpr (std::is_same_v<R, protocol::Curve3dGeomRef>) {
+                    // checkGeomRef lets a 3D curve only into a curve field, and curves are not resolved here.
+                    throw EngineError(protocol::err::kInternal, site.what + ": " + site.field + " is a 3D curve, which is never " + wantWord(want) + ".");
                 } else {
                     static_assert(std::is_same_v<R, protocol::SketchPointGeomRef>, "a GeomRef variant without a resolver");
                     return resolveSketchPoint(r, ctx, site);
@@ -519,6 +529,7 @@ ResolvedCurve curveFailed(ResolvedCurve out, protocol::Problem p) {
 // "the curve l1 of sketch f1", "the edge f2:lateral:p2 of body b1", for messages.
 template <class C>
 std::string curveLabel(const C& c) {
+    if (!c.curve3d.empty()) return "the piece " + c.name + " of 3D curve " + c.curve3d;
     return c.body.empty() ? "the curve " + c.name + " of sketch " + c.sketch : "the edge " + c.name + " of body " + c.body;
 }
 
@@ -636,6 +647,32 @@ ResolvedCurve resolveBodyEdge(const protocol::BodyEdgeGeomRef& r, const StepCont
     return out;
 }
 
+// The pieces of an earlier 3D curve, each as a found curve in the curve's order and direction; or the problem of a curve step that
+// failed (upstream_failed). The key of each piece holds the curve step's key, so a change before the curve reaches the step that uses it.
+std::vector<ResolvedCurve> curve3dPieces(const protocol::Curve3dGeomRef& r, const StepContext& ctx, const GeomSite& site, std::optional<protocol::Problem>& problem,
+                                         const Curve3dStepData*& data) {
+    data = ctx.data<Curve3dStepData>(r.step);
+    if (!data) {
+        if (ctx.failed(r.step)) {
+            problem = makeProblem(protocol::problem::kUpstreamFailed, site.what + " needs the 3D curve " + r.step + ", which failed.", {r.step});
+            return {};
+        }
+        throw EngineError(protocol::err::kInternal, site.what + ": its 3D curve " + r.step + " was not built before it.");
+    }
+    const std::optional<StepRecord> record = ctx.step(r.step);
+    const std::string stepKey = record ? shortHash(record->key) : std::string("-");
+    std::vector<ResolvedCurve> out;
+    for (const Curve3dPiece& piece : data->pieces) {
+        ResolvedCurve c;
+        c.name = piece.name;
+        c.curve3d = r.step;
+        c.edge = piece.edge;
+        c.key = curveKey(r.step + " " + stepKey + " " + piece.name, piece.edge);
+        out.push_back(std::move(c));
+    }
+    return out;
+}
+
 ResolvedChain chainFailed(protocol::Problem p) {
     ResolvedChain out;
     out.key = unresolvedKey(p);
@@ -655,9 +692,27 @@ ResolvedCurve resolveCurve(const protocol::GeomRef& ref, const StepContext& ctx,
     throwIfCancelled(ctx, site);
     try {
         ResolvedCurve out;
+        if (const auto* c3 = std::get_if<protocol::Curve3dGeomRef>(&ref)) {
+            std::optional<protocol::Problem> problem;
+            const Curve3dStepData* data = nullptr;
+            std::vector<ResolvedCurve> pieces = curve3dPieces(*c3, ctx, site, problem, data);
+            if (problem) {
+                out.curve3d = c3->step;
+                return curveFailed(std::move(out), std::move(*problem));
+            }
+            if (pieces.size() != 1) {
+                out.curve3d = c3->step;
+                return curveFailed(std::move(out), withReason(makeProblem(protocol::problem::kReferenceUnsuitable,
+                                                                          site.what + ": the 3D curve " + c3->step + " has " + std::to_string(pieces.size()) +
+                                                                              " pieces, but " + site.field + " needs one curve.",
+                                                                          {c3->step}),
+                                                              "curve3d_pieces", {{"count", static_cast<double>(pieces.size())}}));
+            }
+            return std::move(pieces.front());
+        }
         if (const auto* s = std::get_if<protocol::SketchCurveGeomRef>(&ref)) out = resolveSketchCurveEdge(*s, ctx, site);
         else if (const auto* e = std::get_if<protocol::BodyEdgeGeomRef>(&ref)) out = resolveBodyEdge(*e, ctx, site);
-        else throw EngineError(protocol::err::kInternal, site.what + ": " + site.field + " is no sketch curve and no body edge, so it is not a curve.");
+        else throw EngineError(protocol::err::kInternal, site.what + ": " + site.field + " is no sketch curve, body edge or 3D curve, so it is not a curve.");
         if (out.found()) out.key = curveKey(out.body.empty() ? out.sketch + " " + out.name : out.body + " " + out.name, *out.edge);
         return out;
     } catch (const Standard_Failure&) {
@@ -687,6 +742,30 @@ ResolvedChain resolveChain(const std::vector<protocol::GeomRef>& refs, const Ste
 
     std::vector<ResolvedCurve> curves;
     for (std::size_t i = 0; i < refs.size(); ++i) {
+        if (const auto* c3 = std::get_if<protocol::Curve3dGeomRef>(&refs[i])) {
+            // A 3D curve is one link however many pieces it has: they come in its own order and direction.
+            throwIfCancelled(ctx, site);
+            std::optional<protocol::Problem> problem;
+            const Curve3dStepData* data = nullptr;
+            std::vector<ResolvedCurve> pieces;
+            try {
+                pieces = curve3dPieces(*c3, ctx, elementSite(site, i), problem, data);
+            } catch (const Standard_Failure&) {
+                return chainFailed(makeProblem(protocol::problem::kKernelFailed, site.what + ": the kernel could not read " + site.field + "[" + std::to_string(i) +
+                                                                                     "] (" + model::detail::describeFailure() + ")."));
+            }
+            if (problem) return chainFailed(std::move(*problem));
+            if (data->chains > 1)
+                return unsuitable("curve3d_separate",
+                                  "the 3D curve " + c3->step + " has " + std::to_string(data->chains) + " separate parts; " + site.field + " needs one connected chain.",
+                                  {c3->step});
+            if (data->closed && refs.size() > 1)
+                return unsuitable("chain_closed_with_others",
+                                  "the 3D curve " + c3->step + " is closed; a closed curve is a chain on its own, so " + site.field + " cannot take it together with other curves.",
+                                  {c3->step});
+            for (ResolvedCurve& c : pieces) curves.push_back(std::move(c));
+            continue;
+        }
         ResolvedCurve c = resolveCurve(refs[i], ctx, elementSite(site, i));
         if (!c.found()) return chainFailed(std::move(*c.problem));
         curves.push_back(std::move(c));
@@ -696,7 +775,7 @@ ResolvedChain resolveChain(const std::vector<protocol::GeomRef>& refs, const Ste
         // The same curve twice: by its reference, or two names that found the same edge.
         for (std::size_t i = 0; i < n; ++i)
             for (std::size_t j = i + 1; j < n; ++j)
-                if ((curves[i].name == curves[j].name && curves[i].body == curves[j].body && curves[i].sketch == curves[j].sketch) ||
+                if ((curves[i].name == curves[j].name && curves[i].body == curves[j].body && curves[i].sketch == curves[j].sketch && curves[i].curve3d == curves[j].curve3d) ||
                     curves[i].edge->IsSame(*curves[j].edge))
                     return unsuitable("chain_curve_twice", site.field + " names " + curveLabel(curves[j]) + " twice; a chain takes every curve once.", {curves[j].name});
 
@@ -773,6 +852,7 @@ ResolvedChain resolveChain(const std::vector<protocol::GeomRef>& refs, const Ste
             c.name = curves[i].name;
             c.body = curves[i].body;
             c.sketch = curves[i].sketch;
+            c.curve3d = curves[i].curve3d;
             c.reversed = reversed[i];
             c.edge = reversed[i] ? TopoDS::Edge(curves[i].edge->Reversed()) : *curves[i].edge;
             wire.Add(c.edge);

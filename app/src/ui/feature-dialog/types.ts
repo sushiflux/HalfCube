@@ -329,7 +329,7 @@ export interface LimitValue {
 }
 
 /**
- * The two rows under a value field that tell how far the value can go (roadmap 3.4): the slider row and the text row with "max. 17,07 mm ·
+ * The two rows under a value field that tell how far the value can go: the slider row and the text row with "max. 17,07 mm ·
  * Kante 3 begrenzt", both in the column of the fields (the column of the names stays empty). The rows keep the same room in every state (the
  * maximum being computed, known, not determined), so nothing moves when the answer comes. Without `slider` only the text row is drawn (a pair of
  * fields shares one maximum and gets no slider).
@@ -340,6 +340,8 @@ export interface LimitFieldSpec extends FieldBase {
   /** The largest value (a button that takes it), the smallest where the value can go below zero ("min. −6,20 mm"). */
   max?: LimitValue;
   min?: LimitValue;
+  /** Muted words at the start of the text row that say which of several values of the field above the row is about ("Seite 2"). */
+  lead?: string;
   /** Muted words in place of the values ("Maximum wird berechnet …", "max. nicht ermittelt"). */
   note?: string;
   /** After the values or the note, behind a dot: the place that sets the limit ("Kante 3 begrenzt") or why there is none ("Zeitgrenze erreicht"). */

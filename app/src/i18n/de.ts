@@ -539,7 +539,7 @@ export const de = {
       problemsTitle: "Probleme in der Zeitleiste",
       earlyAccess: "Frühphase",
       earlyAccessOpen: "Frühphase: Über {product} öffnen",
-      // Shown only while the engine runs with less protection than an AppContainer gives (sandbox launcher, roadmap 1.4).
+      // Shown only while the engine runs with less protection than an AppContainer gives (sandbox launcher).
       sandboxWeak: "Weniger Schutz",
       sandboxWeakOpen: "Der Geometriekern läuft mit weniger Schutz als vorgesehen: Über {product} öffnen",
       sketchOpen: "{name} wird bearbeitet",
@@ -1143,6 +1143,7 @@ export const de = {
       meshBytes: "Größe einer Netzdatei",
       meshTriangles: "Anzahl der Dreiecke einer Netzdatei",
       interferencePairs: "Anzahl der Körperpaare, die sich überlappen könnten",
+      exportBytes: "Größe einer exportierten Datei",
       solverGroupHint:
         "Eine so große zusammenhängende Gruppe würde der Löser nur sehr langsam lösen. Teile die Skizze auf oder entferne Abhängigkeiten, die ihre Teile miteinander verbinden (etwa Abhängigkeiten an Kopien einer Anordnung).",
       patternValuesNone: "Mit dieser Quelle ist in der Skizze kein Platz für eine Kopie mehr (jeder Platz kopiert {perPlace} Werte, höchstens {max} je Skizze).",
@@ -1162,7 +1163,7 @@ export const de = {
       shortFt: "Fuß",
     },
   },
-  // Engine watch (roadmap 1.4): the "still computing" notice and the refusal of work that stopped the engine twice.
+  // Engine watch: the "still computing" notice and the refusal of work that stopped the engine twice.
   engineWatch: {
     busy: {
       model: "Das Modell wird berechnet … {s} s",
@@ -1728,8 +1729,8 @@ export const de = {
       unbounded: "Kein Maximum bis {bound}",
       max: "max. {value}",
       min: "min. {value}",
-      maxTip: "Setzt den größten Wert, den die Geometrie zulässt ({value}), auf die Anzeigegenauigkeit abgerundet, nie aufgerundet.",
-      minTip: "Setzt den kleinsten Wert, den die Geometrie zulässt ({value}), auf die Anzeigegenauigkeit gerundet, nie darüber hinaus.",
+      maxTip: "Setzt den größten gefundenen Wert, den die Geometrie zulässt ({value}), auf die Anzeigegenauigkeit abgerundet, nie aufgerundet. Ein kleinerer Wert kann an einer Sonderstelle trotzdem scheitern; die Vorschau nennt dann den Grund.",
+      minTip: "Setzt den kleinsten gefundenen Wert, den die Geometrie zulässt ({value}), auf die Anzeigegenauigkeit gerundet, nie darüber hinaus. Ein größerer Wert kann an einer Sonderstelle trotzdem scheitern; die Vorschau nennt dann den Grund.",
       edge: "Kante {n} begrenzt",
       face: "Fläche {n} begrenzt",
       anyEdge: "eine Kante begrenzt",

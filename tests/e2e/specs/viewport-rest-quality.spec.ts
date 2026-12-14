@@ -1,4 +1,4 @@
-// Roadmap 1.2 "Grafikqualität" in the real program (demo page ?demo=viewport): the rest image (sub-pixel shifted frames averaged
+// "Grafikqualität" in the real program (demo page ?demo=viewport): the rest image (sub-pixel shifted frames averaged
 // with equal weights), ambient occlusion and screen-space reflections. The rest frames converge and then the view stops drawing,
 // a camera change starts them again, the change from moving to resting frames does not pop, edges are smoother than with MSAA 4x
 // alone, ambient occlusion darkens an inner corner and leaves flat faces alone, reflections show a body on the ground, and with all
@@ -18,7 +18,7 @@ const label = (r: Renderer) => (r === "auto" ? "WebGPU when available" : "WebGL2
 const noErrors = (app: AppUnderTest) => expect(app.errors, "no console errors").toEqual([]);
 
 /**
- * What "calm" means for the theme values (roadmap 1.2): colours that carry meaning (the view colour, body faces away from corners,
+ * What "calm" means for the theme values: colours that carry meaning (the view colour, body faces away from corners,
  * edge and grid lines) move by at most 4 levels of 255, as for the environment light; the effects stay visible but light.
  */
 const CALM = { aoCornerMin: 4, aoCornerMax: 14, mirrorMin: 1, lineShift: 4 } as const;

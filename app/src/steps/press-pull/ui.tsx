@@ -140,7 +140,7 @@ function usePressPull(ctx: StepUiContext): PressPullStepUi {
   useEffect(() => {
     if (!viewport || phase === "idle") return;
     const picking = phase === "pick";
-    // While it waits, the areas of the shown sketches are offered like in the selection (an area on a face wins over the face, E112).
+    // While it waits, the areas of the shown sketches are offered like in the selection (an area on a face wins over the face).
     if (picking) viewport.setProfiles(restingProfiles(catalogue, doc.timeline));
     viewport.setPickKinds(picking ? ["profile", "face"] : ["face"]);
     const off = viewport.on("pick", (hit) => {

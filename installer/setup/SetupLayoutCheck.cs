@@ -405,7 +405,7 @@ internal static class SetupLayoutCheck
             var printCache = Path.Combine(data, "print-cache");
             Directory.CreateDirectory(printCache);
             File.WriteAllText(Path.Combine(data, "notes.txt"), "x");
-            string[] cacheFiles = ["Halter.3mf", "HalfCube.3mf", "~Halter.3mf.0a1b2c3d.tmp", "readme.txt"];
+            string[] cacheFiles = ["Halter.3mf", "Deckel.3mf", "~Halter.3mf.0a1b2c3d.tmp", "readme.txt"];
             foreach (var name in cacheFiles) File.WriteAllText(Path.Combine(printCache, name), "x");
             File.SetAttributes(Path.Combine(printCache, "Halter.3mf"), FileAttributes.ReadOnly);
             result = SettingsCleanup.Remove(data);

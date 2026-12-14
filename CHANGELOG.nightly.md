@@ -7,7 +7,7 @@
 <a name="english"></a>
 ## English
 
-## v2026.12.24.1.13443 (α) · 2026-12-14 · Windows
+## v2026.12.25.1.6 (α) · 2026-12-14 · Windows
 
 ### Sketch
 
@@ -78,7 +78,7 @@
 <a name="deutsch"></a>
 ## Deutsch
 
-## v2026.12.24.1.13443 (α) · 2026-12-14 · Windows
+## v2026.12.25.1.6 (α) · 2026-12-14 · Windows
 
 ### Skizze
 

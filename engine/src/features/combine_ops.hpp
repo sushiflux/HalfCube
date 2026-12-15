@@ -58,6 +58,11 @@ struct CombineOutcome {
 // their neighbours (<step>:edge:<face>|<face>, <step>:vertex:<edge>|...). Then faces on one surface and edges on one curve
 // are merged where a face of the target meets a face of the tool, or pieces of one face meet again (mergeSameDomain).
 //
+// A tool of several solids may have solids that touch or overlap each other (emboss regions that share a curve, the overlapping copies
+// of a pattern mirrored or patterned as one step): those solids go into the booleans as tools of their own, so the kernel intersects
+// them with each other, and the tool counts as their union (its volume for the checks from a fuse of them). A tool whose solids lie
+// clear of each other goes in as the one shape it is.
+//
 // Checks, each a named problem:
 // - every op: the kernel built it (kernel_failed), the result is valid (result_invalid), its volume matches an
 //   independent boolean (result_implausible, relative 1e-6): join = target + tool - common, cut = target - common,
@@ -70,5 +75,31 @@ struct CombineOutcome {
 //   (solids says how many).
 // A cancel (p.cancelled) is checked before any of these: a boolean it stopped is never reported as kernel_failed.
 CombineOutcome combine(const model::BodyShape& target, const model::BodyShape& tool, CombineOp op, const CombineParams& p);
+
+struct UniteOutcome {
+    std::optional<model::BodyShape> body;  // the united body; missing when the solids lie clear of each other (nothing to do) or on a problem
+    std::optional<protocol::Problem> problem;
+    std::optional<protocol::StepCheck> check;  // of the united body, as far as it got
+};
+
+// The body a tool becomes as a new body when solids of it touch or overlap each other: the overlapping copies of a pattern mirrored or
+// patterned as one step into new bodies, two emboss regions that share a curve copied that way. As they are, such solids would be one body
+// that holds the overlap twice (its volume their sum, not their union), and every boolean on it later meets the kernel rule that the parts
+// of one argument are never intersected with each other. So they are fused, each solid an argument of its own; solids that lie clear of all
+// the others stay solids of the same body. Nothing (no body, no problem) when every solid lies clear of the others, or when they meet only
+// along edges or at points (the fuse leaves as many solids as went in, their volume the sum): the tool stays exactly as it is, its solids,
+// their order and their names.
+//
+// Names as combine() carries them (naming/carry.hpp): a part left in place keeps its name, a piece of a cut-up part gets #1, #2 ... by
+// position, where parts of two solids become one the name of the solid earlier in the tool wins, a part inside another solid loses its
+// name, the new intersection edges and vertices are named after their faces (<step>:edge:<face>|<face>); then pieces of one face are
+// merged again (mergeSameDomain).
+//
+// Checks, each a named problem: the kernel built it (kernel_failed), the result is valid (result_invalid), it has no more solids than went
+// in, with as many its volume is their sum, with fewer it lies between the largest solid's and their sum (result_implausible), and it
+// matches the volume of the union measured another way, from the pieces of a general fuse of the same solids (result_implausible,
+// relative 1e-6); all again after merging faces.
+// A cancel (p.cancelled) throws EngineError(cancelled) like combine().
+UniteOutcome uniteMeetingSolids(const model::BodyShape& tool, const CombineParams& p);
 
 } // namespace hc::features

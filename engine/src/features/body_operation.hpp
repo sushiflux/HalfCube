@@ -3,7 +3,9 @@
 // (revolve, sweep, loft, primitives, coil, pipe, pattern, mirror, thicken, and the extrusion once it takes cut and
 // intersect), so the rules live in one place:
 //
-//   - newBody: the tool body becomes the body named by `body`; nothing else changes.
+//   - newBody: the tool body becomes the body named by `body`; nothing else changes. Solids of the tool that touch or overlap each
+//     other are fused into one first (uniteMeetingSolids, features/combine_ops.hpp), so a body never holds an overlap twice; a tool
+//     whose solids lie clear of each other becomes the body exactly as it is. The fused body is also what ToolBodyData publishes.
 //   - join: the tool is fused into `body` (combine Join: one solid, it must add material). One target only.
 //   - cut: the tool is removed from `body` and every body of moreTargets. A target the tool does not reach stays as it is
 //     and is not reported as changed; when the tool reaches none of them the step fails with cut_misses. A target cut into
@@ -105,8 +107,9 @@ StepOutcome applyBodyOperation(model::BodyShape tool, const BodyOperationFields&
 std::vector<std::string> createdBodies(const BodyOperationFields& op, const StepContext& ctx, const std::string& step);
 
 // Several tool bodies at once (the copies of a pattern or a mirror), each built and checked by the kind:
-//   - newBody: one tool = one body, tools[i] becomes createdBodies(op, ctx, p.step)[i]. A different count is a document the
-//     app wrote wrong: EngineError(bad_document) naming both counts. StepStatus.check is the last tool's check when given.
+//   - newBody: one tool = one body, tools[i] becomes createdBodies(op, ctx, p.step)[i], its solids that touch or overlap fused
+//     as with one tool. A different count is a document the app wrote wrong: EngineError(bad_document) naming both counts.
+//     StepStatus.check is the last tool's check when given (that of its fused body when it was fused).
 //   - join: the tools are fused into op.body one after the other, in the order given; each must touch the body as the tools
 //     before left it (join_disjoint otherwise) and add material (join_adds_nothing).
 //   - cut: every tool is removed from every target, one after the other. A tool that misses a target is skipped for it; a

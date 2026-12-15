@@ -5,6 +5,7 @@
 #include "core/errors.hpp"
 #include "features/mirror_ops.hpp"
 #include "features/naming_fixture.hpp"
+#include "features/slot_row_fixture.hpp"
 #include "generated/protocol.hpp"
 #include "model/model.hpp"
 
@@ -197,6 +198,69 @@ TEST_CASE("mirror of a step: the tool body of a cut is mirrored and cut again; t
     const Reply sketch = c.sync(boxDocument(Json::array({hole, cut, mirror("f5", Json::array({"f3"}), originPlane("yz"), "cut", "b1", "steps")})));
     CHECK(problemOf(sketch, "f5") == "reference_unsuitable");
     CHECK(stepResult(sketch, "f5")["problem"]["refs"] == Json::array({"f3"}));
+}
+
+// The copies of a pattern step taken as one object are one tool whose solids overlap where neighbouring slots do (spacing 14 for slots
+// 16 long). The kernel does not intersect the parts of one tool with each other, so the mirror failed with result_invalid
+// (BRepCheck_IntersectingWires) although the pattern itself cut the same copies; now the images are cut as their union. The mirrored row
+// lies apart from the row, so it removes exactly as much again. Spacing 16.5 (slots apart) built before and still does.
+TEST_CASE("mirror of a pattern step whose copies overlap: the images are cut as their union, as much again as the row removed") {
+    Client c;
+    for (const double spacing : {14.0, 16.5}) {
+        INFO("spacing " << spacing);
+        const Reply row = c.sync(slots::slotRowDocument(spacing));
+        REQUIRE(stateOf(row, "f5") == "ok");
+        const double removed = slots::kPlate - volumeOf(row, "b1");
+        const Reply r = c.sync(slots::slotRowDocument(spacing, Json::array({mirror("f6", Json::array({"f4", "f5"}), originPlane("xz"), "cut", "b1", "steps")})));
+        INFO(r.header.dump().substr(0, 2000));
+        REQUIRE(stateOf(r, "f6") == "ok");
+        CHECK(volumeOf(r, "b1") == doctest::Approx(slots::kPlate - 2.0 * removed).epsilon(1e-9));
+        const auto faces = faceNames(r, "b1");
+        // The walls of the slot's image keep their names, with the image's word last.
+        CHECK(faces.count("f4:side:as2@f6.m") == 1);
+        CHECK(faces.count("f4:side:ls1@f6.m") == 1);
+    }
+}
+
+// The same row mirrored into a new body. Its 3 copies are one object, so the image is one body of 3 solids; with spacing 14 neighbouring
+// solids overlap, and the body held the overlap twice (its volume the sum 3 x slot, not the union). Now overlapping solids are fused into
+// one: volume 3 slots - 2 lenses. The names come from the fuse's history: walls left whole keep theirs, a half circle whose middle lies
+// inside the neighbour is left in two pieces (#1, #2), the edges where neighbours cross are named after their faces. With spacing 16.5
+// the solids lie apart and the body stays exactly as before: 3 solids, the sum, the 18 names of the images.
+TEST_CASE("mirror of a pattern step into a new body: overlapping images are fused into one solid, images apart stay as they were") {
+    Client c;
+    const Json steps = Json::array({mirror("f6", Json::array({"f5"}), originPlane("xz"), "newBody", "b2", "steps")});
+    const Reply r = c.sync(slots::slotRowDocument(14.0, steps, bodies({"b2"}, "f6")));
+    INFO(r.header.dump().substr(0, 2000));
+    REQUIRE(stateOf(r, "f6") == "ok");
+    CHECK(volumeOf(r, "b2") == doctest::Approx(3.0 * slots::kSlot - 2.0 * slots::kLens14).epsilon(1e-9));
+    CHECK(volumeOf(r, "b2") == doctest::Approx(1440.0 + 200.0 * kPi / 3.0 + 40.0 * std::sqrt(3.0)).epsilon(1e-9));
+    CHECK(stepResult(r, "f6")["check"]["solids"] == 1);
+    CHECK(stepResult(r, "f6")["check"]["valid"] == true);
+    CHECK(stepResult(r, "f6")["check"]["volume"].get<double>() == doctest::Approx(volumeOf(r, "b2")).epsilon(1e-9));
+    const auto faces = faceNames(r, "b2");
+    CHECK(faces.size() == 22);
+    for (const char* whole : {"f4:side:ls1@f5.1@f6.m", "f4:side:ls2@f5.3@f6.m", "f4:side:as2@f5.1@f6.m", "f4:side:as1@f5.3@f6.m", "f4:start@f5.1@f6.m", "f4:end@f5.2@f6.m"}) {
+        INFO(whole);
+        CHECK(faces.count(whole) == 1);
+    }
+    for (const char* split : {"f4:side:as1@f5.1@f6.m", "f4:side:as1@f5.2@f6.m", "f4:side:as2@f5.2@f6.m", "f4:side:as2@f5.3@f6.m"}) {
+        INFO(split);
+        CHECK(faces.count(split) == 0);
+        CHECK(faces.count(std::string(split) + "#1") == 1);
+        CHECK(faces.count(std::string(split) + "#2") == 1);
+    }
+    const auto edges = edgeNames(r, "b2");
+    CHECK(std::count_if(edges.begin(), edges.end(), [](const std::string& e) { return e.rfind("f6:edge:", 0) == 0; }) >= 4);
+
+    const Reply apart = c.sync(slots::slotRowDocument(16.5, steps, bodies({"b2"}, "f6")));
+    INFO(apart.header.dump().substr(0, 2000));
+    REQUIRE(stateOf(apart, "f6") == "ok");
+    CHECK(volumeOf(apart, "b2") == doctest::Approx(3.0 * slots::kSlot).epsilon(1e-9));
+    CHECK(stepResult(apart, "f6")["check"]["solids"] == 3);
+    CHECK(faceNames(apart, "b2") == slots::rowCopyFaces("f6.m"));
+    const auto apartEdges = edgeNames(apart, "b2");
+    CHECK(std::none_of(apartEdges.begin(), apartEdges.end(), [](const std::string& e) { return e.rfind("f6:", 0) == 0; }));
 }
 
 TEST_CASE("mirror: problems by name; a join whose image touches nothing names the object") {

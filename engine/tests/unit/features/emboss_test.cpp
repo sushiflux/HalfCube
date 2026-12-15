@@ -719,11 +719,83 @@ TEST_CASE("emboss: a trimmed region builds with the warning emboss_trimmed; the 
     const double once = volumeOf(inside, "b1") - kCylinder;
     REQUIRE(once > 0.0);
     const Json mirror{{"id", "f5"},          {"type", "mirror"},       {"name", "f5"},       {"component", "root"},
-                      {"source", "steps"},   {"objects", {"f4"}},      {"plane", {{"kind", "originPlane"}, {"plane", "yz"}}},
+                      {"source", "steps"},   {"objects", Json::array({"f4"})}, {"plane", {{"kind", "originPlane"}, {"plane", "yz"}}},
                       {"operation", "join"}, {"body", "b1"}};
     const Reply mirrored = c.sync(cylinderDocument(
         Json::array({sketchStep("f3", quadSketch(3, 27, 9, 33, "e"), "xz"), embossStep("f4", "f3", {quadKey("e")}, {"f2:side:c1"}, 1.0), mirror})));
     INFO(stepResult(mirrored, "f5").dump());
     REQUIRE(stateOf(mirrored, "f5") == "ok");
     CHECK(volumeOf(mirrored, "b1") - kCylinder == doctest::Approx(2.0 * once).epsilon(1e-9));
+}
+
+namespace {
+
+// A ring and the disc inside it around a fixed centre (cx, cy): circles c<s>o (radius ro) and c<s>i (radius ri). Regions: the ring
+// "c<s>o|c<s>i" and the disc "c<s>i", which share the inner circle.
+Json ringAndDisc(const std::string& s, double cx, double cy, double ro, double ri) {
+    const std::string centre = "pc" + s, outer = "c" + s + "o", inner = "c" + s + "i";
+    return Json{{"points", Json::array({point(centre, cx, cy)})},
+                {"lines", Json::array()},
+                {"circles", Json::array({{{"id", outer}, {"center", centre}, {"radius", ro}, {"construction", false}},
+                                         {{"id", inner}, {"center", centre}, {"radius", ri}, {"construction", false}}})},
+                {"constraints", Json::array({constraint("k" + s, "fix", {centre}), dimension("d" + s + "o", "radius", {outer}, mm(ro)),
+                                             dimension("d" + s + "i", "radius", {inner}, mm(ri))})}};
+}
+
+} // namespace
+
+// Two regions that share a curve make a tool of two solids that touch along it. The kernel does not intersect the parts of one tool with
+// each other, so the step failed with result_invalid (BRepCheck_IntersectingWires) while each region alone built; now the two solids are
+// cut or joined as their union: the whole disc of radius 8, its wall from the outer circle, the shared wall gone.
+TEST_CASE("emboss: a ring and the disc inside it, sharing the inner circle, emboss and engrave as one disc") {
+    Client c;
+    // The disc of radius 8, 0.6 deep.
+    const double discVolume = 3.14159265358979323846 * 64.0 * 0.6;
+    for (const std::string mode : {"engrave", "emboss"}) {
+        INFO(mode);
+        const bool engrave = mode == "engrave";
+        const Json doc = boxDocument(Json::array({sketchStep("f3", ringAndDisc("r", 30, 20, 8, 4)), embossStep("f4", "f3", {"cro|cri", "cri"}, {"f2:end"}, 0.6, mode)}));
+        const Reply r = c.sync(doc);
+        INFO(r.header.dump().substr(0, 2000));
+        REQUIRE(stateOf(r, "f4") == "ok");
+        CHECK(volumeOf(r, "b1") == doctest::Approx(engrave ? kBox - discVolume : kBox + discVolume).epsilon(1e-9));
+        const auto faces = faceNames(r, "b1");
+        CHECK(faces.count("f4:wall:cro") == 1);
+        CHECK(faces.count("f4:wall:cri:1") == 0);
+        CHECK(faces.count("f4:wall:cri:2") == 0);
+        CHECK(facePlaneOf(r, "b1", "f4:cap:1").point.Z() == doctest::Approx(engrave ? 9.4 : 10.6));
+
+        // A pattern of the step copies the tool of two touching solids and cuts or joins each copy the same way.
+        Json patterned = doc;
+        patterned["timeline"].push_back(Json{{"id", "f5"},
+                                             {"type", "pattern"},
+                                             {"name", "f5"},
+                                             {"component", "root"},
+                                             {"source", "steps"},
+                                             {"objects", Json::array({"f4"})},
+                                             {"layout", "rectangular"},
+                                             {"direction1", {{"kind", "originAxis"}, {"axis", "x"}}},
+                                             {"count1", {{"value", 2}}},
+                                             {"distribution", "spacing"},
+                                             {"spacing1", mm(20)},
+                                             {"operation", engrave ? "cut" : "join"},
+                                             {"body", "b1"}});
+        const Reply rp = c.sync(patterned);
+        INFO(rp.header.dump().substr(0, 2000));
+        REQUIRE(stateOf(rp, "f5") == "ok");
+        CHECK(volumeOf(rp, "b1") == doctest::Approx(engrave ? kBox - 2.0 * discVolume : kBox + 2.0 * discVolume).epsilon(1e-9));
+
+        // The same copy as a new body: the ring and the disc touch along the inner circle and are fused into one solid, the disc of
+        // radius 8, instead of one body of two solids that share a wall.
+        Json asBody = patterned;
+        asBody["timeline"].back()["operation"] = "newBody";
+        asBody["timeline"].back()["body"] = "b2";
+        asBody["components"][0]["bodies"].push_back(body("b2", "f5"));
+        const Reply rb = c.sync(asBody);
+        INFO(rb.header.dump().substr(0, 2000));
+        REQUIRE(stateOf(rb, "f5") == "ok");
+        CHECK(volumeOf(rb, "b2") == doctest::Approx(discVolume).epsilon(1e-9));
+        CHECK(stepResult(rb, "f5")["check"]["solids"] == 1);
+        CHECK(faceNames(rb, "b2").count("f4:wall:cro@f5.1") == 1);
+    }
 }

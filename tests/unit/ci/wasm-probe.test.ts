@@ -64,8 +64,10 @@ describe("the job engine-wasm", () => {
     expect(text.match(/key: occt-\$\{\{ steps\.key\.outputs\.key \}\}-\$\{\{ env\.EMSDK_KEY \}\}/g)).toHaveLength(2);
   });
 
-  it("is not part of ci-ok or the release gate until its first green run", () => {
-    expect(job("ci-ok")).toContain("needs: [windows, web, linux]");
+  it("runs only on a manual start and gates neither ci-ok nor the release build (Windows only for now, 2026-12-14)", () => {
+    expect(text).toContain("if: github.event_name == 'workflow_dispatch'");
+    expect(job("ci-ok")).toContain("needs: [windows, web]");
+    expect(job("ci-ok")).not.toContain("engine-wasm");
     expect(job("release-build")).not.toContain("engine-wasm");
   });
 });

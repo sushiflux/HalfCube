@@ -1,10 +1,11 @@
 // combine(target, tool, op): join, cut and intersect of two named boxes, checked for volume, the names carried through
-// the boolean (the piece rule #1, #2 by position, the target's name winning where faces become one), and the named
-// problems of a combine that cannot give a body.
+// the boolean (the piece rule #1, #2 by position, the target's name winning where faces become one), the named
+// problems of a combine that cannot give a body, and tools of several solids that overlap, touch or lie apart.
 #include "features/combine_ops.hpp"
 #include "model/geometry.hpp"
 
 #include <BRepGProp.hxx>
+#include <BRep_Builder.hxx>
 #include <BRepPrimAPI_MakeBox.hxx>
 #include <GProp_GProps.hxx>
 #include <TopExp.hxx>
@@ -13,6 +14,7 @@
 #include <NCollection_List.hxx>
 #include <TopTools_ShapeMapHasher.hxx>
 #include <TopoDS.hxx>
+#include <TopoDS_Compound.hxx>
 #include <gp_Pnt.hxx>
 
 #include <doctest/doctest.h>
@@ -218,4 +220,89 @@ TEST_CASE("combine: what cannot give a body is a named problem") {
     CHECK_FALSE(gone.body);
     REQUIRE(gone.problem);
     CHECK(gone.problem->code == "result_implausible");
+}
+
+namespace {
+
+// One tool of two solids, as an emboss of two regions or the copies of a pattern taken as one tool hand it over: a compound of both with
+// all their names (the two boxes carry different step words, so no name is taken twice).
+model::BodyShape twoSolids(const model::BodyShape& a, const model::BodyShape& b) {
+    model::BodyShape out;
+    BRep_Builder builder;
+    TopoDS_Compound c;
+    builder.MakeCompound(c);
+    builder.Add(c, a.shape);
+    builder.Add(c, b.shape);
+    out.shape = c;
+    for (const model::BodyShape* s : {&a, &b}) {
+        out.faces.insert(out.faces.end(), s->faces.begin(), s->faces.end());
+        out.edges.insert(out.edges.end(), s->edges.begin(), s->edges.end());
+        out.vertices.insert(out.vertices.end(), s->vertices.begin(), s->vertices.end());
+    }
+    out.history.step = "t";
+    return out;
+}
+
+} // namespace
+
+// The kernel never intersects the parts of one argument with each other: with the tool as one compound these gave results with crossing
+// wires (BRepCheck_IntersectingWires), and the join's check counted the overlap of the two solids twice.
+TEST_CASE("combine: a tool whose solids overlap each other is cut, joined and intersected as their union") {
+    // t: x 6..14 (288 mm^3, 144 of it inside A); u: x 4..8 (64 mm^3, all inside A); t and u share 32 mm^3, inside A.
+    const auto tool = twoSolids(namedBox("t", {6, 2, 2}, {14, 8, 8}), namedBox("u", {4, 3, 3}, {8, 7, 7}));
+    const double inA = 144.0 + 64.0 - 32.0;
+    const double united = 288.0 + 64.0 - 32.0;
+
+    const auto cut = features::combine(A, tool, features::CombineOp::Cut, params("cut"));
+    REQUIRE_MESSAGE(cut.body, (cut.problem ? cut.problem->message : std::string()));
+    CHECK(cut.check->valid);
+    CHECK(volume(*cut.body) == doctest::Approx(1000.0 - inA).epsilon(1e-9));
+    CHECK(cut.commonVolume == doctest::Approx(inA).epsilon(1e-9));
+    CHECK(cut.toolVolume == doctest::Approx(united).epsilon(1e-9));
+    // The walls of the pocket are the tools' faces with their names; the faces of u inside t are gone.
+    const auto walls = faceNames(*cut.body);
+    for (const char* n : {"t:y0", "t:y1", "t:z0", "t:z1", "u:x0"}) CHECK_MESSAGE(walls.count(n) == 1, n);
+    CHECK(walls.count("u:x1") == 0);
+    checkNamed(*cut.body);
+
+    const auto join = features::combine(A, tool, features::CombineOp::Join, params("join"));
+    REQUIRE_MESSAGE(join.body, (join.problem ? join.problem->message : std::string()));
+    CHECK(join.check->valid);
+    CHECK(join.solids == 1);
+    CHECK(volume(*join.body) == doctest::Approx(1000.0 + united - inA).epsilon(1e-9));
+    checkNamed(*join.body);
+
+    const auto both = features::combine(A, tool, features::CombineOp::Intersect, params("intersect"));
+    REQUIRE_MESSAGE(both.body, (both.problem ? both.problem->message : std::string()));
+    CHECK(both.check->valid);
+    CHECK(volume(*both.body) == doctest::Approx(inA).epsilon(1e-9));
+    checkNamed(*both.body);
+}
+
+TEST_CASE("combine: a tool of two solids that share a face cuts one pocket without the face between them") {
+    // Two pockets 3 x 6 x 2 side by side in the top of A, touching along x = 5 (as two emboss regions that share a line).
+    const auto tool = twoSolids(namedBox("t", {2, 2, 8}, {5, 8, 11}), namedBox("u", {5, 2, 8}, {8, 8, 11}));
+    const auto cut = features::combine(A, tool, features::CombineOp::Cut, params("cut"));
+    REQUIRE_MESSAGE(cut.body, (cut.problem ? cut.problem->message : std::string()));
+    CHECK(cut.check->valid);
+    CHECK(cut.solids == 1);
+    CHECK(volume(*cut.body) == doctest::Approx(1000.0 - 2.0 * 36.0).epsilon(1e-9));
+    const auto names = faceNames(*cut.body);
+    CHECK(names.count("t:x0") == 1);
+    CHECK(names.count("u:x1") == 1);
+    CHECK(names.count("t:x1") == 0);
+    CHECK(names.count("u:x0") == 0);
+    checkNamed(*cut.body);
+}
+
+TEST_CASE("combine: a tool of solids clear of each other goes in as one shape, with the same names as before") {
+    // Two pockets apart from each other: nothing about them changes (the names are those the compound always gave).
+    const auto tool = twoSolids(namedBox("t", {1, 2, 8}, {4, 8, 11}), namedBox("u", {6, 2, 8}, {9, 8, 11}));
+    const auto cut = features::combine(A, tool, features::CombineOp::Cut, params("cut"));
+    REQUIRE_MESSAGE(cut.body, (cut.problem ? cut.problem->message : std::string()));
+    CHECK(volume(*cut.body) == doctest::Approx(1000.0 - 2.0 * 36.0).epsilon(1e-9));
+    CHECK(cut.toolVolume == doctest::Approx(2.0 * 54.0).epsilon(1e-9));
+    const auto names = faceNames(*cut.body);
+    for (const char* n : {"t:x0", "t:x1", "t:y0", "t:y1", "t:z0", "u:x0", "u:x1", "u:y0", "u:y1", "u:z0", "a:z1"}) CHECK_MESSAGE(names.count(n) == 1, n);
+    checkNamed(*cut.body);
 }

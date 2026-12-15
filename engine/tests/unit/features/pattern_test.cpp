@@ -5,6 +5,7 @@
 #include "core/errors.hpp"
 #include "features/naming_fixture.hpp"
 #include "features/pattern_ops.hpp"
+#include "features/slot_row_fixture.hpp"
 #include "generated/protocol.hpp"
 #include "model/model.hpp"
 
@@ -22,6 +23,7 @@
 #include <functional>
 #include <numbers>
 #include <random>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -539,8 +541,10 @@ TEST_CASE("pattern: problems by name; a join whose copy touches nothing names it
 
 TEST_CASE("pattern and mirror: the copy limit counts the solids of what is copied, so a chain of patterns and mirrors stops at it by name") {
     Client c;
-    // f3: 501 copies of b1 as new bodies b2 ... b502 (1 mm apart: new bodies may overlap). Its tool bodies are those 501 solids.
-    const Json many = pattern("f3", 502, 1, "newBody", "b2");
+    // f3: 501 copies of b1 as new bodies b2 ... b502, 61 mm apart. Its tool bodies are those 501 solids. They lie clear of each other: a
+    // step that copies all of them as one object into one new body (f4 below) fuses solids of it that touch or overlap, and 501 boxes
+    // that overlap each other 60 deep would make that fuse the whole test.
+    const Json many = pattern("f3", 502, 61, "newBody", "b2");
     Json listed = Json::array();
     for (int i = 2; i <= 502; ++i) listed.push_back(body("b" + std::to_string(i), "f3"));
 
@@ -763,4 +767,99 @@ TEST_CASE("pattern: a circular pattern reports the distance of the sources' cent
     const Reply rows = c.sync(boxDocument(Json::array({pattern("f3", 2, 70, "newBody", "b2")}), bodies({"b2"}, "f3")));
     REQUIRE(stateOf(rows, "f3") == "ok");
     CHECK_FALSE(stepResult(rows, "f3").contains("sourceRadius"));
+}
+
+// A pattern of a pattern step whose copies overlap (spacing 14 for slots 16 long): each copy of that step is one tool of solids that
+// overlap each other, which the kernel does not intersect with each other, so the step failed with result_invalid
+// (BRepCheck_IntersectingWires). Now each copy is cut as the union of its solids. The slot and the row copied 10 below lie apart from the
+// originals, so they remove exactly as much again. Spacing 16.5 (slots apart) built before and still does.
+TEST_CASE("pattern of a pattern step whose copies overlap: each copy is cut as the union of its solids") {
+    Client c;
+    for (const double spacing : {14.0, 16.5}) {
+        INFO("spacing " << spacing);
+        const Reply row = c.sync(slots::slotRowDocument(spacing));
+        REQUIRE(stateOf(row, "f5") == "ok");
+        const double removed = slots::kPlate - volumeOf(row, "b1");
+        const Reply r = c.sync(slots::slotRowDocument(spacing, Json::array({slots::patternOfSteps("f6", Json::array({"f4", "f5"}), "y", 2, -10.0)})));
+        INFO(r.header.dump().substr(0, 2000));
+        REQUIRE(stateOf(r, "f6") == "ok");
+        CHECK(volumeOf(r, "b1") == doctest::Approx(slots::kPlate - 2.0 * removed).epsilon(1e-9));
+        // Only the row as the object: its copy alone, the same overlapping solids.
+        const Reply only = c.sync(slots::slotRowDocument(spacing, Json::array({slots::patternOfSteps("f6", Json::array({"f5"}), "y", 2, -10.0)})));
+        INFO(only.header.dump().substr(0, 2000));
+        CHECK(stateOf(only, "f6") == "ok");
+        CHECK(volumeOf(only, "b1") < volumeOf(row, "b1"));
+    }
+}
+
+// The row of a pattern step copied once more into a new body (place 1 of 2, 10 below). The copy is one body of the row's 3 solids; with
+// spacing 14 neighbours overlap and are fused into one solid of volume 3 slots - 2 lenses, its names from the fuse's history. With
+// spacing 16.5 they lie apart and the body stays exactly as before: 3 solids, the sum, the 18 names of the copy.
+TEST_CASE("pattern of a pattern step into a new body: overlapping solids of a copy are fused, solids apart stay as they were") {
+    Client c;
+    Json copy = slots::patternOfSteps("f6", Json::array({"f5"}), "y", 2, -10.0);
+    copy["operation"] = "newBody";
+    copy["body"] = "b2";
+    const Json steps = Json::array({copy});
+    const Reply r = c.sync(slots::slotRowDocument(14.0, steps, bodies({"b2"}, "f6")));
+    INFO(r.header.dump().substr(0, 2000));
+    REQUIRE(stateOf(r, "f6") == "ok");
+    CHECK(volumeOf(r, "b2") == doctest::Approx(3.0 * slots::kSlot - 2.0 * slots::kLens14).epsilon(1e-9));
+    CHECK(stepResult(r, "f6")["check"]["solids"] == 1);
+    const auto faces = faceNames(r, "b2");
+    CHECK(faces.size() == 22);
+    CHECK(faces.count("f4:side:ls1@f5.2@f6.1") == 1);
+    CHECK(faces.count("f4:side:as1@f5.1@f6.1#1") == 1);
+    CHECK(faces.count("f4:side:as1@f5.1@f6.1#2") == 1);
+
+    const Reply apart = c.sync(slots::slotRowDocument(16.5, steps, bodies({"b2"}, "f6")));
+    INFO(apart.header.dump().substr(0, 2000));
+    REQUIRE(stateOf(apart, "f6") == "ok");
+    CHECK(volumeOf(apart, "b2") == doctest::Approx(3.0 * slots::kSlot).epsilon(1e-9));
+    CHECK(stepResult(apart, "f6")["check"]["solids"] == 3);
+    CHECK(faceNames(apart, "b2") == slots::rowCopyFaces("f6.1"));
+}
+
+// Copies of one step that meet only along an edge or share whole faces, copied together into a new body. The square corner f4 (10 x 10,
+// cut 10 deep) patterned 2 x 2 at 10 apart (f5) gives the copies (1, 0), (0, 1) and (1, 1); f6 copies those as one object 20 up into the
+// new body b2. Leaving out (1, 1), the two copies touch along one vertical edge only: nothing is held twice, so b2 stays exactly as it
+// was, 2 solids with their own names. With (1, 1) every copy shares a face with a neighbour: one solid, the L of 3 squares, 3000 mm^3,
+// 3 top and 3 bottom faces (faces of different copies on one plane stay apart) and 8 walls round the L.
+TEST_CASE("pattern of a pattern step into a new body: copies that touch along an edge stay apart, copies that share faces become one solid") {
+    Client c;
+    // The square 10 x 10 at the corner of the box, every point fixed (ids of its own: a document uses each id once).
+    Json square{{"points", Json::array({point("q1", 0, 0), point("q2", 10, 0), point("q3", 10, 10), point("q4", 0, 10)})},
+                {"lines", Json::array({line("m1", "q1", "q2"), line("m2", "q2", "q3"), line("m3", "q3", "q4"), line("m4", "q4", "q1")})},
+                {"circles", Json::array()},
+                {"constraints", Json::array()}};
+    int k = 0;
+    for (const char* q : {"q1", "q2", "q3", "q4"}) square["constraints"].push_back(constraint("kq" + std::to_string(++k), "fix", {q}));
+    const auto doc = [&square](bool skipCorner) {
+        Json grid = pattern("f5", 2, 10, "cut", "b1", Json::array({"f4"}), "steps");
+        grid["direction2"] = originAxis("y");
+        grid["count2"] = scalar(2);
+        grid["spacing2"] = mm(10);
+        if (skipCorner) grid["skipped"] = Json::array({{{"index1", 1}, {"index2", 1}}});
+        Json up = pattern("f6", 2, 20, "newBody", "b2", Json::array({"f5"}), "steps");
+        up["direction1"] = originAxis("z");
+        return boxDocument(Json::array({sketchStep("f3", square), profileExtrude("f4", "f3", "m1,m2,m3,m4", 10, "cut", "b1"), grid, up}), bodies({"b2"}, "f6"));
+    };
+    const Reply edge = c.sync(doc(true));
+    INFO(edge.header.dump().substr(0, 2000));
+    REQUIRE(stateOf(edge, "f6") == "ok");
+    CHECK(volumeOf(edge, "b2") == doctest::Approx(2000.0).epsilon(1e-9));
+    CHECK(stepResult(edge, "f6")["check"]["solids"] == 2);
+    std::set<std::string> copied;
+    for (const char* place : {"1", "0.1"})
+        for (const char* face : {"f4:start", "f4:end", "f4:side:m1", "f4:side:m2", "f4:side:m3", "f4:side:m4"}) copied.insert(std::string(face) + "@f5." + place + "@f6.1");
+    CHECK(faceNames(edge, "b2") == copied);
+    const auto edgeEdges = edgeNames(edge, "b2");
+    CHECK(std::none_of(edgeEdges.begin(), edgeEdges.end(), [](const std::string& e) { return e.rfind("f6:", 0) == 0; }));
+
+    const Reply faces = c.sync(doc(false));
+    INFO(faces.header.dump().substr(0, 2000));
+    REQUIRE(stateOf(faces, "f6") == "ok");
+    CHECK(volumeOf(faces, "b2") == doctest::Approx(3000.0).epsilon(1e-9));
+    CHECK(stepResult(faces, "f6")["check"]["solids"] == 1);
+    CHECK(faceNames(faces, "b2").size() == 14);
 }

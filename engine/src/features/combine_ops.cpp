@@ -5,16 +5,26 @@
 #include "model/shape_tools.hpp"
 #include "naming/carry.hpp"
 
+#include <BRepAlgoAPI_BuilderAlgo.hxx>
 #include <BRepAlgoAPI_Common.hxx>
 #include <BRepAlgoAPI_Cut.hxx>
 #include <BRepAlgoAPI_Fuse.hxx>
+#include <BRepBndLib.hxx>
+#include <Bnd_Box.hxx>
 #include <Message_ProgressRange.hxx>
 #include <NCollection_List.hxx>
+#include <Precision.hxx>
 #include <Standard_Failure.hxx>
+#include <TopExp.hxx>
+#include <TopExp_Explorer.hxx>
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
 #include <map>
 #include <memory>
+#include <optional>
+#include <vector>
 
 namespace hc::features {
 
@@ -41,6 +51,67 @@ std::unique_ptr<BRepAlgoAPI_BooleanOperation> runBoolean(CombineOp op, const NCo
     b->SetRunParallel(parallel);
     b->Build(range);
     return b;
+}
+
+// The solids of a tool to hand to the booleans as tools of their own, or nothing when the tool goes in as the one shape it is. The kernel
+// never intersects the parts of one argument with each other (its pair iterator skips every pair from the same argument, and the boolean
+// specification asks for arguments that do not interfere with themselves). A tool whose solids touch or overlap - two emboss regions that
+// share a curve, the overlapping copies of a pattern taken as one tool by a mirror or a pattern of that step - then gives a result with
+// crossing wires (BRepCheck_IntersectingWires). As separate tools the kernel intersects them like any two arguments, and the tools of a
+// boolean count as their union. A tool whose solids lie clear of each other stays one argument, so its result, the order of its parts and
+// its names stay exactly what they were. `checkpoint` is called after every distance and may throw to stop (a cancel).
+std::vector<TopoDS_Shape> solidsThatMeet(const TopoDS_Shape& tool, const std::function<void()>& checkpoint) {
+    std::vector<TopoDS_Shape> solids;
+    for (TopExp_Explorer e(tool, TopAbs_SOLID); e.More(); e.Next()) solids.push_back(e.Current());
+    if (solids.size() < 2) return {};
+    // The boxes from the geometry, not from a mesh (a mesh's box can stay inside a curved face), widened by the tolerances: a pair whose
+    // boxes stay apart cannot touch, only the others are measured.
+    std::vector<Bnd_Box> boxes(solids.size());
+    std::vector<double> tolerances(solids.size());
+    for (std::size_t i = 0; i < solids.size(); ++i) {
+        tolerances[i] = vertexTolerance(solids[i]);
+        BRepBndLib::Add(solids[i], boxes[i], false);
+        boxes[i].Enlarge(std::max(Precision::Confusion(), tolerances[i]));
+    }
+    for (std::size_t i = 0; i < solids.size(); ++i)
+        for (std::size_t j = i + 1; j < solids.size(); ++j) {
+            if (boxes[i].IsOut(boxes[j])) continue;
+            const bool apart = isApart(solids[i], solids[j], tolerances[i], tolerances[j]);
+            if (checkpoint) checkpoint();
+            if (!apart) return solids;
+        }
+    return {};
+}
+
+// The volume of the union of solids that touch or overlap (their plain sum counts the overlap twice): from a fuse of them, independent of
+// the operation it checks. Nothing when the kernel cannot fuse them.
+std::optional<double> unionVolume(const std::vector<TopoDS_Shape>& solids, const Message_ProgressRange& range, bool parallel) {
+    NCollection_List<TopoDS_Shape> first, rest;
+    first.Append(solids.front());
+    for (std::size_t i = 1; i < solids.size(); ++i) rest.Append(solids[i]);
+    const auto fused = runBoolean(CombineOp::Join, first, rest, range, parallel);
+    if (!fused->IsDone() || fused->HasErrors()) return std::nullopt;
+    return volumeOf(fused->Shape());
+}
+
+// The volume of the union of solids that touch or overlap, built another way than their fuse: the general fuse splits them into the pieces
+// they make together (a piece that lies inside several of them is one piece), and the pieces are summed. The check of uniteMeetingSolids,
+// independent of the fuse it checks like the second boolean of combine(). Nothing when the kernel cannot split them.
+std::optional<double> splitVolume(const std::vector<TopoDS_Shape>& solids, const Message_ProgressRange& range, bool parallel) {
+    NCollection_List<TopoDS_Shape> all;
+    for (const TopoDS_Shape& s : solids) all.Append(s);
+    BRepAlgoAPI_BuilderAlgo split;
+    split.SetArguments(all);
+    split.SetNonDestructive(true);
+    split.SetRunParallel(parallel);
+    split.Build(range);
+    if (!split.IsDone() || split.HasErrors()) return std::nullopt;
+    // Each piece once, however many of the solids it lies in.
+    ShapeMap pieces;
+    TopExp::MapShapes(split.Shape(), TopAbs_SOLID, pieces);
+    double volume = 0.0;
+    for (int i = 1; i <= pieces.Extent(); ++i) volume += volumeOf(pieces(i));
+    return volume;
 }
 
 // What the kernel was asked to do, for "the kernel did not ...".
@@ -76,7 +147,12 @@ CombineOutcome combine(const BodyShape& target, const BodyShape& tool, CombineOp
         stopHere();
         NCollection_List<TopoDS_Shape> arguments, tools;
         arguments.Append(target.shape);
-        tools.Append(tool.shape);
+        const std::vector<TopoDS_Shape> meeting = solidsThatMeet(tool.shape, stopHere);
+        if (meeting.empty()) {
+            tools.Append(tool.shape);
+        } else {
+            for (const TopoDS_Shape& s : meeting) tools.Append(s);
+        }
         const bool parallel = target.faces.size() + tool.faces.size() >= kParallelBooleanFaces;
         const auto main = runBoolean(op, arguments, tools, interrupt.range(), parallel);
         stopHere();
@@ -129,7 +205,17 @@ CombineOutcome combine(const BodyShape& target, const BodyShape& tool, CombineOp
             return out;
         }
         out.targetVolume = volumeOf(target.shape);
-        out.toolVolume = volumeOf(tool.shape);
+        if (meeting.empty()) {
+            out.toolVolume = volumeOf(tool.shape);
+        } else {
+            const std::optional<double> united = unionVolume(meeting, interrupt.range(), parallel);
+            stopHere();
+            if (!united) {
+                out.problem = problem(protocol::problem::kKernelFailed, label + ": the kernel did not fuse the touching solids of " + p.toolWhat + " to measure their volume for the check.");
+                return out;
+            }
+            out.toolVolume = *united;
+        }
         stopHere();
         if (op == CombineOp::Join && !(facts.volume - out.targetVolume > 1e-6 * out.toolVolume)) {
             out.problem = problem(protocol::problem::kJoinAddsNothing,
@@ -228,6 +314,154 @@ CombineOutcome combine(const BodyShape& target, const BodyShape& tool, CombineOp
         out.problem = problem(protocol::problem::kKernelFailed, label + ": " + e.what() + ".");
     } catch (const Standard_Failure&) {
         // A kernel exception after a stop is a consequence of the stop (an unfinished result read further), not a failure.
+        stopHere();
+        out.problem = problem(protocol::problem::kKernelFailed, label + ": the kernel failed (" + describeFailure() + ").");
+    }
+    return out;
+}
+
+UniteOutcome uniteMeetingSolids(const BodyShape& tool, const CombineParams& p) {
+    UniteOutcome out;
+    const std::string& f = p.step;
+    const std::string& label = p.label;
+    kernel::Interrupt interrupt(p.cancelled);
+    const auto stopHere = [&] { interrupt.throwIfStopped(label); };
+    try {
+        stopHere();
+        const std::vector<TopoDS_Shape> meeting = solidsThatMeet(tool.shape, stopHere);
+        if (meeting.empty()) return out;
+        // Every solid an argument of its own: the kernel intersects the arguments of a boolean with each other, never the parts of one.
+        NCollection_List<TopoDS_Shape> first, rest;
+        first.Append(meeting.front());
+        for (std::size_t i = 1; i < meeting.size(); ++i) rest.Append(meeting[i]);
+        const bool parallel = tool.faces.size() >= kParallelBooleanFaces;
+        const auto main = runBoolean(CombineOp::Join, first, rest, interrupt.range(), parallel);
+        stopHere();
+        if (!main->IsDone() || main->HasErrors()) {
+            out.problem = problem(protocol::problem::kKernelFailed, label + ": the kernel did not fuse the touching solids of " + p.toolWhat + " (" + kernelErrors(*main) + ").");
+            return out;
+        }
+        const TopoDS_Shape result = singleSolid(main->Shape());
+        const kernel::ShapeFacts facts = kernel::inspectShape(result);
+        stopHere();
+        protocol::StepCheck check;
+        check.valid = facts.valid;
+        check.volume = facts.volume;
+        check.faces = facts.faceCount;
+        check.solids = facts.solidCount;
+        out.check = check;
+        if (!facts.valid) {
+            out.problem = problem(protocol::problem::kResultInvalid, label + ": the result is not a valid solid (" + facts.faults + ").");
+            return out;
+        }
+        const auto given = static_cast<int>(meeting.size());
+        if (facts.solidCount < 1 || facts.solidCount > given) {
+            out.problem = problem(protocol::problem::kResultImplausible, label + ": fusing " + std::to_string(given) + " solids of " + p.toolWhat +
+                                                                             " that touch or overlap gave " + std::to_string(facts.solidCount) + " solids; at most " +
+                                                                             std::to_string(given) + " were expected.");
+            out.problem->values = std::map<std::string, double>{{"volume", facts.volume}, {"solids", static_cast<double>(facts.solidCount)}};
+            return out;
+        }
+        double sum = 0.0, largest = 0.0;
+        for (const TopoDS_Shape& s : meeting) {
+            const double v = volumeOf(s);
+            sum += v;
+            largest = std::max(largest, v);
+        }
+        stopHere();
+        // As many solids as went in: they meet only along edges or at points (solids that overlap or share a face become one), so they
+        // hold nothing twice and the tool stays exactly as it is. Their volume is then their sum; anything else is a fuse gone wrong.
+        if (facts.solidCount == given) {
+            if (std::abs(facts.volume - sum) > 1e-6 * sum) {
+                out.problem = problem(protocol::problem::kResultImplausible, label + ": fusing " + std::to_string(given) + " solids of " + p.toolWhat +
+                                                                                 " that only touch gave the volume " + exactText(facts.volume) + " mm^3 instead of their sum " +
+                                                                                 exactText(sum) + " mm^3.");
+                out.problem->values = std::map<std::string, double>{{"volume", facts.volume}, {"expectedVolume", sum}};
+                return out;
+            }
+            return UniteOutcome{};
+        }
+        // The volume: never more than the solids' sum nor less than the largest of them, and that of an independent construction of the
+        // union (splitVolume), compared like every result (checkResult, relative 1e-6).
+        if (facts.volume > sum * (1.0 + 1e-6) || facts.volume < largest * (1.0 - 1e-6)) {
+            out.problem = problem(protocol::problem::kResultImplausible, label + ": the fused solids of " + p.toolWhat + " have the volume " + exactText(facts.volume) +
+                                                                             " mm^3, outside what they can enclose together (" + exactText(largest) + " to " +
+                                                                             exactText(sum) + " mm^3).");
+            out.problem->values = std::map<std::string, double>{{"volume", facts.volume}, {"largest", largest}, {"sum", sum}};
+            return out;
+        }
+        const std::optional<double> split = splitVolume(meeting, interrupt.range(), parallel);
+        stopHere();
+        if (!split) {
+            out.problem = problem(protocol::problem::kKernelFailed, label + ": the kernel did not split the touching solids of " + p.toolWhat + " to measure their union for the check.");
+            return out;
+        }
+        kernel::Expectation expect;
+        expect.volume = *split;
+        expect.solidCount = facts.solidCount;
+        out.problem = checkResult(facts, expect, label, check);
+        out.check = check;
+        if (out.problem) return out;
+
+        // Names through the fuse's history, as combine() carries them: the parts of a solid earlier in the tool are listed first and with
+        // the lower rank, so where parts of two solids become one the earlier solid's name wins by rule, not by the order of a list. Then
+        // the merge of faces on one surface and edges on one curve (pieces of one face only: the tool has no parts of this step's own).
+        std::vector<ShapeMap> partsOf(meeting.size());
+        for (std::size_t i = 0; i < meeting.size(); ++i) {
+            TopExp::MapShapes(meeting[i], TopAbs_FACE, partsOf[i]);
+            TopExp::MapShapes(meeting[i], TopAbs_EDGE, partsOf[i]);
+            TopExp::MapShapes(meeting[i], TopAbs_VERTEX, partsOf[i]);
+        }
+        const auto rankOf = [&](const Named& n) {
+            for (std::size_t i = 0; i < partsOf.size(); ++i)
+                if (partsOf[i].Contains(n.shape)) return static_cast<int>(i);
+            return given;
+        };
+        BodyShape inputs;
+        inputs.faces = tool.faces;
+        inputs.edges = tool.edges;
+        inputs.vertices = tool.vertices;
+        for (std::vector<Named>* list : {&inputs.faces, &inputs.edges, &inputs.vertices}) {
+            for (Named& n : *list) n.rank = rankOf(n);
+            std::stable_sort(list->begin(), list->end(), [](const Named& a, const Named& b) { return a.rank < b.rank; });
+        }
+        OpHistory history;
+        history.step = f;
+        history.entries = tool.history.entries;
+        BRepAlgoAPI_BooleanOperation& b = *main;
+        const naming::ShapeHistory opHistory{[&](const TopoDS_Shape& s) { return b.IsDeleted(s); },
+                                             [&](const TopoDS_Shape& s) -> const NCollection_List<TopoDS_Shape>& { return b.Modified(s); }};
+        const BodyShape combined = naming::carryBody(result, inputs, opHistory, f, true, history);
+        verifyNames(combined, label);
+        stopHere();
+        BodyShape body = naming::mergeSameDomain(combined, f, history);
+        body.history = std::move(history);
+        stopHere();
+
+        // Every check again on the merged result: the merge may only join faces and edges, never change the solid.
+        const kernel::ShapeFacts merged = kernel::inspectShape(body.shape);
+        stopHere();
+        protocol::StepCheck mergedCheck;
+        out.problem = checkResult(merged, expect, label + " after merging faces", mergedCheck);
+        out.check = mergedCheck;
+        if (out.problem) return out;
+        if (merged.faceCount > facts.faceCount || body.edges.size() > combined.edges.size() || body.vertices.size() > combined.vertices.size()) {
+            out.problem = problem(protocol::problem::kResultImplausible, label + ": merging faces gave " + std::to_string(merged.faceCount) + " faces from " +
+                                                                             std::to_string(facts.faceCount) + "; a merge can only make fewer faces, edges and vertices.");
+            out.problem->values = std::map<std::string, double>{{"volume", merged.volume},
+                                                                 {"expectedVolume", *expect.volume},
+                                                                 {"faces", static_cast<double>(merged.faceCount)},
+                                                                 {"solids", static_cast<double>(merged.solidCount)}};
+            return out;
+        }
+        verifyNames(body, label);
+        out.body = std::move(body);
+    } catch (const EngineError&) {
+        throw;
+    } catch (const naming::NamingLost& e) {
+        stopHere();
+        out.problem = problem(protocol::problem::kKernelFailed, label + ": " + e.what() + ".");
+    } catch (const Standard_Failure&) {
         stopHere();
         out.problem = problem(protocol::problem::kKernelFailed, label + ": the kernel failed (" + describeFailure() + ").");
     }

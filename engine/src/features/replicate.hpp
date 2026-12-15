@@ -10,7 +10,8 @@
 //                            each checked with checkTool against its source: valid, the same faces and solids, the volume times
 //                            the cube of the scale factor of the transformation (a move, a turn or a mirror keeps it).
 //   3. applyReplicas         applyBodyOperations with the copies in that order (place by place, within a place source by source):
-//                            newBody makes one body per copy, join fuses them into the target one after the other, cut and
+//                            newBody makes one body per copy (solids of a copy that touch or overlap fused into one), join
+//                            fuses them into the target one after the other, cut and
 //                            intersect take them all. A join that fails because a copy touches nothing can be reported by place.
 //
 // The copy word. Names of copies are <source name>@<copy word> (naming/copy.hpp). The word is "<step>.<place>": the id of the

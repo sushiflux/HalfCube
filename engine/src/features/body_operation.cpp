@@ -35,6 +35,28 @@ StepOutcome failed(protocol::Problem problem, std::optional<protocol::StepCheck>
     return out;
 }
 
+// A tool that becomes a new body, its solids that touch or overlap each other fused (uniteMeetingSolids): replaced by the united body, its
+// check in `check`. Unchanged when its solids lie clear of each other. The problem when the fuse fails its checks.
+std::optional<protocol::Problem> uniteNewBody(model::BodyShape& tool, std::optional<protocol::StepCheck>& check, const std::string& body, const std::string& toolWhat,
+                                              const StepContext& ctx, const BodyOperationParams& p) {
+    CombineParams cp;
+    cp.step = p.step;
+    cp.targetId = body;
+    cp.label = p.what + " (new body " + body + ")";
+    cp.toolWhat = toolWhat;
+    cp.cancelled = ctx.cancelled();
+    UniteOutcome united = uniteMeetingSolids(tool, cp);
+    if (united.problem) {
+        check = std::move(united.check);
+        return std::move(united.problem);
+    }
+    if (!united.body) return std::nullopt;
+    if (const auto reach = model::extentBeyondLimit(united.body->shape)) return extentProblem(p.what, body, *reach);
+    tool = std::move(*united.body);
+    check = std::move(united.check);
+    return std::nullopt;
+}
+
 } // namespace
 
 std::optional<CombineOp> combineOpOf(const std::string& operation) {
@@ -90,7 +112,11 @@ StepOutcome applyBodyOperation(model::BodyShape tool, const BodyOperationFields&
     StepOutcome out;
     const std::optional<CombineOp> combineOp = combineOpOf(op.operation);
     if (!combineOp) {
+        std::optional<protocol::StepCheck> united;
+        if (auto problem = uniteNewBody(tool, united, op.body, p.toolWhat, ctx, p)) return failed(std::move(*problem), std::move(united));
         out.status.state = "ok";
+        // Set only for a united body; the overload with the tool's check fills it otherwise.
+        out.status.check = std::move(united);
         auto data = std::make_shared<ToolBodyData>();
         data->tool = tool;
         data->operation = op.operation;
@@ -157,7 +183,7 @@ StepOutcome applyBodyOperation(model::BodyShape tool, const BodyOperationFields&
                                const protocol::StepCheck& toolCheck) {
     const bool created = op.operation == "newBody";
     StepOutcome out = applyBodyOperation(std::move(tool), op, ctx, p);
-    if (created && out.status.state == "ok") out.status.check = toolCheck;
+    if (created && out.status.state == "ok" && !out.status.check) out.status.check = toolCheck;
     return out;
 }
 
@@ -286,8 +312,15 @@ StepOutcome applyBodyOperations(std::vector<model::BodyShape> tools, const BodyO
             throw EngineError(protocol::err::kBadDocument, ctx.path() + " (" + p.step + "): " + p.what + " makes " + std::to_string(tools.size()) +
                                                                " new bodies, but the components list " + std::to_string(bodies.size()) +
                                                                " bodies created by it (" + joined(bodies) + ").");
+        std::optional<protocol::StepCheck> lastCheck;
+        if (!toolChecks.empty()) lastCheck = toolChecks.back();
+        for (std::size_t i = 0; i < tools.size(); ++i) {
+            std::optional<protocol::StepCheck> united;
+            if (auto problem = uniteNewBody(tools[i], united, bodies[i], toolWhatOf(p, i, tools.size()), ctx, p)) return failed(std::move(*problem), std::move(united));
+            if (united && i + 1 == tools.size()) lastCheck = std::move(united);
+        }
         out.status.state = "ok";
-        if (!toolChecks.empty()) out.status.check = toolChecks.back();
+        out.status.check = std::move(lastCheck);
         for (std::size_t i = 0; i < tools.size(); ++i) out.bodies.emplace_back(bodies[i], tools[i]);
         publish(out);
         return out;
